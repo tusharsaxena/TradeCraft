@@ -2,6 +2,7 @@
 -- by presence, and the events seen are counted.
 local T = _G.TC_TEST
 local test, assertTrue = T.test, T.assertTrue
+local loadDegraded = dofile("tests/degraded_env.lua")
 
 test("probe: the report lists every fact the plan names", function()
     local NS = T.enableAddon()
@@ -33,9 +34,28 @@ test("probe: events seen are counted and the schematic fields recorded", functio
     assertTrue(text:find("reagentSlotSchematics, quantityMin", 1, true) ~= nil, text)
 end)
 
-test("probe: `/tc probe` prints the report", function()
+test("probe: `/tc probe` writes the report to the debug console with one chat pointer", function()
     local NS, _, m = T.enableAddon()
-    local before = #m.__printed()
+    local D = NS.DebugLog
+    local beforeChat, beforeBuf = #m.__printed(), #D.buffer
     NS.Slash:OnSlash("probe")
-    assertTrue(#m.__printed() - before >= #NS.Probe.PATHS, "one line per fact at least")
+    local chat = m.__printed()
+    -- debug-logging-§15: the header, the report's lines, then exactly one pointer line in chat.
+    local written = #D.buffer - beforeBuf
+    assertTrue(written >= #NS.Probe.Lines() + 1, "the report and its header land in the console")
+    assertTrue(D:FindLine("ProfessionsFrame: ") ~= nil, "a fact line is in the console")
+    assertTrue(#chat - beforeChat == 1, "exactly one chat line, got " .. (#chat - beforeChat))
+    assertTrue(chat[#chat]:find("written to the debug console", 1, true) ~= nil, chat[#chat])
+end)
+
+test("probe: on a library-absent load the report streams to chat with no pointer", function()
+    local NS2, m2 = loadDegraded()
+    NS2.addon:OnInitialize()
+    local before = #m2.__quiet
+    NS2.Probe.Run()
+    local chat = m2.__quiet
+    assertTrue(#chat - before == #NS2.Probe.Lines(), "one chat line per report line")
+    for i = before + 1, #chat do
+        assertTrue(not chat[i]:find("written to the debug console", 1, true), "no pointer: " .. chat[i])
+    end
 end)

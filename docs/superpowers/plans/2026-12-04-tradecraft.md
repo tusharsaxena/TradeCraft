@@ -387,7 +387,7 @@ Shift shows every source.
 **Files:** `settings/*` (schema rows per page), `defaults/Profile.lua`, `locales/enUS.lua`, `core/LauncherSetup.lua` (menu: Enabled · Locked · Test mode · Show window · extra "Mats bar"), `core/SkinSetup.lua`, `modules/TestMode.lua`, `modules/Probe.lua`, `modules/Diagnostics.lua`, `core/PerfSetup.lua` (buckets `bags`, `rows`, `tree`, `bar`), `tests/perf.lua`.
 
 **Settings pages, in order:**
-- General: Master controls, Keybindings.
+- General: Master controls, Appearance (skin), Keybindings. The skin picker is General's Appearance tab, before Keybindings (skinning-§3), not a page of its own (amended at the M1 review).
 - Recipe list:
   - `list.pips` (bool, default true);
   - `list.filterMode` (`dim`|`hide`, default `dim`);
@@ -415,12 +415,11 @@ Shift shows every source.
 - Shopping and tracker:
   - `shop.autoOpen` (true);
   - `tracker.toast` (true).
-- Skin.
 - Profiles.
 
 **Test mode** (session-only, ends on combat): sample bar data and the standalone tree with sample data (mockup values).
 
-**`/tc probe`** prints:
+**`/tc probe`** writes to the debug console through `NS.DebugLog:Report` (debug-logging-§15; one chat pointer line):
 - `ProfessionsFrame` presence;
 - `C_TradeSkillUI.OpenRecipe`;
 - `TooltipDataProcessor`;
@@ -443,7 +442,7 @@ Shift shows every source.
 ## M9: Docs, smoke, automated tests, review
 
 - [ ] Step 1: write the docs set the standard requires:
-  - README (with the Forever-only reason);
+  - README (with the Forever-only reason, and a `## Screenshots` section between the description and Usage before the first CurseForge publish: documentation-§1 item 4, a MUST once published);
   - CLAUDE.md stub;
   - DEPENDENCIES.md;
   - `docs/` trio, Tier 1, `forever-quirks.md` (catalog block + TradeCraft quirks: hooks, taint, conservative defaults), `debug.md`, Tier 2 as triggered;

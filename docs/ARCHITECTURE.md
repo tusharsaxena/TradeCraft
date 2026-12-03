@@ -82,6 +82,10 @@ every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
 - The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
 - `libs/LibKa0s/` and `tests/_kit/` are vendored from a pre-release commit (46b24638, ahead of
   v1.125.0); re-vendor from the release tag before v0.1.0 ships (the plan's M10).
+- The `LibKa0s icons:` line in `CLAUDE.md` keeps `volume-high` although TradeCraft has no sound row:
+  it is one of the kit's library-drawn marks (`VendorSync.LIBRARY_MARKS`, the skinned sound picker's
+  play button in `OptionsMedia.lua`) every host with a settings list declares, and the vendor gate
+  goes red without it. Do not prune it at a re-vendor.
 - Nothing has been run in the client: every smoke check is pending ([smoke-tests.md](smoke-tests.md)).
 
 ## Documentation map

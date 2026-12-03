@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-160%2F160_passing-green)
+![Tests](https://img.shields.io/badge/Tests-161%2F161_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
@@ -13,11 +13,15 @@ This is the first build. It has the settings panel, the mats bar, the Mats tree 
 
 ## Usage
 
-- **The Mats tree.** `/tc toggle`, the minimap menu's Show window entry, or a key you bind opens and closes the Mats tree window. `/tc tree` followed by an item id opens it on that item. Set the key under Options, Keybindings, Ka0s TradeCraft, or on the Keybindings tab of the General settings page. No key is bound to start with.
-- **The mats bar.** One icon per category of trade goods you hold, with how many you have. `/tc bar` or the minimap menu's Mats bar entry turns it on and off. `/tc unlock` shows a handle so you can drag it, and `/tc lock` puts it back. Its size, spacing, direction and labels are on the Mats bar settings page. When it shows (always, in combat, out of combat or never), its scale and its opacity are on the General page.
-- **Test mode.** `/tc test`, the Test mode box on the General page, or the minimap menu shows sample mats on the bar and a sample recipe in the Mats tree, each under an amber band that says so. Turn it off the same way. Entering combat also ends it.
-- **Skins.** `/tc skin` opens the skin picker.
-- **The probe.** `/tc probe` prints what your client offers TradeCraft: whether the Professions window, the recipe API and the tooltip hooks are there, and which events fired this session. Paste it into a bug report if a feature looks wrong.
+The Mats tree is a window that shows a recipe's mats and what you hold of each. `/tc toggle`, the minimap menu's Show window entry, or a key you bind opens and closes it, and `/tc tree` followed by an item id opens it on that item. No key is bound to start with. Set one under Options, Keybindings, Ka0s TradeCraft, or on the Keybindings tab of the General settings page.
+
+The mats bar puts one icon on screen per category of trade goods you hold, with how many you have. `/tc bar` or the minimap menu's Mats bar entry turns it on and off. To move it, type `/tc unlock`, drag the handle that appears, then type `/tc lock`. Its size, spacing, direction and labels are on the Mats bar settings page. When it shows (always, in combat, out of combat or never), its scale and its opacity are on the General page.
+
+Test mode lets you see both before you have anything to show. `/tc test`, the Test mode box on the General page or the minimap menu puts sample mats on the bar and a sample recipe in the Mats tree, each under an amber band that says so. Turn it off the same way. Entering combat ends it too.
+
+`/tc skin` opens the skin picker. The same picker is on the Appearance tab of the General settings page.
+
+If a feature looks wrong, type `/tc probe`. It writes what your client offers TradeCraft to the debug console: whether the Professions window, the recipe API and the tooltip hooks are there, and which events fired this session. Chat gets one line saying where it went. Use the console's Copy button and paste the text into your bug report.
 
 ## How it works
 

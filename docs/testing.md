@@ -31,7 +31,7 @@ state leaks between cases.
 | `test_schema`, `test_locale`, `test_database` | the schema and its single write seam, the Master controls block, the minimap row, the reset veto; enUS both ways; the store and the migration runner |
 | `test_bus`, `test_slash` | the message catalog; the dispatcher, the verbs and the disabled gate |
 | `test_tree_window`, `test_mats_bar` | the Mats tree window's openers, refusal, item opener, position and layers; the mats bar's switch, visibility, scale, opacity, lock, reset and layout write |
-| `test_probe` | `/tc probe`: every fact the plan names, presence reads, events seen |
+| `test_probe` | `/tc probe`: every fact the plan names, presence reads, events seen, the report in the console with one chat pointer (chat with no pointer on a library-absent load) |
 | `test_test_mode` | test mode on and off, refused in combat, ended by combat, nothing stored |
 | `test_launcher`, `test_keybinds`, `test_skinsetup` | the launcher's menu order and handlers (the Mats bar extra row included); the Show window binding; the skin seam |
 | `test_perf` | the `tree` and `bar` buckets reached by real brackets, a bracket putting back its parent |

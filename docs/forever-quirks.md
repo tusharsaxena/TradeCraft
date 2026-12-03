@@ -209,7 +209,7 @@ the plan's conservative defaults hold:
   tooltip lines (the plan's M7) fall back to `OnTooltipSetItem` when it is. *Measured:* not yet.
 - **Reagent slots.** `Enum.CraftingReagentType.Basic` and the field names of
   `C_TradeSkillUI.GetRecipeSchematic` for the selected recipe decide how the live schematic is read
-  (the plan's M2). `/tc probe` prints both. *Measured:* not yet.
+  (the plan's M2). `/tc probe` reports both. *Measured:* not yet.
 - **Recipe yields.** The library's `madeMin` and `madeMax` come from DB2 data; the in-game check is
   smoke row PROBE-YIELD (Heavy Dynamite, spell 3946). *Measured:* not yet.
 

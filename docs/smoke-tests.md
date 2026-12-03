@@ -74,8 +74,9 @@ they check.
 
 ## Probe
 
-- **PROBE-1. Facts.** `/tc probe` with the Professions window closed, then open → each fact line
-  reads a type or `missing`, and the events line lists what fired. Record the lines here. Result:
+- **PROBE-1. Facts.** `/tc probe` with the Professions window closed, then open → the debug console
+  opens under a `/tc probe` header, chat shows exactly one pointer line, each fact line reads a type
+  or `missing`, and the events line lists what fired. Copy the lines here. Result:
 - **PROBE-YIELD. Recipe yield.** Craft Heavy Dynamite (spell 3946; LibKa0s-Recipes says madeMin 1,
   madeMax 5) several times and record the counts, or read the recipe's in-game yield text. This is
   the in-game check of the yield formula in LibKa0s `docs/validate-seeds.md`

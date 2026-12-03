@@ -42,7 +42,9 @@
 ## Add a probe fact
 
 - Append `{ label, "Dotted.Global.Path" }` to `NS.Probe.PATHS` (`modules/Probe.lua`); the report
-  and the diagnostics' integrations section both read the list.
+  and the diagnostics' integrations section both read the list. The report goes to the debug
+  console through `NS.DebugLog:Report` (debug-logging-§15), never to chat line by line; add a
+  line to `NS.Probe.Lines`, not a `NS.Print` in `NS.Probe.Run`.
 
 ## Re-vendor LibKa0s
 

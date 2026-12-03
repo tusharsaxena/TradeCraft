@@ -53,10 +53,10 @@ Total.
 
 - slash: every entry is a positional triple
 - slash: the reserved verbs are all present, `skin` directly after `config`
-- slash: /is lock and /is unlock write `locked` through the seam and echo it
-- slash: /is test flips test mode, and again turns it off
+- slash: /tc lock and /tc unlock write `locked` through the seam and echo it
+- slash: /tc test flips test mode, and again turns it off
 - slash: the stub's one library string is pinned to the live major
-- slash: on a library-absent load, /is enable still lands through writeThrough
+- slash: on a library-absent load, /tc enable still lands through writeThrough
 
 ### test_tree_window.lua (6)
 
@@ -77,12 +77,13 @@ Total.
 - mats bar: reset position forgets the drop point
 - mats bar: SetLayout writes bar.layout and refuses a bad value
 
-### test_probe.lua (4)
+### test_probe.lua (5)
 
 - probe: the report lists every fact the plan names
 - probe: a present path reads by its type and an absent one as missing
 - probe: events seen are counted and the schematic fields recorded
-- probe: `/tc probe` prints the report
+- probe: `/tc probe` writes the report to the debug console with one chat pointer
+- probe: on a library-absent load the report streams to chat with no pointer
 
 ### test_test_mode.lua (5)
 
@@ -111,7 +112,7 @@ Total.
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
 - skin: the picker's preview is the test mode (skinning-§10)
-- skin: /is skin opens the library's picker
+- skin: /tc skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
 ### test_perf.lua (3)
@@ -262,7 +263,7 @@ Total.
 | test_slash.lua | 6 |
 | test_tree_window.lua | 6 |
 | test_mats_bar.lua | 7 |
-| test_probe.lua | 4 |
+| test_probe.lua | 5 |
 | test_test_mode.lua | 5 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -282,4 +283,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **160** |
+| **Total** | **161** |

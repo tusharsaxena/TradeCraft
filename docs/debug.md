@@ -39,7 +39,12 @@ protected function and is safe in combat. It does not read other addons' data or
 
 ## The probe
 
-`/tc probe` (`modules/Probe.lua`) prints, to chat, what the client offers TradeCraft: the
-Professions window, `C_TradeSkillUI.OpenRecipe` and `GetRecipeSchematic`, `TooltipDataProcessor`,
+`/tc probe` (`modules/Probe.lua`) writes what the client offers TradeCraft to the debug console:
+the Professions window, `C_TradeSkillUI.OpenRecipe` and `GetRecipeSchematic`, `TooltipDataProcessor`,
 `Enum.CraftingReagentType.Basic`, the recipe list and its scroll box, the selected recipe's schematic
 field names (from the plan's M2) and the events seen this session. It reads presence only.
+
+The report goes through `NS.DebugLog:Report` (debug-logging-§15): it lands under a `/tc probe`
+header whether or not logging is on, the console opens if it is hidden, chat gets exactly one
+pointer line, and the console's Copy carries the report out. Without LibKa0s the
+`core/DebugLogSetup.lua` stub streams the lines to chat with no pointer.

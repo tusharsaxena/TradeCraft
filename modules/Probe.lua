@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/Probe.lua — `/tc probe` (the plan's M8): what this WoW Forever client offers TradeCraft,
--- printed to chat, so the facts the plan's conservative defaults hedge on can be read in game
+-- written to the debug console (debug-logging-§15), so the facts the plan's conservative defaults hedge on can be read in game
 -- (the plan's Global Constraints: "Open recipe" hidden, the Have mats filter dims, the tooltip hook
 -- falls back). Read only: it calls nothing it reports on and writes nothing to a Blizzard frame.
 --
@@ -53,7 +53,12 @@ function PR.Lines()
     return out
 end
 
---- `/tc probe`: print the report.
+--- `/tc probe`: write the report to the debug console through D:Report (debug-logging-§15): the
+--- console opens if hidden and chat gets one pointer line. Without the library the DebugLogSetup
+--- stub's Report streams the lines to chat with no pointer.
+--- @return number the lines written
 function PR.Run()
-    for _, line in ipairs(PR.Lines()) do NS.Print(line) end
+    return NS.DebugLog:Report("Probe", "probe", function(out)
+        for _, line in ipairs(PR.Lines()) do out(line) end
+    end)
 end

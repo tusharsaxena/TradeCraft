@@ -189,7 +189,7 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
     disable()
     opened = 0
     NS.Slash:OnSlash("")
-    assertEqual(opened, 1, "a bare /is opens the settings panel while disabled")
+    assertEqual(opened, 1, "a bare /tc opens the settings panel while disabled")
     NS.OpenOptionsPanel = realOpen
     enable()
     -- Under the perf hold alone, a feature verb answers the capture line, never the disabled one.
