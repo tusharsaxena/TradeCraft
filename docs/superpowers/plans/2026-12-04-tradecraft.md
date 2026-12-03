@@ -19,7 +19,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M0a ForeverDB minor 5 | [x] pushed | LibKa0s `feat/2026-12-04-tradecraft-libs` (worktree `#Worktrees/LibKa0s-tradecraft`) | c31e2329, 68e37cfe |
 | M0b LibKa0s-Recipes-1.0 | [x] pushed | same | d1736fb1, 51ace474, 46b24638 (5971 pass; `Build()` returns nil when no data registered) |
 | M0c Standards text + roster row | [x] pushed | WowAddonStandards `feat/2026-12-04-add-tradecraft` | 30e9b26, 81bb9b3 (v2.126.0) |
-| M1 Scaffold + repo + issues | [ ] | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | — |
+| M1 Scaffold + repo + issues | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | 3095787, 979ebcd, 03b1785, d64be62; issues TradeCraft#1, ItemSearch#8 |
 | M2 Data core | [ ] | TradeCraft | — |
 | M3 Recipe-list pips + filter | [ ] | TradeCraft | — |
 | M4 Reagent badges | [ ] | TradeCraft | — |
@@ -159,8 +159,8 @@ All are built lazily on the first call, then the builder is let go (ItemSearch's
 - [x] Step 2: run `/dev-copilot:wow-new-addon TradeCraft "Recipe mats, sources and a mats bar for WoW Forever's Professions window"`. Answer client **Forever**. Use the slash, names and roster row from Global Constraints. LibKa0s is vendored from the M0 worktree head, and the CLAUDE.md provenance line names that commit plus "(pre-release, re-vendor from tag before v0.1.0)". Icons declared: `close, copy, clear` plus whatever the tree and bar need.
 - [x] Step 3: verify the gate: `KA0S_KIT_CLIENT=forever lua tests/run.lua` and `luacheck .`. Expect green.
 - [x] Step 4: commit the spec and this plan into `docs/superpowers/specs/` and `docs/superpowers/plans/`.
-- [ ] Step 5: `gh repo create tusharsaxena/TradeCraft --public --source . --push`. Then branch `feat/2026-12-04-v0.1.0` for all further work.
-- [ ] Step 6: file the issues:
+- [x] Step 5: `gh repo create tusharsaxena/TradeCraft --public --source . --push`. Then branch `feat/2026-12-04-v0.1.0` for all further work.
+- [x] Step 6: file the issues:
   - TradeCraft: bank and alt counts.
   - ItemSearch: adopt LibKa0s-Recipes-1.0.
 
