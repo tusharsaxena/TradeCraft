@@ -20,7 +20,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M0b LibKa0s-Recipes-1.0 | [x] pushed | same | d1736fb1, 51ace474, 46b24638 (5971 pass; `Build()` returns nil when no data registered) |
 | M0c Standards text + roster row | [x] pushed | WowAddonStandards `feat/2026-12-04-add-tradecraft` | 30e9b26, 81bb9b3 (v2.126.0) |
 | M1 Scaffold + repo + issues | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | 3095787, 979ebcd, 03b1785, d64be62; issues TradeCraft#1, ItemSearch#8 |
-| M2 Data core | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047 (217 pass; matcats 1.60.1.71139, 412 trade goods) |
+| M2 Data core | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047, 8c9ed37, review fix 623dd7b (229 pass; matcats 1.60.1.71139, 412 trade goods) |
 | M3 Recipe-list pips + filter | [ ] | TradeCraft | — |
 | M4 Reagent badges | [ ] | TradeCraft | — |
 | M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
@@ -246,6 +246,19 @@ else
 - Mat categories: `MAT_CATEGORIES` (412 ids) plus `MAT_SUBCLASS` (the subclass fallback, applied through `GetItemInfoInstant`). Both come from `matcats.py`, which runs rules in order: `items` > `skip` > `names` (subclass + regex) > `subclass`. Items that come out Other are not written. The file sits at 441 lines.
 - Bus: the four messages that have no sender yet (`RECIPE_SELECTED`, `TRACK_CHANGED`, `SHOP_CHANGED`, `FDB_LOADED`) are declared now, with their payloads documented.
 - Kit gap: the kit's AceDB fake has no `char`, so `tests/datacore_env.lua` seeds `NS.db.char` itself. Worth a kit follow-up in LibKa0s.
+
+**M2 review fixes (623dd7b), recorded here.**
+
+- Blocker fixed: a 1:1 recipe cycle (the transmute pairs 17563/17564 and 17565/17566) looped forever when some of the item was held. `NS.Craft` now refuses to consume or make an item already being made on the current path, and gives each simulation a step budget (`Craft.MAX_STEPS` = 5000 multiplied passes). Once the budget runs out, every further attempt fails, so the answer is the best count found so far.
+- The simulation is batched. N crafts run as one multiplied pass. A short reagent is made in ceil(short / madeMin) batches. One maker makes the whole shortfall if it can; otherwise each maker is bisected for its share in `ByMade` order. N is found by bisection over 1..99 (try 99, then 1, then halve the gap). On the real table, with everything known and 5,000 of each raw mat, evaluating every recipe dropped from 5.5 s to about 125 ms. `test_craftability` "the real recipe table evaluates every recipe within budget" holds it under 1.5 s.
+- `NS.RecipeFacts` gains `Version()`, which bumps on every invalidation. It is part of `NS.Craft`'s memo key. The cache is invalidated when the list turns ready or the data source changes, so the live schematic replaces a library answer cached while no profession was open. The Known debounced pass drives this, because the addon object holds one handler per event. A live yield below 1 is clamped to 1, and schematic field names are noted once per session.
+- `NS.Known` refreshes on a trailing 0.2 s debounce inside a new `known` perf bucket, as Counts does.
+- Compat has `PlainBool` for the ready, linked, guild and learned flags.
+- Classify's category fallback also covers the ForeverDB path.
+- The probe lists every data-core read, plus `GetProfessions`.
+- Skipped: pruning a dropped profession (review minor). The read it needs, `GetProfessions` plus `GetProfessionInfo` skillLine, is unverified on WoW Forever. The skill list carries each profession twice, and First Aid exists, so a wrong read would wipe valid known sets. That under-counts silently, which goes against the plan's conservative defaults. It is recorded as a Known Limitation, and `GetProfessions` is now a probe fact; M8 decides once the probe has read it.
+- Skipped: a `NEW_RECIPE_LEARNED` refresh (review minor, optional part). The event is unverified on WoW Forever, registering an unknown event raises, and the open window's `TRADE_SKILL_LIST_UPDATE` already covers a recipe learned while it is open.
+- Debounce delay: 0.2 s (review 2), not 0.5 s (review 1), to match Counts and the design's "about 0.2 s".
 
 ## M3: Recipe-list pips and Have mats filter
 
