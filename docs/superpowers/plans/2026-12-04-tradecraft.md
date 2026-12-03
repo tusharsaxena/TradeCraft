@@ -20,7 +20,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M0b LibKa0s-Recipes-1.0 | [x] pushed | same | d1736fb1, 51ace474, 46b24638 (5971 pass; `Build()` returns nil when no data registered) |
 | M0c Standards text + roster row | [x] pushed | WowAddonStandards `feat/2026-12-04-add-tradecraft` | 30e9b26, 81bb9b3 (v2.126.0) |
 | M1 Scaffold + repo + issues | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | 3095787, 979ebcd, 03b1785, d64be62; issues TradeCraft#1, ItemSearch#8 |
-| M2 Data core | [ ] | TradeCraft | — |
+| M2 Data core | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047 (217 pass; matcats 1.60.1.71139, 412 trade goods) |
 | M3 Recipe-list pips + filter | [ ] | TradeCraft | — |
 | M4 Reagent badges | [ ] | TradeCraft | — |
 | M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
@@ -224,17 +224,28 @@ else
   state = crafts>0 and "sub" or (any have>0 and "partial" or "none"); extra = crafts
 ```
 
-- [ ] Step 1: failing tests:
+- [x] Step 1: failing tests:
   - `test_craftability.lua`: "full ×N"; "partial counts satisfied slots"; "sub +N via known sub-recipe"; "unknown sub-recipe does not count"; "shared reagent not double-counted" (two sub-recipes each need 1 of a held 1 → extra 0 not 1); "uses madeMin"; "cycle terminates"; "depth cap 4"; "memo invalidates on generation bump".
   - `test_counts.lua`: "debounce: 10 BAG_UPDATE_DELAYED in 0.1s → one generation bump"; "secret value → 0".
   - `test_known.lua`: "linked view skipped"; "keyed by parent skill line".
   - `test_recipe_facts.lua`: "live schematic wins"; "falls back to library".
   - `test_classify.lua`: "unlimited vendor beats crafted"; "limited vendor does not win"; "crafted"; "herb node via GatherNode"; "skinning"; "mob drop"; "fishing via category seed"; plus one case per mock_foreverdb preset (missing/loadfails/reshaped → item-class fallback, `Sources` nil).
   - `test_matcats.lua`: "Small Egg → Egg"; "fish → Fish"; "Mild Spices → Spice"; "unknown → Other".
-- [ ] Step 2: run. Expect FAIL.
-- [ ] Step 3: implement each module to its signature. `matcats.py` reads ItemSparse class 7 from the frozen `wowf` extract and applies `tools/seeds/matcats_rulings.json` (hand rulings for Fish / Egg / Spice / Parts).
-- [ ] Step 4: run the gate plus `python3 tools/seeds/test_matcats.py`. Expect PASS.
-- [ ] Step 5: commit `feat: data core (counts, known recipes, craftability, classification, mat categories)`.
+- [x] Step 2: run. Expect FAIL.
+- [x] Step 3: implement each module to its signature. `matcats.py` reads ItemSparse class 7 from the frozen `wowf` extract and applies `tools/seeds/matcats_rulings.json` (hand rulings for Fish / Egg / Spice / Parts).
+- [x] Step 4: run the gate plus `python3 tools/seeds/test_matcats.py`. Expect PASS.
+- [x] Step 5: commit `feat: data core (counts, known recipes, craftability, classification, mat categories)`.
+
+**M2 decisions (builder's calls, recorded here).**
+
+- Debounce: a trailing 0.2 s window. The first `BAG_UPDATE_DELAYED` arms one AceTimer, later ones in the window are absorbed, and the timer bumps the generation inside a `bags` perf bracket. The stand-up also starts a new generation, because the bags may have changed while the addon was down.
+- `NS.Known` is keyed by `GetChildProfessionInfo().parentProfessionID`, else `GetBaseProfessionInfo().professionID`. Each refresh replaces that profession's set whole. `Known:Version()` bumps on change, and `Known:Touch()` is the hook for direct writes. Neither is in the interface block; both are internal.
+- `NS.RecipeFacts` tries the live schematic only while `IsTradeSkillReady()`. A secret count, or no Basic slot, falls back to the library. Answers are cached until `KNOWN_CHANGED`, and `RF:Invalidate()` is internal. The schematic's field names go to `NS.Probe.Note`.
+- `NS.Craft` memo key: (recipe, bag generation, `Known:Version()`), so learning a recipe re-evaluates too. `makeOne` tries each known maker in `ByMade` order until one succeeds (the plan said "the first"). That is a superset: a maker that cannot be made no longer blocks the next one. Each slot is consumed as soon as it is satisfied, so a later slot's sub-craft cannot eat an earlier slot's reagents. Partial needs at least one slot with have > 0.
+- `NS.Classify` never loads ForeverDB. It reads the lookups only while `ForeverDB.IsLoaded()` and `Available()` both hold. It loads only through the new `Classify:LoadSources()` (refused in combat), which M4 and M5 call where the player asked for sources. `Sources` is nil both when ForeverDB is unavailable and when it is not loaded yet. The no-ForeverDB badge falls back through the category: Herb → herb; Ore and Stone → mining; Leather → skinning; Fish → fishing. `zone` is left nil for M5 to fill from `Spots`, and nameless objects are dropped.
+- Mat categories: `MAT_CATEGORIES` (412 ids) plus `MAT_SUBCLASS` (the subclass fallback, applied through `GetItemInfoInstant`). Both come from `matcats.py`, which runs rules in order: `items` > `skip` > `names` (subclass + regex) > `subclass`. Items that come out Other are not written. The file sits at 441 lines.
+- Bus: the four messages that have no sender yet (`RECIPE_SELECTED`, `TRACK_CHANGED`, `SHOP_CHANGED`, `FDB_LOADED`) are declared now, with their payloads documented.
+- Kit gap: the kit's AceDB fake has no `char`, so `tests/datacore_env.lua` seeds `NS.db.char` itself. Worth a kit follow-up in LibKa0s.
 
 ## M3: Recipe-list pips and Have mats filter
 
