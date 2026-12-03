@@ -13,3 +13,7 @@ Thumbs.db
 # WoW addon packaging
 *.zip
 release/
+
+# Python (the seed tools under tools/seeds/)
+__pycache__/
+.pytest_cache/

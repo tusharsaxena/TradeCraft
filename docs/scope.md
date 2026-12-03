@@ -33,5 +33,5 @@ diagnostics, the probe and the key binding. Each later milestone fills a shell.
   tooltip; ForeverDB_Full loads only when the Mats tree first opens, out of combat.
 - **Carry GPL or ARR data.** No ForeverDB row, SkillUpForever, ItemTree or FarmingBar data is copied
   into this repository; test fixtures use invented ids (990000 and up), and the mat categories are
-  generated from wago.tools' `wowf` DB2 extract (the plan's M2).
+  generated from wago.tools' `wowf` DB2 extract (`tools/seeds/matcats.py`, [validate-seeds.md](validate-seeds.md)).
 - **A simulator.** Test mode is the preview; there is no Sim mode.

@@ -112,6 +112,7 @@ every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `compat-layer.md` | Present | `core/Compat.lua` holds the client calls made outside LibKa0s's majors |
+| `validate-seeds.md` | Present | A generated seed ships (`defaults/MatCategories_Forever.lua`, flavor `forever-matcats`) |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
 | `message-bus.md` | Not applicable | One message, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
@@ -131,8 +132,8 @@ every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
-`docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/` and `docs/superpowers/` exist
-today; `validate-seeds.md` and `docs/seed-research/` arrive with the mat-category seeds (the plan's M2).
+`docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/`, `docs/superpowers/` and
+`docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
 ## Documented deviations
 

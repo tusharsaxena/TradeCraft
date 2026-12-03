@@ -1,0 +1,37 @@
+{
+ "build": "1.60.1.71139",
+ "categories": {
+  "Bar": 19,
+  "Cloth": 23,
+  "Egg": 3,
+  "Elemental": 20,
+  "Enchant": 42,
+  "Fish": 25,
+  "Herb": 43,
+  "Leather": 63,
+  "Meat": 48,
+  "Ore": 15,
+  "Parts": 73,
+  "Spice": 6,
+  "Stone": 32
+ },
+ "date": "2026-12-04",
+ "extractSha256": "f76237afb02b6c7809e9ba28a7771aa2662b5f21f016be521f28a55236b8f1e2",
+ "named": 611,
+ "product": "wowf",
+ "tables": {
+  "Item": {
+   "extract": 664,
+   "rows": 32011,
+   "served": "cache",
+   "sha256": "0f3a75bdd765a2138181e771f68a93be8a0f5124468164c40615b1e664582744"
+  },
+  "ItemSparse": {
+   "extract": 611,
+   "rows": 19403,
+   "served": "cache",
+   "sha256": "04ef3ef49aed8f98b0ffe357f980b08afd6e32b62ef592afe03e620ab95e6648"
+  }
+ },
+ "tradeGoods": 664
+}
