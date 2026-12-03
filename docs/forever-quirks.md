@@ -216,10 +216,14 @@ the plan's conservative defaults hold:
   learned-recipe cache keys by `C_TradeSkillUI.GetChildProfessionInfo().parentProfessionID`, falling
   back to `GetBaseProfessionInfo().professionID`; it reads `GetAllRecipeIDs` and
   `GetRecipeInfo(id).learned`, skips a view `IsTradeSkillLinked` or `IsTradeSkillGuild` reports, and
-  refreshes on `TRADE_SKILL_LIST_UPDATE` and `TRADE_SKILL_DATA_SOURCE_CHANGED`. All are Retail's
-  shapes; the parent line is expected to match LibKa0s-Recipes-1.0's `skillLine` (164, 186, ...).
-  `/tc probe` lists the four API paths and counts the two events (smoke rows DATA-1, DATA-2).
-  *Measured:* not yet.
+  refreshes (debounced 0.2 s) on `TRADE_SKILL_LIST_UPDATE` and `TRADE_SKILL_DATA_SOURCE_CHANGED`,
+  reading nothing until `IsTradeSkillReady` answers true. All are Retail's shapes; the parent line is
+  expected to match LibKa0s-Recipes-1.0's `skillLine` (164, 186, ...). `/tc probe` lists every one of
+  those API paths, `C_Item.GetItemInfoInstant` (the category fallback) and `GetProfessions`, and
+  counts the two events (smoke rows DATA-1, DATA-2). A missing `IsTradeSkillReady` would leave the
+  cache empty and every "+N" at 0 with no error, which is why it is a probe fact. `GetProfessions` is
+  read by nothing yet: pruning a dropped profession from the cache waits on knowing which lines it
+  lists here (the skill list carries each profession twice, and First Aid exists). *Measured:* not yet.
 - **Bag counts.** `C_Item.GetItemCount(item, false)` is read as bags only, secret-guarded, after a
   0.2 s debounce on `BAG_UPDATE_DELAYED`. *Measured:* not yet.
 

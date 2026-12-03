@@ -88,9 +88,11 @@ test("known: TRADE_SKILL_LIST_UPDATE and TRADE_SKILL_DATA_SOURCE_CHANGED refresh
     local c = Core.new(T)
     openProfession(c.m, { R1 })
     c.m.__fireEvent("TRADE_SKILL_LIST_UPDATE")
+    c.m.__fireTimers()
     assertTrue(c.NS.Known:IsKnown(R1), "the list update refreshed")
     openProfession(c.m, { R2 })
     c.m.__fireEvent("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    c.m.__fireTimers()
     assertTrue(c.NS.Known:IsKnown(R2), "the data-source change refreshed")
     c.fake.restore()
 end)
@@ -116,8 +118,70 @@ test("known: the trade-skill events are counted for /tc probe, and its facts inc
     assertTrue(text:find("TRADE_SKILL_LIST_UPDATE x1", 1, true) ~= nil, "the list update is counted")
     assertTrue(text:find("BAG_UPDATE_DELAYED x1", 1, true) ~= nil, "the bag update is counted")
     for _, fact in ipairs({ "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetAllRecipeIDs",
-                            "C_TradeSkillUI.IsTradeSkillLinked", "C_Item.GetItemCount" }) do
+                            "C_TradeSkillUI.IsTradeSkillLinked", "C_TradeSkillUI.IsTradeSkillGuild",
+                            "C_TradeSkillUI.IsTradeSkillReady", "C_TradeSkillUI.GetRecipeInfo",
+                            "C_TradeSkillUI.GetBaseProfessionInfo", "C_Item.GetItemInfoInstant",
+                            "C_Item.GetItemCount", "GetProfessions" }) do
         assertTrue(text:find(fact, 1, true) ~= nil, fact .. " is a probe fact")
     end
+    c.fake.restore()
+end)
+
+test("known: a storm of trade-skill events runs one refresh, in the known perf bracket", function()
+    -- red under: a refresh per TRADE_SKILL_LIST_UPDATE (one GetRecipeInfo per recipe per event), or a
+    -- refresh outside a `known` bracket
+    local c = Core.new(T)
+    local NS, m = c.NS, c.m
+    openProfession(m, { R1 })
+    local reads, real = 0, m.C_TradeSkillUI.GetAllRecipeIDs
+    m.C_TradeSkillUI.GetAllRecipeIDs = function() reads = reads + 1 return real() end
+    for _ = 1, 10 do m.__fireEvent("TRADE_SKILL_LIST_UPDATE") end
+    assertEqual(reads, 0, "nothing read before the window closes")
+    local pending
+    for _, t in ipairs(m.__timers) do pending = t end
+    assertEqual(pending and pending.delay, 0.2, "one 0.2 s timer armed")
+    local P, seen = NS.Perf, {}
+    local realNote = P.Note
+    P.Note = function(key) seen[key] = (seen[key] or 0) + 1 end
+    P.on = true
+    m.__fireTimers()
+    P.on = false
+    P.Note = realNote
+    assertEqual(reads, 1, "ten events, one refresh")
+    assertEqual(seen.known, 1, "one known note per refresh")
+    assertTrue(NS.Known:IsKnown(R1))
+    c.fake.restore()
+end)
+
+test("known: a secret ready, linked or learned flag is false, with no error and no write", function()
+    -- red under: a secret compared with == true before IsSecret (Compat's rule)
+    local restore = T.kit.installSecretValue()
+    local c = Core.new(T)
+    openProfession(c.m, { R1 })
+    c.m.C_TradeSkillUI.GetRecipeInfo = function(id) return { recipeID = id, learned = T.secret(true) } end
+    local ok, err = pcall(function() c.NS.Known:Refresh() end)
+    assertTrue(ok, tostring(err))
+    assertTrue(next(c.NS.db.char.known[PARENT] or {}) == nil, "a secret learned flag records nothing")
+    c.m.C_TradeSkillUI.IsTradeSkillReady = function() return T.secret(true) end
+    c.NS.db.char.known = {}
+    ok, err = pcall(function() c.NS.Known:Refresh() end)
+    restore()
+    assertTrue(ok, tostring(err))
+    assertTrue(next(c.NS.db.char.known) == nil, "a secret ready flag reads as not ready")
+    c.fake.restore()
+end)
+
+test("known: the stand-down forgets a pending refresh", function()
+    -- red under: a handle kept across the stand-down, so the next event never arms a timer
+    local c = Core.new(T)
+    local NS, m = c.NS, c.m
+    openProfession(m, { R1 })
+    m.__fireEvent("TRADE_SKILL_LIST_UPDATE")
+    for _, fn in ipairs(NS.STAND_DOWN) do fn() end
+    m.__timers = {}
+    m.__fireEvent("TRADE_SKILL_LIST_UPDATE")
+    assertTrue(#m.__timers >= 1, "a fresh timer is armed")
+    m.__fireTimers()
+    assertTrue(NS.Known:IsKnown(R1))
     c.fake.restore()
 end)

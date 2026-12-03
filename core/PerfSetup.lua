@@ -32,12 +32,13 @@ NS.Perf = lib:New({
     version   = NS.version,
     sv        = addonName .. "PerfDB",
     -- Declared in report order. Each is reached by a real bracket (tests/test_perf.lua,
-    -- tests/test_counts.lua). The plan's M3 adds `rows` (one recipe-list pip pass) with the code it
+    -- tests/test_counts.lua, tests/test_known.lua). The plan's M3 adds `rows` (one recipe-list pip pass) with the code it
     -- measures.
     buckets = {
         { key = "tree" },   -- modules/TreeWindow.lua Refresh, one repaint of the Mats tree window
         { key = "bar" },    -- modules/MatsBar.lua Refresh, one rebuild of the mats bar
         { key = "bags" },   -- modules/Counts.lua, one debounced bag-generation bump and its message
+        { key = "known" },  -- modules/Known.lua, one debounced known-recipe refresh
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

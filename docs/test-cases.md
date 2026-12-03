@@ -60,7 +60,7 @@ Total.
 - counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
 - counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
 
-### test_known.lua (6)
+### test_known.lua (9)
 
 - known: keyed by parent skill line
 - known: linked view skipped
@@ -68,8 +68,11 @@ Total.
 - known: TRADE_SKILL_LIST_UPDATE and TRADE_SKILL_DATA_SOURCE_CHANGED refresh it
 - known: no trade-skill API is no answer and no error
 - known: the trade-skill events are counted for /tc probe, and its facts include the profession reads
+- known: a storm of trade-skill events runs one refresh, in the known perf bracket
+- known: a secret ready, linked or learned flag is false, with no error and no write
+- known: the stand-down forgets a pending refresh
 
-### test_recipe_facts.lua (6)
+### test_recipe_facts.lua (8)
 
 - recipe facts: falls back to library
 - recipe facts: live schematic wins
@@ -77,8 +80,10 @@ Total.
 - recipe facts: the answer is cached until Invalidate, which KNOWN_CHANGED drives
 - recipe facts: MakersOf is the library's ByMade
 - recipe facts: a live schematic's field names are noted for /tc probe
+- recipe facts: an answer cached before the window was ready gives way to the live schematic
+- recipe facts: a live yield below 1 is clamped to 1
 
-### test_craftability.lua (13)
+### test_craftability.lua (19)
 
 - craft: full ×N
 - craft: partial counts satisfied slots
@@ -93,8 +98,14 @@ Total.
 - craft: memo invalidates on generation bump
 - craft: a known-recipe change invalidates the memo too
 - craft: a recipe with no facts is none, and Simulate takes a caller's pool
+- craft: a 1:1 cycle with some of the item held terminates with no gain
+- craft: a transmute pair (each half makes the other's reagent) counts only real gains
+- craft: a sub-recipe whose yield reads 0 counts as 1, never as free or endless
+- craft: past the step budget every attempt fails, so the answer stays finite
+- craft: the batched simulation crafts as the unit one did with two makers
+- craft: the real recipe table evaluates every recipe within budget
 
-### test_classify.lua (14)
+### test_classify.lua (15)
 
 - classify: unlimited vendor beats crafted
 - classify: limited vendor does not win
@@ -110,6 +121,7 @@ Total.
 - classify: ForeverDB loadfails → item-class fallback, Sources nil
 - classify: ForeverDB reshaped → item-class fallback, Sources nil
 - classify: Category reads the seed first, then the item class, then Other
+- classify: a loaded ForeverDB that does not place a seeded herb or ore still answers by category
 
 ### test_matcats.lua (7)
 
@@ -189,7 +201,7 @@ Total.
 
 ### test_perf.lua (3)
 
-- perf: the declared buckets are tree, bar and bags
+- perf: the declared buckets are tree, bar, bags and known
 - perf: tree and bar are noted while a capture is on, and nothing is noted while off
 - perf: a bracket puts back the parent it found, and on an error
 
@@ -335,10 +347,10 @@ Total.
 | test_database.lua | 4 |
 | test_bus.lua | 4 |
 | test_counts.lua | 7 |
-| test_known.lua | 6 |
-| test_recipe_facts.lua | 6 |
-| test_craftability.lua | 13 |
-| test_classify.lua | 14 |
+| test_known.lua | 9 |
+| test_recipe_facts.lua | 8 |
+| test_craftability.lua | 19 |
+| test_classify.lua | 15 |
 | test_matcats.lua | 7 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 6 |
@@ -363,4 +375,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **217** |
+| **Total** | **229** |

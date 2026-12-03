@@ -109,3 +109,42 @@ test("recipe facts: a live schematic's field names are noted for /tc probe", fun
     assertTrue(text:find("outputItemID, quantityMax, quantityMin", 1, true) ~= nil, text)
     c.fake.restore()
 end)
+
+test("recipe facts: an answer cached before the window was ready gives way to the live schematic", function()
+    -- red under: the library answer kept for the session when the learned set is unchanged (no
+    -- KNOWN_CHANGED), or NS.Craft's memo not following the facts
+    local c = Core.new(T)
+    local NS, m = c.NS, c.m
+    m.C_TradeSkillUI = { IsTradeSkillReady = function() return false end }
+    c.bags[I.herb], c.bags[I.vial] = 3, 1
+    assertEqual(NS.RecipeFacts:Get(I.potion).reagents[1].count, 2, "closed: the library's count")
+    assertEqual(NS.Craft:Evaluate(I.potion).state, "full", "2 herbs needed, 3 held")
+    local v = NS.RecipeFacts:Version()
+    liveSchematic(m, { slot(BASIC, I.herb, 7), slot(BASIC, I.vial, 1) })
+    m.C_TradeSkillUI.GetChildProfessionInfo = function() return { parentProfessionID = 171 } end
+    m.C_TradeSkillUI.GetAllRecipeIDs = function() return {} end
+    m.__fireEvent("TRADE_SKILL_LIST_UPDATE")
+    m.__fireTimers()
+    assertTrue(NS.RecipeFacts:Version() > v, "the facts version bumped")
+    assertEqual(NS.RecipeFacts:Get(I.potion).reagents[1].count, 7, "ready: the live count wins")
+    assertEqual(NS.Craft:Evaluate(I.potion).state, "partial", "Craft re-evaluated on the live facts")
+    m.__fireEvent("TRADE_SKILL_LIST_UPDATE")
+    v = NS.RecipeFacts:Version()
+    m.__fireTimers()
+    assertEqual(NS.RecipeFacts:Version(), v, "a list update while already ready keeps the cache")
+    m.__fireEvent("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    m.__fireTimers()
+    assertTrue(NS.RecipeFacts:Version() > v, "a data-source change clears it")
+    c.fake.restore()
+end)
+
+test("recipe facts: a live yield below 1 is clamped to 1", function()
+    -- red under: a live quantityMin of 0 passed through (NS.Craft's batches rest on madeMin >= 1)
+    local c = Core.new(T)
+    liveSchematic(c.m, { slot(BASIC, I.herb, 3) }, { min = 0, max = -2 })
+    c.NS.RecipeFacts:Invalidate()
+    local f = c.NS.RecipeFacts:Get(I.potion)
+    assertEqual(f.madeMin, 1)
+    assertEqual(f.madeMax, 1)
+    c.fake.restore()
+end)

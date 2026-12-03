@@ -25,6 +25,14 @@ PR.PATHS = {
     { "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetChildProfessionInfo" },
     { "C_TradeSkillUI.GetAllRecipeIDs",   "C_TradeSkillUI.GetAllRecipeIDs" },
     { "C_TradeSkillUI.IsTradeSkillLinked", "C_TradeSkillUI.IsTradeSkillLinked" },
+    { "C_TradeSkillUI.IsTradeSkillGuild", "C_TradeSkillUI.IsTradeSkillGuild" },
+    { "C_TradeSkillUI.IsTradeSkillReady", "C_TradeSkillUI.IsTradeSkillReady" },
+    { "C_TradeSkillUI.GetRecipeInfo",     "C_TradeSkillUI.GetRecipeInfo" },
+    { "C_TradeSkillUI.GetBaseProfessionInfo", "C_TradeSkillUI.GetBaseProfessionInfo" },
+    { "C_Item.GetItemInfoInstant",        "C_Item.GetItemInfoInstant" },
+    -- Not read yet: whether a dropped profession can be pruned from the known cache rests on it
+    -- (which lines it lists on WoW Forever, First Aid included).
+    { "GetProfessions",                   "GetProfessions" },
 }
 
 local seen = {}         -- [event] = count this session

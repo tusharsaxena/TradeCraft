@@ -12,6 +12,9 @@ local _, NS = ...
 -- them, or by another addon); until then, and whenever ForeverDB is missing, fails to load or is
 -- reshaped, Primary falls back to the recipe table and the item's category (Herb, Ore, Stone,
 -- Leather and Fish count as gathered) and Sources answers nil. So a tooltip hover never loads it.
+-- The same category fallback closes the ForeverDB path too: an item its rows do not place (no
+-- curated node, no rows at all) still answers by its category, so loading ForeverDB never turns a
+-- herb badge into "unknown".
 --
 -- CATEGORY: the generated seed (defaults/MatCategories_Forever.lua NS.MAT_CATEGORIES) first, then
 -- the item's trade-goods subclass (NS.MAT_SUBCLASS), then "Other".
@@ -94,7 +97,7 @@ local function primaryWithSources(itemID)
     local src = fdb().ItemSources(itemID)
     if src and unlimitedVendor(src) then return "vendor", nil end
     if crafted(itemID) then return "crafted", nil end
-    local sub = gatheredSub(itemID, src)
+    local sub = gatheredSub(itemID, src) or GATHERED_BY_CATEGORY[Classify:Category(itemID)]
     if sub then return "gathered", sub end
     return "unknown", nil
 end

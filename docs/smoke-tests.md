@@ -86,14 +86,16 @@ they check.
 ## Data core
 
 - **DATA-1. Known recipes recorded.** Open a profession you know (Mining, say), then `/tc probe` →
-  the console lists `TRADE_SKILL_LIST_UPDATE` among the events seen, and the four data-core API paths
-  (`C_Item.GetItemCount`, `C_TradeSkillUI.GetChildProfessionInfo`, `GetAllRecipeIDs`,
-  `IsTradeSkillLinked`) read `function`. `/reload`, then open
-  `WTF/Account/<account>/<realm>/<character>/SavedVariables/TradeCraft.lua` → `known` holds one table
-  keyed by the profession's parent skill line (186 for Mining, 164 for Blacksmithing), listing only
+  the console lists `TRADE_SKILL_LIST_UPDATE` among the events seen, and the data-core API paths
+  (`C_Item.GetItemCount`, `C_Item.GetItemInfoInstant`, and `C_TradeSkillUI`'s
+  `GetChildProfessionInfo`, `GetBaseProfessionInfo`, `GetAllRecipeIDs`, `GetRecipeInfo`,
+  `IsTradeSkillReady`, `IsTradeSkillLinked`, `IsTradeSkillGuild`) read `function`; record what
+  `GetProfessions` reads. `/reload`, then open `WTF/Account/<account>/SavedVariables/TradeCraft.lua`
+  → `TradeCraftDB.char["<Name> - <Realm>"].known` holds one table keyed by the profession's parent
+  skill line (186 for Mining, 164 for Blacksmithing), listing only
   recipes you have learned. Record the key you see. Result:
 - **DATA-2. A linked profession is left alone.** Click another player's profession link in chat (or
-  open a guild member's), then `/reload` and read the same file → no new key and no recipe that is
+  open a guild member's), then `/reload` and read the same file and table → no new key and no recipe that is
   not yours was added. Result:
 - **DATA-3. Bag updates.** Loot or move a stack, then `/tc probe` → `BAG_UPDATE_DELAYED` is counted
   among the events seen, and no Lua error appears. Result:

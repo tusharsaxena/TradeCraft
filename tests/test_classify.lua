@@ -10,6 +10,7 @@ local F, I = FDBK.IDS, MR.IDS
 
 -- Blizzard's own ids (client DB2 data, never a ForeverDB row): two trade goods in the category seed.
 local RAW_SMALLFISH, SMALL_EGG = 6291, 6889
+local PEACEBLOOM, COPPER_ORE = 2447, 2770
 
 -- A fresh instance with the ForeverDB fake installed under `preset`; `edit(data)` changes the
 -- database before the install, `classes` answers GetItemInfoInstant's class and subclass.
@@ -182,5 +183,15 @@ test("classify: Category reads the seed first, then the item class, then Other",
     assertEqual(c.NS.Classify:Category(F.leather), "Leather", "the subclass fallback")
     assertEqual(c.NS.Classify:Category(F.blade), "Other", "not a trade good")
     assertEqual(c.NS.Classify:Category(990999), "Other", "no class answer")
+    c.done()
+end)
+
+test("classify: a loaded ForeverDB that does not place a seeded herb or ore still answers by category", function()
+    -- red under: the category fallback applied only while ForeverDB is unloaded, so loading it turns
+    -- a herb badge into "unknown"
+    local c = setup("present")
+    assertTrue(c.NS.Classify:LoadSources(), "ForeverDB is readable")
+    assertEqual(primary(c, PEACEBLOOM), "gathered/herb", "no rows at all: the Herb category")
+    assertEqual(primary(c, COPPER_ORE), "gathered/mining", "no rows at all: the Ore category")
     c.done()
 end)

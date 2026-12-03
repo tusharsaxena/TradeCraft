@@ -61,6 +61,13 @@ local function plainNumber(v)
 end
 Compat.PlainNumber = plainNumber
 
+--- A boolean read off the client: true only for a plain `true` (a secret is false, never compared).
+local function plainBool(v)
+    if Compat.IsSecret(v) then return false end
+    return v == true
+end
+Compat.PlainBool = plainBool
+
 --- How many of `itemID` the bags hold (C_Item.GetItemCount(item, false): the bank is not counted).
 --- 0 for a nil id, a missing API, a secret or a non-number answer.
 --- @param itemID number
@@ -89,14 +96,14 @@ end
 --- Whether the open profession's recipe list is ready to read (C_TradeSkillUI.IsTradeSkillReady).
 --- @return boolean
 function Compat.TradeSkillReady()
-    return tradeSkillCall("IsTradeSkillReady") == true
+    return plainBool(tradeSkillCall("IsTradeSkillReady"))
 end
 
 --- Whether the open profession is someone else's: a linked or a guild view. Its recipes are not
 --- this character's, so nothing is recorded from it.
 --- @return boolean
 function Compat.TradeSkillForeign()
-    return tradeSkillCall("IsTradeSkillLinked") == true or tradeSkillCall("IsTradeSkillGuild") == true
+    return plainBool(tradeSkillCall("IsTradeSkillLinked")) or plainBool(tradeSkillCall("IsTradeSkillGuild"))
 end
 
 --- The open profession's parent skill line (the key the known-recipe cache uses): the child
@@ -124,7 +131,7 @@ end
 --- @return boolean
 function Compat.RecipeLearned(recipeID)
     local info = tradeSkillCall("GetRecipeInfo", recipeID)
-    return type(info) == "table" and info.learned == true
+    return type(info) == "table" and plainBool(info.learned)
 end
 
 --- A recipe's live schematic (C_TradeSkillUI.GetRecipeSchematic(recipeID, false)), or nil.

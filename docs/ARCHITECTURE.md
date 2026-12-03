@@ -58,7 +58,8 @@ Profiles ([settings-panel.md](settings-panel.md)).
 
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
 same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
-to `KNOWN_CHANGED` (its cache).
+to `KNOWN_CHANGED` (its cache); `modules/Known.lua` also invalidates it directly when a profession
+becomes readable.
 
 ## Slash Commands
 
@@ -89,6 +90,9 @@ learned-recipe cache). Registered on enable and on every stand-up, all taken dow
 - The mats bar shows nothing outside test mode until the plan's M6 draws the data core's counts and
   categories. A locked bar with nothing to show hides.
 - Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
+- A profession the character drops stays in the learned-recipe cache, so its recipes still count as
+  known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines
+  `GetProfessions` lists on WoW Forever (a `/tc probe` fact; [forever-quirks.md](forever-quirks.md)).
 - The trade-skill reads (`C_TradeSkillUI`'s parent line, learned list, schematic and linked/guild
   flags) are Retail's shapes, assumed on WoW Forever until `/tc probe` reads them
   ([forever-quirks.md](forever-quirks.md)).

@@ -34,15 +34,21 @@ icon (the plan's M5 and M6).
   inside one `bags` perf bracket. `NS.Counts:Have(item)` reads `C_Item.GetItemCount(item, false)`
   once per item per generation (0 for a secret). The stand-down forgets the pending timer (every
   timer is canceled with it); the stand-up starts a new generation.
-- **Known recipes.** `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` → `NS.Known:Refresh()`:
-  when the open profession's list is ready and it is this character's own (not linked, not guild),
-  its learned set replaces `db.char.known[parentSkillLineID]`. A changed set bumps `Known:Version()`
-  and sends `KNOWN_CHANGED(parent)`.
+- **Known recipes.** `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` arm one 0.2 s
+  timer; later events in the window are absorbed. The timer runs one pass inside a `known` perf
+  bracket: if the list turned ready since the last pass, or the data source changed, it calls
+  `NS.RecipeFacts:Invalidate()` first; then `NS.Known:Refresh()`: when the open profession's list is
+  ready and it is this character's own (not linked, not guild), its learned set replaces
+  `db.char.known[parentSkillLineID]`. A changed set bumps `Known:Version()` and sends
+  `KNOWN_CHANGED(parent)`. The stand-down forgets the pending timer.
 - **Recipe facts.** `NS.RecipeFacts:Get(recipe)` reads the live schematic's Basic slots while a
-  profession is open, else LibKa0s-Recipes-1.0, and caches the answer until `KNOWN_CHANGED`.
+  profession is open (a yield below 1 clamped to 1), else LibKa0s-Recipes-1.0, and caches the answer
+  until `KNOWN_CHANGED` or the Known pass above invalidates it; each invalidation bumps
+  `RecipeFacts:Version()`.
 - **Craftability.** `NS.Craft:Evaluate(recipe)` is memoized per (recipe, bag generation, known
-  version): `now` from the bags, then the "+N" simulation through known makers (depth 4, 99 crafts,
-  cycle guard). The pips (M3), the tree (M5) and the tracker (M7) read it after `BAGS_CHANGED` or
+  version, recipe-facts version): `now` from the bags, then the "+N" simulation through known makers,
+  batched (N crafts as one multiplied pass, N found by bisection) and bounded (depth 4, 99 crafts, a
+  recipe and an item guard against cycles, a step budget per simulation). The pips (M3), the tree (M5) and the tracker (M7) read it after `BAGS_CHANGED` or
   `KNOWN_CHANGED`.
 - **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded, and loads it
   only from `LoadSources()` (out of combat), which the Mats tree and the reagent badges call where the

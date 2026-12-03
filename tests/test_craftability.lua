@@ -189,3 +189,115 @@ test("craft: a recipe with no facts is none, and Simulate takes a caller's pool"
     assertEqual(pool[I.ore], 0, "the pool is consumed")
     c.fake.restore()
 end)
+
+-- Run `fn` with an instruction-count guard, so a simulation that never returns fails the case
+-- instead of hanging the suite.
+local function bounded(fn, limit)
+    local over = false
+    debug.sethook(function() over = true; error("instruction budget exhausted", 2) end, "", limit or 5e7)
+    local ok, err = pcall(fn)
+    debug.sethook()
+    if over or not ok then error("did not return: " .. tostring(err), 2) end
+end
+
+test("craft: a 1:1 cycle with some of the item held terminates with no gain", function()
+    -- red under: a sub-craft that consumes the item it is making (Y -> X -> Y "succeeds" with no net
+    -- gain and the slot loop never ends)
+    local X, Y, OUT = 990651, 990652, 990653
+    local TOP, A, B = 990661, 990662, 990663
+    local c = Core.new(T, { recipes = {
+        [TOP] = rec(OUT, { [Y] = 2 }),
+        [A]   = rec(Y, { [X] = 1 }),     -- X -> Y
+        [B]   = rec(X, { [Y] = 1 }),     -- Y -> X
+    } })
+    c.learn(A, B)
+    c.bags[Y] = 1
+    bounded(function() check(c.NS.Craft:Evaluate(TOP), "partial", 0, 0, 0, 1) end)
+    c.bags[X] = 1                       -- one X really adds one Y
+    c.bump()
+    bounded(function() check(c.NS.Craft:Evaluate(TOP), "sub", 0, 1) end)
+    c.fake.restore()
+end)
+
+test("craft: a transmute pair (each half makes the other's reagent) counts only real gains", function()
+    -- red under: the pair looping, or the other essence not converted through its known half
+    local U, W, OUT = 990671, 990672, 990673
+    local P, TUW, TWU = 990681, 990682, 990683
+    local c = Core.new(T, { recipes = {
+        [P]   = rec(OUT, { [U] = 3 }),
+        [TUW] = rec(W, { [U] = 1 }),    -- transmute U -> W
+        [TWU] = rec(U, { [W] = 1 }),    -- transmute W -> U
+    } })
+    c.learn(TUW, TWU)
+    c.bags[U] = 2
+    bounded(function() check(c.NS.Craft:Evaluate(P), "partial", 0, 0) end)
+    c.bags[W] = 5
+    c.bump()
+    bounded(function() check(c.NS.Craft:Evaluate(P), "sub", 0, 2) end)   -- 2 + 5 converted = 7 U
+    c.fake.restore()
+end)
+
+test("craft: a sub-recipe whose yield reads 0 counts as 1, never as free or endless", function()
+    -- red under: madeMin 0 used as the batch size (a division by zero, or reagents burnt for nothing)
+    local S, X, OUT = 990691, 990692, 990693
+    local TOP, RX = 990694, 990695
+    local c = Core.new(T, { recipes = {
+        [TOP] = rec(OUT, { [X] = 2 }),
+        [RX]  = rec(X, { [S] = 1 }, 0),
+    } })
+    c.learn(RX)
+    c.bags[S] = 2
+    bounded(function() check(c.NS.Craft:Evaluate(TOP), "sub", 0, 1) end)
+    c.fake.restore()
+end)
+
+test("craft: past the step budget every attempt fails, so the answer stays finite", function()
+    -- red under: no budget, or a budget that raises instead of ending the simulation
+    local c = Core.new(T)
+    c.bags[I.herb], c.bags[I.ore] = 1000, 1000
+    c.learn(I.smelt)
+    c.NS.Craft.MAX_STEPS = 1
+    check(c.NS.Craft:Evaluate(I.dagger), "partial", 0, 0)
+    c.NS.Craft.MAX_STEPS = 5000
+    c.fake.restore()
+end)
+
+test("craft: the batched simulation crafts as the unit one did with two makers", function()
+    -- red under: a maker that cannot make the whole shortfall blocking the second one's share
+    local S1, S2, X, OUT = 990751, 990752, 990753, 990754
+    local TOP, M1, M2 = 990761, 990762, 990763
+    local c = Core.new(T, { recipes = {
+        [TOP] = rec(OUT, { [X] = 1 }),
+        [M1]  = rec(X, { [S1] = 1 }),
+        [M2]  = rec(X, { [S2] = 1 }),
+    } })
+    c.learn(M1, M2)
+    c.bags[S1], c.bags[S2] = 3, 4
+    check(c.NS.Craft:Evaluate(TOP), "sub", 0, 7)
+    c.fake.restore()
+end)
+
+test("craft: the real recipe table evaluates every recipe within budget", function()
+    -- red under: a simulation whose cost grows with the crafts (the unit-at-a-time pass took seconds
+    -- here with 5,000 of each raw mat), or one that hangs on the real table's cycles
+    local c = Core.new(T)
+    c.fake.restore()                                   -- the generated WoW Forever table
+    local R = c.NS.Recipes
+    R.Get(0)
+    local recipes = rawget(R, "__built") and R.__built.recipes or {}
+    local spells = {}
+    for spell, rec_ in pairs(recipes) do
+        spells[#spells + 1] = spell
+        for item in pairs(rec_.reagents or {}) do
+            if #R.ByMade(item) == 0 then c.bags[item] = 5000 end
+        end
+    end
+    assertEqual(#spells > 2000, true, "the real table is installed")
+    c.learn(unpack(spells))
+    local t0 = os.clock()
+    bounded(function()
+        for _, spell in ipairs(spells) do c.NS.Craft:Evaluate(spell) end
+    end, 2e9)
+    local ms = (os.clock() - t0) * 1000
+    assertEqual(ms < 1500, true, ("every recipe once took %.0f ms"):format(ms))
+end)

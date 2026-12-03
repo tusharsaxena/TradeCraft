@@ -9,11 +9,25 @@ local _, NS = ...
 -- or guild view is someone else's list: it is never written (Review Focus 4). A refresh that changed
 -- the set sends KNOWN_CHANGED with the parent line. Known:Version() bumps on every change, so a memo
 -- keyed on it (NS.Craft) re-evaluates.
+--
+-- DEBOUNCED as the bag count is: TRADE_SKILL_LIST_UPDATE fires after every craft, filter change and
+-- search keystroke, so the first trade-skill event arms one 0.2 s timer, later ones inside the window
+-- are absorbed, and the timer runs one refresh inside a `known` perf bracket. The refresh also tells
+-- NS.RecipeFacts when a profession became readable (the list turned ready since the last refresh, or
+-- the data source changed), so a library answer cached while no profession was open gives way to the
+-- live schematic even when the learned set is unchanged.
 
 NS.Known = NS.Known or {}
 local Known = NS.Known
 
+local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2)
+
+Known.DEBOUNCE = 0.2   -- seconds, as NS.Counts
+
 local version = 0
+local pending        -- the armed AceTimer handle, nil while no refresh is due
+local wasReady = false
+local sourceChanged = false
 
 local function store()
     local char = NS.db and NS.db.char
@@ -86,11 +100,38 @@ function Known:Touch()
     version = version + 1
 end
 
+-- One debounced pass: tell RecipeFacts when a profession became readable, then refresh the set.
+local function pass()
+    local ready = NS.Compat.TradeSkillReady()
+    if ready and (sourceChanged or not wasReady) then NS.RecipeFacts:Invalidate() end
+    wasReady, sourceChanged = ready, false
+    Known:Refresh()
+end
+
+-- The timer's callback: one bracketed pass (the key put back on exit and on an error, performance-§3).
+local function fire()
+    pending = nil
+    local t0 = Perf.on and debugprofilestop()
+    if not t0 then return pass() end
+    local prev = PerfParent.key
+    PerfParent.key = "known"
+    local ok, err = pcall(pass)
+    PerfParent.key = prev
+    Perf.Note("known", debugprofilestop() - t0)
+    if not ok then error(err, 0) end
+end
+
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_LIST_UPDATE", "OnKnownRefresh" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_DATA_SOURCE_CHANGED", "OnKnownRefresh" }
 
 function NS.addon:OnKnownRefresh(event)
     NS.Probe.Seen(event)
-    Known:Refresh()
+    if event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then sourceChanged = true end
+    if pending then return end
+    pending = NS.addon:ScheduleTimer(fire, Known.DEBOUNCE)
 end
+
+-- The stand-down cancels every timer (core/TradeCraft.lua); forget the handle with it.
+NS.STAND_DOWN = NS.STAND_DOWN or {}
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() pending = nil end
