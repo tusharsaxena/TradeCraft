@@ -1,0 +1,469 @@
+# Ka0s TradeCraft Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking. The owner opted into multi-agent workflows (ultracode), so each milestone runs as one Workflow: implement → review → fix.
+
+**Goal:** Ship Ka0s TradeCraft v0.1.0, a Forever-only addon that augments the Professions window (mats pips, source badges, docked mats tree), adds a profession mats bar, and provides tooltips, a vendor shopping list and a recipe tracker. It is built on two new LibKa0s capabilities (ForeverDB minor 5, LibKa0s-Recipes-1.0).
+
+**Architecture:** Data lives in LibKa0s (recipe table + reverse indexes, ForeverDB adapter reading Full). TradeCraft keeps a small data core (counts, known recipes, craftability simulation, classification, category seed) that feeds four UI surfaces (recipe-list pips, reagent badges, tree view, mats bar) plus extras. Every Blizzard interaction is a non-writing hook (ScrollBox init callbacks, `hooksecurefunc`, our own frames anchored to Blizzard ones).
+
+**Tech Stack:** Lua 5.1 (WoW Forever, Interface 16001), Ace3, LibKa0s (vendored), the headless test kit (`tests/_kit/`), luacheck, lizard; Python 3 for seed generators (wago.tools `wowf` DB2).
+
+**Spec:** `docs/superpowers/specs/2026-12-04-tradecraft-design.md`; this plan is `docs/superpowers/plans/2026-12-04-tradecraft.md`. Mockup: https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd
+
+## Run ledger (resume from here)
+
+Mark each row when its milestone's last commit lands. Each milestone ends pushed to its branch on origin. **Nothing merges without the owner's go-ahead.**
+
+| # | Status | Repo / branch | Checkpoint evidence |
+|---|---|---|---|
+| M0a ForeverDB minor 5 | [x] pushed | LibKa0s `feat/2026-12-04-tradecraft-libs` (worktree `#Worktrees/LibKa0s-tradecraft`) | c31e2329, 68e37cfe |
+| M0b LibKa0s-Recipes-1.0 | [x] pushed | same | d1736fb1, 51ace474, 46b24638 (5971 pass; `Build()` returns nil when no data registered) |
+| M0c Standards text + roster row | [x] pushed | WowAddonStandards `feat/2026-12-04-add-tradecraft` | 30e9b26, 81bb9b3 (v2.126.0) |
+| M1 Scaffold + repo + issues | [ ] | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | — |
+| M2 Data core | [ ] | TradeCraft | — |
+| M3 Recipe-list pips + filter | [ ] | TradeCraft | — |
+| M4 Reagent badges | [ ] | TradeCraft | — |
+| M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
+| M6 Mats bar | [ ] | TradeCraft | — |
+| M7 Tooltips, shopping, tracker, waypoints | [ ] | TradeCraft | — |
+| M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [ ] | TradeCraft | — |
+| M9 Docs, smoke, automated-test bundle, review | [ ] | TradeCraft | — |
+| M10 Owner go-ahead → merge LibKa0s, tag, re-vendor, merge TradeCraft + standards, tag v0.1.0, cleanup | [ ] | all | — |
+
+Resume rule: read this ledger, `git log` on each branch, and the latest workflow journal. Restart at the first unchecked row's first unchecked step.
+
+## Global Constraints
+
+- Forever only: `## Interface: 16001`, `## AllowLoadGameType: camelot`, `## ExcludeLoadGameType: standard`. No `IsRetail()`. Tests run as `KA0S_KIT_CLIENT=forever lua tests/run.lua`.
+- ForeverDB only through `LibKa0s-ForeverDB-1.0`. No load at file load, OnInitialize, OnEnable or login. Full loads only via `LoadFull()`, out of combat, when the tree first opens (setting `fullDB` = `tree` | `never`). **A tooltip hover never triggers a load.**
+- No GPL or ARR data in any repo or fixture (ForeverDB rows, SkillUpForever, ItemTree, FarmingBar). Seeds come from wago `wowf` DB2. Fixtures use invented ids (990000+).
+- Taint rules:
+  - never write a field onto a Blizzard frame (use weak-keyed side tables);
+  - never call `C_TradeSkillUI.CraftRecipe`;
+  - never call `CraftingPage:Init`;
+  - never `ShowUIPanel` a Blizzard panel;
+  - `issecretvalue` guard on numeric API reads;
+  - `IsForbidden()` check in tooltip hooks.
+- Conservative defaults for unverified Forever facts: "Open recipe" hidden, Have mats filter dims instead of hides, tooltip hook falls back to `OnTooltipSetItem`. `/tc probe` reports the facts.
+- Craft maths uses `madeMin`. Sub-craft depth cap 4, simulation cap 99 crafts, cycle guard.
+- Names: brand `Ka0s TradeCraft`, folder `TradeCraft` (`/mnt/d/Profile/Users/Tushar/Documents/GIT/TradeCraft/`), slash `/tc`, alias `tradecraft`, SavedVariables `TradeCraftDB`, `TradeCraftPerfDB`, binding header `BINDING_HEADER_TRADECRAFT`, toggle button `TradeCraftToggleTree`.
+- Roster row: `| Ka0s TradeCraft | ../../TradeCraft/ | https://github.com/tusharsaxena/TradeCraft | Forever | Enabled · Locked (the mats bar) · Test mode · Show window (the Mats tree) · Mats bar | test | none |`
+- Category order: Herb, Ore, Bar, Stone, Cloth, Leather, Meat, Fish, Egg, Spice, Elemental, Enchant, Parts, Other.
+- Classification precedence: unlimited vendor > crafted (`ByMade` non-empty) > gathered (herb/mining node, skinning, fishing, mob drop, container) > unknown.
+- Commit gate on every commit:
+  - TradeCraft: `KA0S_KIT_CLIENT=forever lua tests/run.lua` and `luacheck .` (0/0).
+  - LibKa0s: its green gate (`docs/releasing.md` step 1).
+  - Tag gate: the four suites, 0 functions above CCN 15.
+- Every LibKa0s file changed bumps its minor (LibKa0s `docs/releasing.md`). The standard's per-addon rules come from the live standard (`WowAddonStandards/standards/STANDARDS.md` and its sections), never re-derived from memory.
+
+## Review Focus
+
+1. **Cyclic or self-referencing recipes** (a recipe whose reagent is made by a recipe needing the first one's output, or one that needs what it makes): evaluation terminates and "+N" stays finite. Test: `test_craftability.lua` "cycle terminates" (M2).
+2. **Uncached items** (name or icon nil on first open): rows, tree nodes and bar slots render a placeholder and refresh on `ITEM_DATA_LOAD_RESULT`, with no Lua error. Tests: `test_tree_model.lua` "uncached item", `test_matsbar.lua` "uncached item" (M5, M6).
+3. **Combat:** a bag-update storm in combat runs at most one recompute per debounce window. The tree opening in combat never calls `LoadFull`. Tests: `test_counts.lua` "debounce", `test_tree_view.lua` "no Full load in combat" (M2, M5).
+4. **Linked or guild profession views** (`IsTradeSkillLinked` / `IsTradeSkillGuild`): no pips, no known-recipe cache writes. Test: `test_recipe_list.lua` "linked view untouched" (M3).
+5. **ForeverDB missing / loadfails / reshaped:** badges fall back to recipe table + item class, the tree shows "Source needs ForeverDB", and nothing errors. Tests: `test_classify.lua` per preset (M2), `test_tree_view.lua` "missing preset" (M5).
+
+---
+
+## M0: LibKa0s and standards (worktree, branch from `master`)
+
+The LibKa0s checkout has another session's branch checked out. **Never touch it.** Work in a worktree:
+
+```bash
+cd /mnt/d/Profile/Users/Tushar/Documents/GIT/LibKa0s
+git worktree add "../#Worktrees/LibKa0s-tradecraft" -b feat/2026-12-04-tradecraft-libs master
+```
+
+### Task 0a: ForeverDB minor 5 (Full-aware lookups, vendor stock)
+
+**Files:**
+- Modify: `LibKa0s/ForeverDB.lua` (MINOR 4→5)
+- Modify: `testkit/mock_foreverdb.lua` (Full fixture rows for drop/vend/odrop/skin, a `vendx` stock row; bump `Kit.VERSION`, re-vendor `tests/_kit/`)
+- Create: `docs/api/ForeverDB/version-5-docs.md`, `members-5.json` (via `tools/gen-api-members.lua`)
+- Modify: `tests/test_foreverdb_lookups.lua`, `CHANGELOG.md` (Unreleased), `docs/api/CONSUMERS.md` if it lists consumers
+
+**Interfaces:**
+- Produces:
+  - `ItemSources(id)` → `{creatures, objects, items, vendors, worldMinLevel, origin="full"|"base"}`. When `FullStatus()=="loaded"`, the drop/odrop/idrop/vend rows come from Full and are uncapped. Otherwise base, as today.
+  - `vendors` entries become `{id=npcID, limited=bool, stock=n|nil, price=copper|nil}`. **This is a shape change**: check ItemSearch's use. Keep the `vendors[i]` integer form if any consumer indexes it, and add `vendorInfo` alongside instead. The builder picks whichever keeps current consumers green and records the choice.
+  - `VendorPrice(item)` and `SkinnedFrom(item)` read Full the same way.
+  - `Status().sources` = `"full"|"base"`.
+
+- [ ] Step 1: write failing tests in `tests/test_foreverdb_lookups.lua`:
+  - "ItemSources prefers Full rows when Full loaded": the fixture's Full drop row has 3 creatures against base's 1, so expect 3, with `origin=="full"`.
+  - "ItemSources falls back to base when Full not loaded": `origin=="base"`.
+  - "vendor limited flag from vendx stock": `limited==true`, `stock==5`.
+  - "SkinnedFrom reads Full".
+- [ ] Step 2: run `lua tests/run.lua`. Expect FAIL on the new cases.
+- [ ] Step 3: implement via the existing `fullRow` helper. Bump MINOR to 5. Update the mock and kit version, and re-vendor `tests/_kit/`.
+- [ ] Step 4: run the green gate. Expect PASS, and luacheck 0/0.
+- [ ] Step 5: write the version-5 docs and members JSON, and the CHANGELOG Unreleased entry.
+- [ ] Step 6: commit `feat(ForeverDB): minor 5, Full-aware lookups and vendor stock (TradeCraft)`.
+
+### Task 0b: LibKa0s-Recipes-1.0
+
+**Files:**
+- Create: `LibKa0s/Recipes.lua` (major `LibKa0s-Recipes-1.0`, MINOR 1: lazy accessor API)
+- Create: `LibKa0s/RecipesForever.lua` (generated data, its own `DATA_MINOR`)
+- Create: `LibKa0s/GatherNodes.lua` (from ItemSearch `core/GatherNodes.lua`, its own minor)
+- Modify: `LibKa0s/LibKa0s.xml`, `tests/majors.lua`, `tests/run.lua`, `docs/releasing.md` (minor list)
+- Create: `tools/seeds/recipes.py`, `tools/seeds/test_recipes.py`, moved from ItemSearch and adapted to emit LibKa0s's file and `madeMin`/`madeMax` (SpellEffect effect 24 `EffectBasePoints` + `EffectDieSides`)
+- Create: `docs/seed-research/<date>-forever-recipes/` (fresh freeze on the current `wowf` build) and a `docs/validate-seeds.md` section "The recipe table" (flavor `forever-recipes`)
+- Create: `testkit/mock_recipes.lua` (invented fixture) plus a kit bump and re-vendor
+- Create: `docs/api/Recipes/version-1-docs.md`, `members-1.json`
+- Test: `tests/test_recipes.lua`
+
+**Interfaces (Produces):**
+
+```
+local R = LibStub("LibKa0s-Recipes-1.0")
+R.Build()          -> string|nil        -- wowf build of the data; nil when no table registered (off WoW Forever)
+R.Get(spell)       -> rec|nil           -- { skillLine, skillLines?, min, yellow, gray, made?, madeMin?, madeMax?, name?, taught?, taughtBy?, reagents={[item]=count} }
+R.ByReagent(item)  -> {spell,...}       -- empty table when none (shared, read-only)
+R.ByMade(item)     -> {spell,...}       -- recipes whose made == item
+R.GatherNode(name) -> {prof=, skill=}|nil
+R.Count()          -> integer           -- number of recipes
+```
+
+All are built lazily on the first call, then the builder is let go (ItemSearch's pattern).
+
+- [ ] Step 1: failing tests in `tests/test_recipes.lua`, using the mock fixture:
+  - "Get returns reagents and madeMin/madeMax";
+  - "ByMade reverse index";
+  - "ByReagent";
+  - "GatherNode by name";
+  - "lazy: nothing built before first call";
+  - "Enchanting recipe with no made is absent from ByMade".
+- [ ] Step 2: run. Expect FAIL.
+- [ ] Step 3: move the generator. Freeze the current `wowf` build into the bundle. Generate `RecipesForever.lua`. Implement `Recipes.lua`. Add the files to `LibKa0s.xml` and the majors list.
+- [ ] Step 4: `python3 tools/seeds/test_recipes.py` (generator drift gate), then the green gate. Expect PASS.
+- [ ] Step 5: docs/api, validate-seeds section, CHANGELOG, `docs/releasing.md` minor list, CLAUDE.md module inventory.
+- [ ] Step 6: commit `feat(Recipes): LibKa0s-Recipes-1.0, recipe table and gather nodes moved from Item Search`. Push the branch.
+
+### Task 0c: Standards text and roster row
+
+**Files:** `WowAddonStandards/standards/ADDONS.md` (roster row from Global Constraints), `standards/standards/clients.md` §11 and `standards/standards/library-stack.md` (adapter reads Full when loaded; Recipes module listed), `standards/CHANGELOG.md` and a standard version bump, following that repo's CLAUDE.md ripple rules. Branch `feat/2026-12-04-add-tradecraft`.
+
+- [ ] Step 1: make the edits, following WowAddonStandards' CLAUDE.md (version bump, changelog, context pack regeneration if it requires one).
+- [ ] Step 2: run that repo's checks (its scripts/), if any.
+- [ ] Step 3: commit and push the branch.
+
+---
+
+## M1: Scaffold
+
+### Task 1: Scaffold TradeCraft and create the repo
+
+- [x] Step 1: confirm `GIT/Craftmaster` is empty, then `rmdir` it (the owner asked for the new folder `GIT/TradeCraft/`, which must not exist yet).
+- [x] Step 2: run `/dev-copilot:wow-new-addon TradeCraft "Recipe mats, sources and a mats bar for WoW Forever's Professions window"`. Answer client **Forever**. Use the slash, names and roster row from Global Constraints. LibKa0s is vendored from the M0 worktree head, and the CLAUDE.md provenance line names that commit plus "(pre-release, re-vendor from tag before v0.1.0)". Icons declared: `close, copy, clear` plus whatever the tree and bar need.
+- [x] Step 3: verify the gate: `KA0S_KIT_CLIENT=forever lua tests/run.lua` and `luacheck .`. Expect green.
+- [x] Step 4: commit the spec and this plan into `docs/superpowers/specs/` and `docs/superpowers/plans/`.
+- [ ] Step 5: `gh repo create tusharsaxena/TradeCraft --public --source . --push`. Then branch `feat/2026-12-04-v0.1.0` for all further work.
+- [ ] Step 6: file the issues:
+  - TradeCraft: bank and alt counts.
+  - ItemSearch: adopt LibKa0s-Recipes-1.0.
+
+  Use labels `state:triaged` and `severity:low|medium`, following the dev-copilot issue conventions.
+
+## M2: Data core
+
+**Files:**
+- Create: `core/RecipesSetup.lua`
+  - `NS.Recipes`: the library or a stub answering every member with empty data.
+    The stub matches the library's empty answers exactly: `Build` → nil, `Count` → 0, `Get` and `GatherNode` → nil, `ByReagent` and `ByMade` → an empty list.
+  - The ForeverDB setup and its stub come from the scaffold. Its stub must also answer `ItemSources` → nil, `FullStatus` → "missing", `LoadFull` → false,"missing", `Spots` → nil.
+- Create: `modules/Counts.lua`, `modules/Known.lua`, `modules/RecipeFacts.lua`, `modules/Craftability.lua`, `modules/Classify.lua`
+- Create: `defaults/MatCategories_Forever.lua` (generated), `tools/seeds/matcats.py`, `tools/seeds/test_matcats.py`, `docs/validate-seeds.md`, `docs/seed-research/<date>-forever-matcats/`
+- Modify: `core/Bus.lua` (messages below), TOC load order
+- Test: `tests/test_counts.lua`, `test_known.lua`, `test_recipe_facts.lua`, `test_craftability.lua`, `test_classify.lua`, `test_matcats.lua`
+
+**Interfaces (Produces):**
+
+```
+Bus: NS.Bus.BAGS_CHANGED, KNOWN_CHANGED, RECIPE_SELECTED(recipeID), TRACK_CHANGED, SHOP_CHANGED, FDB_LOADED
+
+NS.Counts:Have(itemID) -> integer          -- bags only, secret-guarded, 0 on nil
+NS.Counts:Generation() -> integer          -- bumps once per debounced BAG_UPDATE_DELAYED (0.2 s)
+
+NS.Known:Refresh()                         -- on TRADE_SKILL_LIST_UPDATE / DATA_SOURCE_CHANGED; skips linked/guild views
+NS.Known:IsKnown(spellID) -> bool          -- db.char.known[parentSkillLineID][spellID] = true
+NS.Known:Professions() -> {parentSkillLineID,...}
+
+NS.RecipeFacts:Get(recipeID) -> { reagents={{item=,count=},...}, made=, madeMin=, madeMax=, skillLine=, name= } | nil
+                                -- live GetRecipeSchematic Basic slots win for the open profession, else NS.Recipes.Get
+NS.RecipeFacts:MakersOf(itemID) -> {spellID,...}   -- NS.Recipes.ByMade
+
+NS.Craft:Evaluate(recipeID) -> { state="full"|"partial"|"sub"|"none", now=int, extra=int, satisfied=int, total=int }
+                                -- memo keyed by (recipeID, NS.Counts:Generation())
+NS.Craft:Simulate(recipeID, pool, depth, seen) -> crafts:int  -- internal; pool = {[item]=count}, mutates
+
+NS.Classify:Primary(itemID) -> kind, sub   -- kind "vendor"|"crafted"|"gathered"|"unknown"; sub "herb"|"mining"|"skinning"|"fishing"|"drop"|"container"|nil
+NS.Classify:Sources(itemID) -> { {kind=, id=, name=, chance=, price=, limited=, stock=, zone=}, ... } | nil (nil = ForeverDB unavailable)
+NS.Classify:Category(itemID) -> catKey      -- one of the 14 Global Constraints keys; seed first, item class fallback, "Other"
+```
+
+**Algorithm (Craft:Evaluate / Simulate).** This is the one the tests don't fully determine:
+
+```
+now = min over slots of floor(have/count)                      -- bags only
+satisfied = #slots with have>=count ; total = #slots
+if now>=1 -> state "full", extra = 0 (still compute extra for tooltip? no: keep 0)
+else
+  pool = copy of have for every item reachable within depth 4
+  crafts = 0
+  while crafts < 99 and craftOnce(recipe, pool, depth=0, seen={recipe}) do crafts += 1 end
+  craftOnce(r, pool, d, seen): for each reagent slot: while pool[item] < count:
+        if d >= 4 then return false end
+        pick the first known maker m of item not in seen (MakersOf ∩ Known)
+        if none return false
+        if not craftOnce(m, pool, d+1, seen ∪ {m}) return false
+        pool[item] += madeMin(m)
+     then subtract every slot's count from pool; return true
+  (work on a scratch copy per attempt so a failed attempt doesn't leak consumption)
+  state = crafts>0 and "sub" or (any have>0 and "partial" or "none"); extra = crafts
+```
+
+- [ ] Step 1: failing tests:
+  - `test_craftability.lua`: "full ×N"; "partial counts satisfied slots"; "sub +N via known sub-recipe"; "unknown sub-recipe does not count"; "shared reagent not double-counted" (two sub-recipes each need 1 of a held 1 → extra 0 not 1); "uses madeMin"; "cycle terminates"; "depth cap 4"; "memo invalidates on generation bump".
+  - `test_counts.lua`: "debounce: 10 BAG_UPDATE_DELAYED in 0.1s → one generation bump"; "secret value → 0".
+  - `test_known.lua`: "linked view skipped"; "keyed by parent skill line".
+  - `test_recipe_facts.lua`: "live schematic wins"; "falls back to library".
+  - `test_classify.lua`: "unlimited vendor beats crafted"; "limited vendor does not win"; "crafted"; "herb node via GatherNode"; "skinning"; "mob drop"; "fishing via category seed"; plus one case per mock_foreverdb preset (missing/loadfails/reshaped → item-class fallback, `Sources` nil).
+  - `test_matcats.lua`: "Small Egg → Egg"; "fish → Fish"; "Mild Spices → Spice"; "unknown → Other".
+- [ ] Step 2: run. Expect FAIL.
+- [ ] Step 3: implement each module to its signature. `matcats.py` reads ItemSparse class 7 from the frozen `wowf` extract and applies `tools/seeds/matcats_rulings.json` (hand rulings for Fish / Egg / Spice / Parts).
+- [ ] Step 4: run the gate plus `python3 tools/seeds/test_matcats.py`. Expect PASS.
+- [ ] Step 5: commit `feat: data core (counts, known recipes, craftability, classification, mat categories)`.
+
+## M3: Recipe-list pips and Have mats filter
+
+**Files:** Create `modules/RecipeList.lua`. Test `tests/test_recipe_list.lua` (kit frame mocks for ScrollBox / elementData).
+
+**Interfaces:**
+- Consumes: `NS.Craft:Evaluate`, `NS.Bus.BAGS_CHANGED`.
+- Produces: `NS.RecipeList:Attach()` (via `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")`), `:Repaint()`, `:SetFilter(on:boolean)`, `:IsFilterOn()`.
+- Pip colours (bg/fg): full `#1f4d23/#9ff0a6` text `×N`; partial `#4d3a0d/#ffd36a` text `s/t`; sub `#13314d/#9fd0ff` text `+N`; none hidden. Anchored LEFT of `row.Label`. State lives in a weak-keyed table.
+
+- [ ] Step 1: failing tests:
+  - "pip text per state";
+  - "header rows (no recipeInfo) untouched";
+  - "no field written to row";
+  - "linked view untouched";
+  - "repaint on BAGS_CHANGED";
+  - "filter dims rows with no pip (default mode)";
+  - "disabled → callback no-ops (latch)".
+- [ ] Step 2: run. Expect FAIL.
+- [ ] Step 3: implement. The filter chip is our own Button anchored beside `RecipeList.FilterDropdown` (or the search box if that's missing). Dim mode sets the row's alpha through our own overlay texture, not by writing to the row.
+- [ ] Step 4: gate. Expect PASS.
+- [ ] Step 5: commit `feat: recipe-list mats pips and Have mats filter`.
+
+## M4: Reagent source badges
+
+**Files:** Create `modules/ReagentBadges.lua`. Test `tests/test_reagent_badges.lua`.
+
+**Interfaces:**
+- Consumes: `NS.Classify:Primary`, `NS.Classify:Sources`, `NS.RecipeFacts:Get`.
+- Produces: `NS.ReagentBadges:Attach()` (hooks `SchematicForm:Init` plus `AllocationsModified`), `:Refresh(recipeID)`.
+- Badge text: `Gathered · <Sub>` (Herb, Mining, Skinning, Fishing, Mob drop, Container), `Vendor · <price>`, `Crafted`.
+- Detail line: best source (nearest vendor name and zone; top drop with chance; node name).
+- Colours: Gathered `#6fd37a`, Vendor `#f2c14e`, Crafted `#7fbfff`.
+- First use triggers the base ForeverDB load (the window is open, so this is an allowed "first use", never in combat). It defers to `PLAYER_REGEN_ENABLED` if needed.
+- Also adds the "Mats tree ▸" and "+ Shopping list" buttons, which consume M5/M7 via Bus messages `TREE_OPEN(recipeID)` and `SHOP_ADD(recipeID, qty)` (add both to `core/Bus.lua`).
+
+- [ ] Step 1: failing tests:
+  - "badge per kind";
+  - "pool enumerate guarded by pcall";
+  - "re-anchors below Auctionator frame when present";
+  - "no load in combat; deferred".
+- [ ] Steps 2–4: run (FAIL), implement, gate (PASS).
+- [ ] Step 5: commit `feat: reagent source badges`.
+
+## M5: Mats tree
+
+**Files:**
+- Create `modules/TreeModel.lua`, `modules/TreeView.lua`, `modules/TreePanel.lua` (docked), `modules/TreeWindow.lua` (standalone, Show window, binding target `TradeCraftToggleTree`), `Bindings.xml` entry.
+- Test `tests/test_tree_model.lua`, `tests/test_tree_view.lua`.
+
+**Interfaces:**
+
+```
+NS.TreeModel:Build(root, qty) -> node      -- root = {recipeID=} or {itemID=}
+  node = { key=, itemID=, recipeID=?, name=, icon=, have=, need=, kind=, sub=, known=bool, note=, children={node...}, cached=bool }
+  -- crafted node: children = its recipe's reagents scaled by ceil(short/madeMin); depth cap 4; cycle guard
+NS.TreeModel:Rollup(node) -> { gather={{itemID=,n=}...}, buy={{itemID=,n=,cost=}...}, craftNow=int, afterSub=int }
+NS.TreeView:Create(parent) -> view; view:SetRoot(root, qty); view:Select(key); view:SetQty(n)
+NS.TreePanel:Attach()      -- docks to ProfessionsFrame's right edge; collapse tab; follows RECIPE_SELECTED
+NS.TreeWindow:Toggle(), :ShowItem(itemID)  -- standalone; launcher Show window; /tc tree [item]; Alt+click item link (HandleModifiedItemClick hook)
+```
+
+- **First open:** `NS.ForeverDB.LoadFull()` when `profile.tree.fullDB == "tree"`, out of combat. Retry on `PLAYER_REGEN_ENABLED`, then send `FDB_LOADED` and refresh.
+- **Source list:** from `NS.Classify:Sources`. Rates from Era data carry "≈". Waypoint actions call `NS.Waypoint:To(source)` (M7).
+- **Footer actions:** "Track ×N" sends `TRACK_ADD(recipeID, qty)`; "+ Shopping list" sends `SHOP_ADD`.
+
+- [ ] Step 1: failing tests:
+  - "scaling by qty";
+  - "crafted node expands via madeMin";
+  - "satisfied child collapsed by default";
+  - "cycle guard";
+  - "depth cap";
+  - "uncached item placeholder then refresh on ITEM_DATA_LOAD_RESULT";
+  - "rollup gather/buy totals";
+  - "no Full load in combat";
+  - "missing preset shows needs-ForeverDB note";
+  - "panel never writes to ProfessionsFrame".
+- [ ] Steps 2–4: run (FAIL), implement, gate (PASS).
+- [ ] Step 5: commit `feat: mats tree (docked panel and standalone window)`.
+
+## M6: Mats bar
+
+**Files:** Create `modules/MatsBar.lua` (model + host frame, lock/move/scale via Master controls), `modules/MatsBarBar.lua` (bar + flyout layout), `modules/MatsBarGrid.lua` (grid layout). Test `tests/test_matsbar.lua`.
+
+**Interfaces:**
+
+```
+NS.MatsBar:Model() -> { {key=catKey, total=int, top={itemID=,n=}, items={{itemID=,n=},...}}, ... }  -- held only, profile order, hidden items removed, empty cats dropped
+NS.MatsBar:SetLayout("bar"|"grid"); :Refresh()   -- on BAGS_CHANGED, debounced through Counts
+```
+
+- Non-secure buttons:
+  - click opens `NS.TreeWindow:ShowItem(itemID)` in "used in" mode (`NS.Recipes.ByReagent`);
+  - Shift+click links the item via `ChatEdit_InsertLink`;
+  - Alt+click adds the item to `profile.bar.hidden`.
+- **Bag scan:** iterate `C_Container.GetContainerNumSlots/GetContainerItemInfo` for bags 0–4 (plus the reagent bag if the client has one). Keep only items whose `Classify:Category` isn't nil (trade goods / class 7, or present in the seed).
+
+- [ ] Step 1: failing tests:
+  - "held-only model";
+  - "category order from profile";
+  - "top item is most-held";
+  - "hidden items excluded";
+  - "layout switch rebuilds without leaking frames (Pool)";
+  - "uncached item";
+  - "test mode sample data".
+- [ ] Steps 2–4: run (FAIL), implement, gate (PASS).
+- [ ] Step 5: commit `feat: profession mats bar (bar + flyout, grid)`.
+
+## M7: Tooltips, shopping list, tracker, waypoints
+
+**Files:**
+- Create `core/WaypointSetup.lua` (`NS.Waypoint` = LibKa0s-WaypointArrow wrapper plus stub; `:To(source)` picks the nearest spot on the current continent from `NS.ForeverDB.Spots`).
+- Create `modules/Tooltip.lua`, `modules/Shopping.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua`.
+- Tests `tests/test_tooltip.lua`, `test_shopping.lua`, `test_tracker.lua`, `test_waypoint.lua`.
+
+**Interfaces:**
+
+```
+NS.Shopping:Add(recipeID, qty) / :Remove(itemID) / :List() -> {{itemID=,n=,for={recipeID...}}}   -- db.char.shopping; vendor-kind leaves only
+NS.Shopping:OnMerchantShow() -> matches {{itemID=,n=,index=,price=,available=}}                   -- GetMerchantNumItems/GetMerchantItemID/GetMerchantItemInfo
+NS.ShoppingWindow:Show(matches); Buy button -> BuyMerchantItem(index, min(n, available)) per checked row. ONLY on click.
+NS.Tracker:Add(recipeID, qty) / :Remove(recipeID) / :Progress(recipeID) -> {{itemID=,have=,need=,kind=}}  -- leaves from TreeModel:Rollup; toast via LibKa0s-Toast when craftable
+NS.Tooltip:Attach()   -- TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, ...) if present, else GameTooltip:HookScript("OnTooltipSetItem")
+```
+
+Tooltip lines (the source line only when `NS.ForeverDB.IsLoaded()` and not `InCombatLockdown()`):
+
+```
+TradeCraft
+<badge> · <best source>
+Used in N of your recipes
+Held: n · Bar category: X
+```
+
+Shift shows every source.
+
+- [ ] Step 1: failing tests:
+  - "tooltip never triggers a load";
+  - "IsForbidden skip";
+  - "shopping only vendor leaves";
+  - "merchant match caps at available";
+  - "BuyMerchantItem never called without click";
+  - "tracker progress and toast once";
+  - "waypoint nearest spot; stub when library missing".
+- [ ] Steps 2–4: run (FAIL), implement, gate (PASS).
+- [ ] Step 5: commit `feat: tooltips, vendor shopping list, recipe tracker, waypoints`.
+
+## M8: Settings, launcher, skins, test mode, probe, diagnostics, perf
+
+**Files:** `settings/*` (schema rows per page), `defaults/Profile.lua`, `locales/enUS.lua`, `core/LauncherSetup.lua` (menu: Enabled · Locked · Test mode · Show window · extra "Mats bar"), `core/SkinSetup.lua`, `modules/TestMode.lua`, `modules/Probe.lua`, `modules/Diagnostics.lua`, `core/PerfSetup.lua` (buckets `bags`, `rows`, `tree`, `bar`), `tests/perf.lua`.
+
+**Settings pages, in order:**
+- General: Master controls, Keybindings.
+- Recipe list:
+  - `list.pips` (bool, default true);
+  - `list.filterMode` (`dim`|`hide`, default `dim`);
+  - pip colours, each with its class-colour companion per the standard.
+- Mats tree:
+  - `tree.dock` (bool, true);
+  - `tree.depth` (1–4, default 4);
+  - `tree.fullDB` (`tree`|`never`, default `tree`);
+  - `tree.showPredicted` (bool, true);
+  - `tree.altClick` (bool, true).
+- Mats bar:
+  - `bar.enabled` (true);
+  - `bar.layout` (`bar`|`grid`, default `bar`);
+  - `bar.orientation`;
+  - `bar.iconSize` (default 46);
+  - `bar.spacing`;
+  - `bar.labels`;
+  - `bar.counts`;
+  - `bar.flyout` (`hover`|`click`);
+  - `bar.order` (drag list);
+  - `bar.hidden` (list).
+- Tooltips:
+  - `tooltip.enabled`;
+  - `tooltip.shiftDetail`.
+- Shopping and tracker:
+  - `shop.autoOpen` (true);
+  - `tracker.toast` (true).
+- Skin.
+- Profiles.
+
+**Test mode** (session-only, ends on combat): sample bar data and the standalone tree with sample data (mockup values).
+
+**`/tc probe`** prints:
+- `ProfessionsFrame` presence;
+- `C_TradeSkillUI.OpenRecipe`;
+- `TooltipDataProcessor`;
+- `Enum.CraftingReagentType.Basic`;
+- the schematic field names for the selected recipe;
+- whether `RecipeList` exposes a filter/data-provider hook;
+- the events seen this session.
+
+- [ ] Step 1: failing tests:
+  - "every schema row has defaults + enUS";
+  - "launcher menu order";
+  - "disabled = fully off (test_disabled 10 steps)";
+  - "test mode ends on combat";
+  - "probe output lists all facts";
+  - "diagnostics sections";
+  - perf scenarios for bag storm, tree build of 4 levels, and bar refresh with 200 items.
+- [ ] Steps 2–4: run (FAIL), implement following the live standard sections, gate (PASS).
+- [ ] Step 5: commit `feat: settings, launcher, skins, test mode, probe, diagnostics, perf`.
+
+## M9: Docs, smoke, automated tests, review
+
+- [ ] Step 1: write the docs set the standard requires:
+  - README (with the Forever-only reason);
+  - CLAUDE.md stub;
+  - DEPENDENCIES.md;
+  - `docs/` trio, Tier 1, `forever-quirks.md` (catalog block + TradeCraft quirks: hooks, taint, conservative defaults), `debug.md`, Tier 2 as triggered;
+  - `validate-seeds.md`, `test-cases.md`, `performance.md`, `perf-analysis/README.md`;
+  - `smoke-tests.md` with feature themes ROWS, BADGES, TREE, BAR, TOOLTIP, SHOP, TRACK, PROBE.
+    Include row `PROBE-YIELD`: on WoW Forever, craft Heavy Dynamite (spell 3946; LibKa0s-Recipes says madeMin 1, madeMax 5) several times and record the counts, or check the recipe's in-game yield text. It is the in-game check of the yield formula in LibKa0s `docs/validate-seeds.md` (round(base × (1 ± Variance/2))); report the result back to LibKa0s if it disagrees.
+
+  Run a de-AI pass on the prose.
+- [ ] Step 2: `/dev-copilot:wow-automated-tests`. Expect all four suites green, CCN ≤ 15, `blindFiles=0`.
+- [ ] Step 3: `/dev-copilot:wow-standards-audit`. Fix the deviations it reports.
+- [ ] Step 4: `/dev-copilot:review`. Fix the confirmed findings.
+- [ ] Step 5: commit and push. Hand the owner the in-game smoke checklist and the merge go-ahead request.
+
+## M10: Release (owner go-ahead only)
+
+- [ ] Step 1: merge LibKa0s `feat/2026-12-04-tradecraft-libs` to `master`, rebasing first if master moved. Tag the next free `v1.1xx.0` via `/dev-copilot:bump-version` and LibKa0s `docs/releasing.md`. Push.
+- [ ] Step 2: `/dev-copilot:wow-revendor-libka0s` in TradeCraft from the new tag. Gate.
+- [ ] Step 3: merge the WowAddonStandards branch (bump the LibKa0s reference if needed). Merge TradeCraft `feat/...` to `master`. `/dev-copilot:bump-version 0.1.0`. Tag. Push.
+- [ ] Step 4: cleanup:
+  - delete the run's branches, local and remote;
+  - `git worktree remove "#Worktrees/LibKa0s-tradecraft"`;
+  - drop any stashes this run created;
+  - remove `#Worktrees/tradecraft-run`.
