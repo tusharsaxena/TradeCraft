@@ -20,18 +20,22 @@ The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelot` and
 v0.1.0 is the born-compliant scaffold (the plan's M1): the Ace3 substrate, the LibKa0s setup files
 (one descriptor and one degradation stub each), the schema with every page's rows, the launcher, the
 skin seam, test mode, the perf wiring, diagnostics, the probe, the Show window key binding, and two
-surface shells, the Mats tree window and the mats bar. The data core and every feature arrive in the
-plan's M2 to M8.
+surface shells, the Mats tree window and the mats bar. The plan's M2 adds the data core: bag counts
+per debounced generation (`NS.Counts`), the learned-recipe cache (`NS.Known`), recipe facts
+(`NS.RecipeFacts`), craftability with the "+N" sub-recipe simulation (`NS.Craft`), source
+classification (`NS.Classify`) and the generated mat-category seed. Every feature that draws them
+arrives in the plan's M3 to M8.
 
 ## Module Map
 
 Every file, its responsibility and why the TOC orders it as it does: [module-map.md](module-map.md).
 In short: `core/` holds the identity, the constants, one setup file per LibKa0s major (Media, Env,
-Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB), the compat layer, the
-AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the store
-(`core/Database.lua`); `defaults/Profile.lua` is the defaults tree; `modules/` holds test mode's
-samples, the Mats tree window, the mats bar, the probe and the diagnostics sections; `settings/` the
-schema, the slash table and the panel's pages.
+Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipes), the compat
+layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
+store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
+seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
+classification), test mode's samples, the Mats tree window, the mats bar, the probe and the
+diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
 
@@ -45,10 +49,16 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | Message | Sender | Payload |
 |---|---|---|
 | `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
+| `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED` | the new generation (integer) |
+| `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
+| `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | the Professions window hooks (M3 / M5; declared, no sender yet) | `recipeID` |
+| `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | the tracker (M7; declared, no sender yet) | none |
+| `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | the shopping list (M7; declared, no sender yet) | none |
+| `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | the Mats tree after its `LoadFull()` (M5; declared, no sender yet) | `ok` (boolean), `reason` |
 
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
-same table as `NS.MSG`, the spelling the plan's interfaces use. The plan's M2 adds `BAGS_CHANGED`,
-`KNOWN_CHANGED`, `RECIPE_SELECTED`, `TRACK_CHANGED`, `SHOP_CHANGED` and `FDB_LOADED`.
+same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
+to `KNOWN_CHANGED` (its cache).
 
 ## Slash Commands
 
@@ -57,8 +67,10 @@ same table as `NS.MSG`, the spelling the plan's interfaces use. The plan's M2 ad
 ## Event Subscriptions
 
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
-the bar's visibility ladder) and `PLAYER_REGEN_ENABLED` (the ladder). Registered on enable and on
-every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
+the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder), `BAG_UPDATE_DELAYED` (the bag
+generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
+learned-recipe cache). Registered on enable and on every stand-up, all taken down by the stand-down
+([data-flow.md](data-flow.md)).
 
 ## Taint Notes
 
@@ -74,8 +86,14 @@ every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
 
 ## Known Limitations
 
-- The mats bar shows nothing outside test mode until the bag scan and the classification land (the
-  plan's M2 and M6). A locked bar with nothing to show hides.
+- The mats bar shows nothing outside test mode until the plan's M6 draws the data core's counts and
+  categories. A locked bar with nothing to show hides.
+- Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
+- The trade-skill reads (`C_TradeSkillUI`'s parent line, learned list, schematic and linked/guild
+  flags) are Retail's shapes, assumed on WoW Forever until `/tc probe` reads them
+  ([forever-quirks.md](forever-quirks.md)).
+- The kit's AceDB fake has no `char` table, so the data core suites seed `NS.db.char` themselves
+  (`tests/datacore_env.lua`); the real AceDB provides it.
 - The Mats tree window's body is a placeholder until the plan's M5.
 - The pip colors, the bar's category order and the hidden list are not rows yet ([schema.md](schema.md),
   *Deferred rows*).
@@ -114,7 +132,7 @@ every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
 | `compat-layer.md` | Present | `core/Compat.lua` holds the client calls made outside LibKa0s's majors |
 | `validate-seeds.md` | Present | A generated seed ships (`defaults/MatCategories_Forever.lua`, flavor `forever-matcats`) |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
-| `message-bus.md` | Not applicable | One message, not more than ten |
+| `message-bus.md` | Not applicable | Seven messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 

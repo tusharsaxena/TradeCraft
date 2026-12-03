@@ -37,7 +37,7 @@
 
 - Declare it in `core/PerfSetup.lua`'s `buckets`, bracket the code as `TW.Refresh` does (the key put
   back on exit and on an error), and extend `tests/test_perf.lua` so the bucket is shown to be
-  reached. The plan's M2 and M3 add `bags` and `rows` this way.
+  reached. `bags` (modules/Counts.lua) was added this way; the plan's M3 adds `rows`.
 
 ## Add a probe fact
 

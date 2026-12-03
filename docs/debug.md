@@ -41,8 +41,12 @@ protected function and is safe in combat. It does not read other addons' data or
 
 `/tc probe` (`modules/Probe.lua`) writes what the client offers TradeCraft to the debug console:
 the Professions window, `C_TradeSkillUI.OpenRecipe` and `GetRecipeSchematic`, `TooltipDataProcessor`,
-`Enum.CraftingReagentType.Basic`, the recipe list and its scroll box, the selected recipe's schematic
-field names (from the plan's M2) and the events seen this session. It reads presence only.
+`Enum.CraftingReagentType.Basic`, the recipe list and its scroll box, the data core's reads
+(`C_Item.GetItemCount`, `C_TradeSkillUI.GetChildProfessionInfo`, `GetAllRecipeIDs`,
+`IsTradeSkillLinked`), the field names of the last live schematic the data core read
+(modules/RecipeFacts.lua) and the events seen this session (`BAG_UPDATE_DELAYED`,
+`TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_DATA_SOURCE_CHANGED`, counted by their handlers). It reads
+presence only.
 
 The report goes through `NS.DebugLog:Report` (debug-logging-§15): it lands under a `/tc probe`
 header whether or not logging is on, the console opens if it is hidden, chat gets exactly one

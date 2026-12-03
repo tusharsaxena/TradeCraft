@@ -72,6 +72,9 @@ core\LauncherSetup.lua
 # Conventional: NS.ForeverDB (LibKa0s-ForeverDB-1.0, the optional ForeverDB addon's reader, or its
 # all-absent stand-in), read inside functions only; nothing here loads ForeverDB.
 core\ForeverDBSetup.lua
+# Conventional: NS.Recipes (LibKa0s-Recipes-1.0, the recipe table, or its empty stand-in), read
+# inside functions only; the library builds its indexes on the first lookup.
+core\RecipesSetup.lua
 
 # Defaults (the only place a default is written -- savedvariables-§2)
 # LOAD-BEARING: NS.defaults, read at FILE SCOPE by settings\General.lua and settings\Pages.lua; reads
@@ -82,6 +85,15 @@ defaults\Profile.lua
 defaults\MatCategories_Forever.lua
 
 # Modules
+# The data core (the plan's M2). LOAD-BEARING: Counts and Known append NS.FEATURE_EVENTS rows,
+# NS.STAND_DOWN / NS.STAND_UP steps and handlers on NS.addon at FILE SCOPE, so they follow
+# core\TradeCraft.lua; RecipeFacts takes a bus target at FILE SCOPE, so it follows core\Bus.lua.
+# Craftability and Classify are conventional (they read the others at call time).
+modules\Counts.lua
+modules\Known.lua
+modules\RecipeFacts.lua
+modules\Craftability.lua
+modules\Classify.lua
 # Conventional: NS.TestMode, test mode's sample mats and recipe, read at call time.
 modules\TestMode.lua
 # LOAD-BEARING: NS.TreeWindow and NS.BINDINGS (the Show window binding's button and label, made at

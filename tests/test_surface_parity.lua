@@ -78,6 +78,26 @@ test("parity: the ForeverDB stub carries the library's whole surface (review F-0
     T.assertSurfaceParity(loadDegraded().ForeverDB, "LibKa0s-ForeverDB-1.0")
 end)
 
+test("parity: the Recipes stub carries the library's whole surface, with its empty answers", function()
+    -- red under: a member missing from core/RecipesSetup.lua's stand-in, or an answer that differs
+    -- from the library's own empty form (Build nil, Count 0, Get and GatherNode nil, empty lists)
+    local R = loadDegraded().Recipes
+    T.assertSurfaceParity(R, "LibKa0s-Recipes-1.0")
+    assertTrue(R.Build() == nil and R.Count() == 0, "Build nil, Count 0")
+    assertTrue(R.Get(1) == nil and R.GatherNode("x") == nil, "Get and GatherNode nil")
+    assertTrue(#R.ByReagent(1) == 0 and #R.ByMade(1) == 0, "empty lists")
+    assertTrue(not pcall(function() R.ByMade(1)[1] = 2 end), "the empty list is read-only, as the library's is")
+end)
+
+test("parity: the ForeverDB stub answers the data core's members as the library's Degradation section does", function()
+    local F = loadDegraded().ForeverDB
+    assertTrue(F.ItemSources(1) == nil, "ItemSources nil")
+    assertTrue(F.FullStatus() == "missing", "FullStatus missing")
+    local ok, why = F.LoadFull()
+    assertTrue(ok == false and why == "missing", "LoadFull false, missing")
+    assertTrue(F.Spots("npc", 1) == nil, "Spots nil")
+end)
+
 test("parity: the degraded load completes: options, slash, launcher, the window and the bar answer", function()
     local NS2 = loadDegraded()
     NS2.addon:OnInitialize()

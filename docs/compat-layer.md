@@ -22,6 +22,17 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `InCombatLockdown()` | `InCombatLockdown` | `false` |
 | `ItemIcon(itemID)` | `C_Item.GetItemIconByID` (no item cache needed), secret-guarded | `nil` |
 | `PathType(path)` | a dotted global path, by type, for `/tc probe` and the diagnostics; calls nothing | `"missing"` |
+| `PlainNumber(v)` | `v` itself when it is a plain number (not secret) | `nil` |
+| `ItemCount(itemID)` | `C_Item.GetItemCount(item, false)`: the bags, not the bank; secret-guarded | `0` |
+| `ItemClass(itemID)` | `C_Item.GetItemInfoInstant`'s classID and subclassID (no item cache needed); secret-guarded | `nil, nil` |
+| `TradeSkillReady()` | `C_TradeSkillUI.IsTradeSkillReady` | `false` |
+| `TradeSkillForeign()` | `C_TradeSkillUI.IsTradeSkillLinked` or `IsTradeSkillGuild` | `false` |
+| `OpenProfessionParent()` | `C_TradeSkillUI.GetChildProfessionInfo().parentProfessionID`, else `GetBaseProfessionInfo().professionID`; secret-guarded | `nil` |
+| `AllRecipeIDs()` | `C_TradeSkillUI.GetAllRecipeIDs` | `{}` |
+| `RecipeLearned(recipeID)` | `C_TradeSkillUI.GetRecipeInfo(id).learned` | `false` |
+| `RecipeSchematic(recipeID)` | `C_TradeSkillUI.GetRecipeSchematic(id, false)` | `nil` |
+| `BasicReagentType()` | `Enum.CraftingReagentType.Basic` | `1` |
 
-The plan's M2 adds the bag reads (`C_Container`), the trade-skill reads (`C_TradeSkillUI`) and the
-item-data reads here, each secret-guarded.
+The data core's reads (the plan's M2) are the rows from `PlainNumber` down. The trade-skill reads
+are Retail's `C_TradeSkillUI` shapes, assumed on WoW Forever until `/tc probe` reads them
+([forever-quirks.md](forever-quirks.md)); each answers its absent value when the API is missing.

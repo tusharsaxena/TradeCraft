@@ -56,8 +56,19 @@ end
 NS.MSG = Bus.Catalog(addonName, {
     -- core/TradeCraft.lua NS.ToggleTestMode and the combat end of test mode. Payload: on (boolean).
     TEST_MODE_CHANGED = "Ka0s_TradeCraft_TestModeChanged",
-    -- The data core's messages (BAGS_CHANGED, KNOWN_CHANGED, RECIPE_SELECTED, TRACK_CHANGED,
-    -- SHOP_CHANGED, FDB_LOADED) are added here by the plan's M2, each with its sender and payload.
+    -- modules/Counts.lua, once per debounced BAG_UPDATE_DELAYED. Payload: the new generation (integer).
+    BAGS_CHANGED      = "Ka0s_TradeCraft_BagsChanged",
+    -- modules/Known.lua, when a refresh changed a profession's learned set. Payload: parentSkillLineID.
+    KNOWN_CHANGED     = "Ka0s_TradeCraft_KnownChanged",
+    -- The Professions window hooks (the plan's M3 / M5), when the selected recipe changes. Payload:
+    -- recipeID. Declared with the data core; its first sender lands with the docked tree.
+    RECIPE_SELECTED   = "Ka0s_TradeCraft_RecipeSelected",
+    -- The tracker (the plan's M7), when a tracked recipe or its count changes. No payload.
+    TRACK_CHANGED     = "Ka0s_TradeCraft_TrackChanged",
+    -- The shopping list (the plan's M7), when an entry is added, bought or removed. No payload.
+    SHOP_CHANGED      = "Ka0s_TradeCraft_ShopChanged",
+    -- The Mats tree (the plan's M5), after its LoadFull() answered. Payload: ok (boolean), reason.
+    FDB_LOADED        = "Ka0s_TradeCraft_ForeverDBLoaded",
 })
 
 -- The plan's spelling (its M2 interfaces read `NS.Bus.<NAME>`): the same catalog, one table.

@@ -16,7 +16,10 @@ TradeCraftDB
   global
     schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (1)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
-  char                           -- empty; the plan's M2 records known recipes here (`known`)
+  char
+    known = {}                   -- the learned-recipe cache (modules/Known.lua):
+                                 --   known[parentSkillLineID][spellID] = true, replaced whole per
+                                 --   profession by a refresh of this character's own open profession
   profiles.<name>
     enabled    = true            -- Enable Ka0s TradeCraft; /tc enable, /tc disable
     visibility = "always"        -- when the mats bar shows: always, inCombat, outOfCombat, never
@@ -44,7 +47,10 @@ reset (launcher-§3).
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
 control sets, each with one named writer: `tree.point` (modules/TreeWindow.lua's title-bar drag) and
-`bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position).
+`bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position). `char.known` is
+a cache, not a setting: modules/Known.lua's `Refresh` is its one writer, it is never reset by a
+profile reset (it is per character, not per profile), and nothing is written from a linked or guild
+profession view.
 
 ## Deferred rows
 
@@ -56,4 +62,5 @@ shape.
 ## Migrations
 
 `core/Database.lua`'s runner, one step today (0 → 1, a no-op). A step is idempotent against a fresh
-default profile (savedvariables-§1).
+default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as a new table with an
+empty default, so no stored shape changed and no step was needed.

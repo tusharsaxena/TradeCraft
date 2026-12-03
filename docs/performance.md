@@ -8,10 +8,11 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeC
 |---|---|---|---|
 | `tree` | `modules/TreeWindow.lua` `TW.Refresh` | — | one repaint of the Mats tree window |
 | `bar` | `modules/MatsBar.lua` `MB.Refresh` | — | one rebuild of the mats bar |
+| `bags` | `modules/Counts.lua`, the debounce timer's callback | — | one bag-generation bump: the cache cleared and `BAGS_CHANGED` sent, so every subscriber's recompute is inside it |
 
-The plan names four buckets (its M8): `bags` (one debounced bag recount, the plan's M2) and `rows`
-(one recipe-list pip pass, M3) are declared with the code they measure, because
-`tests/test_perf.lua` holds every declared bucket to being reached by a real bracket.
+The plan names four buckets (its M8); `rows` (one recipe-list pip pass, M3) is declared with the
+code it measures, because `tests/test_perf.lua` and `tests/test_counts.lua` hold every declared
+bucket to being reached by a real bracket.
 
 Each bracket is the gated shape (performance-§2) and puts back the parent key it found, on its exit
 and on an error (performance-§3):

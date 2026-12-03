@@ -20,6 +20,11 @@ PR.PATHS = {
     { "Enum.CraftingReagentType.Basic",   "Enum.CraftingReagentType.Basic" },
     { "RecipeList",                       "ProfessionsFrame.CraftingPage.RecipeList" },
     { "RecipeList.ScrollBox",             "ProfessionsFrame.CraftingPage.RecipeList.ScrollBox" },
+    -- The data core's reads (the plan's M2, core/Compat.lua).
+    { "C_Item.GetItemCount",              "C_Item.GetItemCount" },
+    { "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetChildProfessionInfo" },
+    { "C_TradeSkillUI.GetAllRecipeIDs",   "C_TradeSkillUI.GetAllRecipeIDs" },
+    { "C_TradeSkillUI.IsTradeSkillLinked", "C_TradeSkillUI.IsTradeSkillLinked" },
 }
 
 local seen = {}         -- [event] = count this session

@@ -49,6 +49,7 @@ NS.defaults = {
     -- backfills it onto legacy accounts (savedvariables-§1). minimap is LibDBIcon's own table,
     -- shared with the Minimap button row (launcher-§3).
     global = { schemaVersion = 0, minimap = { hide = false } },
-    -- Per character: the known recipes the plan's M2 records (`known`). Nothing yet.
-    char = {},
+    -- Per character: the learned-recipe cache (modules/Known.lua), known[parentSkillLineID][spellID]
+    -- = true, written only by a refresh of this character's own open profession.
+    char = { known = {} },
 }

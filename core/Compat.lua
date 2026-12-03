@@ -1,8 +1,10 @@
 local _, NS = ...
 -- core/Compat.lua — NS.Compat, every client call Ka0s TradeCraft makes outside the library's majors
 -- (compat). The ForeverDB reads are LibKa0s-ForeverDB-1.0's (core/ForeverDBSetup.lua); what is
--- left is here. The scaffold needs four: the secret guard, the combat lockdown, an item's icon (the
--- mats bar's sample) and the probe's presence check. Each later milestone adds its own reads here (bags, the trade-skill API, links).
+-- left is here: the secret guard, the combat lockdown, an item's icon (the mats bar's sample), the
+-- probe's presence check, and the data core's reads (the plan's M2): the bag count, an item's class,
+-- and the trade-skill API (the open profession, its recipes and a recipe's schematic). Each later
+-- milestone adds its own reads here (links, the merchant).
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret
 -- first, a missing API answers its documented absent value and never raises.
@@ -48,4 +50,96 @@ function Compat.PathType(path)
         if node == nil then return "missing" end
     end
     return type(node)
+end
+
+-- ── the data core's reads (the plan's M2) ────────────────────────────────────────────────────
+
+--- A number read off the client, or nil when it is secret or not a number.
+local function plainNumber(v)
+    if Compat.IsSecret(v) or type(v) ~= "number" then return nil end
+    return v
+end
+Compat.PlainNumber = plainNumber
+
+--- How many of `itemID` the bags hold (C_Item.GetItemCount(item, false): the bank is not counted).
+--- 0 for a nil id, a missing API, a secret or a non-number answer.
+--- @param itemID number
+--- @return integer
+function Compat.ItemCount(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemCount) then return 0 end
+    return plainNumber(C_Item.GetItemCount(itemID, false)) or 0
+end
+
+--- An item's class and subclass (C_Item.GetItemInfoInstant, which needs no item cache), or nil.
+--- @param itemID number
+--- @return number|nil classID, number|nil subclassID
+function Compat.ItemClass(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemInfoInstant) then return nil end
+    local _, _, _, _, _, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
+    return plainNumber(classID), plainNumber(subclassID)
+end
+
+local function tradeSkillCall(name, ...)
+    local api = C_TradeSkillUI
+    local fn = api and api[name]
+    if type(fn) ~= "function" then return nil end
+    return fn(...)
+end
+
+--- Whether the open profession's recipe list is ready to read (C_TradeSkillUI.IsTradeSkillReady).
+--- @return boolean
+function Compat.TradeSkillReady()
+    return tradeSkillCall("IsTradeSkillReady") == true
+end
+
+--- Whether the open profession is someone else's: a linked or a guild view. Its recipes are not
+--- this character's, so nothing is recorded from it.
+--- @return boolean
+function Compat.TradeSkillForeign()
+    return tradeSkillCall("IsTradeSkillLinked") == true or tradeSkillCall("IsTradeSkillGuild") == true
+end
+
+--- The open profession's parent skill line (the key the known-recipe cache uses): the child
+--- profession's parentProfessionID, else the base profession's professionID; nil when unreadable.
+--- @return number|nil
+function Compat.OpenProfessionParent()
+    local child = tradeSkillCall("GetChildProfessionInfo")
+    local parent = type(child) == "table" and plainNumber(child.parentProfessionID)
+    if parent and parent > 0 then return parent end
+    local base = tradeSkillCall("GetBaseProfessionInfo")
+    local id = type(base) == "table" and plainNumber(base.professionID)
+    if id and id > 0 then return id end
+    return nil
+end
+
+--- The open profession's recipe ids, learned or not (C_TradeSkillUI.GetAllRecipeIDs); {} if none.
+--- @return table
+function Compat.AllRecipeIDs()
+    local ids = tradeSkillCall("GetAllRecipeIDs")
+    return type(ids) == "table" and ids or {}
+end
+
+--- Whether the open profession lists `recipeID` as learned (C_TradeSkillUI.GetRecipeInfo).
+--- @param recipeID number
+--- @return boolean
+function Compat.RecipeLearned(recipeID)
+    local info = tradeSkillCall("GetRecipeInfo", recipeID)
+    return type(info) == "table" and info.learned == true
+end
+
+--- A recipe's live schematic (C_TradeSkillUI.GetRecipeSchematic(recipeID, false)), or nil.
+--- @param recipeID number
+--- @return table|nil
+function Compat.RecipeSchematic(recipeID)
+    if type(recipeID) ~= "number" then return nil end
+    local s = tradeSkillCall("GetRecipeSchematic", recipeID, false)
+    return type(s) == "table" and s or nil
+end
+
+--- Enum.CraftingReagentType.Basic, the slot type a recipe's required reagents carry (1 when the
+--- enum is absent, its value on every client that has the type).
+--- @return number
+function Compat.BasicReagentType()
+    local e = Enum and Enum.CraftingReagentType
+    return e and plainNumber(e.Basic) or 1
 end

@@ -35,6 +35,13 @@ state leaks between cases.
 | `test_test_mode` | test mode on and off, refused in combat, ended by combat, nothing stored |
 | `test_launcher`, `test_keybinds`, `test_skinsetup` | the launcher's menu order and handlers (the Mats bar extra row included); the Show window binding; the skin seam |
 | `test_perf` | the `tree` and `bar` buckets reached by real brackets, a bracket putting back its parent |
+| `test_counts`, `test_known` | the bag count (bags only, secret → 0), its per-generation cache, the 0.2 s debounce (a storm, in combat too, is one bump) and its `bags` bracket, the stand-down; the learned-recipe cache keyed by parent line, linked and guild views skipped, the events and their probe counts |
+| `test_recipe_facts`, `test_craftability` | the live schematic's Basic slots over the library, the secret and empty fallbacks, the cache; full / partial / sub / none, "+N" through known sub-recipes only, a shared reagent not double-counted, `madeMin`, a cycle and a self-referencing recipe terminating, the depth cap 4, the 99-craft cap, the memo |
+| `test_classify`, `test_matcats` | the primary badge's precedence, the source list, nothing loading ForeverDB but `LoadSources`, each `mock_foreverdb` preset falling back to the item class; the generated category seed |
+
+The data core suites build their own instance through `tests/datacore_env.lua` (a bag the case
+fills, the kit's invented recipe table, a known-recipe helper). The seed generator has its own gate:
+`python3 tools/seeds/test_matcats.py` ([validate-seeds.md](validate-seeds.md)).
 
 Three suites are named by the rules that mandate them: `test_surface_parity` (testing-§8, every
 degradation stub against a real library-absent load from `tests/degraded_env.lua`),
@@ -61,6 +68,7 @@ All of these, green, before every commit (testing-§4):
 ```sh
 KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
+python3 tools/seeds/test_matcats.py                # the category seed's gate (offline)
 ```
 
 | Suite | What it is | Checkpoint |

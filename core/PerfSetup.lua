@@ -4,7 +4,7 @@ local addonName, NS = ...
 -- the panel's close control from addonName.
 --
 -- LOAD-BEARING: before any module that takes `local Perf = NS.Perf` as a load-time upvalue
--- (modules/TreeWindow.lua and modules/MatsBar.lua).
+-- (modules/TreeWindow.lua, modules/MatsBar.lua and modules/Counts.lua).
 
 -- OBSERVED PARENTS (performance-§3): the open bracket's key, set only while a bracket took a stamp
 -- and put back to the one it found on the same exit, so a nested note can name the bracket it ran
@@ -31,12 +31,13 @@ NS.Perf = lib:New({
     slash     = NS.SLASH,
     version   = NS.version,
     sv        = addonName .. "PerfDB",
-    -- Declared in report order. Each is reached by a real bracket (tests/test_perf.lua). The
-    -- scaffold's two surfaces bracket their repaint; the plan's M2 adds `bags` (one debounced bag
-    -- recount) and its M3 `rows` (one recipe-list pip pass) with the code they measure.
+    -- Declared in report order. Each is reached by a real bracket (tests/test_perf.lua,
+    -- tests/test_counts.lua). The plan's M3 adds `rows` (one recipe-list pip pass) with the code it
+    -- measures.
     buckets = {
         { key = "tree" },   -- modules/TreeWindow.lua Refresh, one repaint of the Mats tree window
         { key = "bar" },    -- modules/MatsBar.lua Refresh, one rebuild of the mats bar
+        { key = "bags" },   -- modules/Counts.lua, one debounced bag-generation bump and its message
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

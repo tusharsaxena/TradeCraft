@@ -20,8 +20,34 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder) | `modules/MatsBar.lua` |
+| `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
+| `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
+| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh` | `modules/Known.lua` |
 
-The plan's M2 adds the bag, trade-skill and item-data events with the data core.
+The item-data event (`ITEM_DATA_LOAD_RESULT`) arrives with the first surface that draws a name or an
+icon (the plan's M5 and M6).
+
+## The data core
+
+- **Bags.** `BAG_UPDATE_DELAYED` arms one 0.2 s timer; later events in the window are absorbed. The
+  timer bumps `NS.Counts:Generation()`, clears the count cache and sends `BAGS_CHANGED(generation)`,
+  inside one `bags` perf bracket. `NS.Counts:Have(item)` reads `C_Item.GetItemCount(item, false)`
+  once per item per generation (0 for a secret). The stand-down forgets the pending timer (every
+  timer is canceled with it); the stand-up starts a new generation.
+- **Known recipes.** `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` → `NS.Known:Refresh()`:
+  when the open profession's list is ready and it is this character's own (not linked, not guild),
+  its learned set replaces `db.char.known[parentSkillLineID]`. A changed set bumps `Known:Version()`
+  and sends `KNOWN_CHANGED(parent)`.
+- **Recipe facts.** `NS.RecipeFacts:Get(recipe)` reads the live schematic's Basic slots while a
+  profession is open, else LibKa0s-Recipes-1.0, and caches the answer until `KNOWN_CHANGED`.
+- **Craftability.** `NS.Craft:Evaluate(recipe)` is memoized per (recipe, bag generation, known
+  version): `now` from the bags, then the "+N" simulation through known makers (depth 4, 99 crafts,
+  cycle guard). The pips (M3), the tree (M5) and the tracker (M7) read it after `BAGS_CHANGED` or
+  `KNOWN_CHANGED`.
+- **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded, and loads it
+  only from `LoadSources()` (out of combat), which the Mats tree and the reagent badges call where the
+  player asked for sources. Otherwise the badge falls back to the recipe table and the item's mat
+  category, and `Sources` answers nil. A tooltip hover never loads it.
 
 ## The stand-down
 
@@ -43,4 +69,5 @@ Off, or combat: the window test mode opened closes, the bar goes back to its rea
 - **The Mats tree window** (`modules/TreeWindow.lua`): a placeholder body, the sample recipe in test
   mode. The plan's M5 draws `NS.TreeView` over `NS.TreeModel`.
 - **The mats bar** (`modules/MatsBar.lua`): one icon per category in `MB.Model()`, empty outside test
-  mode until the plan's M2 and M6 fill it from the bags. A locked bar with nothing to show hides.
+  mode until the plan's M6 fills it from `NS.Counts` and `NS.Classify:Category`. A locked bar with
+  nothing to show hides.

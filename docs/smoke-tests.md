@@ -15,6 +15,7 @@ free number in its theme, and a retired number is never reused.
 | TREE-1..4 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks |
 | BAR-1..4 | Mats bar | The switch, unlock and drag, visibility, scale and opacity |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
+| DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | PANEL-1..2 | Panel | The landing page and the six pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
@@ -81,6 +82,21 @@ they check.
   madeMax 5) several times and record the counts, or read the recipe's in-game yield text. This is
   the in-game check of the yield formula in LibKa0s `docs/validate-seeds.md`
   (round(base × (1 ± Variance/2))); report the result to LibKa0s if it disagrees. Result:
+
+## Data core
+
+- **DATA-1. Known recipes recorded.** Open a profession you know (Mining, say), then `/tc probe` →
+  the console lists `TRADE_SKILL_LIST_UPDATE` among the events seen, and the four data-core API paths
+  (`C_Item.GetItemCount`, `C_TradeSkillUI.GetChildProfessionInfo`, `GetAllRecipeIDs`,
+  `IsTradeSkillLinked`) read `function`. `/reload`, then open
+  `WTF/Account/<account>/<realm>/<character>/SavedVariables/TradeCraft.lua` → `known` holds one table
+  keyed by the profession's parent skill line (186 for Mining, 164 for Blacksmithing), listing only
+  recipes you have learned. Record the key you see. Result:
+- **DATA-2. A linked profession is left alone.** Click another player's profession link in chat (or
+  open a guild member's), then `/reload` and read the same file → no new key and no recipe that is
+  not yours was added. Result:
+- **DATA-3. Bag updates.** Loot or move a stack, then `/tc probe` → `BAG_UPDATE_DELAYED` is counted
+  among the events seen, and no Lua error appears. Result:
 
 ## Panel
 

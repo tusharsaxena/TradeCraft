@@ -37,6 +37,7 @@ Kit.setSurfaceSource{
     ["LibKa0s-Bus-1.0"]       = mocks.LibStub("LibKa0s-Bus-1.0", true),
     ["LibKa0s-Schema-1.0"]    = mocks.LibStub("LibKa0s-Schema-1.0", true),
     ["LibKa0s-ForeverDB-1.0"] = mocks.LibStub("LibKa0s-ForeverDB-1.0", true),
+    ["LibKa0s-Recipes-1.0"]   = mocks.LibStub("LibKa0s-Recipes-1.0", true),
 }
 
 -- FRESH INSTANCES: a case that needs a clean addon (a combat start, a degraded load) builds its own
@@ -136,6 +137,13 @@ Kit.run{
         "test_locale",
         "test_database",
         "test_bus",
+        -- the data core (the plan's M2): each case builds its own instance (tests/datacore_env.lua)
+        "test_counts",
+        "test_known",
+        "test_recipe_facts",
+        "test_craftability",
+        "test_classify",
+        "test_matcats",
         "test_slash",
         "test_tree_window",
         "test_mats_bar",

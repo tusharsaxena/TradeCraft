@@ -43,11 +43,83 @@ Total.
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 
-### test_bus.lua (3)
+### test_bus.lua (4)
 
 - bus: the message is declared once, PascalCase on the wire
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
+- bus: the data core's six messages are declared, PascalCase on the wire (the plan's M2)
+
+### test_counts.lua (7)
+
+- counts: Have reads the bags only, and answers 0 for nil
+- counts: secret value → 0
+- counts: a count is cached for its generation and re-read after the bump
+- counts: debounce: 10 BAG_UPDATE_DELAYED in 0.1s → one generation bump
+- counts: debounce: a bag-update storm in combat runs one recompute per window
+- counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
+- counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
+
+### test_known.lua (6)
+
+- known: keyed by parent skill line
+- known: linked view skipped
+- known: a refresh replaces the profession's set, and an unchanged one sends nothing
+- known: TRADE_SKILL_LIST_UPDATE and TRADE_SKILL_DATA_SOURCE_CHANGED refresh it
+- known: no trade-skill API is no answer and no error
+- known: the trade-skill events are counted for /tc probe, and its facts include the profession reads
+
+### test_recipe_facts.lua (6)
+
+- recipe facts: falls back to library
+- recipe facts: live schematic wins
+- recipe facts: a live schematic with a secret count, or no Basic slot, falls back
+- recipe facts: the answer is cached until Invalidate, which KNOWN_CHANGED drives
+- recipe facts: MakersOf is the library's ByMade
+- recipe facts: a live schematic's field names are noted for /tc probe
+
+### test_craftability.lua (13)
+
+- craft: full ×N
+- craft: partial counts satisfied slots
+- craft: sub +N via known sub-recipe
+- craft: unknown sub-recipe does not count
+- craft: shared reagent not double-counted
+- craft: uses madeMin
+- craft: cycle terminates
+- craft: a recipe that needs what it makes terminates finite
+- craft: depth cap 4
+- craft: the simulation stops at 99 crafts
+- craft: memo invalidates on generation bump
+- craft: a known-recipe change invalidates the memo too
+- craft: a recipe with no facts is none, and Simulate takes a caller's pool
+
+### test_classify.lua (14)
+
+- classify: unlimited vendor beats crafted
+- classify: limited vendor does not win
+- classify: crafted
+- classify: herb node via GatherNode, and a mining node
+- classify: skinning
+- classify: mob drop, and a container
+- classify: fishing via category seed
+- classify: Sources lists every source with its name, chance, price and stock
+- classify: nothing loads ForeverDB but LoadSources (a hover never loads)
+- classify: LoadSources refuses in combat and loads nothing
+- classify: ForeverDB missing → item-class fallback, Sources nil
+- classify: ForeverDB loadfails → item-class fallback, Sources nil
+- classify: ForeverDB reshaped → item-class fallback, Sources nil
+- classify: Category reads the seed first, then the item class, then Other
+
+### test_matcats.lua (7)
+
+- matcats: Small Egg → Egg
+- matcats: fish → Fish
+- matcats: Mild Spices → Spice
+- matcats: unknown → Other
+- matcats: the subclass and name rules split Metal & Stone, and Herb stays Herb
+- matcats: every seed value and subclass fallback is one of the fourteen category keys
+- matcats: the generated file names its build and bundle in its header
 
 ### test_slash.lua (6)
 
@@ -117,11 +189,11 @@ Total.
 
 ### test_perf.lua (3)
 
-- perf: the declared buckets are the scaffold's two, tree and bar
+- perf: the declared buckets are tree, bar and bags
 - perf: tree and bar are noted while a capture is on, and nothing is noted while off
 - perf: a bracket puts back the parent it found, and on an error
 
-### test_surface_parity.lua (11)
+### test_surface_parity.lua (13)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -133,6 +205,8 @@ Total.
 - parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
 - parity: the Perf and Widgets stubs carry every member the addon reaches
 - parity: the ForeverDB stub carries the library's whole surface (review F-002)
+- parity: the Recipes stub carries the library's whole surface, with its empty answers
+- parity: the ForeverDB stub answers the data core's members as the library's Degradation section does
 - parity: the degraded load completes: options, slash, launcher, the window and the bar answer
 
 ### test_vendor_sync.lua (3)
@@ -259,7 +333,13 @@ Total.
 | test_schema.lua | 6 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
-| test_bus.lua | 3 |
+| test_bus.lua | 4 |
+| test_counts.lua | 7 |
+| test_known.lua | 6 |
+| test_recipe_facts.lua | 6 |
+| test_craftability.lua | 13 |
+| test_classify.lua | 14 |
+| test_matcats.lua | 7 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 6 |
 | test_mats_bar.lua | 7 |
@@ -269,7 +349,7 @@ Total.
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 3 |
-| test_surface_parity.lua | 11 |
+| test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 9 |
 | test_diagnostics.lua | 3 |
@@ -283,4 +363,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **161** |
+| **Total** | **217** |

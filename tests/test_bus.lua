@@ -20,3 +20,18 @@ test("bus: a subscriber on its own target receives a published message", functio
     assertEqual(got, true)
     target:UnregisterAllMessages()
 end)
+
+test("bus: the data core's six messages are declared, PascalCase on the wire (the plan's M2)", function()
+    -- red under: a message left out of the catalog, or a wire name off the Ka0s_TradeCraft_ prefix
+    local want = {
+        BAGS_CHANGED    = "Ka0s_TradeCraft_BagsChanged",
+        KNOWN_CHANGED   = "Ka0s_TradeCraft_KnownChanged",
+        RECIPE_SELECTED = "Ka0s_TradeCraft_RecipeSelected",
+        TRACK_CHANGED   = "Ka0s_TradeCraft_TrackChanged",
+        SHOP_CHANGED    = "Ka0s_TradeCraft_ShopChanged",
+        FDB_LOADED      = "Ka0s_TradeCraft_ForeverDBLoaded",
+    }
+    for name, wire in pairs(want) do
+        assertEqual(NS.Bus[name], wire, name)
+    end
+end)

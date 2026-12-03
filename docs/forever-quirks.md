@@ -212,6 +212,16 @@ the plan's conservative defaults hold:
   (the plan's M2). `/tc probe` reports both. *Measured:* not yet.
 - **Recipe yields.** The library's `madeMin` and `madeMax` come from DB2 data; the in-game check is
   smoke row PROBE-YIELD (Heavy Dynamite, spell 3946). *Measured:* not yet.
+- **The open profession's identity and learned list** (the data core, `core/Compat.lua`). The
+  learned-recipe cache keys by `C_TradeSkillUI.GetChildProfessionInfo().parentProfessionID`, falling
+  back to `GetBaseProfessionInfo().professionID`; it reads `GetAllRecipeIDs` and
+  `GetRecipeInfo(id).learned`, skips a view `IsTradeSkillLinked` or `IsTradeSkillGuild` reports, and
+  refreshes on `TRADE_SKILL_LIST_UPDATE` and `TRADE_SKILL_DATA_SOURCE_CHANGED`. All are Retail's
+  shapes; the parent line is expected to match LibKa0s-Recipes-1.0's `skillLine` (164, 186, ...).
+  `/tc probe` lists the four API paths and counts the two events (smoke rows DATA-1, DATA-2).
+  *Measured:* not yet.
+- **Bag counts.** `C_Item.GetItemCount(item, false)` is read as bags only, secret-guarded, after a
+  0.2 s debounce on `BAG_UPDATE_DELAYED`. *Measured:* not yet.
 
 Taint rules the addon keeps regardless (the plan's Global Constraints): it never writes a field onto
 a Blizzard frame (weak-keyed side tables instead), never calls `C_TradeSkillUI.CraftRecipe` or
