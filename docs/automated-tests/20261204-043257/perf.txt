@@ -1,0 +1,10 @@
+Ka0s TradeCraft — offline perf  (v0.1.0, label 'offline')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+treeRefreshOff             1000      0.00383          0.0       1264.1
+treeRefreshOn              1000      0.00446          2.0       1264.4
+barRefreshOff              1000      0.02522          0.0       5024.0
+barRefreshOn               1000      0.02584          2.0       5024.3
+settingsRead              10000      0.00045          0.0          0.0
+
+timings are for orientation only — compare scenarios within a run, never across machines
