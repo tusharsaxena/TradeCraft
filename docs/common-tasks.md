@@ -1,0 +1,52 @@
+# Common tasks — Ka0s TradeCraft
+
+## Add a setting
+
+- Add its default to `defaults/Profile.lua`.
+- Add one row to the page file that owns it (`settings/General.lua` for General, `settings/Pages.lua`
+  for the feature pages, through `NS.Settings.RowMakers`) with `path`, `page`, `group`, `type`,
+  `label`, a tooltip, `default` (read from `NS.defaults`) and `onChange`. Its `group` is its tab.
+- Give the label and tooltip `enUS` keys in `locales/enUS.lua`.
+- Run the suite: `test_schema` checks the path resolves against the defaults and carries a group.
+
+## Add a slash verb
+
+- Append a `{name, L["desc"], function(rest) ... end}` triple to `NS.COMMANDS` in `settings/Slash.lua`.
+- A feature verb is refused while disabled by the dispatcher; add nothing for that.
+- Add its desc to `locales/enUS.lua`; `test_disabled` step 7 checks its refusal line.
+
+## Add a bus message
+
+- Add the constant to `NS.MSG` in `core/Bus.lua` with its sender and payload in a comment.
+- Send with `NS.bus:SendMessage(NS.MSG.X, ...)`; subscribe on a target from `NS.NewBusTarget()`.
+- Add its row to `ARCHITECTURE.md`'s Message Bus table and to `test_bus`.
+
+## Add a game event
+
+- Append a `{ "EVENT_NAME", "OnMyHandler" }` row to `NS.FEATURE_EVENTS` at your module's file scope
+  and define `function NS.addon:OnMyHandler(event, ...)`. The dispatcher (`core/TradeCraft.lua`)
+  registers it on enable and every stand-up, shares an event two rows declare, and the stand-down
+  takes it down. A teardown or rebuild step goes on `NS.STAND_DOWN` / `NS.STAND_UP`.
+
+## Add a locale string
+
+- Add `L["The English text"] = true` to `locales/enUS.lua` and use `L["The English text"]` at the call
+  site. The key is the English string, in US spelling (localization-§5).
+
+## Add a perf bucket
+
+- Declare it in `core/PerfSetup.lua`'s `buckets`, bracket the code as `TW.Refresh` does (the key put
+  back on exit and on an error), and extend `tests/test_perf.lua` so the bucket is shown to be
+  reached. The plan's M2 and M3 add `bags` and `rows` this way.
+
+## Add a probe fact
+
+- Append `{ label, "Dotted.Global.Path" }` to `NS.Probe.PATHS` (`modules/Probe.lua`); the report
+  and the diagnostics' integrations section both read the list.
+
+## Re-vendor LibKa0s
+
+- `/dev-copilot:wow-revendor-libka0s`: copy `LibKa0s/` and `testkit/` whole from the tag, move the
+  `Bundles` line in `CLAUDE.md` in the same commit, prune the icons with the tag's
+  `tools/prune-icons.lua`, and write the `docs/revendor/<date>-v<tag>/` bundle. At the first tagged
+  re-vendor, return `tests/test_vendor_sync.lua` to the kit's default pattern.

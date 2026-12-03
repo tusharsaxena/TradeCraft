@@ -1,0 +1,59 @@
+# Schema — Ka0s TradeCraft
+
+## SavedVariables
+
+Exactly two (savedvariables-§4, toc-file-§2):
+
+- `TradeCraftDB` — AceDB-3.0, defaults from `defaults/Profile.lua`.
+- `TradeCraftPerfDB` — LibKa0s-Perf-1.0's capture ring, outside the profile tree (performance-§5).
+
+Nothing is read from any other addon's SavedVariables (library-stack-§6).
+
+## Shape and defaults
+
+```
+TradeCraftDB
+  global
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (1)
+    minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
+  char                           -- empty; the plan's M2 records known recipes here (`known`)
+  profiles.<name>
+    enabled    = true            -- Enable Ka0s TradeCraft; /tc enable, /tc disable
+    visibility = "always"        -- when the mats bar shows: always, inCombat, outOfCombat, never
+    scale      = 1               -- the mats bar's scale (0.5 .. 2)
+    alpha      = 1               -- the mats bar's opacity (0 .. 1)
+    locked     = true            -- the mats bar's lock; /tc lock, /tc unlock
+    list    = { pips = true, filterMode = "dim" }
+    tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
+                -- drag-only, no default: point }
+    bar     = { enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46,
+                spacing = 4, labels = true, counts = true, flyout = "hover",
+                -- drag-only, no default: point }
+    tooltip = { enabled = true, shiftDetail = true }
+    shop    = { autoOpen = true }
+    tracker = { toast = true }
+    skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
+                ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
+```
+
+Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The minimap row's path is
+`global.minimap.shown`, stored inverted onto LibDBIcon's `global.minimap.hide` and exempt from every
+reset (launcher-§3).
+
+## Writers
+
+Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
+control sets, each with one named writer: `tree.point` (modules/TreeWindow.lua's title-bar drag) and
+`bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position).
+
+## Deferred rows
+
+The plan names three rows the scaffold leaves to the milestone that draws their editor: the pip
+colors with their class-color companions (M3), `bar.order` (a drag list, M6) and `bar.hidden` (a
+list editor, M6). Each arrives with its default here and a migration step if it changes a stored
+shape.
+
+## Migrations
+
+`core/Database.lua`'s runner, one step today (0 → 1, a no-op). A step is idempotent against a fresh
+default profile (savedvariables-§1).

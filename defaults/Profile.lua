@@ -1,0 +1,54 @@
+local _, NS = ...
+-- defaults/Profile.lua — the AceDB defaults tree, the only place a default is written
+-- (savedvariables-§2). Every schema row's `default` reads it.
+--
+-- The scaffold declares every row the plan's settings pages name (the plan's M8); the features they
+-- switch arrive milestone by milestone. Left for the milestone that draws them: the pip colors (M3,
+-- each with its class-color companion), the mats bar's category order and hidden list (M6, a drag
+-- list and a list editor).
+
+NS.defaults = {
+    profile = {
+        enabled    = true,       -- the Enable Ka0s TradeCraft row (slash `enable` / `disable`)
+        visibility = "always",   -- when the mats bar shows: always, inCombat, outOfCombat, never
+        scale      = 1,          -- the mats bar's scale (0.5 .. 2)
+        alpha      = 1,          -- the mats bar's opacity (0 .. 1)
+        locked     = true,       -- the mats bar cannot be dragged while true
+        -- The recipe list's mats pips and the Have mats filter (the plan's M3). The filter dims by
+        -- default: hiding rows is unverified on WoW Forever (the plan's conservative defaults).
+        list = { pips = true, filterMode = "dim" },
+        -- The Mats tree (the plan's M5): docked beside the Professions window, how deep sub-recipes
+        -- expand, when ForeverDB_Full loads ("tree": on the tree's first open, out of combat; or
+        -- "never"), the predicted yield, and Alt+click on an item link opening it.
+        tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true },
+        -- The mats bar (the plan's M6): its switch, layout, direction, icon size and gap, the
+        -- category labels and counts, and how a category's flyout opens. Its drop point is drag-only
+        -- state no control sets (`point`), written by modules/MatsBar.lua alone, with no default:
+        -- it starts at the screen's center.
+        bar = {
+            enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46, spacing = 4,
+            labels = true, counts = true, flyout = "hover",
+        },
+        -- The item tooltip's "used in" lines (the plan's M7) and their Shift detail.
+        tooltip = { enabled = true, shiftDetail = true },
+        -- The shopping list's auto-open at a vendor and the tracker's done toast (the plan's M7).
+        shop = { autoOpen = true },
+        tracker = { toast = true },
+        skin = {
+            source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
+            skin        = NS.DEFAULT_SKIN or "ka0s",  -- the library's per-client default: WoW Forever here
+            ignorePanel = true,                       -- skinning-§3: the settings panel keeps the client look by default
+            ignoreFonts = false,
+            font        = "",                         -- a LibSharedMedia key; "" keeps the skin's
+            texture     = "",                         -- a LibSharedMedia key; "" keeps the skin's
+            outline     = "hud",
+            pickerSeen  = false,                      -- the first-run skin picker was closed here
+        },
+    },
+    -- 0, never the current version: AceDB strips a value equal to its default at logout and
+    -- backfills it onto legacy accounts (savedvariables-§1). minimap is LibDBIcon's own table,
+    -- shared with the Minimap button row (launcher-§3).
+    global = { schemaVersion = 0, minimap = { hide = false } },
+    -- Per character: the known recipes the plan's M2 records (`known`). Nothing yet.
+    char = {},
+}

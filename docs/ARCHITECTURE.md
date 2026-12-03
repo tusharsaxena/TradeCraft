@@ -1,0 +1,145 @@
+# Architecture — Ka0s TradeCraft
+
+The engineer brief and the hub of the doc set (documentation-§3). Topic detail lives in the pages the
+Documentation map lists; this file keeps a summary and one link per topic.
+
+## Overview
+
+Ka0s TradeCraft adds recipe mats, their sources and a mats bar to WoW Forever's Professions window:
+pips and a Have mats filter on the recipe list, badges in the schematic, a Mats tree of reagents and
+sub-recipes with each item's sources, a bar of the trade goods in your bags, tooltip lines, a
+shopping list and a tracker. The design is
+[docs/superpowers/specs/2026-12-04-tradecraft-design.md](superpowers/specs/2026-12-04-tradecraft-design.md)
+and the plan [docs/superpowers/plans/2026-12-04-tradecraft.md](superpowers/plans/2026-12-04-tradecraft.md).
+
+**Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
+optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
+The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelot` and
+`## ExcludeLoadGameType: standard`.
+
+v0.1.0 is the born-compliant scaffold (the plan's M1): the Ace3 substrate, the LibKa0s setup files
+(one descriptor and one degradation stub each), the schema with every page's rows, the launcher, the
+skin seam, test mode, the perf wiring, diagnostics, the probe, the Show window key binding, and two
+surface shells, the Mats tree window and the mats bar. The data core and every feature arrive in the
+plan's M2 to M8.
+
+## Module Map
+
+Every file, its responsibility and why the TOC orders it as it does: [module-map.md](module-map.md).
+In short: `core/` holds the identity, the constants, one setup file per LibKa0s major (Media, Env,
+Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB), the compat layer, the
+AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the store
+(`core/Database.lua`); `defaults/Profile.lua` is the defaults tree; `modules/` holds test mode's
+samples, the Mats tree window, the mats bar, the probe and the diagnostics sections; `settings/` the
+schema, the slash table and the panel's pages.
+
+## Settings Schema
+
+The SavedVariables shape, every default and the migration path: [schema.md](schema.md). One write
+seam, `NS.SetByPath` (architecture-§5), over LibKa0s-Schema-1.0; the panel, the CLI and the resets
+read the same rows. Pages: General, Recipe list, Mats tree, Mats bar, Tooltips, Shopping and tracker,
+Profiles ([settings-panel.md](settings-panel.md)).
+
+## Message Bus
+
+| Message | Sender | Payload |
+|---|---|---|
+| `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
+
+The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
+same table as `NS.MSG`, the spelling the plan's interfaces use. The plan's M2 adds `BAGS_CHANGED`,
+`KNOWN_CHANGED`, `RECIPE_SELECTED`, `TRACK_CHANGED`, `SHOP_CHANGED` and `FDB_LOADED`.
+
+## Slash Commands
+
+`/tc` and `/tradecraft`, 24 verbs over one dispatcher: [slash-dispatch.md](slash-dispatch.md).
+
+## Event Subscriptions
+
+One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
+the bar's visibility ladder) and `PLAYER_REGEN_ENABLED` (the ladder). Registered on enable and on
+every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
+
+## Taint Notes
+
+- Every frame is a plain insecure frame; the binding button is a plain `Button`, not a secure
+  template, so no protected call is reachable from it.
+- Nothing writes a field onto a Blizzard frame; the docked tree (the plan's M5) keeps its state in
+  weak-keyed side tables.
+- Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
+  panel.
+- Numeric API reads go through `NS.Compat` with `IsSecret`; tooltip hooks (the plan's M7) check
+  `IsForbidden()` first.
+- `/tc probe` reads presence by type and calls nothing it reports on.
+
+## Known Limitations
+
+- The mats bar shows nothing outside test mode until the bag scan and the classification land (the
+  plan's M2 and M6). A locked bar with nothing to show hides.
+- The Mats tree window's body is a placeholder until the plan's M5.
+- The pip colors, the bar's category order and the hidden list are not rows yet ([schema.md](schema.md),
+  *Deferred rows*).
+- The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
+- `libs/LibKa0s/` and `tests/_kit/` are vendored from a pre-release commit (46b24638, ahead of
+  v1.125.0); re-vendor from the release tag before v0.1.0 ships (the plan's M10).
+- Nothing has been run in the client: every smoke check is pending ([smoke-tests.md](smoke-tests.md)).
+
+## Documentation map
+
+### Required (documentation-§3, Tier 1)
+
+| Doc | Covers |
+|---|---|
+| `ARCHITECTURE.md` | This file — the hub: overview, module map summary, schema, bus, slash, events, taint, limitations, this map, deviations |
+| `scope.md` | What TradeCraft answers, and what it deliberately leaves alone |
+| `module-map.md` | Every non-vendored file, its responsibility and the TOC's load order |
+| `schema.md` | The SavedVariables shape, every default and the migration path |
+| `settings-panel.md` | The `Page \| Covers` table and the page → tab → row tree |
+| `data-flow.md` | Lifecycle, events, the stand-down, test mode, what the surfaces draw |
+| `common-tasks.md` | Recipes: add a setting, a slash verb, a message, an event, a locale string, a perf bucket, a probe fact |
+
+### Conditional (documentation-§3, Tier 2)
+
+| Doc | Status | Trigger |
+|---|---|---|
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (24 as measured on 2026-12-04) |
+| `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
+| `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
+| `profiles.md` | Present | The Profiles page ships in the options UI |
+| `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
+| `compat-layer.md` | Present | `core/Compat.lua` holds the client calls made outside LibKa0s's majors |
+| `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
+| `message-bus.md` | Not applicable | One message, not more than ten |
+| `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
+| `taint.md` | Not applicable | Taint Notes is under 60 lines |
+
+### Verification and record (documentation-§3)
+
+| Doc | Covers |
+|---|---|
+| `testing.md` | How to run the harness and lint under the Forever profile; the green commit gate |
+| `smoke-tests.md` | The in-game smoke-test suite, on WoW Forever |
+| `test-cases.md` | The generated case inventory (authoritative pass count) |
+| `performance.md` | The addon performance page: buckets, brackets, the capture workflow |
+| `automated-tests/README.md` | What the automated-test record is and how to produce it |
+| `automated-tests/RESULTS.md` | One row per run; generated by the runner, never hand-edited apart from the watch list's `Disposition` column (automated-tests-§4) |
+
+Frozen and generated material is out of the map and named once per directory (documentation-§3):
+`docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
+`docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
+`docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/` and `docs/superpowers/` exist
+today; `validate-seeds.md` and `docs/seed-research/` arrive with the mat-category seeds (the plan's M2).
+
+## Documented deviations
+
+| Rule | What differs | Why | Decided | Re-check trigger |
+|---|---|---|---|---|
+
+None. The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the
+Appearance tab before Keybindings, and the scaffold follows the standard, so no row is needed.
+
+### Files over the 1500-line cap
+
+Nothing is over the cap. The files in the 1000-1500 band, each with its disposition, are
+`docs/automated-tests/RESULTS.md`'s *Files by `layout-§1` band* table, regenerated with every
+automated-test record; this hub does not restate their line counts.

@@ -1,0 +1,37 @@
+# Scope — Ka0s TradeCraft
+
+## What it does
+
+TradeCraft answers three questions at WoW Forever's Professions window: what does this recipe need,
+where do I get it, and what mats am I holding?
+
+- the recipe list's mats pips and a Have mats filter (the plan's M3);
+- per-recipe badges in the schematic (M4);
+- the Mats tree: a recipe's reagents, sub-recipes down to four levels, and each item's sources
+  (vendor, crafted, gathered, dropped) from LibKa0s-Recipes-1.0 and, when installed, ForeverDB,
+  docked beside the Professions window or in its own window (M5);
+- the mats bar: one icon per category of trade goods in your bags, with a flyout of each category's
+  items (M6);
+- item tooltip lines, a shopping list and a craft tracker (M7);
+- test mode, skins, the probe and diagnostics (M8; in the scaffold now).
+
+v0.1.0 is the born-compliant scaffold: the settings panel with every page's rows, the launcher, the
+mats bar and the Mats tree window as shells, test mode's sample data, skins, the perf wiring,
+diagnostics, the probe and the key binding. Each later milestone fills a shell.
+
+## What it deliberately does not do
+
+- **Retail.** Forever-only (clients-§9): the recipe and source data exist only on WoW Forever, and
+  Retail does not list the addon.
+- **Craft for you.** It never calls `C_TradeSkillUI.CraftRecipe`, never queues a craft and never
+  presses a button in the Professions window.
+- **Change the Professions window.** It never writes a field onto a Blizzard frame, never calls
+  `CraftingPage:Init` and never `ShowUIPanel`s a Blizzard panel; the docked tree sits beside the
+  window as its own frame.
+- **Ship ForeverDB.** Sources beyond the recipe data come from the separate ForeverDB addon, an
+  optional dependency read through LibKa0s-ForeverDB-1.0. It is never loaded at login or from a
+  tooltip; ForeverDB_Full loads only when the Mats tree first opens, out of combat.
+- **Carry GPL or ARR data.** No ForeverDB row, SkillUpForever, ItemTree or FarmingBar data is copied
+  into this repository; test fixtures use invented ids (990000 and up), and the mat categories are
+  generated from wago.tools' `wowf` DB2 extract (the plan's M2).
+- **A simulator.** Test mode is the preview; there is no Sim mode.

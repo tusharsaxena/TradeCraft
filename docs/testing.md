@@ -1,0 +1,80 @@
+# Testing — Ka0s TradeCraft
+
+## The headless suite
+
+```sh
+KA0S_KIT_CLIENT=forever lua tests/run.lua        # serial
+KA0S_KIT_CLIENT=forever lua tests/run.lua --list # the case inventory, written to docs/test-cases.md
+```
+
+**Forever profile only** (clients-§6, clients-§9): this is a `Forever` addon, so every run, the commit
+gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, so a bare
+`lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
+the addon does not ship on.
+
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.125.0 + 46b24638,
+pre-release; never edited; a kit problem is fixed upstream and re-vendored). `tests/run.lua` loads
+`libs/LibKa0s/LibKa0s.xml`'s files and the TOC's files into one shared mocked environment (over
+`tests/wow_mock.lua`, a thin extender of the kit's base mock), runs `OnInitialize`, and declares every
+suite: the addon's own under `tests/` and the kit's (`test_diagnostics_contract`, `test_eol`,
+`test_prose`, `test_layout_cap`, `test_lizard_sighted`, `test_skin_values`, `test_skin_switch`,
+`test_client_globals`, `test_toc_paths`) by directory.
+
+**Two environments.** Most suites read the shared one (`T.NS`, `T.mocks`). A case that needs a clean
+addon, such as a combat start or a test-mode edge, builds a fresh instance through `T.newAddon`,
+`T.bootAddon` or `T.enableAddon` (`tests/loader.lua` over `tests/wow_mock.lua`), so no file-local
+state leaks between cases.
+
+| Suite | Covers |
+|---|---|
+| `test_loadorder` | the TOC's Forever-only shape, the load-bearing positions, no Retail branch |
+| `test_schema`, `test_locale`, `test_database` | the schema and its single write seam, the Master controls block, the minimap row, the reset veto; enUS both ways; the store and the migration runner |
+| `test_bus`, `test_slash` | the message catalog; the dispatcher, the verbs and the disabled gate |
+| `test_tree_window`, `test_mats_bar` | the Mats tree window's openers, refusal, item opener, position and layers; the mats bar's switch, visibility, scale, opacity, lock, reset and layout write |
+| `test_probe` | `/tc probe`: every fact the plan names, presence reads, events seen |
+| `test_test_mode` | test mode on and off, refused in combat, ended by combat, nothing stored |
+| `test_launcher`, `test_keybinds`, `test_skinsetup` | the launcher's menu order and handlers (the Mats bar extra row included); the Show window binding; the skin seam |
+| `test_perf` | the `tree` and `bar` buckets reached by real brackets, a bracket putting back its parent |
+
+Three suites are named by the rules that mandate them: `test_surface_parity` (testing-§8, every
+degradation stub against a real library-absent load from `tests/degraded_env.lua`),
+`test_vendor_sync` (testing-§11, delegating to the kit; see its header for the pre-release
+provenance pattern) and `test_disabled` (slash-commands-§7's ten steps). The counts live in
+[test-cases.md](test-cases.md) alone.
+
+Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
+
+## Lint
+
+```sh
+~/.claude/dev-copilot/bin/ka0s-bounded luacheck .   # 0 warnings / 0 errors
+```
+
+`tests/` is linted; only `libs/`, `tests/_kit/` and the frozen stores are excluded (`.luacheckrc`).
+The kit bounds the suite on load; `luacheck` loads no kit, so it runs through the bounded runner
+(testing-§15).
+
+## The green commit gate
+
+All of these, green, before every commit (testing-§4):
+
+```sh
+KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
+~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
+```
+
+| Suite | What it is | Checkpoint |
+|---|---|---|
+| lint | `luacheck .` | gates every commit and the tag |
+| tests | the headless suite, Forever profile | gates every commit and the tag |
+| perf | the offline scenarios (`tests/perf.lua`: the tree window's repaint and the bar's rebuild, each with the capture off and on, and a settings read) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
+| complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
+
+The full four-suite record is `tests/_kit/run-automated-tests.sh --release X.Y.Z` at release
+([automated-tests/README.md](automated-tests/README.md)).
+
+## Also
+
+- [test-cases.md](test-cases.md) — the generated inventory, the authoritative pass count behind the
+  README's tests badge. Regenerate it, and the badge, whenever the suite changes.
+- [smoke-tests.md](smoke-tests.md) — the in-game checks, run on WoW Forever.

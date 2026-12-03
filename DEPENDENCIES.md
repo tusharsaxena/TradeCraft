@@ -1,0 +1,92 @@
+# Dependencies — Ka0s TradeCraft
+
+What you need installed to build, run, test or release this addon. Commands are for
+**WSL2 / Ubuntu** (the collection's development environment). How to *verify* the addon once
+you are set up is `docs/testing.md`; this file only covers *what to install*.
+
+Every entry says what needs it and how that is known. Anything only plausibly required is
+marked as such rather than listed as a requirement.
+
+## Runtime (in-game) — what a player needs
+
+- **World of Warcraft: WoW Forever** (client 1.60.x). `TradeCraft.toc` carries one `## Interface: 16001`
+  line plus the Forever load-gating pair (`## AllowLoadGameType: camelot`, `## ExcludeLoadGameType: standard`),
+  so Retail does not list the addon (toc-file-§3, clients-§9).
+- **Nothing else.** Every library is vendored under `libs/` and committed (library-stack), so the
+  player installs no separate library addon. `## OptionalDeps:` names the vendored libs for load
+  ordering, not as things to download.
+- **Optional: EllesmereUI.** A third-party addon, not required and not vendored. `## OptionalDeps:`
+  also names it so it loads first when installed; with it present, the General page's Skin source
+  can take this addon's look from EllesmereUI instead of a Ka0s skin (`core/SkinSetup.lua`).
+
+- **Optional: ForeverDB.** The WoW Forever data addon TradeCraft reads drop sources and vendors
+  from, through LibKa0s-ForeverDB-1.0 (`core/ForeverDBSetup.lua`). Never loaded at login, at file
+  load or from a tooltip (clients-§11); the Mats tree is its first reader (the plan's M5). Without it
+  the tree shows recipes and counts and no sources; nothing errors.
+- **Optional: ForeverDB_Full.** ForeverDB's uncapped companion: drop rates and map spots. Loaded
+  only on the Mats tree's first open, out of combat, unless the Load ForeverDB_Full setting says
+  Never (`tree.fullDB`).
+
+Both are `## OptionalDeps:` lines (load order only); neither is a `## Dependencies` line, and each
+is read only behind a presence check. The recipe data itself is LibKa0s-Recipes-1.0's, vendored.
+
+The addon is not published on CurseForge yet: the TOC carries no `X-Curse-Project-ID` (a commented
+line says so, toc-file-§1), and the README carries no published-version badge.
+
+## Development — the contributor toolchain
+
+| Tool | Version | Needed for | Evidence |
+|---|---|---|---|
+| `lua5.1` (+ `luac`) | **5.1 exactly** | the headless suite, `KA0S_KIT_CLIENT=forever lua tests/run.lua` | `tests/_kit/loader.lua` uses `setfenv` |
+| `luacheck` | any recent | `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .`, part of the green gate | `.luacheckrc` at the repo root |
+| `lizard` | any recent | the `complexity` suite of `tests/_kit/run-automated-tests.sh`, which runs it over a sanitized shadow (automated-tests-§3) | `lizard --version` |
+| `git` | any recent | vendoring; the kit's eol, prose, layout-cap, skin-values, client-globals, toc-paths and vendor-sync suites read `git ls-files` or the LibKa0s checkout's tags | `tests/_kit/test_eol.lua`, `tests/_kit/vendor_sync.lua` |
+| `ka0s-bounded` (dev-copilot plugin, `~/.claude/dev-copilot/bin/`) | the plugin's | runs `luacheck .` and `tests/_kit/run-automated-tests.sh` with bounds, as the green gate requires (testing-§15) | the CLAUDE.md gate line; `docs/testing.md` |
+| POSIX shell | any | the commands in this file and in `docs/testing.md` | — |
+
+**Lua 5.1 is a requirement, not a preference.** The harness sandboxes each source file with
+`setfenv`, which was removed in 5.2.
+
+```sh
+# Lua 5.1 and luacheck
+sudo apt-get update
+sudo apt-get install -y lua5.1 luarocks
+sudo luarocks install luacheck
+
+# lizard — via pipx, NOT pip (Ubuntu 24.04 marks its Python EXTERNALLY-MANAGED, PEP 668)
+sudo apt-get install -y pipx
+pipx ensurepath          # then open a new shell
+pipx install lizard
+
+# verify — each of these must print a version
+lua5.1 -v
+luacheck --version
+lizard --version
+git --version
+```
+
+## Release / assets
+
+**One entry: Pillow**, and only for **regenerating** the logos — `media/logos/tradecraft.logo.tga`
+(300x300) and `tradecraft.logo.128.tga` (128x128, uncompressed 32-bit) are committed, generated
+from `tradecraft.logo.png` (2000x2000, a placeholder until the owner's art) with layout-§4's recipe
+(`Image.open(src).convert("RGBA").resize((128, 128), Image.LANCZOS).save(out, format="TGA")`).
+**None of this group is required to build, run or test the addon.**
+
+```sh
+sudo apt-get install -y python3-pil
+python3 -c "import PIL; print(PIL.__version__)"
+```
+
+## Am I set up correctly?
+
+```sh
+KA0S_KIT_CLIENT=forever lua tests/run.lua             # the suite — must be green (Forever profile only)
+# every run above is bounded by the vendored kit on load (testing-§15); KA0S_KIT_GUARD=off only under a debugger
+~/.claude/dev-copilot/bin/ka0s-bounded luacheck .     # must be 0 warnings / 0 errors
+~/.claude/dev-copilot/bin/ka0s-bounded bash tests/_kit/run-automated-tests.sh --suite complexity --no-bundle
+                                                      # the sighted complexity report (release-time); never raw
+                                                      # `lizard`, which is blind in Lua (automated-tests-§3)
+```
+
+See `docs/testing.md` for what those commands mean and when each is run.

@@ -1,0 +1,59 @@
+local _, NS = ...
+-- modules/Probe.lua — `/tc probe` (the plan's M8): what this WoW Forever client offers TradeCraft,
+-- printed to chat, so the facts the plan's conservative defaults hedge on can be read in game
+-- (the plan's Global Constraints: "Open recipe" hidden, the Have mats filter dims, the tooltip hook
+-- falls back). Read only: it calls nothing it reports on and writes nothing to a Blizzard frame.
+--
+-- THE SCAFFOLD reports the presence facts and the events seen. The selected recipe's schematic field
+-- names arrive with the plan's M2 (NS.RecipeFacts), which records them through NS.Probe.Note.
+
+NS.Probe = NS.Probe or {}
+local PR = NS.Probe
+local L = NS.L
+
+-- The presence facts, in print order: { label, dotted global path }.
+PR.PATHS = {
+    { "ProfessionsFrame",                 "ProfessionsFrame" },
+    { "C_TradeSkillUI.OpenRecipe",        "C_TradeSkillUI.OpenRecipe" },
+    { "C_TradeSkillUI.GetRecipeSchematic", "C_TradeSkillUI.GetRecipeSchematic" },
+    { "TooltipDataProcessor",             "TooltipDataProcessor" },
+    { "Enum.CraftingReagentType.Basic",   "Enum.CraftingReagentType.Basic" },
+    { "RecipeList",                       "ProfessionsFrame.CraftingPage.RecipeList" },
+    { "RecipeList.ScrollBox",             "ProfessionsFrame.CraftingPage.RecipeList.ScrollBox" },
+}
+
+local seen = {}         -- [event] = count this session
+local schematic         -- the selected recipe's schematic field names (the plan's M2)
+
+--- Count one event seen this session (each feature's handler calls it).
+--- @param event string
+function PR.Seen(event)
+    if type(event) == "string" then seen[event] = (seen[event] or 0) + 1 end
+end
+
+--- Record the selected recipe's schematic field names (the plan's M2).
+--- @param names table a list of strings
+function PR.Note(names)
+    if type(names) == "table" then schematic = names end
+end
+
+--- The report's lines, in order (the suite reads them).
+--- @return table
+function PR.Lines()
+    local out = { L["Probe: what this client offers TradeCraft"] }
+    for _, fact in ipairs(PR.PATHS) do
+        out[#out + 1] = ("  %s: %s"):format(fact[1], NS.Compat.PathType(fact[2]))
+    end
+    local fields = schematic and table.concat(schematic, ", ") or L["no recipe selected yet"]
+    out[#out + 1] = ("  %s: %s"):format(L["Schematic fields"], fields)
+    local names = {}
+    for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
+    table.sort(names)
+    out[#out + 1] = ("  %s: %s"):format(L["Events seen"], #names > 0 and table.concat(names, ", ") or L["none"])
+    return out
+end
+
+--- `/tc probe`: print the report.
+function PR.Run()
+    for _, line in ipairs(PR.Lines()) do NS.Print(line) end
+end

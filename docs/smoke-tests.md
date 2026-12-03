@@ -1,0 +1,133 @@
+# Smoke tests — Ka0s TradeCraft
+
+The in-client checks the headless suite cannot make, run on **WoW Forever** (the only client the
+addon ships on). Run them after a clean `/reload`, with debug logging off unless a check says to turn
+it on. Record each result on its check's `Result:` line (the date, the client version and build, and
+pass or what you saw); an agent never marks one passed. IDs are stable: a new check takes the next
+free number in its theme, and a retired number is never reused.
+
+## Index
+
+| ID range | Theme | What it covers |
+|---|---|---|
+| INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
+| SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
+| TREE-1..4 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks |
+| BAR-1..4 | Mats bar | The switch, unlock and drag, visibility, scale and opacity |
+| PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
+| PANEL-1..2 | Panel | The landing page and the six pages, General's tabs, the Minimap button row |
+| PROFILE-1 | Profile | A profile switch re-applies the bar |
+| STATE-1 | State | Disable and enable |
+| COMBAT-1 | Combat | Combat ends test mode |
+| DIAG-1..2 | Diagnostics | The report, the perf workflow |
+| DEGRADED-1 | Degraded | A library-absent install |
+| LOC-1 | Non-English client | What the addon reads that a translation could break |
+
+The plan's later milestones add the ROWS, BADGES, TOOLTIP, SHOP and TRACK themes with the features
+they check.
+
+## Before you start
+
+- A WoW Forever client (1.60.x) with only Ka0s TradeCraft enabled, on a character whose
+  `TradeCraftDB` is deleted (a fresh install), unless a check says otherwise.
+- For INSTALL-2, a Retail client with the same addon folder installed.
+
+## Install
+
+- **INSTALL-1. Loads on Forever.** Log in on Forever and open the AddOns list → Ka0s TradeCraft is
+  listed with its logo; no Lua error at login. Result:
+- **INSTALL-2. Absent on Retail.** On a Retail client open the AddOns list → Ka0s TradeCraft is
+  **not listed** (the `ExcludeLoadGameType: standard` gate, clients-§9). Failure: it is listed.
+  Result:
+- **INSTALL-3. First-run skin picker.** On a fresh profile the skin picker opens once, the mats bar
+  and the Mats tree in test mode behind it; Apply keeps the pick, and it does not open again after a
+  `/reload`. Result:
+
+## Slash
+
+- **SLASH-1. Help.** `/tc help` and `/tradecraft help` → the same list, each line under the cyan
+  `[TC]` tag. Result:
+- **SLASH-2. Bare command.** `/tc` → the settings panel opens on the landing page. Result:
+
+## Mats tree
+
+- **TREE-1. Toggle.** `/tc toggle`, then the minimap menu's Show window → the window opens and closes;
+  Escape closes it; it can be dragged by its title bar and opens where it was left after a `/reload`.
+  Result:
+- **TREE-2. Key binding.** Bind Toggle Mats tree under Options → Keybindings → Ka0s TradeCraft, and
+  again on General → Keybindings → one press opens it, the next closes it. Result:
+- **TREE-3. Item opener.** `/tc tree 2589` → the window opens. Result:
+- **TREE-4. Title-bar marks.** Hover the settings and close marks → each tooltip opens above the
+  mark; the settings mark opens the panel, the close mark closes the window. Result:
+
+## Mats bar
+
+- **BAR-1. Switch.** `/tc bar` and the minimap menu's Mats bar entry → the bar's switch flips, the
+  menu's tick follows, and `/tc get bar.enabled` agrees. Result:
+- **BAR-2. Unlock and drag.** `/tc unlock` → the bar shows with its drag handle (its `?`, settings and
+  close marks); drag it, `/tc lock`, `/reload` → it is where you left it. The handle's close mark
+  turns the bar off and says how to bring it back. Result:
+- **BAR-3. Visibility.** Unlocked, set General → When the mats bar shows to In combat → the bar hides
+  out of combat and shows when a fight starts. Never hides it. Result:
+- **BAR-4. Scale and opacity.** Move General's Scale and Opacity sliders → the bar follows at once.
+  Result:
+
+## Probe
+
+- **PROBE-1. Facts.** `/tc probe` with the Professions window closed, then open → each fact line
+  reads a type or `missing`, and the events line lists what fired. Record the lines here. Result:
+- **PROBE-YIELD. Recipe yield.** Craft Heavy Dynamite (spell 3946; LibKa0s-Recipes says madeMin 1,
+  madeMax 5) several times and record the counts, or read the recipe's in-game yield text. This is
+  the in-game check of the yield formula in LibKa0s `docs/validate-seeds.md`
+  (round(base × (1 ± Variance/2))); report the result to LibKa0s if it disagrees. Result:
+
+## Panel
+
+- **PANEL-1. Pages.** Open the panel → the landing page with the logo and the slash list, then
+  General, Recipe list, Mats tree, Mats bar, Tooltips, Shopping and tracker, Profiles, in that order;
+  General's tabs end Appearance, Keybindings. Result:
+- **PANEL-2. Minimap button row.** Untick Minimap button → the button goes; Reset all settings → it
+  stays gone; tick it → it comes back. Result:
+
+## Profile
+
+- **PROFILE-1. Switch.** On Profiles create a second profile with a different bar scale and switch
+  between them → the bar follows each switch. Result:
+
+## State
+
+- **STATE-1. Disable and enable.** `/tc disable` → the window and the bar close, every verb but
+  `enable`, `help` and the live ones answers the disabled line, the key binding answers it too;
+  `/tc enable` → the bar comes back as configured. Result:
+
+## Combat
+
+- **COMBAT-1. Test mode ends.** `/tc test`, then start a fight → test mode ends and the window it
+  opened closes. `/tc test` in combat → refused with one line. Result:
+
+## Diagnostics
+
+- **DIAG-1. Report.** `/tc debug on`, `/tc diagnostics`, `/tc debug` → the report sits after the
+  trace, with the identity, settings, state, data, integrations, skin and rejected sections, and
+  ForeverDB is not loaded by it. Result:
+- **DIAG-2. Perf workflow.** `/tc perf` → the workflow text; a short capture with the bar and window
+  open names the `tree` and `bar` buckets. Result:
+
+## Degraded
+
+- **DEGRADED-1. Library absent.** Rename `libs/LibKa0s/LibKa0s.xml` and `/reload` → one line says the
+  library is missing; `/tc help` and `/tc toggle` still answer; no Lua error. Put the file back.
+  Result:
+
+## Non-English client
+
+- **LOC-1. deDE / frFR client.** What a translation could break: the probe's fact names are API
+  names, not text; the mat categories are looked up by their English key through `NS.L`. On a deDE
+  or frFR client run TREE-1, BAR-2, PROBE-1 and DIAG-1 → no stray `%s` or `%d` and no error.
+  Result:
+
+## Pending sign-off
+
+| ID | Origin | Why it is owed |
+|---|---|---|
+| INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |

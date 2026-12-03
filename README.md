@@ -1,0 +1,65 @@
+# Ka0s TradeCraft
+
+![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
+![License](https://img.shields.io/badge/License-MIT-orange)
+![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
+![Tests](https://img.shields.io/badge/Tests-160%2F160_passing-green)
+
+WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
+
+Ka0s TradeCraft adds recipe mats, where to get them, and a bar of the trade goods in your bags to WoW Forever's Professions window. Settings are under the game's Settings, AddOns, Ka0s TradeCraft, and `/tc` (or `/tradecraft`) opens them.
+
+This is the first build. It has the settings panel, the mats bar, the Mats tree window, test mode, skins and the probe. The recipe-list pips, the docked tree, the tooltip lines and the shopping list come in the builds after it.
+
+## Usage
+
+- **The Mats tree.** `/tc toggle`, the minimap menu's Show window entry, or a key you bind opens and closes the Mats tree window. `/tc tree` followed by an item id opens it on that item. Set the key under Options, Keybindings, Ka0s TradeCraft, or on the Keybindings tab of the General settings page. No key is bound to start with.
+- **The mats bar.** One icon per category of trade goods you hold, with how many you have. `/tc bar` or the minimap menu's Mats bar entry turns it on and off. `/tc unlock` shows a handle so you can drag it, and `/tc lock` puts it back. Its size, spacing, direction and labels are on the Mats bar settings page. When it shows (always, in combat, out of combat or never), its scale and its opacity are on the General page.
+- **Test mode.** `/tc test`, the Test mode box on the General page, or the minimap menu shows sample mats on the bar and a sample recipe in the Mats tree, each under an amber band that says so. Turn it off the same way. Entering combat also ends it.
+- **Skins.** `/tc skin` opens the skin picker.
+- **The probe.** `/tc probe` prints what your client offers TradeCraft: whether the Professions window, the recipe API and the tooltip hooks are there, and which events fired this session. Paste it into a bug report if a feature looks wrong.
+
+## How it works
+
+- ForeverDB is optional. TradeCraft never loads it at login and never from a tooltip. ForeverDB (Full) loads only the first time you open the Mats tree, out of combat, and you can tell it never to load.
+- TradeCraft keeps its own settings and reads no other addon's.
+- When you disable the addon (`/tc disable`, or Enabled in the minimap menu), it stops completely: the window and the bar close and nothing runs until you type `/tc enable`.
+
+## FAQ
+
+| Question | Answer |
+|---|---|
+| Does it work on Retail? | No. The game does not list it on Retail, because its recipe and source data only exist on WoW Forever. |
+| Do I need ForeverDB? | No. Without it the Mats tree still shows recipes and what you hold. ForeverDB adds drop sources and vendors. |
+| Why is the mats bar empty? | This first build shows sample mats in test mode only. The bag scan comes in a later build. |
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| The mats bar won't move | It is locked. Type `/tc unlock`. |
+| Every command says the addon is disabled | Type `/tc enable`. |
+| The minimap button is gone | Tick Minimap button on the General page. |
+| Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |
+
+## Reporting a bug
+
+- Type `/tc debug on` and reproduce the bug.
+- Type `/tc diagnostics`.
+- If the debug window isn't open, open it with `/tc debug`. Press **Copy**, copy the entire output, and include it with your bug report.
+
+The report is added after the debug trace in the same window, so one copy carries both.
+
+## Issues and feature requests
+
+Ideas and problems go on the GitHub issues page, https://github.com/tusharsaxena/TradeCraft/issues. That list is what the work gets planned from, so please file there rather than in comments.
+
+## Version History
+
+| Version | Date | Highlights |
+|---|---|---|
+| 0.1.0 | unreleased | - The first build: the settings panel, the mats bar and the Mats tree window as shells, test mode, skins, the probe, diagnostics and the minimap button |
+
+## Credits
+
+The title-bar and menu icons are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT). Only the icons the addon draws are shipped, with their license text and credits beside them.

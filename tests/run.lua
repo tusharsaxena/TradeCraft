@@ -1,0 +1,164 @@
+-- tests/run.lua — Ka0s TradeCraft's headless runner: the load list, the lifecycle kick and the
+-- suite list, on the vendored kit (tests/_kit/). Run from the repo root, under the Forever profile
+-- only (clients-§6): KA0S_KIT_CLIENT=forever lua tests/run.lua
+
+local Kit        = dofile("tests/_kit/framework.lua")
+local Loader     = dofile("tests/_kit/loader.lua")
+dofile("tests/client_pin.lua")(Loader)   -- Forever-only: every run is the Forever profile (clients-§9)
+local buildMocks = dofile("tests/wow_mock.lua")
+
+local mocks = buildMocks()
+local NS = {}
+Loader.addonName = "TradeCraft"
+
+-- The vendored library, read out of LibKa0s.xml in XML order (the TOC reaches it through that one
+-- .xml, which tocFiles cannot see); a short hand list would test stubs and stay green.
+local LIB_FILES = Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml")
+-- The addon's own files come from the TOC, so the runner cannot drift from what the client loads.
+local ADDON_FILES = Loader.tocFiles("TradeCraft.toc")
+
+Loader.loadAll(LIB_FILES, NS, mocks)
+Loader.loadAll(ADDON_FILES, NS, mocks)
+
+-- Mirror the in-game lifecycle: OnInitialize builds the store, applies the skin, registers the
+-- slash commands and the settings category.
+NS.addon:OnInitialize()
+-- The first-run skin picker previews through test mode; the suites that want it open it themselves.
+NS.db.profile.skin.pickerSeen = true
+NS.HideSkinPicker()
+
+-- The live halves the surface-parity cases compare each degradation stub against.
+Kit.setSurfaceSource{
+    ["LibKa0s-Options-1.0"]   = NS.Helpers,
+    ["LibKa0s-DebugLog-1.0"]  = NS.DebugLog,
+    ["LibKa0s-Slash-1.0"]     = NS.Slash,
+    ["LibKa0s-Launcher-1.0"]  = NS.Launcher,
+    ["LibKa0s-Lifecycle-1.0"] = NS.Lifecycle,
+    ["LibKa0s-Bus-1.0"]       = mocks.LibStub("LibKa0s-Bus-1.0", true),
+    ["LibKa0s-Schema-1.0"]    = mocks.LibStub("LibKa0s-Schema-1.0", true),
+    ["LibKa0s-ForeverDB-1.0"] = mocks.LibStub("LibKa0s-ForeverDB-1.0", true),
+}
+
+-- FRESH INSTANCES: a case that needs a clean addon (a combat start, a degraded load) builds its own
+-- in its own mock (tests/loader.lua over tests/wow_mock.lua), so no file-local state leaks between
+-- cases. Each factory returns (NS, env, mock), env and mock the same table.
+local loadAddon = dofile("tests/loader.lua")(".", dofile("tests/wow_mock.lua"))
+
+-- Every file loaded; nothing run.
+local function newAddon(opts) return loadAddon(opts) end
+
+-- ... plus OnInitialize (ADDON_LOADED), then the one login event LibKa0s-Skin-1.0's EllesmereUI
+-- retry frame hears on its own, so it is not left standing in a registration survey.
+local function bootAddon(opts)
+    local iNS, env, m = newAddon(opts)
+    iNS.addon:OnInitialize()
+    local skin = m.LibStub("LibKa0s-Skin-1.0", true)
+    local retry = skin and skin.__euiEventFrame
+    if retry then retry:__fire("OnEvent", "PLAYER_LOGIN") end
+    return iNS, env, m
+end
+
+-- ... plus OnEnable (PLAYER_LOGIN): events registered and the latch taken from the stored `enabled`
+-- path. The first-run skin picker is marked seen first (its preview is test mode, which a case
+-- would otherwise find on).
+local function enableAddon(opts)
+    local iNS, env, m = bootAddon(opts)
+    iNS.db.profile.skin.pickerSeen = true
+    iNS.addon:OnEnable()
+    return iNS, env, m
+end
+
+_G.TC_TEST = Kit.expose{
+    NS = NS, mocks = mocks, Loader = Loader,
+    kit = Kit,
+    loadedAddonFiles = ADDON_FILES,
+    loadedLibFiles   = LIB_FILES,
+    newAddon = newAddon, bootAddon = bootAddon, enableAddon = enableAddon, loadAddon = loadAddon,
+    -- TradeCraft runs on WoW Forever alone (clients-§9): every case is a Forever case.
+    forever = true,
+    root = ".",
+    secret = Kit.secret, isSecret = Kit.isSecret,
+}
+
+-- The diagnostics contract's facts (tests/_kit/test_diagnostics_contract.lua).
+Kit.diagnostics = {
+    brand       = NS.Constants.BRAND,
+    dispatch    = function(line) NS.Slash:OnSlash(line) end,
+    console     = function() return NS.DebugLog end,
+    setDebug    = function(on) NS.State.debug = on and true or false end,
+    setDisabled = function(off) NS.SetByPath("enabled", not off) end,
+    reset       = function() NS.DebugLog:Clear() end,
+}
+
+-- The typed-value gate (skinning-§1): the owner tokens' Ka0s Default values are the only colors
+-- this addon writes, and they sit in core/SkinSetup.lua's NS.SKIN_TOKENS, which the gate reads as
+-- token declarations. No meaning color and no game art is carried as a value yet.
+Kit.skinValues = {
+    calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
+    rows  = {},
+}
+
+-- The skin-switch test (skinning-§1): every surface this addon paints.
+Kit.skinSwitch = {
+    owner = "TradeCraft",
+    skin  = function() return mocks.LibStub("LibKa0s-Skin-1.0") end,
+    surfaces = {
+        { name = "the Mats tree window", build = function()
+            NS.TreeWindow.Show()
+            return NS.TreeWindow.Frame()
+        end, reset = function() NS.TreeWindow.Hide() end },
+        { name = "the Mats tree window in test mode", build = function()
+            if not NS.IsTestMode() then NS.ToggleTestMode() end
+            return NS.TreeWindow.Frame()
+        end, reset = function()
+            if NS.IsTestMode() then NS.ToggleTestMode() end
+            NS.TreeWindow.Hide()
+        end },
+        { name = "the mats bar in test mode", build = function()
+            if not NS.IsTestMode() then NS.ToggleTestMode() end
+            return NS.MatsBar.Frame()
+        end, reset = function()
+            if NS.IsTestMode() then NS.ToggleTestMode() end
+            NS.TreeWindow.Hide()
+        end },
+        { name = "the debug console", expect = "texture", build = function()
+            NS.DebugLog:Show()
+            return NS.DebugLog._frameForTest
+        end, reset = function() NS.DebugLog:Hide() end },
+    },
+}
+
+Kit.run{
+    dir = "tests/",
+    suites = {
+        "test_loadorder",
+        "test_schema",
+        "test_locale",
+        "test_database",
+        "test_bus",
+        "test_slash",
+        "test_tree_window",
+        "test_mats_bar",
+        "test_probe",
+        "test_test_mode",
+        "test_launcher",
+        "test_keybinds",
+        "test_skinsetup",
+        "test_perf",
+        "test_surface_parity",
+        "test_vendor_sync",
+        -- slash-commands-§7: drives OnEnable and full disable/enable cycles on the shared
+        -- environment, so it runs after every suite that reads a registration set.
+        "test_disabled",
+        "test_diagnostics",
+        { name = "test_diagnostics_contract", dir = "tests/_kit/" },
+        { name = "test_eol", dir = "tests/_kit/" },
+        { name = "test_prose", dir = "tests/_kit/" },
+        { name = "test_layout_cap", dir = "tests/_kit/" },
+        { name = "test_lizard_sighted", dir = "tests/_kit/" },
+        { name = "test_skin_values", dir = "tests/_kit/" },
+        { name = "test_skin_switch", dir = "tests/_kit/" },
+        { name = "test_client_globals", dir = "tests/_kit/" },
+        { name = "test_toc_paths", dir = "tests/_kit/" },
+    },
+}

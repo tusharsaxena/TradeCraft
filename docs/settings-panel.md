@@ -1,0 +1,72 @@
+# Settings panel — Ka0s TradeCraft
+
+The panel is LibKa0s-Options-1.0's, built from the schema (options-ui). Its category registers at
+login; each page body builds on its first show.
+
+| Page | Covers |
+|---|---|
+| Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
+| General | Master controls (for the mats bar), the skin, the Show window key binding |
+| Recipe list | The mats pips and the Have mats filter |
+| Mats tree | The docked panel, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
+| Mats bar | The bar's switch, layout, direction, flyout, icon size, spacing, labels and counts |
+| Tooltips | The item tooltip's "used in" lines and their Shift detail |
+| Shopping and tracker | The shopping list's auto-open and the tracker's ready toast |
+| Profiles | AceDB profiles: switch, copy, reset, delete |
+
+Every page but the landing has a Defaults button that resets that page's rows; the global reset is
+General's. The feature pages are registered by `settings/Pages.lua`. A tab is a row's `group`.
+
+## Landing
+
+Drawn by the library from `NS.LANDING` (`settings/General.lua`): logo `media/logos/tradecraft.logo.tga`,
+the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options-ui-§13).
+
+## General
+
+- **Master controls** (tab), composed by `H.MasterControls`: Enable Ka0s TradeCraft, when the mats bar
+  shows (visibility), Scale, Opacity, Lock frame (the mats bar), Test mode, Debug console, Minimap
+  button, Reset position (the mats bar back to the center), Reset all settings. No Sim mode row.
+- **Appearance** (tab): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
+  ignore fonts, font, texture, outline.
+- **Keybindings** (tab, last): the Show window binding, Toggle Mats tree (`NS.BINDINGS`), beside the
+  launcher's Show window entry; also under Options → Keybindings → Ka0s TradeCraft (launcher-§6).
+
+## Recipe list
+
+- **Recipe list** (tab): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
+  Hide). The pip colors arrive with the plan's M3.
+
+## Mats tree
+
+- **Mats tree** (tab): Dock beside the Professions window (`tree.dock`), Sub-recipe depth
+  (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the tree first opens or Never),
+  Show predicted yield (`tree.showPredicted`), Alt+click opens the tree (`tree.altClick`).
+
+## Mats bar
+
+- **Mats bar** (tab): Show the mats bar (`bar.enabled`), then, dimmed while it is off, Layout
+  (`bar.layout`), Orientation (`bar.orientation`), Open a category (`bar.flyout`).
+- **Look** (tab): Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16), Show
+  category names (`bar.labels`), Show counts (`bar.counts`). The category order and the hidden list
+  arrive with the plan's M6.
+
+## Tooltips
+
+- **Item tooltip** (tab): Add TradeCraft to item tooltips (`tooltip.enabled`), Hold Shift for detail
+  (`tooltip.shiftDetail`, dimmed while the first is off).
+
+## Shopping and tracker
+
+- **Shopping list** (tab): Open at a vendor (`shop.autoOpen`).
+- **Tracker** (tab): Say when a tracked craft is ready (`tracker.toast`).
+
+## Profiles
+
+AceDBOptions drawn by AceConfigDialog into a canvas page, untabbed ([profiles.md](profiles.md)).
+
+## The launcher
+
+The minimap button and broker object (launcher): left-click opens this panel, right-click the menu
+Enabled · Locked (the mats bar) · Test mode · Show window (the Mats tree) · Mats bar, each entry onto
+its verb's own handler. The Show window entry, `/tc toggle` and the key binding share one handler.
