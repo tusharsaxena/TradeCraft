@@ -181,6 +181,9 @@ Kit.run{
         -- the Mats tree window and moving between the trees (v0.2.0's M4)
         "test_mats_tree",
         "test_tree_nav",
+        -- the recipe card and its prices (v0.2.0's M5)
+        "test_recipe_card",
+        "test_prices",
         "test_matsbar",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
         "test_waypoint",

@@ -38,6 +38,9 @@ read_globals = {
   -- the shopping window's Buy click, and its money check) and the tooltip hook's fallback
   "CreateVector2D", "GetMerchantNumItems", "GetMerchantItemID", "C_MerchantFrame", "GetMerchantItemMaxStack",
   "BuyMerchantItem", "GetMoney", "GameTooltip",
+  -- the recipe card (v0.2.0's M5): the Use text's spell and its late load, and Auctionator's public
+  -- price API (read only, under pcall)
+  "C_Spell", "Spell", "Auctionator",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).

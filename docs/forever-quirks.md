@@ -272,6 +272,19 @@ the plan's conservative defaults hold:
   kill switch `C.NAV.SHOW_IN_PROFESSIONS` (set false if smoke row NAV-6 sees taint or a blocked
   action). Without the API the row is absent.
   *Measured:* not yet.
+- **The recipe card's reads (v0.2.0's M5, `core/Compat.lua`).** Whether WoW Forever's
+  `C_TradeSkillUI.GetRecipeInfo` carries a recipe's skill thresholds is unknown, so
+  `C.SKILL_THRESHOLD_FIELDS` ships empty and the thresholds come from LibKa0s-Recipes-1.0 (`min`,
+  `yellow`, `gray`; green their midpoint); `/tc probe` lists every field of the selected recipe's info
+  (its "Recipe info fields" row, smoke row CARD-1), and naming the four fields there makes the client's
+  numbers win. The player's skill is `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel`
+  where present (Retail's), else `GetChildProfessionInfo().skillLevel` (then the base's) only for a
+  recipe of the open profession; neither `skillLevel` read is confirmed here. The Use text is
+  `C_Item.GetItemSpell` then `C_Spell.GetSpellDescription`, waiting on
+  `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` when the description is empty; all three are
+  Retail's and unverified on WoW Forever, each guarded (an absent one hides its line). The sell price
+  is `C_Item.GetItemInfo`'s 11th answer, nil while the item is uncached. `/tc probe` lists each path and
+  `Auctionator.API.v1` (smoke rows CARD-1 to CARD-6). *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the
   tooltip lines (the plan's M7, `modules/Tooltip.lua`) fall back to a GameTooltip
   `OnTooltipSetItem` HookScript when it is (only after `HasScript` answers true), reading the item

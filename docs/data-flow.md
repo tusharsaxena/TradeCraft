@@ -161,8 +161,8 @@ and unregistered by the stand-down.
   it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
   the cells (`NS.TreeRows.FitName`, the pane width from `View:Layout`). Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
-  while ForeverDB_Full is not loaded; a recipe root's own list starts with its crafts now and after
-  sub-crafts. The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
+  while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
+  recipe card* below), which keeps the source list as the reagent card's sources. The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
   right). The chrome's action bar holds the qty stepper (1..99), "Track
   xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping list" (`SHOP_ADD(recipeID, crafts)`): a recipe
   root sends the stepper's count; an item root (whose stepper counts items) sends its maker at
@@ -171,7 +171,32 @@ and unregistered by the stand-down.
   scrolls by the mouse wheel. A rebuild is one `tree` bracket and works out the roll-up once; a
   paint (scroll, toggle, select) reuses it and the selected node's source lines.
   `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild every open view; a successful
-  `ITEM_DATA_LOAD_RESULT` for an item a view waits on rebuilds it on the next frame.
+  `ITEM_DATA_LOAD_RESULT` for an item a view waits on rebuilds it on the next frame, and one the
+  card waits on (`TV.WaitForItems`) repaints only its pane on the next frame.
+- **The recipe card** (v0.2.0's M5). The Recipe tree hands its view `detail = NS.TreeCard.Paint`,
+  which follows the selected row (the root when none). The recipe row (the root) draws
+  `NS.RecipeCard.Recipe(recipeID)`: its name and "Craft now: N · after sub-crafts: +N"; the
+  thresholds (`Compat.RecipeSkillThresholds`: the client's recipe-info fields named in
+  `C.SKILL_THRESHOLD_FIELDS`, else LibKa0s-Recipes-1.0's `min` / `yellow` / `gray`, green the
+  midpoint) and the player's skill in the recipe's own profession (`Compat.ProfessionSkill`), and with
+  both a `W.Bar` (`BarStyle("row", { showMarkers = true })`, value the skill, max gray, markers at
+  yellow and green, its fill the band's `tc.diff*` token) over a line of the four numbers in their
+  band colors; "Skill-up chance: N%" (`SkillUpChance`: 1 at or below yellow, 0 at gray, else
+  (gray - skill) / (gray - yellow)); the made item's Use text (`Compat.ItemUseText`); one line per
+  gathered reagent (its best ForeverDB node, skin or drop, only while ForeverDB is loaded); the cost
+  rows (`NS.Prices.Unit`: the best vendor's price from ForeverDB through `Classify:BestVendor`, else
+  Auctionator's `GetAuctionPriceByItemID` under the caller id `TradeCraft`), the priced total (marked
+  partial while a reagent is unpriced) and the vendor sell (`Compat.ItemSellPrice` x madeMin) and
+  auction lines, each with profit per skill-up (profit / chance), per craft without a chance, "no
+  skill-ups" at gray, and withheld ("N reagents have no price") while partial; "No auction data"
+  without Auctionator or a scan. Any other row draws `NS.RecipeCard.Reagent(node)`: held and needed,
+  `TV.SourcesFor(node)` (each a waypoint), its unit price, "Used in N recipes, K known" and "Open in
+  the Mats tree" (`NS.TreeNav.Open`). The lines paint through the view's pooled line list
+  (`TV.PaintLines`) and are built once per rebuild and selection. A made item whose sell price is
+  uncached is requested once a session (`NS.TreeModel:Request`) and waited on; a Use spell still
+  loading is waited on through `Compat.OnSpellLoad`, repainting only while that row is still selected.
+  Nothing is stored and nothing loads ForeverDB; the paint runs inside the `tree` bracket. Test mode's
+  card is `NS.TestMode.CardSample()`.
 - **First open.** The first time a view with a root is open: `NS.Classify:LoadSources()` and, while
   `tree.fullDB` is "tree", `NS.ForeverDB.LoadFull()`, then `FDB_LOADED(ok, reason)`; once a session.
   With only the base loaded the open views are redrawn directly. In combat both wait for
@@ -323,7 +348,7 @@ and unregistered by the stand-down.
 (`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
 off, its pass dropped, every recipe-row decoration and the chip hidden, every reagent badge and the
 two schematic buttons hidden, the docked tree and its tab hidden and its EventRegistry callback
-unregistered, a pending tree load dropped, the waypoint arrow suspended, the tooltip block's
+unregistered, a pending tree load and the card's item waits dropped, the waypoint arrow suspended, the tooltip block's
 regions released, the shopping window closed, the tracker hidden and its toast cleared), the two
 tree windows (the Recipe tree and the Mats tree) and the
 mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and

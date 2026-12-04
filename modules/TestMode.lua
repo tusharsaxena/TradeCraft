@@ -123,6 +123,38 @@ function TMODE.TreeStatus()
     return L["%s · %s"]:format(L["To gather: %d"]:format(1), L["To buy: %d (%s)"]:format(3, NS.Format.Money(6)))
 end
 
+-- ── the recipe card ──────────────────────────────────────────────────────────────────────────
+
+-- The recipe card's sample (v0.2.0's M5), in NS.RecipeCard.Recipe's shape: one Bronze Tube (recipe
+-- 3938) from two Bronze Bars at an auction price and one Weak Flux from a vendor, sold to a vendor and
+-- on the auction house. The recipe and the items are game content; every threshold, skill and price is
+-- INVENTED, never LibKa0s-Recipes-1.0's, ForeverDB's or Auctionator's.
+local CARD = {
+    recipeID = 3938, name = "Bronze Tube", made = 4371, madeMin = 1, craftNow = 0, afterSub = 1,
+    thresholds = { orange = 105, yellow = 125, green = 145, gray = 165, source = "recipes" }, skill = 130,
+    sources = {},
+    costs = { rows = { { itemID = 2841, english = "Bronze Bar", count = 2, unit = 60, source = "auction", total = 120 },
+                       { itemID = 2880, english = "Weak Flux", count = 1, unit = 2, source = "vendor", total = 2 } },
+              total = 122, unpriced = 0, partial = false, auctionData = true },
+}
+
+--- The recipe card's sample (a fresh copy each call), its chance and profits worked out.
+--- @return table
+function TMODE.CardSample()
+    local card = copy(CARD)
+    local RC = NS.RecipeCard
+    local t = card.thresholds
+    card.chance = RC.SkillUpChance(card.skill, t.yellow, t.gray)
+    card.sources[1] = { itemID = 2771, text = L["%s: %s"]:format(NS.Compat.ItemName(2771) or "Tin Ore", L["Mining"]) }
+    local k = card.costs
+    for _, row in ipairs(k.rows) do row.name = NS.Compat.ItemName(row.itemID) or row.english end
+    for key, unit in pairs({ sell = 30, auction = 150 }) do
+        local profit = unit - k.total
+        k[key] = { unit = unit, value = unit, profit = profit, perSkillUp = RC.ProfitPerSkillUp(profit, card.chance) }
+    end
+    return card
+end
+
 -- ── the Mats tree ────────────────────────────────────────────────────────────────────────────
 
 -- The Mats tree's sample (v0.2.0's M4): Copper Bar (2840, 5 held, as the tree sample's) and four

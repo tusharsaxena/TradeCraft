@@ -233,6 +233,7 @@ local function buildBody(f)
     view = NS.TreeView:Create(chrome.body, {
         width = WIN.FLOAT_W, isOpen = function() return RT.IsShown() and running() end,
         columns = NS.TreeRows.RecipeColumns(), actionBar = chrome.actionBar, tipGroup = tipGroup,
+        detail = function(v, pane, node) NS.TreeCard.Paint(v, pane, node) end,   -- the card (M5), read at call time
         nav = "recipe", onPaint = function() paintMarks() end,
         onStatus = function(text) chrome:SetStatus(text) end,
         onLayout = function(w) chrome:SetColumnsWidth(w) end,

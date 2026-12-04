@@ -123,6 +123,22 @@ test("test mode: the tree sample is the mockup's Bronze Tube x3", function()
     end
 end)
 
+test("test mode: the recipe card shows the sample card, with its bar", function()
+    -- red under: the card reading live data (prices, skill, ForeverDB) in test mode, or no card
+    local NS = T.enableAddon()
+    local s = NS.TestMode.CardSample()
+    assertEqual(s.recipeID, 3938, "the tree sample's recipe")
+    assertTrue(s.thresholds and s.skill and s.chance, "thresholds, a skill and its chance")
+    assertTrue(#s.costs.rows >= 2 and s.costs.total > 0, "a cost table")
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    local lines = NS.TreeCard.Lines(view)
+    assertEqual(lines[1], s.name, "the sample card's name")
+    local bar = NS.TreeCard.Bar(view)
+    assertTrue(bar ~= nil and bar:IsShown(), "the sample's bar")
+    NS.ToggleTestMode()
+end)
+
 test("test mode: the tracker shows the mockup's sample under its strip, and off takes it down", function()
     -- red under: a tracker with nothing tracked staying hidden in test mode (preview-mode: every
     -- positionable display), no strip, or the sample left up after test mode ends

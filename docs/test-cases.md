@@ -203,7 +203,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (18)
+### test_tree_model.lua (19)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -213,6 +213,7 @@ Total.
 - tree model: uncached item placeholder then refresh on ITEM_DATA_LOAD_RESULT
 - tree model: an unrelated item's data loading repaints nothing
 - tree model: rollup gather/buy totals
+- tree model: vendor prices read the same through NS.Prices.Vendor
 - tree model: rollup counts a crafted reagent's own reagents, not the reagent
 - tree model: an unlearned sub-recipe's mats are not to buy or gather, its item is
 - tree model: rollup's after sub-crafts reads the gain when the bags already make one
@@ -239,7 +240,7 @@ Total.
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
 - tree view: a limited vendor line carries its stock
 - tree view: the Mats tree's used-in root lists the recipes using the item, with no action on the root
-- tree view: a recipe root's craft counts lead its source pane, not the one-line status
+- tree view: a recipe root's craft counts lead its card, not the one-line status
 
 ### test_slash.lua (8)
 
@@ -333,6 +334,33 @@ Total.
 - tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
 - tree nav: Show in Professions is absent while a linked or guild profession is open
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
+
+### test_recipe_card.lua (16)
+
+- recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
+- recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
+- recipe card: client threshold fields win over LibKa0s-Recipes
+- recipe card: thresholds fall back to LibKa0s-Recipes when the client lacks them
+- recipe card: no thresholds when neither the client nor LibKa0s-Recipes has them
+- recipe card: the Use text comes from the crafted item's spell; none for an item with no Use
+- recipe card: one source line per gathered reagent from ForeverDB; none for vendor or crafted reagents; none before ForeverDB loads
+- recipe card: the cost table prices vendor first, then auction; the total sums the priced; profit per skill-up = profit / chance
+- recipe card: an unpriced reagent marks the total partial and withholds profit
+- recipe card: a recipe of another profession reads no skill
+- recipe card: the skill bar is a W.Bar with markers on
+- recipe card: late item and spell data repaint the pane
+- recipe card: at gray the profit lines read no skill-ups
+- recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree
+- recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
+- recipe card: building a card never loads ForeverDB
+
+### test_prices.lua (5)
+
+- prices: Auctionator absent, raising or unscanned reads nil; the card says no auction data and stores nothing
+- prices: the auction read asks Auctionator.API.v1.GetAuctionPriceByItemID with the caller id TradeCraft
+- prices: Unit prefers the best vendor, then the auction price
+- prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
+- prices: the sell price is nil for an uncached item
 
 ### test_matsbar.lua (36)
 
@@ -460,7 +488,7 @@ Total.
 - tracker: the list and its toast come down with the addon
 - tracker: uncached item
 
-### test_probe.lua (7)
+### test_probe.lua (8)
 
 - probe: the report lists every fact the plan names
 - probe: a present path reads by its type and an absent one as missing
@@ -468,9 +496,10 @@ Total.
 - probe: `/tc probe` writes the report to the debug console with one chat pointer
 - probe: on a library-absent load the report streams to chat with no pointer
 - probe output lists all facts
+- probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (10)
+### test_test_mode.lua (11)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -479,6 +508,7 @@ Total.
 - test mode: nothing is stored
 - test mode: the bar sample is the mockup's mats, in the default category order
 - test mode: the tree sample is the mockup's Bronze Tube x3
+- test mode: the recipe card shows the sample card, with its bar
 - test mode: the tracker shows the mockup's sample under its strip, and off takes it down
 - test mode: the tracker's close mark and /tc track leave the sample alone
 - test mode: a sample item's tooltip block reads the mockup's lines
@@ -676,20 +706,22 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 18 |
+| test_tree_model.lua | 19 |
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 37 |
 | test_tree_chrome.lua | 12 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 13 |
+| test_recipe_card.lua | 16 |
+| test_prices.lua | 5 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 29 |
 | test_tracker.lua | 16 |
-| test_probe.lua | 7 |
-| test_test_mode.lua | 10 |
+| test_probe.lua | 8 |
+| test_test_mode.lua | 11 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 5 |
@@ -708,4 +740,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **518** |
+| **Total** | **542** |

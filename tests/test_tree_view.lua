@@ -261,13 +261,15 @@ test("tree view: the Mats tree's used-in root lists the recipes using the item, 
     c.done()
 end)
 
-test("tree view: a recipe root's craft counts lead its source pane, not the one-line status", function()
-    -- red under: the craft counts dropped with the two-line footer (M3), or kept in the status line
+test("tree view: a recipe root's craft counts lead its card, not the one-line status", function()
+    -- red under: the craft counts dropped with the two-line footer (M3), kept in the status line, or
+    -- not under the recipe card's name (v0.2.0's M5)
     local c = setup()
     local NS, L = c.NS, c.NS.L
     NS.RecipeTree.ShowRecipe(I.dagger)
     local view = NS.RecipeTree.View()
-    local first = view:SourceLines()[1] or ""
+    assertEqual(view:SourceLines()[1], "Fixture Dagger", "the card's name first")
+    local first = view:SourceLines()[2] or ""
     assertTrue(first:find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == 1, first)
     assertTrue(view:Status():find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
         "not in the status line")

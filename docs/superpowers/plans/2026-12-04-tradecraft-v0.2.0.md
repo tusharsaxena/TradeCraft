@@ -170,6 +170,20 @@ These are the five inputs most likely to bite a player, each pinned by a test in
   - **Docs beyond the plan's list:** `docs/compat-layer.md` also gains the M2 rows it lacked (`FrameTime`, `FrameStrata`), so the register's compat count reads 51; `docs/profiles.md`, `docs/performance.md` (the `tree` bracket covers both windows) and the README's mats-bar paragraph follow.
   - **Tests:** the used-in case moved from the Recipe tree to the Mats tree (`tree view: the Mats tree's used-in root ...`), the chrome footer case no longer opens a used-in Recipe tree, and the locale suite's "Mats tree" allow-list gained the three keys that name the Mats tree. Step 2 ran 26 red (the 16 new cases, the moved and updated ones, parity and the four Mats tree skin-switch surfaces).
   - **M4 review (2026-12-04, two reviews of 9f38ef4/5306cd2, no blockers; three majors, nine minors and nits).** Test mode (any static view) acts on nothing through the new moves: `NS.TreeNav.Live(view)` gates the menu, Ctrl-click and Shift-click, the hover mark and `Swap`, and both windows' swap marks are disabled in test mode. The hover mark is sized to its text (at most `MARK_W`), `FitName` reserves its width (`row.markW`) so the name is cut before it and the note hides while it shows; entering it keeps the row's wash and tooltip, a right-click or Shift-click on it is the row's (only a plain click opens the other tree), and `TR.Paint` re-runs it so it follows the row's new node after a scroll. The shared menu is closed through `NS.TreeNav.CloseMenu(view)` from each window's OnHide (Escape, `/tc hide`, the binding, the host's hide, the stand-down) and from `NS.StandDown`; it closes only a menu one of our rows opened. `ShowInProfessions` and `Link` refuse while stood down and the other-tree pick is gated the same way; the degraded `NS.Widgets` gains `CloseMenu` (parity `reached`). `MT.ShowItem`, `RT.ShowItem` and `RT.PinRecipe` take a positive whole id only. Show in Professions is absent while a linked or guild profession is open (`Compat.TradeSkillForeign`; forever-quirks and NAV-6 say so). A Recipe tree item root offers Track and + Shopping list on its maker, live only while it is learned, as its action bar does (one craft from the menu). Nits: the RecipeTree header comment and WidgetsSetup's header are re-wrapped; `MT.ApplySettings` paints the marks itself only while the window is closed. Conflict: both reviews flagged the mark's hover and clicks; the first review's fuller fix (text width, name reserve, routed clicks) was taken over the second's alternative of moving the note's anchor. **Skipped:** the Mats tree sample's rows reading `Compat.ItemName(itemID)`: a real used-in row is named by its recipe (`facts.name`), not its made item, so the item's name would show `Bronze Bar` where the row means `Smelt Bronze`; there is no recipe-name reader in Compat, and TestMode's header already says the English names stand in for the recipes.
+- **M5 decisions (2026-12-04).**
+  - **US spelling `gray`, not `grey`** (localization-§5; the kit's prose gate fails a British spelling on an authored line): the thresholds are `{ orange, yellow, green, gray, source }`, `C.SKILL_THRESHOLD_FIELDS` keys the same four bands, and the fourth band token is `tc.diffGray`. Every "grey" in this plan's M5 interface and test names reads as `gray` in the code and the suites; LibKa0s-Recipes-1.0's own field was already `gray`.
+  - **The band tokens' `follow`:** `tc.diffOrange` → `sem.danger`, `tc.diffYellow` → `sem.statusWarn`, `tc.diffGreen` → `sem.good`, `tc.diffGray` → `sem.unknown` (the nearest library meanings; Ka0s Default draws the game's difficulty colors).
+  - **`C.SKILL_THRESHOLD_FIELDS`** is a band → field-name map, shipped `{}`; all four must be named and read as plain numbers, else the library answers. **`Compat.ProfessionSkill`'s fallback** decides "the recipe belongs to the open profession" by the LibKa0s-Recipes-1.0 record's `skillLine` (or `skillLines`) equal to `Compat.OpenProfessionParent()`. **`Compat.ItemUseText`** answers the spell id second, so the card can wait on a description still loading.
+  - **Which row draws which card:** only the recipe root (depth -1, a `recipeID`, not used-in) draws the recipe card; an item root (`/tc tree <item>`) and every other row draw the reagent card.
+  - **The card header is two lines:** the recipe's name (the recipe's, not the made item's), then `Craft now: N · after sub-crafts: +N`. M3's craft-count line leaves TreeView's source list (and `view.roll` with it); the M3 case is renamed `tree view: a recipe root's craft counts lead its card, not the one-line status`.
+  - **Painting:** the card's lines go through the view's pooled line list (`NS.TreeView.PaintLines`, the old `paintSources` body, which the default source list also uses), cached in the view's `srcCache`, so the pane scrolls as before and `View:SourceLines()` reads the card. New view surface: `View:LineButtons()` (the suites click a waypoint or the link) and `TV.WaitForItems(view, ids)` (a detail-only repaint, once, on the next frame, on one of those items' `ITEM_DATA_LOAD_RESULT`; an item also in the model's `pending` set takes the full rebuild instead). RecipeTree passes `detail = function(...) NS.TreeCard.Paint(...) end`, read at call time like its other cross-module calls.
+  - **Late data:** a made item whose sell price is uncached is waited on and asked for once a session through a new `NS.TreeModel:Request(itemID)`, which shares the model's own requested set (so no item is asked for twice; the uncached-item case caught a double request). An uncached reagent's name stays the model's (its `pending` set rebuilds the tree). The Use spell waits through `Compat.OnSpellLoad`; its callback repaints only while the selected row's key is unchanged.
+  - **Strings:** the reagent card's link reuses M4's `L["Open in the Mats tree"]` (the menu row's key) rather than a near-twin `Open in Mats tree`, and shows only while `NS.TreeNav.Live(view)`. A made item that sells for 0 (no vendor buys it) reads `L["No vendor sell price"]`. A loss reads `-14c` (`L["-%s"]`, money rounded to whole copper; `NS.Format.Money` takes no sign). The gathered line reads `<item>: <its best node, skin or drop by chance>`, else its subtype, and carries that row as its waypoint. `costs.auctionData` is true when the made item or any reagent was priced by Auctionator.
+  - **The bar:** `NS.Widgets.BarStyle("row", { showMarkers = true, height = C.CARD.BAR_H })`, `W.Bar(pane, { owner = addonName, style })`, built on the first card that has a bar line and laid over that line (hidden when it is scrolled away); without the library either answers nil and there is no bar (`NS.TreeCard.Bar(view)` nil).
+  - **Test mode:** `NS.TestMode.CardSample()` is Bronze Tube with invented thresholds (105 / 125 / 145 / 165), skill 130, two cost rows and invented sell and auction prices; a static reagent row's card reads the sample node alone (name, held and needed, its note), so nothing live is read.
+  - **Probe:** the presence rows `C_TradeSkillUI.GetProfessionInfoByRecipeID`, `C_Item.GetItemSpell`, `C_Spell.GetSpellDescription`, `Spell.CreateFromSpellID`, `ContinueOnSpellLoad` (read at `SpellMixin.ContinueOnSpellLoad`: the method lives on the mixin, not on the `Spell` table) and `Auctionator.API.v1`; `PR.RecipeRows()` adds `Recipe info fields` (every `name=type` of `NS.RecipeTree.Current()`'s info) and `Profession skill` (`Compat.ProfessionSkill` for it). `GetChildProfessionInfo().skillLevel` is read through that skill row rather than a presence row (it is a field of an answer, not a global path).
+  - **Known limitation added:** the Use text is one line of the pane, cut by its width.
+  - **Tests:** Step 2 ran 27 red (the 16 recipe-card and five prices cases, the probe, test-mode, tree-model and renamed tree-view cases, and both parity cases). `.luacheckrc` gains `C_Spell`, `Spell` and `Auctionator` as read globals.
 - **File splits:**
   - rows leave `TreeView.lua` for `TreeRows.lua`;
   - slots leave `MatsBar.lua` for `MatsBarSlot.lua`;
@@ -490,7 +504,7 @@ NS.RecipeCard.Reagent(node) -> { itemID, have, need, sources = TreeView.SourcesF
 NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings }   -- what the pane shows (the suites read it)
 ```
 
-- [ ] Step 1: write the failing tests.
+- [x] Step 1: write the failing tests.
   - `test_recipe_card.lua`:
     - "recipe card: skill-up chance is 1 at or below yellow, 0 at grey, (grey - skill)/(grey - yellow) between": with yellow 100 and grey 150, skill 90 → 1, 100 → 1, 125 → 0.5, 150 → 0, 160 → 0; `SkillUpChance(nil, 100, 150) == nil`.
     - Review Focus 3: "recipe card: without thresholds or skill the bar and chance hide, grey == yellow never divides by zero": `Compat.RecipeSkillThresholds` stubbed nil → `card.thresholds == nil`, `card.chance == nil`, and the pane's bar is not shown; `SkillUpChance(110, 120, 120) == 1` and `SkillUpChance(120, 120, 120) == 0`; with skill nil and thresholds set, `chance == nil`; the profit lines read `L["%s per craft"]`.
@@ -516,8 +530,8 @@ NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings } 
     - "prices: the sell price is nil for an uncached item".
   - `test_probe.lua`: "probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1".
   - `test_surface_parity.lua`: `Bar` and `BarStyle` join the `reached` list; the degraded-load case selects a recipe row in `NS2.RecipeTree` and the pane paints without a bar.
-- [ ] Step 2: run. Expect FAIL.
-- [ ] Step 3: implement.
+- [x] Step 2: run. Expect FAIL.
+- [x] Step 3: implement.
   - The pane draws, top to bottom:
     1. the name, with "Craft now: N · after sub-crafts: +N";
     2. the `W.Bar` skill bar and the colored threshold line (both only with thresholds and skill);
@@ -530,8 +544,8 @@ NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings } 
   - The bar is built only when `NS.Widgets.Bar` answers a frame, styled `NS.Widgets.BarStyle("row", { showMarkers = true })`.
   - The reagent card reuses the source-line buttons (waypoint click) and adds a link button `L["Open in Mats tree"]`.
   - Pure functions stay in `RecipeCard.lua`, so each painter function stays under CCN 15.
-- [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
-- [ ] Step 5: docs and smoke.
+- [x] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
+- [x] Step 5: docs and smoke.
   - `scope.md` lifts the v0.1 auction non-goal (read only, nothing stored), and `README.md` FAQ (prices; why the skill bar may be missing, including a recipe of a profession that is not open). `DEPENDENCIES.md` gains the Auctionator entry, and `performance.md` the card's place in the `tree` bracket.
   - `ARCHITECTURE.md` Known Limitations: thresholds read from LibKa0s-Recipes-1.0 until the probe reports client fields, hidden only for a recipe neither knows; Auctionator optional.
   - `forever-quirks.md` (thresholds, `skillLevel`, `GetItemSpell` unverified), `compat-layer.md` (eight new shims; the count is re-measured), `module-map.md`.
@@ -543,7 +557,7 @@ NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings } 
     5. a gathered reagent's source line;
     6. the cost table with Auctionator loaded and scanned, then with Auctionator disabled ("No auction data");
     7. the reagent card's waypoint and Mats Tree link.
-- [ ] Step 6: regenerate test-cases and the badge, then commit `feat(card): the recipe and reagent cards, with skill chance, Use text, sources and Auctionator prices`.
+- [x] Step 6: regenerate test-cases and the badge, then commit `feat(card): the recipe and reagent cards, with skill chance, Use text, sources and Auctionator prices`.
 
 **TC-07:** n/a.
 

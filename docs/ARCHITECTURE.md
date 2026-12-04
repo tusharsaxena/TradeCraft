@@ -37,7 +37,12 @@ v0.1.0 holds every surface the design names, in five layers:
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
   `TradeCraft - Recipe Tree`, the column header, striped rows with tooltips (`NS.TreeRows`), an
-  action bar and the library Footer.
+  action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
+  `NS.TreeCard` over the pure `NS.RecipeCard`): the recipe row shows the recipe card (craft counts,
+  the skill bar and thresholds, the skill-up chance, the Use text, the gathered reagents' sources,
+  the cost table priced vendor first then by Auctionator (`NS.Prices`, read only) and the sell and
+  auction lines with profit per skill-up); a reagent row shows the reagent card (held and needed,
+  its sources with waypoints, its price, the recipes using it and a link to the Mats tree).
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`); a slot's click opens the Mats tree
@@ -159,7 +164,12 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 - `BuyMerchantItem` (the shopping window, M7) runs only inside its Buy button's OnClick, never in
   combat, once per ticked row of a snapshot (never more calls than ticked rows), each after the
   merchant slot is read again, for min(n, stock, the most one purchase takes). Nothing else buys.
-- `/tc probe` reads presence by type and calls nothing it reports on.
+- `/tc probe` reads presence by type and calls nothing it reports on; its recipe rows read the
+  selected recipe's `GetRecipeInfo` fields and skill through `NS.Compat`.
+- The recipe card (v0.2.0's M5) only reads: `GetRecipeInfo`'s fields, the profession's `skillLevel`,
+  `C_Item.GetItemSpell` / `C_Spell.GetSpellDescription`, `C_Item.GetItemInfo`'s sell price and
+  Auctionator's `GetAuctionPriceByItemID`, each through `NS.Compat`, secret-guarded and (the API and
+  spell reads) under pcall; its skill bar and lines are our own frames. Nothing is stored.
 - "Show in Professions" (the tree row menu, v0.2.0's M4) calls `C_TradeSkillUI.OpenRecipe` alone,
   through `NS.Compat.OpenRecipe` under pcall: a documented C call whose answer Blizzard's own event
   handler acts on, so nothing of ours touches the Professions window. It is offered only for a
@@ -229,6 +239,17 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   it is one of the kit's library-drawn marks (`VendorSync.LIBRARY_MARKS`, the skinned sound picker's
   play button in `OptionsMedia.lua`) every host with a settings list declares, and the vendor gate
   goes red without it. Do not prune it at a re-vendor.
+- The recipe card's skill thresholds come from LibKa0s-Recipes-1.0 (`min`, `yellow`, `gray`; green
+  their midpoint) until `/tc probe` names WoW Forever's recipe-info fields for them and
+  `C.SKILL_THRESHOLD_FIELDS` is filled (smoke row CARD-1); the bar and the chance hide only for a
+  recipe neither knows. The player's skill is read for the recipe's own profession: without
+  `C_TradeSkillUI.GetProfessionInfoByRecipeID` (unverified on WoW Forever) a recipe of a profession
+  that is not open shows no bar or chance, and its profit reads per craft. The bands are drawn on a
+  threshold line under a one-fill bar (plan D8).
+- Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
+  without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
+  or auction price marks the total partial and withholds the profit.
+- The card's Use text is one line of the pane (a long description is cut by the line's width).
 - Nothing has been run in the client: every smoke check is pending ([smoke-tests.md](smoke-tests.md)).
 
 ## Documentation map
@@ -254,7 +275,7 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (51 counted by the standard's grep, 2026-12-04, v0.2.0's M4) |
+| `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (59 counted by the standard's grep, 2026-12-04, v0.2.0's M5) |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
 | `message-bus.md` | Not applicable | Ten messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |

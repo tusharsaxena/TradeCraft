@@ -7,7 +7,7 @@
 ## Version: 0.1.0
 ## IconTexture: Interface\AddOns\TradeCraft\media\logos\tradecraft.logo.128.tga
 ## SavedVariables: TradeCraftDB, TradeCraftPerfDB
-## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI, ForeverDB, ForeverDB_Full
+## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator
 ## DefaultState: enabled
 ## Category-enUS: Professions
 ## X-License: MIT
@@ -109,6 +109,9 @@ modules\RecipeList.lua
 modules\ReagentBadges.lua
 # Conventional: NS.TestMode, test mode's sample mats and recipe, read at call time.
 modules\TestMode.lua
+# Conventional: NS.Prices (vendor, auction and sell prices; v0.2.0's M5), read by the Recipe tree's
+# model and the recipe card at call time.
+modules\Prices.lua
 # The Recipe tree (the plan's M5). Conventional: NS.TreeModel, read at call time.
 modules\TreeModel.lua
 # Conventional: NS.TreeRows (a tree view's node rows, their washes and tooltip) and NS.TreeChrome (the
@@ -118,6 +121,10 @@ modules\TreeChrome.lua
 # Conventional: NS.TreeNav (moving between the trees: targets, the history, the row menu, Show in
 # Professions), read by the rows and both tree windows at call time.
 modules\TreeNav.lua
+# Conventional: NS.RecipeCard (the recipe and reagent cards' model) and NS.TreeCard (the Recipe tree's
+# right pane, painting them; v0.2.0's M5), read by the Recipe tree at call time.
+modules\RecipeCard.lua
+modules\TreeCard.lua
 # LOAD-BEARING: NS.TreeView appends NS.FEATURE_EVENTS rows, a stand-down step and handlers on NS.addon
 # and takes a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\TreeView.lua

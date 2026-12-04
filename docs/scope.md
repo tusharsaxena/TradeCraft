@@ -10,6 +10,10 @@ where do I get it, and what mats am I holding?
 - the Recipe tree: a recipe's reagents, sub-recipes down to four levels, and each item's sources
   (vendor, crafted, gathered, dropped) from LibKa0s-Recipes-1.0 and, when installed, ForeverDB,
   docked beside the Professions window or in its own window, with a waypoint arrow to a source;
+  its right pane is the recipe card (v0.2.0): the skill bar and thresholds, the skill-up chance, the
+  crafted item's Use text, the gathered reagents' sources, and a cost table priced from vendors and,
+  when Auctionator is loaded, its auction prices, with profit per skill-up; a reagent row shows the
+  reagent card;
 - the mats bar: one icon per category of trade goods in your bags, with a flyout of each category's
   items, or a grid of them;
 - item tooltip lines, a vendor shopping list that buys only on a click, and a craft tracker;
@@ -41,4 +45,8 @@ All of it ships in v0.1.0. What was built in which milestone is the plan's ledge
   that is not yet measured safe on WoW Forever ([forever-quirks.md](forever-quirks.md)).
 - **Read other addons' data.** It never reads another addon's SavedVariables; ForeverDB is read only
   through LibKa0s-ForeverDB-1.0. Of the other addons it sits beside, it reads only whether they are
-  loaded (the diagnostics report) and Auctionator's crafting frame, to place its buttons under it.
+  loaded (the diagnostics report), Auctionator's crafting frame, to place its buttons under it, and
+  (v0.2.0, the owner's approval lifting v0.1's auction non-goal) Auctionator's auction prices through
+  its public API, `Auctionator.API.v1.GetAuctionPriceByItemID`, read when the card paints.
+- **Keep prices.** Prices are read when shown and never stored: no price history, no scan of its own,
+  nothing in the SavedVariables.

@@ -9,8 +9,9 @@ local _, NS = ...
 -- sources, grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
 -- unlimited, nearest, cheapest), then drops, nodes, skinning and containers by chance; a rate read
 -- from the base ForeverDB carries "~" (the glyph-safe stand-in for the design's "≈"; ForeverDB_Full's
--- rates carry none). A recipe root's craft counts lead its own source list (the one-line Footer has
--- no room for them; M5's card header takes them). In the host's action bar (opts.actionBar): a qty
+-- rates carry none). The Recipe tree's painter is the recipe card (modules/TreeCard.lua, v0.2.0's M5),
+-- which paints its lines through the same pooled line list (TV.PaintLines) and carries the recipe's
+-- craft counts under its name. In the host's action bar (opts.actionBar): a qty
 -- stepper that scales the whole tree, "Track xN" (TRACK_ADD) and "+ Shopping list" (SHOP_ADD). The
 -- roll-up goes to the host's status line (opts.onStatus, the chrome's Footer). A held reagent is
 -- collapsed by default and a short one open; the root always is. A "used in" root (the Mats tree,
@@ -36,7 +37,9 @@ local _, NS = ...
 --
 -- REFRESHES. BAGS_CHANGED, KNOWN_CHANGED and FDB_LOADED rebuild every open view; a successful
 -- ITEM_DATA_LOAD_RESULT for an item a view is waiting on rebuilds that view once on the next frame
--- (Review Focus 2), and an unsuccessful one marks the item failed and rebuilds nothing. A rebuild is
+-- (Review Focus 2), and one the detail painter waits on (`view.cardWaiting`, the card's sell price)
+-- repaints only the detail pane, once, on the next frame; an unsuccessful one marks the item failed
+-- and rebuilds nothing. A rebuild is
 -- one `tree` perf bracket; it computes the roll-up once, and a paint (scroll, toggle, select) reuses
 -- it and the selected node's source lines.
 
@@ -227,6 +230,15 @@ function TV.SourcesFor(node)
     return out
 end
 
+-- A line's click: the painter's own action (the reagent card's Mats tree link), else a waypoint to
+-- its source once NS.Waypoint exists (the plan's M7).
+local function lineClick(self)
+    if not running() then return end
+    if self.onClick then return self.onClick() end
+    local W = NS.Waypoint
+    if self.src and W and type(W.To) == "function" then W:To(self.src) end
+end
+
 local function buildLine(view, i)
     local b = CreateFrame("Button", nil, view.srcPane)
     b:SetHeight(TREE.LINE_H)
@@ -236,31 +248,15 @@ local function buildLine(view, i)
     b.Text:SetPoint("LEFT", b, "LEFT", 0, 0)
     b.Text:SetPoint("RIGHT", b, "RIGHT", 0, 0)
     b.Text:SetJustifyH("LEFT")
-    -- A source line is a waypoint to it once NS.Waypoint exists (the plan's M7); until then a no-op.
-    b:SetScript("OnClick", function(self)
-        local W = NS.Waypoint
-        if self.src and W and type(W.To) == "function" and running() then W:To(self.src) end
-    end)
+    b:SetScript("OnClick", lineClick)
     return b
 end
 
 -- The selected node's source lines, built once per rebuild and selection (Refresh and Select drop them).
--- The recipe root's craft counts, the first source line while the root is the node shown.
-local function craftLine(view, node)
-    local r = view.roll
-    if not (r and node and node == view.node and node.depth == -1 and node.recipeID and not node.usedIn) then
-        return nil
-    end
-    return L["Craft now: %d · after sub-crafts: +%d"]:format(r.craftNow, r.afterSub)
-end
-
 local function sourceLines(view)
     if view.static then return {} end
     if not view.srcCache then
-        local node = view.byKey and view.byKey[view.selected or ""] or view.node
-        view.srcCache = TV.SourcesFor(node)
-        local craft = craftLine(view, node)
-        if craft then table.insert(view.srcCache, 1, { text = craft }) end
+        view.srcCache = TV.SourcesFor(view.byKey and view.byKey[view.selected or ""] or view.node)
     end
     return view.srcCache
 end
@@ -269,8 +265,11 @@ local function linesFit(view)
     return math.max(TREE.LINES_MIN, math.floor((tonumber(view.srcPane:GetHeight()) or 0) / TREE.LINE_H))
 end
 
-local function paintSources(view)
-    local lines = sourceLines(view)
+--- Paint `lines` ({ { text, src, onClick } }) into the detail pane's pooled line list, from the pane's
+--- scroll offset: a line with `src` is a waypoint to it, one with `onClick` runs that. The source list
+--- and the recipe card (modules/TreeCard.lua) both paint through it; each painted line button carries
+--- its entry as `b.entry`.
+function TV.PaintLines(view, lines)
     view.sourceText = {}
     local fit = linesFit(view)
     view.srcOffset = math.max(0, math.min(view.srcOffset, #lines - fit))
@@ -279,16 +278,18 @@ local function paintSources(view)
         if line then
             b = b or buildLine(view, i)
             view.lines[i] = b
-            b.src = line.src
+            b.entry, b.src, b.onClick = line, line.src, line.onClick
             b.Text:SetText(line.text)
             b:Show()
             view.sourceText[#view.sourceText + 1] = line.text
         elseif b then
-            b.src = nil
+            b.entry, b.src, b.onClick = nil, nil, nil
             b:Hide()
         end
     end
 end
+
+local function paintSources(view) TV.PaintLines(view, sourceLines(view)) end
 
 -- ── the action bar ──────────────────────────────────────────────────────────────────────────
 
@@ -367,9 +368,8 @@ local function sumCost(list)
 end
 
 -- The status line's roll-up text, worked out once per rebuild (View:Refresh) and reused by every
--- paint; the recipe root's craft counts are kept for the source pane (`view.roll`).
+-- paint.
 local function rollupText(view)
-    view.roll = nil
     if view.static or not view.node then return "" end
     if view.node.usedIn then
         local known = 0
@@ -378,7 +378,6 @@ local function rollupText(view)
         return (n == 1 and L["Used in %d recipe · %d known"] or L["Used in %d recipes · %d known"]):format(n, known)
     end
     local r = NS.TreeModel:Rollup(view.node)
-    view.roll = r
     local cost, known = sumCost(r.buy)
     local buy
     if #r.buy > 0 and known then
@@ -574,6 +573,14 @@ function View:SelectedNode()
 end
 function View:Rows() return self.active end
 function View:SourceLines() return self.sourceText end
+
+--- The detail pane's line buttons on screen, in order (a suite clicks a waypoint or the card's link).
+--- @return table
+function View:LineButtons()
+    local out = {}
+    for _, b in ipairs(self.lines) do if b:IsShown() then out[#out + 1] = b end end
+    return out
+end
 function View:Actions() return self.actions end
 function View:Status() return self.rollText or "" end
 function View:Frame() return self.frame end
@@ -611,8 +618,29 @@ function NS.addon:OnTreeRegen()
     end
 end
 
--- An item's data arrived: the views waiting on it rebuild once. A failed load is marked (never asked
--- for again, read "Unknown item") and rebuilds nothing, so an id the client cannot load cannot loop.
+-- One repaint of the detail pane next frame (the card's late data), its lines built again.
+local function queueDetail(view)
+    if view.detailQueued then return end
+    view.detailQueued = true
+    NS.addon:ScheduleTimer(function()
+        view.detailQueued = false
+        if not (running() and view:IsOpen()) then return end
+        view.srcCache = nil
+        view:PaintDetail()
+    end, 0)
+end
+
+--- Repaint `view`'s detail pane once on `itemID`'s ITEM_DATA_LOAD_RESULT (the detail painter is
+--- waiting on it). The set is the view's (`view.cardWaiting`); a Select or a rebuild replaces it.
+function TV.WaitForItems(view, itemIDs)
+    local set = {}
+    for _, id in ipairs(itemIDs or {}) do set[id] = true end
+    view.cardWaiting = set
+end
+
+-- An item's data arrived: the views waiting on it rebuild once, and a detail pane waiting on it
+-- repaints once. A failed load is marked (never asked for again, read "Unknown item") and rebuilds
+-- nothing, so an id the client cannot load cannot loop.
 function NS.addon:OnTreeItemData(event, itemID, success)
     if success ~= true then
         NS.TreeModel:MarkFailed(itemID)
@@ -620,7 +648,12 @@ function NS.addon:OnTreeItemData(event, itemID, success)
     end
     for _, v in ipairs(views) do
         local pending = v.node and v.node.pending
-        if pending and pending[itemID] then queueRefresh(v) end
+        if pending and pending[itemID] then
+            queueRefresh(v)
+        elseif v.cardWaiting and v.cardWaiting[itemID] then
+            v.cardWaiting[itemID] = nil
+            queueDetail(v)
+        end
     end
 end
 
@@ -635,5 +668,5 @@ NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     data.pending = false
     NS.TreeModel:ResetRequests()
-    for _, v in ipairs(views) do v.queued = false end
+    for _, v in ipairs(views) do v.queued, v.detailQueued, v.cardWaiting = false, false, nil end
 end

@@ -198,6 +198,32 @@ test("tree model: rollup gather/buy totals", function()
     c.done()
 end)
 
+test("tree model: vendor prices read the same through NS.Prices.Vendor", function()
+    -- red under: the model pricing a vendor through a copy of its own (v0.2.0's M5 moved it to
+    -- modules/Prices.lua), or the vendor note and the buy cost reading different prices
+    local recipes = {
+        [990950] = { skillLine = 164, made = 990960, madeMin = 1, madeMax = 1, name = "Fixture Kit",
+            reagents = { [F.ore] = 3 } },
+    }
+    local c = setup({ recipes = recipes, preset = "present" })
+    local NS = c.NS
+    NS.Classify:LoadSources()
+    local asked = {}
+    local vendor = NS.Prices.Vendor
+    NS.Prices.Vendor = function(id)
+        asked[#asked + 1] = id
+        return vendor(id)
+    end
+    local root = NS.TreeModel:Build({ recipeID = 990950 }, 2)
+    local ore = child(root, F.ore)
+    assertEqual(ore.note, NS.L["Vendor · %s"]:format(NS.Format.Money(60)), "the note at the best vendor's price")
+    assertEqual(NS.TreeModel:Rollup(root).buy[1].cost, 6 * 60, "the roll-up at the same price")
+    assertTrue(#asked >= 2, "both through NS.Prices.Vendor")
+    for _, id in ipairs(asked) do assertEqual(id, F.ore) end
+    assertEqual(vendor(F.ore), 60, "the moved function answers the old figure")
+    c.done()
+end)
+
 test("tree model: rollup counts a crafted reagent's own reagents, not the reagent", function()
     -- red under: the crafted bar on the gather list as well as the ore it is smelted from
     local c = setup()
