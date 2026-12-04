@@ -101,7 +101,7 @@ recipe list and the reagent badges hang on Blizzard_Professions through
   path. The callback sits in the form's CallbackRegistry, so its isolation rests on that registry:
   Retail's `TriggerEvent` runs callbacks through `secureexecuterange`; WoW Forever's is confirmed by
   `/tc probe`'s `secureexecuterange` fact and smoke row BADGES-4 (craft after changing an
-  allocation, no taint). The route awaits the lead's ratification (the plan's M4 decisions).
+  allocation, no taint). The lead ratified the route at the start of M5 (the plan's M4 decisions).
 - Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
   panel.
 - Numeric API reads go through `NS.Compat` with `IsSecret`; tooltip hooks (the plan's M7) check
