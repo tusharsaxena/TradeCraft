@@ -23,7 +23,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535, 0942fea, 61893f0 |
 | R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750, 902a924, 9c123bb |
 | R5 Mats bar settings: Layout and Look tabs | [x] done (unpushed) | 8df6e90, 4be8b37, 1ca2c10, 191f892 |
-| R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
+| R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [x] done (unpushed) | 0c42052 |
 | R7 Docs sync, smoke rows, automated-test record (no bump) | [ ] todo | |
 
 Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then restart at the first unchecked row.
@@ -168,6 +168,18 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
     - **Quality:** `Compat.ItemQuality` falls back to `C_Item.GetItemInfo`'s third answer; both quality reads are in `/tc probe`, docs/forever-quirks.md and docs/known-limitations.md (with the grid's no-wrap, no-mirror limit).
     - **Category accents are meaning colors** (skinning-§9): the six `tc.cat*` tokens follow no library token and keep their hue under every skin, so metal and other no longer collapse to one gray. Recorded here; the owner may rule otherwise.
     - **Skipped:** none.
+- **R6, decided while building:**
+  - **The resolver** is `modules/MatsBarItems.lua` (`NS.MatsBarItems`), loaded before `modules/MatsBar.lua`. `CategoryOf` answers the override while it names a category that exists, else `NS.Classify`'s natural one, else "Other" for a non-mat that is on Always show or carries an override (the player asked for it), else nil. `Visible(itemID, held)` answers shown and grayed: Never show wins in both modes; an Always show item shows in both modes, grayed at 0; under "held" every bar item held. The model adds every Always show item none of is held at n 0 (`grayed = true`), so the bag scan never has to see it.
+  - **Always show and Never show are kept apart:** adding an item to one takes it off the other (`SetAlways`, `SetNever`; `NS.MatsBar.HideItem` is `SetNever`, so Alt+click and the menu's Never show also take it off Always show). An override equal to the natural category is not stored (picking the natural category in the menu clears it).
+  - **Custom keys** are `c` and one past the highest stored (`c1`, `c2`, ...), names trimmed, 1 to 24 letters (`C.MATS_BAR.NAME_MAX`), at most 12 (`CUSTOM_MAX`), refused when they match a built-in or custom name case-insensitively; each refusal is one chat line. `bar.order`'s check now takes every built-in key once plus custom-shaped keys at most once each; a key whose category is gone is read past by `MB.Order()`, which appends any custom category the stored order lacks, in creation order. Removing a category writes `bar.catOf` without its overrides, then `bar.order` without its key, then `bar.custom` (Review Focus 3).
+  - **Grayed** is the slot icon's `SetDesaturated` whenever its count is 0 (a category button too, when its whole category is at 0); the count still reads `0`. The plan's test names "always-show items stay at count 0, greyed" landed as "grayed" (the prose suite rejects the British spelling, localization-§5, as R2 and R4 did).
+  - **The empty whitelist's hint** (Review Focus 3) is one font string on the bar frame in the slot label's look, one line, `Always show is empty. Add mats on the Mats bar settings' Items tab.`; the locked bar stays on screen sized to it (at least `MIN_WIDTH`, `HINT_H` plus the padding high). Only under "only my Always show list" with that list empty; an empty bar under "held" still hides as before.
+  - **The menus** are `NS.MatsBarSlot.MenuRows(info)` through LibKa0s-Widgets' ContextMenu at the pointer (`cursor = true`), on `RightButtonUp`: an item slot (grid and flyout) gets move (a `submenu` of every category in `MB.Order()`, `radio`, the current one `selected`) · always (`selected` while on; a toggle) · never (as Alt+click, with its chat line) · shop (`NS.ShoppingWindow.Toggle`); a category button gets shop · settings (`NS.OpenOptionsPanel("bar")`). **Mats bar settings is disabled in combat** with a tooltip (the settings panel is the client's; Review Focus 5); every other pick writes profile data or opens a window of ours and works in combat. The slot's hint line gained `· Right-click: menu` (one line still), and v0.2.0's "a right or middle click does nothing" case is now "takes no left-click action".
+  - **The Items tab** moved to `settings/PageMatsBarItems.lua` (`NS.Settings.MatsBarItems`: its rows and its render), loaded before `settings/PageMatsBar.lua`, which would otherwise have reached about 650 lines (it was not near its band; the split is for cohesion, as R5's page split was). Its sections follow the mockup: Which items (Bar shows, a pick row drawn from the tab's rows), Always show and Never show (`O.IdList`, each entry suffixed with its bar category), Category for an item (a path-less Move it to dropdown, session state and no row, defaulting to the first category in the order, then an `O.IdList`, Move a mat, whose entries carry their category), My categories. **My categories is drawn by hand** (an AceGUI EditBox with Add, then one line per category, its name and `N items`, with Remove): `O.IdList` would print the internal key as the gray id (`Alchemy supplies (c1)`). Its add and remove refuse in combat with one chat line, as the library's id lists refuse theirs. The add boxes' candidates are every item in the bags (Always show and the overrides take any item, not only mats). The library's own add-box words (Add, the not-found line) stay English as Never show's already did.
+  - **The Order tab** builds one more drag row whenever a custom category is added (rows are made once and hidden past the order's end), labels a custom row by its name, and exposes the painted labels as `NS.Settings.MatsBarPage.OrderRows()` for the suites.
+  - **No migration:** `bar.mode`, `bar.always`, `bar.catOf` and `bar.custom` are new keys with defaults; `bar.hidden` keeps its key and shape as Never show (Review Focus 4 holds unchanged).
+  - **The renderer the suites shared** (`renderListsTab`) moved into `tests/matsbar_env.lua` as `E.renderTab`, with `view.all(kind, label)`; the fixture answers `GetCursorPosition` for the menu at the pointer.
+  - Smoke: **BAR-23** (Always show, Bar shows, the hint), **BAR-24** (Never show's add box), **BAR-25** (overrides and custom categories on the bar and the Order tab), **BAR-26** (the menus, in combat too); BAR-16's hint line updated; a pending sign-off row for BAR-23..26 and BAR-16. docs/known-limitations.md: a custom category takes the Other family's accent and keeps its full name under Short name; Always show counts the bags only.
 - **The new bar schema paths** (all under `bar.`):
   - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
   - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;
@@ -304,7 +316,7 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - `defaults/Profile.lua`, `TradeCraft.toc`, `locales/enUS.lua`.
 - Test: `tests/test_matsbar_items.lua`.
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - "mats bar items: an override moves an item to another category, built-in or custom";
   - "mats bar items: always-show items stay at count 0, greyed";
   - "mats bar items: mode always shows only the whitelist; an empty whitelist shows a one-line hint" (Review Focus 3);
@@ -313,11 +325,11 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - "mats bar items: the add box takes a name, an id or a link; an unknown name is refused with a line";
   - "mats bar: a slot's right-click menu offers Move to category, Always show, Never show and Open the shopping list; a category button's offers Open the shopping list and Mats bar settings";
   - "mats bar: in combat the menu opens but writes nothing protected".
-- [ ] Step 2: run red.
-- [ ] Step 3: implement.
-- [ ] Step 4: run the gate.
-- [ ] Step 5: docs and smoke. Update `docs/schema.md` and `docs/settings-panel.md`, and add **BAR-23..26**.
-- [ ] Step 6: commit `feat(bar): always show, never show, category overrides and custom categories`.
+- [x] Step 2: run red.
+- [x] Step 3: implement.
+- [x] Step 4: run the gate.
+- [x] Step 5: docs and smoke. Update `docs/schema.md` and `docs/settings-panel.md`, and add **BAR-23..26**.
+- [x] Step 6: commit `feat(bar): always show, never show, category overrides and custom categories`.
 
 ## R7: Docs sync, smoke rows, automated-test record (no bump)
 
