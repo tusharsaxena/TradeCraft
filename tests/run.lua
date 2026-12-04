@@ -37,6 +37,7 @@ Kit.setSurfaceSource{
     ["LibKa0s-Bus-1.0"]       = mocks.LibStub("LibKa0s-Bus-1.0", true),
     ["LibKa0s-Schema-1.0"]    = mocks.LibStub("LibKa0s-Schema-1.0", true),
     ["LibKa0s-ForeverDB-1.0"] = mocks.LibStub("LibKa0s-ForeverDB-1.0", true),
+    ["LibKa0s-Recipes-1.0"]   = mocks.LibStub("LibKa0s-Recipes-1.0", true),
 }
 
 -- FRESH INSTANCES: a case that needs a clean addon (a combat start, a degraded load) builds its own
@@ -121,6 +122,16 @@ Kit.skinSwitch = {
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.TreeWindow.Hide()
         end },
+        { name = "the shopping window", build = function()
+            NS.ShoppingWindow.Show({})
+            return NS.ShoppingWindow.Frame()
+        end, reset = function() NS.ShoppingWindow.Hide() end },
+        { name = "the tracker", build = function()
+            -- the kit's AceDB fake models no `char` table (tests/datacore_env.lua builds one per case)
+            NS.db.char = NS.db.char or { tracked = {} }
+            NS.Tracker:Add(990304, 1)
+            return NS.Tracker.Frame()
+        end, reset = function() NS.Tracker:Remove(990304) end },
         { name = "the debug console", expect = "texture", build = function()
             NS.DebugLog:Show()
             return NS.DebugLog._frameForTest
@@ -136,9 +147,28 @@ Kit.run{
         "test_locale",
         "test_database",
         "test_bus",
+        -- the data core (the plan's M2): each case builds its own instance (tests/datacore_env.lua)
+        "test_counts",
+        "test_known",
+        "test_recipe_facts",
+        "test_craftability",
+        "test_classify",
+        "test_matcats",
+        -- the recipe-list pips and the Have mats filter (the plan's M3), on the data core's fixture
+        "test_recipe_list",
+        -- the reagent source badges and the schematic's two buttons (the plan's M4)
+        "test_reagent_badges",
+        -- the Mats tree: its model, its view and its two hosts (the plan's M5)
+        "test_tree_model",
+        "test_tree_view",
         "test_slash",
         "test_tree_window",
-        "test_mats_bar",
+        "test_matsbar",
+        -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
+        "test_waypoint",
+        "test_tooltip",
+        "test_shopping",
+        "test_tracker",
         "test_probe",
         "test_test_mode",
         "test_launcher",

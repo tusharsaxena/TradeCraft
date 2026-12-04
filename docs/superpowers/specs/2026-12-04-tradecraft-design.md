@@ -136,7 +136,7 @@ The owner plays Forever professions and wants this at a glance, without opening 
 - Non-secure buttons. Clicks only open the tree, shift-click links and alt-click hides an item, so combat lockdown doesn't apply.
 - Bar layout: one slot per non-empty category, showing that category's most-held mat and the total. A flyout grid opens upward or downward depending on where the bar sits.
 - Grid layout: one row per category.
-- Settings: layout, orientation, icon size, spacing, labels, counts, flyout on hover or click, category order and visibility, hidden items.
+- Settings: layout, orientation, icon size, spacing, labels, counts, flyout on hover or click, grid sort, category order, hidden items. (Amended at M6: a per-category show toggle is deferred; empty categories already collapse away and Alt-click hides single mats. See the plan's M6 decisions.)
 - Uses the standard Master controls (lock, scale, opacity, general visibility). Test mode fills it with sample mats.
 
 ### 6.6 Extras
@@ -149,7 +149,7 @@ The owner plays Forever professions and wants this at a glance, without opening 
 
 - **Roster row:** `| Ka0s TradeCraft | ../../TradeCraft/ | https://github.com/tusharsaxena/TradeCraft | Forever | Enabled · Locked (the mats bar) · Test mode · Show window (the Mats tree) · Mats bar | test | none |`
 - **Settings pages:** General (Master controls, Keybindings), Recipe list, Mats tree, Mats bar, Tooltips, Shopping and tracker, Skin, Profiles.
-- **SavedVariables:** `TradeCraftDB` with profile (settings), char (learned-recipe cache, shopping list, tracked recipes, bar hidden items) and global (minimap); plus `TradeCraftPerfDB`.
+- **SavedVariables:** `TradeCraftDB` with profile (settings), char (learned-recipe cache, shopping list, tracked recipes) and global (minimap); the bar's hidden items and category order live in the profile with the rest of its look (amended at M6, docs/schema.md); plus `TradeCraftPerfDB`.
 - **Perf:** buckets for bag recompute, row repaint, tree build and bar render.
 - **Diagnostics sections:** ForeverDB status, recipe table build, cache sizes, hooks attached, coexisting addons detected.
 - **Probe:** `/tc probe` dumps the Forever API facts this design assumes (event names, schematic fields, `Enum.CraftingReagentType.Basic`, `OpenRecipe`), so the owner can check them in game.

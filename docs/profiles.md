@@ -5,7 +5,11 @@ AceDB-3.0 profiles are user-visible: the Profiles page (`settings/Profiles.lua`)
 - Every setting except the Minimap button lives in the profile; the Minimap button is per
   installation (`global.minimap`, launcher-§3), so a profile switch never moves or hides it.
 - A switch, copy or reset re-runs the migrations, moves the `disabled` hold to the new `enabled`,
-  applies the profile's skin, re-applies the mats bar's scale, opacity, lock and position and the Mats tree window's position, refreshes
-  open panels and shows the first-run skin picker if that profile has not closed it yet.
+  applies the profile's skin, re-applies the mats bar's scale, opacity, lock and position, the Mats
+  tree window's position and the docked panel's `tree.dock`, repaints the recipe list's pips,
+  re-applies the waypoint arrow row (an arrow up is cleared where the new profile turns it off),
+  repaints the tracker (its lock mark reads the new profile's `tracker.locked`), refreshes open panels and shows the first-run skin picker if that profile has not closed it yet.
+- The per-character lists (`char.known`, `char.shopping`, `char.tracked`, `char.trackerPoint`) are
+  not in the profile, so a switch, copy or reset leaves them ([schema.md](schema.md)).
 - The General page's Reset all settings is a profile reset (options-ui-§12): it empties the active
   profile and leaves the others alone.

@@ -15,32 +15,274 @@
 ## Events
 
 One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` rows at file load.
+Every event is registered onto `addon:OnFeatureEvent`, which counts it for `/tc probe`
+(`NS.Probe.Seen`) and hands it to its one handler, or through `OnSharedFeatureEvent` (each handler
+under pcall) to every handler of a shared event.
 
 | Event | Handler | Module |
 |---|---|---|
-| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
-| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder) | `modules/MatsBar.lua` |
+| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
+| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Mats tree's deferred first-open loads, if a tree with a root is still open), then `OnShoppingRegen` (the shopping-list adds refused in combat, each replayed once) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua`, `modules/Shopping.lua` |
+| `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
+| `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
+| `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
+| `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes; the visit's auto-open mark clears) | `modules/Shopping.lua` |
+| `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/Tooltip.lua` |
+| `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
+| `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
+| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
 
-The plan's M2 adds the bag, trade-skill and item-data events with the data core.
+Not an event row: the docked tree's selection comes from one EventRegistry callback,
+`ProfessionsRecipeListMixin.Event.OnRecipeSelected`, registered by `NS.TreePanel` on every stand-up
+and unregistered by the stand-down.
+
+## The data core
+
+- **Bags.** `BAG_UPDATE_DELAYED` arms one 0.2 s timer; later events in the window are absorbed. The
+  timer bumps `NS.Counts:Generation()`, clears the count cache and sends `BAGS_CHANGED(generation)`,
+  inside one `bags` perf bracket. `NS.Counts:Have(item)` reads `C_Item.GetItemCount(item, false)`
+  once per item per generation (0 for a secret). The stand-down forgets the pending timer (every
+  timer is canceled with it); the stand-up starts a new generation.
+- **Known recipes.** `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` arm one 0.2 s
+  timer; later events in the window are absorbed. The timer runs one pass inside a `known` perf
+  bracket: if the list turned ready since the last pass, or the data source changed, it calls
+  `NS.RecipeFacts:Invalidate()` first; then `NS.Known:Refresh()`: when the open profession's list is
+  ready and it is this character's own (not linked, not guild), its learned set replaces
+  `db.char.known[parentSkillLineID]`. A changed set bumps `Known:Version()` and sends
+  `KNOWN_CHANGED(parent)`. The stand-down forgets the pending timer.
+- **Recipe facts.** `NS.RecipeFacts:Get(recipe)` reads the live schematic's Basic slots while a
+  profession is open (a yield below 1 clamped to 1), else LibKa0s-Recipes-1.0, and caches the answer
+  until `KNOWN_CHANGED` or the Known pass above invalidates it; each invalidation bumps
+  `RecipeFacts:Version()`.
+- **Craftability.** `NS.Craft:Evaluate(recipe)` is memoized per (recipe, bag generation, known
+  version, recipe-facts version): `now` from the bags, then the "+N" simulation through known makers,
+  batched (N crafts as one multiplied pass, N found by bisection) and bounded (depth 4, 99 crafts, a
+  recipe and an item guard against cycles, a step budget per simulation). The pips (M3), the tree (M5) and the tracker (M7) read it after `BAGS_CHANGED` or
+  `KNOWN_CHANGED`. `Evaluate` skips the simulation once the bags make one craft (the pip needs no
+  more), so the tracker and the tree footer ask `NS.Craft:Possible(recipe)` instead: every craft
+  possible with sub-crafts, memoized under the same key.
+- **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded, and loads it
+  only from `LoadSources()` (out of combat), which the Mats tree and the reagent badges call where the
+  player asked for sources (the badges: the first recipe selected in a session). Otherwise the badge falls back to the recipe table and the item's mat
+  category, and `Sources` answers nil. A tooltip hover never loads it.
+
+## The recipe list (the plan's M3)
+
+- **Attaching.** Every stand-up runs `NS.RecipeList:Attach()`, which hands its hook to
+  `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")` once (run at once if the window's addon
+  has loaded). The hook registers one `ScrollUtil.AddInitializedFrameCallback` on
+  `ProfessionsFrame.CraftingPage.RecipeList.ScrollBox`, builds the Have mats chip beside the list's
+  Filter dropdown and hooks the list's `OnShow` (`HookScript`, non-writing). It never hooks
+  `CraftRecipe`, `CraftingPage:Init` or `ShowUIPanel`. A hook that fails (the list not built yet)
+  is tried again on the next stand-up and the next `TRADE_SKILL_DATA_SOURCE_CHANGED`.
+- **Rows.** The ScrollBox calls the initializer for each row it lays out, as `(owner, frame,
+  elementData)` on Retail's live ScrollUtil or `(frame, elementData)` on an older one; both are read.
+  While stood down it returns at once (the callback stays registered by choice). A header (no
+  `recipeInfo`), a linked or guild view, and every row while `list.pips` is off and the filter is
+  off are left bare and unevaluated. A recipe the profession lists as not learned
+  (`GetRecipeInfo().learned`) paints as "none": no pip, and dimmed under the filter, the same rule
+  the chip's count uses. Otherwise `NS.Craft:Evaluate(recipeID)` (memoized) sets the pip: `×N`,
+  `satisfied/total`, `+N`, or none; the row's decoration (our holder frame, pip and dim texture) is
+  kept in a weak-keyed side table, never on the row.
+- **Repaints.** `BAGS_CHANGED`, `KNOWN_CHANGED`, a `list.*` setting, a profile switch, the stand-up
+  and the list's `OnShow` repaint the rows on screen (`ScrollBox:ForEachFrame`), one `rows`
+  bracket. While the list is hidden only the chip is repainted; the rows wait for the `OnShow`.
+- **The Have mats filter.** The chip toggles `NS.State.listFilter` (session only, off while stood
+  down; turning it on is refused on a linked or guild view, where the chip is hidden). On, a row
+  with no pip is dimmed (both `filterMode`s for now). The chip's count is a full pass over the open
+  profession's learned recipes (`GetAllRecipeIDs` + `GetRecipeInfo().learned`), started 0.25 s after
+  the filter turns on, the list shows, the data source changes, or the bags or learned recipes
+  change, and only while the list is shown. It waits for `IsTradeSkillReady` (0.25 s at a time, at
+  most 8 times, the chip reading plain "Have mats" meanwhile), then runs as AceTimer slices of at
+  most 2 ms (`filter` brackets). A new trigger cancels the running pass rather than stacking a
+  second, and each pass carries a generation, so a timer from an older pass returns at once.
+
+## The reagent badges (the plan's M4)
+
+- **Attaching.** Every stand-up runs `NS.ReagentBadges:Attach()`, which hands its hook to
+  `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")` once. The hook post-hooks
+  `ProfessionsFrame.CraftingPage.SchematicForm`'s `Init` (`hooksecurefunc`), registers for its
+  `AllocationsModified` callback under `NS.ReagentBadges` as owner, and builds the two buttons. A
+  hook that fails is tried again on the next stand-up and the next `TRADE_SKILL_DATA_SOURCE_CHANGED`.
+- **Refresh.** `Init` (called `(form, recipeInfo)`) runs `Refresh(recipeID)`, one `badges`
+  bracket. `AllocationsModified` (called `(owner, ...)` or `(...)`; either is read, and the recipe
+  comes from the form) only re-anchors the buttons while the form's recipe is the one painted; a
+  changed recipe is repainted once on the next frame, however many callbacks arrived. Both hook
+  bodies run under pcall (an error goes to the `[Badges]` debug line). While stood down both return
+  at once. The refresh hides every badge, walks the
+  slot pool (`EnumerateActive`, pcall-guarded, as is each slot's `GetReagentSlotSchematic`), and on
+  each Basic slot sets the badge from `NS.Classify:Primary(item)`: `Gathered · <sub>`,
+  `Vendor · <price>` (the best vendor's price) or `Crafted`; an unknown item gets none. The badges
+  sit in a weak-keyed side table, never on the slot. The buttons are re-anchored under Auctionator's
+  frame (while it shows), the optional reagents (while they show) or the Reagents block, and once
+  more on the next frame, since Auctionator builds its frame in its own `Init` hook.
+- **ForeverDB.** The first refresh with a recipe (the player selected it, with the window open)
+  calls `NS.Classify:LoadSources()` once a session. In combat it is refused and marked pending;
+  `PLAYER_REGEN_ENABLED` runs it and repaints if the recipe details still show. Until then the badges
+  fall back to the recipe table and the category. `NS.MSG.FDB_LOADED` (ForeverDB_Full loaded by the
+  Mats tree) repaints the recipe on screen, so prices and kinds follow the wider data, and a skin
+  switch recolors every badge (`NS.SkinPaint`).
+- **Detail line.** Hovering a badge shows its best source through LibKa0s-Tooltip-1.0: the vendor on
+  the player's map nearest the player (`C_Map.GetPlayerMapPosition` against the vendor's spots), else the cheapest (name and zone, from `Spots` and `C_Map`); the top drop with
+  its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
+  It reads `Classify:Sources`, which never loads anything, so a hover never loads ForeverDB; with
+  no sources it says "Source needs ForeverDB".
+- **Buttons.** "Mats tree" sends `TREE_OPEN(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
+  the Mats tree (M5) and the shopping list (M7) receive them.
+
+## The Mats tree (the plan's M5)
+
+- **Model.** `NS.TreeModel:Build({ recipeID = } | { itemID = }, qty)`: a recipe root asks for `qty`
+  crafts and lists its reagents times `qty`; a crafted reagent expands through its first known maker
+  (else its first maker, noted "not learned") in ceil(short / madeMin) batches (a held one in
+  ceil(need / madeMin), collapsed by default). Reagents sit at depth 0 and expand below
+  `tree.depth` (at most 4); an item or recipe already on the path is listed but not expanded
+  (`cycle`). Bag stock is handed out once per build from one pool (as `NS.Craft` does): each node's
+  `have` is min(need, what is left), depth first, so a reagent under two parents is not counted
+  twice, and a held node's display-only children read a scratch copy. An uncached item reads
+  "Loading item <id>" with a question-mark icon, its data is requested once a session and the
+  root's `pending` set names it; a failed load reads "Unknown item <id>" and is not asked again. A node that is not crafted, with ForeverDB not
+  loaded, reads "Source needs ForeverDB". `Rollup(node)` walks what is still short: an expanded node
+  whose maker is learned passes to its children (an unlearned maker's node is a leaf, as on the
+  shopping list), a vendor leaf adds to `buy` (cost at the best vendor's price), every other
+  leaf to `gather`; `craftNow` is `NS.Craft:Evaluate`'s now and `afterSub` is what sub-crafts add on
+  top, `NS.Craft:Possible` minus now.
+- **View.** One `NS.TreeView` per host. The rows are a pooled frame list reused by index (as many as
+  fit, at least 14; the mouse wheel scrolls); each holds a toggle button and a select button as
+  siblings. Selecting lists the node's sources on the right: makers, vendors
+  (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
+  while ForeverDB_Full is not loaded. The footer shows the roll-up, the qty stepper (1..99), "Track
+  xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping list" (`SHOP_ADD(recipeID, crafts)`): a recipe
+  root sends the stepper's count; an item root (whose stepper counts items) sends its maker at
+  ceil(qty / madeMin) crafts, and neither button acts while that maker is not learned. A source
+  line's click calls `NS.Waypoint:To(source)` (the plan's M7, see *The extras*); the source pane
+  scrolls by the mouse wheel. A rebuild is one `tree` bracket and works out the roll-up once; a
+  paint (scroll, toggle, select) reuses it and the selected node's source lines.
+  `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild every open view; a successful
+  `ITEM_DATA_LOAD_RESULT` for an item a view waits on rebuilds it on the next frame.
+- **First open.** The first time a view with a root is open: `NS.Classify:LoadSources()` and, while
+  `tree.fullDB` is "tree", `NS.ForeverDB.LoadFull()`, then `FDB_LOADED(ok, reason)`; once a session.
+  With only the base loaded the open views are redrawn directly. In combat both wait for
+  `PLAYER_REGEN_ENABLED`. Every rebuild of a view on screen asks again (a no-op once loaded), so a
+  view closed before the fight ended loads when it is shown again. A view with no root loads nothing.
+- **Docked panel.** `NS.TreePanel` builds its panel and collapse tab, parented to ProfessionsFrame,
+  once Blizzard_Professions loads. On every show of the panel or the tab (now and on the next frame)
+  it reads the window's shown children at its right edge (other addons' side tabs) and anchors past
+  the widest; the panel's show also repaints the tree. The EventRegistry callback sends
+  `RECIPE_SELECTED(recipeID)` (either callback shape), which the panel follows while open (the same
+  recipe again rebuilds in place, keeping its folds). `TREE_OPEN` uncollapses the panel on that recipe, or with `tree.dock` off (or
+  the window closed) opens the standalone window. The collapse is for the session.
+- **Window.** `NS.TreeWindow.ShowRecipe(id)` and `ShowItem(id or link)` (`/tc tree [item id or
+  link]`, a word naming no item prints the usage line, no argument shows the window as it was;
+  Alt+click); with
+  no root it shows its one line, and test mode shows `NS.TestMode.TreeRoot()`. The Alt+click is a
+  `hooksecurefunc` post-hook on `HandleModifiedItemClick`, made once on the first stand-up: Alt alone
+  with `tree.altClick` on opens the window; any Shift or Ctrl never does, nor a click with no item
+  location while the merchant window is open (the merchant's Alt+click buys a stack).
+
+## The extras (the plan's M7)
+
+- **Waypoints.** `NS.Waypoint:Pick(source)` reads `NS.ForeverDB.Spots` (a creature, a vendor or a
+  skinnable creature as `"npc"`, a node as `"object"`; a container stands nowhere) only while
+  ForeverDB is already loaded, places every spot in the world (LibKa0s-WaypointArrow-1.0's
+  `MapWorldPos`, `NS.Compat.MapWorldPos` in the stub; one probe per map, a map on another instance
+  skipped whole) and takes the nearest on the player's instance (`PlayerWorldPos`); with none there, the first spot
+  of the lowest map, flagged `far`. `To(source)` hands it to LibKa0s-WaypointArrow-1.0's arrow (built
+  on the first target) and says in one chat line why when there is no spot or no library. With the
+  `waypoint.arrow` row off (the plan's M8) it builds no arrow and writes one chat line instead: the
+  label, the map's name and the spot in map percent; `ApplySettings`, from the row's onChange and
+  every profile reload, clears an arrow already up when the row is off. The stand-down suspends the
+  arrow, the stand-up resumes it.
+- **Item tooltip.** One Item post call (LibKa0s-TooltipBlock-1.0's `HookType` through
+  TooltipDataProcessor, else a GameTooltip `OnTooltipSetItem` HookScript), attached on the first
+  stand-up and never again. Per fill, gated by the stand-down and `tooltip.enabled`, skipping a
+  forbidden tooltip, a comparison tooltip and a secret item id, once per fill (the block's mark):
+  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe: the brand; the source badge and
+  the best source (the nearest vendor and the seller count, the likeliest drop or node, the maker)
+  read through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the mats tree"; with
+  Shift (`tooltip.shiftDetail`) every source instead; "Used in N of your recipes" and the first two
+  names; "Held: n · Bar category: X". In combat only Crafted (the recipe table), used-in and held,
+  and those two only once the recipe index is built (warmed out of combat on the stand-up's next
+  frame). The lines are memoized per item, Shift, combat, ForeverDB-loaded, Shift-detail setting
+  and bag generation (the client refills a hovered tooltip about five times a second); the memo
+  drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the stand-down. One build
+  ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's Guard).
+- **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
+  click is where the player asked; in combat it says the add waits and queues it, replayed once on
+  `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
+  needs it), then the recipe's tree at qty crafts and the GROSS need of its vendor leaves (a held or
+  unlearned crafted reagent not looked through), summed into `char.shopping` by item (`need`, each
+  recipe named once), one chat line, `SHOP_CHANGED`. What is left to buy (`n`) is `need` less the
+  bags, read again on every read and on `BAGS_CHANGED`, so one held stack counts once across adds;
+  an entry whose `n` falls to 0 from above leaves (`SHOP_CHANGED`), one covered from its first add
+  stays at 0, out of sight. `MERCHANT_SHOW` matches what is left against the merchant
+  (`NS.Compat.MerchantItem`: price per item, bundle size, stock in items, the most one purchase
+  takes), n capped at a limited slot's stock; with any match and `shop.autoOpen`, the window opens
+  beside MerchantFrame once a visit (`MERCHANT_UPDATE` retries it while the visit has not opened it;
+  `/tc shop` opens it any time). The window lists every entry, the sold ones first: a sold one ticked
+  with its recipes and price, an unsold one grayed "not sold here"; the total and "Buy N items"
+  follow the ticks. Buy (its OnClick alone): refused in combat and with no merchant; per ticked row
+  (a snapshot), the merchant slot read again (the item found again by id if the list moved, skipped
+  if gone), `BuyMerchantItem(index, qty)` with qty n in whole bundles, capped at one purchase, the
+  stock and the money left (`GetMoney`; one chat line when it falls short). The list is lowered only
+  by what the bags show arrived; Buy stays off until `SHOP_CHANGED` or 1.5 s. `MERCHANT_UPDATE`
+  repaints the stock; `MERCHANT_CLOSED` closes it.
+- **Tracker.** `TRACK_ADD(recipeID, qty)` → `NS.Tracker:Add` (`char.tracked`; tracking again sets the
+  count), `TRACK_CHANGED`, a re-check and a repaint. `Progress(recipeID)` is
+  `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node, an unlearned
+  maker's node or one that does not expand), have and need summed. The list: one line per recipe ("name ×N", "ready"
+  once craftable) and one per leaf ("item have/need", a bar in its kind's badge color, "done" when
+  covered). Craftable is `NS.Craft:Possible` (every craft possible, sub-crafts included) reaching N; the re-check (on Add,
+  `BAGS_CHANGED`, `KNOWN_CHANGED`) shows one LibKa0s-Toast-1.0 toast (`tracker.toast`) on the edge
+  into craftable (`done`) and re-arms below it; on `BAGS_CHANGED` and `KNOWN_CHANGED` (skipped with
+  nothing tracked) the re-check and repaint are one `tracker` perf bracket. Each tracked recipe's
+  tree is built from the whole bags, so two tracked recipes sharing a mat each count the same stock
+  (progress per recipe). The header drags the list unless locked (the `tracker.locked` row, written
+  through `NS.SetByPath` by its lock mark); its close mark and `/tc track` put it away for the session.
 
 ## The stand-down
 
 `disabled` (the Enabled setting) and `perf` (a capture) are holds on one latch
-(`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step, the Mats tree window
-and the mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
+(`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
+off, its pass dropped, every recipe-row decoration and the chip hidden, every reagent badge and the
+two schematic buttons hidden, the docked tree and its tab hidden and its EventRegistry callback
+unregistered, a pending tree load dropped, the waypoint arrow suspended, the tooltip block's
+regions released, the shopping window closed, the tracker hidden and its toast cleared), the Mats
+tree window and the
+mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
 every bus target stood down. Up: the bus targets back, the events re-registered from current state,
 every `NS.STAND_UP` step, then the window and the bar re-applied from current settings.
 
 ## Test mode
 
 Session-only (`NS.State.testMode`). On: the Mats tree window opens (if it was closed) on its sample
-recipe under its test strip, and the mats bar shows `NS.TestMode.BarModel()` under its own strip.
-Off, or combat: the window test mode opened closes, the bar goes back to its real model.
-`TEST_MODE_CHANGED` is sent on every edge.
+recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3) under its test strip, the mats bar
+shows `NS.TestMode.BarModel()` (the mockup's thirteen categories) under its own strip, the tracker
+shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper Ore) under a strip on its
+top edge whether or not anything is tracked, and the item tooltip block on Mild Spices reads
+`NS.TestMode.TooltipLines` (the mockup's vendor, used-in and held lines). Off, or combat: the window
+test mode opened closes, the bar goes back to its real model, the tracker to the tracked recipes (or
+hides), and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent on every edge; the tracker and
+the tooltip subscribe to it. Each sample goes through its surface's own render path.
 
 ## What the surfaces draw
 
-- **The Mats tree window** (`modules/TreeWindow.lua`): a placeholder body, the sample recipe in test
-  mode. The plan's M5 draws `NS.TreeView` over `NS.TreeModel`.
-- **The mats bar** (`modules/MatsBar.lua`): one icon per category in `MB.Model()`, empty outside test
-  mode until the plan's M2 and M6 fill it from the bags. A locked bar with nothing to show hides.
+- **The Mats tree** (`modules/TreeView.lua` in `modules/TreePanel.lua` and `modules/TreeWindow.lua`):
+  `NS.TreeView` over `NS.TreeModel`, the sample recipe in test mode (see *The Mats tree* above).
+- **The mats bar** (`modules/MatsBar.lua`, the plan's M6): `MB.Model()` scans the bags
+  (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, keeps
+  the items `NS.Classify:MatCategory` places, less `bar.hidden`, and groups them by category in
+  `bar.order` (`MB.Order()`: the stored keys, then any missing key in the default order), each
+  category's items most held first; empty categories are dropped. Test mode's sample replaces it.
+  `BAGS_CHANGED` refreshes the bar. A refresh is one `bar` bracket: every pool (category buttons,
+  grid slots, grid labels) is released and `bar.layout` lays the model, `NS.MatsBarBar` (one button
+  per category, its top item's icon, its total and its name) or `NS.MatsBarGrid` (one row per
+  category, sorted by `bar.gridSort`). The bar's flyout (bar layout) opens on hover or click
+  (`bar.flyout`) over its button, up or down by screen half, with the category's items five to a
+  row; a rebuild re-opens it on the same category. It sits one strata above the bar
+  (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
+  outside it and its category button closes it. A slot whose item is uncached shows the question
+  mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's click
+  opens `NS.TreeWindow.ShowItem(item, "usedIn")`, Shift+click inserts its chat link, Alt+click adds it
+  to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
+  with nothing to show hides; the stand-down hides the bar and closes its flyout.

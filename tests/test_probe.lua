@@ -8,7 +8,11 @@ test("probe: the report lists every fact the plan names", function()
     local NS = T.enableAddon()
     local text = table.concat(NS.Probe.Lines(), "\n")
     for _, want in ipairs({ "ProfessionsFrame", "C_TradeSkillUI.OpenRecipe", "TooltipDataProcessor",
-        "Enum.CraftingReagentType.Basic", "RecipeList", NS.L["Schematic fields"], NS.L["Events seen"] }) do
+        "Enum.CraftingReagentType.Basic", "RecipeList", "ScrollUtil.AddInitializedFrameCallback",
+        "EventUtil.ContinueOnAddOnLoaded", "RecipeList.FilterDropdown", "RecipeList.ScrollBox.GetDataProvider",
+        "SchematicForm", "SchematicForm.reagentSlotPool", "AllocationsModified", "hooksecurefunc",
+        "AuctionatorCraftingInfoProfessionsFrame", "C_Map.GetMapInfo",
+        NS.L["Schematic fields"], NS.L["Reagent slot fields"], NS.L["Events seen"] }) do
         assertTrue(text:find(want, 1, true) ~= nil, "lists " .. want)
     end
 end)
@@ -58,4 +62,37 @@ test("probe: on a library-absent load the report streams to chat with no pointer
     for i = before + 1, #chat do
         assertTrue(not chat[i]:find("written to the debug console", 1, true), "no pointer: " .. chat[i])
     end
+end)
+
+test("probe output lists all facts", function()
+    -- red under: a probe list missing a fact the plan's M8 names or a hook a later milestone hangs on
+    -- (the tooltip's post call and its data type, the coexisting-addon read, the merchant frame the
+    -- shopping window docks to)
+    local NS = T.enableAddon()
+    local text = table.concat(NS.Probe.Lines(), "\n")
+    for _, want in ipairs({
+        -- the plan's M8 list
+        "ProfessionsFrame:", "C_TradeSkillUI.OpenRecipe:", "TooltipDataProcessor:", "Enum.CraftingReagentType.Basic:",
+        NS.L["Schematic fields"], "RecipeList.ScrollBox.GetDataProvider:", NS.L["Events seen"],
+        -- the hooks and reads M3 to M8 rest on
+        "TooltipDataProcessor.AddTooltipPostCall:", "Enum.TooltipDataType.Item:", "GameTooltip:",
+        "C_MerchantFrame.GetItemInfo:", "BuyMerchantItem:", "MerchantFrame:", "C_Map.GetWorldPosFromMapPos:",
+        "C_AddOns.IsAddOnLoaded:", "C_Container.GetContainerItemInfo:", "OnRecipeSelected:",
+        "HandleModifiedItemClick:" }) do
+        assertTrue(text:find(want, 1, true) ~= nil, "lists " .. want .. " in:\n" .. text)
+    end
+end)
+
+test("probe: the dispatcher counts every feature event, whichever module handles it", function()
+    -- red under: events counted only by the handlers that remember to call NS.Probe.Seen (the
+    -- merchant's, the zone's and the tracker's item-data handlers did not)
+    local NS, _, m = T.enableAddon()
+    m.__fireEvent("MERCHANT_CLOSED")
+    m.__fireEvent("ZONE_CHANGED_NEW_AREA")
+    m.__fireEvent("ZONE_CHANGED_NEW_AREA")
+    m.__fireEvent("BAG_UPDATE_DELAYED")
+    local text = table.concat(NS.Probe.Lines(), "\n")
+    assertTrue(text:find("MERCHANT_CLOSED x1", 1, true) ~= nil, text)
+    assertTrue(text:find("ZONE_CHANGED_NEW_AREA x2", 1, true) ~= nil, text)
+    assertTrue(text:find("BAG_UPDATE_DELAYED x1", 1, true) ~= nil, "counted once, not by the handler too: " .. text)
 end)

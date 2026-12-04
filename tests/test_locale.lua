@@ -150,3 +150,15 @@ test("locale: every enUS key is still read by the addon's or the library's files
     assertTrue(#orphans == 0, #orphans .. " enUS key(s) nothing reads:\n"
         .. table.concat(orphans, "\n", 1, math.min(#orphans, 20)))
 end)
+
+test("glyphs: every display string uses only characters every shipped skin face draws (localization-§7)", function()
+    -- red under: a string the addon paints carrying a character some skin face cannot draw (a box in
+    -- that skin only). The strings today use the safe ·, ×, • and —; this keeps it so.
+    T.assertDisplayGlyphs{ label = "TradeCraft" }
+end)
+
+test("glyphs: the guard is falsifiable, an unsafe character in a literal is found", function()
+    local hits = T.scanGlyphSource('local s = "Held \226\137\136 3"\n', "planted.lua")
+    assertTrue(#hits == 1 and hits[1].cp == 0x2248, "the planted U+2248 is reported")
+    assertTrue(#T.glyphUnsafe("To gather: 2 · To buy: 1 · Track ×2 • —") == 0, "the glyphs in use are safe")
+end)

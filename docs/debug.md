@@ -7,6 +7,12 @@ LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/tc debug` toggles t
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window, so a
 bug can be reproduced with the console closed and read afterwards. Lines are tag-first: `[Set]` (the
 write seam), `[Test]` (test mode), `[Init]` (a dispatcher handler that raised), `[Migrate]`, `[Bus]`,
+`[Known]` (a learned set replaced), `[List]` (the recipe list attached or not found, the Have mats
+filter turned on or off, each finished pass's count), `[Badges]` (the schematic form attached or
+not found, the slot pool unreadable, the first-use ForeverDB load's answer), `[Tree]` (the docked
+panel attached or ProfessionsFrame not found, ForeverDB_Full's load answer, an Alt+click hook body
+that raised), `[Tooltip]` (which hook attached: the TooltipDataProcessor post call or the
+`OnTooltipSetItem` fallback), `[Waypoint]` (LibKa0s-WaypointArrow-1.0's own debug lines),
 plus the library's own `[Cmd]`, `[Cfg]`, `[Launcher]` and `[Lifecycle]` lines.
 
 ## The diagnostics report
@@ -28,9 +34,11 @@ per section. This addon writes the sections, in `modules/Diagnostics.lua`:
 |---|---|
 | `identity` | stored and code schema version, the profile, `enabled` and stood-down, the latch's holds |
 | `settings` | every setting that differs from its default, plus `enabled`, `skin.source`, `skin.skin` always |
-| `state` | the Mats tree window shown and the item it was asked for; the mats bar shown, wanted and locked; test mode; or "stood down: runtime state released" |
-| `data` | ForeverDB present and loaded (never a load: `Available()` is the call that loads it, so the report reads `Status` and `IsLoaded`), ForeverDB_Full's status and the `tree.fullDB` policy, LibKa0s-Recipes-1.0's presence |
-| `integrations` | the launcher; every `/tc probe` fact by presence |
+| `state` | the Mats tree window shown and the item it was asked for; the mats bar shown, wanted and locked, test mode, its layout and how many categories, buttons and grid slots it drew; or "stood down: runtime state released" |
+| `data` | ForeverDB present and loaded (never a load: `Available()` is the call that loads it, so the report reads `Status` and `IsLoaded`), ForeverDB_Full's status and the `tree.fullDB` policy, LibKa0s-Recipes-1.0's presence, the build its table was generated from, `tooltipWarm` (the tooltip's warm flag, the one built state the addon can see: the library keeps its own private, and the badges, the tree and the recipe list build the index through their first lookup too) and, only once warm, the recipe count, else `count=unknown` (the report never builds the index to find out) |
+| `caches` | the learned-recipe cache's size (recipes and skill lines, this character), the tooltip memo's entries, the shopping list's and the tracker's entries |
+| `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); the reagent badges' hook (attached, the recipe shown, a ForeverDB load waiting for combat to end); the tooltip hook's mode, the waypoint library and its target; every `/tc probe` fact by presence |
+| `coexisting` | loaded or not, one line: TomTom, Auctionator, ForeverDB, ForeverDB_Full, SkillUpForever, ItemTree, TradeSkillMaster, Skillet, EllesmereUI, ElvUI (`C_AddOns.IsAddOnLoaded`; nothing is loaded) |
 | `skin` | the skin engine's minor, the stored and the applied choice |
 | `rejected` | the events `SafeRegisterEvent` refused this session |
 
@@ -41,8 +49,16 @@ protected function and is safe in combat. It does not read other addons' data or
 
 `/tc probe` (`modules/Probe.lua`) writes what the client offers TradeCraft to the debug console:
 the Professions window, `C_TradeSkillUI.OpenRecipe` and `GetRecipeSchematic`, `TooltipDataProcessor`,
-`Enum.CraftingReagentType.Basic`, the recipe list and its scroll box, the selected recipe's schematic
-field names (from the plan's M2) and the events seen this session. It reads presence only.
+`Enum.CraftingReagentType.Basic`, the recipe list and its scroll box, the recipe list's hooks and
+pieces (`ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoaded`, the list's
+`FilterDropdown` and its ScrollBox's `GetDataProvider`), the data core's reads
+(`C_Item.GetItemCount`, `C_TradeSkillUI.GetChildProfessionInfo`, `GetAllRecipeIDs`,
+`IsTradeSkillLinked`), the field names of the last live schematic the data core read
+(modules/RecipeFacts.lua) and the events seen this session (`BAG_UPDATE_DELAYED`,
+`TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_DATA_SOURCE_CHANGED`, the merchant's and every other feature
+event, counted once by the event dispatcher, `OnFeatureEvent` in `core/TradeCraft.lua`), plus the
+tooltip's post call (`TooltipDataProcessor.AddTooltipPostCall`, `Enum.TooltipDataType.Item`), the
+merchant window and the addon-loaded read the diagnostics report uses. It reads presence only.
 
 The report goes through `NS.DebugLog:Report` (debug-logging-§15): it lands under a `/tc probe`
 header whether or not logging is on, the console opens if it is hidden, chat gets exactly one

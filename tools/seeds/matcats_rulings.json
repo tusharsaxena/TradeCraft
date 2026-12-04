@@ -1,0 +1,41 @@
+{
+ "about": "Hand rulings for tools/seeds/matcats.py (Ka0s TradeCraft's mat-category seed). WoW Forever files fish, eggs, meat and spices under one trade-goods subclass (8, Meat) and leaves vials, flux, dyes, gems and some fish in 11 (Other), so the subclass alone cannot place them. `subclass` maps an item-class-7 subclass to its category (a subclass not listed is Other); `skip` drops names that are not real trade goods; `names` are ordered (subclass, regex, category) rules, first match wins; `items` rules one item id and beats everything. Every category is one of core/Constants.lua C.CATEGORIES. docs/validate-seeds.md, flavor forever-matcats, is the procedure.",
+ "subclass": {
+  "1": "Parts",
+  "2": "Parts",
+  "3": "Parts",
+  "5": "Cloth",
+  "6": "Leather",
+  "7": "Stone",
+  "8": "Meat",
+  "9": "Herb",
+  "10": "Elemental",
+  "12": "Enchant"
+ },
+ "skip": [
+  "^Deprecated",
+  "^DEPRECATED",
+  "^OLD ",
+  " NYI$",
+  "^Waylaid Supplies",
+  "^Supply Shipment",
+  "^Crate of ",
+  "^Emblem of "
+ ],
+ "names": [
+  { "subclass": 7, "match": " Ore$", "category": "Ore", "why": "a mining node's ore" },
+  { "subclass": 7, "match": "^(Pyrite|Bauxite|Pitchblende)$", "category": "Ore", "why": "WoW Forever's own ores, named without the word" },
+  { "subclass": 7, "match": "( Bar| Ingot|Plates)$", "category": "Bar", "why": "smelted metal" },
+  { "subclass": 7, "match": "^Elemental Flux$", "category": "Parts", "why": "a vendor reagent, not a stone" },
+  { "subclass": 8, "match": "^Raw ", "category": "Fish", "why": "every raw fish is named Raw" },
+  { "subclass": 8, "match": "^(Darkclaw Lobster|Seasonal Fish Steaks)$", "category": "Fish", "why": "caught fishing, named without Raw" },
+  { "subclass": 8, "match": " Egg$", "category": "Egg", "why": "eggs share the Meat subclass" },
+  { "subclass": 8, "match": "( Spices| Salts|^Simple Flour)$", "category": "Spice", "why": "cooking spices and staples share the Meat subclass" },
+  { "subclass": 11, "match": " Spices$", "category": "Spice", "why": "vendor spices sit in Other" },
+  { "subclass": 11, "match": "( Eel|^Oily Blackmouth|^Firefin Snapper|^Whimsyfin)$", "category": "Fish", "why": "fish caught for oil or alchemy, filed under Other" },
+  { "subclass": 11, "match": "( Vial| Flux| Dye|^Bleach|^Blank Parchment|^Simple Wood|^Star Wood|^Thick Logs)$", "category": "Parts", "why": "bought crafting supplies" },
+  { "subclass": 11, "match": "^(Malachite|Tigerseye|Moss Agate|Shadowgem|Jade|Lesser Moonstone|Citrine|Aquamarine|Star Ruby|Blue Sapphire|Large Opal|Huge Emerald|Azerothian Diamond|Arcane Crystal|Souldarite|Torbernite|Fel Crystal)$", "category": "Stone", "why": "gems and crystals mined from veins" },
+  { "subclass": 11, "match": "^(Blood of the Mountain|Fiery Core|Lava Core|Righteous Orb)$", "category": "Elemental", "why": "elemental reagents filed under Other" }
+ ],
+ "items": {}
+}

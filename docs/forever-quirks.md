@@ -199,19 +199,124 @@ None measured yet. TradeCraft hangs off WoW Forever's Professions window, and th
 are open probes until someone reads them in game with `/tc probe` (modules/Probe.lua). Until then
 the plan's conservative defaults hold:
 
-- **The Professions window's recipe list.** Whether `ProfessionsFrame.CraftingPage.RecipeList`
-  exposes a filter or data-provider hook decides whether the Have mats filter can hide rows. Until
-  it is measured the filter dims (`list.filterMode = "dim"`), which needs no hook into the list's
-  data. *Measured:* not yet.
+- **The Professions window's recipe list.** The pips (the plan's M3, `modules/RecipeList.lua`) hang
+  on Retail's shapes: `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")`,
+  `ProfessionsFrame.CraftingPage.RecipeList.ScrollBox` with
+  `ScrollUtil.AddInitializedFrameCallback` (rows handed as `frame, elementData`, the node's
+  `GetData().recipeInfo.recipeID`), the row's `Label`, and `RecipeList.FilterDropdown` for the chip
+  (`FilterButton`, then `SearchBox`, as fallbacks). A missing piece leaves the list bare with no
+  error and a debug line. Checked against Retail's source at wow-ui-source@7e99107
+  (Gethe/wow-ui-source, `live`, 2026-12-04):
+  `Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:21-30`
+  (`AddInitializedFrameCallback` registers through `RegisterCallback(…, owner)`, so it could be
+  removed by owner; the live wrapper calls back `(owner, frame, elementData)`, an older one
+  `(frame, elementData)`, and the initializer reads both),
+  `Interface/AddOns/Blizzard_SharedXML/EventUtil.lua:67` (`ContinueOnAddOnLoaded`, at once when
+  loaded), `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:23,41`
+  (`node:GetData().recipeInfo`),
+  `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml:32` (the
+  `FilterDropdown`, TOPRIGHT −8, −9 of the list), `:53-59` (the `SearchBox`, its RIGHT on the
+  dropdown's LEFT), `:140` (the row's `SkillUps` difficulty icon at its LEFT), `:178` (`Label`, LEFT
+  on `SkillUps`' RIGHT + 4), `:184` (`Count`, right of the label), and
+  `Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml:135-148` (`RecipeList` 274
+  wide, the `SchematicForm` 2 px to its right). So the chip sits above the Filter dropdown, not
+  beside it, and the pip, left of the label, may cover the skill-up icon (smoke row ROWS-1 records
+  what WoW Forever draws there). Whether the list exposes a filter or data-provider hook
+  (`ScrollBox.GetDataProvider` is a probe fact) decides whether the Have mats filter can hide rows;
+  until it is measured the filter dims under both `list.filterMode` values, which needs no hook into
+  the list's data. `/tc probe` reads each path (smoke rows DATA-1, ROWS-1 to ROWS-4). *Measured:* not
+  yet.
+- **The SchematicForm's reagent slots** (the plan's M4, `modules/ReagentBadges.lua`). The badges
+  hang on Retail's shapes: `ProfessionsFrame.CraftingPage.SchematicForm` with a `hooksecurefunc`
+  on `Init(recipeInfo)` and its `AllocationsModified` callback
+  (`ProfessionsRecipeSchematicFormMixin.Event`, through the form's `RegisterCallback`), its
+  `reagentSlotPool:EnumerateActive()`, and each slot's `GetReagentSlotSchematic()` (`reagentType`,
+  `reagents[1].itemID`) and `Name`. Checked against wow-ui-source@7e99107:
+  `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua:72-76`
+  (the callback events), `:97` (the slot pool), `:361` (`Init`), `:872-882` (each slot acquired and
+  `Init` with its schematic), `:1530-1545` (`GetRecipeInfo`, `EnumerateActive`);
+  `Blizzard_ProfessionsRecipeSchematicForm.xml:66,75` (`Reagents`, `OptionalReagents` under it);
+  `Blizzard_ProfessionsRecipeReagentSlotBase.xml` (a slot 180 x 50, its `Name` 108 x 36 at LEFT +
+  46, its `Button` at LEFT); `Blizzard_ProfessionsRecipeReagentSlot.lua:402`
+  (`GetReagentSlotSchematic`). Auctionator treats Forever as mainline and parents
+  `AuctionatorCraftingInfoProfessionsFrame` to the form under `Reagents`, so the buttons move below
+  it while it shows. The `AllocationsModified` callback sits in the form's own CallbackRegistry:
+  Retail's `TriggerEvent` isolates callbacks through `secureexecuterange`, and whether WoW Forever's
+  does is read by `/tc probe` (`secureexecuterange`) together with smoke row BADGES-4 (change an
+  allocation, then craft: no `ADDON_ACTION_BLOCKED`, no taint log). `/tc probe` lists the form, its
+  pool, `Init`, `RegisterCallback`, the event, `hooksecurefunc`, `secureexecuterange`, Auctionator's frame and the two `C_Map` reads, and records the first slot's
+  fields (`Reagent slot fields`). A missing piece leaves the details bare with a `[Badges]` debug
+  line (smoke rows BADGES-1 to BADGES-4, PROBE-1). *Measured:* not yet.
+- **The Mats tree's hooks** (the plan's M5, `modules/TreePanel.lua`, `modules/TreeWindow.lua`). The
+  docked panel takes the selection from Retail's EventRegistry event
+  `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (read in both callback shapes, `(owner,
+  recipeInfo, list)` and `(recipeInfo, list)`), and the item link's Alt+click post-hooks the global
+  `HandleModifiedItemClick`; uncached names come from `C_Item.GetItemNameByID` with
+  `C_Item.RequestLoadItemDataByID` and `ITEM_DATA_LOAD_RESULT`. None of these has been checked
+  against a Forever source tree; `/tc probe` lists each (`EventRegistry`, `OnRecipeSelected`,
+  `HandleModifiedItemClick`, the two `C_Item` reads). A missing event leaves the panel on its empty
+  line (the "Mats tree" button still opens it on the recipe); a missing hook target leaves Alt+click
+  off. Other addons' side tabs (ForeverCore, WhatsTraining) are found by reading ProfessionsFrame's
+  shown children at its right edge (a child that ends past the edge and starts within 8 px of it),
+  re-read on every show of the panel and of the collapse tab and once more on the next frame, an
+  assumption smoke row TREE-6 checks. `HandleModifiedItemClick` also runs for a merchant's own item
+  buttons, where Alt+click buys a stack: while the merchant window is open, a click that carries no
+  item location (not a bag item) opens no tree (smoke row TREE-10). An `ITEM_DATA_LOAD_RESULT` with
+  success false marks the item failed for the session ("Unknown item <id>", never requested again).
+  *Measured:* not yet.
 - **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no
   "Open recipe" action is drawn. *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the
-  tooltip lines (the plan's M7) fall back to `OnTooltipSetItem` when it is. *Measured:* not yet.
+  tooltip lines (the plan's M7, `modules/Tooltip.lua`) fall back to a GameTooltip
+  `OnTooltipSetItem` HookScript when it is (only after `HasScript` answers true), reading the item
+  from the tooltip's own `GetItem`. Whichever attaches is never removed, so the body gates on the
+  stand-down. `/tc probe` lists `TooltipDataProcessor.AddTooltipPostCall` and `GameTooltip`; the
+  diagnostics report names the mode. *Measured:* not yet.
+- **The merchant reads and the one buy** (the plan's M7, `core/Compat.lua`). The shopping window
+  reads a merchant slot through `C_MerchantFrame.GetItemInfo(index)` (Retail's table: price for a
+  stack of `stackCount`, `numAvailable` -1 for unlimited, `isPurchasable`), `GetMerchantItemID` and
+  `GetMerchantItemMaxStack`, and buys with `BuyMerchantItem(index, qty)` from its Buy click alone.
+  If Forever kept the older `GetMerchantItemInfo` instead, no slot reads and nothing matches (the
+  window lists every entry "not sold here"); `/tc probe` lists each path (smoke rows SHOP-2, SHOP-3).
+  A bundle item (`stackCount` above 1) is assumed sold in whole bundles, as on the Classic merchant
+  (its split frame steps by the bundle), with a limited `numAvailable` counting bundles, so the stock
+  reads as `numAvailable * stackCount` items and a buy rounds up to whole bundles, capped at whole
+  bundles of `GetMerchantItemMaxStack`; `BuyMerchantItem`'s quantity is assumed to count items. A
+  purchase is never assumed: the shopping list lowers only on what the bags show arrived, so a
+  refused buy (gold, bag space, a stock race) leaves it listed (smoke row SHOP-7). *Measured:* not
+  yet.
+- **World positions** (the waypoint, the plan's M7). The nearest spot is chosen by
+  `C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(x, y))` (the instance id and a world vector)
+  against the player's `C_Map.GetBestMapForUnit("player")` and `GetPlayerMapPosition`. Without it
+  every spot reads as far (the first spot, no distance). `/tc probe` lists it (smoke row WAY-1).
+  *Measured:* not yet.
 - **Reagent slots.** `Enum.CraftingReagentType.Basic` and the field names of
   `C_TradeSkillUI.GetRecipeSchematic` for the selected recipe decide how the live schematic is read
   (the plan's M2). `/tc probe` reports both. *Measured:* not yet.
 - **Recipe yields.** The library's `madeMin` and `madeMax` come from DB2 data; the in-game check is
   smoke row PROBE-YIELD (Heavy Dynamite, spell 3946). *Measured:* not yet.
+- **The open profession's identity and learned list** (the data core, `core/Compat.lua`). The
+  learned-recipe cache keys by `C_TradeSkillUI.GetChildProfessionInfo().parentProfessionID`, falling
+  back to `GetBaseProfessionInfo().professionID`; it reads `GetAllRecipeIDs` and
+  `GetRecipeInfo(id).learned`, skips a view `IsTradeSkillLinked` or `IsTradeSkillGuild` reports, and
+  refreshes (debounced 0.2 s) on `TRADE_SKILL_LIST_UPDATE` and `TRADE_SKILL_DATA_SOURCE_CHANGED`,
+  reading nothing until `IsTradeSkillReady` answers true. All are Retail's shapes; the parent line is
+  expected to match LibKa0s-Recipes-1.0's `skillLine` (164, 186, ...). `/tc probe` lists every one of
+  those API paths, `C_Item.GetItemInfoInstant` (the category fallback) and `GetProfessions`, and
+  counts the two events (smoke rows DATA-1, DATA-2). A missing `IsTradeSkillReady` would leave the
+  cache empty and every "+N" at 0 with no error, which is why it is a probe fact. `GetProfessions` is
+  read by nothing yet: pruning a dropped profession from the cache waits on knowing which lines it
+  lists here (the skill list carries each profession twice, and First Aid exists). *Measured:* not yet.
+- **Bag counts.** `C_Item.GetItemCount(item, false)` is read as bags only, secret-guarded, after a
+  0.2 s debounce on `BAG_UPDATE_DELAYED`. *Measured:* not yet.
+- **The mats bar's bag scan and chat link** (the plan's M6, `core/Compat.lua`). The bar scans
+  `C_Container.GetContainerNumSlots` / `GetContainerItemInfo` (Retail's table shape: `itemID`,
+  `stackCount`) over bags 0..4, plus `Enum.BagIndex.ReagentBag` only when the client defines it (the
+  kit's Forever profile fills 27 `Enum.BagIndex` members, but whether a reagent bag exists on WoW
+  Forever is not known). Shift+click links through `C_Item.GetItemInfo`'s link and
+  `ChatEdit_InsertLink`, or `ChatFrameUtil.InsertLink` where the client moved it; neither name is in
+  the kit's client-globals lists, so both are existence-checked. `/tc probe` lists all five (smoke
+  rows BAR-5 and BAR-8). *Measured:* not yet.
 
 Taint rules the addon keeps regardless (the plan's Global Constraints): it never writes a field onto
 a Blizzard frame (weak-keyed side tables instead), never calls `C_TradeSkillUI.CraftRecipe` or

@@ -12,8 +12,8 @@ gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, s
 `lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
 the addon does not ship on.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.125.0 + 46b24638,
-pre-release; never edited; a kit problem is fixed upstream and re-vendored). `tests/run.lua` loads
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.127.0; never
+edited; a kit problem is fixed upstream and re-vendored). `tests/run.lua` loads
 `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's files into one shared mocked environment (over
 `tests/wow_mock.lua`, a thin extender of the kit's base mock), runs `OnInitialize`, and declares every
 suite: the addon's own under `tests/` and the kit's (`test_diagnostics_contract`, `test_eol`,
@@ -28,18 +28,35 @@ state leaks between cases.
 | Suite | Covers |
 |---|---|
 | `test_loadorder` | the TOC's Forever-only shape, the load-bearing positions, no Retail branch |
-| `test_schema`, `test_locale`, `test_database` | the schema and its single write seam, the Master controls block, the minimap row, the reset veto; enUS both ways; the store and the migration runner |
-| `test_bus`, `test_slash` | the message catalog; the dispatcher, the verbs and the disabled gate |
-| `test_tree_window`, `test_mats_bar` | the Mats tree window's openers, refusal, item opener, position and layers; the mats bar's switch, visibility, scale, opacity, lock, reset and layout write |
-| `test_probe` | `/tc probe`: every fact the plan names, presence reads, events seen, the report in the console with one chat pointer (chat with no pointer on a library-absent load) |
-| `test_test_mode` | test mode on and off, refused in combat, ended by combat, nothing stored |
+| `test_schema`, `test_locale`, `test_database` | the schema and its single write seam, the Master controls block, the minimap row, the reset veto, the plan's page list row by row and in page order, every stored row's default against the defaults tree and every label and desc in enUS; enUS both ways; the display-glyph guard over every string the addon paints (localization-§7, the kit's `assertDisplayGlyphs`); the store and the migration runner |
+| `test_bus`, `test_slash` | the message catalog; the dispatcher, the verbs, `/tc help` listing every verb the plan's M8 names, and the disabled gate |
+| `test_tree_window`, `test_matsbar` | the Mats tree window's openers, refusal, item opener, position and layers; the mats bar (the plan's M6): its switch, visibility, scale, opacity, lock, reset and layout write; the held-only model from the bag scan, the category order (and its drag list on the page), the top item, the hidden mats, the rescan on `BAGS_CHANGED`; both layouts and a layout switch that makes no new frame (Pool); the flyout's header, hint, direction and hover or click; the three clicks (used-in tree, chat link, hide), in combat too; an uncached item's placeholder and its one repaint; test mode's sample; the stand-down; the Mats bar page's order list and Hidden mats list |
+| `test_probe` | `/tc probe`: every fact the plan names (and the hooks M3 to M8 rest on), presence reads, events seen and counted once by the dispatcher whichever module handles them, the report in the console with one chat pointer (chat with no pointer on a library-absent load) |
+| `test_diagnostics` | this addon's report sections, in order (identity, settings, state, data, caches, integrations, coexisting, skin, rejected), none raising, the stood-down state line, ForeverDB never loaded and the recipe index never built by the report |
+| `test_test_mode` | test mode on and off, refused in combat, ended by combat, nothing stored; the mockup's samples on the bar, the tree, the tracker (with its strip) and the tooltip block |
 | `test_launcher`, `test_keybinds`, `test_skinsetup` | the launcher's menu order and handlers (the Mats bar extra row included); the Show window binding; the skin seam |
-| `test_perf` | the `tree` and `bar` buckets reached by real brackets, a bracket putting back its parent |
+| `test_perf` | the declared buckets (`tooltip` and `tracker` reached in their own suites), `tree`, `bar` and `shop` reached by real brackets, a bracket putting back its parent and naming it (or top level) as the observed parent, `tests/perf.lua` running the plan's scenarios and its zero-overhead pin once |
+| `test_counts`, `test_known` | the bag count (bags only, secret → 0), its per-generation cache, the 0.2 s debounce (a storm, in combat too, is one bump) and its `bags` bracket, the stand-down; the learned-recipe cache keyed by parent line, linked and guild views skipped, the events and their probe counts |
+| `test_recipe_facts`, `test_craftability` | the live schematic's Basic slots over the library, the secret and empty fallbacks, the cache; full / partial / sub / none, "+N" through known sub-recipes only, a shared reagent not double-counted, `madeMin`, a cycle and a self-referencing recipe terminating, the depth cap 4, the 99-craft cap, the memo |
+| `test_recipe_list` | the recipe-list pips and the Have mats filter on a fake Professions window: attaching through `EventUtil` and the ScrollBox's init callback, the pip per state and its anchor left of the label, headers and linked views untouched, no field written to a Blizzard frame, the repaint on `BAGS_CHANGED` and on a profile switch, the dim (and hide mode dimming too), the chip and its tooltip, the 2 ms time-sliced full pass that restarts instead of stacking, the `rows` and `filter` brackets, the latch while stood down |
+| `test_reagent_badges` | the reagent source badges on a fake SchematicForm: attaching through `EventUtil`, the `Init` post-hook and the `AllocationsModified` callback (both call shapes, a burst coalesced to one repaint, the painted recipe only re-anchoring), hook bodies that never raise, a forbidden form or slot skipped, the recolor on a skin switch and the repaint on `FDB_LOADED`, the badge per kind and its token, its anchor inside the slot, Basic slots only, the pcall-guarded pool walk, the buttons under Auctionator's frame when it shows and their `TREE_OPEN` / `SHOP_ADD`, the first-use ForeverDB load deferred out of combat and never from a hover, the detail line (the nearest vendor on the player's map, a rare drop as `<0.1%`), each `mock_foreverdb` preset falling back, no field written to a Blizzard frame, the latch, the `badges` bracket, the probe's slot fields |
+| `test_tree_model`, `test_tree_view` | the Mats tree's model (scaling by qty, a crafted node by madeMin batches, an unlearned maker still expanded, the cycle guard, the depth cap, the uncached-item placeholder and its one rebuild on `ITEM_DATA_LOAD_RESULT`, the roll-up's gather and buy (an unlearned maker a leaf), an item's used-in root) and its view in both hosts on a fake Professions window (held nodes folded, toggle and select as sibling buttons, sources grouped best first, the stepper and the footer's `TRACK_ADD` / `SHOP_ADD`, each `mock_foreverdb` preset, no Full load in combat and once a session, nothing written to ProfessionsFrame, the dock offset past side tabs, `RECIPE_SELECTED` in both callback shapes, the collapse tab, `TREE_OPEN`, the stand-down, the Alt+click post-hook never on Shift, `ShowItem` in used-in mode) |
+| `test_waypoint` | the waypoint seam: the nearest spot on the player's continent, another continent's spot flagged far, object spots, a container with none, never loading ForeverDB, the arrow's target and clear, one chat line with no spot, the stand-down suspending and the stand-up resuming, the stub without the library, a map on another instance probed once, the `waypoint.arrow` row off (one chat line, no arrow) |
+| `test_tooltip` | the item tooltip's block on a fake TooltipDataProcessor: one registration, never a ForeverDB load, a forbidden tooltip and a secret id skipped, the source badge, seller count, "Nearest" and the Shift hint, combat's cheap lines, the recipe table's Crafted before ForeverDB loads, "Used in" with two names and "+K", held and bar category, Shift's every source, no block on a non-mat, the switch and the stand-down, the `OnTooltipSetItem` fallback, each `mock_foreverdb` preset, the memo (six refills, one build, one vendor ranking; a bag or zone change rebuilds), no first recipe-index build in combat, the library-absent fallback skipping comparison tooltips, the `tooltip` bracket |
+| `test_shopping` | the shopping list and its window on a fake merchant: vendor leaves only, adds merging, `SHOP_ADD`, no load in combat, remove and clear, the match capped at stock, `BuyMerchantItem` never without the click, min(n, stock, maxStack), the slot read again, combat refused, an add refused in combat landing once it ends (and dropped by the stand-down), unticked rows skipped, "not sold here", the total and the button's count, auto-open, `/tc shop`, `MERCHANT_CLOSED`, the stand-down, an uncached item's repaint, each `mock_foreverdb` preset, an unlearned sub-recipe not expanded, one held stack counted once across adds, a refused buy leaving the row listed and Buy settling, the money cap, whole bundles, `MERCHANT_UPDATE`'s late auto-open once a visit, the combat and no-ForeverDB lines, the colon `Show` and sold rows first, a failed item load |
+| `test_tracker` | the tracker: add, remove, list and `TRACK_CHANGED`, `TRACK_ADD`, the leaves' progress and kinds, the one toast and its re-arm, a sub-recipe's craftability, the toast setting, header and bar lines, lock and drag through the `tracker.locked` row, the stand-down, an uncached item's repaint, a failed item load, the `tracker` bracket |
+| `test_classify`, `test_matcats` | the primary badge's precedence, the source list, nothing loading ForeverDB but `LoadSources`, each `mock_foreverdb` preset falling back to the item class; the generated category seed |
+
+The data core suites build their own instance through `tests/datacore_env.lua` (a bag the case
+fills, the kit's invented recipe table, a known-recipe helper). The seed generator has its own gate:
+`python3 tools/seeds/test_matcats.py` ([validate-seeds.md](validate-seeds.md)).
 
 Three suites are named by the rules that mandate them: `test_surface_parity` (testing-§8, every
 degradation stub against a real library-absent load from `tests/degraded_env.lua`),
-`test_vendor_sync` (testing-§11, delegating to the kit; see its header for the pre-release
-provenance pattern) and `test_disabled` (slash-commands-§7's ten steps). The counts live in
+`test_vendor_sync` (testing-§11, delegating to the kit with its default provenance
+pattern) and `test_disabled` (slash-commands-§7's ten steps, and an eleventh on a fake Professions window: every
+surface M3 to M8 added, the recipe list, badges, docked panel, tree window, bar, tooltip block,
+shopping window, tracker and waypoint arrow, stood down with none of their entry points firing). The counts live in
 [test-cases.md](test-cases.md) alone.
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
@@ -61,13 +78,14 @@ All of these, green, before every commit (testing-§4):
 ```sh
 KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
+python3 tools/seeds/test_matcats.py                # the category seed's gate (offline)
 ```
 
 | Suite | What it is | Checkpoint |
 |---|---|---|
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
-| perf | the offline scenarios (`tests/perf.lua`: the tree window's repaint and the bar's rebuild, each with the capture off and on, and a settings read) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
+| perf | the offline scenarios (`tests/perf.lua`: see [performance.md](performance.md), each with the capture off and on, the zero-overhead pin, and a settings read) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 
 The full four-suite record is `tests/_kit/run-automated-tests.sh --release X.Y.Z` at release

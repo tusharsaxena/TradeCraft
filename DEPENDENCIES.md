@@ -14,15 +14,18 @@ marked as such rather than listed as a requirement.
   so Retail does not list the addon (toc-file-§3, clients-§9).
 - **Nothing else.** Every library is vendored under `libs/` and committed (library-stack), so the
   player installs no separate library addon. `## OptionalDeps:` names the vendored libs for load
-  ordering, not as things to download.
+  ordering, not as things to download. LibKa0s is vendored from its v1.127.0 tag (the root
+  `CLAUDE.md` provenance line).
 - **Optional: EllesmereUI.** A third-party addon, not required and not vendored. `## OptionalDeps:`
   also names it so it loads first when installed; with it present, the General page's Skin source
   can take this addon's look from EllesmereUI instead of a Ka0s skin (`core/SkinSetup.lua`).
 
 - **Optional: ForeverDB.** The WoW Forever data addon TradeCraft reads drop sources and vendors
   from, through LibKa0s-ForeverDB-1.0 (`core/ForeverDBSetup.lua`). Never loaded at login, at file
-  load or from a tooltip (clients-§11); the Mats tree is its first reader (the plan's M5). Without it
-  the tree shows recipes and counts and no sources; nothing errors.
+  load or from a tooltip (clients-§11): the first recipe selected in a session loads it for the
+  reagent badges, or the Mats tree's first open, out of combat either way. Without it the badges fall
+  back to the recipe table and the item class, the tree shows recipes and counts with "Source needs
+  ForeverDB", and nothing errors.
 - **Optional: ForeverDB_Full.** ForeverDB's uncapped companion: drop rates and map spots. Loaded
   only on the Mats tree's first open, out of combat, unless the Load ForeverDB_Full setting says
   Never (`tree.fullDB`).
@@ -42,6 +45,7 @@ line says so, toc-file-§1), and the README carries no published-version badge.
 | `lizard` | any recent | the `complexity` suite of `tests/_kit/run-automated-tests.sh`, which runs it over a sanitized shadow (automated-tests-§3) | `lizard --version` |
 | `git` | any recent | vendoring; the kit's eol, prose, layout-cap, skin-values, client-globals, toc-paths and vendor-sync suites read `git ls-files` or the LibKa0s checkout's tags | `tests/_kit/test_eol.lua`, `tests/_kit/vendor_sync.lua` |
 | `ka0s-bounded` (dev-copilot plugin, `~/.claude/dev-copilot/bin/`) | the plugin's | runs `luacheck .` and `tests/_kit/run-automated-tests.sh` with bounds, as the green gate requires (testing-§15) | the CLAUDE.md gate line; `docs/testing.md` |
+| `python3` | 3.7 or later (standard library only; `from __future__ import annotations`) | the category seed's gate `python3 tools/seeds/test_matcats.py`, part of the green gate in `docs/testing.md`; regenerating the seed with `tools/seeds/matcats.py` (which also needs network access to wago.tools) | `tools/seeds/matcats.py`'s import block takes only the standard library (`from __future__ import annotations`, `urllib.request`, `gzip`, `csv`) and its docstring states the same 3.7 floor; `tools/seeds/test_matcats.py` uses `unittest` |
 | POSIX shell | any | the commands in this file and in `docs/testing.md` | — |
 
 **Lua 5.1 is a requirement, not a preference.** The harness sandboxes each source file with
@@ -58,7 +62,11 @@ sudo apt-get install -y pipx
 pipx ensurepath          # then open a new shell
 pipx install lizard
 
+# Python 3, for the seed gate (Ubuntu ships it; standard library only, nothing to pip install)
+sudo apt-get install -y python3
+
 # verify — each of these must print a version
+python3 --version
 lua5.1 -v
 luacheck --version
 lizard --version
@@ -84,6 +92,7 @@ python3 -c "import PIL; print(PIL.__version__)"
 KA0S_KIT_CLIENT=forever lua tests/run.lua             # the suite — must be green (Forever profile only)
 # every run above is bounded by the vendored kit on load (testing-§15); KA0S_KIT_GUARD=off only under a debugger
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .     # must be 0 warnings / 0 errors
+python3 tools/seeds/test_matcats.py                   # the category seed's gate (offline)
 ~/.claude/dev-copilot/bin/ka0s-bounded bash tests/_kit/run-automated-tests.sh --suite complexity --no-bundle
                                                       # the sighted complexity report (release-time); never raw
                                                       # `lizard`, which is blind in Lua (automated-tests-§3)

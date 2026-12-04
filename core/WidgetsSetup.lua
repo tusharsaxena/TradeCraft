@@ -1,8 +1,9 @@
-local _, NS = ...
--- core/WidgetsSetup.lua — NS.Widgets from LibKa0s-Widgets-1.0: the three widgets the scaffold's two
--- surfaces use, TestStrip (the Mats tree window's `dock = "title"` strip and the mats bar's
--- `dock = "anchor"` strip), HeaderButtons with HEADER (the window's title-bar marks) and DragHandle
--- (the unlocked mats bar's strip), with honest degraded answers when the library is absent.
+local addonName, NS = ...
+-- core/WidgetsSetup.lua — NS.Widgets from LibKa0s-Widgets-1.0: the widgets the surfaces use,
+-- TestStrip (the Mats tree window's `dock = "title"` strip and the mats bar's `dock = "anchor"`
+-- strip), HeaderButtons with HEADER (the window's title-bar marks), DragHandle (the unlocked mats
+-- bar's strip) and Footer with FOOTER (the shopping window's footer, through
+-- NS.MakeFooter), with honest degraded answers when the library is absent.
 
 local W = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 
@@ -13,5 +14,52 @@ NS.Widgets = W or {
     TestStrip     = function() return nil end,
     HeaderButtons = function() return nil end,
     DragHandle    = function() return nil end,
+    Footer        = function() return nil end,
     HEADER        = { PAD = 6, GAP = 6, SIZE = 18 },
+    FOOTER        = { HEIGHT = 24, PAD = 8 },
+}
+
+--- A window's footer along `parent`'s bottom edge (standalone-windows, The footer): the library's
+--- Footer, owned by this addon's skin, with its status line (`foot.left`, `foot:SetLeft`) and the
+--- optional right line (`foot.right`, `foot:SetRight`). Without the library, a bare FOOTER.HEIGHT
+--- frame with the same two lines and setters, so a host reads one shape either way.
+--- @param parent table
+--- @return table
+function NS.MakeFooter(parent)
+    local foot = NS.Widgets.Footer(parent, { owner = addonName })
+    if foot then return foot end
+    local pad = NS.Widgets.FOOTER.PAD
+    foot = CreateFrame("Frame", nil, parent)
+    foot:SetHeight(NS.Widgets.FOOTER.HEIGHT)
+    foot:SetPoint("BOTTOMLEFT", parent, "BOTTOMLEFT", 0, 0)
+    foot:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
+    foot.left = foot:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    foot.left:SetPoint("LEFT", foot, "LEFT", pad, 0)
+    foot.right = foot:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    foot.right:SetPoint("RIGHT", foot, "RIGHT", -pad, 0)
+    function foot.SetLeft(self, text) self.left:SetText(text or "") end
+    function foot.SetRight(self, text) self.right:SetText(text or "") end
+    return foot
+end
+
+-- NS.Pool, LibKa0s-Pool-1.0's free/active pool (the mats bar's buttons, slots and labels), or,
+-- used only when LibKa0s is absent, a local copy of the library's array half (New, Acquire,
+-- ReleaseAll parking backward so the order survives a release, Counts) on the same plain
+-- `{ free, active }` table (libs/LibKa0s/Pool.lua).
+NS.Pool = (LibStub and LibStub("LibKa0s-Pool-1.0", true)) or {
+    New = function() return { free = {}, active = {} } end,
+    Acquire = function(pool, factory)
+        local obj = table.remove(pool.free) or factory()
+        pool.active[#pool.active + 1] = obj
+        obj:Show()
+        return obj
+    end,
+    ReleaseAll = function(pool)
+        for i = #pool.active, 1, -1 do
+            pool.active[i]:Hide()
+            pool.free[#pool.free + 1] = pool.active[i]
+            pool.active[i] = nil
+        end
+    end,
+    Counts = function(pool) return #pool.free, #pool.active end,
 }

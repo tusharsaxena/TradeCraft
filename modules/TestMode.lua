@@ -1,25 +1,46 @@
 local _, NS = ...
--- modules/TestMode.lua — what test mode shows (preview-mode; the plan's M8): sample mats for the
--- mats bar and a sample recipe for the Mats tree window, so both surfaces can be seen and skinned on
--- a character with no profession, no mats and no ForeverDB.
+-- modules/TestMode.lua — what test mode shows (preview-mode; the plan's M8): the design mockup's
+-- sample values (https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd, its Mats bar, Docked mats tree
+-- and Extras boards) for the mats bar, the Mats tree window, the tracker and one item tooltip, so
+-- every surface can be seen, placed and skinned on a character with no profession, no mats and no
+-- ForeverDB.
 --
--- The items are real item ids, so the client draws their icons and links; every count is INVENTED
--- here, never a ForeverDB row (ForeverDB's data is GPL-3.0). Nothing is stored, and nothing here is
--- read while test mode is off. The plan's M5 and M6 draw these through the real tree and bar; the
--- scaffold lists them as placeholder lines.
+-- The items, recipes and the one vendor are real game content (ids and names), so the client draws
+-- their icons and links; every count, price and seller tally is the mockup's, INVENTED, never a
+-- ForeverDB row (ForeverDB's data is GPL-3.0). No sample names a person (preview-mode, *Sample
+-- characters*): the vendor is game content, not a sample character. Nothing is stored, and nothing
+-- here is read while test mode is off. Each surface draws its sample through its own render path:
+-- the tree window through NS.TreeView (the plan's M5), the bar through the real bar (M6), the
+-- tracker through its real lines (M7) and the tooltip through the real block writer (M7).
+--
+-- Where the mockup and the seed disagree the seed wins: Rough Stone is a Stone mat in
+-- defaults/MatCategories_Forever.lua (the mockup's bar files it under Ore), and the mockup's Ruined
+-- Pelt is no trade good, so the sample shows Ruined Leather Scraps in its place.
 
 NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode
+local L = NS.L
+
+-- ── the mats bar ─────────────────────────────────────────────────────────────────────────────
 
 -- The mats bar's sample, in MatsBar:Model()'s shape (the plan's M6): held categories in the default
--- order, each with its total, its most-held item and every item.
+-- order (core/Constants.lua C.CATEGORIES), each with its items; totals and tops are worked out.
 local BAR = {
-    { key = "Herb",    items = { { itemID = 2447, n = 34 }, { itemID = 765, n = 12 } } },
-    { key = "Ore",     items = { { itemID = 2770, n = 20 } } },
-    { key = "Bar",     items = { { itemID = 2840, n = 8 } } },
-    { key = "Cloth",   items = { { itemID = 2589, n = 61 }, { itemID = 2592, n = 9 } } },
-    { key = "Leather", items = { { itemID = 2318, n = 15 } } },
-    { key = "Spice",   items = { { itemID = 2678, n = 5 } } },
+    { key = "Herb",      items = { { itemID = 2447, n = 14 }, { itemID = 765, n = 11 }, { itemID = 2449, n = 6 },
+                                   { itemID = 785, n = 3 } } },
+    { key = "Ore",       items = { { itemID = 2770, n = 7 }, { itemID = 2771, n = 1 } } },
+    { key = "Bar",       items = { { itemID = 2840, n = 5 }, { itemID = 2841, n = 2 } } },
+    { key = "Stone",     items = { { itemID = 2835, n = 4 } } },
+    { key = "Cloth",     items = { { itemID = 2589, n = 32 }, { itemID = 2592, n = 8 } } },
+    { key = "Leather",   items = { { itemID = 2318, n = 12 }, { itemID = 2934, n = 4 }, { itemID = 783, n = 2 } } },
+    { key = "Meat",      items = { { itemID = 769, n = 4 }, { itemID = 2672, n = 3 }, { itemID = 3173, n = 2 },
+                                   { itemID = 2674, n = 1 } } },
+    { key = "Fish",      items = { { itemID = 6291, n = 5 }, { itemID = 6303, n = 1 } } },
+    { key = "Egg",       items = { { itemID = 6889, n = 2 } } },
+    { key = "Spice",     items = { { itemID = 2678, n = 4 } } },
+    { key = "Elemental", items = { { itemID = 7067, n = 1 } } },
+    { key = "Enchant",   items = { { itemID = 10940, n = 3 } } },
+    { key = "Parts",     items = { { itemID = 4359, n = 5 } } },
 }
 
 -- A deep copy: a caller may sort or trim what it is handed.
@@ -36,27 +57,115 @@ function TMODE.BarModel()
     local out = {}
     for i, cat in ipairs(BAR) do
         local total, top = 0, nil
-        for _, it in ipairs(cat.items) do
-            total = total + it.n
-            if not top or it.n > top.n then top = it end
+        for _, item in ipairs(cat.items) do
+            total = total + item.n
+            if not top or item.n > top.n then top = item end
         end
         out[i] = { key = cat.key, total = total, top = copy(top), items = copy(cat.items) }
     end
     return out
 end
 
--- The Mats tree's sample: Heavy Linen Bandage (recipe 3276) for 5, one reagent short, in the
--- TreeModel node shape the plan's M5 builds (the fields the placeholder reads).
-local TREE = {
-    key = "r3276", recipeID = 3276, itemID = 2581, name = "Heavy Linen Bandage", have = 0, need = 5,
-    kind = "crafted", known = true,
-    children = {
-        { key = "i2589", itemID = 2589, name = "Linen Cloth", have = 61, need = 10, kind = "gathered", sub = "drop" },
-    },
-}
+-- ── the Mats tree ────────────────────────────────────────────────────────────────────────────
 
---- The Mats tree's sample root.
+-- The mockup's Docked mats tree: Bronze Tube (recipe 3938) x3, in NS.TreeModel:Build's node shape
+-- (modules/TreeModel.lua). Bronze Bar 2/6 from Smelt Bronze (Copper Bar, held, and Tin Bar from Tin
+-- Ore 1/2), Weak Flux 0/3 from a vendor. Icons and notes are filled at call time.
+-- The English names stand in until the client has the item cached (a game-content name, never a
+-- sample person's).
+local function leaf(key, depth, item, have, need, kind, sub)
+    return { key = key, depth = depth, itemID = item[1], english = item[2], have = have, need = need,
+             satisfied = have >= need, kind = kind, sub = sub, cached = true, children = {} }
+end
+
+local function crafted(key, depth, item, recipe, have, need, children)
+    return { key = key, depth = depth, itemID = item[1], english = item[2], have = have, need = need,
+             satisfied = have >= need, kind = "crafted", known = true, maker = recipe, cached = true,
+             children = children }
+end
+
+local function treeSample()
+    local copper = crafted("r3938/i2841/i2840", 1, { 2840, "Copper Bar" }, "Smelt Copper", 5, 2,
+        { leaf("r3938/i2841/i2840/i2770", 2, { 2770, "Copper Ore" }, 7, 2, "gathered", "mining") })
+    local tin = crafted("r3938/i2841/i3576", 1, { 3576, "Tin Bar" }, "Smelt Tin", 0, 2,
+        { leaf("r3938/i2841/i3576/i2771", 2, { 2771, "Tin Ore" }, 1, 2, "gathered", "mining") })
+    local root = crafted("r3938", -1, { 4371, "Bronze Tube" }, "Bronze Tube", 0, 3, {
+        crafted("r3938/i2841", 0, { 2841, "Bronze Bar" }, "Smelt Bronze", 2, 6, { copper, tin }),
+        leaf("r3938/i2880", 0, { 2880, "Weak Flux" }, 0, 3, "vendor"),
+    })
+    root.root, root.recipeID = true, 3938
+    root.children[2].price = 2   -- Weak Flux, 2c each (the mockup's)
+    return root
+end
+
+-- Fill each node's name, icon (the client's, by id) and note (its kind's words, as the model writes
+-- them).
+local function dress(node)
+    node.name = NS.Compat.ItemName(node.itemID) or node.english
+    node.icon = NS.Compat.ItemIcon(node.itemID) or NS.TreeModel.PLACEHOLDER_ICON
+    if node.kind == "gathered" then node.note = L["Gathered · %s"]:format(NS.Format.SubLabel(node.sub)) end
+    if node.kind == "vendor" then node.note = L["Vendor · %s"]:format(NS.Format.Money(node.price or 0)) end
+    if node.kind == "crafted" then node.note = L["Made by %s"]:format(node.maker) end
+    for _, ch in ipairs(node.children or {}) do dress(ch) end
+    return node
+end
+
+--- The Mats tree's sample root (a fresh copy each call).
 --- @return table
 function TMODE.TreeRoot()
-    return copy(TREE)
+    return dress(treeSample())
+end
+
+-- ── the tracker ──────────────────────────────────────────────────────────────────────────────
+
+-- The mockup's Recipe tracker: Bronze Tube x3, its leaves Tin Ore 1/2, Weak Flux 0/3 and Copper Ore
+-- (done), in NS.Tracker's entry shape with the leaves (NS.TreeModel:Leaves' shape) carried along.
+local TRACKER = {
+    { recipeID = 3938, qty = 3, name = "Bronze Tube", leaves = {
+        { itemID = 2771, have = 1, need = 2, kind = "gathered" },
+        { itemID = 2880, have = 0, need = 3, kind = "vendor" },
+        { itemID = 2770, have = 7, need = 2, kind = "gathered" },
+    } },
+}
+
+--- The tracker's sample entries (a fresh copy each call).
+--- @return table
+function TMODE.Tracked()
+    return copy(TRACKER)
+end
+
+-- ── the item tooltip ─────────────────────────────────────────────────────────────────────────
+
+-- The mockup's Item tooltips board: Mild Spices, from a vendor at 9c with 85 sellers, the nearest in
+-- Goldshire, used in seven recipes, four held. The two recipes are named by their products (Herb
+-- Baked Egg 6888, Goretusk Liver Pie 724) through the client, the English name standing in until the
+-- item is cached, as the tree's sample does. The vendor and the subzone stay English literals: the
+-- client has no name read for an NPC by name, and Goldshire is a subzone with no uiMapID of its own
+-- (docs/smoke-tests.md LOC-1 records both).
+local TOOLTIP = {
+    [2678] = { price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7,
+               made = { { 6888, "Herb Baked Egg" }, { 724, "Goretusk Liver Pie" } }, held = 4, cat = "Spice" },
+}
+
+local function madeName(item) return NS.Compat.ItemName(item[1]) or item[2] end
+
+--- The tooltip block's sample lines for `itemID`, in NS.Tooltip.Lines' row shape ({ text, token,
+--- kind }), or nil for an item with no sample.
+--- @param itemID number
+--- @return table|nil
+function TMODE.TooltipLines(itemID)
+    local s = TOOLTIP[itemID]
+    if not s then return nil end
+    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
+    local names = L["%s +%d"]:format(L["%s, %s"]:format(madeName(s.made[1]), madeName(s.made[2])),
+        s.usedIn - #s.made)
+    return {
+        { text = NS.Constants.BRAND, token = "gtip.title" },
+        { text = L["Test mode: sample data"], token = "gtip.muted" },   -- preview-mode: the block says so
+        { text = L["• %s"]:format(badge), token = "tc.badgeVendor", kind = "vendor" },
+        { text = L["Nearest: %s, %s"]:format(s.vendor, s.zone), token = "gtip.body" },
+        { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" },
+        { text = names, token = "gtip.muted" },
+        { text = L["Held: %d · Bar category: %s"]:format(s.held, L[s.cat]), token = "gtip.body" },
+    }
 end

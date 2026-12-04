@@ -19,7 +19,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
 
-### test_schema.lua (6)
+### test_schema.lua (8)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -27,14 +27,18 @@ Total.
 - schema: a write through the seam lands in the profile and reaches its reaction
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+- schema: every page the plan lists carries its rows, the pages in the plan's order
+- schema: every schema row has defaults + enUS
 
-### test_locale.lua (5)
+### test_locale.lua (7)
 
 - locale: the TOC loads one enUS file, locales/enUS.lua
 - locale: every enUS key is written once
 - locale: the scan finds routed literals in the addon's files
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
+- glyphs: every display string uses only characters every shipped skin face draws (localization-§7)
+- glyphs: the guard is falsifiable, an unsafe character in a literal is found
 
 ### test_database.lua (4)
 
@@ -43,13 +47,202 @@ Total.
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 
-### test_bus.lua (3)
+### test_bus.lua (5)
 
 - bus: the message is declared once, PascalCase on the wire
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
+- bus: the data core's six messages are declared, PascalCase on the wire (the plan's M2)
+- bus: the reagent badges' two buttons send TREE_OPEN and SHOP_ADD (the plan's M4)
 
-### test_slash.lua (6)
+### test_counts.lua (7)
+
+- counts: Have reads the bags only, and answers 0 for nil
+- counts: secret value → 0
+- counts: a count is cached for its generation and re-read after the bump
+- counts: debounce: 10 BAG_UPDATE_DELAYED in 0.1s → one generation bump
+- counts: debounce: a bag-update storm in combat runs one recompute per window
+- counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
+- counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
+
+### test_known.lua (9)
+
+- known: keyed by parent skill line
+- known: linked view skipped
+- known: a refresh replaces the profession's set, and an unchanged one sends nothing
+- known: TRADE_SKILL_LIST_UPDATE and TRADE_SKILL_DATA_SOURCE_CHANGED refresh it
+- known: no trade-skill API is no answer and no error
+- known: the trade-skill events are counted for /tc probe, and its facts include the profession reads
+- known: a storm of trade-skill events runs one refresh, in the known perf bracket
+- known: a secret ready, linked or learned flag is false, with no error and no write
+- known: the stand-down forgets a pending refresh
+
+### test_recipe_facts.lua (8)
+
+- recipe facts: falls back to library
+- recipe facts: live schematic wins
+- recipe facts: a live schematic with a secret count, or no Basic slot, falls back
+- recipe facts: the answer is cached until Invalidate, which KNOWN_CHANGED drives
+- recipe facts: MakersOf is the library's ByMade
+- recipe facts: a live schematic's field names are noted for /tc probe
+- recipe facts: an answer cached before the window was ready gives way to the live schematic
+- recipe facts: a live yield below 1 is clamped to 1
+
+### test_craftability.lua (20)
+
+- craft: full ×N
+- craft: partial counts satisfied slots
+- craft: sub +N via known sub-recipe
+- craft: unknown sub-recipe does not count
+- craft: Possible counts sub-crafts when the bags already make one
+- craft: shared reagent not double-counted
+- craft: uses madeMin
+- craft: cycle terminates
+- craft: a recipe that needs what it makes terminates finite
+- craft: depth cap 4
+- craft: the simulation stops at 99 crafts
+- craft: memo invalidates on generation bump
+- craft: a known-recipe change invalidates the memo too
+- craft: a recipe with no facts is none, and Simulate takes a caller's pool
+- craft: a 1:1 cycle with some of the item held terminates with no gain
+- craft: a transmute pair (each half makes the other's reagent) counts only real gains
+- craft: a sub-recipe whose yield reads 0 counts as 1, never as free or endless
+- craft: past the step budget every attempt fails, so the answer stays finite
+- craft: the batched simulation crafts as the unit one did with two makers
+- craft: the real recipe table evaluates every recipe within budget
+
+### test_classify.lua (15)
+
+- classify: unlimited vendor beats crafted
+- classify: limited vendor does not win
+- classify: crafted
+- classify: herb node via GatherNode, and a mining node
+- classify: skinning
+- classify: mob drop, and a container
+- classify: fishing via category seed
+- classify: Sources lists every source with its name, chance, price and stock
+- classify: nothing loads ForeverDB but LoadSources (a hover never loads)
+- classify: LoadSources refuses in combat and loads nothing
+- classify: ForeverDB missing → item-class fallback, Sources nil
+- classify: ForeverDB loadfails → item-class fallback, Sources nil
+- classify: ForeverDB reshaped → item-class fallback, Sources nil
+- classify: Category reads the seed first, then the item class, then Other
+- classify: a loaded ForeverDB that does not place a seeded herb or ore still answers by category
+
+### test_matcats.lua (7)
+
+- matcats: Small Egg → Egg
+- matcats: fish → Fish
+- matcats: Mild Spices → Spice
+- matcats: unknown → Other
+- matcats: the subclass and name rules split Metal & Stone, and Herb stays Herb
+- matcats: every seed value and subclass fallback is one of the fourteen category keys
+- matcats: the generated file names its build and bundle in its header
+
+### test_recipe_list.lua (25)
+
+- recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
+- recipe list: pip text per state
+- recipe list: the pip sits left of the row's label
+- recipe list: header rows (no recipeInfo) untouched
+- recipe list: no field written to row
+- recipe list: linked view untouched
+- recipe list: repaint on BAGS_CHANGED
+- recipe list: list.pips off hides every pip, on brings them back
+- recipe list: filter dims rows with no pip (default mode)
+- recipe list: hide mode dims too, until a safe hiding path is probed
+- recipe list: the chip toggles the filter and sits above Filter
+- recipe list: the chip's tooltip opens above it through LibKa0s-Tooltip-1.0
+- recipe list: a profile switch repaints the rows
+- recipe list: the filter's full pass is time-sliced at about 2 ms a frame
+- recipe list: a bag change restarts the pass instead of stacking a second
+- recipe list: a repaint is one rows bracket and a pass slice one filter bracket
+- recipe list: disabled → callback no-ops (latch)
+- recipe list: the older initializer shape (frame, elementData) paints too
+- recipe list: a switch to a linked view hides the chip with the filter off, and refuses it
+- recipe list: a hidden list costs nothing on a bag change, and repaints when shown
+- recipe list: a recipe not learned carries no pip, so the dim and the count agree
+- recipe list: the pass waits for the list to be ready, then counts
+- recipe list: the pass gives up waiting after a few tries
+- recipe list: a timer left over a stand-down does not start a second pass
+- recipe list: a hook that failed is tried again on the next data-source change
+
+### test_reagent_badges.lua (26)
+
+- reagent badges: attach once Blizzard_Professions loads, hooking Init and AllocationsModified
+- reagent badges: badge per kind
+- reagent badges: the badge sits inside its slot, under the reagent's name
+- reagent badges: only Basic slots carry a badge
+- reagent badges: pool enumerate guarded by pcall
+- reagent badges: re-anchors below Auctionator frame when present
+- reagent badges: no load in combat; deferred
+- reagent badges: the first selected recipe loads ForeverDB, a hover never does
+- reagent badges: detail line names the best source
+- reagent badges: a rare drop reads <0.1%, never 0%
+- reagent badges: the vendor named is the nearest one on the player's map
+- reagent badges: the buttons send TREE_OPEN and SHOP_ADD for the selected recipe
+- reagent badges: AllocationsModified repaints a changed recipe, in either callback shape
+- reagent badges: an AllocationsModified burst repaints at most once
+- reagent badges: an error inside a refresh never escapes the hooks
+- reagent badges: a skin switch recolors the visible badges
+- reagent badges: FDB_LOADED repaints the recipe on screen
+- reagent badges: a forbidden form or slot is left alone
+- reagent badges: no field written to a Blizzard frame
+- reagent badges: ForeverDB missing: badges fall back to the recipe table and the category
+- reagent badges: ForeverDB loadfails: badges fall back to the recipe table and the category
+- reagent badges: ForeverDB reshaped: badges fall back to the recipe table and the category
+- reagent badges: disabled hides everything, the hook no-ops (latch), enable repaints
+- reagent badges: a hook that failed is tried again on the next data-source change
+- reagent badges: a refresh is one badges bracket
+- reagent badges: the probe records the first slot's fields
+
+### test_tree_model.lua (18)
+
+- tree model: scaling by qty
+- tree model: crafted node expands via madeMin
+- tree model: an unknown sub-recipe still expands, marked not learned
+- tree model: cycle guard
+- tree model: depth cap
+- tree model: uncached item placeholder then refresh on ITEM_DATA_LOAD_RESULT
+- tree model: an unrelated item's data loading repaints nothing
+- tree model: rollup gather/buy totals
+- tree model: rollup counts a crafted reagent's own reagents, not the reagent
+- tree model: an unlearned sub-recipe's mats are not to buy or gather, its item is
+- tree model: rollup's after sub-crafts reads the gain when the bags already make one
+- tree model: shared reagent across two parents is counted once
+- tree model: a held node's display-only children consume no stock
+- tree model: an uncached item is requested once a session, and a failed load is not asked again
+- tree model: a used-in root lists the recipes that use the item, known first
+- tree model: a used-in row whose per-craft amount is unknown is never a green 0/0
+- tree model: one recipe using the item reads in the singular
+- tree model: an item no recipe uses has an empty used-in root
+
+### test_tree_view.lua (22)
+
+- tree view: satisfied child collapsed by default
+- tree view: a node row holds a toggle and a separate select button, never one inside the other
+- tree view: select lists the node's sources, grouped by kind, best first
+- tree view: the stepper scales the tree and the footer sends Track xN and the shopping list
+- tree view: missing preset shows needs-ForeverDB note
+- tree view: no Full load in combat
+- tree view: the first open loads Full out of combat; fullDB never loads only the base
+- tree view: an open window that was never given a root loads nothing
+- tree panel: panel never writes to ProfessionsFrame
+- tree panel: docks on the window's right edge, past another addon's side tabs, re-anchored on show
+- tree panel: sends RECIPE_SELECTED on both callback shapes and follows it
+- tree panel: the collapse tab hides and shows the panel; tree.dock off keeps it away
+- tree panel: TREE_OPEN opens the docked panel, or the window when the dock is off
+- tree panel: stood down, the panel hides and the selection callback goes
+- tree window: Alt+click on an item link opens the tree on it, Shift (chat insert) never does
+- tree view: fullDB never, the base load deferred by combat redraws the tree
+- tree view: a view opened in combat and closed before it ends loads when it is shown again
+- tree view: an item root's footer sends crafts of its maker, and refuses an unlearned maker
+- tree view: a limited vendor line carries its stock
+- tree panel: the collapsed tab re-anchors past a side tab that appeared later
+- tree panel: the panel's show refreshes the tree, and a re-fired selection keeps its folds
+- tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action
+
+### test_slash.lua (7)
 
 - slash: every entry is a positional triple
 - slash: the reserved verbs are all present, `skin` directly after `config`
@@ -57,8 +250,9 @@ Total.
 - slash: /tc test flips test mode, and again turns it off
 - slash: the stub's one library string is pinned to the live major
 - slash: on a library-absent load, /tc enable still lands through writeThrough
+- slash: /tc help lists every verb the plan's M8 names, each with its description
 
-### test_tree_window.lua (6)
+### test_tree_window.lua (8)
 
 - tree window: show, hide and toggle
 - tree window: the body says what to do outside test mode
@@ -66,32 +260,156 @@ Total.
 - tree window: refused while disabled, with the disabled line
 - tree window: the drop point is saved and read back
 - tree window: strata from the layers table, closed by Escape
+- tree window: HIGH strata, a window opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)
+- tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 
-### test_mats_bar.lua (7)
+### test_matsbar.lua (36)
 
-- mats bar: the model is empty outside test mode, so a locked bar hides
+- mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
 - mats bar: `/tc bar` flips bar.enabled through the seam
 - mats bar: visibility follows combat
+- mats bar: the combat-start edge counts before lockdown begins (events-frames-taint-§2)
 - mats bar: scale and opacity from the Master controls
 - mats bar: reset position forgets the drop point
 - mats bar: SetLayout writes bar.layout and refuses a bad value
+- mats bar: held-only model, stacks summed, non-mats and empty categories left out
+- mats bar: category order from profile
+- mats bar: a stored order missing categories still lists every held one
+- mats bar: top item is most-held, items listed most-held first
+- mats bar: hidden items excluded, and unhiding brings them back
+- mats bar: the model re-reads the bags after BAGS_CHANGED
+- mats bar: bar layout, one button per held category with its top icon, total and label
+- mats bar: layout switch rebuilds without leaking frames (Pool)
+- mats bar: grid layout, one row per category, sorted by count or by name
+- mats bar: the flyout lists the category's items under its header and hint
+- mats bar: the flyout opens upward low on the screen and downward high on it
+- mats bar: with bar.flyout on click, hover does nothing and a click toggles
+- mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
+- mats bar: in click mode a press outside the flyout closes it, a press on it does not
+- mats bar: a slot's tooltip opens beside the whole bar, a flyout slot's beside bar and flyout
+- mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons
+- mats bar: a category label is one step wide and one line
+- mats bar: a click opens the Mats tree on the item in used-in mode
+- mats bar: Shift+click links the item, Alt+click hides it
+- mats bar: a right or middle click does nothing
+- mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)
+- mats bar: a click in combat still works (no secure template, nothing protected)
+- mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
+- mats bar: test mode sample data replaces the bags and shows the strip
+- mats bar: stand-down hides the bar and its flyout
+- mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
+- mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
+- mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
 
-### test_probe.lua (5)
+### test_waypoint.lua (12)
+
+- waypoint: nearest spot on the player's continent
+- waypoint: a source on another continent still answers, flagged far
+- waypoint: a map on another instance is probed once, not once per spot
+- waypoint: objects read object spots, a container has none
+- waypoint: never loads ForeverDB to find a spot
+- waypoint: To points the arrow at the picked spot
+- waypoint: To on a source with no spot says so and sets nothing
+- waypoint: the stand-down suspends the arrow and the stand-up resumes it
+- waypoint: stub when library missing
+- waypoint: with waypoint.arrow off, To says where in one chat line and builds no arrow
+- waypoint: turning waypoint.arrow off clears an arrow already up
+- waypoint: a profile switch to one with waypoint.arrow off clears the arrow
+
+### test_tooltip.lua (18)
+
+- tooltip: the post call is registered once, through TooltipBlock
+- tooltip never triggers a load
+- tooltip: IsForbidden skip
+- tooltip: a secret item id is skipped
+- tooltip: source line, best vendor and seller count once ForeverDB is loaded
+- tooltip: in combat only the cheap lines
+- tooltip: a crafted item says Crafted from the recipe table without ForeverDB
+- tooltip: used in N of your recipes, two names then +K
+- tooltip: Held and the bar category
+- tooltip: Shift shows every source
+- tooltip: an item that is no mat and no reagent gets no block
+- tooltip: switched off, or stood down, writes nothing
+- tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor
+- tooltip: ForeverDB missing, failing or reshaped falls back and raises nothing
+- tooltip: refills of one item build its lines once, ranking the vendors once
+- tooltip: no first recipe-index build inside combat
+- tooltip: library-absent fallback skips comparison tooltips
+- tooltip: a fill is one tooltip bracket
+
+### test_shopping.lua (28)
+
+- shopping only vendor leaves
+- shopping: adds merge, each recipe named once
+- shopping: SHOP_ADD from the tree footer or a badge button adds through the bus
+- shopping: an add is where the player asked, so it may load ForeverDB, never in combat
+- shopping: an add refused in combat lands when combat ends
+- shopping: an add waiting on combat is dropped by the stand-down
+- shopping: Remove and Clear
+- merchant match caps at available
+- BuyMerchantItem never called without click
+- shopping: Buy passes min(n, available, maxStack) and keeps the rest listed
+- shopping: Buy checks the merchant index again before buying
+- shopping: Buy refuses in combat and buys no unchecked row
+- shopping: rows the vendor does not sell are grayed, not sold here
+- shopping: auto-open only if the vendor sells something on the list (setting)
+- shopping: the window comes down with the addon
+- shopping: the window's total is the library Footer's status line
+- shopping: the window is HIGH strata, opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)
+- shopping: uncached item
+- shopping: ForeverDB missing, failing or reshaped lists nothing and raises nothing
+- shopping: one held stack counts once across adds
+- shopping: a refused buy leaves the row listed, and Buy waits for it to settle
+- shopping: Buy stops at the money and says so once
+- shopping: a bundle item is bought in whole bundles
+- shopping: MERCHANT_UPDATE auto-opens once a visit when the slots arrive late
+- shopping: an add in combat or without ForeverDB says why, not that nothing is needed
+- shopping: the window takes the plan's colon call and lists sold rows first
+- shopping: an item whose load failed reads Unknown item
+- shopping: an unlearned sub-recipe's vendor mats are not listed
+
+### test_tracker.lua (16)
+
+- tracker: Add, the per-character list and TRACK_CHANGED
+- tracker: TRACK_ADD from the tree footer tracks through the bus
+- tracker: progress reads the leaves, sub-recipes expanded
+- tracker: a held crafted reagent is one satisfied leaf
+- tracker: kinds come from the classification
+- tracker progress and toast once
+- tracker: craftable through known sub-recipes counts
+- tracker: x3 with one direct craft and a known sub-recipe for the rest toasts
+- tracker: tracker.toast off shows no toast
+- tracker: one header per recipe and one bar per leaf
+- tracker: movable while unlocked, held while locked
+- tracker: a profile switch repaints the lock mark
+- tracker: an item whose load failed reads Unknown item
+- tracker: a bag change re-checks inside the tracker bracket
+- tracker: the list and its toast come down with the addon
+- tracker: uncached item
+
+### test_probe.lua (7)
 
 - probe: the report lists every fact the plan names
 - probe: a present path reads by its type and an absent one as missing
 - probe: events seen are counted and the schematic fields recorded
 - probe: `/tc probe` writes the report to the debug console with one chat pointer
 - probe: on a library-absent load the report streams to chat with no pointer
+- probe output lists all facts
+- probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (5)
+### test_test_mode.lua (10)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
 - test mode: refused in combat, and combat ends it
 - test mode: the bar sample is real ids with invented counts, its totals and tops worked out
 - test mode: nothing is stored
+- test mode: the bar sample is the mockup's mats, in the default category order
+- test mode: the tree sample is the mockup's Bronze Tube x3
+- test mode: the tracker shows the mockup's sample under its strip, and off takes it down
+- test mode: the tracker's close mark and /tc track leave the sample alone
+- test mode: a sample item's tooltip block reads the mockup's lines
 
 ### test_launcher.lua (4)
 
@@ -115,13 +433,16 @@ Total.
 - skin: /tc skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (3)
+### test_perf.lua (6)
 
-- perf: the declared buckets are the scaffold's two, tree and bar
+- perf: the declared buckets are tree, bar, bags, known, rows, filter, badges, tooltip, tracker and shop
 - perf: tree and bar are noted while a capture is on, and nothing is noted while off
 - perf: a bracket puts back the parent it found, and on an error
+- perf: the shopping list's bag reconcile and merchant pass sit in the shop bucket
+- perf: a bracket names the bucket it ran inside, or top level, as the observed parent
+- perf: tests/perf.lua runs the plan's scenarios
 
-### test_surface_parity.lua (11)
+### test_surface_parity.lua (13)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -133,6 +454,8 @@ Total.
 - parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
 - parity: the Perf and Widgets stubs carry every member the addon reaches
 - parity: the ForeverDB stub carries the library's whole surface (review F-002)
+- parity: the Recipes stub carries the library's whole surface, with its empty answers
+- parity: the ForeverDB stub answers the data core's members as the library's Degradation section does
 - parity: the degraded load completes: options, slash, launcher, the window and the bar answer
 
 ### test_vendor_sync.lua (3)
@@ -141,7 +464,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_disabled.lua (9)
+### test_disabled.lua (10)
 
 - disabled 1: the enabled addon registers something to stand down from
 - disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
@@ -152,12 +475,16 @@ Total.
 - disabled 8: the launcher's clicks and the key bindings while disabled
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+- disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
-### test_diagnostics.lua (3)
+### test_diagnostics.lua (6)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the data section reads ForeverDB's state without loading it
+- diagnostics sections
+- diagnostics: the caches and the recipe table are read, never built
+- diagnostics: an index another module built reads count=unknown, never 'not built'
 
 ### test_diagnostics_contract.lua (9)
 
@@ -227,7 +554,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (10)
+### test_skin_switch.lua (14)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -237,6 +564,10 @@ Total.
 - skin switch: the Mats tree window in test mode changes with the Scope ignored
 - skin switch: the mats bar in test mode changes
 - skin switch: the mats bar in test mode changes with the Scope ignored
+- skin switch: the shopping window changes
+- skin switch: the shopping window changes with the Scope ignored
+- skin switch: the tracker changes
+- skin switch: the tracker changes with the Scope ignored
 - skin switch: the debug console changes
 - skin switch: the debug console changes with the Scope ignored
 
@@ -256,31 +587,45 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 8 |
-| test_schema.lua | 6 |
-| test_locale.lua | 5 |
+| test_schema.lua | 8 |
+| test_locale.lua | 7 |
 | test_database.lua | 4 |
-| test_bus.lua | 3 |
-| test_slash.lua | 6 |
-| test_tree_window.lua | 6 |
-| test_mats_bar.lua | 7 |
-| test_probe.lua | 5 |
-| test_test_mode.lua | 5 |
+| test_bus.lua | 5 |
+| test_counts.lua | 7 |
+| test_known.lua | 9 |
+| test_recipe_facts.lua | 8 |
+| test_craftability.lua | 20 |
+| test_classify.lua | 15 |
+| test_matcats.lua | 7 |
+| test_recipe_list.lua | 25 |
+| test_reagent_badges.lua | 26 |
+| test_tree_model.lua | 18 |
+| test_tree_view.lua | 22 |
+| test_slash.lua | 7 |
+| test_tree_window.lua | 8 |
+| test_matsbar.lua | 36 |
+| test_waypoint.lua | 12 |
+| test_tooltip.lua | 18 |
+| test_shopping.lua | 28 |
+| test_tracker.lua | 16 |
+| test_probe.lua | 7 |
+| test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 3 |
-| test_surface_parity.lua | 11 |
+| test_perf.lua | 6 |
+| test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
-| test_disabled.lua | 9 |
-| test_diagnostics.lua | 3 |
+| test_disabled.lua | 10 |
+| test_diagnostics.lua | 6 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 10 |
+| test_skin_switch.lua | 14 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **161** |
+| **Total** | **450** |

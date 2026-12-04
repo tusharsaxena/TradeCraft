@@ -58,3 +58,25 @@ test("tree window: strata from the layers table, closed by Escape", function()
     for _, name in ipairs(m.UISpecialFrames) do if name == NS.Constants.TREE_WINDOW.NAME then found = true end end
     assertTrue(found, "in UISpecialFrames")
 end)
+
+test("tree window: HIGH strata, a window opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)", function()
+    -- red under: the window at MEDIUM, under other windows the player has open
+    local NS = T.enableAddon()
+    NS.TreeWindow.Show()
+    assertEqual(NS.TreeWindow.Frame():GetFrameStrata(), "HIGH")
+end)
+
+test("tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage", function()
+    -- red under: a shift-clicked link cleared without a word, or a bare `/tc tree` wiping the root
+    local NS, _, m = T.enableAddon()
+    NS.Slash:OnSlash("tree |cffffffff|Hitem:2589::::::::|h[Linen Cloth]|h|r")
+    assertEqual(NS.TreeWindow.ShownItem(), 2589, "the link's item")
+    local before = #m.__printed()
+    NS.Slash:OnSlash("tree linen")
+    assertTrue(#m.__printed() > before, "a usage line")
+    assertEqual(NS.TreeWindow.ShownItem(), 2589, "the window keeps its item")
+    NS.TreeWindow.Hide()
+    NS.Slash:OnSlash("tree")
+    assertTrue(NS.TreeWindow.IsShown(), "a bare `/tc tree` shows the window")
+    assertEqual(NS.TreeWindow.ShownItem(), 2589, "on what it had")
+end)

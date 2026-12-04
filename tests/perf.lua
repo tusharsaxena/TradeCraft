@@ -1,47 +1,85 @@
 -- tests/perf.lua — offline perf scenarios (performance-§9). OUTSIDE the green gate: timings are for
 -- orientation within one run, never across machines. Run: KA0S_KIT_CLIENT=forever lua tests/perf.lua
---   [--out path.json] [--label text]
+--   [--out path.json] [--label text] [--iters n]
+--
+-- Each scenario runs with the capture off and on, on an instance of its own (tests/loader.lua over
+-- tests/wow_mock.lua, the data core's fixture from tests/datacore_env.lua where it reads recipes), so
+-- no scenario's state leaks into the next. Every id a scenario invents is in 990000..990999.
+--
+--   treeRefresh / barRefresh  one repaint of the Mats tree window and of the mats bar on test mode's sample
+--   bagStorm                  20 BAG_UPDATE_DELAYED, then the one debounced bump and every BAGS_CHANGED
+--                             subscriber (the bar, the recipe list, the tracker, the shopping list)
+--   treeBuild4                one rebuild of a Mats tree four sub-recipe levels deep (the depth cap)
+--   barRefresh200             one rebuild of the mats bar's grid over 200 held items in 14 categories
+--   tooltipRefill             five refills of one item tooltip (the client refills a hovered tooltip about
+--                             five times a second): the block's memo, its mark and its rows
+--   haveMatsPass              one Have mats full pass over 200 learned recipes (the filter's time-sliced
+--                             pass, run to its end)
+--   recipeIndexBuild          LibKa0s-Recipes-1.0's lazy index build over WoW Forever's real recipe
+--                             table (some 2,500 recipes): the one-time cost the tooltip's warm or the
+--                             first ByMade / ByReagent pays. No bracket wraps it, so it runs once, not
+--                             off and on.
+--   bracketOff / bracketAbsent  the zero-overhead pin: an empty function through NS.PerfBracket with the
+--                             capture off, against the same function called bare. The run FAILS (exit 1)
+--                             when the bracket allocates more than the bare call.
+--   settingsRead              one NS.GetSetting
+--
+-- `--iters n` runs every scenario n times (the gated smoke in tests/test_perf.lua passes 1).
 
 local Loader     = dofile("tests/_kit/loader.lua")
 dofile("tests/client_pin.lua")(Loader)   -- Forever-only: every run is the Forever profile (clients-§9)
 local buildMocks = dofile("tests/wow_mock.lua")
 Loader.addonName = "TradeCraft"
 
-local opts = { out = nil, label = "offline" }
+local opts = { out = nil, label = "offline", iters = nil }
 do
     local i = 1
     while arg and arg[i] do
         if arg[i] == "--out" then opts.out = arg[i + 1]; i = i + 2
         elseif arg[i] == "--label" then opts.label = arg[i + 1] or opts.label; i = i + 2
+        elseif arg[i] == "--iters" then opts.iters = tonumber(arg[i + 1]); i = i + 2
         else
-            io.stderr:write("usage: lua tests/perf.lua [--out path] [--label text]\n")
+            io.stderr:write("usage: lua tests/perf.lua [--out path] [--label text] [--iters n]\n")
             os.exit(2)
         end
     end
 end
 
-local mocks, NS = buildMocks(), {}
-Loader.loadAll(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml"), NS, mocks)
-Loader.loadAll(Loader.tocFiles("TradeCraft.toc"), NS, mocks)
-NS.addon:OnInitialize()
-NS.db.profile.skin.pickerSeen = true
-NS.addon:OnEnable()
-NS.SetByPath("locked", false)   -- an unlocked bar stays on screen with its drag strip
-NS.TreeWindow.Show()
+-- ── the instances ───────────────────────────────────────────────────────────────────────────
 
+local loadAddon = dofile("tests/loader.lua")(".", buildMocks)
+
+-- run.lua's enableAddon: every file loaded, OnInitialize, the skin library's login retry, OnEnable.
+local function enableAddon(o)
+    local NS, env, m = loadAddon(o)
+    NS.addon:OnInitialize()
+    local skin = m.LibStub("LibKa0s-Skin-1.0", true)
+    local retry = skin and skin.__euiEventFrame
+    if retry then retry:__fire("OnEvent", "PLAYER_LOGIN") end
+    NS.db.profile.skin.pickerSeen = true
+    NS.addon:OnEnable()
+    return NS, env, m
+end
+local T = { enableAddon = enableAddon }
+local Core = dofile("tests/datacore_env.lua")
+
+-- Every client function a scenario's mock offers, counted (the api/iter column).
 local apiCalls = 0
-local function counted(fn) return function(...) apiCalls = apiCalls + 1 return fn(...) end end
-for k, v in pairs(mocks) do
-    if type(k) == "string" and k:sub(1, 2) ~= "__" and k ~= "LibStub" then
-        if type(v) == "function" then
-            mocks[k] = counted(v)
-        elseif type(v) == "table" and k:sub(1, 2) == "C_" then
-            for m, f in pairs(v) do if type(f) == "function" then v[m] = counted(f) end end
+local function countApi(m)
+    local function counted(fn) return function(...) apiCalls = apiCalls + 1 return fn(...) end end
+    for k, v in pairs(m) do
+        if type(k) == "string" and k:sub(1, 2) ~= "__" and k ~= "LibStub" then
+            if type(v) == "function" then
+                m[k] = counted(v)
+            elseif type(v) == "table" and k:sub(1, 2) == "C_" then
+                for name, f in pairs(v) do if type(f) == "function" then v[name] = counted(f) end end
+            end
         end
     end
 end
 
 local function measure(name, iters, fn)
+    iters = opts.iters or iters
     collectgarbage("collect")
     local kb0, t0 = collectgarbage("count"), os.clock()
     apiCalls = 0
@@ -51,21 +89,244 @@ local function measure(name, iters, fn)
     return { name = name, iters = iters, ms = ms, api = apiCalls / iters, bytes = bytes }
 end
 
--- The scaffold's two brackets (core/PerfSetup.lua): one repaint of the Mats tree window and one
--- rebuild of the mats bar, each with the capture off and on, on test mode's sample. The plan's M8
--- adds the bag storm, the 4-level tree build and the 200-item bar refresh with the code they measure.
-NS.ToggleTestMode()
-local rows = {
-    measure("treeRefreshOff", 1000, function() NS.Perf.on = false; NS.TreeWindow.Refresh() end),
-    measure("treeRefreshOn", 1000, function() NS.Perf.on = true; NS.TreeWindow.Refresh() end),
-    measure("barRefreshOff", 1000, function() NS.Perf.on = false; NS.MatsBar.Refresh() end),
-    measure("barRefreshOn", 1000, function() NS.Perf.on = true; NS.MatsBar.Refresh() end),
-    measure("settingsRead", 10000, function() return NS.GetSetting("scale") end),
-}
-NS.Perf.on = false
-NS.ToggleTestMode()
+local rows = {}
+-- `fn` measured with the capture off and on, under `name`Off and `name`On. Each state gets one
+-- untimed call first, so neither row pays the instance's one-time costs (frames and pools built,
+-- item caches filled, the first bag scan), and the order alternates scenario by scenario (Off first,
+-- then On first) so what is left of a warm-up skew does not always land on the same row.
+local bothCount = 0
+local function both(NS, name, iters, fn)
+    bothCount = bothCount + 1
+    local order = bothCount % 2 == 1 and { false, true } or { true, false }
+    local got = {}
+    for _, on in ipairs(order) do
+        NS.Perf.on = on
+        fn()                                    -- the warm-up, untimed
+        got[on] = measure(name .. (on and "On" or "Off"), iters, fn)
+    end
+    rows[#rows + 1], rows[#rows + 2] = got[false], got[true]
+    NS.Perf.on = false
+end
 
-print(("Ka0s TradeCraft — offline perf  (v%s, label '%s')"):format(NS.Version(), opts.label))
+-- ── fixtures ────────────────────────────────────────────────────────────────────────────────
+
+-- 200 held mats, ids 990600..990799, spread over the fourteen categories, in bag 0.
+local HELD = 200
+local function bagFake(m, slots)
+    m.C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and #slots or 0 end,
+        GetContainerItemInfo = function(bag, slot)
+            local s = bag == 0 and slots[slot]
+            if s then return { itemID = s[1], stackCount = s[2] } end
+        end,
+    }
+end
+local function heldSlots()
+    local slots = {}
+    for i = 1, HELD do slots[i] = { 990599 + i, 1 + (i % 20) } end
+    return slots
+end
+local function categorize(NS)
+    local cats = NS.Constants.CATEGORIES
+    for i = 1, HELD do NS.MAT_CATEGORIES[990599 + i] = cats[1 + (i % #cats)] end
+end
+
+-- 200 recipes (spells 990100..990299), each two of the held mats: the Have mats pass's list.
+local function passRecipes()
+    local out = {}
+    for i = 0, 199 do
+        out[990100 + i] = { skillLine = 164, min = 1, yellow = 10, gray = 20, made = 990800 + (i % 100),
+            madeMin = 1, madeMax = 1, name = "Perf Fixture " .. i,
+            reagents = { [990600 + (i % HELD)] = 2, [990600 + ((i * 7) % HELD)] = 1 } }
+    end
+    return out
+end
+
+-- A chain five recipes long (spells 990900..990904): the tree's root and four sub-recipe levels.
+local function chainRecipes()
+    local out = {}
+    for i = 0, 4 do
+        out[990900 + i] = { skillLine = 186, made = 990850 + i, madeMin = 1, madeMax = 1, name = "Chain " .. i,
+            reagents = { [990850 + i + 1] = 2, [990600 + i] = 1 } }
+    end
+    return out
+end
+
+-- The Professions window's recipe list, enough for the Have mats pass: the list and its ScrollBox
+-- (no rows on screen), the Filter dropdown, the two hooks it attaches through, the trade-skill reads.
+local function professions(m, ids)
+    local list = m.CreateFrame("Frame")
+    local box = m.CreateFrame("Frame", nil, list)
+    list.ScrollBox = box
+    list.FilterDropdown = m.CreateFrame("Frame", nil, list)
+    function box.ForEachFrame() end
+    m.ProfessionsFrame = { CraftingPage = { RecipeList = list } }
+    m.ScrollUtil = { AddInitializedFrameCallback = function() end }
+    m.EventUtil = { ContinueOnAddOnLoaded = function(_, fn) return fn() end }
+    m.C_TradeSkillUI = {
+        IsTradeSkillReady  = function() return true end,
+        IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild  = function() return false end,
+        GetChildProfessionInfo = function() return { parentProfessionID = 164 } end,
+        GetAllRecipeIDs    = function() return ids end,
+        GetRecipeInfo      = function(id) return { recipeID = id, learned = true } end,
+    }
+end
+
+-- ── the scenarios ───────────────────────────────────────────────────────────────────────────
+
+-- The scaffold's two: the Mats tree window and the mats bar on test mode's sample.
+do
+    local NS, _, m = enableAddon()
+    NS.SetByPath("locked", false)   -- an unlocked bar stays on screen with its drag strip
+    NS.ToggleTestMode()
+    countApi(m)
+    both(NS, "treeRefresh", 1000, function() NS.TreeWindow.Refresh() end)
+    both(NS, "barRefresh", 1000, function() NS.MatsBar.Refresh() end)
+    rows[#rows + 1] = measure("settingsRead", 10000, function() return NS.GetSetting("scale") end)
+    NS.ToggleTestMode()
+end
+
+-- A bag storm: every subscriber of the one debounced bump live (the bar, a tracked recipe, a list).
+do
+    local slots = heldSlots()
+    local c = Core.new(T, { recipes = passRecipes(), mock = function(m) bagFake(m, slots) end })
+    local NS, m = c.NS, c.m
+    categorize(NS)
+    for i = 1, HELD do c.bags[990599 + i] = slots[i][2] end
+    for id in pairs(passRecipes()) do c.learn(id) end
+    NS.Tracker:Add(990100, 3)
+    m.__fireTimers()
+    countApi(m)
+    both(NS, "bagStorm", 200, function()
+        for _ = 1, 20 do m.__fireEvent("BAG_UPDATE_DELAYED") end
+        m.__fireTimers()
+    end)
+    c.fake.restore()
+end
+
+-- A Mats tree four sub-recipe levels deep, rebuilt by the window's repaint.
+do
+    local c = Core.new(T, { recipes = chainRecipes() })
+    local NS, m = c.NS, c.m
+    for i = 0, 4 do c.learn(990900 + i) end
+    NS.TreeWindow.ShowRecipe(990900)
+    countApi(m)
+    both(NS, "treeBuild4", 500, function() NS.TreeWindow.Refresh() end)
+    c.fake.restore()
+end
+
+-- The mats bar's grid over 200 held items: one rebuild per bag generation.
+do
+    local slots = heldSlots()
+    local NS, _, m = enableAddon({ mock = function(mm) bagFake(mm, slots) end })
+    categorize(NS)
+    NS.SetByPath("bar.layout", "grid")
+    countApi(m)
+    both(NS, "barRefresh200", 200, function()
+        m.__fireEvent("BAG_UPDATE_DELAYED")
+        m.__fireTimers()
+    end)
+end
+
+-- One item tooltip refilled five times: the post call through LibKa0s-TooltipBlock-1.0.
+do
+    local posts = {}
+    local c = Core.new(T, { mock = function(m)
+        m.Enum = m.Enum or {}
+        m.Enum.TooltipDataType = { Item = 0 }
+        m.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) posts[#posts + 1] = fn end }
+        m.C_Item = m.C_Item or {}
+        m.C_Item.GetItemNameByID = function(id) return "Fixture " .. tostring(id) end
+    end })
+    local NS, m = c.NS, c.m
+    local herb = Core.IDS.herb
+    NS.MAT_CATEGORIES[herb] = "Herb"
+    c.learn(Core.IDS.potion, Core.IDS.dagger)
+    m.__fireTimers()   -- the recipe index warmed out of combat
+    local tip = m.__stubFrame()
+    rawset(tip, "AddLine", function() end)
+    rawset(tip, "AddDoubleLine", function() end)
+    rawset(tip, "NumLines", function() return 0 end)
+    rawset(tip, "IsForbidden", function() return false end)
+    rawset(tip, "GetName", function() return "TradeCraftPerfTooltip" end)
+    local data = { id = herb }
+    countApi(m)
+    both(NS, "tooltipRefill", 2000, function()
+        for _ = 1, 5 do
+            tip:__fire("OnTooltipCleared")
+            for _, fn in ipairs(posts) do fn(tip, data) end
+        end
+    end)
+    c.fake.restore()
+end
+
+-- The Have mats filter's full pass over 200 learned recipes, run to its end.
+do
+    local ids = {}
+    for i = 0, 199 do ids[#ids + 1] = 990100 + i end
+    local slots = heldSlots()
+    local c = Core.new(T, { recipes = passRecipes(), mock = function(m)
+        professions(m, ids)
+        bagFake(m, slots)
+    end })
+    local NS, m = c.NS, c.m
+    for i = 1, HELD do c.bags[990599 + i] = slots[i][2] end
+    for _, id in ipairs(ids) do c.learn(id) end
+    NS.RecipeList:SetFilter(true)
+    countApi(m)
+    both(NS, "haveMatsPass", 50, function()
+        NS.RecipeList:SetFilter(false)
+        NS.RecipeList:SetFilter(true)
+        for _ = 1, 100 do
+            m.__fireTimers()
+            if NS.RecipeList.Count() ~= nil then break end
+        end
+    end)
+    NS.RecipeList:SetFilter(false)
+    c.fake.restore()
+end
+
+-- The recipe table's index, built from scratch over the real WoW Forever table: the kit's fake
+-- (tests/_kit/mock_recipes.lua) restored, then before each build lib.__built cleared and the data
+-- file's builder (which the library lets go after its one build) put back, so every iteration pays
+-- the first lookup's whole cost: the builder's rows and the two reverse indexes.
+do
+    local c = Core.new(T)
+    c.fake.restore()                                   -- the generated WoW Forever table
+    local R = c.NS.Recipes
+    local data = rawget(R, "__data")
+    local builder = type(data) == "table" and data.rows
+    local count = 0
+    rows[#rows + 1] = measure("recipeIndexBuild", 5, function()
+        rawset(R, "__built", nil)
+        data.rows = builder
+        count = R.Count()
+    end)
+    if count < 1000 then
+        io.stderr:write(("recipeIndexBuild: the real table answered %d recipes\n"):format(count))
+    end
+end
+
+-- The zero-overhead pin (performance-§2, §9): the bracket with the capture off against the bare call.
+local pinFailed
+do
+    local NS = enableAddon()
+    local function noop() end
+    NS.Perf.on = false
+    local off = measure("bracketOff", 100000, function() NS.PerfBracket("bags", noop) end)
+    local absent = measure("bracketAbsent", 100000, noop)
+    rows[#rows + 1], rows[#rows + 2] = off, absent
+    -- one byte per call of slack for the collector's own float rounding
+    if off.bytes > absent.bytes + 1 then
+        pinFailed = ("bracketOff allocates %.1f bytes per call, the bare call %.1f"):format(off.bytes, absent.bytes)
+    end
+end
+
+-- ── the report ──────────────────────────────────────────────────────────────────────────────
+
+local version = enableAddon().Version()
+print(("Ka0s TradeCraft — offline perf  (v%s, label '%s')"):format(version, opts.label))
 print("")
 print(("%-22s %8s %12s %12s %12s"):format("scenario", "iters", "ms/iter", "api/iter", "bytes/iter"))
 for _, r in ipairs(rows) do
@@ -83,4 +344,9 @@ if opts.out then
     local f = assert(io.open(opts.out, "w"))
     f:write('{"label":"' .. opts.label .. '","scenarios":[' .. table.concat(parts, ",") .. "]}\n")
     f:close()
+end
+
+if pinFailed then
+    io.stderr:write("zero-overhead pin FAILED: " .. pinFailed .. "\n")
+    os.exit(1)
 end

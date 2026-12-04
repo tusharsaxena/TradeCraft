@@ -9,9 +9,9 @@ login; each page body builds on its first show.
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | The mats pips and the Have mats filter |
 | Mats tree | The docked panel, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
-| Mats bar | The bar's switch, layout, direction, flyout, icon size, spacing, labels and counts |
-| Tooltips | The item tooltip's "used in" lines and their Shift detail |
-| Shopping and tracker | The shopping list's auto-open and the tracker's ready toast |
+| Mats bar | The bar's switch, layout, direction, flyout, the grid's sort, icon size, spacing, labels and counts; the category order and the hidden mats |
+| Tooltips | The TradeCraft block on item tooltips and its Shift detail |
+| Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows; the global reset is
@@ -27,7 +27,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Master controls** (tab), composed by `H.MasterControls`: Enable Ka0s TradeCraft, when the mats bar
   shows (visibility), Scale, Opacity, Lock frame (the mats bar), Test mode, Debug console, Minimap
   button, Reset position (the mats bar back to the center), Reset all settings. No Sim mode row.
-- **Appearance** (tab): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
+- **Skin** (tab; key `Appearance`): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
   ignore fonts, font, texture, outline.
 - **Keybindings** (tab, last): the Show window binding, Toggle Mats tree (`NS.BINDINGS`), beside the
   launcher's Show window entry; also under Options → Keybindings → Ka0s TradeCraft (launcher-§6).
@@ -35,7 +35,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 ## Recipe list
 
 - **Recipe list** (tab): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
-  Hide). The pip colors arrive with the plan's M3.
+  Hide; Hide dims too until a safe hiding path is measured). Either change repaints the rows on
+  screen. The pip colors are skin owner tokens (`tc.pip*`, `core/SkinSetup.lua`), drawn by the
+  chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
+  the session.
 
 ## Mats tree
 
@@ -46,10 +49,16 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 ## Mats bar
 
 - **Mats bar** (tab): Show the mats bar (`bar.enabled`), then, dimmed while it is off, Layout
-  (`bar.layout`), Orientation (`bar.orientation`), Open a category (`bar.flyout`).
+  (`bar.layout`), Orientation (`bar.orientation`), Open a category (`bar.flyout`), Sort the grid
+  (`bar.gridSort`: most held first, or by name).
 - **Look** (tab): Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16), Show
-  category names (`bar.labels`), Show counts (`bar.counts`). The category order and the hidden list
-  arrive with the plan's M6.
+  category names (`bar.labels`), Show counts (`bar.counts`).
+- **Order and hidden mats** (tab, the page's own render: `opts.tabs` keyed by the group of the two
+  `map` rows): Category order, a drag list with one row per category (`bar.order`, shared by both
+  layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row box and the drag, options-ui-§18,
+  and a drop writes the whole order through the seam; its controller is canceled before each render),
+  then Hidden mats (`bar.hidden`, `O.IdList`: add by id, link or the name of a mat in
+  the bags; Remove brings a mat back). The page's Defaults button resets both.
 
 ## Tooltips
 
@@ -59,7 +68,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 ## Shopping and tracker
 
 - **Shopping list** (tab): Open at a vendor (`shop.autoOpen`).
-- **Tracker** (tab): Say when a tracked craft is ready (`tracker.toast`).
+- **Tracker** (tab): Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
+  (`tracker.locked`).
+- **Waypoints** (tab): Show the waypoint arrow (`waypoint.arrow`; off, a source click names the
+  spot's map and position in one chat line instead).
 
 ## Profiles
 

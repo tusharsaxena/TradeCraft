@@ -4,10 +4,15 @@ local addonName, NS = ...
 -- mode and the key binding open; and the Show window binding's button and label (launcher-§6: one
 -- module owns the binding globals).
 --
--- THE SCAFFOLD draws the window's frame, title bar, marks, test strip and a placeholder body: the
--- recipe's name and its reagent lines, read from test mode's sample while test mode is on, and one
--- line saying what to do otherwise. The plan's M5 replaces the body with NS.TreeView over
--- NS.TreeModel; every opener and the binding stay as they are.
+-- THE BODY is NS.TreeView (modules/TreeView.lua) over NS.TreeModel: the recipe or item the window was
+-- opened on (ShowRecipe: the schematic's "Mats tree" button with the dock off; ShowItem: `/tc tree
+-- <item>` and an item link's Alt+click, and in "used in" mode a mats-bar slot's click), test mode's
+-- sample while test mode is on, and one line saying what to do otherwise.
+--
+-- ALT+CLICK (the plan's M5): a hooksecurefunc post-hook on the global HandleModifiedItemClick, never
+-- a replacement, made once on the first stand-up. It opens the window only for Alt alone with
+-- tree.altClick on: Shift is the chat-link insert (and Shift+Alt too), Ctrl the dressing room, and
+-- neither ever opens it. While stood down the hook returns at once (the Lifecycle latch).
 --
 -- THE BINDING (Bindings.xml, in this addon's category): Show window,
 -- `CLICK TradeCraftToggleTree:LeftButton` (launcher-§6): one toggle per press, TW.Toggle, the
@@ -23,10 +28,12 @@ NS.TreeWindow = NS.TreeWindow or {}
 local TW = NS.TreeWindow
 local L, C = NS.L, NS.Constants
 local WIN, LAYERS = C.TREE_WINDOW, C.LAYERS
-local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
+local Compat = NS.Compat
 
-local frame
-local itemShown   -- the item ShowItem asked for, until the plan's M5 reads it
+local frame, view
+local itemShown   -- the item ShowItem asked for (diagnostics, the suites)
+local root        -- the root the window shows: { recipeID = } or { itemID = }, nil for none
+local hooked = false   -- the Alt+click post-hook is in
 
 -- ── position: drag-only state, written here alone (profile.tree.point, no default) ──────────
 
@@ -120,13 +127,14 @@ local function buildTitle(f)
     end
 end
 
+-- The body: a host frame under the title bar (or the test strip) holding the tree view; its empty
+-- line is the window's `body`.
 local function buildBody(f)
-    f.body = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    f.body:SetPoint("TOPLEFT", f.top, "BOTTOMLEFT", WIN.INSET, -WIN.GAP)
-    f.body:SetPoint("TOPRIGHT", f.top, "BOTTOMRIGHT", -WIN.INSET, -WIN.GAP)
-    f.body:SetJustifyH("LEFT")
-    f.body:SetJustifyV("TOP")
-    NS.Skin.Text(f.body, "text.body")
+    f.bodyHost = CreateFrame("Frame", nil, f)
+    f.bodyHost:SetPoint("TOPLEFT", f.top, "BOTTOMLEFT", 0, 0)
+    f.bodyHost:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
+    view = NS.TreeView:Create(f.bodyHost, { width = WIN.WIDTH, isOpen = function() return TW.IsShown() end })
+    f.body = view.empty
 end
 
 local function build()
@@ -155,42 +163,30 @@ end
 
 -- ── the body ────────────────────────────────────────────────────────────────────────────────
 
--- The placeholder body: the sample recipe and its reagent lines in test mode, else the one line.
-local function bodyText()
-    if not NS.IsTestMode() then
-        return L["Select a recipe in the Professions window to see its mats."]
-    end
-    local root = NS.TestMode.TreeRoot()
-    local lines = { L["%s x%d"]:format(root.name, root.need) }
-    for _, child in ipairs(root.children or {}) do
-        lines[#lines + 1] = L["  %s: %d of %d"]:format(child.name, child.have, child.need)
-    end
-    return table.concat(lines, "\n")
-end
-
+-- The body: test mode's sample, the window's root (a new one is set, so the first open's loads run),
+-- or the one line.
 local function paint()
-    frame.body:SetText(bodyText())
+    if NS.IsTestMode() then return view:ShowNode(NS.TestMode.TreeRoot()) end
+    if not root then return view:Clear(L["Select a recipe in the Professions window to see its mats."]) end
+    if view:Root() ~= root then return view:SetRoot(root) end
+    view:Refresh()
 end
 
---- Repaint the window from the current state (a no-op while it is closed). One `tree` bracket.
+--- Repaint the window from the current state (a no-op while it is closed). The view brackets its
+--- own rebuild (one `tree` sample each), so nothing is bracketed here.
 function TW.Refresh()
     if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
     if not (frame and frame:IsShown()) then return end
-    local t0 = Perf.on and debugprofilestop()
-    if not t0 then return paint() end
-    -- the bracket's key is put back to the one it found, on an error too (performance-§3)
-    local prev = PerfParent.key
-    PerfParent.key = "tree"
-    local ok, err = pcall(paint)
-    PerfParent.key = prev
-    Perf.Note("tree", debugprofilestop() - t0)
-    if not ok then error(err, 0) end
+    paint()
 end
 
 -- ── the openers ─────────────────────────────────────────────────────────────────────────────
 
 --- The window frame, or nil before the first show (the suites and the skin-switch test read it).
 function TW.Frame() return frame end
+
+--- The window's tree view, nil before the first show.
+function TW.View() return view end
 
 function TW.IsShown() return frame ~= nil and frame:IsShown() == true end
 
@@ -221,12 +217,31 @@ function TW.Toggle()
     return TW.Show()
 end
 
---- `/tc tree <item>`, and later the item link's Alt+click (the plan's M5): the window on one item.
---- The scaffold remembers the item and opens the window.
---- @param itemID number|nil
+--- `/tc tree [item]` and an item link's Alt+click: the window on one item, given by id or by item
+--- link. No item shows the window on what it had; a word that names no item prints the usage line
+--- and leaves the window as it was. `mode` "usedIn" (a mats-bar slot's click, the plan's M6) shows
+--- the recipes using the item instead of how it is made.
+--- @param item number|string|nil
+--- @param mode string|nil
 --- @return boolean shown
-function TW.ShowItem(itemID)
-    itemShown = tonumber(itemID)
+function TW.ShowItem(item, mode)
+    if item == nil or (type(item) == "string" and item:match("^%s*$")) then return TW.Show() end
+    local id = tonumber(item) or Compat.ItemFromLink(item)
+    if not id then
+        NS.Print(L["Usage: /tc tree <item id or item link>"])
+        return false
+    end
+    itemShown = id
+    root = { itemID = id, usedIn = mode == "usedIn" or nil }
+    return TW.Show()
+end
+
+--- The window on one recipe (the schematic's "Mats tree" button while the dock is off).
+--- @param recipeID number
+--- @return boolean shown
+function TW.ShowRecipe(recipeID)
+    local id = tonumber(recipeID)
+    if id then root = { recipeID = id } end
     return TW.Show()
 end
 
@@ -242,6 +257,34 @@ end
 
 --- The stand-down: the window comes down with the addon (slash-commands-§7).
 function TW.StandDown() TW.Hide() end
+
+-- ── Alt+click on an item link ───────────────────────────────────────────────────────────────
+
+-- HandleModifiedItemClick's post-hook, (link, itemLocation): Alt alone opens the tree on the linked
+-- item. While a merchant is open, a click with no item location (the merchant's own buttons, where
+-- Alt+click buys a stack) is left alone; a bag item carries its location and still opens.
+local function onItemClick(link, itemLocation)
+    if NS.IsStoodDown() or NS.GetSetting("tree.altClick") ~= true then return end
+    local alt, shift, ctrl = Compat.Modifiers()
+    if not alt or shift or ctrl then return end
+    if itemLocation == nil and Compat.MerchantOpen() then return end
+    local id = Compat.ItemFromLink(link)
+    if id then TW.ShowItem(id) end
+end
+
+--- Post-hook HandleModifiedItemClick once (hooksecurefunc). True once hooked.
+--- @return boolean
+function TW.HookItemClicks()
+    if hooked then return true end
+    hooked = Compat.PostHookGlobal("HandleModifiedItemClick", function(link, itemLocation)
+        local ok, err = pcall(onItemClick, link, itemLocation)
+        if not ok then NS.Debug("Tree", "Alt+click failed: %s", tostring(err)) end
+    end)
+    return hooked
+end
+
+NS.STAND_UP = NS.STAND_UP or {}
+NS.STAND_UP[#NS.STAND_UP + 1] = function() TW.HookItemClicks() end
 
 -- ---------------------------------------------------------------------------------------------
 -- The Show window key binding (see the header), filed under its permanent name.

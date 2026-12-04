@@ -1,0 +1,23 @@
+Ka0s TradeCraft — offline perf  (v0.1.0, label 'offline')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+treeRefreshOff             1000      0.06881         24.0      10024.7
+treeRefreshOn              1000      0.05571         26.0      10024.8
+barRefreshOff              1000      0.07360          0.0       4381.2
+barRefreshOn               1000      0.08588          2.0       4451.9
+settingsRead              10000      0.00048          0.0          0.0
+bagStormOff                 200      0.47253        221.0      40394.8
+bagStormOn                  200      0.43830        229.0      38256.8
+treeBuild4Off               500      0.14737         44.0      19306.3
+treeBuild4On                500      0.14722         46.0      19308.5
+barRefresh200Off            200      0.95373        207.0      91447.7
+barRefresh200On             200      0.89639        213.0      91447.9
+tooltipRefillOff           2000      0.12010         70.0       1120.3
+tooltipRefillOn            2000      0.12559         80.0       1120.3
+haveMatsPassOff              50      0.24356        440.0      33148.8
+haveMatsPassOn               50      0.23722        446.0      33148.8
+recipeIndexBuild              5      5.56880          0.0    1775239.0
+bracketOff               100000      0.00005          0.0          0.0
+bracketAbsent            100000      0.00001          0.0          0.0
+
+timings are for orientation only — compare scenarios within a run, never across machines

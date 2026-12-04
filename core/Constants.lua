@@ -27,23 +27,101 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE
---   T4 window  the Mats tree window (modules/TreeWindow.lua), MEDIUM, toplevel, clamped; its
---              title-bar marks at + CHROME and its test strip at + OVERLAY over the window's level
+--   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
+--   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
+--              opens from, set once at build; a child of the bar at its level + OVERLAY
+--   T4 window  the Mats tree window (modules/TreeWindow.lua), HIGH (opened on demand: the owner's
+--              ruling, 2026-12-04), toplevel, clamped; its title-bar marks at + CHROME and its test
+--              strip at + OVERLAY over the window's level
+--   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
+--              clamped, beside MerchantFrame; its close mark at + CHROME
+--   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
+--   docked     the Mats tree panel and its collapse tab (modules/TreePanel.lua), parented to
+--              ProfessionsFrame, so they take its strata; their level is its level + CONTENT
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
--- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP.
+-- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
+-- LibKa0s-Toast-1.0) and the waypoint arrow MEDIUM (LibKa0s-WaypointArrow-1.0).
 C.LAYERS = {
-    STRATA = { HUD = "MEDIUM", WINDOW = "MEDIUM" },
+    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH" },
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
--- The Mats tree window (modules/TreeWindow.lua): its global name (the UISpecialFrames entry), its
--- default size, its title bar's height, the body's side margin and the gap between body lines.
-C.TREE_WINDOW = { NAME = "TradeCraftTreeWindow", WIDTH = 420, HEIGHT = 480, TITLE_H = 30, INSET = 8, GAP = 6 }
+-- The Mats bar page's category order (settings/Pages.lua), a LibKa0s-Widgets-1.0 ReorderList: a row's
+-- box height, the stride from one row's top to the next (the drop arithmetic's step), the gap between
+-- the handle's gutter and the label, and that gutter's width when the library is absent.
+C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 
--- The mats bar (modules/MatsBar.lua): its global name and its height at the default icon size
--- (bar.iconSize, defaults/Profile.lua) plus the inner padding on each side.
-C.MATS_BAR = { NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160 }
+-- The Mats tree window (modules/TreeWindow.lua): its global name (the UISpecialFrames entry), its
+-- default size (two panes: the node rows and the selected node's sources), its title bar's height,
+-- the body's side margin and the gap between body lines.
+C.TREE_WINDOW = { NAME = "TradeCraftTreeWindow", WIDTH = 640, HEIGHT = 480, TITLE_H = 30, INSET = 8, GAP = 6 }
+
+-- The Mats tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
+-- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
+-- 0 still lays this many), the tree pane's share of the width, the source pane's line height, the
+-- footer's height and its buttons, the stepper's range, and the margin and gap inside the view.
+C.TREE = {
+    ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14, TREE_SHARE = 0.56,
+    LINE_H = 16, LINES_MIN = 18, FOOT_H = 52, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
+    QTY_MAX = 99, PAD = 6, GAP = 4,
+}
+
+-- The docked panel (modules/TreePanel.lua): its width, its gap past ProfessionsFrame's right edge
+-- (and past any side tab another addon hangs there), and the collapse tab's size and drop from the
+-- window's top.
+C.TREE_PANEL = { WIDTH = 520, GAP = 2, TAB_W = 20, TAB_H = 64, TAB_Y = -60 }
+
+-- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
+-- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
+-- (modules/MatsBarBar.lua, modules/MatsBarGrid.lua): a category label's height under its button,
+-- the flyout's columns, side padding, header and hint heights and its gap to the button it opens
+-- from, the hover grace before a flyout closes (seconds), and the grid's label column.
+C.MATS_BAR = {
+    NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_H = 12,
+    FLY_COLS = 5, FLY_PAD = 6, FLY_HEADER_H = 16, FLY_HINT_H = 26, FLY_GAP = 4, FLY_GRACE = 0.3,
+    GRID_LABEL_W = 72,
+}
+
+-- The shopping window (modules/ShoppingWindow.lua): its global name, its width, its title bar's
+-- height, a row's height, the checkbox's square, the body's side margin, the footer's height and its
+-- two buttons' widths, the gap beside MerchantFrame, the most rows it lists, and how long Buy stays
+-- off after a click when no bag change or list change lands first (a refused purchase), in seconds.
+C.SHOP_WINDOW = {
+    NAME = "TradeCraftShoppingWindow", WIDTH = 300, TITLE_H = 26, ROW_H = 34, CHECK = 18, INSET = 8,
+    LATER_W = 70, BUY_W = 110, BTN_H = 22, GAP = 4, ROWS_MAX = 12, BUY_SETTLE = 1.5,
+}
+
+-- The tracker (modules/Tracker.lua): its global name, its width, its header's height, a recipe line's
+-- and a leaf line's heights, a progress bar's height, its side margin and its toast's name.
+C.TRACKER = {
+    NAME = "TradeCraftTracker", WIDTH = 220, HEADER_H = 20, LINE_H = 16, LEAF_H = 22, BAR_H = 6, INSET = 6,
+    TOAST = "TradeCraftTrackerToast",
+}
+
+-- The recipe list's decorations (modules/RecipeList.lua): the pip's height, its text's side padding
+-- and its gap to the row's label (the pip sits LEFT of the label, clear of the right edge where
+-- SkillUpForever draws); the Have mats chip's size, its rise above the Filter dropdown's top (the
+-- dropdown sits 9 px under the list's top, so 13 leaves the chip 4 px clear of the list) and its gap
+-- above the list when there is no dropdown; the delay before the filter's full pass starts (past the
+-- data core's 0.2 s debounces), how often the pass waits that long again for a list that is not ready
+-- yet, and the pass's budget per frame.
+C.RECIPE_LIST = {
+    PIP_H = 14, PIP_PAD = 3, PIP_GAP = 3, PIP_MIN_W = 18,
+    CHIP_W = 84, CHIP_H = 20, CHIP_GAP = 4, CHIP_RISE = 13,
+    PASS_DELAY = 0.25, READY_TRIES = 8, SLICE_MS = 2,
+}
+
+-- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the
+-- slot's Name (the Name is 36 px high and centered in the 50 px slot, so -6 puts the badge across
+-- the slot's bottom 1..13 px: inside the slot, overlapping the bottom 6 px of Name's box, which a
+-- three-line name can reach; smoke row BADGES-1); the fallback offsets from the
+-- slot's bottom-left when it has no Name (the Name sits 46 px in); the two buttons' size, their gap
+-- below the block they hang under (the Reagents block or Auctionator's frame) and between them.
+C.BADGES = {
+    H = 12, PAD = 2, DROP = -6, X = 46, Y = 1,
+    TREE_W = 92, SHOP_W = 112, BTN_H = 20, BTN_GAP = 6, BTN_SPACING = 6,
+}
 
 -- The category order (the design spec's §6.2, the plan's Global Constraints): the mats bar's
 -- default order and the key set every later classification answers from.

@@ -5,19 +5,18 @@
 TradeCraft answers three questions at WoW Forever's Professions window: what does this recipe need,
 where do I get it, and what mats am I holding?
 
-- the recipe list's mats pips and a Have mats filter (the plan's M3);
-- per-recipe badges in the schematic (M4);
+- the recipe list's mats pips and a Have mats filter;
+- a source badge on each reagent in the schematic, with its best source on hover;
 - the Mats tree: a recipe's reagents, sub-recipes down to four levels, and each item's sources
   (vendor, crafted, gathered, dropped) from LibKa0s-Recipes-1.0 and, when installed, ForeverDB,
-  docked beside the Professions window or in its own window (M5);
+  docked beside the Professions window or in its own window, with a waypoint arrow to a source;
 - the mats bar: one icon per category of trade goods in your bags, with a flyout of each category's
-  items (M6);
-- item tooltip lines, a shopping list and a craft tracker (M7);
-- test mode, skins, the probe and diagnostics (M8; in the scaffold now).
+  items, or a grid of them;
+- item tooltip lines, a vendor shopping list that buys only on a click, and a craft tracker;
+- test mode, skins, the probe, diagnostics and the perf harness.
 
-v0.1.0 is the born-compliant scaffold: the settings panel with every page's rows, the launcher, the
-mats bar and the Mats tree window as shells, test mode's sample data, skins, the perf wiring,
-diagnostics, the probe and the key binding. Each later milestone fills a shell.
+All of it ships in v0.1.0. What was built in which milestone is the plan's ledger
+([the plan](superpowers/plans/2026-12-04-tradecraft.md)).
 
 ## What it deliberately does not do
 
@@ -33,5 +32,13 @@ diagnostics, the probe and the key binding. Each later milestone fills a shell.
   tooltip; ForeverDB_Full loads only when the Mats tree first opens, out of combat.
 - **Carry GPL or ARR data.** No ForeverDB row, SkillUpForever, ItemTree or FarmingBar data is copied
   into this repository; test fixtures use invented ids (990000 and up), and the mat categories are
-  generated from wago.tools' `wowf` DB2 extract (the plan's M2).
+  generated from wago.tools' `wowf` DB2 extract (`tools/seeds/matcats.py`, [validate-seeds.md](validate-seeds.md)).
 - **A simulator.** Test mode is the preview; there is no Sim mode.
+- **Count the bank or alts.** Counts are the character's bags only (TradeCraft#1).
+- **Buy without a click, or in combat.** The shopping window calls `BuyMerchantItem` only inside its
+  Buy button's click, out of combat; nothing buys on its own.
+- **Hide recipe rows.** The Have mats filter dims; hiding needs a write into Blizzard's recipe list
+  that is not yet measured safe on WoW Forever ([forever-quirks.md](forever-quirks.md)).
+- **Read other addons' data.** It never reads another addon's SavedVariables; ForeverDB is read only
+  through LibKa0s-ForeverDB-1.0. Of the other addons it sits beside, it reads only whether they are
+  loaded (the diagnostics report) and Auctionator's crafting frame, to place its buttons under it.

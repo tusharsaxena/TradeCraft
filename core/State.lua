@@ -7,3 +7,7 @@ NS.State.debug = false
 
 -- Test mode (preview-mode): session-only, on until turned off, ended by combat.
 NS.State.testMode = false
+
+-- The Have mats filter (modules/RecipeList.lua, the plan's M3): a view toggle on Blizzard's recipe
+-- list, as its own filters are; off at every login and /reload, and off while stood down.
+NS.State.listFilter = false

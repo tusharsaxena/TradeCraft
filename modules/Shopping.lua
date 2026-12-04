@@ -1,0 +1,279 @@
+local _, NS = ...
+-- modules/Shopping.lua — NS.Shopping, the vendor shopping list (the plan's M7, the design's §6.6):
+-- the per-character list (db.char.shopping) the "+ Shopping list" buttons feed, and the match
+-- against the open merchant that NS.ShoppingWindow shows.
+--
+-- ADD (SHOP_ADD from the reagent badges' button and the Mats tree's footer, recipeID and qty): the
+-- recipe's Mats tree at qty crafts (NS.TreeModel) and the GROSS need of its vendor-kind leaves,
+-- sub-recipes expanded, a held crafted reagent not looked through, and an unlearned sub-recipe not
+-- expanded (its mats are no use to a player who cannot make it). An entry keeps the summed need of
+-- every add (`need`); what is left to buy (`n`) is that need less what the bags hold, read again
+-- on every read, so one held stack counts once across every add that needs it. A gathered mat is
+-- never listed. The click is where the player asked for sources, so the add may load ForeverDB
+-- (NS.Classify:LoadSources); in combat it waits, and without ForeverDB nothing is a vendor mat.
+--
+-- RECONCILE (every read, and BAGS_CHANGED): `n` = max(0, need - held). An entry whose `n` falls
+-- to 0 from above (a purchase arrived, or the mats came another way) leaves the list; one the
+-- bags covered from its first add stays, at 0 and out of sight, so a later add sharing that stack
+-- still counts it. Nothing lowers the list but the bags: a buy the server refuses (no gold, bags
+-- full) leaves it as it was. A recipe crafted from held mats is not taken off: Remove or Clear
+-- does that.
+--
+-- THE MATCH (MERCHANT_SHOW, and MERCHANT_UPDATE while the merchant is open): every merchant slot
+-- whose item is still to buy, { itemID, n, index, price, stack, available, maxStack, for }, n
+-- capped at the slot's stock (in items) when it is limited and the price per item. With
+-- shop.autoOpen on and any match, the window opens beside the merchant, once a visit (a slot the
+-- client had not cached at MERCHANT_SHOW matches on the next MERCHANT_UPDATE); it closes with
+-- MERCHANT_CLOSED. Nothing here buys: BuyMerchantItem runs only in the window's Buy click.
+--
+-- PERF: each BAGS_CHANGED reconcile, each MERCHANT_SHOW auto-open and each coalesced MERCHANT_UPDATE
+-- pass is one `shop` bracket (core/PerfSetup.lua).
+
+NS.Shopping = NS.Shopping or {}
+local SH = NS.Shopping
+local L = NS.L
+local Compat = NS.Compat
+
+-- The list (db.char.shopping), or an empty one before the store exists.
+local function store()
+    local ch = NS.db and NS.db.char
+    if type(ch) ~= "table" then return {} end
+    if type(ch.shopping) ~= "table" then ch.shopping = {} end
+    return ch.shopping
+end
+
+local function changed() NS.bus:SendMessage(NS.MSG.SHOP_CHANGED) end
+local bracket = NS.PerfBracket   -- one `shop` perf bracket per reconcile or merchant pass
+
+local function find(list, itemID)
+    for i, e in ipairs(list) do if e.itemID == itemID then return e, i end end
+    return nil
+end
+
+local function addFor(entry, recipeID)
+    entry["for"] = type(entry["for"]) == "table" and entry["for"] or {}
+    for _, r in ipairs(entry["for"]) do if r == recipeID then return end end
+    entry["for"][#entry["for"] + 1] = recipeID
+end
+
+local function recipeName(recipeID)
+    local f = NS.RecipeFacts:Get(recipeID)
+    return f and f.name or L["Recipe %d"]:format(recipeID)
+end
+
+-- What is left to buy of `entry`: its summed need less what the bags hold.
+local function outstanding(entry)
+    local need = tonumber(entry.need) or tonumber(entry.n) or 0
+    return math.max(0, need - NS.Counts:Have(entry.itemID))
+end
+
+-- Every entry's `n` read again from the bags; an entry covered from above leaves. Answers whether
+-- anything changed.
+local function reconcile(list)
+    local moved = false
+    for i = #list, 1, -1 do
+        local e = list[i]
+        local n = outstanding(e)
+        if n == 0 and (tonumber(e.n) or 0) > 0 then
+            table.remove(list, i)
+            moved = true
+        elseif n ~= e.n then
+            e.n, moved = n, true
+        end
+    end
+    return moved
+end
+
+-- The vendor leaves' gross need under `node` into `acc` (itemID -> n): a held or unlearned crafted
+-- reagent is not looked through; a vendor leaf counts its whole need, held or not.
+local function vendorNeeds(node, acc)
+    if node.kind == "crafted" and (node.satisfied or node.known == false) then return end
+    local children = node.children or {}
+    if #children > 0 then
+        for _, ch in ipairs(children) do vendorNeeds(ch, acc) end
+        return
+    end
+    if node.kind == "vendor" and node.itemID and (node.need or 0) > 0 then
+        if not acc[node.itemID] then acc.order[#acc.order + 1] = node.itemID end
+        acc[node.itemID] = (acc[node.itemID] or 0) + node.need
+    end
+end
+
+local deferred = {}   -- adds refused in combat, { recipeID, qty }, replayed when the fight ends
+
+-- Why an add found nothing to list: combat (it waits, queued for PLAYER_REGEN_ENABLED), or no
+-- ForeverDB (no vendor is known).
+local function refused(recipeID, qty)
+    if Compat.InCombatLockdown() then
+        deferred[#deferred + 1] = { recipeID = recipeID, qty = qty }
+        NS.Print(L["Adding to the shopping list waits until combat ends."])
+    else
+        NS.Print(L["The shopping list needs ForeverDB."])
+    end
+    return 0
+end
+
+-- Merge `need` of `itemID` for `recipeID`; answers how many more are now to buy.
+local function merge(list, itemID, need, recipeID)
+    local entry = find(list, itemID)
+    if not entry then
+        entry = { itemID = itemID, need = 0, n = 0 }
+        list[#list + 1] = entry
+    end
+    local before = outstanding(entry)
+    entry.need = (tonumber(entry.need) or 0) + need
+    entry.n = outstanding(entry)
+    addFor(entry, recipeID)
+    return entry.n - before
+end
+
+--- Add `qty` crafts of `recipeID`'s vendor mats to the list. Answers how many more items are to buy
+--- (what the bags lack, over every add); says so in one chat line.
+--- @param recipeID number
+--- @param qty number
+--- @return integer
+function SH:Add(recipeID, qty)
+    if type(recipeID) ~= "number" or NS.IsStoodDown() then return 0 end
+    if not NS.Classify:LoadSources() then return refused(recipeID, qty) end
+    local root = NS.TreeModel:Build({ recipeID = recipeID }, qty)
+    local needs = { order = {} }
+    for _, ch in ipairs(root and root.children or {}) do vendorNeeds(ch, needs) end
+    local list, added = store(), 0
+    reconcile(list)
+    for _, itemID in ipairs(needs.order) do added = added + merge(list, itemID, needs[itemID], recipeID) end
+    if #needs.order > 0 then changed() end
+    if added > 0 then
+        NS.Print(L["Shopping list: +%d for %s."]:format(added, recipeName(recipeID)))
+    elseif #needs.order > 0 then
+        NS.Print(L["Your bags already hold the vendor mats for %s."]:format(recipeName(recipeID)))
+    else
+        NS.Print(L["Nothing to buy from a vendor for %s."]:format(recipeName(recipeID)))
+    end
+    return added
+end
+
+--- Take `itemID` off the list.
+function SH:Remove(itemID)
+    local list = store()
+    local _, i = find(list, itemID)
+    if not i then return false end
+    table.remove(list, i)
+    changed()
+    return true
+end
+
+--- Empty the list.
+function SH:Clear()
+    local list = store()
+    for i = #list, 1, -1 do list[i] = nil end
+    changed()
+end
+
+--- What is left to buy, { { itemID, n, need, for = { recipeID, ... } } }, n > 0 each (the stored
+--- entries, reconciled with the bags first: read only).
+--- @return table
+function SH:List()
+    local list, out = store(), {}
+    reconcile(list)
+    for _, e in ipairs(list) do if e.n > 0 then out[#out + 1] = e end end
+    return out
+end
+
+--- The open merchant's slots that sell something still to buy: { { itemID, n, index, price, stack,
+--- available, maxStack, for } }, n capped at a limited slot's stock (in items), price per item. {}
+--- with nothing to buy or no merchant.
+--- @return table
+function SH:OnMerchantShow()
+    local list, out = SH:List(), {}
+    if #list == 0 then return out end
+    for index = 1, Compat.MerchantNumItems() do
+        local offer = Compat.MerchantItem(index)
+        local entry = offer and offer.purchasable and find(list, offer.itemID)
+        if entry and not find(out, offer.itemID) then
+            local n = entry.n
+            if offer.available >= 0 then n = math.min(n, offer.available) end
+            if n > 0 then
+                out[#out + 1] = { itemID = offer.itemID, n = n, index = index, price = offer.price, stack = offer.stack,
+                                  available = offer.available, maxStack = offer.maxStack, ["for"] = entry["for"] }
+            end
+        end
+    end
+    return out
+end
+
+--- `/tc shop`: the window beside the merchant (its matches), or the list alone with no merchant.
+function SH.Verb()
+    NS.ShoppingWindow:Show(SH:OnMerchantShow())
+end
+
+-- ── wiring ──────────────────────────────────────────────────────────────────────────────────
+
+NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_SHOW", "OnShoppingMerchantShow" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_UPDATE", "OnShoppingMerchantUpdate" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_CLOSED", "OnShoppingMerchantClosed" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnShoppingRegen" }
+
+-- The fight ended: the adds it refused land now, each once (taken off the queue first, so one that
+-- is refused again queues itself afresh).
+function NS.addon:OnShoppingRegen()
+    if #deferred == 0 then return end
+    local waiting = deferred
+    deferred = {}
+    for _, add in ipairs(waiting) do SH:Add(add.recipeID, add.qty) end
+end
+
+local autoOpened = false    -- the window auto-opened (or was dismissed) this merchant visit
+local updateQueued = false  -- a MERCHANT_UPDATE pass waits for the next frame
+
+-- Auto-open once a visit, when the setting is on and the merchant sells something still to buy.
+local function autoOpen()
+    if autoOpened or NS.GetSetting("shop.autoOpen") ~= true then return end
+    local matches = SH:OnMerchantShow()
+    if #matches == 0 then return end
+    autoOpened = true
+    NS.ShoppingWindow:Show(matches)
+end
+
+function NS.addon:OnShoppingMerchantShow()
+    autoOpened = false
+    bracket("shop", autoOpen)
+end
+
+-- One MERCHANT_UPDATE pass: a repaint while the window shows, else the late auto-open.
+local function merchantPass()
+    if NS.ShoppingWindow.IsShown() then NS.ShoppingWindow.Refresh() else autoOpen() end
+end
+
+-- The merchant's slots or stock changed (a first visit's slots arriving, a purchase): one pass next
+-- frame, a repaint while the window shows, else the auto-open the first pass could not make.
+function NS.addon:OnShoppingMerchantUpdate()
+    if updateQueued then return end
+    updateQueued = true
+    NS.addon:ScheduleTimer(function()
+        updateQueued = false
+        if NS.IsStoodDown() or not Compat.MerchantOpen() then return end
+        bracket("shop", merchantPass)
+    end, 0)
+end
+
+function NS.addon:OnShoppingMerchantClosed()
+    autoOpened = false
+    NS.ShoppingWindow.Hide()
+end
+
+local target = NS.NewBusTarget()
+if target then
+    target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, recipeID, qty) SH:Add(recipeID, qty) end)
+    -- What arrived in the bags lowers the list (a purchase seen, never one assumed).
+    local function reconcileBags()
+        if reconcile(store()) then changed() end
+    end
+    target:RegisterMessage(NS.MSG.BAGS_CHANGED, function() bracket("shop", reconcileBags) end)
+end
+
+NS.STAND_DOWN = NS.STAND_DOWN or {}
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    autoOpened, updateQueued = false, false
+    deferred = {}
+end

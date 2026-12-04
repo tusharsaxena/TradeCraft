@@ -56,8 +56,30 @@ end
 NS.MSG = Bus.Catalog(addonName, {
     -- core/TradeCraft.lua NS.ToggleTestMode and the combat end of test mode. Payload: on (boolean).
     TEST_MODE_CHANGED = "Ka0s_TradeCraft_TestModeChanged",
-    -- The data core's messages (BAGS_CHANGED, KNOWN_CHANGED, RECIPE_SELECTED, TRACK_CHANGED,
-    -- SHOP_CHANGED, FDB_LOADED) are added here by the plan's M2, each with its sender and payload.
+    -- modules/Counts.lua, once per debounced BAG_UPDATE_DELAYED. Payload: the new generation (integer).
+    BAGS_CHANGED      = "Ka0s_TradeCraft_BagsChanged",
+    -- modules/Known.lua, when a refresh changed a profession's learned set. Payload: parentSkillLineID.
+    KNOWN_CHANGED     = "Ka0s_TradeCraft_KnownChanged",
+    -- modules/TreePanel.lua, when the Professions window's recipe list selects a recipe
+    -- (EventRegistry's ProfessionsRecipeListMixin.Event.OnRecipeSelected). Payload: recipeID.
+    RECIPE_SELECTED   = "Ka0s_TradeCraft_RecipeSelected",
+    -- modules/Tracker.lua (the plan's M7), when a tracked recipe or its count changes. No payload.
+    TRACK_CHANGED     = "Ka0s_TradeCraft_TrackChanged",
+    -- modules/Shopping.lua (the plan's M7), when an entry is added or removed, or the bags lowered
+    -- what is left to buy; the shopping window repaints on it. No payload.
+    SHOP_CHANGED      = "Ka0s_TradeCraft_ShopChanged",
+    -- modules/TreeView.lua, after the Mats tree's LoadFull() answered. Payload: ok (boolean), reason.
+    FDB_LOADED        = "Ka0s_TradeCraft_ForeverDBLoaded",
+    -- modules/ReagentBadges.lua, the schematic's "Mats tree" button (the plan's M4); the Mats tree
+    -- (modules/TreePanel.lua) opens on it. Payload: recipeID.
+    TREE_OPEN         = "Ka0s_TradeCraft_TreeOpen",
+    -- modules/ReagentBadges.lua, the schematic's "+ Shopping list" button (the plan's M4), and the
+    -- Mats tree's footer (M5); modules/Shopping.lua (M7) adds the recipe's vendor mats.
+    -- Payload: recipeID, qty (integer).
+    SHOP_ADD          = "Ka0s_TradeCraft_ShopAdd",
+    -- modules/TreeView.lua, the Mats tree footer's "Track xN" (the plan's M5); modules/Tracker.lua
+    -- (M7) tracks the recipe. Payload: recipeID, qty (integer).
+    TRACK_ADD         = "Ka0s_TradeCraft_TrackAdd",
 })
 
 -- The plan's spelling (its M2 interfaces read `NS.Bus.<NAME>`): the same catalog, one table.

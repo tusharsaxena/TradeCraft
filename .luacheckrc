@@ -22,7 +22,20 @@ read_globals = {
   "debugprofilestop",            -- the perf bracket's clock (performance-§2)
   "Settings", "StaticPopup_Show", "YES", "NO",
   -- TradeCraft's reads (core/Compat.lua)
-  "STANDARD_TEXT_FONT", "issecretvalue", "C_Item",
+  "STANDARD_TEXT_FONT", "issecretvalue", "C_Item", "C_TradeSkillUI", "Enum",
+  "ProfessionsFrame", "ScrollUtil", "EventUtil",
+  -- the reagent badges (the plan's M4): the post-hook, the form's callback event, Auctionator's
+  -- frame under the reagents (read, never written) and the detail line's map reads
+  "hooksecurefunc", "EventRegistry", "IsAltKeyDown", "IsShiftKeyDown", "IsControlKeyDown",
+  "ProfessionsRecipeSchematicFormMixin", "AuctionatorCraftingInfoProfessionsFrame", "C_Map",
+  -- the Mats tree (the plan's M5): the Alt+click hook leaves the merchant's own buttons alone
+  "MerchantFrame",
+  -- the mats bar (the plan's M6): the bag scan and the Shift+click chat link
+  "C_Container", "ChatEdit_InsertLink", "ChatFrameUtil",
+  -- the extras (the plan's M7): the waypoint's world positions, the merchant (BuyMerchantItem only in
+  -- the shopping window's Buy click, and its money check) and the tooltip hook's fallback
+  "CreateVector2D", "GetMerchantNumItems", "GetMerchantItemID", "C_MerchantFrame", "GetMerchantItemMaxStack",
+  "BuyMerchantItem", "GetMoney", "GameTooltip",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).

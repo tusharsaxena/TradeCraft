@@ -20,8 +20,58 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 |---|---|---|
 | `IsSecret(v)` | LibKa0s-Compat-1.0's `IsSecret`, else `issecretvalue` | `false` |
 | `InCombatLockdown()` | `InCombatLockdown` | `false` |
+| `AddOnLoaded(name)` | `C_AddOns.IsAddOnLoaded`, pcall- and secret-guarded (the diagnostics report's coexisting addons) | `false` |
 | `ItemIcon(itemID)` | `C_Item.GetItemIconByID` (no item cache needed), secret-guarded | `nil` |
 | `PathType(path)` | a dotted global path, by type, for `/tc probe` and the diagnostics; calls nothing | `"missing"` |
+| `PlainNumber(v)` | `v` itself when it is a plain number (not secret) | `nil` |
+| `ItemCount(itemID)` | `C_Item.GetItemCount(item, false)`: the bags, not the bank; secret-guarded | `0` |
+| `ItemClass(itemID)` | `C_Item.GetItemInfoInstant`'s classID and subclassID (no item cache needed); secret-guarded | `nil, nil` |
+| `TradeSkillReady()` | `C_TradeSkillUI.IsTradeSkillReady` | `false` |
+| `TradeSkillForeign()` | `C_TradeSkillUI.IsTradeSkillLinked` or `IsTradeSkillGuild` | `false` |
+| `OpenProfessionParent()` | `C_TradeSkillUI.GetChildProfessionInfo().parentProfessionID`, else `GetBaseProfessionInfo().professionID`; secret-guarded | `nil` |
+| `AllRecipeIDs()` | `C_TradeSkillUI.GetAllRecipeIDs` | `{}` |
+| `RecipeLearned(recipeID)` | `C_TradeSkillUI.GetRecipeInfo(id).learned` | `false` |
+| `RecipeSchematic(recipeID)` | `C_TradeSkillUI.GetRecipeSchematic(id, false)` | `nil` |
+| `BasicReagentType()` | `Enum.CraftingReagentType.Basic` | `1` |
+| `RecipeListFrame()` | `ProfessionsFrame.CraftingPage.RecipeList`, field by field | `nil` |
+| `AddRowInitializer(box, fn, owner)` | `ScrollUtil.AddInitializedFrameCallback` | `false` |
+| `ContinueOnAddOnLoaded(addon, fn)` | `EventUtil.ContinueOnAddOnLoaded` | `false` |
+| `Field(frame, key)` | `frame[key]`, pcall-guarded (a raising read is treated as forbidden) | `nil` |
+| `Call(frame, method)` | `frame:method()`, the method read through `Field`, pcall-guarded; its first answer | `nil` |
+| `Shown(frame)` | `Call(frame, "IsShown") == true` | `false` |
+| `Forbidden(frame)` | `frame:IsForbidden()`, pcall-guarded; a raise counts as forbidden | `false` |
+| `SchematicForm()` | `ProfessionsFrame.CraftingPage.SchematicForm`, field by field; nil while forbidden | `nil` |
+| `PostHook(obj, method, fn)` | `hooksecurefunc(obj, method, fn)` | `false` |
+| `OnAllocationsModified(form, fn, owner)` | `form:RegisterCallback(ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified, fn, owner)`, pcall-guarded | `false` |
+| `AuctionatorCraftFrame()` | `AuctionatorCraftingInfoProfessionsFrame` (read, never written) | `nil` |
+| `ItemName(itemID)` | `C_Item.GetItemNameByID` (never waits), secret-guarded; nil for an uncached item | `nil` |
+| `RequestItem(itemID)` | `C_Item.RequestLoadItemDataByID`; `ITEM_DATA_LOAD_RESULT` answers | no-op |
+| `ItemFromLink(link)` | the item id an item link names (`\|Hitem:<id>:`), secret-guarded | `nil` |
+| `Modifiers()` | `IsAltKeyDown`, `IsShiftKeyDown`, `IsControlKeyDown` as plain booleans | `false, false, false` |
+| `PostHookGlobal(name, fn)` | `hooksecurefunc(name, fn)`, pcall-guarded (the Alt+click post-hook on `HandleModifiedItemClick`) | `false` |
+| `RegisterCallback(event, fn, owner)` / `UnregisterCallback(event, owner)` | `EventRegistry:RegisterCallback` / `UnregisterCallback`, pcall-guarded (the docked tree's `OnRecipeSelected`) | `false` / no-op |
+| `ProfessionsFrame()` | `ProfessionsFrame`; nil while forbidden | `nil` |
+| `RightEdgeTabs(pf, skip)` | how far past ProfessionsFrame's right edge other addons' shown side tabs reach (children starting within 8 px of the edge), every read pcall- and secret-guarded | `0` |
+| `MerchantOpen()` | `MerchantFrame` shown and not forbidden | `false` |
+| `PlayerMap()` | `C_Map.GetBestMapForUnit("player")`, secret-guarded | `nil` |
+| `PlayerMapPosition(uiMapID)` | `C_Map.GetPlayerMapPosition(id, "player"):GetXY()`, pcall- and secret-guarded | `nil` |
+| `MapName(uiMapID)` | `C_Map.GetMapInfo(id).name`, secret-guarded | `nil` |
+| `BagItems()` | `C_Container.GetContainerNumSlots` / `GetContainerItemInfo` over bags 0..4 and `Enum.BagIndex.ReagentBag` when defined: item id -> count, stacks summed; secret-guarded per slot | `{}` |
+| `ItemLink(itemID)` | `C_Item.GetItemInfo(id)`'s link (needs the item cached), secret-guarded | `nil` |
+| `InsertLink(link)` | `ChatFrameUtil.InsertLink`, else `ChatEdit_InsertLink` | `false` |
+| `MapWorldPos(uiMapID, x, y)` | `C_Map.GetWorldPosFromMapPos(id, CreateVector2D(x, y))`: instance, world x, world y; pcall- and secret-guarded | `nil` |
+| `PlayerWorldPos()` | `PlayerMap`, `PlayerMapPosition`, then `MapWorldPos` | `nil` |
+| `MerchantNumItems()` | `GetMerchantNumItems` | `0` |
+| `MerchantItemID(index)` | `GetMerchantItemID` | `nil` |
+| `MerchantItem(index)` | `C_MerchantFrame.GetItemInfo` with `GetMerchantItemMaxStack`: `{ itemID, price (per item), stack (bundle size), available (items; -1 unlimited), maxStack, purchasable }` | `nil` |
+| `Money()` | `GetMoney`, secret-guarded | `nil` |
+| `BuyMerchantItem(index, qty)` | `BuyMerchantItem`; the shopping window's Buy click is its one caller | `false` |
 
-The plan's M2 adds the bag reads (`C_Container`), the trade-skill reads (`C_TradeSkillUI`) and the
-item-data reads here, each secret-guarded.
+The table runs in the order the reads arrived: the data core's (the plan's M2) from `PlainNumber`
+to `BasicReagentType`, the recipe list's (M3), the reagent badges' and their pcall-guarded field
+reads (M4), the Mats tree's (M5, from `ItemName` to `MerchantOpen`), the map reads, the mats bar's
+(M6, `BagItems` to `InsertLink`) and the extras' (M7: world positions, the merchant, the money).
+`MapWorldPos` and `PlayerWorldPos` repeat LibKa0s-WaypointArrow-1.0's own reads so the waypoint stub
+(library absent) still picks a spot. The trade-skill and merchant reads are Retail's shapes, assumed
+on WoW Forever until `/tc probe` reads them ([forever-quirks.md](forever-quirks.md)); each answers its
+absent value when the API is missing.

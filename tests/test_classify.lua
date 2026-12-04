@@ -1,0 +1,197 @@
+-- tests/test_classify.lua — NS.Classify (modules/Classify.lua): an item's primary source badge, its
+-- source list and its mat category, with ForeverDB present, missing, failing to load or reshaped
+-- (the plan's M2; Review Focus 5's data half).
+local T = _G.TC_TEST
+local test, assertEqual, assertTrue, assertNil = T.test, T.assertEqual, T.assertTrue, T.assertNil
+local Core = dofile("tests/datacore_env.lua")
+local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
+local MR = dofile("tests/_kit/mock_recipes.lua")
+local F, I = FDBK.IDS, MR.IDS
+
+-- Blizzard's own ids (client DB2 data, never a ForeverDB row): two trade goods in the category seed.
+local RAW_SMALLFISH, SMALL_EGG = 6291, 6889
+local PEACEBLOOM, COPPER_ORE = 2447, 2770
+
+-- A fresh instance with the ForeverDB fake installed under `preset`; `edit(data)` changes the
+-- database before the install, `classes` answers GetItemInfoInstant's class and subclass.
+local function setup(preset, edit, recipes)
+    local c = Core.new(T, { recipes = recipes })
+    local data = FDBK.fixture()
+    if edit then edit(data) end
+    c.fdb = FDBK.install(c.m, { preset = preset, client = "forever", data = data })
+    c.classes = {}
+    c.m.C_Item.GetItemInfoInstant = function(id)
+        local cls = c.classes[id]
+        if not cls then return nil end
+        return id, "Trade Goods", "", "", 134400, cls[1], cls[2]
+    end
+    function c.done()
+        c.fdb.restore()
+        c.fake.restore()
+    end
+    return c
+end
+
+local function primary(c, item)
+    local kind, sub = c.NS.Classify:Primary(item)
+    return tostring(kind) .. "/" .. tostring(sub)
+end
+
+test("classify: unlimited vendor beats crafted", function()
+    -- red under: crafted checked before the vendor
+    local recipes = MR.fixture()
+    recipes[990801] = { skillLine = 186, min = 1, yellow = 1, gray = 2, made = F.ore, madeMin = 1, madeMax = 1,
+                        reagents = { [I.herb] = 1 } }
+    local c = setup("present", nil, recipes)
+    assertTrue(c.NS.Classify:LoadSources(), "ForeverDB loads on the explicit call")
+    assertEqual(primary(c, F.ore), "vendor/nil")
+    c.done()
+end)
+
+test("classify: limited vendor does not win", function()
+    -- red under: any vendor counted, limited stock or not
+    local c = setup("present", function(d) d.vend[F.blade] = { F.vendor } end)
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.blade), "gathered/drop", "the vendor's stock is 5: the drop wins")
+    c.done()
+end)
+
+test("classify: crafted", function()
+    -- red under: ByMade not read
+    local c = setup("present")
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, I.bar), "crafted/nil")
+    c.done()
+end)
+
+test("classify: herb node via GatherNode, and a mining node", function()
+    -- red under: an object source read as gathered without the node list
+    local c = setup("present", function(d)
+        d.obj[F.crate] = { "Fixture Bloom" }
+        d.obj[F.boxA] = { "Fixture Vein" }
+        d.odrop[F.pebble] = { F.crate, 5000 }
+        d.odrop[F.letter] = { F.boxA, 5000 }
+    end)
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.pebble), "gathered/herb")
+    assertEqual(primary(c, F.letter), "gathered/mining")
+    c.done()
+end)
+
+test("classify: skinning", function()
+    local c = setup("present")
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.leather), "gathered/skinning")
+    c.done()
+end)
+
+test("classify: mob drop, and a container", function()
+    local c = setup("present", function(d)
+        d.drop[F.pebble] = { F.kobold, 100 }
+        d.idrop[F.letter] = { F.coffer, 500 }
+    end)
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.pebble), "gathered/drop")
+    assertEqual(primary(c, F.letter), "gathered/container")
+    c.done()
+end)
+
+test("classify: fishing via category seed", function()
+    -- red under: fishing read from anything but the category seed
+    local c = setup("present")
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, RAW_SMALLFISH), "gathered/fishing")
+    assertEqual(primary(c, F.pebble), "unknown/nil", "no source at all is unknown")
+    c.done()
+end)
+
+test("classify: Sources lists every source with its name, chance, price and stock", function()
+    -- red under: a kind left out, a name not resolved, or vendorInfo not read
+    local c = setup("present")
+    c.NS.Classify:LoadSources()
+    local list = c.NS.Classify:Sources(F.blade)
+    local by = {}
+    for _, s in ipairs(list) do
+        by[s.kind] = by[s.kind] or {}
+        by[s.kind][#by[s.kind] + 1] = s
+    end
+    assertEqual(#by.drop, 2, "two creatures")
+    assertEqual(by.drop[1].name, "Fixture Gnoll", "most likely first, named")
+    assertEqual(by.drop[1].chance, 0.25)
+    assertEqual(by.object[1].name, "Fixture Crate")
+    assertEqual(by.container[1].id, F.coffer)
+    assertEqual(by.container[1].name, "Fixture Coffer")
+    assertEqual(#by.vendor, 2)
+    assertEqual(by.vendor[1].id, F.vendor)
+    assertEqual(by.vendor[1].limited, true)
+    assertEqual(by.vendor[1].stock, 5)
+    assertEqual(by.vendor[1].price, 1400)
+    assertEqual(by.vendor[2].limited, false)
+    local skins = c.NS.Classify:Sources(F.leather)
+    assertEqual(skins[1].kind, "skinning")
+    assertEqual(#c.NS.Classify:Sources(F.pebble), 0, "available with nothing is an empty list")
+    c.done()
+end)
+
+test("classify: nothing loads ForeverDB but LoadSources (a hover never loads)", function()
+    -- red under: Primary, Sources or Category making the first ForeverDB lookup
+    local c = setup("present")
+    c.classes[F.leather] = { 7, 6 }
+    assertEqual(primary(c, F.leather), "gathered/skinning", "the item-class fallback answers")
+    assertNil(c.NS.Classify:Sources(F.leather), "no sources before the load")
+    c.NS.Classify:Category(F.leather)
+    assertEqual(c.fdb.loads, 0, "nothing loaded ForeverDB")
+    c.done()
+end)
+
+test("classify: LoadSources refuses in combat and loads nothing", function()
+    local c = setup("present")
+    c.m.inCombat = true
+    assertEqual(c.NS.Classify:LoadSources(), false)
+    assertEqual(c.fdb.loads, 0)
+    c.m.inCombat = false
+    assertEqual(c.NS.Classify:LoadSources(), true)
+    assertEqual(c.fdb.loads, 1)
+    c.done()
+end)
+
+for _, preset in ipairs({ "missing", "loadfails", "reshaped" }) do
+    test("classify: ForeverDB " .. preset .. " → item-class fallback, Sources nil", function()
+        -- red under: an error, a Sources table, or a badge that needs ForeverDB (Review Focus 5)
+        local c = setup(preset)
+        assertEqual(c.NS.Classify:LoadSources(), false, "the load reports failure")
+        c.classes[F.leather] = { 7, 6 }
+        c.classes[F.pebble] = { 7, 9 }
+        c.classes[F.ore] = { 7, 7 }
+        assertEqual(primary(c, F.leather), "gathered/skinning", "Leather counts as gathered")
+        assertEqual(primary(c, F.pebble), "gathered/herb", "Herb counts as gathered")
+        assertEqual(primary(c, F.ore), "gathered/mining", "Metal & Stone counts as gathered")
+        assertEqual(primary(c, I.bar), "crafted/nil", "crafted still works from the recipe table")
+        assertEqual(primary(c, F.blade), "unknown/nil", "no class, no source: unknown")
+        assertNil(c.NS.Classify:Sources(F.blade))
+        c.done()
+    end)
+end
+
+test("classify: Category reads the seed first, then the item class, then Other", function()
+    -- red under: the class read before the seed, or a nil category
+    local c = setup("missing")
+    c.classes[SMALL_EGG] = { 7, 8 }
+    c.classes[F.leather] = { 7, 6 }
+    c.classes[F.blade] = { 2, 7 }
+    assertEqual(c.NS.Classify:Category(SMALL_EGG), "Egg", "the seed's ruling beats subclass 8 (Meat)")
+    assertEqual(c.NS.Classify:Category(F.leather), "Leather", "the subclass fallback")
+    assertEqual(c.NS.Classify:Category(F.blade), "Other", "not a trade good")
+    assertEqual(c.NS.Classify:Category(990999), "Other", "no class answer")
+    c.done()
+end)
+
+test("classify: a loaded ForeverDB that does not place a seeded herb or ore still answers by category", function()
+    -- red under: the category fallback applied only while ForeverDB is unloaded, so loading it turns
+    -- a herb badge into "unknown"
+    local c = setup("present")
+    assertTrue(c.NS.Classify:LoadSources(), "ForeverDB is readable")
+    assertEqual(primary(c, PEACEBLOOM), "gathered/herb", "no rows at all: the Herb category")
+    assertEqual(primary(c, COPPER_ORE), "gathered/mining", "no rows at all: the Ore category")
+    c.done()
+end)

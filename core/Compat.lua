@@ -1,8 +1,13 @@
 local _, NS = ...
 -- core/Compat.lua — NS.Compat, every client call Ka0s TradeCraft makes outside the library's majors
 -- (compat). The ForeverDB reads are LibKa0s-ForeverDB-1.0's (core/ForeverDBSetup.lua); what is
--- left is here. The scaffold needs four: the secret guard, the combat lockdown, an item's icon (the
--- mats bar's sample) and the probe's presence check. Each later milestone adds its own reads here (bags, the trade-skill API, links).
+-- left is here: the secret guard, the combat lockdown, an item's icon (the mats bar's sample), the
+-- probe's presence check, the data core's reads (the plan's M2): the bag count, an item's class,
+-- and the trade-skill API (the open profession, its recipes and a recipe's schematic), and the
+-- Professions window's recipe list and its row initializer (the plan's M3), and its SchematicForm,
+-- the hooks the reagent badges hang on, Auctionator's frame under the reagents and the map reads of
+-- the badges' detail line (the plan's M4), the mats bar's bag scan and links (M6), and the extras'
+-- world positions and merchant (M7).
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret
 -- first, a missing API answers its documented absent value and never raises.
@@ -18,6 +23,18 @@ local CompatLib = LibStub and LibStub("LibKa0s-Compat-1.0", true)
 --- one-rung body: for a GUARD "the library is absent" is not "the client has no secrets".
 Compat.IsSecret = CompatLib and CompatLib.IsSecret or function(v)
     return issecretvalue ~= nil and issecretvalue(v) and true or false
+end
+
+--- Whether the named addon is loaded (C_AddOns.IsAddOnLoaded): a plain boolean, false without the
+--- API or on a secret answer. Reads only; loads nothing.
+--- @param name string
+--- @return boolean
+function Compat.AddOnLoaded(name)
+    local fn = C_AddOns and C_AddOns.IsAddOnLoaded
+    if type(fn) ~= "function" or type(name) ~= "string" then return false end
+    local ok, loaded = pcall(fn, name)
+    if not ok or Compat.IsSecret(loaded) then return false end
+    return loaded == true or loaded == 1
 end
 
 --- InCombatLockdown() as a plain boolean (false without the API).
@@ -48,4 +65,500 @@ function Compat.PathType(path)
         if node == nil then return "missing" end
     end
     return type(node)
+end
+
+-- ── the data core's reads (the plan's M2) ────────────────────────────────────────────────────
+
+--- A number read off the client, or nil when it is secret or not a number.
+local function plainNumber(v)
+    if Compat.IsSecret(v) or type(v) ~= "number" then return nil end
+    return v
+end
+Compat.PlainNumber = plainNumber
+
+--- A boolean read off the client: true only for a plain `true` (a secret is false, never compared).
+local function plainBool(v)
+    if Compat.IsSecret(v) then return false end
+    return v == true
+end
+Compat.PlainBool = plainBool
+
+--- How many of `itemID` the bags hold (C_Item.GetItemCount(item, false): the bank is not counted).
+--- 0 for a nil id, a missing API, a secret or a non-number answer.
+--- @param itemID number
+--- @return integer
+function Compat.ItemCount(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemCount) then return 0 end
+    return plainNumber(C_Item.GetItemCount(itemID, false)) or 0
+end
+
+--- An item's class and subclass (C_Item.GetItemInfoInstant, which needs no item cache), or nil.
+--- @param itemID number
+--- @return number|nil classID, number|nil subclassID
+function Compat.ItemClass(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemInfoInstant) then return nil end
+    local _, _, _, _, _, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
+    return plainNumber(classID), plainNumber(subclassID)
+end
+
+local function tradeSkillCall(name, ...)
+    local api = C_TradeSkillUI
+    local fn = api and api[name]
+    if type(fn) ~= "function" then return nil end
+    return fn(...)
+end
+
+--- Whether the open profession's recipe list is ready to read (C_TradeSkillUI.IsTradeSkillReady).
+--- @return boolean
+function Compat.TradeSkillReady()
+    return plainBool(tradeSkillCall("IsTradeSkillReady"))
+end
+
+--- Whether the open profession is someone else's: a linked or a guild view. Its recipes are not
+--- this character's, so nothing is recorded from it.
+--- @return boolean
+function Compat.TradeSkillForeign()
+    return plainBool(tradeSkillCall("IsTradeSkillLinked")) or plainBool(tradeSkillCall("IsTradeSkillGuild"))
+end
+
+--- The open profession's parent skill line (the key the known-recipe cache uses): the child
+--- profession's parentProfessionID, else the base profession's professionID; nil when unreadable.
+--- @return number|nil
+function Compat.OpenProfessionParent()
+    local child = tradeSkillCall("GetChildProfessionInfo")
+    local parent = type(child) == "table" and plainNumber(child.parentProfessionID)
+    if parent and parent > 0 then return parent end
+    local base = tradeSkillCall("GetBaseProfessionInfo")
+    local id = type(base) == "table" and plainNumber(base.professionID)
+    if id and id > 0 then return id end
+    return nil
+end
+
+--- The open profession's recipe ids, learned or not (C_TradeSkillUI.GetAllRecipeIDs); {} if none.
+--- @return table
+function Compat.AllRecipeIDs()
+    local ids = tradeSkillCall("GetAllRecipeIDs")
+    return type(ids) == "table" and ids or {}
+end
+
+--- Whether the open profession lists `recipeID` as learned (C_TradeSkillUI.GetRecipeInfo).
+--- @param recipeID number
+--- @return boolean
+function Compat.RecipeLearned(recipeID)
+    local info = tradeSkillCall("GetRecipeInfo", recipeID)
+    return type(info) == "table" and plainBool(info.learned)
+end
+
+--- A recipe's live schematic (C_TradeSkillUI.GetRecipeSchematic(recipeID, false)), or nil.
+--- @param recipeID number
+--- @return table|nil
+function Compat.RecipeSchematic(recipeID)
+    if type(recipeID) ~= "number" then return nil end
+    local s = tradeSkillCall("GetRecipeSchematic", recipeID, false)
+    return type(s) == "table" and s or nil
+end
+
+-- ── the Professions window (the plan's M3) ───────────────────────────────────────────────────
+
+--- ProfessionsFrame.CraftingPage.RecipeList, read field by field, or nil while Blizzard_Professions
+--- has not loaded (or the client lays the window out otherwise). Read only.
+--- @return table|nil
+function Compat.RecipeListFrame()
+    local pf = ProfessionsFrame
+    local page = type(pf) == "table" and pf.CraftingPage
+    local list = type(page) == "table" and page.RecipeList
+    return type(list) == "table" and list or nil
+end
+
+--- Register `fn(frame, elementData)` for every row `scrollBox` lays out
+--- (ScrollUtil.AddInitializedFrameCallback, registered under `owner`; the caller keeps it and gates
+--- it itself). `fn` may be called (owner, frame, elementData) or (frame, elementData). False without
+--- the API.
+--- @return boolean
+function Compat.AddRowInitializer(scrollBox, fn, owner)
+    local SU = ScrollUtil
+    if type(scrollBox) ~= "table" or type(SU) ~= "table" or type(SU.AddInitializedFrameCallback) ~= "function" then
+        return false
+    end
+    SU.AddInitializedFrameCallback(scrollBox, fn, owner, false)
+    return true
+end
+
+--- Run `fn` once `addon` has loaded, at once if it already has
+--- (EventUtil.ContinueOnAddOnLoaded). False without the API, and `fn` is not run.
+--- @return boolean
+function Compat.ContinueOnAddOnLoaded(addon, fn)
+    local EU = EventUtil
+    if type(EU) ~= "table" or type(EU.ContinueOnAddOnLoaded) ~= "function" then return false end
+    EU.ContinueOnAddOnLoaded(addon, fn)
+    return true
+end
+
+--- Enum.CraftingReagentType.Basic, the slot type a recipe's required reagents carry (1 when the
+--- enum is absent, its value on every client that has the type).
+--- @return number
+function Compat.BasicReagentType()
+    local e = Enum and Enum.CraftingReagentType
+    return e and plainNumber(e.Basic) or 1
+end
+
+-- ── the SchematicForm (the plan's M4) ────────────────────────────────────────────────────────
+
+--- `frame[key]`, read under pcall (client-quirks §4: a read that raises is treated as forbidden),
+--- or nil.
+--- @return any
+function Compat.Field(frame, key)
+    if type(frame) ~= "table" then return nil end
+    local ok, v = pcall(function() return frame[key] end)
+    return ok and v or nil
+end
+
+--- `frame:method()`, pcall-guarded (the method read through Field): its first answer, or nil.
+--- @return any
+function Compat.Call(frame, method)
+    local fn = Compat.Field(frame, method)
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, frame)
+    return ok and v or nil
+end
+
+--- Whether a frame answers IsShown with true, pcall-guarded.
+--- @return boolean
+function Compat.Shown(frame) return Compat.Call(frame, "IsShown") == true end
+
+--- Whether a frame is forbidden: IsForbidden answering true, or the probe itself raising.
+--- @return boolean
+function Compat.Forbidden(frame)
+    local fn = Compat.Field(frame, "IsForbidden")
+    if type(fn) ~= "function" then return false end
+    local ok, v = pcall(fn, frame)
+    return not ok or v == true
+end
+
+--- ProfessionsFrame.CraftingPage.SchematicForm, read field by field, or nil while
+--- Blizzard_Professions has not loaded or while the form is forbidden. Read only.
+--- @return table|nil
+function Compat.SchematicForm()
+    local page = Compat.Field(ProfessionsFrame, "CraftingPage")
+    local form = Compat.Field(page, "SchematicForm")
+    if type(form) ~= "table" or Compat.Forbidden(form) then return nil end
+    return form
+end
+
+--- Run `fn` after every call of `obj[method]` (hooksecurefunc: a secure post-hook, so the method
+--- stays Blizzard's and nothing is tainted). False without the API or the method.
+--- @return boolean
+function Compat.PostHook(obj, method, fn)
+    if type(hooksecurefunc) ~= "function" or type(obj) ~= "table" or type(obj[method]) ~= "function" then
+        return false
+    end
+    hooksecurefunc(obj, method, fn)
+    return true
+end
+
+--- Register `fn` for the SchematicForm's AllocationsModified callback under `owner`
+--- (ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified through the form's own
+--- RegisterCallback, its CallbackRegistry). `fn` may be called (owner, ...) or (...). False without
+--- the event or the registry, or when the registry refuses.
+--- @return boolean
+function Compat.OnAllocationsModified(form, fn, owner)
+    local mixin = ProfessionsRecipeSchematicFormMixin
+    local events = type(mixin) == "table" and mixin.Event
+    local event = type(events) == "table" and events.AllocationsModified
+    if event == nil or type(form) ~= "table" or type(form.RegisterCallback) ~= "function" then return false end
+    return (pcall(form.RegisterCallback, form, event, fn, owner))
+end
+
+--- Auctionator's To Craft / Profit frame (AuctionatorCraftingInfoProfessionsFrame, drawn under the
+--- SchematicForm's Reagents block), or nil when Auctionator has not built it.
+--- @return table|nil
+function Compat.AuctionatorCraftFrame()
+    local f = AuctionatorCraftingInfoProfessionsFrame
+    return type(f) == "table" and f or nil
+end
+
+-- ── items, links and the Professions window's edges (the plan's M5) ────────────────────────
+
+--- An item's name if the client has it cached (C_Item.GetItemNameByID, which never waits), else
+--- nil: an uncached item, a secret, a missing API.
+--- @param itemID number
+--- @return string|nil
+function Compat.ItemName(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemNameByID) then return nil end
+    local name = C_Item.GetItemNameByID(itemID)
+    if Compat.IsSecret(name) or type(name) ~= "string" or name == "" then return nil end
+    return name
+end
+
+--- Ask the client to load an item's data (C_Item.RequestLoadItemDataByID); ITEM_DATA_LOAD_RESULT
+--- answers. A no-op without the API.
+--- @param itemID number
+function Compat.RequestItem(itemID)
+    if type(itemID) == "number" and C_Item and C_Item.RequestLoadItemDataByID then
+        C_Item.RequestLoadItemDataByID(itemID)
+    end
+end
+
+--- The item id an item link names ("|Hitem:<id>:"), or nil (a secret, not a string, no item).
+--- @param link any
+--- @return number|nil
+function Compat.ItemFromLink(link)
+    if Compat.IsSecret(link) or type(link) ~= "string" then return nil end
+    return tonumber(link:match("|Hitem:(%d+)") or link:match("^item:(%d+)"))
+end
+
+--- Which modifier keys are down: alt, shift, ctrl (plain booleans; false without the API).
+--- @return boolean, boolean, boolean
+function Compat.Modifiers()
+    local function down(fn) return type(fn) == "function" and plainBool(fn()) end
+    return down(IsAltKeyDown), down(IsShiftKeyDown), down(IsControlKeyDown)
+end
+
+--- Run `fn` after every call of the global function `name` (hooksecurefunc's global form: a secure
+--- post-hook, the function stays Blizzard's). False without the API or the function.
+--- @return boolean
+function Compat.PostHookGlobal(name, fn)
+    if type(hooksecurefunc) ~= "function" or type(name) ~= "string" then return false end
+    -- the client's hooksecurefunc raises on a missing global; the guard turns that into false
+    return (pcall(hooksecurefunc, name, fn))
+end
+
+--- Register `fn` on Blizzard's EventRegistry for `event` under `owner` (its CallbackRegistry; the
+--- callback is called (owner, ...)). False without the registry or when it refuses.
+--- @return boolean
+function Compat.RegisterCallback(event, fn, owner)
+    local R = EventRegistry
+    if type(R) ~= "table" or type(R.RegisterCallback) ~= "function" then return false end
+    return (pcall(R.RegisterCallback, R, event, fn, owner))
+end
+
+--- Unregister `owner`'s callback for `event` on EventRegistry (a no-op without the registry).
+function Compat.UnregisterCallback(event, owner)
+    local R = EventRegistry
+    if type(R) == "table" and type(R.UnregisterCallback) == "function" then
+        pcall(R.UnregisterCallback, R, event, owner)
+    end
+end
+
+--- ProfessionsFrame, or nil while Blizzard_Professions has not loaded or while it is forbidden.
+--- @return table|nil
+function Compat.ProfessionsFrame()
+    local pf = ProfessionsFrame
+    if type(pf) ~= "table" or Compat.Forbidden(pf) then return nil end
+    return pf
+end
+
+local EDGE_SLACK = 8   -- a side tab may start this far inside the window's right edge and still count
+
+--- How far past `pf`'s right edge other addons' side tabs reach (ForeverCore, WhatsTraining): the
+--- widest shown child of `pf` that ends past that edge and starts within EDGE_SLACK px of it (or
+--- past it), in px; 0 for none. `skip` names our own frames. Every read is pcall-guarded and
+--- secret-guarded.
+--- @param pf table
+--- @param skip table|nil a set of frames to leave out
+--- @return number
+function Compat.RightEdgeTabs(pf, skip)
+    local right = plainNumber(Compat.Call(pf, "GetRight"))
+    local getChildren = Compat.Field(pf, "GetChildren")
+    if not right or type(getChildren) ~= "function" then return 0 end
+    local ok, kids = pcall(function() return { getChildren(pf) } end)
+    if not ok then return 0 end
+    local reach = 0
+    for _, kid in ipairs(kids) do
+        if not (skip and skip[kid]) and not Compat.Forbidden(kid) and Compat.Shown(kid) then
+            local l, r = plainNumber(Compat.Call(kid, "GetLeft")), plainNumber(Compat.Call(kid, "GetRight"))
+            if l and r and l >= right - EDGE_SLACK and r > right then reach = math.max(reach, r - right) end
+        end
+    end
+    return reach
+end
+
+--- Whether the merchant window is open (MerchantFrame shown; false without it or when forbidden).
+--- @return boolean
+function Compat.MerchantOpen()
+    local f = MerchantFrame
+    return f ~= nil and not Compat.Forbidden(f) and Compat.Shown(f) == true
+end
+
+--- The map the player stands on (C_Map.GetBestMapForUnit("player")), or nil.
+--- @return number|nil
+function Compat.PlayerMap()
+    if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
+    return plainNumber(C_Map.GetBestMapForUnit("player"))
+end
+
+--- The player's position on `uiMapID` (C_Map.GetPlayerMapPosition(uiMapID, "player"):GetXY()),
+--- 0..1 each, or nil (no API, no position on that map, or a secret value).
+--- @return number|nil, number|nil
+function Compat.PlayerMapPosition(uiMapID)
+    if type(uiMapID) ~= "number" or not (C_Map and C_Map.GetPlayerMapPosition) then return nil end
+    local ok, pos = pcall(C_Map.GetPlayerMapPosition, uiMapID, "player")
+    if not ok or type(pos) ~= "table" or type(pos.GetXY) ~= "function" then return nil end
+    local ok2, x, y = pcall(pos.GetXY, pos)
+    x, y = ok2 and plainNumber(x) or nil, ok2 and plainNumber(y) or nil
+    if not (x and y) then return nil end
+    return x, y
+end
+
+--- A map's name (C_Map.GetMapInfo(uiMapID).name), or nil.
+--- @param uiMapID number
+--- @return string|nil
+function Compat.MapName(uiMapID)
+    if type(uiMapID) ~= "number" or not (C_Map and C_Map.GetMapInfo) then return nil end
+    local info = C_Map.GetMapInfo(uiMapID)
+    local name = type(info) == "table" and info.name
+    if Compat.IsSecret(name) or type(name) ~= "string" then return nil end
+    return name
+end
+
+-- ── the mats bar's reads (the plan's M6) ────────────────────────────────────────────────────
+
+-- The backpack and the four bag slots (0..4), plus the reagent bag when the client has one
+-- (Enum.BagIndex.ReagentBag; unconfirmed on WoW Forever, so read, never assumed).
+local function bagIDs()
+    local ids = { 0, 1, 2, 3, 4 }
+    local reagent = Enum and Enum.BagIndex and plainNumber(Enum.BagIndex.ReagentBag)
+    if reagent and reagent > 4 then ids[#ids + 1] = reagent end
+    return ids
+end
+
+-- One slot's item into `out` (itemID -> count); an empty slot, a secret or a reshaped answer adds nothing.
+local function addSlot(out, info)
+    if Compat.IsSecret(info) or type(info) ~= "table" then return end
+    local id, n = plainNumber(info.itemID), plainNumber(info.stackCount)
+    if id and n and n > 0 then out[id] = (out[id] or 0) + n end
+end
+
+--- What the bags hold, item id -> count, every stack summed (C_Container.GetContainerNumSlots /
+--- GetContainerItemInfo over bags 0..4 and the reagent bag). {} without the API.
+--- @return table
+function Compat.BagItems()
+    local api = C_Container
+    local out = {}
+    if not (api and api.GetContainerNumSlots and api.GetContainerItemInfo) then return out end
+    for _, bag in ipairs(bagIDs()) do
+        local slots = plainNumber(api.GetContainerNumSlots(bag)) or 0
+        for slot = 1, slots do addSlot(out, api.GetContainerItemInfo(bag, slot)) end
+    end
+    return out
+end
+
+--- An item's chat link (the second answer of C_Item.GetItemInfo, which needs the item cached), or nil.
+--- @param itemID number
+--- @return string|nil
+function Compat.ItemLink(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemInfo) then return nil end
+    local _, link = C_Item.GetItemInfo(itemID)
+    if Compat.IsSecret(link) or type(link) ~= "string" then return nil end
+    return link
+end
+
+--- Put `link` into the open chat edit box, as a Shift+click on a bag item does (ChatEdit_InsertLink,
+--- or ChatFrameUtil.InsertLink where the client moved it). False without either, or with no link.
+--- @param link string
+--- @return boolean
+function Compat.InsertLink(link)
+    if type(link) ~= "string" then return false end
+    local util = ChatFrameUtil
+    if type(util) == "table" and type(util.InsertLink) == "function" then return util.InsertLink(link) == true end
+    if type(ChatEdit_InsertLink) == "function" then return ChatEdit_InsertLink(link) == true end
+    return false
+end
+
+-- ── the extras' reads (the plan's M7): world positions, the merchant ────────────────────────
+
+local function xyOf(pos)
+    if Compat.IsSecret(pos) or type(pos) ~= "table" then return nil end
+    if type(pos.GetXY) == "function" then
+        local ok, x, y = pcall(pos.GetXY, pos)
+        if ok then return plainNumber(x), plainNumber(y) end
+        return nil
+    end
+    return plainNumber(pos.x), plainNumber(pos.y)
+end
+
+--- A map point's (0..1) place in the world (C_Map.GetWorldPosFromMapPos): instance (the
+--- continent), x, y; or nil (no API, an unknown map, a secret).
+--- @return number|nil, number|nil, number|nil
+function Compat.MapWorldPos(uiMapID, x, y)
+    if not (plainNumber(uiMapID) and plainNumber(x) and plainNumber(y)) then return nil end
+    local api = C_Map
+    if type(api) ~= "table" or type(api.GetWorldPosFromMapPos) ~= "function"
+        or type(CreateVector2D) ~= "function" then return nil end
+    local ok, instance, pos = pcall(api.GetWorldPosFromMapPos, uiMapID, CreateVector2D(x, y))
+    if not ok or not plainNumber(instance) then return nil end
+    local wx, wy = xyOf(pos)
+    if not (wx and wy) then return nil end
+    return instance, wx, wy
+end
+
+--- The player's place in the world: their map, their position on it, that point in the world
+--- (instance, x, y), or nil.
+--- @return number|nil, number|nil, number|nil
+function Compat.PlayerWorldPos()
+    local map = Compat.PlayerMap()
+    local x, y = Compat.PlayerMapPosition(map)
+    if not x then return nil end
+    return Compat.MapWorldPos(map, x, y)
+end
+
+--- How many items the open merchant lists (GetMerchantNumItems), 0 without the API.
+--- @return integer
+function Compat.MerchantNumItems()
+    if type(GetMerchantNumItems) ~= "function" then return 0 end
+    return plainNumber(GetMerchantNumItems()) or 0
+end
+
+--- The item at merchant slot `index` (GetMerchantItemID), or nil.
+--- @return number|nil
+function Compat.MerchantItemID(index)
+    if type(index) ~= "number" or type(GetMerchantItemID) ~= "function" then return nil end
+    return plainNumber(GetMerchantItemID(index))
+end
+
+-- C_MerchantFrame.GetItemInfo's record for `index`, or nil.
+local function merchantInfo(index)
+    local api = C_MerchantFrame
+    if type(api) ~= "table" or type(api.GetItemInfo) ~= "function" then return nil end
+    local ok, info = pcall(api.GetItemInfo, index)
+    if not ok or Compat.IsSecret(info) or type(info) ~= "table" then return nil end
+    return info
+end
+
+--- What merchant slot `index` offers: { itemID, price (copper per item), stack (the items one
+--- bundle holds, its stackCount), available (items in stock: numAvailable bundles times stack; -1
+--- for unlimited), maxStack (the most one purchase takes), purchasable }, or nil (an empty slot, a
+--- missing API, a secret). A Classic-derived merchant sells a bundle item in whole bundles and
+--- counts its limited stock in bundles (docs/forever-quirks.md, unverified on WoW Forever).
+--- @param index number
+--- @return table|nil
+function Compat.MerchantItem(index)
+    local id = Compat.MerchantItemID(index)
+    local info = id and merchantInfo(index)
+    if not info then return nil end
+    local price = plainNumber(info.price) or 0
+    local per = math.max(1, math.floor(plainNumber(info.stackCount) or 1))
+    local maxStack = type(GetMerchantItemMaxStack) == "function" and plainNumber(GetMerchantItemMaxStack(index))
+    local avail = plainNumber(info.numAvailable) or -1
+    local buyable = info.isPurchasable
+    return {
+        itemID = id, price = price / per, stack = per, available = avail >= 0 and avail * per or -1,
+        maxStack = math.max(1, maxStack or 1), purchasable = Compat.IsSecret(buyable) or buyable ~= false,
+    }
+end
+
+--- The player's money in copper (GetMoney), or nil without the API or for a secret.
+--- @return number|nil
+function Compat.Money()
+    if type(GetMoney) ~= "function" then return nil end
+    return plainNumber(GetMoney())
+end
+
+--- Buy `qty` of merchant slot `index` (BuyMerchantItem). The shopping window's Buy click is the
+--- one caller (modules/ShoppingWindow.lua). False without the API.
+--- @return boolean
+function Compat.BuyMerchantItem(index, qty)
+    if type(BuyMerchantItem) ~= "function" or type(index) ~= "number" or type(qty) ~= "number" then return false end
+    BuyMerchantItem(index, qty)
+    return true
 end

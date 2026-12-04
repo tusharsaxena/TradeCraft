@@ -17,21 +17,41 @@ optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist 
 The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelot` and
 `## ExcludeLoadGameType: standard`.
 
-v0.1.0 is the born-compliant scaffold (the plan's M1): the Ace3 substrate, the LibKa0s setup files
-(one descriptor and one degradation stub each), the schema with every page's rows, the launcher, the
-skin seam, test mode, the perf wiring, diagnostics, the probe, the Show window key binding, and two
-surface shells, the Mats tree window and the mats bar. The data core and every feature arrive in the
-plan's M2 to M8.
+v0.1.0 holds every surface the design names, in five layers:
+
+- **The substrate** (the plan's M1): the Ace3 entry, one LibKa0s setup file per major (a descriptor
+  and a degradation stub each), the schema and its pages, the launcher, the skin seam, the Show
+  window key binding, and the event dispatcher with the stand-down latch.
+- **The data core** (M2): bag counts per debounced generation (`NS.Counts`), the learned-recipe
+  cache (`NS.Known`), recipe facts (`NS.RecipeFacts`), craftability with the "+N" sub-recipe
+  simulation (`NS.Craft`), source classification (`NS.Classify`) and the generated mat-category seed.
+- **The Professions window** (M3, M4): a mats pip on each recipe row and the Have mats filter
+  (`NS.RecipeList`); a source badge on each reagent of the selected recipe, its best source on hover,
+  and the "Mats tree" and "+ Shopping list" buttons under them (`NS.ReagentBadges`).
+- **The Mats tree and the mats bar** (M5, M6): a recipe or an item expanded into its reagents and
+  their sub-recipes with the roll-up of what is left to gather and buy (`NS.TreeModel`), drawn by one
+  view (`NS.TreeView`) in two hosts, a panel docked on the Professions window's right edge with a
+  collapse tab (`NS.TreePanel`) and the standalone window (`NS.TreeWindow`, also opened by
+  `/tc tree <item>` and an item link's Alt+click). The mats bar scans the bags by mat category once
+  per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
+  (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`); a slot's click opens the tree on the
+  item in "used in" mode.
+- **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
+  "Buy missing mats" window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`), the tracker
+  with its ready toast (`NS.Tracker`), waypoints to a source (`NS.Waypoint`), test mode's samples on
+  every surface (`NS.TestMode`), the probe (`NS.Probe`), the diagnostics sections and the perf
+  buckets over every hot path.
 
 ## Module Map
 
 Every file, its responsibility and why the TOC orders it as it does: [module-map.md](module-map.md).
 In short: `core/` holds the identity, the constants, one setup file per LibKa0s major (Media, Env,
-Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB), the compat layer, the
-AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the store
-(`core/Database.lua`); `defaults/Profile.lua` is the defaults tree; `modules/` holds test mode's
-samples, the Mats tree window, the mats bar, the probe and the diagnostics sections; `settings/` the
-schema, the slash table and the panel's pages.
+Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipes, WaypointArrow), the compat
+layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
+store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
+seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
+classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Mats tree (model, view, docked panel and window), the mats bar, the item tooltip's block, the
+shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
 
@@ -45,43 +65,127 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | Message | Sender | Payload |
 |---|---|---|
 | `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
+| `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED`; the open trees rebuild and the mats bar scans the bags again on it | the new generation (integer) |
+| `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
+| `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/TreePanel.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the docked panel follows it | `recipeID` |
+| `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | `modules/Tracker.lua` (M7), on add, remove or a count change | none |
+| `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | `modules/Shopping.lua` (M7), on add, buy, remove or clear; the shopping window repaints | none |
+| `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | `modules/TreeView.lua` after the first open's `LoadFull()` (M5); `modules/ReagentBadges.lua` repaints the recipe on screen on it and every open tree rebuilds | `ok` (boolean), `reason` |
+| `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Mats tree" button (M4); `modules/TreePanel.lua` opens the docked panel on it, or the window with the dock off | `recipeID` |
+| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the tree's footer (M5); `modules/Shopping.lua` subscribes (M7) | `recipeID`, `qty` |
+| `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the tree footer's "Track xN" (M5); `modules/Tracker.lua` subscribes (M7) | `recipeID`, `qty` |
 
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
-same table as `NS.MSG`, the spelling the plan's interfaces use. The plan's M2 adds `BAGS_CHANGED`,
-`KNOWN_CHANGED`, `RECIPE_SELECTED`, `TRACK_CHANGED`, `SHOP_CHANGED` and `FDB_LOADED`.
+same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
+to `KNOWN_CHANGED` (its cache); `modules/Known.lua` also invalidates it directly when a profession
+becomes readable.
 
 ## Slash Commands
 
-`/tc` and `/tradecraft`, 24 verbs over one dispatcher: [slash-dispatch.md](slash-dispatch.md).
+`/tc` and `/tradecraft`, 25 verbs over one dispatcher: [slash-dispatch.md](slash-dispatch.md).
 
 ## Event Subscriptions
 
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
-the bar's visibility ladder) and `PLAYER_REGEN_ENABLED` (the ladder). Registered on enable and on
-every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
+the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
+ForeverDB load deferred from combat; the Mats tree's deferred first-open loads; the shopping-list
+adds refused in combat),
+`ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
+`MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo drops), `BAG_UPDATE_DELAYED` (the bag
+generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
+learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
+view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The
+recipe list, the reagent badges and the docked tree hang on Blizzard_Professions through
+`EventUtil.ContinueOnAddOnLoaded`, not an event row; the docked tree's selection comes from one
+EventRegistry callback (`ProfessionsRecipeListMixin.Event.OnRecipeSelected`), registered on every
+stand-up and unregistered by the stand-down. Registered on enable and on every stand-up, all taken down by the stand-down
+([data-flow.md](data-flow.md)).
 
 ## Taint Notes
 
 - Every frame is a plain insecure frame; the binding button is a plain `Button`, not a secure
   template, so no protected call is reachable from it.
-- Nothing writes a field onto a Blizzard frame; the docked tree (the plan's M5) keeps its state in
-  weak-keyed side tables.
+- Nothing writes a field onto a Blizzard frame. The recipe-list pips (the plan's M3) keep each row's
+  decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
+  texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
+  (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
+  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. The docked tree
+  (M5) is our own panel and tab parented to ProfessionsFrame and anchored to its right edge (past
+  other addons' side tabs, read on every show through pcall-guarded geometry reads); it hooks
+  nothing on the window, and takes the selection from an EventRegistry callback owned by
+  `NS.TreePanel`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`
+  post-hook on the global `HandleModifiedItemClick` (never a replacement), made once; its body runs
+  under pcall, returns at once while stood down, and opens the window only for Alt alone, so a
+  Shift-click's chat insert is never touched. The reagent badges (M4) post-hook the
+  SchematicForm's `Init` with `hooksecurefunc` and register for its `AllocationsModified` callback
+  under `NS.ReagentBadges` as owner (the form's own CallbackRegistry, Auctionator's path), keep each
+  slot's badge in a weak-keyed side table, parent it to the slot, and walk the slot pool through a
+  pcall-guarded `EnumerateActive` (every field read off the form or a slot is pcall-guarded too,
+  and a forbidden form or slot is skipped); their two buttons are our own, parented to the form.
+  Both hook bodies run under pcall, so an error reaches the debug console, never Blizzard's `Init`
+  path. The callback sits in the form's CallbackRegistry, so its isolation rests on that registry:
+  Retail's `TriggerEvent` runs callbacks through `secureexecuterange`; WoW Forever's is confirmed by
+  `/tc probe`'s `secureexecuterange` fact and smoke row BADGES-4 (craft after changing an
+  allocation, no taint). The lead ratified the route at the start of M5 (the plan's M4 decisions).
 - Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
   panel.
-- Numeric API reads go through `NS.Compat` with `IsSecret`; tooltip hooks (the plan's M7) check
-  `IsForbidden()` first.
+- Numeric API reads go through `NS.Compat` with `IsSecret`. The item tooltip's hook (the plan's M7)
+  is LibKa0s-TooltipBlock-1.0's TooltipDataProcessor post call (or a GameTooltip
+  `OnTooltipSetItem` HookScript): it skips a forbidden or comparison tooltip and a secret item id,
+  only appends lines (never SetOwner, never Show), runs under the block's guard, and never loads
+  ForeverDB.
+- `BuyMerchantItem` (the shopping window, M7) runs only inside its Buy button's OnClick, never in
+  combat, once per ticked row of a snapshot (never more calls than ticked rows), each after the
+  merchant slot is read again, for min(n, stock, the most one purchase takes). Nothing else buys.
 - `/tc probe` reads presence by type and calls nothing it reports on.
 
 ## Known Limitations
 
-- The mats bar shows nothing outside test mode until the bag scan and the classification land (the
-  plan's M2 and M6). A locked bar with nothing to show hides.
-- The Mats tree window's body is a placeholder until the plan's M5.
-- The pip colors, the bar's category order and the hidden list are not rows yet ([schema.md](schema.md),
-  *Deferred rows*).
+- The mats bar scans bags 0..4, and the reagent bag only where the client defines one (unconfirmed
+  on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
+  nothing to show hides. Its flyout opens up or down by the screen half the button sits in (sideways
+  on a vertical bar), not by measured room.
+- Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
+- A profession the character drops stays in the learned-recipe cache, so its recipes still count as
+  known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines
+  `GetProfessions` lists on WoW Forever (a `/tc probe` fact; [forever-quirks.md](forever-quirks.md)).
+- The trade-skill reads (`C_TradeSkillUI`'s parent line, learned list, schematic and linked/guild
+  flags) are Retail's shapes, assumed on WoW Forever until `/tc probe` reads them
+  ([forever-quirks.md](forever-quirks.md)).
+- The kit's AceDB fake has no `char` table, so the data core suites seed `NS.db.char` themselves
+  (`tests/datacore_env.lua`); the real AceDB provides it.
+- The docked tree moves past other addons' side tabs only when they are children of
+  ProfessionsFrame starting at its right edge, read when the panel shows; a tab parented elsewhere,
+  or one that appears while the panel is already shown, is not seen until the next show (smoke row
+  TREE-6).
+- The design's "≈" on a rate read from the base ForeverDB is drawn as "~" (U+2248 fails the kit's
+  glyph guard, which a skin face cannot draw), and it marks every rate while ForeverDB_Full is not
+  loaded: ForeverDB carries no per-row "predicted" flag to tell an Era-sourced rate apart.
+- The tree's collapse is for the session. A source line's waypoint needs ForeverDB loaded (its
+  spots) and points at the nearest spot on the player's continent; a container has no spot, and a
+  source only on another continent gets the first spot with no distance.
+- The pip colors are skin owner tokens, not rows.
+- The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with
+  `list.filterMode = "hide"`, until a safe path into the recipe list's data provider is measured on
+  WoW Forever ([forever-quirks.md](forever-quirks.md)). Its on/off is for the session.
+- The recipe-list pip and the Have mats chip are anchored by the Retail layout, checked against
+  wow-ui-source@7e99107 ([forever-quirks.md](forever-quirks.md)): the pip left of the row's label,
+  the chip above the Filter dropdown. On Retail's layout the space left of the label is the row's
+  skill-up difficulty icon (`SkillUps`), so the pip may cover it; the plan anchors the pip there to
+  keep the right edge free for SkillUpForever, and the owner rules on moving it once smoke row
+  ROWS-1 records what WoW Forever draws there. Their fit, beside SkillUpForever, is smoke rows
+  ROWS-1 and ROWS-4.
+- The reagent badges and their buttons are placed by Retail's layout (wow-ui-source@7e99107): each
+  badge across its slot's bottom 1..13 px, overlapping the bottom 6 px of the reagent name's box (a
+  three-line name can touch it), the buttons under Auctionator's frame
+  when it shows, else under the optional reagents or the Reagents block. Their fit on WoW Forever,
+  beside Auctionator and ItemTree, is smoke rows BADGES-1 and BADGES-3.
+- The first recipe selected in a session loads the base ForeverDB addon (some 12 MB, a short hitch),
+  out of combat; in combat it waits for the fight to end. A badge's best source is its tooltip, not
+  a line of text, because the slot has no room for one.
+- The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
+  closed repaints nothing and starts no pass; reopening it repaints and passes again.
 - The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
-- `libs/LibKa0s/` and `tests/_kit/` are vendored from a pre-release commit (46b24638, ahead of
-  v1.125.0); re-vendor from the release tag before v0.1.0 ships (the plan's M10).
 - The `LibKa0s icons:` line in `CLAUDE.md` keeps `volume-high` although TradeCraft has no sound row:
   it is one of the kit's library-drawn marks (`VendorSync.LIBRARY_MARKS`, the skinned sound picker's
   play button in `OptionsMedia.lua`) every host with a settings list declares, and the vendor gate
@@ -106,14 +210,14 @@ every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (24 as measured on 2026-12-04) |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (25 as measured on 2026-12-04) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | `core/Compat.lua` holds the client calls made outside LibKa0s's majors |
+| `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (47 counted by the standard's grep, 2026-12-04) |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
-| `message-bus.md` | Not applicable | One message, not more than ten |
+| `message-bus.md` | Not applicable | Ten messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 
@@ -128,19 +232,46 @@ every stand-up, all taken down by the stand-down ([data-flow.md](data-flow.md)).
 | `automated-tests/README.md` | What the automated-test record is and how to produce it |
 | `automated-tests/RESULTS.md` | One row per run; generated by the runner, never hand-edited apart from the watch list's `Disposition` column (automated-tests-§4) |
 
+### Addon-specific (documentation-§3, Tier 3)
+
+| Doc | Covers |
+|---|---|
+| `validate-seeds.md` | The seed-validation contract `/dev-copilot:validate-seeds` runs: the generated mat-category seed (`defaults/MatCategories_Forever.lua`, flavor `forever-matcats`), its tools, rulings, bundles and gate |
+
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
 `docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
-`docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/` and `docs/superpowers/` exist
-today; `validate-seeds.md` and `docs/seed-research/` arrive with the mat-category seeds (the plan's M2).
+`docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/`, `docs/superpowers/` and
+`docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
 ## Documented deviations
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
+| standalone-windows (*Which marks a window owes*, v2.115.0) | The Mats tree window (`modules/TreeWindow.lua`), the addon's main window, carries settings · close and no lock mark | It is a browser the player opens and closes; it has no locked state, and the roster's *Locked* entry (and `/tc lock`) is the mats bar's. A lock mark would drive a state the window does not have. Audit `TC-06` (`docs/audits/2026-12-04/`) | 2026-12-04, owner ruling | The window gains a pinned or locked mode |
+| standalone-windows (*The footer*, v2.110.0) | The Mats tree's roll-up footer (the two-line roll-up, the stepper, Track and + Shopping list, `modules/TreeView.lua`) is host-built, not `LibKa0s-Widgets-1.0`'s `Footer` | The library Footer's hairline runs LibKa0s-Core's pixel watch (`__WatchPixels`), which post-hooks `SetScale` on every ancestor. For the docked panel that writes a key onto ProfessionsFrame, which the Global Constraints forbid and `tree panel: panel never writes to ProfessionsFrame` pins. The shopping window's footer is the library's. Audit `TC-07` (`docs/audits/2026-12-04/`); filed as [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) | 2026-12-04, owner ruling | [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) ships (the pixel watch stops at frames the addon does not own) |
 
-None. The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the
-Appearance tab before Keybindings, and the scaffold follows the standard, so no row is needed.
+The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
+`Appearance`) before Keybindings, and the scaffold follows the standard, so no row is needed for it.
+
+**Surface classification (standalone-windows, frame-layering-§1).** Two M7 frames are not
+standalone windows, so the standalone-window MUSTs (UISpecialFrames, SetToplevel, window tier,
+persisted position) are not owed in full, and no deviation row is needed:
+
+- The **tracker** (`modules/Tracker.lua`) is a T1 HUD element, like the mats bar: HUD strata, no
+  Escape close, not toplevel, moved by its header and locked by the `tracker.locked` row, its drop
+  point persisted per character (`char.trackerPoint`).
+- The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame,
+  like the Mats tree's panel on ProfessionsFrame: placed by an anchor to the merchant's right edge
+  (the screen's center with no merchant), so it is not movable and persists no position; it still
+  takes the window tier, SetToplevel and Escape (UISpecialFrames).
+
+If the owner reads either as a standalone window, these become Documented deviations rows.
+
+**Window strata (frame-layering-§1, T4).** The Mats tree window and the shopping window are windows
+opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
+ruling of 2026-12-04. The docked Mats tree panel stays parented to ProfessionsFrame and takes its
+strata. The HUD pair (mats bar, tracker) stays `MEDIUM`, and the flyout `HIGH` (`HUD_POPUP`).
 
 ### Files over the 1500-line cap
 
