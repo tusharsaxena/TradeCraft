@@ -1,0 +1,242 @@
+# TradeCraft window redo Implementation Plan
+
+> **For agentic workers:** each milestone runs implement (test-first) → two review lenses (correctness, standards) → fix, driven by the session's workflow. Steps use checkbox (`- [ ]`) syntax for tracking.
+
+**Goal:** Make the Recipe Tree, its card, the tooltips and the tracker read as Ka0s surfaces, and give the mats bar full settings plus item whitelist, blacklist and category control, as the owner approved on the mockup board.
+
+**Architecture:** Same modules as v0.2.0. The tree's header band and the card's sections are re-drawn on LibKa0s skin primitives. The tracker moves onto `NS.TreeChrome`. The mats bar reads a larger `bar.*` schema subtree, plus three new item tables (`bar.always`, `bar.catOf`, `bar.custom`), through one resolver.
+
+**Tech Stack:** Lua 5.1 WoW addon, Ace3, LibKa0s v1.127.0 (vendored), the Ka0s kit's headless harness.
+
+**Spec:** `docs/superpowers/specs/2026-12-04-tradecraft-window-redo-design.md` (decisions 1–10). It amends `docs/superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md`.
+
+## Run ledger (resume from here)
+
+Worktree `#Worktrees/tradecraft-v030`, branch `feat/2026-12-04-window-redo`, already checked out. Never switch, merge or tag. Only the orchestrator pushes.
+
+Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or in the milestone's `fix(review)` commit.
+
+| Milestone | Status | Commits |
+|---|---|---|
+| R1 Recipe Tree: one width, header bands, the go column, shopping mark | [ ] todo | |
+| R2 Recipe card in ItemTree's layout | [ ] todo | |
+| R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [ ] todo | |
+| R4 Tracker as a Ka0s HUD | [ ] todo | |
+| R5 Mats bar settings: Layout and Look tabs | [ ] todo | |
+| R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
+| R7 Docs sync, smoke rows, automated-test record (no bump) | [ ] todo | |
+
+Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then restart at the first unchecked row.
+
+## Global Constraints
+
+- **Client:** WoW Forever only (Interface 16001); the Forever kit profile.
+- **Taint:**
+  - never write a field onto a Blizzard frame (use weak-keyed side tables);
+  - `hooksecurefunc` post-hooks only;
+  - `issecretvalue` and `IsForbidden` guards;
+  - nothing protected in combat;
+  - GameTooltip only through LibKa0s-Tooltip `Own`/`PlaceBeside` and `NS.Tooltip.ShowItem`.
+- **Brand:** titles are `TradeCraft - <Window>`; the tracker reads `TradeCraft - Tracker`. "Ka0s TradeCraft" appears only in the TOC Title and the top settings page.
+- **Colours:** skin tokens only.
+  - New tokens go in `core/SkinSetup.lua` with `follow` to the nearest library token.
+  - A user colour row stores `nil` for "skin default" and is painted through the token otherwise.
+- **Settings:** every new setting is a schema row (`settings/Schema.lua` and `settings/Pages.lua`) with a default in `defaults/Profile.lua`, written only through `NS.SetByPath`.
+  - Renames and reshapes get a migration in the store's runner, with its test.
+  - Every label and tooltip goes through `locales/enUS.lua`.
+- **Icons:** only icons on CLAUDE.md's `LibKa0s icons:` line.
+  - A new mark that needs another catalog icon draws a glyph and lists the name in `C.ICONS_PENDING`.
+  - The owner rules on restoring it (the D6 precedent). Never write under `libs/`.
+- **Size and complexity:** no function above CCN 15; files within the standard's size bands. Split before a file passes 1000 lines.
+- **Docs:** keep these in step in the same commit: `docs/module-map.md`, `docs/schema.md`, `docs/settings-panel.md`, `docs/data-flow.md`, `docs/smoke-tests.md`, `docs/known-limitations.md`, `docs/test-cases.md` (regenerated from `lua tests/run.lua --list`) and the README badge.
+- **Line endings:** files are CRLF on disk; keep CRLF.
+- **Version:** no version bump; the owner has not asked for one. The footer shows the current version.
+
+## Review Focus
+
+1. **A skin switch with every window open** repaints the header bands, the card sections, the tracker bars and the mats bar's backdrop, border and slot borders. A custom colour survives the switch.
+2. **Narrow and long content:** a 40-character recipe name and a 6-level crafted chain in a 720 px window.
+   - Nothing overlaps, and names truncate before the Source column.
+   - Nested bands indent and still fold.
+3. **An empty whitelist** with "only my Always show list" shows an empty bar with a one-line hint, not a broken frame. Removing a custom category that holds items returns them to their natural category, and the order list stays valid.
+4. **The migration from v0.2.0 profiles:**
+   - `bar.orientation` horizontal becomes `bar.grow` right, and vertical becomes down;
+   - `bar.hidden` survives as Never show;
+   - nothing is lost on a profile reset or copy.
+5. **Combat:**
+   - the slot right-click menu and the settings list editors refuse protected work in combat;
+   - "show the bar: out of combat only" hides on `PLAYER_REGEN_DISABLED` without taint;
+   - the tracker keeps updating in combat.
+
+## Builder decisions
+
+- **The fold state of a header band** is the tree view's existing expand state; a click on the band toggles it. Ctrl-click opens the other tree, right-click opens the menu, and Shift-click links, as in v0.2.0. Only a plain left click folds.
+- **The go column** is 22 px. TreeRows' hover mark moves into it, and the header band's mark sits in the same column so the marks line up.
+- **One width:** `C.RECIPE_TREE.W = 720` and `C.RECIPE_TREE.TREE_W = 330` replace `DOCK_W` and `FLOAT_W`. `FLOAT_H` stays.
+- **Chance colour** comes from `NS.RecipeCard.BandOf(skill, thresholds) -> "orange"|"yellow"|"green"|"gray"`, which also picks the bar's marker side.
+- **The new bar schema paths** (all under `bar.`):
+  - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
+  - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;
+  - backdrop and border: `backdrop` (bool), `backdropColor` (color or nil), `border` (bool), `borderColor` (color or nil), `borderSize`;
+  - visibility and fade: `alpha`, `fadeAlpha` (alpha when not hovered; 1 = off), `show` ("always"|"nocombat"|"hover"), `combatAlpha`;
+  - slots: `slotBorder` ("quality"|"category"|"skin"), `iconZoom`, `countPoint`, `labelText` ("name"|"short"), `labelPoint` ("below"|"above"), `labelSize`, `accents` (bool);
+  - items: `mode` ("held"|"always"), `always` (set of item ids), `catOf` (itemID → category key), `custom` (array of { key, name }).
+
+  Existing `scale`/`opacity`/`locked` rows keep their paths if they exist. The `C.MATS_BAR.FLY_COLS` and `FLY_COLUMN_MAX` constants become the defaults of `flyCols` and `flyColumnMax`.
+- **The resolver** is `NS.MatsBarItems.CategoryOf(itemID) -> key` (override, else `NS.Classify` natural). Next to it, `NS.MatsBarItems.Visible(itemID, held) -> bool, greyed`, which applies mode, always and never. The bar model and the grid read only these two.
+
+---
+
+## R1: Recipe Tree — one width, header bands, the go column, the shopping mark (spec 1–4, 10)
+
+**Files:**
+- Modify: `core/Constants.lua` (`C.RECIPE_TREE`), `modules/RecipeTree.lua` (both placements size from `W`), `modules/TreeView.lua` (the tree pane `TREE_W`, header-band rows), `modules/TreeRows.lua` (band painter, no sub-text, go column), `modules/TreeChrome.lua` (the shopping mark in `hb.order`), `core/SkinSetup.lua` (`tc.headerBg` follow `list.header.bg`), `locales/enUS.lua`.
+- Test: `tests/test_tree_chrome.lua`, `tests/test_recipe_tree.lua`, `tests/test_tree_nav.lua`.
+
+**Interfaces:**
+- Produces:
+  - `TR.PaintBand(row, node, depth)`: the band look;
+  - `TR.GO_W = 22`;
+  - `NS.RecipeTree.Width() -> 720` in both placements;
+  - the title mark `shop`, which toggles `NS.ShoppingWindow`.
+
+- [ ] Step 1, failing tests:
+  - "recipe tree: docked and floating are the same width (720) and the tree pane is 330";
+  - "tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg";
+  - "tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings";
+  - "tree rows: no row carries sub-text under its name";
+  - "tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name";
+  - Review Focus 2: "tree rows: a 40-character name truncates before Source; a six-level chain indents and folds";
+  - "tree chrome: the title marks are swap, shop, dock, lock, settings, close; shop toggles the shopping list".
+- [ ] Step 2: run them red.
+- [ ] Step 3: implement.
+- [ ] Step 4: run the gate green.
+- [ ] Step 5: docs and smoke. Update TREE-14, TREE-17 and NAV-1. Add **TREE-21** (the same width in both placements), **TREE-22** (the bands look like Character Ledger's and fold on click) and **TREE-23** (the shop mark).
+- [ ] Step 6: commit `feat(tree): one width, Character Ledger header bands, the go column and the shopping mark`.
+
+## R2: Recipe card in ItemTree's layout (spec 5)
+
+**Files:**
+- Modify: `modules/RecipeCard.lua` (model: `BandOf`, the gathered sources fix), `modules/TreeCard.lua` (painter: sections, the bar, the cost table with coins), `modules/TreeView.lua` only if its line painter needs a two-column row, `core/Constants.lua` (`C.CARD`: `SECTION_GAP = 12`, `BAR_H = 14`), `core/SkinSetup.lua` (card tokens), `locales/enUS.lua`.
+- Test: `tests/test_recipe_card.lua`.
+
+**Interfaces:**
+- Produces:
+  - `NS.RecipeCard.BandOf(skill, th) -> band`;
+  - `NS.RecipeCard.Gathered(itemID) -> text`, where the text is the node kind, skill and nearest zone, and never the item's own name;
+  - `NS.TreeCard.Coins(copper) -> string`, using the game's money icons (`GetCoinTextureString` through Compat, with a plain fallback).
+
+- [ ] Step 1, failing tests:
+  - "recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart";
+  - "recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside";
+  - "recipe card: Skill range starts at N";
+  - "recipe card: the chance takes the band colour (100% orange, then yellow, green, gray at 0%)";
+  - "recipe card: a gathered line names where the herb comes from, never the item twice" (the "Mageroyal: Mageroyal" regression);
+  - "recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger";
+  - "reagent card: the same section style".
+- [ ] Step 2: run red.
+- [ ] Step 3: implement.
+- [ ] Step 4: run the gate.
+- [ ] Step 5: docs and smoke. Update the CARD rows and add **CARD-8** (the bar against ItemTree's).
+- [ ] Step 6: commit `feat(card): the recipe card in ItemTree's layout`.
+
+## R3: Tooltips — no block on our surfaces, a two-line block elsewhere (spec 6)
+
+**Files:**
+- Modify: `modules/Tooltip.lua` (`ShowItem` suppresses the block for its owner; `TT.Lines` slim form), `modules/TreeRows.lua`, `modules/MatsBarSlot.lua` (extras), `modules/TestMode.lua` (sample block), `locales/enUS.lua`.
+- Test: `tests/test_tooltip.lua`, `tests/test_matsbar.lua`, `tests/test_tree_chrome.lua`.
+
+- [ ] Step 1, failing tests:
+  - "tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft block, then the need line, then one hint line";
+  - "tooltip: elsewhere the block is at most two lines, with no brand line, no Hold Shift line and no recipe names";
+  - "tooltip: Shift still lists every source";
+  - "tooltip: tooltip.enabled off writes nothing".
+- [ ] Step 2: run red.
+- [ ] Step 3: implement.
+- [ ] Step 4: run the gate.
+- [ ] Step 5: docs and smoke. Update the TIP rows and BAR-16.
+- [ ] Step 6: commit `feat(tooltip): no block on TradeCraft's own surfaces, two lines elsewhere`.
+
+## R4: Tracker as a Ka0s HUD (spec 7)
+
+**Files:**
+- Modify: `modules/Tracker.lua` (split into `modules/TrackerRows.lua` if it would pass the band), `core/SkinSetup.lua` (`tc.barFill`, `tc.barDone`, `tc.barTrough` follow the library bar tokens), `TradeCraft.toc`, `locales/enUS.lua`.
+- Test: `tests/test_tracker.lua`.
+
+- [ ] Step 1, failing tests:
+  - "tracker: a title band TradeCraft - Tracker with lock and close marks";
+  - "tracker: one header band per tracked recipe, folding on its own";
+  - "tracker: a mat row's bar is trough, fill and centred have / need, in the done colour when complete";
+  - "tracker: a skin switch repaints the bands and bars";
+  - "tracker: it updates in combat and takes nothing protected".
+- [ ] Step 2: run red.
+- [ ] Step 3: implement.
+- [ ] Step 4: run the gate.
+- [ ] Step 5: docs and smoke. Update the TRK rows.
+- [ ] Step 6: commit `feat(tracker): the tracker as a Ka0s HUD`.
+
+## R5: Mats bar settings — Layout and Look tabs (spec 8)
+
+**Files:**
+- Modify:
+  - `settings/Schema.lua` and `settings/Pages.lua`. The Mats bar page gets the tabs Layout, Look, Items and Order, using the panel's tab support. If `Pages.lua` would pass its band, move the Mats bar page to `settings/PageMatsBar.lua`.
+  - `defaults/Profile.lua` and the migration (`bar.orientation` → `bar.grow`).
+  - `modules/MatsBar.lua`, `modules/MatsBarBar.lua`, `modules/MatsBarGrid.lua` and `modules/MatsBarSlot.lua`: they read the new rows (grow and wrap, the flyout direction, shape, sort, scale, gap and close delay; backdrop, border, slot border, zoom, count, label and visibility).
+  - `core/SkinSetup.lua` and `locales/enUS.lua`.
+- Test: `tests/test_matsbar.lua`. It is past 1100 lines, so split it into `tests/test_matsbar_layout.lua` and `tests/test_matsbar_look.lua` first.
+
+- [ ] Step 1, failing tests:
+  - "mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default";
+  - "mats bar: bar grows right, left, up or down and wraps after N in the wrap direction";
+  - "mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality";
+  - "mats bar: backdrop and border on or off, their colours default to the skin, a custom colour survives a skin switch, reset returns to skin";
+  - "mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size";
+  - "mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha";
+  - Review Focus 4: "migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives".
+- [ ] Step 2: run red.
+- [ ] Step 3: implement.
+- [ ] Step 4: run the gate.
+- [ ] Step 5: docs and smoke. Update `docs/schema.md` and `docs/settings-panel.md` (every row), and add **BAR-18..22**.
+- [ ] Step 6: commit `feat(bar): mats bar layout and look settings`.
+
+## R6: Mats bar items — always, never, category overrides, custom categories, slot menu (spec 9, 10)
+
+**Files:**
+- Create: `modules/MatsBarItems.lua` (the resolver).
+- Modify:
+  - `modules/MatsBar.lua`: the model reads the resolver; greyed always-show slots.
+  - `modules/MatsBarSlot.lua`: the slot and category right-click `ContextMenu`.
+  - `settings/` (the Items tab: mode, three list editors with add boxes accepting name, id or link, a category dropdown; the Order tab includes custom categories).
+  - `defaults/Profile.lua`, `TradeCraft.toc`, `locales/enUS.lua`.
+- Test: `tests/test_matsbar_items.lua`.
+
+- [ ] Step 1, failing tests:
+  - "mats bar items: an override moves an item to another category, built-in or custom";
+  - "mats bar items: always-show items stay at count 0, greyed";
+  - "mats bar items: mode always shows only the whitelist; an empty whitelist shows a one-line hint" (Review Focus 3);
+  - "mats bar items: never show hides, and Alt-click adds to it";
+  - "mats bar items: removing a custom category returns its items to their natural category and the order list stays valid";
+  - "mats bar items: the add box takes a name, an id or a link; an unknown name is refused with a line";
+  - "mats bar: a slot's right-click menu offers Move to category, Always show, Never show and Open the shopping list; a category button's offers Open the shopping list and Mats bar settings";
+  - "mats bar: in combat the menu opens but writes nothing protected".
+- [ ] Step 2: run red.
+- [ ] Step 3: implement.
+- [ ] Step 4: run the gate.
+- [ ] Step 5: docs and smoke. Update `docs/schema.md` and `docs/settings-panel.md`, and add **BAR-23..26**.
+- [ ] Step 6: commit `feat(bar): always show, never show, category overrides and custom categories`.
+
+## R7: Docs sync, smoke rows, automated-test record (no bump)
+
+- [ ] Run `/dev-copilot:sync-docs`-style checks by hand:
+  - README usage and FAQ (the shopping list's access, the new settings);
+  - `ARCHITECTURE.md` (overview, bus, deviations);
+  - the module map;
+  - `docs/known-limitations.md`.
+- [ ] Add the pending sign-off row for this round's smoke rows.
+- [ ] Run the automated-tests battery (non-release run) with a temporary `#Worktrees/LibKa0s` symlink to `../LibKa0s`, then remove the symlink. Commit the bundle.
+- [ ] Mark every ledger row.
+
+## Open questions and risks
+
+- **The shopping mark's icon:** no catalog icon is declared for it. It draws a glyph and is listed in `C.ICONS_PENDING` until the owner rules on restoring one (D6 precedent).
+- **Settings tabs:** LibKa0s's options composer must support tabbed subpages. If it doesn't, use subgroups on one page and flag it.
