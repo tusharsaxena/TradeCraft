@@ -19,6 +19,9 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   `C_Item.GetItemQualityColor`, else `ITEM_QUALITY_COLORS`; none is verified on WoW Forever
   ([forever-quirks.md](forever-quirks.md), `/tc probe`). With neither quality read, a quality edge
   never shows and the quality sort falls back to most held.
+- The mats bar's own categories (the window redo's R6) take the Other family's accent and keep their
+  full name under Label text Short name; at most 12, each up to 24 letters. An Always show item's
+  count is the bags' alone, so a mat in the bank still reads 0, grayed.
 - Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as
   known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines

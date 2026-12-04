@@ -1,6 +1,7 @@
 -- tests/matsbar_env.lua — the mats bar suites' shared fixture (tests/test_matsbar.lua, the switch,
 -- the model, the clicks, the tooltip and the settings page; tests/test_matsbar_layout.lua, the bar,
--- the grid and the flyout; tests/test_matsbar_look.lua, the slot, the backdrop and the strip): the
+-- the grid and the flyout; tests/test_matsbar_look.lua, the slot, the backdrop and the strip;
+-- tests/test_matsbar_items.lua, Always show, Never show, the categories and the slot menu): the
 -- invented items, a fresh enabled addon over a fake bag and the game tooltip as the client fills it.
 --
 -- The bags are a fake C_Container on the fresh mock (bag 0 only), and each item's class answers
@@ -9,6 +10,7 @@
 --
 --   local E = dofile("tests/matsbar_env.lua")
 --   local B = E.bags(E.HELD)   -- E.HERB_A, E.HERB_B, E.CLOTH, E.STONE, E.SWORD, E.HERBS, E.keys
+--   local view = E.renderTab(B, B.NS.L["Items"])   -- the Mats bar page on one tab, every widget made
 local T = _G.TC_TEST
 
 -- Invented items: two herbs, a cloth, a stone that is never held and a sword (not a trade good).
@@ -122,6 +124,8 @@ local function bags(slots, opts)
     m.IsAltKeyDown = function() return B.alt == true end
     m.IsShiftKeyDown = function() return B.shift == true end
     m.IsControlKeyDown = function() return false end
+    -- a right-click's menu opens at the pointer (LibKa0s-Widgets' ContextMenu `cursor`)
+    m.GetCursorPosition = function() return 0, 0 end
     -- The bags changed: one BAG_UPDATE_DELAYED, the debounce fires, BAGS_CHANGED refreshes the bar.
     function B.bump()
         m.__fireEvent("BAG_UPDATE_DELAYED")
@@ -156,6 +160,53 @@ local function bags(slots, opts)
     return B
 end
 
+-- Render the Mats bar page on its tab `tab` (default Order), recording every AceGUI widget made.
+local function renderTab(B, tab)
+    local AceGUI = B.m.LibStub("AceGUI-3.0")
+    local made, create = {}, AceGUI.Create
+    AceGUI.Create = function(self, kind, ...)
+        local w = create(self, kind, ...)
+        made[#made + 1] = w
+        return w
+    end
+    local H = B.NS.Helpers
+    local ctx = H.__panelFor("bar")
+    ctx.panel.IsShown = function() return true end
+    ctx.activeTab = tab or B.NS.L["Order"]
+    H.RefreshPanel(ctx, true)
+    AceGUI.Create = create
+    local view = { made = made }
+    function view.button(text, n)
+        local seen = 0
+        for _, w in ipairs(made) do
+            if w.type == "Button" and w.text == text then
+                seen = seen + 1
+                if seen == (n or 1) then return w end
+            end
+        end
+    end
+    function view.has(text)
+        for _, w in ipairs(made) do
+            if type(w.text) == "string" and w.text:find(text, 1, true) then return true end
+            if w.labelText == text then return true end
+        end
+        return false
+    end
+    -- The widget labeled `text` (a slider, a checkbox, a dropdown).
+    function view.labeled(text)
+        for _, w in ipairs(made) do if w.labelText == text then return w end end
+    end
+    -- Every widget of AceGUI type `kind` labeled `text` (an id list's add box, a dropdown).
+    function view.all(kind, text)
+        local out = {}
+        for _, w in ipairs(made) do
+            if w.type == kind and (text == nil or w.labelText == text) then out[#out + 1] = w end
+        end
+        return out
+    end
+    return view
+end
+
 local HELD = { { HERB_A, 10 }, { HERB_B, 30 }, { CLOTH, 8 }, { HERB_A, 5 }, { SWORD, 1 } }
 
 local function keys(model)
@@ -165,6 +216,6 @@ local function keys(model)
 end
 
 return {
-    bags = bags, keys = keys, HELD = HELD, HERBS = HERBS, NAMES = NAMES, CLASSES = CLASSES,
+    bags = bags, keys = keys, renderTab = renderTab, HELD = HELD, HERBS = HERBS, NAMES = NAMES, CLASSES = CLASSES,
     HERB_A = HERB_A, HERB_B = HERB_B, CLOTH = CLOTH, STONE = STONE, SWORD = SWORD,
 }

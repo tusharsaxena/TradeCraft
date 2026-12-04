@@ -442,10 +442,15 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   pane, the sample mat (`NS.TestMode.MatsRoot`, `MatsStatus` on its Footer) in test mode while the
   window is up (see *The Mats tree and moving between the trees* above).
 - **The mats bar** (`modules/MatsBar.lua`, the plan's M6): `MB.Model()` scans the bags
-  (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, keeps
-  the items `NS.Classify:MatCategory` places, less `bar.hidden`, and groups them by category in
-  `bar.order` (`MB.Order()`: the stored keys, then any missing key in the default order), each
-  category's items most held first; empty categories are dropped. Test mode's sample replaces it.
+  (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, adds
+  every Always show item none of is held at count 0, keeps what `NS.MatsBarItems.Visible` shows (the
+  window redo's R6: Never show hides; under `bar.mode` "always" only Always show), files each under
+  `NS.MatsBarItems.CategoryOf` (an override in `bar.catOf`, else the natural category) and groups
+  them in `MB.Order()` (the stored keys that name a category, then any missing built-in key in the
+  default order, then any missing custom category), each category's items most held first; empty
+  categories are dropped. An item at count 0 is drawn desaturated (grayed). Under "only my Always
+  show list" with that list empty the bar draws one hint line (`NS.MatsBarItems.Hint()`) instead of
+  hiding, sized to it. Test mode's sample replaces it.
   `BAGS_CHANGED` refreshes the bar. A refresh is one `bar` bracket: every pool (category buttons,
   grid slots, grid labels) is released and `bar.layout` lays the model, `NS.MatsBarBar` (one button
   per category, its top item's icon, its total and its name, in cells `NS.MatsBarBar.Cell` places
@@ -481,5 +486,11 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   on another category than the open one does not hold the open flyout, which closes after its grace.
   A slot's click
   opens `NS.MatsTree.ShowItem(item)` (v0.2.0's M4), Shift+click inserts its chat link, Alt+click adds it
-  to `bar.hidden` (through the seam; the Mats bar page's Never show list removes it). A locked bar
-  with nothing to show hides; the stand-down hides the bar and closes its flyout.
+  to `bar.hidden` (through the seam, taking it off Always show; the Mats bar page's Never show list
+  removes it). A right-click opens a LibKa0s-Widgets ContextMenu at the pointer
+  (`NS.MatsBarSlot.MenuRows`): on an item slot Move to category (`NS.MatsBarItems.SetCategory`),
+  Always show, Never show and Open the shopping list (`NS.ShoppingWindow.Toggle`); on a category
+  button Open the shopping list and Mats bar settings (`NS.OpenOptionsPanel("bar")`, disabled in
+  combat). Every other pick writes profile data or opens a window of ours, so the menu works in
+  combat. A setting change through these writes rebuilds the bar (the rows' `onChange`). A locked bar
+  with nothing to show (and no hint) hides; the stand-down hides the bar and closes its flyout.

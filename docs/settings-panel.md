@@ -9,7 +9,7 @@ login; each page body builds on its first show.
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | The mats pips and the Have mats filter |
 | Recipe tree | Docking beside the Professions window, the tree windows' lock, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
-| Mats bar | Layout (the bar and its flyout), Look (backdrop, border, slots, when to show, accents), Items (Never show) and Order (the category order) |
+| Mats bar | Layout (the bar and its flyout), Look (backdrop, border, slots, when to show, accents), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | The TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
@@ -54,7 +54,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 ## Mats bar
 
 Four tabs (the window redo's R5, spec 8), one per schema group; the rows and the two host tabs are
-`settings/PageMatsBar.lua`'s. Every row but Show the mats bar is dimmed while the bar is off.
+`settings/PageMatsBar.lua`'s, the Items tab's `settings/PageMatsBarItems.lua`'s (R6, spec 9). Every row but Show the mats bar is dimmed while the bar is off.
 
 - **Layout** (tab).
   - *Bar*: Show the mats bar (`bar.enabled`), Layout (`bar.layout`: bar or grid), Bar grows
@@ -93,10 +93,28 @@ Four tabs (the window redo's R5, spec 8), one per schema group; the rows and the
     never shows the bar), In combat (`bar.combatAlpha`).
   - *Colors*: Category accents (`bar.accents`: each category's name in its family's accent token,
     `tc.catHerb` ... `tc.catOther`).
-- **Items** (tab, the page's own render, `opts.tabs` keyed by the `bar.hidden` group): Never show
-  (`bar.hidden`, `O.IdList`: add by id, link or the name of a mat in the bags; Remove brings a mat
-  back; Alt+click on a slot adds). R6 adds the rest of this tab.
-- **Order** (tab, the page's own render): Category order, a drag list with one row per category
+- **Items** (tab, the page's own render, `opts.tabs` keyed by the Items group; the window redo's R6,
+  `settings/PageMatsBarItems.lua`):
+  - *Which items*: Bar shows (`bar.mode`: every mat I hold, minus Never show; or only my Always show
+    list), with a caption line under it.
+  - *Always show* (`bar.always`, `O.IdList`: add by id, link or the name of an item in the bags; an
+    unknown name is refused on the box's status line; each entry shows the category the bar files it
+    under; Remove takes it off). An item none of is held stays on the bar at 0, grayed. Adding takes
+    it off Never show.
+  - *Never show* (`bar.hidden`, `O.IdList` as above; Remove brings a mat back; Alt+click on a slot
+    adds, and takes it off Always show).
+  - *Category for an item*: Move it to (a path-less dropdown of every category in the bar's order,
+    the player's own among them; session state, no row), then `bar.catOf`'s `O.IdList`, Move a mat:
+    the item added is filed under the dropdown's category; each entry shows its category; Remove puts
+    it back in its own.
+  - *My categories* (`bar.custom`): a New category name box (up to 24 letters) with Add, refusing an
+    empty or taken name (a built-in one included, case aside) or a thirteenth category with one chat
+    line; then one line per category, its name and how many items are moved into it, with Remove
+    (its items go back to their own categories and it leaves the order). Drawn here, not by
+    `O.IdList` (a name is not an id); a change is refused in combat with one chat line, as the
+    library's id lists refuse theirs.
+- **Order** (tab, the page's own render): Category order, a drag list with one row per category, the
+  player's own among the built-in ones by their names (a row more is made when one is added)
   (`bar.order`, shared by both layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row
   box and the drag, options-ui-§18, and a drop writes the whole order through the seam; its controller
   is canceled before each render). The page's Defaults button resets every tab.

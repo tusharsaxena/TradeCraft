@@ -15,20 +15,24 @@ local addonName, NS = ...
 -- class color, and the composer's swatch tooltip names a class-color companion the bar has not got.
 -- Each color follows the skin through its `<color>FromSkin` bool (skinning-§6), as the composer's
 -- would; every row but Show the mats bar is dimmed while the bar is off (offOr).
---   Items    the Never show list (bar.hidden), drawn by its own tab
---   Order    the category order (bar.order), a drag list drawn by its own tab
+--   Items    Bar shows, Always show, Never show, the category overrides and the player's own
+--            categories (the window redo's R6): settings/PageMatsBarItems.lua's rows and tab
+--   Order    the category order (bar.order, the player's own categories among the built-in ones), a
+--            drag list drawn by its own tab
 --
 -- Scale and opacity keep their Master controls paths (`scale`, `alpha`, General's page): a mirror
 -- row with no path, read and written through the same seam, draws each on its tab (an afterSubgroup
 -- hook), so one setting has one path and two controls.
 --
--- LOAD-BEARING: after settings/General.lua (the Master controls' rows the mirrors copy) and before
+-- LOAD-BEARING: after settings/General.lua (the Master controls' rows the mirrors copy) and
+-- settings/PageMatsBarItems.lua (NS.Settings.MatsBarItems, read at FILE SCOPE), and before
 -- settings/Pages.lua, which collects these rows and builds the page from NS.Settings.MatsBarPage.
 
 local H = NS.Helpers
 local L = NS.L
 local P = NS.defaults.profile
 local M = NS.Settings.RowMakers
+local Items = NS.Settings.MatsBarItems
 
 local LAYOUT, LOOK, ITEMS, ORDER_TAB = L["Layout"], L["Look"], L["Items"], L["Order"]
 local BAR_SUB, FLYOUT_SUB = L["Bar"], L["Flyout"]
@@ -37,27 +41,22 @@ local BORDER_SUB, SLOTS_SUB, SHOW_SUB, COLORS_SUB = L["Backdrop and border"], L[
 -- A mats bar change rebuilds the bar.
 local function barChanged() NS.MatsBar.ApplySettings() end
 
--- bar.order: every category key once (core/Constants.lua C.CATEGORIES), in any order.
+-- bar.order: every built-in category key once (core/Constants.lua C.CATEGORIES), and any custom
+-- category's key ("c1", ...) at most once, in any order. A custom key whose category is gone is
+-- stored harmlessly: NS.MatsBar.Order reads past it.
 local VALID_CATEGORY = {}
 for _, key in ipairs(NS.Constants.CATEGORIES) do VALID_CATEGORY[key] = true end
 
 local function isOrder(v)
-    if type(v) ~= "table" or #v ~= #NS.Constants.CATEGORIES then return false end
-    local seen = {}
-    for _, key in ipairs(v) do
-        if not VALID_CATEGORY[key] or seen[key] then return false end
-        seen[key] = true
-    end
-    return true
-end
-
--- bar.hidden: item id -> true.
-local function isHidden(v)
     if type(v) ~= "table" then return false end
-    for id, on in pairs(v) do
-        if type(id) ~= "number" or on ~= true then return false end
+    local seen, builtIn = {}, 0
+    for _, key in ipairs(v) do
+        local custom = type(key) == "string" and key:match("^c%d+$") ~= nil
+        if seen[key] or not (VALID_CATEGORY[key] or custom) then return false end
+        seen[key] = true
+        if not custom then builtIn = builtIn + 1 end
     end
-    return true
+    return builtIn == #NS.Constants.CATEGORIES
 end
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
@@ -226,10 +225,9 @@ local function rows()
     borderRows(look)
     slotRows(look)
     showRows(look)
-    -- The hidden mats and the category order: tables written whole through the seam, drawn by the
-    -- page's own tabs (itemsTab, orderTab below), never by the flow engine.
-    M.map("bar.hidden", P.bar.hidden, isHidden, L["Never show"],
-        L["Mats the bar leaves out. Alt+click a mat on the bar to add it."], M.with(on, { group = ITEMS }))
+    -- The Items tab's rows (settings/PageMatsBarItems.lua) and the category order: tables written
+    -- whole through the seam, drawn by the page's own tabs, never by the flow engine.
+    Items.Rows(M.with(on, { group = ITEMS, disabledIf = offOr() }))
     M.map("bar.order", P.bar.order, isOrder, L["Category order"],
         L["The order both layouts list the categories in."], M.with(on, { group = ORDER_TAB }))
 end
@@ -255,7 +253,8 @@ end
 --
 -- LibKa0s-Widgets-1.0's ReorderList owns the handle, the row box, the drag, the insertion line and
 -- the index arithmetic; this page owns each row's label. THE HOST IS BUILT ONCE (a raw frame with
--- one row per category) and re-parented onto a fresh AceGUI placeholder on each render; the
+-- one row per category; a row more is made when the player adds a category of their own, and a row
+-- past the order's length is hidden) and re-parented onto a fresh AceGUI placeholder on each render; the
 -- placeholder's own OnRelease parks it again (options-ui-§19). The controller lives for one render
 -- and is canceled at the top of the next, before the page clears (options-ui-§18's shipped-bug
 -- lesson), since its handles and boxes sit on the host's rows. Without the library the rows draw
@@ -273,33 +272,47 @@ local function gutter()
     return (W and W.ROW_BOX and W.ROW_BOX.HANDLE_W) or ORDER.HANDLE_W
 end
 
-local function buildOrderHost(ctx)
-    local host = CreateFrame("Frame", nil, ctx.panel)
-    host:Hide()
-    local t = { host = host, rows = {} }
-    for i = 1, #NS.Constants.CATEGORIES do
-        local row = CreateFrame("Frame", nil, host)
+local drawn = {}   -- the Order tab's row labels as last painted (the suites' read)
+
+-- Rows on the host up to `n`, each made once.
+local function ensureRows(t, n)
+    for i = #t.rows + 1, n do
+        local row = CreateFrame("Frame", nil, t.host)
         row:SetHeight(ORDER.ROW_H)
-        row:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(i - 1) * ORDER.STRIDE)
-        row:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, -(i - 1) * ORDER.STRIDE)
+        row:SetPoint("TOPLEFT", t.host, "TOPLEFT", 0, -(i - 1) * ORDER.STRIDE)
+        row:SetPoint("TOPRIGHT", t.host, "TOPRIGHT", 0, -(i - 1) * ORDER.STRIDE)
         row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
         row.label:SetPoint("LEFT", row, "LEFT", gutter() + ORDER.LABEL_GAP, 0)
         row.label:SetJustifyH("LEFT")
         NS.Skin.Text(row.label, "body")
         t.rows[i] = row
     end
+end
+
+local function buildOrderHost(ctx)
+    local host = CreateFrame("Frame", nil, ctx.panel)
+    host:Hide()
+    local t = { host = host, rows = {} }
+    ensureRows(t, #NS.Constants.CATEGORIES)
     return t
 end
 
--- Each row names its category and its place, in bar.order.
+-- Each row names its category (a custom one by its own name) and its place, in the bar's order; a
+-- row past the order's end is hidden.
 local function paintOrder(t)
-    for i, key in ipairs(NS.MatsBar.Order()) do
-        local row = t.rows[i]
-        if row then
-            row.key = key
-            row.label:SetText(L["%d. %s"]:format(i, L[key]))
+    local order = NS.MatsBar.Order()
+    ensureRows(t, #order)
+    drawn = {}
+    for i, row in ipairs(t.rows) do
+        local key = order[i]
+        row.key = key
+        row:SetShown(key ~= nil)
+        if key then
+            drawn[i] = L["%d. %s"]:format(i, NS.MatsBarItems.Label(key))
+            row.label:SetText(drawn[i])
         end
     end
+    return #order
 end
 
 -- One controller for this render over the rows; a drop writes the whole order and repaints them.
@@ -315,7 +328,7 @@ local function attachOrder(t)
         end,
     })
     for _, row in ipairs(t.rows) do
-        list:AddRow(row, { ghostText = L[row.key or "Other"], height = ORDER.ROW_H })
+        if row.key then list:AddRow(row, { ghostText = NS.MatsBarItems.Label(row.key), height = ORDER.ROW_H }) end
     end
     list:Finish(t.host)
     return list
@@ -341,7 +354,7 @@ local function orderList(ctx, scroll)
     local holder = NS.AceGUI:Create("SimpleGroup")
     holder:SetLayout(nil)
     holder:SetFullWidth(true)
-    holder:SetHeight(ORDER.STRIDE * #NS.Constants.CATEGORIES + 4)
+    holder:SetHeight(ORDER.STRIDE * #NS.MatsBar.Order() + 4)
     scroll:AddChild(holder)
     local t = ctx.tcOrder or buildOrderHost(ctx)
     ctx.tcOrder = t
@@ -364,44 +377,13 @@ local function orderTab(ctx)
     if NS.AceGUI and scroll then orderList(ctx, scroll) end
 end
 
--- ── the Items tab: Never show (bar.hidden) ──────────────────────────────────────────────────
-
--- The hidden mats, sorted by id, in O.IdList's entry shape.
-local function hiddenEntries()
-    local out = {}
-    local hidden = NS.GetSetting("bar.hidden")
-    for id in pairs(type(hidden) == "table" and hidden or {}) do out[#out + 1] = { id = id } end
-    table.sort(out, function(a, b) return a.id < b.id end)
-    return out
-end
-
--- The ids the add box suggests: the mats in the bags now.
-local function heldMats()
-    local out = {}
-    for id in pairs(NS.Compat.BagItems()) do
-        if NS.Classify:MatCategory(id) then out[#out + 1] = id end
-    end
-    table.sort(out)
-    return out
-end
-
--- The Items tab: the Never show list (O.IdList; Remove brings a mat back).
-local function itemsTab(ctx)
-    H.IdList(ctx, {
-        kind = "item", heading = L["Never show"], label = L["Hide a mat"],
-        tooltip = L["An item id, a link or the name of a mat in your bags."],
-        emptyText = L["No mats are hidden. Alt+click a mat on the bar to hide it."],
-        entries = hiddenEntries, candidates = heldMats,
-        onAdd = function(id) NS.MatsBar.HideItem(id) end,
-        onRemove = function(id) NS.MatsBar.UnhideItem(id) end,
-    })
-end
-
 NS.Settings.MatsBarPage = {
     Rows = rows,
     Park = parkOrder,
+    -- The Order tab's row labels as last painted, in order (the suites' read).
+    OrderRows = function() return drawn end,
     opts = {
-        tabs = { { key = ITEMS, render = itemsTab }, { key = ORDER_TAB, render = orderTab } },
+        tabs = { { key = ITEMS, render = Items.Render }, { key = ORDER_TAB, render = orderTab } },
         afterSubgroup = { [BAR_SUB] = mirror("scale", LAYOUT, BAR_SUB), [BORDER_SUB] = mirror("alpha", LOOK, BORDER_SUB) },
     },
 }

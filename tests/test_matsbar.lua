@@ -194,7 +194,7 @@ test("mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTool
     assertEqual(placed.group, NS.MatsBar.Frame(), "beside the whole bar")
     assertTrue(NS.db.profile.tooltip.enabled, "the block is on for the rest of the game")
     local want = { "Amberweed", L["Shopping list: need %d more"]:format(4),
-                   L["Click: Mats tree · Shift-click: link · Alt-click: hide"] }
+                   L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"] }
     assertEqual(table.concat(tip.lines, " / "), table.concat(want, " / "), "the item, the need, one hint")
     slot:__fire("OnLeave")
     assertFalse(tip:IsShown(), "the leave hides it")
@@ -218,7 +218,7 @@ test("mats bar: a slot the shopping list does not need says what is held, block 
         NS.SetByPath("tooltip.enabled", enabled)
         NS.SetByPath("bar.layout", "grid")
         B.slotFor(HERB_B):__fire("OnEnter")
-        local want = { "Amberweed", L["Held: %d"]:format(30), L["Click: Mats tree · Shift-click: link · Alt-click: hide"] }
+        local want = { "Amberweed", L["Held: %d"]:format(30), L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"] }
         assertEqual(table.concat(B.m.GameTooltip.lines, " / "), table.concat(want, " / "), "enabled " .. tostring(enabled))
     end
 end)
@@ -238,7 +238,7 @@ test("mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while ho
     B.m.__fireEvent("GET_ITEM_INFO_RECEIVED", HERB_B, true)
     assertEqual(#tip.items, items + 1, "refilled through SetItemByID")
     assertEqual(tip.lines[1], "Amberweed")
-    assertEqual(tip.lines[#tip.lines], L["Click: Mats tree · Shift-click: link · Alt-click: hide"], "with its extras")
+    assertEqual(tip.lines[#tip.lines], L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"], "with its extras")
     slot:__fire("OnLeave")
     B.m.__fireEvent("GET_ITEM_INFO_RECEIVED", HERB_B, true)
     assertEqual(#tip.items, items + 1, "no refill once the pointer left")
@@ -260,7 +260,7 @@ test("mats bar: a client refresh of a slot's item tooltip keeps its extras, the 
     assertFalse(B.tipHas(NS.Constants.BRAND_SHORT), "no block on the refresh either")
     assertTrue(B.tipHas(L["Shopping list: need %d more"]:format(4)), "the need again")
     assertEqual(B.tipCount(L["Click: Mats tree"]), 1, "the hint once")
-    assertEqual(tip.lines[#tip.lines], L["Click: Mats tree · Shift-click: link · Alt-click: hide"], "and still last")
+    assertEqual(tip.lines[#tip.lines], L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"], "and still last")
     slot:__fire("OnLeave")
     tip:SetItemByID(HERB_B)
     assertEqual(B.tipCount(L["Click: Mats tree"]), 0, "no extras once the slot let the tooltip go")
@@ -280,7 +280,7 @@ test("mats bar: the slot's extra lines wrap, its click hints stay one line", fun
     end)
     B.slotFor(HERB_B):__fire("OnEnter")
     assertEqual(wraps[L["Held: %d"]:format(30)], true, "an extra line wraps")
-    assertEqual(wraps[L["Click: Mats tree · Shift-click: link · Alt-click: hide"]], false, "the hint line stays one line")
+    assertEqual(wraps[L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"]], false, "the hint line stays one line")
 end)
 
 test("mats bar: an uncached slot item is asked for once however often its slot is hovered", function()
@@ -330,8 +330,9 @@ test("mats bar: Shift+click links the item, Alt+click hides it", function()
     assertEqual(#B.NS.MatsBar.Slots(), 2, "the bar rebuilt without it")
 end)
 
-test("mats bar: a right or middle click does nothing", function()
-    -- red under: any button acting as a plain left click
+test("mats bar: a right or middle click takes no left-click action", function()
+    -- red under: any button acting as a plain left click (a right-click opens the slot's menu:
+    -- tests/test_matsbar_items.lua)
     local B = bags(HELD)
     B.NS.SetByPath("bar.layout", "grid")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "RightButton")
@@ -420,44 +421,8 @@ end)
 
 -- ── the settings page: the Layout, Look, Items and Order tabs ────────────────────────────────
 
--- Render the Mats bar page on its tab `tab` (default Order), recording every AceGUI widget made.
-local function renderListsTab(B, tab)
-    local AceGUI = B.m.LibStub("AceGUI-3.0")
-    local made, create = {}, AceGUI.Create
-    AceGUI.Create = function(self, kind, ...)
-        local w = create(self, kind, ...)
-        made[#made + 1] = w
-        return w
-    end
-    local H = B.NS.Helpers
-    local ctx = H.__panelFor("bar")
-    ctx.panel.IsShown = function() return true end
-    ctx.activeTab = tab or B.NS.L["Order"]
-    H.RefreshPanel(ctx, true)
-    AceGUI.Create = create
-    local view = { made = made }
-    function view.button(text, n)
-        local seen = 0
-        for _, w in ipairs(made) do
-            if w.type == "Button" and w.text == text then
-                seen = seen + 1
-                if seen == (n or 1) then return w end
-            end
-        end
-    end
-    function view.has(text)
-        for _, w in ipairs(made) do
-            if type(w.text) == "string" and w.text:find(text, 1, true) then return true end
-            if w.labelText == text then return true end
-        end
-        return false
-    end
-    -- The widget labeled `text` (a slider, a checkbox, a dropdown).
-    function view.labeled(text)
-        for _, w in ipairs(made) do if w.labelText == text then return w end end
-    end
-    return view
-end
+-- Render the Mats bar page on its tab `tab` (default Order): tests/matsbar_env.lua's.
+local renderListsTab = E.renderTab
 
 -- Every row the window redo's R5 adds to the Mats bar page (the plan's bar schema paths).
 local R5_ROWS = {

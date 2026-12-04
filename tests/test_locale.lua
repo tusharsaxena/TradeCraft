@@ -169,7 +169,7 @@ test("locale: \"Mats tree\" names only the used-in tree", function()
     -- bar, is the Mats tree), or the reagents' button losing its "Recipe tree ›" label (the plan's M1)
     local allowed = {
         -- the mats-bar slot's one hint line (v0.2.0's M7, owner ruling 8; one line since the redo's R3)
-        ["Click: Mats tree · Shift-click: link · Alt-click: hide"] = true,
+        ["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"] = true,
         ["Used in %d recipe · %d known"] = true,
         ["Used in %d recipes · %d known"] = true,
         -- the Mats tree window and the moves to it (v0.2.0's M4)

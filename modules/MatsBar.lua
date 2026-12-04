@@ -6,10 +6,13 @@ local addonName, NS = ...
 -- "Mats bar" entry runs that verb). The slot itself, its look and its tooltip are
 -- modules/MatsBarSlot.lua's (v0.2.0's M7).
 --
--- THE MODEL is the bags (NS.Compat.BagItems: bags 0..4 and the reagent bag, every stack summed),
--- kept to the items NS.Classify:MatCategory places (the seed, or a trade good), less bar.hidden,
--- grouped by category in bar.order, each category's items most-held first: { { key, total, top,
--- items } }, empty categories dropped. It is scanned once per bag generation (NS.Counts bumps it on
+-- THE MODEL is the bags (NS.Compat.BagItems: bags 0..4 and the reagent bag, every stack summed) and
+-- the Always show list, kept to what NS.MatsBarItems.Visible shows (the window redo's R6: bar.mode,
+-- Always show at count 0 grayed, Never show), grouped by NS.MatsBarItems.CategoryOf (an override,
+-- else the natural category) in the order MB.Order gives (bar.order, the player's own categories
+-- among the built-in ones), each category's items most-held first: { { key, total, top, items } },
+-- empty categories dropped. Under "only my Always show list" with that list empty the bar shows one
+-- hint line instead (Review Focus 3). It is scanned once per bag generation (NS.Counts bumps it on
 -- a debounced BAG_UPDATE_DELAYED and sends BAGS_CHANGED, which refreshes the bar) and again after a
 -- setting changes. Test mode's sample replaces it while test mode is on.
 --
@@ -22,7 +25,7 @@ local addonName, NS = ...
 -- cached the item, whose data is asked for once a session here; ITEM_DATA_LOAD_RESULT for an item the
 -- painted bar waits on repaints it once, next frame: Review Focus 2), its count, and the game's item
 -- tooltip. A click opens the Mats tree on the item in "used in" mode, Shift+click puts its link in
--- chat, Alt+click hides it.
+-- chat, Alt+click hides it, a right-click opens its menu (modules/MatsBarSlot.lua).
 --
 -- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7), set by the Mats bar page's
 -- Look tab (the window redo's R5): the backdrop and its edge as bar.backdrop*/bar.border* say
@@ -52,9 +55,6 @@ local combatEdge                                      -- the last combat edge se
 local pad = BAR.PAD                                   -- bar.padding, as last laid
 local placed = setmetatable({}, { __mode = "k" })     -- object -> { x, y } inside the padding, as last laid
 
-local VALID = {}
-for _, key in ipairs(C.CATEGORIES) do VALID[key] = true end
-
 -- ── state ───────────────────────────────────────────────────────────────────────────────────
 
 local function barStore()
@@ -78,29 +78,26 @@ local function visibleNow()
     return true
 end
 
-local function copy(t)
-    local out = {}
-    for k, v in pairs(type(t) == "table" and t or {}) do out[k] = v end
-    return out
-end
-
 -- ── the model ───────────────────────────────────────────────────────────────────────────────
 
---- The category order both layouts share: bar.order's valid keys, each once, then any key it
---- lacks in the default order (an older or hand-edited list still lists every category).
+--- The category order both layouts share: bar.order's keys that name a category the bar has
+--- (NS.MatsBarItems.IsCategory: built-in, or one of the player's own), each once, then any built-in
+--- key it lacks in the default order (an older or hand-edited list still lists every category), then
+--- any custom category it lacks, in creation order.
 --- @return table
 function MB.Order()
+    local MI = NS.MatsBarItems
     local seen, out = {}, {}
-    local stored = NS.GetSetting("bar.order")
-    for _, key in ipairs(type(stored) == "table" and stored or {}) do
-        if VALID[key] and not seen[key] then
+    local function add(key)
+        if not seen[key] and MI.IsCategory(key) then
             seen[key] = true
             out[#out + 1] = key
         end
     end
-    for _, key in ipairs(C.CATEGORIES) do
-        if not seen[key] then out[#out + 1] = key end
-    end
+    local stored = NS.GetSetting("bar.order")
+    for _, key in ipairs(type(stored) == "table" and stored or {}) do add(key) end
+    for _, key in ipairs(C.CATEGORIES) do add(key) end
+    for _, e in ipairs(MI.Custom()) do add(e.key) end
     return out
 end
 
@@ -144,22 +141,29 @@ function MB.SortItems(items, how)
     return out
 end
 
--- The held mats by category: category -> { { itemID, n } }, hidden items and non-mats left out.
-local function bucketize(held, hidden)
+-- `itemID` with `n` held into its category's bucket when the resolver shows it.
+local function consider(buckets, itemID, n)
+    local MI = NS.MatsBarItems
+    local shown, grayed = MI.Visible(itemID, n)
+    if not shown then return end
+    local cat = MI.CategoryOf(itemID) or "Other"
+    buckets[cat] = buckets[cat] or {}
+    table.insert(buckets[cat], { itemID = itemID, n = n, grayed = grayed or nil })
+end
+
+-- The shown items by category: category -> { { itemID, n, grayed } }: every item held, then every
+-- Always show item none of is held (count 0).
+local function bucketize(held)
     local buckets = {}
-    for id, n in pairs(held) do
-        local cat = not hidden[id] and NS.Classify:MatCategory(id)
-        if cat then
-            buckets[cat] = buckets[cat] or {}
-            table.insert(buckets[cat], { itemID = id, n = n })
-        end
+    for id, n in pairs(held) do consider(buckets, id, n) end
+    for id in pairs(NS.MatsBarItems.AlwaysIds()) do
+        if held[id] == nil then consider(buckets, id, 0) end
     end
     return buckets
 end
 
 local function scan()
-    local hidden = NS.GetSetting("bar.hidden")
-    local buckets = bucketize(Compat.BagItems(), type(hidden) == "table" and hidden or {})
+    local buckets = bucketize(Compat.BagItems())
     local out = {}
     for _, key in ipairs(MB.Order()) do
         local items = buckets[key]
@@ -173,8 +177,9 @@ local function scan()
     return out
 end
 
---- The bar's model: held categories in bar.order, each { key, total, top = { itemID, n }, items },
---- hidden items removed and empty categories dropped (the plan's M6). Test mode's sample while test
+--- The bar's model: shown categories in MB.Order, each { key, total, top = { itemID, n }, items },
+--- the items NS.MatsBarItems shows (an Always show item none of is held at n 0, grayed) and empty
+--- categories dropped (the plan's M6, the window redo's R6). Test mode's sample while test
 --- mode is on. Scanned once per bag generation; a setting change scans again.
 --- @return table
 function MB.Model()
@@ -345,23 +350,17 @@ function MB.ClickItem(itemID, alt, shift)
     NS.MatsTree.ShowItem(itemID)
 end
 
---- Hide `itemID` from the bar (bar.hidden, through the seam). Answers whether the write landed.
+--- Hide `itemID` from the bar: Never show (bar.hidden, through the seam), which takes it off Always
+--- show. Answers whether the write landed.
 --- @return boolean
-function MB.HideItem(itemID)
-    if type(itemID) ~= "number" then return false end
-    local hidden = copy(NS.GetSetting("bar.hidden"))
-    hidden[itemID] = true
-    return (NS.SetByPath("bar.hidden", hidden))
-end
+function MB.HideItem(itemID) return NS.MatsBarItems.SetNever(itemID, true) end
 
 --- Show `itemID` on the bar again (the Never show list on the Mats bar page's Items tab). Answers
---- whether it landed.
+--- whether it landed; false when it was not hidden.
 --- @return boolean
 function MB.UnhideItem(itemID)
-    local hidden = copy(NS.GetSetting("bar.hidden"))
-    if hidden[itemID] == nil then return false end
-    hidden[itemID] = nil
-    return (NS.SetByPath("bar.hidden", hidden))
+    if not NS.MatsBarItems.IsNever(itemID) then return false end
+    return NS.MatsBarItems.SetNever(itemID, false)
 end
 
 --- Move the category at place `from` of bar.order to place `to` (the Mats bar page's drag list,
@@ -460,6 +459,13 @@ local function build()
     end
     f.strip = buildStrip(f)
     if f.strip then f.strip:Hide() end
+    -- the empty whitelist's one line (Review Focus 3), in the slot label's look
+    f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    f.hint:SetPoint("LEFT", f, "LEFT", BAR.HINT_INSET, 0)
+    f.hint:SetJustifyH("LEFT")
+    f.hint:SetWordWrap(false)
+    NS.MatsBarSlot.LabelLook(f.hint)
+    f.hint:Hide()
     return f
 end
 
@@ -469,8 +475,21 @@ end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────
 
+-- The hint line on an empty bar (NS.MatsBarItems.Hint), shown and the bar sized to it; answers whether
+-- it is up. Measured with GetUnboundedStringWidth where the client has it.
+local function layHint(model)
+    local hint = #model == 0 and not NS.IsTestMode() and NS.MatsBarItems.Hint() or nil
+    frame.hint:SetShown(hint ~= nil)
+    if not hint then return false end
+    frame.hint:SetText(hint)
+    local fs = frame.hint
+    local w = tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()) or 0
+    frame:SetSize(math.max(BAR.MIN_WIDTH, w + 2 * BAR.HINT_INSET), BAR.HINT_H + 2 * pad)
+    return true
+end
+
 -- Release every pool and lay the model in bar.layout; size the bar to what was laid (an empty bar
--- keeps its least width so the unlocked drag strip can be placed).
+-- keeps its least width so the unlocked drag strip can be placed, or takes the hint line's size).
 local function lay(model)
     for _, p in pairs(pools) do Pool.ReleaseAll(p) end
     local look = MB.Look()
@@ -484,17 +503,18 @@ local function lay(model)
     end
     if #model == 0 then w = math.max(w, BAR.MIN_WIDTH) end
     frame:SetSize(w, h)
+    return layHint(model)
 end
 
 local function paint()
     pending = {}
     local model = MB.Model()
-    lay(model)
+    local hinted = lay(model)
     local unlocked = not locked()
     frame:SetScale(NS.GetSetting("scale"))
     NS.MatsBarSlot.Backdrop(frame)   -- the backdrop and border rows
     frame:SetAlpha(MB.Alpha())
-    frame:SetShown(#model > 0 or unlocked)
+    frame:SetShown(#model > 0 or unlocked or hinted)
     if not frame:IsShown() then NS.MatsBarBar.Close() end
     if frame.handle then frame.handle:SetShown(unlocked and frame:IsShown()) end
     if frame.strip then frame.strip:SetShown(NS.IsTestMode() and frame:IsShown()) end

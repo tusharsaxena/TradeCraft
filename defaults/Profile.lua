@@ -50,8 +50,11 @@ NS.defaults = {
         -- each side), the count and where it sits, the category labels, their text ("name", "short"),
         -- place ("below", "above") and size, and the category accents. Scale and opacity are the
         -- Master controls' (`scale`, `alpha` above). Then the category order both layouts share (every
-        -- key of C.CATEGORIES once) and the hidden items (itemID = true; Alt+click adds, the Items
-        -- tab's Never show list removes). Its drop point is drag-only state no control sets
+        -- key of C.CATEGORIES once, then any custom category's key) and the Items tab (the window redo's
+        -- R6, modules/MatsBarItems.lua): what the bar shows (mode "held": every mat held less Never
+        -- show; "always": only Always show), Always show (itemID = true: on the bar at 0, grayed), Never
+        -- show (`hidden`, itemID = true; Alt+click adds), the category overrides (`catOf`, itemID =
+        -- category key) and the player's own categories (`custom`, { { key = "c1", name } }). Its drop point is drag-only state no control sets
         -- (`point`), written by modules/MatsBar.lua alone, with no default: it starts at the
         -- screen's center.
         bar = {
@@ -64,7 +67,7 @@ NS.defaults = {
             fadeAlpha = 1, show = "always", combatAlpha = 1,
             slotBorder = "skin", iconZoom = BAR.ZOOM, counts = true, countPoint = "BOTTOMRIGHT",
             labels = true, labelText = "name", labelPoint = "below", labelSize = BAR.LABEL_SIZE, accents = false,
-            order = categoryOrder(), hidden = {},
+            order = categoryOrder(), mode = "held", always = {}, hidden = {}, catOf = {}, custom = {},
         },
         -- The item tooltip's "used in" lines (the plan's M7) and their Shift detail.
         tooltip = { enabled = true, shiftDetail = true },

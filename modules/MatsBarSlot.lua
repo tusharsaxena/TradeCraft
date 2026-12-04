@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- modules/MatsBarSlot.lua — NS.MatsBarSlot, one mats-bar slot in ConsumableMaster's macro-bar look
 -- (v0.2.0's M7, its spec 8), out of modules/MatsBar.lua: the slot button both layouts and the flyout
 -- draw (the bar layout's category buttons too), its paint, its scripts, its tooltip, and the bar's
@@ -30,6 +30,15 @@ local _, NS = ...
 -- refills its tooltip on GET_ITEM_INFO_RECEIVED while its slot is still hovered and on screen, and a
 -- repaint of the bar refills the hovered slot's.
 --
+-- THE MENUS (the window redo's R6, spec 9 and 10), a right-click through LibKa0s-Widgets' ContextMenu
+-- at the pointer (SL.MenuRows): an item slot offers Move to category (a submenu of every category in
+-- the bar's order, the player's own among them, the current one ticked), Always show (ticked while
+-- on), Never show (as Alt+click) and Open the shopping list; a category button offers Open the
+-- shopping list and Mats bar settings. Every pick but the last writes profile data or opens a window
+-- of ours, so the menu works in combat; Mats bar settings is disabled in combat (the settings panel
+-- is the client's). Without the library the degraded ContextMenu answers nil and a right-click does
+-- nothing. A grayed slot (an Always show item none of is held, count 0) is desaturated.
+--
 -- What a slot shows sits in a weak-keyed side table, never on the button. Nothing here is protected:
 -- the slots are plain buttons, never a secure template.
 
@@ -58,15 +67,18 @@ local function hudLabel() return NS.Skin.HudLabelColor() end
 
 local function labelSize() return tonumber(NS.GetSetting("bar.labelSize")) or BAR.LABEL_SIZE end
 
+local function running() return not NS.IsStoodDown() end
+
 -- The shorter names of the longer categories (bar.labelText "short"); the rest keep their name.
 local SHORT = { Elemental = L["Elem."], Enchant = L["Ench."], Leather = L["Leath."] }
 
---- A category's label as bar.labelText asks: its name, or its short name.
---- @param key string a C.CATEGORIES key
+--- A category's label as bar.labelText asks: its name, or its short name (a category of the
+--- player's own keeps its name).
+--- @param key string a C.CATEGORIES key or a custom category's
 --- @return string
 function SL.CategoryLabel(key)
     if NS.GetSetting("bar.labelText") == "short" and SHORT[key] then return SHORT[key] end
-    return L[key]
+    return NS.MatsBarItems.Label(key)
 end
 
 --- The owner token of category `key`'s accent (core/Constants.lua C.CATEGORY_ACCENT).
@@ -219,7 +231,7 @@ function SL.TooltipExtras(slot)
     local need = shoppingNeed(slot.itemID)
     local first = need and L["Shopping list: need %d more"]:format(need) or L["Held: %d"]:format(slot.n or 0)
     return { { left = first, token = "gtip.title" },
-             { left = L["Click: Mats tree · Shift-click: link · Alt-click: hide"], token = "gtip.muted", wrap = false } }
+             { left = L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"], token = "gtip.muted", wrap = false } }
 end
 
 -- What a slot's tooltip opens beside: the whole bar, or the bar and its open flyout (main first)
@@ -280,8 +292,63 @@ local function onLeave(self)
     NS.MatsBarBar.Hover(self, false)
 end
 
--- Left clicks only: the plan defines plain, Shift and Alt left clicks; any other button does nothing.
+-- ── the menus ───────────────────────────────────────────────────────────────────────────────
+
+local function shopRow()
+    return { value = "shop", label = L["Open the shopping list"],
+             onClick = function() if running() then NS.ShoppingWindow.Toggle() end end }
+end
+
+-- Mats bar settings: the client's settings panel, so not in combat.
+local function settingsRow()
+    local fighting = Compat.InCombatLockdown()
+    return { value = "settings", label = L["Mats bar settings"], disabled = fighting,
+             tooltip = fighting and L["The settings open out of combat."] or nil,
+             onClick = function()
+                 if running() and not Compat.InCombatLockdown() then NS.OpenOptionsPanel("bar") end
+             end }
+end
+
+-- Move to category's submenu: every category in the bar's order, the item's own ticked.
+local function moveRows(itemID)
+    local MI = NS.MatsBarItems
+    local current, rows = MI.CategoryOf(itemID), {}
+    for _, key in ipairs(NS.MatsBar.Order()) do
+        rows[#rows + 1] = { value = key, label = MI.Label(key), radio = true, selected = key == current,
+                            onClick = function() if running() then MI.SetCategory(itemID, key) end end }
+    end
+    return rows
+end
+
+--- The right-click menu's rows for a slot's `slot` info (LibKa0s-Widgets' ContextMenu rows, each
+--- with a `value` key): move · always · never · shop for an item slot, shop · settings for a category
+--- button.
+--- @param slot table { kind, itemID, n, cat }
+--- @return table
+function SL.MenuRows(slot)
+    if slot.kind == "cat" then return { shopRow(), settingsRow() } end
+    local MI, id = NS.MatsBarItems, slot.itemID
+    return {
+        { value = "move", label = L["Move to category"], submenu = moveRows(id) },
+        { value = "always", label = L["Always show"], selected = MI.IsAlways(id),
+          onClick = function() if running() then MI.SetAlways(id, not MI.IsAlways(id)) end end },
+        { value = "never", label = L["Never show"],
+          onClick = function() if running() then NS.MatsBar.ClickItem(id, true, false) end end },
+        shopRow(),
+    }
+end
+
+-- A right-click: the menu at the pointer, on the slot. The flyout stays as it is.
+local function openMenu(self)
+    local i = info[self]
+    if not i or NS.IsStoodDown() then return end
+    NS.Widgets.ContextMenu(self, SL.MenuRows(i), { owner = addonName, cursor = true })
+end
+
+-- A left click (plain, Shift, Alt: the plan's three) acts; a right-click opens the menu; any other
+-- button does nothing.
 local function onClick(self, button)
+    if button == "RightButton" then return openMenu(self) end
     local i = info[self]
     if button ~= "LeftButton" or not i or NS.IsStoodDown() then return end
     local alt, shift = Compat.Modifiers()
@@ -387,7 +454,7 @@ end
 --- @return table button
 function SL.New(parent)
     local b = CreateFrame("Button", nil, parent)
-    b:RegisterForClicks("LeftButtonUp")
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
     -- the library's HUD edge with no zoom of its own: SL.Paint sets bar.iconZoom, which may loosen
@@ -424,6 +491,7 @@ function SL.Paint(b, itemID, n, look, slot)
     local z = look.zoom or 0
     b.icon:SetTexCoord(z, 1 - z, z, 1 - z)
     b.count:SetText(look.counts and tostring(n) or "")
+    b.icon:SetDesaturated((tonumber(n) or 0) <= 0)   -- an Always show item none of is held
     b.label:SetText("")
     placeStrings(b, look)
     info[b] = slot

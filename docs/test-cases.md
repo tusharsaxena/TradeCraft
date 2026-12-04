@@ -422,7 +422,7 @@ Total.
 - mats bar: an uncached slot item is asked for once however often its slot is hovered
 - mats bar: a slot click opens the Mats Tree in used-in mode
 - mats bar: Shift+click links the item, Alt+click hides it
-- mats bar: a right or middle click does nothing
+- mats bar: a right or middle click takes no left-click action
 - mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)
 - mats bar: a click in combat still works (no secure template, nothing protected)
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
@@ -468,6 +468,17 @@ Total.
 - mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size
 - mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
 - mats bar: an open flyout holds the bar's fade until it closes
+
+### test_matsbar_items.lua (8)
+
+- mats bar items: an override moves an item to another category, built-in or custom
+- mats bar items: always-show items stay at count 0, grayed
+- mats bar items: mode always shows only the whitelist; an empty whitelist shows a one-line hint
+- mats bar items: never show hides, and Alt-click adds to it
+- mats bar items: removing a custom category returns its items to their natural category and the order list stays valid
+- mats bar items: the add box takes a name, an id or a link; an unknown name is refused with a line
+- mats bar: a slot's right-click menu offers Move to category, Always show, Never show and Open the shopping list; a category button's offers Open the shopping list and Mats bar settings
+- mats bar: in combat the menu opens but writes nothing protected
 
 ### test_waypoint.lua (12)
 
@@ -809,6 +820,7 @@ Total.
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
 | test_matsbar_look.lua | 13 |
+| test_matsbar_items.lua | 8 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 42 |
@@ -833,4 +845,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **623** |
+| **Total** | **631** |

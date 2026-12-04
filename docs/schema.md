@@ -68,10 +68,15 @@ TradeCraftDB
                 counts = true, countPoint = "BOTTOMRIGHT",  -- BOTTOMRIGHT, BOTTOMLEFT, TOPRIGHT, TOPLEFT, CENTER
                 labels = true, labelText = "name", labelPoint = "below", labelSize = 10,
                 accents = false,      -- category names in their category's accent
-                -- Items and Order tabs
+                -- Items and Order tabs (the window redo's R6)
                 order = { "Herb", "Ore", "Bar", "Stone", "Cloth", "Leather", "Meat", "Fish",
                           "Egg", "Spice", "Elemental", "Enchant", "Parts", "Other" },
-                hidden = {},          -- itemID = true
+                                      -- then any custom category's key ("c1", ...), each once
+                mode = "held",        -- held (every mat held, less Never show) or always (only Always show)
+                always = {},          -- Always show: itemID = true; shown at 0, grayed, when none is held
+                hidden = {},          -- Never show: itemID = true; wins over everything
+                catOf = {},           -- category overrides: itemID = a built-in key or a custom key
+                custom = {},          -- the player's own categories: { { key = "c1", name = "..." } }
                 -- drag-only, no default: point }
     tooltip = { enabled = true, shiftDetail = true }
     shop    = { autoOpen = true }
@@ -108,15 +113,26 @@ per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.
 engine): `NS.MatsBar.MoveCategoryTo(from, to)` writes the whole order from the Mats bar page's drag list
 (LibKa0s-Widgets-1.0 ReorderList, options-ui-§18), and
 `NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the Items
-tab's Never show list. `bar.backdropColor` and `bar.borderColor` are `color` rows storing a plain
+tab's Never show list. The window redo's R6 adds `bar.mode` (a `pick` row) and three more `map` rows,
+`bar.always`, `bar.catOf` and `bar.custom`, each written only through `NS.MatsBarItems` (modules/
+MatsBarItems.lua: `SetAlways`, `SetNever`, `SetCategory`, `AddCategory`, `RemoveCategory`) from the
+Items tab's lists and the slot's right-click menu. Always show and Never show are kept apart (adding an
+item to one takes it off the other); an override equal to the item's natural category is not stored;
+a custom key is `c` and one past the highest stored, so a removed key is not handed out again while
+a later one stands. Removing a custom category writes `bar.catOf` without its overrides, `bar.order`
+without its key, then `bar.custom` without it. The checks: Always show, like Never show, takes item
+ids mapped to `true`; `bar.catOf` item ids mapped to a built-in key or a custom-shaped key (`c` and a
+number); `bar.custom` a list of at most 12 `{ key, name }` with unique custom-shaped keys and a name
+of 1 to 24 characters; `bar.order` every built-in key once plus custom-shaped keys at most once each
+(a key whose category is gone is read past by `NS.MatsBar.Order`, which appends any custom category
+the stored order lacks). `bar.backdropColor` and `bar.borderColor` are `color` rows storing a plain
 `{ r, g, b, a }` with a real default; each follows the skin through its `<color>FromSkin` bool row
 (`bar.backdropColorFromSkin`, `bar.borderColorFromSkin`, default true; skinning-§6, options-ui-§16):
 while it is on the bar draws `S.Color("bar.bg")` or `S.Color("bar.border")` and the swatch, still
 live, is not read; with no skin to read (a degraded facade) the stored color draws. Turning the
 companion back on is the per-row way back to the skin. The Mats bar page's Scale and
 Opacity are path-less mirrors of the Master controls' `scale` and `alpha`, written through the same
-seam, so neither has a second path. The order's check takes every category key once; the hidden list's takes item ids
-mapped to `true`. A stored order missing keys (hand-edited) still lists every category: the bar
+seam, so neither has a second path. A stored order missing keys (hand-edited) still lists every category: the bar
 appends the missing ones in the default order. `char.known` is
 a cache, not a setting: modules/Known.lua's `Refresh` is its one writer, it is never reset by a
 profile reset (it is per character, not per profile), and nothing is written from a linked or guild
@@ -159,7 +175,8 @@ stores no value equal to its default, so a horizontal bar usually has nothing st
 default grow. A color stored as `"@skin"` (a pre-release build of R5 kept the skin in the color value,
 never shipped) is dropped, so the default color stands under its companion, true by default. Every other `bar` key, `bar.hidden` (Never show) among them, is left as it is; a
 profile copied or reset afterwards carries the new keys. The other R5 rows are new keys with
-defaults and need no step. A step is idempotent against a fresh
+defaults and need no step, and so are R6's (`bar.mode`, `bar.always`, `bar.catOf`, `bar.custom`):
+`bar.hidden` keeps its key and shape as the Never show list (Review Focus 4). A step is idempotent against a fresh
 default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as a new table with an
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never

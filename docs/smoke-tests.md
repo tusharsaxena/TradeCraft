@@ -283,8 +283,8 @@ plan's M4, and CARD with its M5.
   Point at a mat in the flyout and in the grid → the game's own item tooltip: the name in its quality
   color, Auctionator's price when it is loaded, then one gold line, `Shopping list: need N more` when
   the mat is on the shopping list with more to buy, else `Held: N`, and last one gray hint line,
-  `Click: Mats tree · Shift-click: link · Alt-click: hide`, with no TradeCraft block. Turning Add
-  TradeCraft to item tooltips off or on changes nothing here. In combat the tooltip still opens. With
+  `Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu`, with no TradeCraft
+  block. Turning Add TradeCraft to item tooltips off or on changes nothing here. In combat the tooltip still opens. With
   a fresh cache, the first hover may read `Loading item N` → it fills in a moment while the pointer
   stays. Keep the pointer on a mat while you loot or sell something (or while Auctionator or the
   client refreshes the tooltip) → the need line and the hint line stay, still last, and no block
@@ -332,6 +332,34 @@ plan's M4, and CARD with its M5.
   pointed at (still there to point at), and `/tc unlock` shows it in full to be placed. In combat 30%
   → it dims as a fight starts and comes back after. Out of combat only → it hides the moment a fight
   starts, with no taint or blocked-action message, and returns after. Result:
+- **BAR-23. Always show and Bar shows** (the window redo's R6, spec 9). Mats bar → Items: the tab
+  reads Which items (Bar shows), Always show, Never show, Category for an item and My categories.
+  Type the name of a mat in your bags into Always show's box and press Enter → it is listed with its
+  category; add one by id and one by Shift-clicking its link into the box; type a name nothing has →
+  an orange line under the box says no item has that name, and nothing is added. Add a mat you hold
+  none of (by id) → it stands on the bar at 0, desaturated, in its category's flyout or grid row;
+  loot one → it takes its color and its count. Bar shows Only my Always show list → only those mats
+  remain; remove them all → the bar stays on screen with one line, `Always show is empty. Add mats
+  on the Mats bar settings' Items tab.`, nothing cut or overlapping. Back to Every mat I hold → the
+  bar is as before. Result:
+- **BAR-24. Never show with its add box.** Type a mat's name into Never show's box → it leaves the
+  bar and, if it was on Always show, leaves that list. Alt+click a mat on Always show → it moves to
+  Never show. Remove it from Never show → it is back. In combat a change on either list is refused
+  with one gray line. Result:
+- **BAR-25. Categories: overrides and your own.** Under My categories add `Alchemy supplies` →
+  listed with 0 items; adding `alchemy SUPPLIES` again or `Herb` → one chat line says the name is
+  taken. Under Category for an item pick Move it to Alchemy supplies and add a vial → it leaves its
+  category on the bar for a new Alchemy supplies button (its name under it, its accent the Other
+  family's), and the list shows it with 1 item. On the Order tab Alchemy supplies is a row like the
+  others: drag it to the top → the bar lays it first. Remove the category → the vial is back in its
+  own category, the Order tab has one row fewer and still drags. Result:
+- **BAR-26. The right-click menus** (spec 9, 10). Right-click a mat in a flyout or the grid → a Ka0s
+  menu at the pointer: Move to category ▸ (every category, its own ticked; your own ones too), Always
+  show (ticked when on), Never show, Open the shopping list. Pick another category → the mat moves.
+  Open the shopping list → the shopping window toggles. Right-click a category button → Open the
+  shopping list and Mats bar settings (opens this page). In combat the menu still opens and its
+  picks work, with no taint or blocked-action message, and Mats bar settings is grayed out with a
+  tooltip saying the settings open out of combat. Result:
 
 ## Mats tree
 
@@ -731,5 +759,6 @@ apart, values right-aligned.
 | BAR-14..17, TREE-22 | v0.2.0 (the plan's M7) | the macro-bar look, the flyout's shape and the game item tooltip on the slots and the reagent rows have only the headless suite behind them; `GET_ITEM_INFO_RECEIVED` and `SetItemByID` on WoW Forever are unverified |
 | TRACK-1..6 | the window redo (R4) | the tracker's title band and marks, its folding bands and its bars (trough, fill, done color, centered count) and their skin repaint have only the headless suite behind them |
 | BAR-18..22 | the window redo (R5) | the Mats bar page's Layout and Look tabs, grow and wrap, the flyout's settings, the color rows through a skin switch, the quality and category edges, the fade and the combat rows, and the orientation migration have only the headless suite behind them; `C_Item.GetItemQualityByID` and `GetItemQualityColor` on WoW Forever are unverified |
+| BAR-23..26, BAR-16 | the window redo (R6) | Always show at 0 grayed, the one-line hint, the add boxes' name, id and link resolution, the overrides, the player's own categories on the bar and the Order tab, and the slot and category right-click menus (in combat too) have only the headless suite behind them; `SetDesaturated` on the slot icon and the ContextMenu's submenu at the pointer on WoW Forever are unverified |
 | TOOLTIP-1..3, BAR-16, TREE-22 | the window redo (R3) | the two-line block elsewhere and no block on the slots and the tree rows (the owner check in the post call) have only the headless suite behind them; a `TOOLTIP_DATA_UPDATE` refresh of our own tooltip on WoW Forever is unverified |
 | BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |

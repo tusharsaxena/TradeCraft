@@ -136,11 +136,14 @@ C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
 -- icon zoom (percent off each side, the library's own 0.07). PAD, LABEL_SIZE, FLY_COLUMN_MAX,
 -- FLY_COLS, FLY_GAP, FLY_GRACE and ZOOM are the defaults of the Mats bar page's rows (the window
 -- redo's R5: bar.padding, bar.labelSize, bar.flyColumnMax, bar.flyCols, bar.flyGap,
--- bar.flyCloseDelay, bar.iconZoom), read by defaults/Profile.lua.
+-- bar.flyCloseDelay, bar.iconZoom), read by defaults/Profile.lua. The items (the window redo's R6,
+-- modules/MatsBarItems.lua): the most categories of the player's own the bar takes, the longest name
+-- one may have, and the empty whitelist's hint line (its height and its side inset).
 C.MATS_BAR = {
     NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_PAD = 2, COUNT_SIZE = 12, LABEL_SIZE = 10,
     FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72, ZOOM = 7,
+    CUSTOM_MAX = 12, NAME_MAX = 24, HINT_H = 20, HINT_INSET = 8,
 }
 
 -- The shopping window (modules/ShoppingWindow.lua, on NS.TreeChrome since v0.2.0's M6; its title bar

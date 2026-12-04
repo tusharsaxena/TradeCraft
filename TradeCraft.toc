@@ -140,6 +140,10 @@ modules\RecipeTree.lua
 # Conventional: NS.MatsTree (a mat and the recipes that use it, a floating window built on first open),
 # read by the mats bar, NS.TreeNav, test mode and the lifecycle at call time.
 modules\MatsTree.lua
+# Conventional: NS.MatsBarItems (the mats bar's item resolver: Always show, Never show, the category
+# overrides and the player's own categories; the window redo's R6), read by the bar, its slot menu and
+# the Mats bar page at call time.
+modules\MatsBarItems.lua
 # The mats bar (the plan's M6). LOAD-BEARING: appends NS.FEATURE_EVENTS rows, handlers on NS.addon,
 # a stand-down step and a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\MatsBar.lua
@@ -177,8 +181,10 @@ settings\OptionsSetup.lua
 settings\RowMakers.lua
 # LOAD-BEARING: General registers FIRST and Profiles LAST; page order IS registration order.
 settings\General.lua
-# LOAD-BEARING: the Mats bar page's rows and tabs, after General (the Master controls its Scale and
-# Opacity mirror) and before Pages, which collects them.
+# LOAD-BEARING: the Mats bar page's Items tab (its rows and its render), read by PageMatsBar at FILE
+# SCOPE; then the page's rows and tabs, after General (the Master controls its Scale and Opacity
+# mirror) and before Pages, which collects them.
+settings\PageMatsBarItems.lua
 settings\PageMatsBar.lua
 # LOAD-BEARING: registers the five feature pages after General and before Profiles.
 settings\Pages.lua
