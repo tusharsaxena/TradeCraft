@@ -72,5 +72,6 @@ Files by `layout-§1` band:
 ## Actions
 
 1. `tests/test_matsbar.lua` (1103 lines): split the slot and tooltip cases into their own suite before the file reaches 1300 lines. New here; no deviation ID.
-2. Re-run `test_vendor_sync` from the main checkout (`TradeCraft/`, where `../LibKa0s` resolves) before the merge, so the vendored payloads are compared, not skipped. New here.
+2. Re-run `test_vendor_sync` from the main checkout (`TradeCraft/`, where `../LibKa0s` resolves) before the merge, so the vendored payloads are compared, not skipped. New here. **Done after this record (2026-12-04, M8 review fixes, tree at `2254d11`):** the kit's `VendorSync.register` was run from a scratch suite outside `tests/`, with `sibling` pointed at the real LibKa0s checkout; all three cases PASS (`libs/LibKa0s` and `tests/_kit` both match v1.127.0, the runner is 100755). No tracked file changed for it.
 3. The owner confirms the preview answer above (it was not asked).
+4. Reading the counts: this record's 580 total is 579 runnable cases plus the one declared skip (the diagnostics opt-out case). `docs/test-cases.md` and the README badge count the 579 runnable cases and list the declared skip apart, so they read 579. The 577 passed is 579 less the two environment skips above; in a checkout where `../LibKa0s` resolves the same tree reads 579 passed, 1 skipped, 580 total.
