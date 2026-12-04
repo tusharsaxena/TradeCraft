@@ -326,6 +326,13 @@ function TT.Mode() return mode end
 --- Drop every memoized block (diagnostics and tests; the events below do it on their own).
 function TT.Forget() forget() end
 
+--- How many blocks the memo holds (diagnostics).
+function TT.MemoSize() return memoCount end
+
+--- Whether the recipe index has been read out of combat, so it is built (diagnostics: the report
+--- counts the recipes only then, and never builds the index itself).
+function TT.Indexed() return indexed end
+
 -- Build the recipe index out of combat, so a first hover in combat finds it built.
 local function warm()
     if indexed or NS.IsStoodDown() or Compat.InCombatLockdown() then return end

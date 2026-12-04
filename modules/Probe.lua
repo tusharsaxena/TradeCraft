@@ -4,8 +4,10 @@ local _, NS = ...
 -- (the plan's Global Constraints: "Open recipe" hidden, the Have mats filter dims, the tooltip hook
 -- falls back). Read only: it calls nothing it reports on and writes nothing to a Blizzard frame.
 --
--- THE SCAFFOLD reports the presence facts and the events seen. The selected recipe's schematic field
--- names arrive with the plan's M2 (NS.RecipeFacts), which records them through NS.Probe.Note.
+-- It reports the presence facts and the events seen. Every feature event is counted by the one
+-- dispatcher (core/TradeCraft.lua, OnFeatureEvent), whichever module handles it. The selected
+-- recipe's schematic field names arrive with the plan's M2 (NS.RecipeFacts), which records them
+-- through NS.Probe.Note; a reagent slot's fields with M4 (NS.Probe.NoteSlot).
 
 NS.Probe = NS.Probe or {}
 local PR = NS.Probe
@@ -62,10 +64,15 @@ PR.PATHS = {
     -- the extras (the plan's M7): the tooltip hook's fallback, the merchant reads and the one buy,
     -- and the waypoint's world positions
     { "GameTooltip",                      "GameTooltip" },
+    { "TooltipDataProcessor.AddTooltipPostCall", "TooltipDataProcessor.AddTooltipPostCall" },
+    { "Enum.TooltipDataType.Item",        "Enum.TooltipDataType.Item" },
+    { "MerchantFrame",                    "MerchantFrame" },
     { "C_MerchantFrame.GetItemInfo",      "C_MerchantFrame.GetItemInfo" },
     { "GetMerchantItemMaxStack",          "GetMerchantItemMaxStack" },
     { "BuyMerchantItem",                  "BuyMerchantItem" },
     { "C_Map.GetWorldPosFromMapPos",      "C_Map.GetWorldPosFromMapPos" },
+    -- the diagnostics report's coexisting-addon read (the plan's M8)
+    { "C_AddOns.IsAddOnLoaded",           "C_AddOns.IsAddOnLoaded" },
     -- The data core's reads (the plan's M2, core/Compat.lua).
     { "C_Item.GetItemCount",              "C_Item.GetItemCount" },
     { "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetChildProfessionInfo" },

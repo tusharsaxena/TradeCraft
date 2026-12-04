@@ -20,6 +20,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 |---|---|---|
 | `IsSecret(v)` | LibKa0s-Compat-1.0's `IsSecret`, else `issecretvalue` | `false` |
 | `InCombatLockdown()` | `InCombatLockdown` | `false` |
+| `AddOnLoaded(name)` | `C_AddOns.IsAddOnLoaded`, pcall- and secret-guarded (the diagnostics report's coexisting addons) | `false` |
 | `ItemIcon(itemID)` | `C_Item.GetItemIconByID` (no item cache needed), secret-guarded | `nil` |
 | `PathType(path)` | a dotted global path, by type, for `/tc probe` and the diagnostics; calls nothing | `"missing"` |
 | `PlainNumber(v)` | `v` itself when it is a plain number (not secret) | `nil` |

@@ -119,7 +119,6 @@ NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_LIST_UPDATE", "OnKnow
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_DATA_SOURCE_CHANGED", "OnKnownRefresh" }
 
 function NS.addon:OnKnownRefresh(event)
-    NS.Probe.Seen(event)
     if event == "TRADE_SKILL_DATA_SOURCE_CHANGED" then sourceChanged = true end
     if pending then return end
     pending = NS.addon:ScheduleTimer(fire, Known.DEBOUNCE)

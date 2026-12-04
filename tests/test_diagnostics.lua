@@ -2,7 +2,7 @@
 -- The dispatcher contract is the kit's test_diagnostics_contract.
 local T = _G.TC_TEST
 local NS = T.NS
-local test, assertTrue = T.test, T.assertTrue
+local test, assertTrue, assertEqual = T.test, T.assertTrue, T.assertEqual
 
 -- Each report line is { tag, text }.
 local function flat(report)
@@ -37,4 +37,34 @@ test("diagnostics: the data section reads ForeverDB's state without loading it",
     assertTrue(text:find("fullDB=tree", 1, true) ~= nil, text)
     -- red under: a report that loads ForeverDB to describe it (clients-§11)
     assertTrue(fake.loads == 0, "the report loaded ForeverDB " .. tostring(fake.loads) .. " time(s)")
+end)
+
+test("diagnostics sections", function()
+    -- red under: a report without the design's sections (ForeverDB status, the recipe table's build,
+    -- cache sizes, hooks attached, coexisting addons detected), or with them out of order
+    local names = {}
+    for i, s in ipairs(NS.Diagnostics.Sections()) do names[i] = s[1] end
+    assertEqual(table.concat(names, ","), "identity,settings,state,data,caches,integrations,coexisting,skin,rejected")
+    local text = flat(NS.DebugLog:BuildDiagnostics())
+    for _, needle in ipairs({ "recipes: library=", "build=", "indexed=", "caches: known=", "tooltip memo=",
+                              "shopping=", "tracked=", "tooltip hook=", "coexisting: ", "TomTom=", "Auctionator=",
+                              "ForeverDB=", "SkillUpForever=" }) do
+        assertTrue(text:find(needle, 1, true) ~= nil, "missing '" .. needle .. "' in:\n" .. text)
+    end
+    assertTrue(not text:find("raised", 1, true), "a section raised:\n" .. text)
+end)
+
+test("diagnostics: the caches and the recipe table are read, never built", function()
+    -- red under: a report that builds the recipe index to count it (LibKa0s-Recipes builds on the
+    -- first lookup), or one that loads ForeverDB
+    local MR = dofile("tests/_kit/mock_recipes.lua")
+    local NS2, _, m = T.enableAddon()
+    local fake = MR.install(m)
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertEqual(fake.builds, 0, "the report built the recipe index")
+    assertTrue(text:find("indexed=false", 1, true) ~= nil, text)
+    m.__fireTimers()   -- the stand-up's next frame: the tooltip warms the index out of combat
+    text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("indexed=true count=7", 1, true) ~= nil, "once built, the count is read: " .. text)
+    fake.restore()
 end)

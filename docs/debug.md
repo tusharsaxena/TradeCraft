@@ -34,8 +34,10 @@ per section. This addon writes the sections, in `modules/Diagnostics.lua`:
 | `identity` | stored and code schema version, the profile, `enabled` and stood-down, the latch's holds |
 | `settings` | every setting that differs from its default, plus `enabled`, `skin.source`, `skin.skin` always |
 | `state` | the Mats tree window shown and the item it was asked for; the mats bar shown, wanted and locked, test mode, its layout and how many categories, buttons and grid slots it drew; or "stood down: runtime state released" |
-| `data` | ForeverDB present and loaded (never a load: `Available()` is the call that loads it, so the report reads `Status` and `IsLoaded`), ForeverDB_Full's status and the `tree.fullDB` policy, LibKa0s-Recipes-1.0's presence |
-| `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); the reagent badges' hook (attached, the recipe shown, a ForeverDB load waiting for combat to end); every `/tc probe` fact by presence |
+| `data` | ForeverDB present and loaded (never a load: `Available()` is the call that loads it, so the report reads `Status` and `IsLoaded`), ForeverDB_Full's status and the `tree.fullDB` policy, LibKa0s-Recipes-1.0's presence, the build its table was generated from, whether the index is built and, only once it is, the recipe count (the report never builds it) |
+| `caches` | the learned-recipe cache's size (recipes and skill lines, this character), the tooltip memo's entries, the shopping list's and the tracker's entries |
+| `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); the reagent badges' hook (attached, the recipe shown, a ForeverDB load waiting for combat to end); the tooltip hook's mode, the waypoint library and its target; every `/tc probe` fact by presence |
+| `coexisting` | loaded or not, one line: TomTom, Auctionator, ForeverDB, ForeverDB_Full, SkillUpForever, ItemTree, TradeSkillMaster, Skillet, EllesmereUI, ElvUI (`C_AddOns.IsAddOnLoaded`; nothing is loaded) |
 | `skin` | the skin engine's minor, the stored and the applied choice |
 | `rejected` | the events `SafeRegisterEvent` refused this session |
 
@@ -52,8 +54,10 @@ pieces (`ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoad
 (`C_Item.GetItemCount`, `C_TradeSkillUI.GetChildProfessionInfo`, `GetAllRecipeIDs`,
 `IsTradeSkillLinked`), the field names of the last live schematic the data core read
 (modules/RecipeFacts.lua) and the events seen this session (`BAG_UPDATE_DELAYED`,
-`TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_DATA_SOURCE_CHANGED`, counted by their handlers). It reads
-presence only.
+`TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_DATA_SOURCE_CHANGED`, the merchant's and every other feature
+event, counted once by the event dispatcher, `OnFeatureEvent` in `core/TradeCraft.lua`), plus the
+tooltip's post call (`TooltipDataProcessor.AddTooltipPostCall`, `Enum.TooltipDataType.Item`), the
+merchant window and the addon-loaded read the diagnostics report uses. It reads presence only.
 
 The report goes through `NS.DebugLog:Report` (debug-logging-§15): it lands under a `/tc probe`
 header whether or not logging is on, the console opens if it is hidden, chat gets exactly one

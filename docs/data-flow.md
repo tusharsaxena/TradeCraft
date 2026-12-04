@@ -15,6 +15,9 @@
 ## Events
 
 One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` rows at file load.
+Every event is registered onto `addon:OnFeatureEvent`, which counts it for `/tc probe`
+(`NS.Probe.Seen`) and hands it to its one handler, or through `OnSharedFeatureEvent` (each handler
+under pcall) to every handler of a shared event.
 
 | Event | Handler | Module |
 |---|---|---|

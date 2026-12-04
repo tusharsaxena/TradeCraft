@@ -55,7 +55,6 @@ NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "BAG_UPDATE_DELAYED", "OnCountsBagUpdate" }
 
 function NS.addon:OnCountsBagUpdate(event)
-    NS.Probe.Seen(event)
     if pending then return end
     pending = NS.addon:ScheduleTimer(fire, Counts.DEBOUNCE)
 end

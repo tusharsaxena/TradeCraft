@@ -41,6 +41,15 @@ function NS.FeatureEvents()
     return names, by
 end
 
+--- Every feature event lands here first: counted for `/tc probe` (NS.Probe.Seen), then handed to
+--- its one handler, or to every handler of a shared event.
+function addon:OnFeatureEvent(event, ...)
+    NS.Probe.Seen(event)
+    local list = sharedHandlers[event]
+    if list and #list == 1 then return self[list[1]](self, event, ...) end
+    return self:OnSharedFeatureEvent(event, ...)
+end
+
 function addon:OnSharedFeatureEvent(event, ...)
     local first
     for _, method in ipairs(sharedHandlers[event] or {}) do
@@ -125,9 +134,7 @@ function NS.RegisterRuntime()
     local names, by = NS.FeatureEvents()
     sharedHandlers = by
     for _, event in ipairs(names) do
-        local list = by[event]
-        local method = #list == 1 and list[1] or "OnSharedFeatureEvent"
-        NS.SafeRegisterEvent(addon, event, method, NS.rejectedEvents)
+        NS.SafeRegisterEvent(addon, event, "OnFeatureEvent", NS.rejectedEvents)
     end
 end
 

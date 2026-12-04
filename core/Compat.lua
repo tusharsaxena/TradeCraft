@@ -25,6 +25,18 @@ Compat.IsSecret = CompatLib and CompatLib.IsSecret or function(v)
     return issecretvalue ~= nil and issecretvalue(v) and true or false
 end
 
+--- Whether the named addon is loaded (C_AddOns.IsAddOnLoaded): a plain boolean, false without the
+--- API or on a secret answer. Reads only; loads nothing.
+--- @param name string
+--- @return boolean
+function Compat.AddOnLoaded(name)
+    local fn = C_AddOns and C_AddOns.IsAddOnLoaded
+    if type(fn) ~= "function" or type(name) ~= "string" then return false end
+    local ok, loaded = pcall(fn, name)
+    if not ok or Compat.IsSecret(loaded) then return false end
+    return loaded == true or loaded == 1
+end
+
 --- InCombatLockdown() as a plain boolean (false without the API).
 --- @return boolean
 function Compat.InCombatLockdown()

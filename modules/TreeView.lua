@@ -622,7 +622,6 @@ end
 -- An item's data arrived: the views waiting on it rebuild once. A failed load is marked (never asked
 -- for again, read "Unknown item") and rebuilds nothing, so an id the client cannot load cannot loop.
 function NS.addon:OnTreeItemData(event, itemID, success)
-    NS.Probe.Seen(event)
     if success ~= true then
         NS.TreeModel:MarkFailed(itemID)
         return

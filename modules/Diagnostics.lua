@@ -56,8 +56,10 @@ local function read(fn, ...)
 end
 
 -- The data TradeCraft reads: ForeverDB's state and ForeverDB_Full's (the library's FullStatus), the
--- Full policy, and the recipe library's presence. Never a load: Available() is the call that loads
--- ForeverDB (some 12 MB), so the report reads IsLoaded and Status alone (clients-§11).
+-- Full policy, and the recipe table (its build, and its size once something built the index). Never a
+-- load: Available() is the call that loads ForeverDB (some 12 MB), so the report reads IsLoaded and
+-- Status alone (clients-§11); and the recipe index is built by its first lookup, so the count is
+-- read only once the tooltip's warm (or a fill) has built it.
 local function data(out)
     local FDB = NS.ForeverDB
     local status = read(FDB.Status)
@@ -65,7 +67,42 @@ local function data(out)
     out:add(TAG, "foreverDB: present=%s loaded=%s", status.present, read(FDB.IsLoaded))
     out:add(TAG, "foreverDB: full=%s fullDB=%s", read(FDB.FullStatus), NS.GetSetting("tree.fullDB"))
     local recipes = LibStub and LibStub("LibKa0s-Recipes-1.0", true)
-    out:add(TAG, "recipes: library=%s", recipes and "LibKa0s-Recipes-1.0" or "absent")
+    local indexed = NS.Tooltip.Indexed()
+    out:add(TAG, "recipes: library=%s build=%s indexed=%s count=%s", recipes and "LibKa0s-Recipes-1.0" or "absent",
+        read(NS.Recipes.Build), indexed, indexed and read(NS.Recipes.Count) or "not built")
+end
+
+-- How many entries a two-level table holds (the known cache: skill line -> spell -> true).
+local function count2(t)
+    local n = 0
+    for _, inner in pairs(type(t) == "table" and t or {}) do
+        for _ in pairs(type(inner) == "table" and inner or {}) do n = n + 1 end
+    end
+    return n
+end
+
+-- The caches and stored lists, by size: the learned recipes (per character), the tooltip's memo, the
+-- shopping list and the tracked recipes. Stored data reads as normal while stood down.
+local function caches(out)
+    local ch = NS.db.char
+    ch = type(ch) == "table" and ch or {}
+    local lines = 0
+    for _ in pairs(type(ch.known) == "table" and ch.known or {}) do lines = lines + 1 end
+    out:add(TAG, "caches: known=%s lines=%s tooltip memo=%s shopping=%s tracked=%s", count2(ch.known), lines,
+        NS.Tooltip.MemoSize(), #(type(ch.shopping) == "table" and ch.shopping or {}),
+        #(type(ch.tracked) == "table" and ch.tracked or {}))
+end
+
+-- The addons TradeCraft sits beside or reads (the design's §8 "coexisting addons detected"): the
+-- waypoint and auction addons, the ForeverDB data addons, the profession addons that draw on the
+-- same window, and the UI suites whose skins it can follow. Loaded state only; nothing is loaded.
+local COEXISTING = { "TomTom", "Auctionator", "ForeverDB", "ForeverDB_Full", "SkillUpForever", "ItemTree",
+                     "TradeSkillMaster", "Skillet", "EllesmereUI", "ElvUI" }
+
+local function coexisting(out)
+    local parts = {}
+    for i, name in ipairs(COEXISTING) do parts[i] = name .. "=" .. tostring(NS.Compat.AddOnLoaded(name)) end
+    out:add(TAG, "coexisting: %s", table.concat(parts, " "))
 end
 
 -- The launcher, the recipe list's hook (the plan's M3), the reagent badges' hook (M4), the tooltip's
@@ -94,7 +131,9 @@ function NS.Diagnostics.Sections()
         { "settings", settings },
         { "state", state },
         { "data", data },
+        { "caches", caches },
         { "integrations", integrations },
+        { "coexisting", coexisting },
         { "skin", skin },
         { "rejected", rejected },
     }

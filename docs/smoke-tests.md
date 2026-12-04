@@ -150,7 +150,8 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 - **PROBE-1. Facts.** `/tc probe` with the Professions window closed, then open → the debug console
   opens under a `/tc probe` header, chat shows exactly one pointer line, each fact line reads a type
-  or `missing`, and the events line lists what fired. Copy the lines here. Result:
+  or `missing`, and the events line lists what fired (talk to a vendor first: `MERCHANT_SHOW` and
+  `MERCHANT_CLOSED` are there). Copy the lines here. Result:
 - **PROBE-YIELD. Recipe yield.** Craft Heavy Dynamite (spell 3946; LibKa0s-Recipes says madeMin 1,
   madeMax 5) several times and record the counts, or read the recipe's in-game yield text. This is
   the in-game check of the yield formula in LibKa0s `docs/validate-seeds.md`
@@ -269,8 +270,10 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 ## Diagnostics
 
 - **DIAG-1. Report.** `/tc debug on`, `/tc diagnostics`, `/tc debug` → the report sits after the
-  trace, with the identity, settings, state, data, integrations, skin and rejected sections, and
-  ForeverDB is not loaded by it. Result:
+  trace, with the identity, settings, state, data, caches, integrations, coexisting, skin and rejected
+  sections; the data line names the recipe table's build and count, the coexisting line marks TomTom,
+  Auctionator and the ForeverDB addons true where they are installed, and ForeverDB is not loaded by
+  it. Result:
 - **DIAG-2. Perf workflow.** `/tc perf` → the workflow text; a short capture with the bar and window
   open names the `tree` and `bar` buckets. Result:
 

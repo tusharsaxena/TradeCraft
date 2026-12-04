@@ -369,13 +369,15 @@ Total.
 - tracker: the list and its toast come down with the addon
 - tracker: uncached item
 
-### test_probe.lua (5)
+### test_probe.lua (7)
 
 - probe: the report lists every fact the plan names
 - probe: a present path reads by its type and an absent one as missing
 - probe: events seen are counted and the schematic fields recorded
 - probe: `/tc probe` writes the report to the debug console with one chat pointer
 - probe: on a library-absent load the report streams to chat with no pointer
+- probe output lists all facts
+- probe: the dispatcher counts every feature event, whichever module handles it
 
 ### test_test_mode.lua (9)
 
@@ -451,11 +453,13 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 
-### test_diagnostics.lua (3)
+### test_diagnostics.lua (5)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the data section reads ForeverDB's state without loading it
+- diagnostics sections
+- diagnostics: the caches and the recipe table are read, never built
 
 ### test_diagnostics_contract.lua (9)
 
@@ -579,7 +583,7 @@ Total.
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 24 |
 | test_tracker.lua | 14 |
-| test_probe.lua | 5 |
+| test_probe.lua | 7 |
 | test_test_mode.lua | 9 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
@@ -588,7 +592,7 @@ Total.
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 9 |
-| test_diagnostics.lua | 3 |
+| test_diagnostics.lua | 5 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -599,4 +603,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **421** |
+| **Total** | **425** |
