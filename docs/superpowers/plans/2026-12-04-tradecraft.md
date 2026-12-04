@@ -25,7 +25,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M4 Reagent badges | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | e433969 (M3 ledger), e44cacf, 72e8f10 (ledger), review fix 8e49c7a, f3f91c4 (281 pass; luacheck 0/0; lizard clean; matcats OK); RegisterCallback route ratified by the lead |
 | M5 Mats tree (docked + window) | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 5abc3a3 (M4 ledger, lead ruling), 945c351 (refactor: shared bracket, format, vendor ranking), efa1055, 419fa19 (ledger), review fix 2625170, 2f38798 (ledger) (315 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M6 Mats bar | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 82eea18 (M5 ledger), 3d19cad (tree "used in" mode), 81247ed, de4d334 (ledger), review fix fd52ef3, this ledger commit (345 pass; luacheck 0/0; lizard clean) |
-| M7 Tooltips, shopping, tracker, waypoints | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 41aaf36 (M6 ledger), 254c533, 97c72e7 (ledger), review fix: the `fix(review)` commit after 97c72e7 (414 pass; luacheck 0/0; lizard clean) |
+| M7 Tooltips, shopping, tracker, waypoints | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 41aaf36 (M6 ledger), 254c533, 97c72e7 (ledger), review fix 61ba487, this ledger commit (414 pass; luacheck 0/0; lizard clean) |
 | M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [ ] | TradeCraft | — |
 | M9 Docs, smoke, automated-test bundle, review | [ ] | TradeCraft | — |
 | M10 Owner go-ahead → merge LibKa0s, tag, re-vendor, merge TradeCraft + standards, tag v0.1.0, cleanup | [ ] | all | — |
