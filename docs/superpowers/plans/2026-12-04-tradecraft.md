@@ -21,7 +21,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M0c Standards text + roster row | [x] pushed | WowAddonStandards `feat/2026-12-04-add-tradecraft` | 30e9b26, 81bb9b3 (v2.126.0) |
 | M1 Scaffold + repo + issues | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | 3095787, 979ebcd, 03b1785, d64be62; issues TradeCraft#1, ItemSearch#8 |
 | M2 Data core | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047, 8c9ed37, review fix 623dd7b (229 pass; matcats 1.60.1.71139, 412 trade goods) |
-| M3 Recipe-list pips + filter | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343 (not green alone: prose, fixed by 779acb7), 779acb7, 26f2468, review fix 9cff245 (254 pass; luacheck 0/0; lizard clean; matcats OK) |
+| M3 Recipe-list pips + filter | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343 (not green alone: prose, fixed by 779acb7), 779acb7, 26f2468, review fix 9cff245 (254 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M4 Reagent badges | [ ] | TradeCraft | — |
 | M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
 | M6 Mats bar | [ ] | TradeCraft | — |
