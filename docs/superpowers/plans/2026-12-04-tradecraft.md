@@ -622,7 +622,7 @@ Shift shows every source.
 
 ## M9: Docs, smoke, automated tests, review
 
-- [ ] Step 1: write the docs set the standard requires:
+- [x] Step 1: write the docs set the standard requires:
   - README (with the Forever-only reason, and a `## Screenshots` section between the description and Usage before the first CurseForge publish: documentation-§1 item 4, a MUST once published);
   - CLAUDE.md stub;
   - DEPENDENCIES.md;
@@ -633,9 +633,32 @@ Shift shows every source.
 
   Run a de-AI pass on the prose.
 - [ ] Step 2: `/dev-copilot:wow-automated-tests`. Expect all four suites green, CCN ≤ 15, `blindFiles=0`.
-- [ ] Step 3: `/dev-copilot:wow-standards-audit`. Fix the deviations it reports.
-- [ ] Step 4: `/dev-copilot:review`. Fix the confirmed findings.
+- [x] Step 3: `/dev-copilot:wow-standards-audit`. Fix the deviations it reports.
+- [x] Step 4: `/dev-copilot:review`. Fix the confirmed findings.
 - [ ] Step 5: commit and push. Hand the owner the in-game smoke checklist and the merge go-ahead request.
+
+**Steps 1, 3 and 4: outcomes (2026-12-04).**
+
+- Step 1 landed in 0aca65a (the docs pass). The audit and review bundles, `docs/audits/2026-12-04/` and `docs/reviews/2026-12-04/`, are committed as they were written (2a99773). Both read standard v2.126.0 from the local `#Worktrees/WowAddonStandards-tradecraft` worktree at 81bb9b3 and measured 434 passed at 0aca65a.
+- Review (Step 4): one major and five minor findings, all fixed test-first.
+  - F-001 (major), d529be1: `NS.Craft:Possible(recipeID)` is the memoized count of crafts possible with sub-crafts (`extra` when now is 0, else the simulated total, never below now). The tracker's ready check and the tree footer's "after sub-crafts: +N" (Possible - now) read it. `Evaluate` and the pips are unchanged.
+  - F-002, 77ecc72: the roll-up and the tracker's leaves stop at an unlearned maker's node, which matches the shopping list. Two older cases that leaned on the old walk now learn their makers.
+  - F-003, 022f7c5: an add refused in combat is queued and replayed once on `PLAYER_REGEN_ENABLED` (a `FEATURE_EVENTS` row). The stand-down clears the queue.
+  - F-004, 1b717b0: `LAYERS.STRATA.HUD_POPUP` (HIGH) is set once on the flyout. It listens for `GLOBAL_MOUSE_DOWN` only while open, so a press outside the flyout and its category button closes it. This reverses M6's "a click elsewhere leaves it open" (smoke BAR-6 is updated).
+  - F-005, 55d72b2: the two Tooltips descriptions now match the block as drawn.
+  - F-006, c403a7f: `reloadProfile` calls `NS.Tracker.Refresh`. The test marks `skin.pickerSeen` in both profiles, because the first-run picker's test-mode preview would otherwise repaint the tracker and hide the bug.
+- Audit (Step 3): 12 roots (TC-01 to TC-12) and 2 dependents.
+  - Fixed: TC-01, 05, 09, 10, 11 and 12 (24995fb). TC-01 is `tools` in `.pkgmeta`. TC-05 is the `## Data addons` section of `performance.md`: ForeverDB about 12 MB per clients-§11, ForeverDB_Full about 20 MB of Lua per Ka0sAddonsCommonTasks' Item Search round-3 spec, and the memory each adds unmeasured. TC-09 is the Skin tab wording. TC-10 removes the cited line range. TC-11 sets a Python 3.7 floor in both places. TC-12 is 25 verbs.
+  - TC-02, 8d4757b: the category order is a ReorderList drag list. `MoveCategoryTo(from, to)` writes the whole order, and the controller is canceled before every render.
+  - TC-03 and TC-03a, 7d8529e: slot tooltips use the body placement beside the bar (and beside the bar plus the open flyout for a flyout slot). Smoke row BAR-13 checks it.
+  - TC-07, e334071, shopping window: its total is the library Footer's status line (`NS.MakeFooter`), with Buy and Later in a row above the divider. Smoke row SHOP-2 checks it.
+  - TC-08, 0064012: `test_locale` runs `T.assertDisplayGlyphs` plus a falsifiability case.
+- Not fixed, with reasons:
+  - TC-04 and TC-04a (the release record) are Step 2 itself. The audit and the plan put Step 2 after these fixes, at a clean HEAD, so it runs next. Its ANALYSIS.md must carry `## Preview and simulation data`. Leave the 20261204-043257 bundle untouched.
+  - TC-06 (no lock mark on the Mats tree window) is left for the owner. The standard's remedy is either a lock mark that drives the one `/tc lock` seam, which locks the mats bar, not this window, or a waiver row dated by the owner's ruling. Neither can be decided here, and CLAUDE.md says a deviation is the owner's call. The audit's suggested row: `| standalone-windows (Which marks a window owes) | The Mats tree window carries settings · close, no lock | A browser the player opens and closes; it has no locked state, and the roster's Locked entry is the mats bar's | <owner ruling date> | The window gains a pinned or locked mode |`.
+  - TC-07, the Mats tree's footer, is only half done. The shopping half is fixed. The tree's band stays host-built (two-line roll-up, stepper, Track, + Shopping list) because the library Footer's hairline runs LibKa0s-Core's pixel watch, which post-hooks `SetScale` on every ancestor. For the docked panel that writes a key onto ProfessionsFrame, which the Global Constraints forbid and `tree panel: panel never writes to ProfessionsFrame` pins. The owner chooses: a register row for the tree's footer, or a library change so the watch stops at a frame the addon does not own.
+- Open for the owner: whether the Mats tree window and the shopping window should be HIGH (opened on demand, frame-layering-§1 T4) rather than MEDIUM (the review's F-004 note). Also, LibKa0s master is already at v1.126.0 and the tradecraft branch does not contain it, so M10 Step 1's "rebase first" applies.
+- Gate at 0064012: 448 passed, 0 failed, 1 skipped (the kit's diagnostics opt-out case); luacheck 0/0 over 90 files; lizard -C 15 clean. README badge 448/448, `docs/test-cases.md` regenerated in each test-adding commit.
 
 ## M10: Release (owner go-ahead only)
 
