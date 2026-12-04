@@ -254,7 +254,7 @@ Total.
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 - slash: help names the Recipe tree
 
-### test_recipe_tree.lua (39)
+### test_recipe_tree.lua (40)
 
 - recipe tree: one frame, a child of UIParent in both placements
 - recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
@@ -292,6 +292,7 @@ Total.
 - recipe tree: a refused `/tc tree <id>` pins nothing
 - recipe tree: refused while disabled, with the disabled line
 - recipe tree: the floating drop point is saved and read back
+- recipe tree: a drag stop while locked saves no point, as the Mats tree's does not
 - recipe tree: floating, HIGH strata from the layers table, closed by Escape
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
@@ -749,7 +750,7 @@ Total.
 | test_tree_model.lua | 19 |
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
-| test_recipe_tree.lua | 39 |
+| test_recipe_tree.lua | 40 |
 | test_tree_chrome.lua | 13 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 13 |
@@ -780,4 +781,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **582** |
+| **Total** | **583** |

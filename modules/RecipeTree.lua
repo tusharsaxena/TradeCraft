@@ -222,6 +222,7 @@ local function dragStop()
     frame:StopMovingOrSizing()
     -- tree.point is the one saved position: the client's own layout cache keeps none.
     if type(frame.SetUserPlaced) == "function" then pcall(frame.SetUserPlaced, frame, false) end
+    if locked() then return end   -- a locked window saves no point (MatsTree.lua's dragStop alike)
     if placed == "floating" then savePoint() end
 end
 
