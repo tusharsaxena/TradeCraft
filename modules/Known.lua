@@ -20,7 +20,7 @@ local _, NS = ...
 NS.Known = NS.Known or {}
 local Known = NS.Known
 
-local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2)
+local bracket = NS.PerfBracket   -- one `key` perf bracket (core/PerfSetup.lua)
 
 Known.DEBOUNCE = 0.2   -- seconds, as NS.Counts
 
@@ -111,14 +111,7 @@ end
 -- The timer's callback: one bracketed pass (the key put back on exit and on an error, performance-§3).
 local function fire()
     pending = nil
-    local t0 = Perf.on and debugprofilestop()
-    if not t0 then return pass() end
-    local prev = PerfParent.key
-    PerfParent.key = "known"
-    local ok, err = pcall(pass)
-    PerfParent.key = prev
-    Perf.Note("known", debugprofilestop() - t0)
-    if not ok then error(err, 0) end
+    bracket("known", pass)
 end
 
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}

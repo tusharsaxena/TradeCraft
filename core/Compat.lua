@@ -201,6 +201,19 @@ function Compat.Field(frame, key)
     return ok and v or nil
 end
 
+--- `frame:method()`, pcall-guarded (the method read through Field): its first answer, or nil.
+--- @return any
+function Compat.Call(frame, method)
+    local fn = Compat.Field(frame, method)
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, frame)
+    return ok and v or nil
+end
+
+--- Whether a frame answers IsShown with true, pcall-guarded.
+--- @return boolean
+function Compat.Shown(frame) return Compat.Call(frame, "IsShown") == true end
+
 --- Whether a frame is forbidden: IsForbidden answering true, or the probe itself raising.
 --- @return boolean
 function Compat.Forbidden(frame)

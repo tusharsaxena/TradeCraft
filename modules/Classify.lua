@@ -115,6 +115,85 @@ function Classify:Primary(itemID)
     return "unknown", nil
 end
 
+-- ── the best vendor (the reagent badges' price and detail line, the Mats tree's source order) ──
+
+-- The squared distance from (px, py) to the nearest of `pts` ({ x, y } on 0..1); math.huge when the
+-- position or every point is unknown.
+local function nearest(pts, px, py)
+    local best = math.huge
+    if not px then return best end
+    for _, p in ipairs(pts) do
+        if type(p) == "table" and type(p.x) == "number" and type(p.y) == "number" then
+            local dx, dy = p.x - px, p.y - py
+            best = math.min(best, dx * dx + dy * dy)
+        end
+    end
+    return best
+end
+
+-- A vendor's spots (ForeverDB's Spots, read only while it is loaded): its maps, lowest id first, and
+-- its squared distance to the player on map `here` (nil when it has no spot there).
+local function vendorPlace(id, here, px, py)
+    local spots = fdb().Spots("npc", id)
+    local maps, dist = {}, nil
+    if type(spots) ~= "table" then return maps, nil end
+    for map, pts in pairs(spots) do
+        if type(map) == "number" then maps[#maps + 1] = map end
+        if map == here and type(pts) == "table" then dist = nearest(pts, px, py) end
+    end
+    table.sort(maps)
+    return maps, dist
+end
+
+-- Whether `v` beats `best`: one on the player's map first, then the nearer, then the cheaper.
+local function better(v, best)
+    if not best then return true end
+    if (v.dist ~= nil) ~= (best.dist ~= nil) then return v.dist ~= nil end
+    if v.dist and v.dist ~= best.dist then return v.dist < best.dist end
+    return (v.price or math.huge) < (best.price or math.huge)
+end
+
+--- The vendors among `src` (Sources' answer), ranked best first: unlimited ones before limited ones,
+--- then the one nearest the player on the player's map (any on that map when the position is
+--- unknown), then the cheapest. Each entry is { src, zone } (zone the player's map's name for one on
+--- it, else the vendor's lowest map's, nil when unplaced).
+--- @param src table
+--- @return table
+function Classify:RankVendors(src)
+    local here = NS.Compat.PlayerMap()
+    local px, py = NS.Compat.PlayerMapPosition(here)
+    local ranked = {}
+    for _, s in ipairs(src or {}) do
+        if s.kind == "vendor" then
+            local maps, dist = vendorPlace(s.id, here, px, py)
+            ranked[#ranked + 1] = { src = s, price = s.price, maps = maps, dist = dist,
+                                    limited = s.limited == true, at = #ranked + 1 }
+        end
+    end
+    table.sort(ranked, function(a, b)
+        if a.limited ~= b.limited then return not a.limited end
+        if better(a, b) then return true end
+        if better(b, a) then return false end
+        return a.at < b.at   -- a tie keeps ForeverDB's order
+    end)
+    local out = {}
+    for i, v in ipairs(ranked) do
+        local zone = v.dist and here or v.maps[1]
+        out[i] = { src = v.src, zone = zone and NS.Compat.MapName(zone) or nil }
+    end
+    return out
+end
+
+--- The best vendor among `src`: unlimited ones only (any if none is), ranked as RankVendors. Answers
+--- the source and its zone name (nil when unplaced), or nil.
+--- @param src table
+--- @return table|nil, string|nil
+function Classify:BestVendor(src)
+    local first = self:RankVendors(src)[1]
+    if not first then return nil end
+    return first.src, first.zone
+end
+
 local function add(out, kind, id, name, chance)
     out[#out + 1] = { kind = kind, id = id, name = name, chance = chance }
 end

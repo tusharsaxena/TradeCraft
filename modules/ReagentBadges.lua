@@ -89,15 +89,9 @@ local repaintQueued = false -- a coalesced AllocationsModified repaint waits for
 
 local function running() return not NS.IsStoodDown() end
 
--- `frame:method()`, pcall-guarded: its first answer, or nil.
-local function call(frame, method)
-    local fn = field(frame, method)
-    if type(fn) ~= "function" then return nil end
-    local ok, v = pcall(fn, frame)
-    return ok and v or nil
-end
-
-local function shown(frame) return call(frame, "IsShown") == true end
+local call, shown = Compat.Call, Compat.Shown   -- pcall-guarded method calls on a Blizzard frame
+local money, percent = NS.Format.Money, NS.Format.Percent
+local function bestVendor(src) return NS.Classify:BestVendor(src) end
 
 -- The form's active reagent slots. The pool walk is pcall-guarded: a pool that is gone, or that
 -- changes under the walk, yields nothing rather than an error inside Blizzard's Init path.
@@ -143,86 +137,6 @@ local function recipeOf(a, b)
 end
 
 -- ── the detail line ─────────────────────────────────────────────────────────────────────────
-
--- Copper as "1g 2s 3c", each part only when it is not zero ("0c" for nothing).
-local function money(copper)
-    copper = math.floor(copper)
-    local parts = {}
-    local g, s, c = math.floor(copper / 10000), math.floor(copper / 100) % 100, copper % 100
-    if g > 0 then parts[#parts + 1] = L["%dg"]:format(g) end
-    if s > 0 then parts[#parts + 1] = L["%ds"]:format(s) end
-    if c > 0 or #parts == 0 then parts[#parts + 1] = L["%dc"]:format(c) end
-    return table.concat(parts, " ")
-end
-
--- A 0..1 chance (LibKa0s-ForeverDB-1.0's scale) as a percent, "25%", "2.5%", or "<0.1%" for a rate
--- that rounds to nothing (the database's step is 0.01%); nil for an unknown rate (the library
--- answers nil where the database says 0).
-local function percent(chance)
-    if type(chance) ~= "number" or chance <= 0 then return nil end
-    if chance * 100 < 0.05 then return "<0.1%" end
-    local p = math.floor(chance * 1000 + 0.5) / 10
-    if p == math.floor(p) then return ("%d%%"):format(p) end
-    return ("%.1f%%"):format(p)
-end
-
--- The squared distance from (px, py) to the nearest of `pts` ({ x, y } on 0..1); math.huge when the
--- position or every point is unknown.
-local function nearest(pts, px, py)
-    local best = math.huge
-    if not px then return best end
-    for _, p in ipairs(pts) do
-        if type(p) == "table" and type(p.x) == "number" and type(p.y) == "number" then
-            local dx, dy = p.x - px, p.y - py
-            best = math.min(best, dx * dx + dy * dy)
-        end
-    end
-    return best
-end
-
--- A vendor's spots (ForeverDB's Spots, read only while it is loaded): its maps, lowest id first, and
--- its squared distance to the player on map `here` (nil when it has no spot there).
-local function vendorPlace(id, here, px, py)
-    local spots = NS.ForeverDB.Spots("npc", id)
-    local maps, dist = {}, nil
-    if type(spots) ~= "table" then return maps, nil end
-    for map, pts in pairs(spots) do
-        if type(map) == "number" then maps[#maps + 1] = map end
-        if map == here and type(pts) == "table" then dist = nearest(pts, px, py) end
-    end
-    table.sort(maps)
-    return maps, dist
-end
-
--- Whether `v` beats `best`: one on the player's map first, then the nearer, then the cheaper.
-local function better(v, best)
-    if not best then return true end
-    if (v.dist ~= nil) ~= (best.dist ~= nil) then return v.dist ~= nil end
-    if v.dist and v.dist ~= best.dist then return v.dist < best.dist end
-    return (v.price or math.huge) < (best.price or math.huge)
-end
-
--- The best vendor among the sources: unlimited ones only (any if none is), the one nearest the
--- player on the player's map first (any on that map when the position is unknown), then the
--- cheapest. Answers the source and its zone name (nil when unplaced).
-local function bestVendor(src)
-    local here = Compat.PlayerMap()
-    local px, py = Compat.PlayerMapPosition(here)
-    local best, unlimited = nil, false
-    for _, s in ipairs(src) do
-        if s.kind == "vendor" and not s.limited then unlimited = true end
-    end
-    for _, s in ipairs(src) do
-        if s.kind == "vendor" and (not unlimited or not s.limited) then
-            local maps, dist = vendorPlace(s.id, here, px, py)
-            local v = { src = s, price = s.price, maps = maps, dist = dist }
-            if better(v, best) then best = v end
-        end
-    end
-    if not best then return nil end
-    local zone = best.dist and here or best.maps[1]
-    return best.src, zone and Compat.MapName(zone)
-end
 
 -- The source of `kind` with the highest chance, or nil.
 local function topSource(src, kind)

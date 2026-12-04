@@ -3,8 +3,8 @@ local addonName, NS = ...
 -- capture ring TradeCraftPerfDB, and the `perf` verb's act. No `decorate` hook: the library draws
 -- the panel's close control from addonName.
 --
--- LOAD-BEARING: before any module that takes `local Perf = NS.Perf` as a load-time upvalue
--- (modules/TreeWindow.lua, modules/MatsBar.lua and modules/Counts.lua).
+-- LOAD-BEARING: before every module that takes `local bracket = NS.PerfBracket` as a load-time
+-- upvalue (the data core, the Professions window's surfaces, the Mats tree and the mats bar).
 
 -- OBSERVED PARENTS (performance-§3): the open bracket's key, set only while a bracket took a stamp
 -- and put back to the one it found on the same exit, so a nested note can name the bracket it ran

@@ -54,6 +54,8 @@ core\CoreSetup.lua
 core\SkinSetup.lua
 # Conventional: NS.Compat, the client reads, called inside functions only.
 core\Compat.lua
+# Conventional: NS.Format (money, a drop chance), read inside functions only.
+core\Format.lua
 # LOAD-BEARING: NS.MSG and NS.bus; the catalog must exist before any module subscribes at load.
 core\Bus.lua
 # Conventional: NS.Widgets, read by the window's and the bar's builds at CALL time.

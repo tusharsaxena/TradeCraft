@@ -12,7 +12,7 @@ local _, NS = ...
 
 NS.Counts = NS.Counts or {}
 local Counts = NS.Counts
-local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2)
+local bracket = NS.PerfBracket   -- one `key` perf bracket (core/PerfSetup.lua)
 
 Counts.DEBOUNCE = 0.2   -- seconds: the design's "about 0.2 s"
 
@@ -48,14 +48,7 @@ end
 -- The timer's callback: one bracketed bump (the key put back on exit and on an error, performance-§3).
 local function fire()
     pending = nil
-    local t0 = Perf.on and debugprofilestop()
-    if not t0 then return bump() end
-    local prev = PerfParent.key
-    PerfParent.key = "bags"
-    local ok, err = pcall(bump)
-    PerfParent.key = prev
-    Perf.Note("bags", debugprofilestop() - t0)
-    if not ok then error(err, 0) end
+    bracket("bags", bump)
 end
 
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}

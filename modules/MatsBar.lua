@@ -16,7 +16,7 @@ NS.MatsBar = NS.MatsBar or {}
 local MB = NS.MatsBar
 local L, C = NS.L, NS.Constants
 local BAR, LAYERS = C.MATS_BAR, C.LAYERS
-local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2; core/PerfSetup.lua)
+local bracket = NS.PerfBracket   -- one `key` perf bracket (core/PerfSetup.lua)
 
 local frame
 local icons = {}   -- the icon buttons, built on demand and kept (the plan's M6 moves them to a Pool)
@@ -204,15 +204,7 @@ function MB.Refresh()
         return
     end
     ensureFrame()
-    local t0 = Perf.on and debugprofilestop()
-    if not t0 then return paint() end
-    -- the bracket's key is put back to the one it found, on an error too (performance-§3)
-    local prev = PerfParent.key
-    PerfParent.key = "bar"
-    local ok, err = pcall(paint)
-    PerfParent.key = prev
-    Perf.Note("bar", debugprofilestop() - t0)
-    if not ok then error(err, 0) end
+    bracket("bar", paint)
 end
 
 -- ── the surface the verbs, the launcher and the Master controls call ────────────────────────
