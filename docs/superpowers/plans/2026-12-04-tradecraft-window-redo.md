@@ -22,7 +22,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141, 101908c, a176c1b, 3047ea9, 0ad674a |
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535, 0942fea, 61893f0 |
 | R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750, 902a924, 9c123bb |
-| R5 Mats bar settings: Layout and Look tabs | [ ] todo | |
+| R5 Mats bar settings: Layout and Look tabs | [x] done (unpushed) | 8df6e90, 4be8b37 |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
 | R7 Docs sync, smoke rows, automated-test record (no bump) | [ ] todo | |
 
@@ -142,6 +142,21 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - **Combat (Review Focus 5):** everything is plain frames and textures. A bag change repaints in combat, a band folds in combat, and the suite walks the frame tree to check that no frame uses a secure template.
   - **Smoke:** TRACK-1..4 are rewritten. **TRACK-5** (the Ka0s HUD look, a skin switch, combat) and **TRACK-6** (folding bands) are added. TEST-1's tracker line is updated, and a pending sign-off row covers TRACK-1..6.
   - **Review fixes:** the two reviews disagreed on the settings mark: one offered dropping it (spec 7, a register row) or widening, the other held that standalone-windows requires it. The mark stays and the tracker widens to 310 px, so it stays in the standard and the owner's pending ruling stays open (dropping the mark later is one spec field). The fill is sized against the trough (`BarWidth` takes off the title bar's `NS.TreeChrome.TITLE_INSET`), so a full bar no longer spills 2 px past it. A modified click no longer folds a band. The band is the mockup's 26 px with a 6 px pad. The lock's tooltip on screen follows a click. The fold is cleared on Remove and on a fresh Add. The `tracker.locked` row's description says title bar (locale key renamed). TRACK-1, -4, -5 and -6 gain a line each.
+- **R5, decided while building:**
+  - **The suite split** landed first and alone (8df6e90): the fixture in `tests/matsbar_env.lua`, the layout cases in `tests/test_matsbar_layout.lua`, the look cases in `tests/test_matsbar_look.lua`; no case changed.
+  - **Tabs are schema groups** (the Options composer's tabbed page already supports host tabs): Layout (subsections Bar, Flyout), Look (Backdrop and border, Slots, When to show, Colors), Items (`bar.hidden`, drawn by a host tab) and Order (`bar.order`, a host tab). The Never show list moved from the old "Order and hidden mats" tab to Items, where R6 adds the rest. The page moved to `settings/PageMatsBar.lua` for cohesion (Pages.lua was not near its band); Pages.lua builds it from `NS.Settings.MatsBarPage`.
+  - **"Skin default" is stored as `"@skin"`, not nil.** LibKa0s-Schema's reset skips a row whose default is nil and its path would not resolve against the defaults, so the plan's "stores nil" could not reset to the skin. `"@skin"` is the library's own FROM_SKIN value. New maker `M.color(path, default, token, ...)`: validate `"@skin"` or a color, and `skinValue` shows the skin's token in the swatch while on the skin. The library's other convention, a `<key>FromSkin` companion bool beside each swatch, was not taken: it doubles every color row and the spec asks for one row per color. **The owner may prefer the companion**; it is a schema reshape with a migration.
+  - **Scale and opacity keep their Master controls paths** (`scale`, `alpha`), as the plan said. The Layout and Look tabs draw them as path-less mirror rows (`get`/`set` through the seam, rendered by an `afterSubgroup` hook), so one setting has one path and two controls. `bar.scale` and `bar.alpha` were not created.
+  - **`bar.show` sits beside the Master controls' `visibility`; both apply.** "Out of combat only" hides the bar at the combat-start edge as `outOfCombat` does. "On hover" keeps the bar on screen at alpha 0 until the pointer is over the bar, a slot or the open flyout (geometric `IsMouseOver`, re-read on every enter and leave). `bar.fadeAlpha` (1 = off) and `bar.combatAlpha` (1 = no change) multiply the Master controls' opacity. Unlocked or in test mode the bar is never faded, so it can be found and placed. **The overlap with `visibility` is the owner's to rule on** (folding one into the other would be a reshape).
+  - **Defaults keep the v0.2.0 look:** `slotBorder = "skin"` (the owner's "HUD icons keep black edges"), `wrapAfter = 0`, `fadeAlpha = 1`, `combatAlpha = 1`, `flyCloseDelay = 0.3` (the old grace), `iconZoom = 7` (the library's 0.07), `borderSize = 0` (0 = the skin's bar border; a value draws a flat edge of that many physical pixels). The mockup's sample values (Item quality, 8 per row, 60% fade, 0.5 s) are examples, not defaults.
+  - **`bar.wrapGrow`** stores any of the four directions (the CLI may set it before `bar.grow`). Its dropdown lists only the two across `bar.grow` (a `values` function), and a stored value along the bar reads as the first across it (down, or right). The migration sets `wrapGrow = "right"` on a vertical profile.
+  - **The grid does not wrap;** it reads `bar.grow` up or down as v0.2.0's vertical (columns). Grow left/up mirror the bar layout only.
+  - **The slot edge:** "skin" is the library's HUD edge (`S.IconBorder(icon, { hud = true, zoom = false })`). "quality" and "category" draw a 1 px BackdropTemplate edge of ours, a child of the slot's text overlay, over the library's. Quality comes from `Compat.ItemQuality`/`Compat.QualityColor` (`C_Item.GetItemQualityByID`, `C_Item.GetItemQualityColor`, else `ITEM_QUALITY_COLORS`). The zoom is ours (`SetTexCoord`), because the library's zoom only tightens.
+  - **Category accents** are six new owner tokens, one per family (`tc.catHerb` follows `sem.good`, `tc.catMetal` `sem.neutral`, `tc.catHide` `sem.gold`, `tc.catFood` `sem.warn`, `tc.catMagic` `sem.info`, `tc.catOther` `sem.unknown`), mapped by `C.CATEGORY_ACCENT`. With `bar.accents` on, a category's label (bar and grid) is drawn in its accent. The "category" slot edge uses the same token.
+  - **Short labels** (`bar.labelText = "short"`): Elem., Ench., Leath.; every other category's name is already short.
+  - **Labels:** `bar.labelSize` (6..16, scaled by the skin's HUD size) sets the label line at size + `C.MATS_BAR.LABEL_PAD` (`LABEL_H` retired). "Above" puts the label over the slot and shifts the slot down in its cell. A flyout that opens over the label's side clears it.
+  - **Migration 1 -> 2** (`core/Database.lua`, per profile): an `orientation` present means a v0.2.0 store, so grow is set from it whatever the defaults merge left, and the key is removed. AceDB strips defaults, so a horizontal bar usually has nothing stored and takes grow right.
+  - **Smoke:** BAR-7, -9, -10 and -15 reworded (Bar grows, Order and Items tabs). **BAR-18..22** added, with a pending sign-off row.
 - **The new bar schema paths** (all under `bar.`):
   - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
   - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;
@@ -253,7 +268,7 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - `core/SkinSetup.lua` and `locales/enUS.lua`.
 - Test: `tests/test_matsbar.lua`. It is past 1100 lines, so split it into `tests/test_matsbar_layout.lua` and `tests/test_matsbar_look.lua` first.
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - "mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default";
   - "mats bar: bar grows right, left, up or down and wraps after N in the wrap direction";
   - "mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality";
@@ -261,11 +276,11 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - "mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size";
   - "mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha";
   - Review Focus 4: "migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives".
-- [ ] Step 2: run red.
-- [ ] Step 3: implement.
-- [ ] Step 4: run the gate.
-- [ ] Step 5: docs and smoke. Update `docs/schema.md` and `docs/settings-panel.md` (every row), and add **BAR-18..22**.
-- [ ] Step 6: commit `feat(bar): mats bar layout and look settings`.
+- [x] Step 2: run red.
+- [x] Step 3: implement.
+- [x] Step 4: run the gate.
+- [x] Step 5: docs and smoke. Update `docs/schema.md` and `docs/settings-panel.md` (every row), and add **BAR-18..22**.
+- [x] Step 6: commit `feat(bar): mats bar layout and look settings`.
 
 ## R6: Mats bar items — always, never, category overrides, custom categories, slot menu (spec 9, 10)
 
