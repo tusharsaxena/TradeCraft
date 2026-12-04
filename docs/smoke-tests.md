@@ -26,7 +26,7 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's lines, Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
-| SHOP-1..5 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open |
+| SHOP-1..7 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold |
 | TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
 | WAY-1..2 | Waypoints | A source line's arrow, another continent and no spot |
 
@@ -300,19 +300,29 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 - **SHOP-1. Adding.** On a recipe needing a vendor mat you lack (a vial, a thread), click "+ Shopping
   list" in the recipe details, then "+ Shopping list" in the Mats tree footer at ×3 → chat says
   "Shopping list: +n for <recipe>." each time; the counts add up; a recipe with no vendor mats says
-  "Nothing to buy from a vendor". Result:
+  "Nothing to buy from a vendor"; in combat the add says it waits until combat ends. Result:
 - **SHOP-2. The window.** Visit a vendor selling a listed mat → "Buy missing mats" opens beside the
   merchant window: one ticked row per sold item ("<item> ×n", the recipes it is for, the price), the
   rest grayed "not sold here", the total, Later and "Buy N items". Untick a row → the total and the
   button follow. Result:
 - **SHOP-3. Buy.** Click Buy → each ticked row is bought once (gold drops by the total, bags gain the
-  items), the bought rows leave the list, a limited-stock row buys only what the vendor has and stays
-  listed for the rest. No taint or blocked-action message. In combat Buy says it waits. Result:
+  items), the bought rows leave the list once the bags show them, a limited-stock row buys only what
+  the vendor has and stays listed for the rest. Buy is off for a moment after the click. No taint or
+  blocked-action message. In combat Buy says it waits. With bags full, the vendor refuses and the
+  rows stay listed. Result:
 - **SHOP-4. Auto-open.** Visit a vendor selling nothing on the list → the window stays closed; turn
   Auto-open off and visit the vendor from SHOP-2 → closed; `/tc shop` opens it. Closing the merchant
   closes it; Later closes it. Result:
 - **SHOP-5. Uncached items and skins.** On a fresh login the first rows may read "Loading item <id>" →
   they turn into names a moment later. Switch skins → the window follows. Result:
+- **SHOP-6. A shared held stack.** Hold 3 of a vendor mat, add a recipe needing 3 (chat: the bags
+  already hold them) and then one needing 1 more → the list asks for 1, not 0. Result:
+- **SHOP-7. Bundles and short gold.** At a vendor selling a mat in bundles (a stack count above 1, a
+  limited one if you can find it), list fewer than a bundle and Buy → one whole bundle is bought, and
+  the bags gain exactly the bundle (this confirms `BuyMerchantItem`'s quantity counts items on
+  Forever; note what arrived in docs/forever-quirks.md). With less gold than the ticked total, Buy
+  buys what the gold covers, one chat line says the rest stays listed, and nothing else leaves the
+  list. Result:
 
 ## Tracker
 

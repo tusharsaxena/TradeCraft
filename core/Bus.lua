@@ -65,8 +65,8 @@ NS.MSG = Bus.Catalog(addonName, {
     RECIPE_SELECTED   = "Ka0s_TradeCraft_RecipeSelected",
     -- modules/Tracker.lua (the plan's M7), when a tracked recipe or its count changes. No payload.
     TRACK_CHANGED     = "Ka0s_TradeCraft_TrackChanged",
-    -- modules/Shopping.lua (the plan's M7), when an entry is added, bought or removed; the shopping
-    -- window repaints on it. No payload.
+    -- modules/Shopping.lua (the plan's M7), when an entry is added or removed, or the bags lowered
+    -- what is left to buy; the shopping window repaints on it. No payload.
     SHOP_CHANGED      = "Ka0s_TradeCraft_ShopChanged",
     -- modules/TreeView.lua, after the Mats tree's LoadFull() answered. Payload: ok (boolean), reason.
     FDB_LOADED        = "Ka0s_TradeCraft_ForeverDBLoaded",

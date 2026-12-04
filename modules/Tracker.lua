@@ -2,14 +2,23 @@ local addonName, NS = ...
 -- modules/Tracker.lua — NS.Tracker, the recipe tracker (the plan's M7, the design's §6.6): recipes
 -- tracked ×N per character (db.char.tracked), each with a progress bar per leaf of its Mats tree
 -- (NS.TreeModel:Leaves: what is gathered, bought, or a crafted reagent already held) colored by
--- kind, in a small list that moves by its header and locks (db.char.trackerLocked), and one toast
--- (LibKa0s-Toast-1.0) when a tracked recipe becomes craftable.
+-- kind, in a small list that moves by its header and locks (the `tracker.locked` row, written
+-- through NS.SetByPath from the header's lock mark), and one toast (LibKa0s-Toast-1.0) when a
+-- tracked recipe becomes craftable.
+--
+-- STOCK PER RECIPE: each tracked recipe's tree is built from the whole bags, so two tracked recipes
+-- sharing a mat each show the same held stock as theirs (progress per recipe, not a plan across
+-- them; the shopping list is the one that counts a stack once across recipes).
+--
+-- THE TRACKER IS A HUD ELEMENT (frame-layering-§1, like the mats bar), not a standalone window: HUD
+-- strata, no Escape close, no toplevel; its drop point persists per character.
 --
 -- TRACK_ADD (the Mats tree footer's "Track ×N", recipeID and qty) tracks a recipe, or sets the count
 -- of one already tracked. CRAFTABLE is NS.Craft's answer: crafts now plus the extra crafts known
 -- sub-recipes make possible reach N. The toast fires once on the edge into craftable (`done`, kept
 -- with the entry so a reload does not repeat it) and is armed again when the recipe falls short.
--- The bags (BAGS_CHANGED) and the known recipes (KNOWN_CHANGED) re-check and repaint it.
+-- The bags (BAGS_CHANGED) and the known recipes (KNOWN_CHANGED) re-check and repaint it, inside
+-- one `tracker` perf bracket.
 --
 -- Nothing here is protected: the list and its toast are plain frames and work the same in combat.
 -- The stand-down hides the list and clears the toast; the stand-up paints it again.
@@ -21,8 +30,10 @@ local TRK, LAYERS = C.TRACKER, C.LAYERS
 local Compat = NS.Compat
 local Pool = NS.Pool
 local Toast = LibStub and LibStub("LibKa0s-Toast-1.0", true)
+local bracket = NS.PerfBracket
 
-local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted" }
+local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted",
+                unknown = "tc.badgeUnknown" }
 
 local frame, lines
 local lineInfo = setmetatable({}, { __mode = "k" })   -- line -> { kind = "header" | "leaf", recipeID, itemID }
@@ -113,10 +124,7 @@ end
 
 -- ── the list ────────────────────────────────────────────────────────────────────────────────
 
-local function locked()
-    local ch = charStore()
-    return ch ~= nil and ch.trackerLocked == true
-end
+local function locked() return NS.GetSetting("tracker.locked") == true end
 
 local function savePoint()
     local ch = charStore()
@@ -145,7 +153,7 @@ local fillLine = setmetatable({}, { __mode = "k" })   -- a bar's fill texture ->
 -- A fill in the skin's bar texture, tinted its leaf's kind color (again on every skin switch).
 local function paintFill(fill)
     local info = lineInfo[fillLine[fill]]
-    local token = TOKEN[info and info.leafKind] or "tc.badgeGathered"
+    local token = TOKEN[info and info.leafKind] or TOKEN.unknown
     NS.Skin.BarTexture(fill, NS.SkinColor(token))
 end
 
@@ -176,10 +184,11 @@ local queued = false  -- a repaint waits for the next frame
 
 -- An item's name, "Loading item <id>" while the client has not cached it (the Mats tree's model
 -- asked for its data once a session when it built the progress; ITEM_DATA_LOAD_RESULT repaints the
--- list once: Review Focus 2).
+-- list once: Review Focus 2), "Unknown item <id>" once its load failed.
 local function itemName(itemID)
     local name = Compat.ItemName(itemID)
     if name then return name end
+    if NS.TreeModel:IsFailed(itemID) then return L["Unknown item %d"]:format(itemID) end
     pending[itemID] = true
     return L["Loading item %d"]:format(itemID)
 end
@@ -286,6 +295,7 @@ function TR.Refresh()
         return
     end
     if not frame then build() end
+    paintLock()
     lay()
     frame:Show()
 end
@@ -336,10 +346,10 @@ function TR.Toggle(on)
     TR.Refresh()
 end
 
---- Lock the list where it is (db.char.trackerLocked), or let its header drag it.
+--- Lock the list where it is (the `tracker.locked` row, through NS.SetByPath), or let its header
+--- drag it.
 function TR.SetLocked(on)
-    local ch = charStore()
-    if ch then ch.trackerLocked = on and true or false end
+    NS.SetByPath("tracker.locked", on and true or false)
     if frame then paintLock() end
 end
 
@@ -358,17 +368,22 @@ function TR.Info(line) return lineInfo[line] end
 
 -- ── wiring ──────────────────────────────────────────────────────────────────────────────────
 
+-- The bags or the known recipes moved: one re-check and repaint, in one `tracker` bracket (nothing
+-- to do with nothing tracked).
+local function checkAndPaint()
+    TR.Check()
+    TR.Refresh()
+end
+local function recheck()
+    if #store() == 0 and not TR.IsShown() then return end
+    bracket("tracker", checkAndPaint)
+end
+
 local target = NS.NewBusTarget()
 if target then
     target:RegisterMessage(NS.MSG.TRACK_ADD, function(_, recipeID, qty) TR:Add(recipeID, qty) end)
-    target:RegisterMessage(NS.MSG.BAGS_CHANGED, function()
-        TR.Check()
-        TR.Refresh()
-    end)
-    target:RegisterMessage(NS.MSG.KNOWN_CHANGED, function()
-        TR.Check()
-        TR.Refresh()
-    end)
+    target:RegisterMessage(NS.MSG.BAGS_CHANGED, recheck)
+    target:RegisterMessage(NS.MSG.KNOWN_CHANGED, recheck)
 end
 
 -- An item the painted list waits on loaded: one repaint next frame (a failed load repaints nothing).

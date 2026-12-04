@@ -52,7 +52,7 @@ end
 local function setup(opts)
     opts = opts or {}
     local K = { noProcessor = opts.noProcessor }
-    local c = Core.new(T, { recipes = opts.recipes, inCombat = opts.inCombat, mock = function(m)
+    local c = Core.new(T, { recipes = opts.recipes, inCombat = opts.inCombat, skip = opts.skip, mock = function(m)
         client(m, K)
         m.C_Item = m.C_Item or {}
         m.C_Item.GetItemNameByID = function(id) return "Fixture " .. tostring(id) end
@@ -251,4 +251,76 @@ test("tooltip: ForeverDB missing, failing or reshaped falls back and raises noth
         assertTrue(c.has(lines, L(c, "Sources: open the mats tree")), preset .. ":\n" .. table.concat(lines, "\n"))
         c.done()
     end
+end)
+
+test("tooltip: refills of one item build its lines once, ranking the vendors once", function()
+    -- red under: no memo (the client refills a hovered tooltip about five times a second), or a
+    -- RankVendors call for the badge and another for the Nearest line
+    local c = setup({ preset = "present", load = true })
+    local Cl = c.NS.Classify
+    local realSources, realRank = Cl.Sources, Cl.RankVendors
+    local sources, ranks = 0, 0
+    Cl.Sources = function(...) sources = sources + 1 return realSources(...) end
+    Cl.RankVendors = function(...) ranks = ranks + 1 return realRank(...) end
+    for _ = 1, 6 do c.hover(F.ore) end
+    assertEqual(sources, 1, "Sources once for six fills")
+    assertEqual(ranks, 1, "RankVendors once for six fills")
+    c.bags[F.ore] = 4
+    c.bump()
+    local lines = c.hover(F.ore)
+    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(4, L(c, "Ore"))), "a bag change rebuilds")
+    c.m.__fireEvent("ZONE_CHANGED_NEW_AREA")
+    c.hover(F.ore)
+    assertEqual(sources, 3, "a zone change rebuilds (the Nearest line)")
+    Cl.Sources, Cl.RankVendors = realSources, realRank
+    c.done()
+end)
+
+test("tooltip: no first recipe-index build inside combat", function()
+    -- red under: ByReagent / ByMade read from a combat fill before anything built the index
+    local c = setup({ inCombat = true })
+    local R = c.NS.Recipes
+    local realBy, realMade, reads = R.ByReagent, R.ByMade, 0
+    R.ByReagent = function(...) reads = reads + 1 return realBy(...) end
+    R.ByMade = function(...) reads = reads + 1 return realMade(...) end
+    local lines = c.hover(I.herb)
+    assertEqual(reads, 0, "no index read in combat before it is built")
+    assertEqual(lines[1], "Ka0s TradeCraft", "the cheap lines still")
+    c.m.inCombat = false
+    c.m.__fireTimers()                          -- the stand-up's warm-up, out of combat now
+    c.m.inCombat = true
+    c.NS.Tooltip.Forget()
+    reads = 0
+    c.hover(I.herb)
+    assertTrue(reads > 0, "read once the index is built")
+    R.ByReagent, R.ByMade = realBy, realMade
+    c.done()
+end)
+
+test("tooltip: library-absent fallback skips comparison tooltips", function()
+    local c = setup({ noProcessor = true, skip = { "libs/LibKa0s/TooltipBlock.lua" } })
+    local hook = c.m.GameTooltip:GetScript("OnTooltipSetItem")
+    assertTrue(type(hook) == "function", "OnTooltipSetItem hooked")
+    local link = "|cffffffff|Hitem:" .. I.herb .. "::::::::|h[Fixture Herb]|h|r"
+    local cmp = newTip(c.m, { name = "ShoppingTooltip1" })
+    rawset(cmp, "GetItem", function() return "Fixture Herb", link end)
+    hook(cmp)
+    assertEqual(#cmp.lines, 0, "nothing on a comparison tooltip")
+    local tip = newTip(c.m)
+    rawset(tip, "GetItem", function() return "Fixture Herb", link end)
+    hook(tip)
+    assertEqual(tip.lines[1], "Ka0s TradeCraft", table.concat(tip.lines, "\n"))
+    c.done()
+end)
+
+test("tooltip: a fill is one tooltip bracket", function()
+    local c = setup()
+    local P, seen, realNote = c.NS.Perf, {}, c.NS.Perf.Note
+    P.Note = function(key) seen[key] = (seen[key] or 0) + 1 end
+    P.on = true
+    c.hover(I.herb)
+    P.on = false
+    P.Note = realNote
+    assertTrue((seen.tooltip or 0) >= 1, "tooltip was never reached")
+    c.done()
 end)

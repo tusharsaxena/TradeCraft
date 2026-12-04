@@ -513,22 +513,33 @@ local function merchantInfo(index)
     return info
 end
 
---- What merchant slot `index` offers: { itemID, price (copper per item), available (-1 for
---- unlimited), maxStack (the most one purchase takes), purchasable }, or nil (an empty slot, a
---- missing API, a secret).
+--- What merchant slot `index` offers: { itemID, price (copper per item), stack (the items one
+--- bundle holds, its stackCount), available (items in stock: numAvailable bundles times stack; -1
+--- for unlimited), maxStack (the most one purchase takes), purchasable }, or nil (an empty slot, a
+--- missing API, a secret). A Classic-derived merchant sells a bundle item in whole bundles and
+--- counts its limited stock in bundles (docs/forever-quirks.md, unverified on WoW Forever).
 --- @param index number
 --- @return table|nil
 function Compat.MerchantItem(index)
     local id = Compat.MerchantItemID(index)
     local info = id and merchantInfo(index)
     if not info then return nil end
-    local price, per = plainNumber(info.price) or 0, plainNumber(info.stackCount) or 1
+    local price = plainNumber(info.price) or 0
+    local per = math.max(1, math.floor(plainNumber(info.stackCount) or 1))
     local maxStack = type(GetMerchantItemMaxStack) == "function" and plainNumber(GetMerchantItemMaxStack(index))
+    local avail = plainNumber(info.numAvailable) or -1
     local buyable = info.isPurchasable
     return {
-        itemID = id, price = price / math.max(1, per), available = plainNumber(info.numAvailable) or -1,
+        itemID = id, price = price / per, stack = per, available = avail >= 0 and avail * per or -1,
         maxStack = math.max(1, maxStack or 1), purchasable = Compat.IsSecret(buyable) or buyable ~= false,
     }
+end
+
+--- The player's money in copper (GetMoney), or nil without the API or for a secret.
+--- @return number|nil
+function Compat.Money()
+    if type(GetMoney) ~= "function" then return nil end
+    return plainNumber(GetMoney())
 end
 
 --- Buy `qty` of merchant slot `index` (BuyMerchantItem). The shopping window's Buy click is the

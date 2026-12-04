@@ -67,7 +67,8 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 ## Shopping and tracker
 
 - **Shopping list** (tab): Open at a vendor (`shop.autoOpen`).
-- **Tracker** (tab): Say when a tracked craft is ready (`tracker.toast`).
+- **Tracker** (tab): Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
+  (`tracker.locked`).
 
 ## Profiles
 

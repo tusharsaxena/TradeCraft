@@ -189,13 +189,18 @@ local function tooltipRows()
         M.with(at, { disabledIf = M.unless("tooltip.enabled", true) }))
 end
 
+-- A tracker change repaints the list (its lock mark).
+local function trackerChanged() NS.Tracker.Refresh() end
+
 local function shopRows()
     M.bool("shop.autoOpen", P.shop.autoOpen, L["Open at a vendor"],
         L["Open the shopping list when you talk to a vendor who sells something on it."],
         { page = "shop", group = L["Shopping list"] })
+    local tracker = { page = "shop", group = L["Tracker"], onChange = trackerChanged }
     M.bool("tracker.toast", P.tracker.toast, L["Say when a tracked craft is ready"],
-        L["Show a message when your bags hold the mats for a tracked craft."],
-        { page = "shop", group = L["Tracker"] })
+        L["Show a message when your bags hold the mats for a tracked craft."], tracker)
+    M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
+        L["Keep the tracker where it is. Unlock it to drag it by its header."], tracker)
 end
 
 NS.RegisterSchemaRows(M.Collect(function()

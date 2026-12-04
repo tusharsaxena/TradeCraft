@@ -18,10 +18,11 @@ local Core = { IDS = MR.IDS }
 
 --- A fresh instance. `opts.recipes` replaces the kit's fixture, `opts.none` installs no table,
 --- `opts.inCombat` starts it in combat, `opts.mock(mock)` runs against the fresh mock before any
---- source loads (the recipe-list suite seeds the Professions window's globals there).
+--- source loads (the recipe-list suite seeds the Professions window's globals there), `opts.skip`
+--- leaves those files out (a library-absent load, testing-§8).
 function Core.new(T, opts)
     opts = opts or {}
-    local NS, _, m = T.enableAddon{ inCombat = opts.inCombat, mock = opts.mock }
+    local NS, _, m = T.enableAddon{ inCombat = opts.inCombat, mock = opts.mock, skip = opts.skip }
     local c = { NS = NS, m = m, bags = {}, countCalls = {} }
     -- The kit's AceDB fake (tests/_kit/mock_record.lua) models `global` and `profile` but no `char`;
     -- real AceDB hands every character its own `char` table, filled from defaults.char (a deep copy).

@@ -4,16 +4,27 @@ local _, NS = ...
 -- against the open merchant that NS.ShoppingWindow shows.
 --
 -- ADD (SHOP_ADD from the reagent badges' button and the Mats tree's footer, recipeID and qty): the
--- recipe's Mats tree at qty crafts (NS.TreeModel), and its roll-up's buy list: the vendor-kind
--- leaves' shortfall against the bags, sub-recipes expanded, so a held or gathered mat is never
--- listed. An item already on the list adds to its count and names the recipe once. The click is
--- where the player asked for sources, so the add may load ForeverDB (NS.Classify:LoadSources,
--- refused in combat); without it no mat reads as a vendor mat and nothing is listed.
+-- recipe's Mats tree at qty crafts (NS.TreeModel) and the GROSS need of its vendor-kind leaves,
+-- sub-recipes expanded, a held crafted reagent not looked through, and an unlearned sub-recipe not
+-- expanded (its mats are no use to a player who cannot make it). An entry keeps the summed need of
+-- every add (`need`); what is left to buy (`n`) is that need less what the bags hold, read again
+-- on every read, so one held stack counts once across every add that needs it. A gathered mat is
+-- never listed. The click is where the player asked for sources, so the add may load ForeverDB
+-- (NS.Classify:LoadSources); in combat it waits, and without ForeverDB nothing is a vendor mat.
 --
--- THE MATCH (MERCHANT_SHOW): every merchant slot whose item is on the list, { itemID, n, index,
--- price, available, maxStack, for }, n capped at the slot's stock when it is limited and the price
--- per item. With shop.autoOpen on and any match, the window opens beside the merchant; it closes
--- with MERCHANT_CLOSED. Nothing here buys: BuyMerchantItem runs only in the window's Buy click.
+-- RECONCILE (every read, and BAGS_CHANGED): `n` = max(0, need - held). An entry whose `n` falls
+-- to 0 from above (a purchase arrived, or the mats came another way) leaves the list; one the
+-- bags covered from its first add stays, at 0 and out of sight, so a later add sharing that stack
+-- still counts it. Nothing lowers the list but the bags: a buy the server refuses (no gold, bags
+-- full) leaves it as it was. A recipe crafted from held mats is not taken off: Remove or Clear
+-- does that.
+--
+-- THE MATCH (MERCHANT_SHOW, and MERCHANT_UPDATE while the merchant is open): every merchant slot
+-- whose item is still to buy, { itemID, n, index, price, stack, available, maxStack, for }, n
+-- capped at the slot's stock (in items) when it is limited and the price per item. With
+-- shop.autoOpen on and any match, the window opens beside the merchant, once a visit (a slot the
+-- client had not cached at MERCHANT_SHOW matches on the next MERCHANT_UPDATE); it closes with
+-- MERCHANT_CLOSED. Nothing here buys: BuyMerchantItem runs only in the window's Buy click.
 
 NS.Shopping = NS.Shopping or {}
 local SH = NS.Shopping
@@ -46,29 +57,87 @@ local function recipeName(recipeID)
     return f and f.name or L["Recipe %d"]:format(recipeID)
 end
 
---- Add `qty` crafts of `recipeID`'s vendor mats (what the bags lack) to the list. Answers how
---- many items it added; says so in one chat line.
+-- What is left to buy of `entry`: its summed need less what the bags hold.
+local function outstanding(entry)
+    local need = tonumber(entry.need) or tonumber(entry.n) or 0
+    return math.max(0, need - NS.Counts:Have(entry.itemID))
+end
+
+-- Every entry's `n` read again from the bags; an entry covered from above leaves. Answers whether
+-- anything changed.
+local function reconcile(list)
+    local moved = false
+    for i = #list, 1, -1 do
+        local e = list[i]
+        local n = outstanding(e)
+        if n == 0 and (tonumber(e.n) or 0) > 0 then
+            table.remove(list, i)
+            moved = true
+        elseif n ~= e.n then
+            e.n, moved = n, true
+        end
+    end
+    return moved
+end
+
+-- The vendor leaves' gross need under `node` into `acc` (itemID -> n): a held or unlearned crafted
+-- reagent is not looked through; a vendor leaf counts its whole need, held or not.
+local function vendorNeeds(node, acc)
+    if node.kind == "crafted" and (node.satisfied or node.known == false) then return end
+    local children = node.children or {}
+    if #children > 0 then
+        for _, ch in ipairs(children) do vendorNeeds(ch, acc) end
+        return
+    end
+    if node.kind == "vendor" and node.itemID and (node.need or 0) > 0 then
+        if not acc[node.itemID] then acc.order[#acc.order + 1] = node.itemID end
+        acc[node.itemID] = (acc[node.itemID] or 0) + node.need
+    end
+end
+
+-- Why an add found nothing to list: combat (it waits), or no ForeverDB (no vendor is known).
+local function refused()
+    if Compat.InCombatLockdown() then
+        NS.Print(L["Adding to the shopping list waits until combat ends."])
+    else
+        NS.Print(L["The shopping list needs ForeverDB."])
+    end
+    return 0
+end
+
+-- Merge `need` of `itemID` for `recipeID`; answers how many more are now to buy.
+local function merge(list, itemID, need, recipeID)
+    local entry = find(list, itemID)
+    if not entry then
+        entry = { itemID = itemID, need = 0, n = 0 }
+        list[#list + 1] = entry
+    end
+    local before = outstanding(entry)
+    entry.need = (tonumber(entry.need) or 0) + need
+    entry.n = outstanding(entry)
+    addFor(entry, recipeID)
+    return entry.n - before
+end
+
+--- Add `qty` crafts of `recipeID`'s vendor mats to the list. Answers how many more items are to buy
+--- (what the bags lack, over every add); says so in one chat line.
 --- @param recipeID number
 --- @param qty number
 --- @return integer
 function SH:Add(recipeID, qty)
     if type(recipeID) ~= "number" or NS.IsStoodDown() then return 0 end
-    NS.Classify:LoadSources()
-    local roll = NS.TreeModel:Rollup(NS.TreeModel:Build({ recipeID = recipeID }, qty))
+    if not NS.Classify:LoadSources() then return refused() end
+    local root = NS.TreeModel:Build({ recipeID = recipeID }, qty)
+    local needs = { order = {} }
+    for _, ch in ipairs(root and root.children or {}) do vendorNeeds(ch, needs) end
     local list, added = store(), 0
-    for _, e in ipairs(roll.buy) do
-        local entry = find(list, e.itemID)
-        if not entry then
-            entry = { itemID = e.itemID, n = 0 }
-            list[#list + 1] = entry
-        end
-        entry.n = entry.n + e.n
-        addFor(entry, recipeID)
-        added = added + e.n
-    end
+    reconcile(list)
+    for _, itemID in ipairs(needs.order) do added = added + merge(list, itemID, needs[itemID], recipeID) end
+    if #needs.order > 0 then changed() end
     if added > 0 then
         NS.Print(L["Shopping list: +%d for %s."]:format(added, recipeName(recipeID)))
-        changed()
+    elseif #needs.order > 0 then
+        NS.Print(L["Your bags already hold the vendor mats for %s."]:format(recipeName(recipeID)))
     else
         NS.Print(L["Nothing to buy from a vendor for %s."]:format(recipeName(recipeID)))
     end
@@ -92,36 +161,32 @@ function SH:Clear()
     changed()
 end
 
---- The list, { { itemID, n, for = { recipeID, ... } } } (the stored table: read only).
+--- What is left to buy, { { itemID, n, need, for = { recipeID, ... } } }, n > 0 each (the stored
+--- entries, reconciled with the bags first: read only).
 --- @return table
-function SH:List() return store() end
-
---- `n` of `itemID` were bought: the entry's count goes down, and the entry goes at 0.
-function SH:Bought(itemID, n)
-    local list = store()
-    local entry, i = find(list, itemID)
-    if not entry then return end
-    entry.n = entry.n - (tonumber(n) or 0)
-    if entry.n <= 0 then table.remove(list, i) end
-    changed()
+function SH:List()
+    local list, out = store(), {}
+    reconcile(list)
+    for _, e in ipairs(list) do if e.n > 0 then out[#out + 1] = e end end
+    return out
 end
 
---- The open merchant's slots that sell something on the list: { { itemID, n, index, price,
---- available, maxStack, for } }, n capped at a limited slot's stock, price per item. {} with an
---- empty list or no merchant.
+--- The open merchant's slots that sell something still to buy: { { itemID, n, index, price, stack,
+--- available, maxStack, for } }, n capped at a limited slot's stock (in items), price per item. {}
+--- with nothing to buy or no merchant.
 --- @return table
 function SH:OnMerchantShow()
-    local list, out = store(), {}
+    local list, out = SH:List(), {}
     if #list == 0 then return out end
     for index = 1, Compat.MerchantNumItems() do
-        local it = Compat.MerchantItem(index)
-        local entry = it and it.purchasable and find(list, it.itemID)
-        if entry and not find(out, it.itemID) then
+        local offer = Compat.MerchantItem(index)
+        local entry = offer and offer.purchasable and find(list, offer.itemID)
+        if entry and not find(out, offer.itemID) then
             local n = entry.n
-            if it.available >= 0 then n = math.min(n, it.available) end
+            if offer.available >= 0 then n = math.min(n, offer.available) end
             if n > 0 then
-                out[#out + 1] = { itemID = it.itemID, n = n, index = index, price = it.price,
-                                  available = it.available, maxStack = it.maxStack, ["for"] = entry["for"] }
+                out[#out + 1] = { itemID = offer.itemID, n = n, index = index, price = offer.price, stack = offer.stack,
+                                  available = offer.available, maxStack = offer.maxStack, ["for"] = entry["for"] }
             end
         end
     end
@@ -130,26 +195,60 @@ end
 
 --- `/tc shop`: the window beside the merchant (its matches), or the list alone with no merchant.
 function SH.Verb()
-    NS.ShoppingWindow.Show(SH:OnMerchantShow())
+    NS.ShoppingWindow:Show(SH:OnMerchantShow())
 end
 
 -- ── wiring ──────────────────────────────────────────────────────────────────────────────────
 
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_SHOW", "OnShoppingMerchantShow" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_UPDATE", "OnShoppingMerchantUpdate" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_CLOSED", "OnShoppingMerchantClosed" }
 
-function NS.addon:OnShoppingMerchantShow()
-    if NS.GetSetting("shop.autoOpen") ~= true then return end
+local autoOpened = false    -- the window auto-opened (or was dismissed) this merchant visit
+local updateQueued = false  -- a MERCHANT_UPDATE pass waits for the next frame
+
+-- Auto-open once a visit, when the setting is on and the merchant sells something still to buy.
+local function autoOpen()
+    if autoOpened or NS.GetSetting("shop.autoOpen") ~= true then return end
     local matches = SH:OnMerchantShow()
-    if #matches > 0 then NS.ShoppingWindow.Show(matches) end
+    if #matches == 0 then return end
+    autoOpened = true
+    NS.ShoppingWindow:Show(matches)
+end
+
+function NS.addon:OnShoppingMerchantShow()
+    autoOpened = false
+    autoOpen()
+end
+
+-- The merchant's slots or stock changed (a first visit's slots arriving, a purchase): one pass next
+-- frame, a repaint while the window shows, else the auto-open the first pass could not make.
+function NS.addon:OnShoppingMerchantUpdate()
+    if updateQueued then return end
+    updateQueued = true
+    NS.addon:ScheduleTimer(function()
+        updateQueued = false
+        if NS.IsStoodDown() or not Compat.MerchantOpen() then return end
+        if NS.ShoppingWindow.IsShown() then NS.ShoppingWindow.Refresh() else autoOpen() end
+    end, 0)
 end
 
 function NS.addon:OnShoppingMerchantClosed()
+    autoOpened = false
     NS.ShoppingWindow.Hide()
 end
 
 local target = NS.NewBusTarget()
 if target then
     target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, recipeID, qty) SH:Add(recipeID, qty) end)
+    -- What arrived in the bags lowers the list (a purchase seen, never one assumed).
+    target:RegisterMessage(NS.MSG.BAGS_CHANGED, function()
+        if reconcile(store()) then changed() end
+    end)
+end
+
+NS.STAND_DOWN = NS.STAND_DOWN or {}
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    autoOpened, updateQueued = false, false
 end

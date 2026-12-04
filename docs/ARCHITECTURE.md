@@ -87,7 +87,7 @@ One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISAB
 the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
 ForeverDB load deferred from combat; the Mats tree's deferred first-open loads),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
-`MERCHANT_SHOW` / `MERCHANT_CLOSED` (the shopping window's auto-open and close), `BAG_UPDATE_DELAYED` (the bag
+`MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo drops), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
 view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The
@@ -245,6 +245,20 @@ Frozen and generated material is out of the map and named once per directory (do
 
 None. The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the
 Appearance tab before Keybindings, and the scaffold follows the standard, so no row is needed.
+
+**Surface classification (standalone-windows, frame-layering-§1).** Two M7 frames are not
+standalone windows, so the standalone-window MUSTs (UISpecialFrames, SetToplevel, window tier,
+persisted position) are not owed in full, and no deviation row is needed:
+
+- The **tracker** (`modules/Tracker.lua`) is a T1 HUD element, like the mats bar: HUD strata, no
+  Escape close, not toplevel, moved by its header and locked by the `tracker.locked` row, its drop
+  point persisted per character (`char.trackerPoint`).
+- The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame,
+  like the Mats tree's panel on ProfessionsFrame: placed by an anchor to the merchant's right edge
+  (the screen's center with no merchant), so it is not movable and persists no position; it still
+  takes the window tier, SetToplevel and Escape (UISpecialFrames).
+
+If the owner reads either as a standalone window, these become Documented deviations rows.
 
 ### Files over the 1500-line cap
 

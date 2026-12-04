@@ -9,8 +9,13 @@ local _, NS = ...
 -- refresh, Later or a list change; never in combat (refused with one chat line); never while stood
 -- down; once per ticked row and never more. Before each buy the row's merchant slot is read again
 -- and, if the list moved, the item is found again by id (or skipped when the vendor no longer
--- sells it). Each buy is min(n, the slot's stock when limited, the most one purchase takes); what
--- is left stays on the list for the next click.
+-- sells it). Each buy is n rounded up to the slot's whole bundles (its stackCount), then capped at
+-- the most one purchase takes and at the slot's stock when limited, and at what the money left
+-- after the rows before it pays for (GetMoney; a row it cannot pay for is skipped, one chat line
+-- says so). The list is never lowered here: NS.Shopping lowers it when the bags show what arrived,
+-- so a buy the server refuses (no gold, bags full) leaves the row listed. Buy stays off after a
+-- click until the list changes or BUY_SETTLE seconds pass, so a second click cannot buy the same
+-- row again before the first purchase lands.
 --
 -- The window is ours: anchored to MerchantFrame's right edge (an anchor, never a field written on
 -- it, never a hook on it), at the window tier, closed by Escape (UISpecialFrames), and it takes
@@ -28,6 +33,7 @@ local rows                                            -- the row pool
 local rowInfo = setmetatable({}, { __mode = "k" })    -- row -> { itemID, n, sold, checked, index, price, for }
 local rowOf = setmetatable({}, { __mode = "k" })      -- a row's checkbox -> the row
 local unticked = {}                                   -- itemID -> true: rows the player unticked this visit
+local busy = false                                    -- a Buy click's purchases are on their way
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
 
@@ -65,17 +71,19 @@ local function paintFooter()
     local n = #checkedRows()
     frame.total:SetText(L["Total: %s"]:format(NS.Format.Money(SW.Total())))
     frame.buy.Text:SetText(n == 1 and L["Buy %d item"]:format(n) or L["Buy %d items"]:format(n))
-    frame.buy:SetEnabled(n > 0)
+    frame.buy:SetEnabled(n > 0 and not busy)
 end
 
 local requested, pending = {}, {}   -- item loads asked for this session; ids the painted rows wait on
 local queued = false                -- a repaint waits for the next frame
 
 -- An item's name, "Loading item <id>" while the client has not cached it (its data asked for once a
--- session; ITEM_DATA_LOAD_RESULT repaints the window once: Review Focus 2).
+-- session; ITEM_DATA_LOAD_RESULT repaints the window once: Review Focus 2), "Unknown item <id>" once
+-- its load failed (NS.TreeModel's failed set, never asked for again).
 local function itemName(itemID)
     local name = Compat.ItemName(itemID)
     if name then return name end
+    if NS.TreeModel:IsFailed(itemID) then return L["Unknown item %d"]:format(itemID) end
     pending[itemID] = true
     if not requested[itemID] then
         requested[itemID] = true
@@ -134,19 +142,24 @@ local function newRow()
     return r
 end
 
--- The list merged with the merchant's matches: one entry per listed item, sold ones ticked unless
--- the player unticked them this visit.
+-- The list merged with the merchant's matches: one entry per item still to buy, the sold ones
+-- first (each part in list order) and ticked unless the player unticked them this visit, ROWS_MAX
+-- at most, so a sold item is never cut off behind unsold ones.
 local function entries(matches)
-    local byItem, out = {}, {}
+    local byItem, sold, unsold = {}, {}, {}
     for _, m in ipairs(type(matches) == "table" and matches or {}) do byItem[m.itemID] = m end
     for _, e in ipairs(NS.Shopping:List()) do
         local m = byItem[e.itemID]
-        out[#out + 1] = m and { itemID = e.itemID, n = m.n, sold = true, checked = not unticked[e.itemID],
+        if m then
+            sold[#sold + 1] = { itemID = e.itemID, n = m.n, sold = true, checked = not unticked[e.itemID],
                                 index = m.index, price = m.price, ["for"] = e["for"] }
-                        or { itemID = e.itemID, n = e.n, sold = false, checked = false }
-        if #out >= WIN.ROWS_MAX then break end
+        else
+            unsold[#unsold + 1] = { itemID = e.itemID, n = e.n, sold = false, checked = false }
+        end
     end
-    return out
+    for _, u in ipairs(unsold) do sold[#sold + 1] = u end
+    for i = #sold, WIN.ROWS_MAX + 1, -1 do sold[i] = nil end
+    return sold
 end
 
 -- ── buying (the Buy button's OnClick, and nothing else) ─────────────────────────────────────
@@ -161,20 +174,43 @@ local function slotFor(info)
     return nil
 end
 
-local function buyRow(info)
+-- The most of `maxStack` one purchase takes in whole bundles of `stack` (maxStack itself when a
+-- bundle is bigger).
+local function wholeBundles(maxStack, stack)
+    if maxStack < stack then return maxStack end
+    return math.floor(maxStack / stack) * stack
+end
+
+-- How many of slot `offer` one buy of `want` takes: whole bundles (rounded up), at most one
+-- purchase's worth, at most the stock when limited, at most what `budget` copper pays for (nil:
+-- unknown, no cap).
+local function buyQty(offer, want, budget)
+    local stack = math.max(1, offer.stack or 1)
+    local qty = math.min(math.ceil(want / stack) * stack, wholeBundles(offer.maxStack, stack))
+    if offer.available >= 0 then qty = math.min(qty, offer.available) end
+    local unit = (offer.price or 0) * stack
+    if budget and unit > 0 then qty = math.min(qty, math.floor(budget / unit) * stack) end
+    return qty
+end
+
+-- One ticked row's buy. Answers the copper it spent, and whether the money fell short for it.
+local function buyRow(info, budget)
     local index = slotFor(info)
-    local it = index and Compat.MerchantItem(index)
-    if not (it and it.itemID == info.itemID and it.purchasable) then return false end
-    local qty = info.n
-    if it.available >= 0 then qty = math.min(qty, it.available) end
-    qty = math.min(qty, it.maxStack)
-    if qty <= 0 or not Compat.BuyMerchantItem(index, qty) then return false end
-    NS.Shopping:Bought(info.itemID, qty)
-    return true
+    local offer = index and Compat.MerchantItem(index)
+    if not (offer and offer.itemID == info.itemID and offer.purchasable) then return 0, false end
+    local want = buyQty(offer, info.n, nil)
+    local qty = buyQty(offer, info.n, budget)
+    if qty <= 0 or not Compat.BuyMerchantItem(index, qty) then return 0, qty < want end
+    return math.ceil((offer.price or 0) * qty), qty < want
+end
+
+local function settle()
+    busy = false
+    SW.Refresh()
 end
 
 local function buy()
-    if NS.IsStoodDown() then return end
+    if NS.IsStoodDown() or busy then return end
     if Compat.InCombatLockdown() then
         NS.Print(L["Buying waits until combat ends."])
         return
@@ -183,8 +219,16 @@ local function buy()
         NS.Print(L["Talk to a vendor to buy from the shopping list."])
         return
     end
-    local todo = checkedRows()   -- a snapshot: a buy changes the list, and the rows with it
-    for _, info in ipairs(todo) do buyRow(info) end
+    local money, spent, short = Compat.Money(), 0, false
+    for _, info in ipairs(checkedRows()) do   -- a snapshot of the ticked rows, read once
+        local cost, low = buyRow(info, money and math.max(0, money - spent))
+        spent, short = spent + cost, short or low
+    end
+    if short then NS.Print(L["Not enough money for every ticked row: the rest stays on the list."]) end
+    if spent > 0 then
+        busy = true
+        NS.addon:ScheduleTimer(settle, WIN.BUY_SETTLE)
+    end
     SW.Refresh()
 end
 
@@ -281,10 +325,13 @@ local function lay(list)
 end
 
 --- Open the window on `matches` (NS.Shopping:OnMerchantShow's answer): every listed item, the
---- sold ones ticked. Refused while stood down.
---- @param matches table|nil
-function SW.Show(matches)
+--- sold ones ticked. Refused while stood down. Takes both call forms, SW:Show(matches) (the plan's)
+--- and SW.Show(matches).
+--- @param a table|nil matches, or SW itself for the colon form
+--- @param b table|nil matches in the colon form
+function SW.Show(a, b)
     if NS.IsStoodDown() then return end
+    local matches = (a == SW) and b or a
     if not frame then build() end
     place()
     lay(entries(matches))
@@ -299,7 +346,7 @@ end
 
 --- Close the window; the next visit ticks every sold row again.
 function SW.Hide()
-    unticked = {}
+    unticked, busy = {}, false
     if frame then frame:Hide() end
 end
 
@@ -319,16 +366,19 @@ function SW.Frame() return frame end
 function SW.BuyButton() return frame and frame.buy end
 function SW.LaterButton() return frame and frame.later end
 
--- A list change while the window is open repaints it; the stand-down takes it down.
+-- A list change while the window is open (an add, a purchase the bags showed) repaints it and
+-- lets Buy be clicked again; the stand-down takes it down.
 local target = NS.NewBusTarget()
-if target then target:RegisterMessage(NS.MSG.SHOP_CHANGED, function() SW.Refresh() end) end
+if target then target:RegisterMessage(NS.MSG.SHOP_CHANGED, settle) end
 
--- An item the painted rows wait on loaded: one repaint next frame (a failed load repaints nothing).
+-- An item the painted rows wait on loaded, or failed to: one repaint next frame (a failed one is
+-- marked in NS.TreeModel, reads "Unknown item" and is never asked for again).
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnShoppingItemData" }
 
 function NS.addon:OnShoppingItemData(_, itemID, success)
-    if success ~= true or not pending[itemID] or queued then return end
+    if success ~= true then NS.TreeModel:MarkFailed(itemID) end
+    if not pending[itemID] or queued then return end
     queued = true
     NS.addon:ScheduleTimer(function()
         queued = false

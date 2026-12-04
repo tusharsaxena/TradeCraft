@@ -5,8 +5,11 @@ local addonName, NS = ...
 --
 -- THE PICK reads LibKa0s-ForeverDB-1.0's Spots only while ForeverDB is already loaded (the tree or
 -- the reagent badges loaded it; a Spots read is a lookup, and the first lookup loads 12 MB), never
--- in a way that loads it. Each spot is placed in the world through C_Map (NS.Compat.MapWorldPos):
--- the nearest one on the player's instance wins; with none there (another continent, or the
+-- in a way that loads it. Each spot is placed in the world through C_Map (the library's
+-- MapWorldPos / PlayerWorldPos, NS.Compat's copy of the same read only for the stub): one probe per
+-- map tells its instance, and a map on another instance is skipped whole, so a creature with
+-- hundreds of spots elsewhere costs one C_Map call per map; the nearest spot on the player's
+-- instance wins; with none there (another continent, or the
 -- player's position unknown) the first spot of the lowest map id answers, flagged `far`, and the
 -- arrow shows its label with no distance.
 --
@@ -21,6 +24,10 @@ local addonName, NS = ...
 local L = NS.L
 local Compat = NS.Compat
 local WA = LibStub and LibStub("LibKa0s-WaypointArrow-1.0", true)
+
+-- The world-position reads: the library's (minor 1.1) when it is here, else NS.Compat's copy.
+local mapWorldPos = WA and WA.MapWorldPos or Compat.MapWorldPos
+local playerWorldPos = WA and WA.PlayerWorldPos or Compat.PlayerWorldPos
 
 NS.Waypoint = NS.Waypoint or {}
 local W = NS.Waypoint
@@ -50,13 +57,17 @@ local function spotsOf(src)
     return out
 end
 
--- The spot nearest the player on the player's instance, or nil.
+-- The spot nearest the player on the player's instance, or nil. A map whose first spot lands on
+-- another instance (or nowhere) is skipped whole: every spot on one map shares its instance.
 local function nearestHere(spots)
-    local inst, px, py = Compat.PlayerWorldPos()
+    local inst, px, py = playerWorldPos()
     if not inst then return nil end
     local best, bestD
+    local other = {}   -- mapID -> true: a map not on the player's instance
     for _, s in ipairs(spots) do
-        local si, wx, wy = Compat.MapWorldPos(s.mapID, s.x, s.y)
+        local si, wx, wy
+        if not other[s.mapID] then si, wx, wy = mapWorldPos(s.mapID, s.x, s.y) end
+        if si ~= inst then other[s.mapID] = true end
         if si == inst then
             local d = (wx - px) ^ 2 + (wy - py) ^ 2
             if not bestD or d < bestD then best, bestD = s, d end

@@ -21,8 +21,10 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Mats tree's deferred first-open loads, if a tree with a root is still open) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua` |
 | `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
-| `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches) | `modules/Shopping.lua` |
-| `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes) | `modules/Shopping.lua` |
+| `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
+| `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
+| `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes; the visit's auto-open mark clears) | `modules/Shopping.lua` |
+| `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/Tooltip.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
 | `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
@@ -175,8 +177,9 @@ and unregistered by the stand-down.
 
 - **Waypoints.** `NS.Waypoint:Pick(source)` reads `NS.ForeverDB.Spots` (a creature, a vendor or a
   skinnable creature as `"npc"`, a node as `"object"`; a container stands nowhere) only while
-  ForeverDB is already loaded, places every spot in the world (`NS.Compat.MapWorldPos`) and takes
-  the nearest on the player's instance (`NS.Compat.PlayerWorldPos`); with none there, the first spot
+  ForeverDB is already loaded, places every spot in the world (LibKa0s-WaypointArrow-1.0's
+  `MapWorldPos`, `NS.Compat.MapWorldPos` in the stub; one probe per map, a map on another instance
+  skipped whole) and takes the nearest on the player's instance (`PlayerWorldPos`); with none there, the first spot
   of the lowest map, flagged `far`. `To(source)` hands it to LibKa0s-WaypointArrow-1.0's arrow (built
   on the first target) and says in one chat line why when there is no spot or no library. The
   stand-down suspends the arrow, the stand-up resumes it.
@@ -188,19 +191,31 @@ and unregistered by the stand-down.
   the best source (the nearest vendor and the seller count, the likeliest drop or node, the maker)
   read through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the mats tree"; with
   Shift (`tooltip.shiftDetail`) every source instead; "Used in N of your recipes" and the first two
-  names; "Held: n · Bar category: X". In combat only Crafted (the recipe table), used-in and held.
+  names; "Held: n · Bar category: X". In combat only Crafted (the recipe table), used-in and held,
+  and those two only once the recipe index is built (warmed out of combat on the stand-up's next
+  frame). The lines are memoized per item, Shift, combat, ForeverDB-loaded, Shift-detail setting
+  and bag generation (the client refills a hovered tooltip about five times a second); the memo
+  drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the stand-down. One build
+  ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's Guard).
 - **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
-  click is where the player asked; refused in combat), then the recipe's tree at qty crafts and its
-  roll-up's buy list (vendor leaves' shortfall against the bags), merged into `char.shopping` by item
-  (counts summed, each recipe named once), one chat line, `SHOP_CHANGED`. `MERCHANT_SHOW` matches the
-  list against the merchant (`NS.Compat.MerchantItem`: price per item, stock, the most one purchase
+  click is where the player asked; in combat it says the add waits, without ForeverDB that the list
+  needs it), then the recipe's tree at qty crafts and the GROSS need of its vendor leaves (a held or
+  unlearned crafted reagent not looked through), summed into `char.shopping` by item (`need`, each
+  recipe named once), one chat line, `SHOP_CHANGED`. What is left to buy (`n`) is `need` less the
+  bags, read again on every read and on `BAGS_CHANGED`, so one held stack counts once across adds;
+  an entry whose `n` falls to 0 from above leaves (`SHOP_CHANGED`), one covered from its first add
+  stays at 0, out of sight. `MERCHANT_SHOW` matches what is left against the merchant
+  (`NS.Compat.MerchantItem`: price per item, bundle size, stock in items, the most one purchase
   takes), n capped at a limited slot's stock; with any match and `shop.autoOpen`, the window opens
-  beside MerchantFrame (`/tc shop` opens it any time). The window lists every entry: a sold one
-  ticked with its recipes and price, an unsold one grayed "not sold here"; the total and "Buy N
-  items" follow the ticks. Buy (its OnClick alone): refused in combat and with no merchant; per
-  ticked row (a snapshot), the merchant slot read again (the item found again by id if the list
-  moved, skipped if gone), `BuyMerchantItem(index, min(n, stock, maxStack))`, then
-  `NS.Shopping:Bought` (`SHOP_CHANGED`, which repaints the window). `MERCHANT_CLOSED` closes it.
+  beside MerchantFrame once a visit (`MERCHANT_UPDATE` retries it while the visit has not opened it;
+  `/tc shop` opens it any time). The window lists every entry, the sold ones first: a sold one ticked
+  with its recipes and price, an unsold one grayed "not sold here"; the total and "Buy N items"
+  follow the ticks. Buy (its OnClick alone): refused in combat and with no merchant; per ticked row
+  (a snapshot), the merchant slot read again (the item found again by id if the list moved, skipped
+  if gone), `BuyMerchantItem(index, qty)` with qty n in whole bundles, capped at one purchase, the
+  stock and the money left (`GetMoney`; one chat line when it falls short). The list is lowered only
+  by what the bags show arrived; Buy stays off until `SHOP_CHANGED` or 1.5 s. `MERCHANT_UPDATE`
+  repaints the stock; `MERCHANT_CLOSED` closes it.
 - **Tracker.** `TRACK_ADD(recipeID, qty)` → `NS.Tracker:Add` (`char.tracked`; tracking again sets the
   count), `TRACK_CHANGED`, a re-check and a repaint. `Progress(recipeID)` is
   `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node or one
@@ -208,8 +223,11 @@ and unregistered by the stand-down.
   once craftable) and one per leaf ("item have/need", a bar in its kind's badge color, "done" when
   covered). Craftable is `NS.Craft:Evaluate`'s now plus extra reaching N; the re-check (on Add,
   `BAGS_CHANGED`, `KNOWN_CHANGED`) shows one LibKa0s-Toast-1.0 toast (`tracker.toast`) on the edge
-  into craftable (`done`) and re-arms below it. The header drags the list unless locked
-  (`char.trackerLocked`); its close mark and `/tc track` put it away for the session.
+  into craftable (`done`) and re-arms below it; on `BAGS_CHANGED` and `KNOWN_CHANGED` (skipped with
+  nothing tracked) the re-check and repaint are one `tracker` perf bracket. Each tracked recipe's
+  tree is built from the whole bags, so two tracked recipes sharing a mat each count the same stock
+  (progress per recipe). The header drags the list unless locked (the `tracker.locked` row, written
+  through `NS.SetByPath` by its lock mark); its close mark and `/tc track` put it away for the session.
 
 ## The stand-down
 

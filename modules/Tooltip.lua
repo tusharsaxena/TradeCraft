@@ -16,40 +16,47 @@ local addonName, NS = ...
 -- then the block says where to look. In combat it writes only the cheap lines (the recipe table's
 -- Crafted, used-in, held): no source, vendor or spot read. A forbidden tooltip is never written and
 -- a secret item id never read (TooltipBlock's Writable and ItemID). An item that is no mat and no
--- reagent of any recipe gets no block.
+-- reagent of any recipe gets no block. The recipe index (LibKa0s-Recipes builds it lazily on the
+-- first lookup) is warmed out of combat on the stand-up's next frame; until it is built, a combat
+-- fill writes no used-in or Crafted line rather than build it in combat.
+--
+-- THE MEMO: the client refills a hovered tooltip about five times a second (TooltipBlock's docs),
+-- so the lines are kept per item, Shift, combat, ForeverDB-loaded, Shift-detail setting and bag
+-- generation, and the whole memo is dropped on KNOWN_CHANGED, FDB_LOADED, ZONE_CHANGED_NEW_AREA
+-- (the "Nearest" line), the stand-down and past MEMO_MAX items. One build ranks the vendors once
+-- (Classify:RankVendors) for the badge, the "Nearest" line and the Shift list alike. Each fill sits
+-- in the `tooltip` perf bucket (the block's Guard brackets itself).
 
 NS.Tooltip = NS.Tooltip or {}
 local TT = NS.Tooltip
 local L, C = NS.L, NS.Constants
 local Compat = NS.Compat
 local TB = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
-local block = TB and TB.NewBlock({ name = "TradeCraft.Item", owner = addonName })
+local block = TB and TB.NewBlock({ name = "TradeCraft.Item", owner = addonName, perf = NS.Perf,
+                                   perfKey = "tooltip" })
 
 local MAX_SOURCES = 12   -- the Shift list's lines before "+N more"
 local NAMES = 2          -- the recipe names under "Used in"
+local MEMO_MAX = 64      -- memo entries kept before the memo starts over
 
 local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted" }
 
 local mode = "none"      -- how the hook is attached: "processor", "script" or "none"
+local indexed = false    -- the recipe index was read out of combat (so it is built)
 
 -- ── the lines (each { text, token[, kind] }) ─────────────────────────────────────────────────
 
 local function add(rows, text, token, kind) rows[#rows + 1] = { text = text, token = token or "gtip.body", kind = kind } end
 
-local function vendorCount(src)
-    local n = 0
-    for _, s in ipairs(src) do if s.kind == "vendor" then n = n + 1 end end
-    return n
-end
-
--- The badge's words for `kind` ("Vendor · 60c · 2 sellers"); nil for an unknown kind.
-local function badgeText(kind, sub, src)
+-- The badge's words for `kind` ("Vendor · 60c · 2 sellers"); nil for an unknown kind. `ranked` is
+-- RankVendors' answer, read once per build.
+local function badgeText(kind, sub, ranked)
     if kind == "crafted" then return L["Crafted"] end
     if kind == "gathered" then return L["Gathered · %s"]:format(NS.Format.SubLabel(sub)) end
     if kind ~= "vendor" then return nil end
-    local v = NS.Classify:BestVendor(src)
+    local v = ranked[1] and ranked[1].src
     local text = v and type(v.price) == "number" and L["Vendor · %s"]:format(NS.Format.Money(v.price)) or L["Vendor"]
-    local n = vendorCount(src)
+    local n = #ranked
     return (n == 1 and L["%s · %d seller"] or L["%s · %d sellers"]):format(text, n)
 end
 
@@ -71,9 +78,9 @@ local function makerName(itemID)
 end
 
 -- The best source's line: the nearest vendor, the likeliest drop or node, or the maker.
-local function bestLine(rows, kind, itemID, src)
+local function bestLine(rows, kind, itemID, src, ranked)
     if kind == "vendor" then
-        local v, zone = NS.Classify:BestVendor(src)
+        local v, zone = ranked[1] and ranked[1].src, ranked[1] and ranked[1].zone
         if v and v.name then add(rows, zone and L["Nearest: %s, %s"]:format(v.name, zone) or L["Nearest: %s"]:format(v.name)) end
     elseif kind == "crafted" then
         local name = makerName(itemID)
@@ -99,9 +106,9 @@ local function sourceText(s, zone)
 end
 
 -- Shift: every source, vendors best first, then the rest by chance, MAX_SOURCES at most.
-local function everySource(rows, src)
+local function everySource(rows, src, ranked)
     local list = {}
-    for _, v in ipairs(NS.Classify:RankVendors(src)) do list[#list + 1] = sourceText(v.src, v.zone) end
+    for _, v in ipairs(ranked) do list[#list + 1] = sourceText(v.src, v.zone) end
     local rest = {}
     for _, s in ipairs(src) do if s.kind ~= "vendor" then rest[#rest + 1] = s end end
     table.sort(rest, byChance)
@@ -116,7 +123,7 @@ end
 
 -- The source lines. In combat, or before ForeverDB is loaded, only what the recipe table knows.
 local function sourceRows(rows, itemID, opts)
-    local crafted = #NS.RecipeFacts:MakersOf(itemID) > 0
+    local crafted = (not opts.combat or indexed) and #NS.RecipeFacts:MakersOf(itemID) > 0
     if opts.combat then
         if crafted then badgeRow(rows, "crafted", L["Crafted"]) end
         return
@@ -128,11 +135,12 @@ local function sourceRows(rows, itemID, opts)
         return
     end
     local kind, sub = NS.Classify:Primary(itemID)
-    badgeRow(rows, kind, badgeText(kind, sub, src))
+    local ranked = (kind == "vendor" or opts.shift) and NS.Classify:RankVendors(src) or {}
+    badgeRow(rows, kind, badgeText(kind, sub, ranked))
     if opts.shift then
-        everySource(rows, src)
+        everySource(rows, src, ranked)
     else
-        bestLine(rows, kind, itemID, src)
+        bestLine(rows, kind, itemID, src, ranked)
         if #src > 0 and NS.GetSetting("tooltip.shiftDetail") == true then
             add(rows, L["Hold Shift for every source"], "gtip.muted")
         end
@@ -173,7 +181,9 @@ function TT.Lines(itemID, opts)
     if type(itemID) ~= "number" then return nil end
     opts = opts or {}
     local cat = NS.Classify:MatCategory(itemID)
-    local users = NS.Recipes.ByReagent(itemID)
+    -- in combat, the recipe index only once it is built (never a first build inside combat)
+    local users = (not opts.combat or indexed) and NS.Recipes.ByReagent(itemID) or {}
+    if not opts.combat then indexed = true end
     if not cat and #users == 0 then return nil end
     local rows = {}
     add(rows, C.BRAND, "gtip.title")
@@ -198,9 +208,20 @@ local function toRows(lines)
     return scratch, #lines
 end
 
+-- A comparison tooltip (ShoppingTooltip1/2, ItemRefShoppingTooltip1/2) without TooltipBlock: its
+-- name, pcall-guarded and secret-guarded.
+local function comparison(tip)
+    local getName = Compat.Field(tip, "GetName")
+    if type(getName) ~= "function" then return false end
+    local ok, name = pcall(getName, tip)
+    if not ok or Compat.IsSecret(name) or type(name) ~= "string" then return false end
+    return name:find("ShoppingTooltip%d$") ~= nil
+end
+
 local function writable(tip)
     if TB then return TB.Writable(tip) and not TB.IsComparison(tip) end
     return type(tip) == "table" and type(tip.AddLine) == "function" and not Compat.Forbidden(tip)
+        and not comparison(tip)
 end
 
 -- Without TooltipBlock (a library-absent load): plain AddLine, every line in the body color.
@@ -217,12 +238,31 @@ local function shiftNow()
     return shift and NS.GetSetting("tooltip.shiftDetail") == true
 end
 
+local memo, memoCount = {}, 0   -- key -> the lines (false: no block for that item)
+
+local function forget()
+    memo, memoCount = {}, 0
+end
+
+-- TT.Lines through the memo (see the header): one build per item and state, not one per refill.
+local function memoLines(itemID, shift, combat)
+    local key = table.concat({ itemID, shift and 1 or 0, combat and 1 or 0,
+        NS.ForeverDB.IsLoaded() and 1 or 0, NS.GetSetting("tooltip.shiftDetail") == true and 1 or 0,
+        NS.Counts:Generation() }, ":")
+    local hit = memo[key]
+    if hit ~= nil then return hit or nil end
+    local lines = TT.Lines(itemID, { shift = shift, combat = combat })
+    if memoCount >= MEMO_MAX then forget() end
+    memo[key], memoCount = lines or false, memoCount + 1
+    return lines
+end
+
 -- One tooltip fill for `itemID`: the lines once per fill (the block's mark), nothing in a forbidden
 -- tooltip.
 local function write(tip, itemID)
     if not (wanted() and itemID and writable(tip)) then return false end
     if block and block:Marked(tip, itemID) then return false end
-    local lines = TT.Lines(itemID, { shift = shiftNow(), combat = Compat.InCombatLockdown() })
+    local lines = memoLines(itemID, shiftNow(), Compat.InCombatLockdown())
     if not lines then return false end
     if block then
         local rows, n = toRows(lines)
@@ -238,6 +278,12 @@ local function onPostCall(tip, data)
     if block then return block:Guard(write, tip, TB.ItemID(data)) end
 end
 
+-- Without TooltipBlock the fill is bracketed here.
+local function bracketed(tip, id)
+    local bracket = NS.PerfBracket
+    if bracket then bracket("tooltip", function() write(tip, id) end) else write(tip, id) end
+end
+
 -- The fallback: the item a tooltip shows, read from its own GetItem (pcall-guarded, secret-guarded).
 local function onSetItem(tip)
     if not wanted() or type(tip) ~= "table" or Compat.Forbidden(tip) then return end
@@ -245,7 +291,7 @@ local function onSetItem(tip)
     if type(getItem) ~= "function" then return end
     local ok, _, link = pcall(getItem, tip)
     local id = ok and Compat.ItemFromLink(link) or nil
-    if block then block:Guard(write, tip, id) else write(tip, id) end
+    if block then block:Guard(write, tip, id) else bracketed(tip, id) end
 end
 
 local function hookScript()
@@ -273,7 +319,34 @@ end
 --- How the hook is attached: "processor", "script" or "none" (diagnostics).
 function TT.Mode() return mode end
 
+--- Drop every memoized block (diagnostics and tests; the events below do it on their own).
+function TT.Forget() forget() end
+
+-- Build the recipe index out of combat, so a first hover in combat finds it built.
+local function warm()
+    if indexed or NS.IsStoodDown() or Compat.InCombatLockdown() then return end
+    NS.Recipes.Count()
+    indexed = true
+end
+
+local target = NS.NewBusTarget()
+if target then
+    target:RegisterMessage(NS.MSG.KNOWN_CHANGED, forget)
+    target:RegisterMessage(NS.MSG.FDB_LOADED, forget)
+end
+
+NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ZONE_CHANGED_NEW_AREA", "OnTooltipZoneChanged" }
+
+function NS.addon:OnTooltipZoneChanged() forget() end
+
 NS.STAND_UP = NS.STAND_UP or {}
-NS.STAND_UP[#NS.STAND_UP + 1] = function() TT:Attach() end
+NS.STAND_UP[#NS.STAND_UP + 1] = function()
+    TT:Attach()
+    NS.addon:ScheduleTimer(warm, 0)
+end
 NS.STAND_DOWN = NS.STAND_DOWN or {}
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() if block then block:ReleaseAll() end end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    forget()
+    if block then block:ReleaseAll() end
+end

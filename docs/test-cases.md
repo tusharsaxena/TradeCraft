@@ -289,10 +289,11 @@ Total.
 - mats bar page: the order list moves a category up through the seam, both layouts follow
 - mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
 
-### test_waypoint.lua (8)
+### test_waypoint.lua (9)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
+- waypoint: a map on another instance is probed once, not once per spot
 - waypoint: objects read object spots, a container has none
 - waypoint: never loads ForeverDB to find a spot
 - waypoint: To points the arrow at the picked spot
@@ -300,7 +301,7 @@ Total.
 - waypoint: the stand-down suspends the arrow and the stand-up resumes it
 - waypoint: stub when library missing
 
-### test_tooltip.lua (14)
+### test_tooltip.lua (18)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
@@ -316,8 +317,12 @@ Total.
 - tooltip: switched off, or stood down, writes nothing
 - tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor
 - tooltip: ForeverDB missing, failing or reshaped falls back and raises nothing
+- tooltip: refills of one item build its lines once, ranking the vendors once
+- tooltip: no first recipe-index build inside combat
+- tooltip: library-absent fallback skips comparison tooltips
+- tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (15)
+### test_shopping.lua (24)
 
 - shopping only vendor leaves
 - shopping: adds merge, each recipe named once
@@ -334,8 +339,17 @@ Total.
 - shopping: the window comes down with the addon
 - shopping: uncached item
 - shopping: ForeverDB missing, failing or reshaped lists nothing and raises nothing
+- shopping: one held stack counts once across adds
+- shopping: a refused buy leaves the row listed, and Buy waits for it to settle
+- shopping: Buy stops at the money and says so once
+- shopping: a bundle item is bought in whole bundles
+- shopping: MERCHANT_UPDATE auto-opens once a visit when the slots arrive late
+- shopping: an add in combat or without ForeverDB says why, not that nothing is needed
+- shopping: the window takes the plan's colon call and lists sold rows first
+- shopping: an item whose load failed reads Unknown item
+- shopping: an unlearned sub-recipe's vendor mats are not listed
 
-### test_tracker.lua (12)
+### test_tracker.lua (14)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -347,6 +361,8 @@ Total.
 - tracker: tracker.toast off shows no toast
 - tracker: one header per recipe and one bar per leaf
 - tracker: movable while unlocked, held while locked
+- tracker: an item whose load failed reads Unknown item
+- tracker: a bag change re-checks inside the tracker bracket
 - tracker: the list and its toast come down with the addon
 - tracker: uncached item
 
@@ -390,7 +406,7 @@ Total.
 
 ### test_perf.lua (3)
 
-- perf: the declared buckets are tree, bar, bags, known, rows, filter and badges
+- perf: the declared buckets are tree, bar, bags, known, rows, filter, badges, tooltip and tracker
 - perf: tree and bar are noted while a capture is on, and nothing is noted while off
 - perf: a bracket puts back the parent it found, and on an error
 
@@ -552,10 +568,10 @@ Total.
 | test_slash.lua | 6 |
 | test_tree_window.lua | 7 |
 | test_matsbar.lua | 32 |
-| test_waypoint.lua | 8 |
-| test_tooltip.lua | 14 |
-| test_shopping.lua | 15 |
-| test_tracker.lua | 12 |
+| test_waypoint.lua | 9 |
+| test_tooltip.lua | 18 |
+| test_shopping.lua | 24 |
+| test_tracker.lua | 14 |
 | test_probe.lua | 5 |
 | test_test_mode.lua | 5 |
 | test_launcher.lua | 4 |
@@ -576,4 +592,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **398** |
+| **Total** | **414** |

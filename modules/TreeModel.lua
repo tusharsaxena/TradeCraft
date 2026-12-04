@@ -50,6 +50,13 @@ function TM:MarkFailed(itemID)
     if type(itemID) == "number" then failed[itemID] = true end
 end
 
+--- Whether `itemID`'s load failed this session (the shopping window and the tracker read "Unknown
+--- item" for it).
+--- @return boolean
+function TM:IsFailed(itemID)
+    return failed[itemID] == true
+end
+
 --- Forget the session's requests and failures (the stand-down).
 function TM:ResetRequests()
     requested, failed = {}, {}

@@ -13,8 +13,13 @@ local Core = dofile("tests/datacore_env.lua")
 local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
 local I, F = Core.IDS, FDBK.IDS
 
-local KIT, BLADE_KIT = 990950, 990951
+local KIT, BLADE_KIT, CASING, SHELL = 990950, 990951, 990952, 990953
 local RECIPES = {
+    -- a casing from ore x2, and a shell from one casing: the casing is a crafted sub-reagent
+    [CASING] = { skillLine = 164, made = 990962, madeMin = 1, madeMax = 1, name = "Fixture Casing",
+        reagents = { [F.ore] = 2 } },
+    [SHELL] = { skillLine = 164, made = 990963, madeMin = 1, madeMax = 1, name = "Fixture Shell",
+        reagents = { [990962] = 1 } },
     -- ore x3 (a vendor mat), herb x2 (gathered), vial x1
     [KIT] = { skillLine = 164, made = 990960, madeMin = 1, madeMax = 1, name = "Fixture Kit",
         reagents = { [F.ore] = 3, [I.herb] = 2, [I.vial] = 1 } },
@@ -23,7 +28,9 @@ local RECIPES = {
         reagents = { [F.ore] = 1, [F.blade] = 1 } },
 }
 
--- The fake merchant: `M.items` is its list, { id, price, qty, avail, max } each.
+-- The fake merchant: `M.items` is its list, { id, price, qty, avail, max } each (avail counts bundles
+-- of qty). A buy lands in `M.bags` (the case's bags) unless `M.deliver` is false (a refused buy);
+-- the case bumps the bag generation to see it, as BAG_UPDATE_DELAYED would.
 local function merchant(m, M)
     M.items, M.buys = M.items or {}, {}
     m.GetMerchantNumItems = function() return #M.items end
@@ -37,7 +44,12 @@ local function merchant(m, M)
         end,
     }
     m.GetMerchantItemMaxStack = function(i) return M.items[i] and (M.items[i].max or 20) end
-    m.BuyMerchantItem = function(i, q) M.buys[#M.buys + 1] = { i, q } end
+    m.BuyMerchantItem = function(i, q)
+        M.buys[#M.buys + 1] = { i, q }
+        local it = M.items[i]
+        if it and M.deliver ~= false and M.bags then M.bags[it.id] = (M.bags[it.id] or 0) + q end
+    end
+    m.GetMoney = function() return M.money or 1000000 end
     local mf = m.CreateFrame("Frame", "MerchantFrame", m.UIParent)
     mf:Hide()
     m.MerchantFrame = mf
@@ -60,6 +72,7 @@ local function setup(opts)
         m.C_Item.GetItemNameByID = function(id) return "Fixture " .. tostring(id) end
     end })
     c.M = M
+    M.bags = c.bags
     c.fdb = FDBK.install(c.m, { preset = "present", client = "forever" })
     if opts.load ~= false then c.NS.Classify:LoadSources() end
     c.NS.MAT_CATEGORIES[I.herb] = "Herb"
@@ -142,15 +155,16 @@ end)
 
 test("merchant match caps at available", function()
     -- red under: a limited-stock item matched for more than the vendor has
-    local c = setup({ items = { { id = I.herb }, { id = F.ore, price = 120, qty = 2, avail = 4 } } })
+    local c = setup({ items = { { id = I.herb }, { id = F.ore, price = 120, qty = 2, avail = 2 } } })
     c.NS.Shopping:Add(KIT, 2)
     local matches = c.NS.Shopping:OnMerchantShow()
     assertEqual(#matches, 1)
     local m1 = matches[1]
     assertEqual(m1.itemID, F.ore)
     assertEqual(m1.index, 2)
-    assertEqual(m1.n, 4, "6 wanted, 4 in stock")
-    assertEqual(m1.available, 4)
+    assertEqual(m1.n, 4, "6 wanted, 4 in stock (2 bundles of 2)")
+    assertEqual(m1.available, 4, "stock in items")
+    assertEqual(m1.stack, 2)
     assertEqual(m1.price, 60, "the price is per item (120 for a stack of 2)")
     c.M.items[2].avail = -1
     assertEqual(c.NS.Shopping:OnMerchantShow()[1].n, 6, "unlimited stock")
@@ -173,6 +187,8 @@ test("BuyMerchantItem never called without click", function()
     assertEqual(#c.M.buys, 1, "one buy for the one checked row")
     assertEqual(c.M.buys[1][1], 1)
     assertEqual(c.M.buys[1][2], 6)
+    assertTrue(c.entry(F.ore) ~= nil, "listed until the bags show it")
+    c.bump()
     assertEqual(c.entry(F.ore), nil, "bought: off the list")
     c.done()
 end)
@@ -183,6 +199,7 @@ test("shopping: Buy passes min(n, available, maxStack) and keeps the rest listed
     c.M.open()
     c.buy()
     assertEqual(c.M.buys[1][2], 20, "a stack at most")
+    c.bump()
     assertEqual(c.entry(F.ore).n, 10, "30 wanted, 20 bought")
     c.done()
 end)
@@ -293,4 +310,135 @@ test("shopping: ForeverDB missing, failing or reshaped lists nothing and raises 
         fdb.restore()
         c.fake.restore()
     end
+end)
+
+test("shopping: one held stack counts once across adds", function()
+    -- red under: each add's shortfall taken against the whole bags on its own
+    local c = setup()
+    c.bags[F.ore] = 3
+    c.NS.Shopping:Add(KIT, 1)                  -- 3 ore, all held
+    c.NS.Shopping:Add(BLADE_KIT, 1)            -- 1 more ore
+    assertEqual(c.entry(F.ore).n, 1, "4 needed, 3 held")
+    local d = setup()
+    d.bags[F.ore] = 2
+    d.NS.Shopping:Add(KIT, 1)
+    d.NS.Shopping:Add(KIT, 1)
+    assertEqual(d.entry(F.ore).n, 4, "6 needed, 2 held")
+    c.done()
+    d.done()
+end)
+
+test("shopping: a refused buy leaves the row listed, and Buy waits for it to settle", function()
+    -- red under: the list lowered on BuyMerchantItem's return rather than on what arrived
+    local c = setup({ items = { { id = F.ore } } })
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    c.M.deliver = false
+    c.buy()
+    assertEqual(#c.M.buys, 1)
+    assertFalse(c.NS.ShoppingWindow.BuyButton():IsEnabled(), "off until the purchase settles")
+    c.buy()
+    assertEqual(#c.M.buys, 1, "a second click buys nothing more meanwhile")
+    c.bump()
+    assertEqual(c.entry(F.ore).n, 3, "nothing arrived: still listed")
+    c.m.__fireTimers()
+    assertTrue(c.NS.ShoppingWindow.BuyButton():IsEnabled(), "on again once settled")
+    c.done()
+end)
+
+test("shopping: Buy stops at the money and says so once", function()
+    local c = setup({ items = { { id = F.ore, price = 60 }, { id = F.blade, price = 500 } } })
+    c.NS.Shopping:Add(BLADE_KIT, 1)
+    c.NS.Shopping:Add(KIT, 1)                  -- ore 4, blade 1
+    c.M.money = 200
+    c.M.open()
+    local before = #c.m.__printed()
+    c.buy()
+    assertEqual(#c.M.buys, 1, "the blade is not paid for")
+    assertEqual(c.M.buys[1][2], 3, "200c buys 3 ore at 60c")
+    assertEqual(#c.m.__printed(), before + 1, "one line says why")
+    c.done()
+end)
+
+test("shopping: a bundle item is bought in whole bundles", function()
+    local c = setup({ items = { { id = F.ore, price = 300, qty = 5, avail = 1, max = 20 } } })
+    c.NS.Shopping:Add(KIT, 1)                  -- 3 ore
+    local m1 = c.NS.Shopping:OnMerchantShow()[1]
+    assertEqual(m1.available, 5, "one bundle of 5 in stock")
+    assertEqual(m1.price, 60, "per item")
+    c.M.open()
+    c.buy()
+    assertEqual(c.M.buys[1][2], 5, "3 rounded up to one bundle of 5")
+    c.done()
+end)
+
+test("shopping: MERCHANT_UPDATE auto-opens once a visit when the slots arrive late", function()
+    local c = setup({ items = { { id = F.ore } } })
+    c.NS.Shopping:Add(KIT, 1)
+    local realID = c.m.GetMerchantItemID
+    c.m.GetMerchantItemID = function() return nil end   -- not cached yet at MERCHANT_SHOW
+    c.M.open()
+    assertFalse(c.NS.ShoppingWindow.IsShown(), "nothing matched yet")
+    c.m.GetMerchantItemID = realID
+    c.m.__fireEvent("MERCHANT_UPDATE")
+    c.m.__fireEvent("MERCHANT_UPDATE")
+    c.m.__fireTimers()
+    assertTrue(c.NS.ShoppingWindow.IsShown(), "matched on the update")
+    c.NS.ShoppingWindow.LaterButton():__fire("OnClick", "LeftButton")
+    c.m.__fireEvent("MERCHANT_UPDATE")
+    c.m.__fireTimers()
+    assertFalse(c.NS.ShoppingWindow.IsShown(), "Later holds for the rest of the visit")
+    c.done()
+end)
+
+test("shopping: an add in combat or without ForeverDB says why, not that nothing is needed", function()
+    local c = setup({ load = false })
+    c.m.inCombat = true
+    c.NS.Shopping:Add(KIT, 1)
+    local printed = c.m.__printed()
+    assertTrue(tostring(printed[#printed]):find(c.NS.L["Adding to the shopping list waits until combat ends."], 1, true) ~= nil,
+        tostring(printed[#printed]))
+    c.done()
+    local d = Core.new(T, { recipes = RECIPES })
+    local fdb = FDBK.install(d.m, { preset = "missing", client = "forever" })
+    d.NS.Shopping:Add(KIT, 1)
+    printed = d.m.__printed()
+    assertTrue(tostring(printed[#printed]):find(d.NS.L["The shopping list needs ForeverDB."], 1, true) ~= nil,
+        tostring(printed[#printed]))
+    fdb.restore()
+    d.fake.restore()
+end)
+
+test("shopping: the window takes the plan's colon call and lists sold rows first", function()
+    local c = setup({ items = { { id = F.blade } } })
+    c.NS.Shopping:Add(BLADE_KIT, 1)            -- ore first in the list, then the blade
+    c.NS.ShoppingWindow:Show(c.NS.Shopping:OnMerchantShow())
+    local first = c.NS.ShoppingWindow.Info(c.rows()[1])
+    assertEqual(first.itemID, F.blade, "the sold row first")
+    assertTrue(first.sold, "matched through the colon form")
+    c.done()
+end)
+
+test("shopping: an item whose load failed reads Unknown item", function()
+    local c = setup({ items = { { id = F.ore } } })
+    c.m.C_Item.GetItemNameByID = function() return nil end
+    c.m.C_Item.RequestLoadItemDataByID = function() end
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    c.m.__fireEvent("ITEM_DATA_LOAD_RESULT", F.ore, false)
+    c.m.__fireTimers()
+    assertTrue(c.row(F.ore).name:GetText():find(c.NS.L["Unknown item %d"]:format(F.ore), 1, true) ~= nil,
+        c.row(F.ore).name:GetText())
+    c.done()
+end)
+
+test("shopping: an unlearned sub-recipe's vendor mats are not listed", function()
+    -- red under: the tree's fallback to an unknown maker putting the casing's ore on the list
+    local c = setup()
+    c.NS.Shopping:Add(SHELL, 1)
+    assertEqual(c.entry(F.ore), nil, "the casing cannot be made here, so its ore is no use")
+    c.learn(CASING)
+    c.NS.Shopping:Add(SHELL, 1)
+    assertEqual(c.entry(F.ore).n, 2, "once the casing is learned, its ore")
+    c.done()
 end)

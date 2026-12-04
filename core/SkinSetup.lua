@@ -44,7 +44,8 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- its meaning color over its card fill. `tc.dim` is the Have mats filter's dim over a row with no
 -- pip, the skin's own cover dim elsewhere. The reagent source badges (the plan's M4) are text in
 -- their kind's color: Gathered #6fd37a, Vendor #f2c14e, Crafted #7fbfff under Ka0s Default, the
--- meaning colors good, warn and info under every other skin.
+-- meaning colors good, warn and info under every other skin. An unknown kind (no source known yet,
+-- ForeverDB not loaded) is gray #9e9e9e, the meaning color unknown elsewhere (the tracker's bars).
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -56,6 +57,7 @@ NS.SKIN_TOKENS = {
     ["tc.badgeGathered"] = { default = { 0.435, 0.827, 0.478, 1 }, follow = "sem.good" },
     ["tc.badgeVendor"]   = { default = { 0.949, 0.757, 0.306, 1 }, follow = "sem.statusWarn" },
     ["tc.badgeCrafted"]  = { default = { 0.498, 0.749, 1.000, 1 }, follow = "sem.info" },
+    ["tc.badgeUnknown"]  = { default = { 0.620, 0.620, 0.620, 1 }, follow = "sem.unknown" },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

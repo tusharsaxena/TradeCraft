@@ -278,7 +278,13 @@ the plan's conservative defaults hold:
   `GetMerchantItemMaxStack`, and buys with `BuyMerchantItem(index, qty)` from its Buy click alone.
   If Forever kept the older `GetMerchantItemInfo` instead, no slot reads and nothing matches (the
   window lists every entry "not sold here"); `/tc probe` lists each path (smoke rows SHOP-2, SHOP-3).
-  *Measured:* not yet.
+  A bundle item (`stackCount` above 1) is assumed sold in whole bundles, as on the Classic merchant
+  (its split frame steps by the bundle), with a limited `numAvailable` counting bundles, so the stock
+  reads as `numAvailable * stackCount` items and a buy rounds up to whole bundles, capped at whole
+  bundles of `GetMerchantItemMaxStack`; `BuyMerchantItem`'s quantity is assumed to count items. A
+  purchase is never assumed: the shopping list lowers only on what the bags show arrived, so a
+  refused buy (gold, bag space, a stock race) leaves it listed (smoke row SHOP-7). *Measured:* not
+  yet.
 - **World positions** (the waypoint, the plan's M7). The nearest spot is chosen by
   `C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(x, y))` (the instance id and a world vector)
   against the player's `C_Map.GetBestMapForUnit("player")` and `GetPlayerMapPosition`. Without it

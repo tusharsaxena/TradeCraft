@@ -75,6 +75,21 @@ test("waypoint: a source on another continent still answers, flagged far", funct
     c.done()
 end)
 
+test("waypoint: a map on another instance is probed once, not once per spot", function()
+    -- red under: one C_Map call per spot on a map the first spot already placed elsewhere
+    local c = setup()
+    c.P.map, c.P.x, c.P.y = F.mapB, 0.5, 0.5
+    local real, calls = c.m.C_Map.GetWorldPosFromMapPos, {}
+    c.m.C_Map.GetWorldPosFromMapPos = function(map, v)
+        calls[map] = (calls[map] or 0) + 1
+        return real(map, v)
+    end
+    c.NS.Waypoint:Pick(GNOLL)                  -- two gnoll spots, both on map A (instance 1)
+    c.m.C_Map.GetWorldPosFromMapPos = real
+    assertEqual(calls[F.mapA], 1, "map A probed once")
+    c.done()
+end)
+
 test("waypoint: objects read object spots, a container has none", function()
     local c = setup()
     local spec = c.NS.Waypoint:Pick({ kind = "object", id = F.crate, name = "Fixture Crate" })

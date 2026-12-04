@@ -33,9 +33,9 @@ read_globals = {
   -- the mats bar (the plan's M6): the bag scan and the Shift+click chat link
   "C_Container", "ChatEdit_InsertLink", "ChatFrameUtil",
   -- the extras (the plan's M7): the waypoint's world positions, the merchant (BuyMerchantItem only in
-  -- the shopping window's Buy click) and the tooltip hook's fallback
+  -- the shopping window's Buy click, and its money check) and the tooltip hook's fallback
   "CreateVector2D", "GetMerchantNumItems", "GetMerchantItemID", "C_MerchantFrame", "GetMerchantItemMaxStack",
-  "BuyMerchantItem", "GameTooltip",
+  "BuyMerchantItem", "GetMoney", "GameTooltip",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).

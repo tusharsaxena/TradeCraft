@@ -42,9 +42,10 @@ NS.defaults = {
         },
         -- The item tooltip's "used in" lines (the plan's M7) and their Shift detail.
         tooltip = { enabled = true, shiftDetail = true },
-        -- The shopping list's auto-open at a vendor and the tracker's done toast (the plan's M7).
+        -- The shopping list's auto-open at a vendor, and the tracker's done toast and its lock (the
+        -- tracker header's lock mark, like the mats bar's `locked`) (the plan's M7).
         shop = { autoOpen = true },
-        tracker = { toast = true },
+        tracker = { toast = true, locked = false },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
             skin        = NS.DEFAULT_SKIN or "ka0s",  -- the library's per-client default: WoW Forever here
@@ -63,8 +64,7 @@ NS.defaults = {
     -- Per character: the learned-recipe cache (modules/Known.lua), known[parentSkillLineID][spellID]
     -- = true, written only by a refresh of this character's own open profession; the shopping list
     -- (modules/Shopping.lua), { { itemID, n, for = { recipeID, ... } } }; the tracked recipes
-    -- (modules/Tracker.lua), { { recipeID, qty, done } }, and the tracker's lock. The tracker's drop
-    -- point (`trackerPoint`) is drag-only state no control sets, written by modules/Tracker.lua
-    -- alone, with no default.
-    char = { known = {}, shopping = {}, tracked = {}, trackerLocked = false },
+    -- (modules/Tracker.lua), { { recipeID, qty, done } }. The tracker's drop point (`trackerPoint`)
+    -- is drag-only state no control sets, written by modules/Tracker.lua alone, with no default.
+    char = { known = {}, shopping = {}, tracked = {} },
 }

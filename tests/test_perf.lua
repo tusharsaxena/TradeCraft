@@ -17,10 +17,10 @@ local function notes(on, fn)
     return seen
 end
 
-test("perf: the declared buckets are tree, bar, bags, known, rows, filter and badges", function()
+test("perf: the declared buckets are tree, bar, bags, known, rows, filter, badges, tooltip and tracker", function()
     local keys = {}
     for _, b in ipairs(NS.Perf.descriptor.buckets) do keys[#keys + 1] = b.key end
-    assertEqual(table.concat(keys, ","), "tree,bar,bags,known,rows,filter,badges")
+    assertEqual(table.concat(keys, ","), "tree,bar,bags,known,rows,filter,badges,tooltip,tracker")
 end)
 
 test("perf: tree and bar are noted while a capture is on, and nothing is noted while off", function()

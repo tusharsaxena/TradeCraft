@@ -21,10 +21,10 @@ TradeCraftDB
                                  --   known[parentSkillLineID][spellID] = true, replaced whole per
                                  --   profession by a refresh of this character's own open profession
     shopping = {}                -- the shopping list (modules/Shopping.lua):
-                                 --   { { itemID, n, for = { recipeID, ... } } }, vendor mats only
+                                 --   { { itemID, need, n, for = { recipeID, ... } } }, vendor mats
+                                 --   only: need summed over every add, n = need less the bags
     tracked = {}                 -- the tracked recipes (modules/Tracker.lua): { { recipeID, qty, done } },
                                  --   done set on the edge into craftable (the one toast), cleared below it
-    trackerLocked = false        -- the tracker's lock (its header's lock mark)
                                  -- drag-only, no default: trackerPoint
   profiles.<name>
     enabled    = true            -- Enable Ka0s TradeCraft; /tc enable, /tc disable
@@ -43,7 +43,7 @@ TradeCraftDB
                 -- drag-only, no default: point }
     tooltip = { enabled = true, shiftDetail = true }
     shop    = { autoOpen = true }
-    tracker = { toast = true }
+    tracker = { toast = true, locked = false }   -- locked: the tracker header's lock mark
     skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
 ```
@@ -75,11 +75,14 @@ appends the missing ones in the default order. `char.known` is
 a cache, not a setting: modules/Known.lua's `Refresh` is its one writer, it is never reset by a
 profile reset (it is per character, not per profile), and nothing is written from a linked or guild
 profession view. `char.shopping` and `char.tracked` are per-character lists, not settings: modules/
-Shopping.lua (`Add` on `SHOP_ADD`, `Remove`, `Clear`, `Bought` after the shopping window's Buy click)
+Shopping.lua (`Add` on `SHOP_ADD`, `Remove`, `Clear`, and its reconcile with the bags on every read
+and on `BAGS_CHANGED`, which lowers `n` and drops an entry a purchase or a loot covered)
 and modules/Tracker.lua (`Add` on `TRACK_ADD`, `Remove`, and `done` from its re-check) are their one
-writers each, and a profile reset leaves them. `char.trackerLocked` is written by the tracker's lock
-mark (`NS.Tracker.SetLocked`). The tooltip, shopping and tracker rows (`tooltip.*`, `shop.autoOpen`,
-`tracker.toast`) were declared by the scaffold and are read from the plan's M7.
+writers each, and a profile reset leaves them. `tracker.locked` is a row (architecture-§5: a control
+sets it), written through `NS.SetByPath` by the tracker's lock mark (`NS.Tracker.SetLocked`) and by
+its settings row, profile-scoped like the mats bar's `locked`. The tooltip, shopping and tracker rows
+(`tooltip.*`, `shop.autoOpen`, `tracker.toast`) were declared by the scaffold and are read from the
+plan's M7; `tracker.locked` arrived with the M7 review.
 
 ## Deferred rows
 
@@ -98,4 +101,5 @@ the badges add no row.
 `core/Database.lua`'s runner, one step today (0 → 1, a no-op). A step is idempotent against a fresh
 default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as a new table with an
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
-`char.trackerLocked` arrived with the plan's M7 the same way: new keys with defaults, no step.
+`tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never
+shipped, so the review's move of the lock from `char.trackerLocked` to the row needs none either).

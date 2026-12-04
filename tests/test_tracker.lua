@@ -181,7 +181,42 @@ test("tracker: movable while unlocked, held while locked", function()
     c.NS.Tracker.SetLocked(true)
     f.header:__fire("OnDragStart")
     assertEqual(moved, 1, "locked")
-    assertTrue(c.NS.db.char.trackerLocked, "the lock is kept per character")
+    assertTrue(c.NS.GetSetting("tracker.locked"), "the lock is the tracker.locked row")
+    assertEqual(c.NS.db.char.trackerLocked, nil, "no per-character lock beside the row")
+    c.NS.SetByPath("tracker.locked", false)
+    f.header:__fire("OnDragStart")
+    assertEqual(moved, 2, "the row unlocks it too")
+    c.done()
+end)
+
+test("tracker: an item whose load failed reads Unknown item", function()
+    local c = setup()
+    local names = {}
+    c.m.C_Item.GetItemNameByID = function(id) return names[id] end
+    c.m.C_Item.RequestLoadItemDataByID = function() end
+    c.NS.TreeModel:MarkFailed(I.herb)
+    c.NS.Tracker:Add(I.dagger, 1)
+    local seen
+    for _, r in ipairs(c.NS.Tracker.Rows()) do
+        local info = c.NS.Tracker.Info(r)
+        if info.kind == "leaf" and info.itemID == I.herb then seen = r end
+    end
+    assertTrue(seen ~= nil, "the herb leaf")
+    assertTrue(seen.label:GetText():find(c.NS.L["Unknown item %d"]:format(I.herb), 1, true) ~= nil,
+        seen.label:GetText())
+    c.done()
+end)
+
+test("tracker: a bag change re-checks inside the tracker bracket", function()
+    local c = setup()
+    c.NS.Tracker:Add(I.dagger, 1)
+    local P, seen, realNote = c.NS.Perf, {}, c.NS.Perf.Note
+    P.Note = function(key) seen[key] = (seen[key] or 0) + 1 end
+    P.on = true
+    c.bump()
+    P.on = false
+    P.Note = realNote
+    assertTrue((seen.tracker or 0) >= 1, "tracker was never reached")
     c.done()
 end)
 

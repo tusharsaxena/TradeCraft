@@ -13,10 +13,13 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeC
 | `rows` | `modules/RecipeList.lua` `RL:Repaint` | — | one pass over the recipe rows on screen (`ScrollBox:ForEachFrame`): each row's pip evaluated (memoized) and painted |
 | `filter` | `modules/RecipeList.lua`, one slice of the Have mats pass | — | one slice of the filter's full pass: learned recipes evaluated until `C.RECIPE_LIST.SLICE_MS` (2 ms) is spent |
 | `badges` | `modules/ReagentBadges.lua` `RB:Refresh` | — | one pass over the selected recipe's reagent slots: each Basic slot classified and its badge painted, the buttons re-anchored (the first one also holds the first-use ForeverDB load) |
+| `tooltip` | `modules/Tooltip.lua`, one item tooltip fill (LibKa0s-TooltipBlock-1.0's `Guard` brackets it through the block's `perf`; the library-absent fallback brackets it with `NS.PerfBracket`) | — | one fill: the memo read or one build of the lines, the rows appended |
+| `tracker` | `modules/Tracker.lua`, the `BAGS_CHANGED` / `KNOWN_CHANGED` handler | — | one re-check (`NS.Craft:Evaluate` per tracked recipe) and one repaint (a tree per tracked recipe) |
 
-The plan names four buckets (its M8); `rows` and `filter` (M3) and `badges` (M4) are declared with
-the code they measure, because `tests/test_perf.lua`, `tests/test_counts.lua`, `tests/test_known.lua`,
-`tests/test_recipe_list.lua` and `tests/test_reagent_badges.lua` hold every declared bucket to being
+The plan names four buckets (its M8); `rows` and `filter` (M3), `badges` (M4), `tooltip` and
+`tracker` (M7) are declared with the code they measure, because `tests/test_perf.lua`,
+`tests/test_counts.lua`, `tests/test_known.lua`, `tests/test_recipe_list.lua`,
+`tests/test_reagent_badges.lua`, `tests/test_tooltip.lua` and `tests/test_tracker.lua` hold every declared bucket to being
 reached by a real bracket.
 
 **Why the filter is sliced.** A full craftability pass over one profession costs about 15 ms (the M2
