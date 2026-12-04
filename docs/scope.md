@@ -14,13 +14,18 @@ where do I get it, and what mats am I holding?
   crafted item's Use text, the gathered reagents' sources, and a cost table priced from vendors and,
   when Auctionator is loaded, its auction prices, with profit per skill-up; a reagent row shows the
   reagent card;
+- the Mats tree (v0.2.0): a mat and the recipes that use it, with back and forward through the mats
+  it opened, and the moves between the two trees (Ctrl-click, the swap mark, the row menu with Show
+  in Professions);
 - the mats bar: one icon per category of trade goods in your bags, with a flyout of each category's
-  items, or a grid of them;
+  items, or a grid of them, in ConsumableMaster's macro-bar look, each slot showing the game's item
+  tooltip;
 - item tooltip lines, a vendor shopping list that buys only on a click, and a craft tracker;
 - test mode, skins, the probe, diagnostics and the perf harness.
 
-All of it ships in v0.1.0. What was built in which milestone is the plan's ledger
-([the plan](superpowers/plans/2026-12-04-tradecraft.md)).
+v0.1.0 shipped the first set and v0.2.0 the Ka0s window chrome, the Mats tree, the recipe card and
+the bar's new look. What was built in which milestone is each plan's ledger
+([v0.1.0](superpowers/plans/2026-12-04-tradecraft.md), [v0.2.0](superpowers/plans/2026-12-04-tradecraft-v0.2.0.md)).
 
 ## What it deliberately does not do
 

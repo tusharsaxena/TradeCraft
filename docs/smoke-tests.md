@@ -34,7 +34,8 @@ free number in its theme, and a retired number is never reused.
 | TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
-The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
+The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
+plan's M4, and CARD with its M5.
 
 ## Before you start
 
@@ -623,6 +624,7 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
 | ID | Origin | Why it is owed |
 |---|---|---|
 | Every check above | v0.1.0 (the plan's M1 to M8) | no client run has been recorded yet; the owner runs the suite on WoW Forever before the merge |
+| Every v0.2.0 check | v0.2.0 (the plan's M0 to M7) | no client run has been recorded yet; the owner runs them on WoW Forever before the merge |
 | MATS-1..5, NAV-1..6 | v0.2.0 (the plan's M4) | the Mats tree and the moves between the trees have only the headless suite behind them; NAV-6's `OpenRecipe` is unverified on WoW Forever |
 | CARD-1..7 | v0.2.0 (the plan's M5) | the recipe card has only the headless suite behind it; the threshold fields, `skillLevel`, `GetItemSpell` and Auctionator's API are unverified on WoW Forever |
 | BAR-14..17, TREE-22 | v0.2.0 (the plan's M7) | the macro-bar look, the flyout's shape and the game item tooltip on the slots and the reagent rows have only the headless suite behind them; `GET_ITEM_INFO_RECEIVED` and `SetItemByID` on WoW Forever are unverified |

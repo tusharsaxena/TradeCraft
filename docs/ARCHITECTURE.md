@@ -11,13 +11,17 @@ sub-recipes with each item's sources, a bar of the trade goods in your bags, too
 shopping list and a tracker. The design is
 [docs/superpowers/specs/2026-12-04-tradecraft-design.md](superpowers/specs/2026-12-04-tradecraft-design.md)
 and the plan [docs/superpowers/plans/2026-12-04-tradecraft.md](superpowers/plans/2026-12-04-tradecraft.md).
+v0.2.0's changes (the Ka0s window chrome on every window, one Recipe tree in two placements, the
+Mats tree and the moves between the trees, the recipe card, the mats bar's new look) are
+[docs/superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md](superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md)
+and [docs/superpowers/plans/2026-12-04-tradecraft-v0.2.0.md](superpowers/plans/2026-12-04-tradecraft-v0.2.0.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
 The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelot` and
 `## ExcludeLoadGameType: standard`.
 
-v0.1.0 holds every surface the design names, in five layers:
+Every surface the two designs name ships, in five layers:
 
 - **The substrate** (the plan's M1): the Ace3 entry, one LibKa0s setup file per major (a descriptor
   and a degradation stub each), the schema and its pages, the launcher, the skin seam, the Show
@@ -216,11 +220,13 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   on the next frame); a tab parented elsewhere, or one that appears while the window is already
   shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
   `Recipe tree ›` button opens and closes the tree.
-- The dock mark draws its `D` glyph, not the `external-link` arrow, until the owner restores that
-  icon's file from the vendored tag (v0.2.0 plan D6; this run may not write under `libs/`).
-  `C.ICONS_PENDING` lists it, so the mark asks for no art LibKa0s-Media would resolve to a blank
-  texture; the restore commit declares it on CLAUDE.md's `LibKa0s icons:` line and takes it out of
-  that table (`icons: every art name the code asks for ...` holds the three together).
+- Three title-bar marks draw a glyph, not their catalog icon, until the owner restores the icon
+  files from the vendored tag (v0.2.0 plan D6; the run may not write under `libs/`): the dock mark
+  draws `D` for `external-link`, the swap mark `‹›` for `transfer` and the Mats tree's back mark `‹`
+  for `chevron-left`. `C.ICONS_PENDING` lists the three, so no mark asks for art LibKa0s-Media
+  would resolve to a blank texture; the restore commit declares them on CLAUDE.md's
+  `LibKa0s icons:` line and takes them out of that table (`icons: every art name the code asks for
+  ...` holds the three together).
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).
