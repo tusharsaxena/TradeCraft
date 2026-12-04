@@ -234,6 +234,10 @@ test("reagent badges: re-anchors below Auctionator frame when present", function
     P.select(I.dagger)
     local tree, shop = RB.Buttons()
     assertTrue(tree:IsShown() and shop:IsShown(), "both buttons show with a recipe selected")
+    -- red under: the reagents' button pointing at another key, or v0.1.0's chevron texture back after
+    -- the label (the plan's M1: the face is the text "Recipe tree \226\128\186" alone)
+    assertEqual(tree.Text:GetText(), "Recipe tree \226\128\186")
+    assertTrue(not tree.Text:GetText():find("|T", 1, true), "no texture escape on the face")
     local point, rel, relPoint = tree:GetPoint(1)
     assertEqual(point, "TOPLEFT")
     assertTrue(rel == P.form.Reagents, "under the Reagents block without Auctionator")
