@@ -88,7 +88,7 @@ Ideas and problems go on the GitHub issues page, https://github.com/tusharsaxena
 
 | Version | Date | Highlights |
 |---|---|---|
-| 0.1.0 | unreleased | - Craft marks on every recipe and a Have mats filter<br>- A source tag on each reagent, with the best source on hover<br>- The Mats tree, docked on the Professions window or in its own window, with sources and waypoints<br>- The mats bar of the trade goods in your bags<br>- Item tooltip lines, a shopping list that buys at the vendor, and a craft tracker<br>- Test mode, skins, the probe, diagnostics and the minimap button |
+| 0.1.0 | 2026-12-04 | - Craft marks on every recipe and a Have mats filter<br>- A source tag on each reagent, with the best source on hover<br>- The Mats tree, docked on the Professions window or in its own window, with sources and waypoints<br>- The mats bar of the trade goods in your bags<br>- Item tooltip lines, a shopping list that buys at the vendor, and a craft tracker<br>- Test mode, skins, the probe, diagnostics and the minimap button |
 
 ## Credits
 
