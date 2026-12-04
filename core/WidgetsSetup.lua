@@ -16,9 +16,10 @@ NS.Widgets = W or {
     HEADER        = { PAD = 6, GAP = 6, SIZE = 18 },
 }
 
--- NS.Pool, LibKa0s-Pool-1.0's free/active pool (the mats bar's buttons, slots and labels), or the
--- library's documented nine-line local copy when it is absent: the same plain `{ free, active }`
--- table, Acquire shows, ReleaseAll hides and parks backward so the order survives a release.
+-- NS.Pool, LibKa0s-Pool-1.0's free/active pool (the mats bar's buttons, slots and labels), or,
+-- used only when LibKa0s is absent, a local copy of the library's array half (New, Acquire,
+-- ReleaseAll parking backward so the order survives a release, Counts) on the same plain
+-- `{ free, active }` table (libs/LibKa0s/Pool.lua).
 NS.Pool = (LibStub and LibStub("LibKa0s-Pool-1.0", true)) or {
     New = function() return { free = {}, active = {} } end,
     Acquire = function(pool, factory)

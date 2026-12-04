@@ -191,7 +191,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (14)
+### test_tree_model.lua (16)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -206,6 +206,8 @@ Total.
 - tree model: a held node's display-only children consume no stock
 - tree model: an uncached item is requested once a session, and a failed load is not asked again
 - tree model: a used-in root lists the recipes that use the item, known first
+- tree model: a used-in row whose per-craft amount is unknown is never a green 0/0
+- tree model: one recipe using the item reads in the singular
 - tree model: an item no recipe uses has an empty used-in root
 
 ### test_tree_view.lua (22)
@@ -252,12 +254,13 @@ Total.
 - tree window: strata from the layers table, closed by Escape
 - tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 
-### test_matsbar.lua (27)
+### test_matsbar.lua (32)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
 - mats bar: `/tc bar` flips bar.enabled through the seam
 - mats bar: visibility follows combat
+- mats bar: the combat-start edge counts before lockdown begins (events-frames-taint-§2)
 - mats bar: scale and opacity from the Master controls
 - mats bar: reset position forgets the drop point
 - mats bar: SetLayout writes bar.layout and refuses a bad value
@@ -273,8 +276,12 @@ Total.
 - mats bar: the flyout lists the category's items under its header and hint
 - mats bar: the flyout opens upward low on the screen and downward high on it
 - mats bar: with bar.flyout on click, hover does nothing and a click toggles
+- mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons
+- mats bar: a category label is one step wide and one line
 - mats bar: a click opens the Mats tree on the item in used-in mode
 - mats bar: Shift+click links the item, Alt+click hides it
+- mats bar: a right or middle click does nothing
+- mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)
 - mats bar: a click in combat still works (no secure template, nothing protected)
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
 - mats bar: test mode sample data replaces the bags and shows the strip
@@ -475,11 +482,11 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 14 |
+| test_tree_model.lua | 16 |
 | test_tree_view.lua | 22 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 7 |
-| test_matsbar.lua | 27 |
+| test_matsbar.lua | 32 |
 | test_probe.lua | 5 |
 | test_test_mode.lua | 5 |
 | test_launcher.lua | 4 |
@@ -500,4 +507,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **338** |
+| **Total** | **345** |

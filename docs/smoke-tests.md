@@ -106,25 +106,30 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
   close marks); drag it, `/tc lock`, `/reload` → it is where you left it. The handle's close mark
   turns the bar off and says how to bring it back. Result:
 - **BAR-3. Visibility.** Unlocked, set General → When the mats bar shows to In combat → the bar hides
-  out of combat and shows when a fight starts. Never hides it. Result:
+  out of combat and shows the moment a fight starts (not only after the next bag change); set it to
+  Out of combat → it hides the moment a fight starts. Never hides it. Result:
 - **BAR-4. Scale and opacity.** Move General's Scale and Opacity sliders → the bar follows at once.
   Result:
 - **BAR-5. Bag scan.** Carry herbs, ore, cloth and a weapon, two stacks of one herb among them → one
   button per category you hold, in Herb, Ore, Bar, Stone, Cloth, ... order, each with its most-held
   mat's icon, the category's total (both herb stacks summed) and its name under it; no button for the
-  weapon or for a category you hold nothing of. Loot or sell a mat → the bar follows within a moment.
+  weapon or for a category you hold nothing of. At the smallest Icon size each label stays on one line
+  and never runs into its neighbor's. Loot or sell a mat → the bar follows within a moment.
   Check whether the reagent bag's mats count (`/tc probe` → `Enum.BagIndex.ReagentBag`). Result:
 - **BAR-6. Flyout.** Point at a category → the flyout opens over it with "Herb · N items · T total",
   every herb you hold five to a row and the hint line; it opens upward with the bar low on the screen
   and downward with the bar dragged to the top; leaving it closes it a moment later, moving into it
-  keeps it open. Set Mats bar → Open a category to On click → pointing opens nothing, a click opens
-  and a second click closes it. Result:
+  keeps it open. At the smallest Icon size and Spacing 0 the header stays inside the flyout and the
+  hint line never covers a slot. Set Mats bar → Open a category to On click → pointing opens
+  nothing, a click opens it, and a second click on it, a click on the bar's body or a plain click on
+  a mat closes it (moving away, Escape and a click elsewhere on screen leave it open: intended for a
+  click-opened HUD panel). A right-click on a category or a mat does nothing. Result:
 - **BAR-7. Grid.** Set Layout to Grid → one row per category, its name on the left, its items after
   it, most held first; Sort the grid → By name reorders each row. Orientation Vertical turns the
-  rows into columns. Switch back and forth a few times → no stray button is left on screen. Result:
+  rows into columns, each name clipped to its column. Switch back and forth a few times → no stray button is left on screen. Result:
 - **BAR-8. Clicks.** Click a mat → the Mats tree window opens on it in "used in" mode (the item, then
-  the recipes using it, the ones you know first). Shift+click with the chat box open → the mat's link
-  is inserted. Alt+click → the mat leaves the bar and chat says where to bring it back. Result:
+  the recipes using it, the ones you know first; one recipe reads "Used in 1 recipe"). Shift+click
+  with the chat box open → the mat's link is inserted; with it closed → chat says to open it. Alt+click → the mat leaves the bar and chat says where to bring it back. Result:
 - **BAR-9. Category order.** Mats bar → Order and hidden mats → Move Cloth up past Herb → both the bar
   and the grid list Cloth first; `/reload` keeps it; the page's Defaults restores the default order.
   Result:

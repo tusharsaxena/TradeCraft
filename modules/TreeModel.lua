@@ -29,7 +29,8 @@ local _, NS = ...
 -- USED IN (the plan's M6): `{ itemID =, usedIn = true }` builds the item's root and one row per
 -- recipe that takes it (LibKa0s-Recipes-1.0's ByReagent, the known ones first), each showing how
 -- many a craft takes against what the bags hold. A mats-bar slot's click opens it; it rolls up
--- nothing.
+-- nothing. A row whose per-craft amount neither the facts nor the library record names carries
+-- `unknownNeed`, is never satisfied and reads "?".
 --
 -- Nothing here loads ForeverDB: Primary and Sources read it only while it is loaded, and without it
 -- a node that is not crafted reads "Source needs ForeverDB" (Review Focus 5).
@@ -220,12 +221,16 @@ end
 
 -- ── used in (the plan's M6: a mats-bar slot's click) ────────────────────────────────────────
 
--- How many of `itemID` one craft of `facts` takes (0 when it is not among its reagents).
-local function perCraft(facts, itemID)
+-- How many of `itemID` one craft of `spell` takes: its facts' reagents (the live schematic's Basic
+-- slots first), else the library record (which also lists optional and finishing reagents); 0 when
+-- neither names it.
+local function perCraft(facts, spell, itemID)
     for _, r in ipairs(facts and facts.reagents or {}) do
         if r.item == itemID then return r.count end
     end
-    return 0
+    local rec = NS.Recipes.Get(spell)
+    local n = type(rec) == "table" and type(rec.reagents) == "table" and tonumber(rec.reagents[itemID])
+    return n or 0
 end
 
 -- The recipes using `itemID` (LibKa0s-Recipes-1.0's ByReagent, read-only, so copied): the known
@@ -245,14 +250,16 @@ end
 local function userNode(spell, root)
     local facts = NS.RecipeFacts:Get(spell)
     local made = facts and facts.made
-    local per = perCraft(facts, root.itemID)
+    local per = perCraft(facts, spell, root.itemID)
     local node = { key = root.key .. "/r" .. tostring(spell), depth = 0, recipeID = spell, itemID = made,
                    need = per, have = math.min(root.have, per), kind = "crafted", cached = true,
                    known = NS.Known:IsKnown(spell), children = {} }
-    node.satisfied = root.have >= per
+    -- an unknown per-craft amount is never "satisfied" (no green 0/0)
+    node.satisfied = per > 0 and root.have >= per
+    node.unknownNeed = per == 0 or nil
     node.name = facts and facts.name or L["Recipe %d"]:format(spell)
     node.icon = made and Compat.ItemIcon(made) or TM.PLACEHOLDER_ICON
-    node.note = L["Uses %d"]:format(per)
+    node.note = per > 0 and L["Uses %d"]:format(per) or L["Uses ?"]
     if not node.known then node.note = L["%s · not learned"]:format(node.note) end
     return node
 end
@@ -266,7 +273,11 @@ local function usedInRoot(itemID, ctx)
     node.kind, node.sub = NS.Classify:Primary(itemID)
     for _, spell in ipairs(usersOf(itemID)) do node.children[#node.children + 1] = userNode(spell, node) end
     local n = #node.children
-    node.note = n == 0 and L["Used in no recipe"] or L["Used in %d recipes"]:format(n)
+    if n == 0 then
+        node.note = L["Used in no recipe"]
+    else
+        node.note = (n == 1 and L["Used in %d recipe"] or L["Used in %d recipes"]):format(n)
+    end
     return node
 end
 

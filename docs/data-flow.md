@@ -18,7 +18,7 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 
 | Event | Handler | Module |
 |---|---|---|
-| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
+| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Mats tree's deferred first-open loads, if a tree with a root is still open) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua` |
 | `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item) | `modules/TreeView.lua`, `modules/MatsBar.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |

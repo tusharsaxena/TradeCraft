@@ -155,6 +155,7 @@ end
 
 local function countText(node)
     if node.usedIn then return L["Held: %d"]:format(node.have or 0) end
+    if node.unknownNeed then return L["%d/?"]:format(node.have or 0) end
     if node.root and node.depth == -1 then return L["×%d"]:format(node.need or 1) end
     return L["%d/%d"]:format(node.have or 0, node.need or 0)
 end
@@ -416,7 +417,8 @@ local function rollupText(view)
     if view.node.usedIn then
         local known = 0
         for _, ch in ipairs(view.node.children) do if ch.known then known = known + 1 end end
-        return L["Used in %d recipes · %d known"]:format(#view.node.children, known)
+        local n = #view.node.children
+        return (n == 1 and L["Used in %d recipe · %d known"] or L["Used in %d recipes · %d known"]):format(n, known)
     end
     local r = NS.TreeModel:Rollup(view.node)
     local cost, known = sumCost(r.buy)

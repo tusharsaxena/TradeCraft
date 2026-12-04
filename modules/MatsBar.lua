@@ -41,6 +41,7 @@ local slotInfo = setmetatable({}, { __mode = "k" })   -- button -> { kind, itemI
 local memo = {}                                       -- the scanned model and its bag generation
 local requested, pending = {}, {}                     -- item loads asked for; ids the painted bar waits on
 local queued = false                                  -- a repaint waits for the next frame
+local combatEdge                                      -- the last combat edge seen (nil before any)
 
 local VALID = {}
 for _, key in ipairs(C.CATEGORIES) do VALID[key] = true end
@@ -52,11 +53,13 @@ local function barStore()
     return type(p) == "table" and type(p.bar) == "table" and p.bar or nil
 end
 
--- The Master controls' visibility (options-ui-§15), read against the combat state.
+-- The Master controls' visibility (options-ui-§15), read against the combat state. Inside the
+-- PLAYER_REGEN_DISABLED handler InCombatLockdown() is still false (events-frames-taint-§2, the
+-- combat-start edge), so the last edge the bar saw counts too.
 local function visibleNow()
     local mode = NS.GetSetting("visibility")
     if mode == "never" then return false end
-    local fighting = Compat.InCombatLockdown()
+    local fighting = Compat.InCombatLockdown() or combatEdge == true
     if mode == "inCombat" then return fighting end
     if mode == "outOfCombat" then return not fighting end
     return true
@@ -212,9 +215,10 @@ local function onLeave(self)
     NS.MatsBarBar.Hover(self, false)
 end
 
-local function onClick(self)
+-- Left clicks only: the plan defines plain, Shift and Alt left clicks; any other button does nothing.
+local function onClick(self, button)
     local info = slotInfo[self]
-    if not info or NS.IsStoodDown() then return end
+    if button ~= "LeftButton" or not info or NS.IsStoodDown() then return end
     local alt, shift = Compat.Modifiers()
     if info.kind == "cat" and not (alt or shift) and NS.GetSetting("bar.flyout") == "click" then
         return NS.MatsBarBar.Toggle(self, info.cat)
@@ -228,7 +232,7 @@ end
 --- @return table button
 function MB.NewButton(parent)
     local b = CreateFrame("Button", nil, parent)
-    b:RegisterForClicks("AnyUp")
+    b:RegisterForClicks("LeftButtonUp")
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
     b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
@@ -288,6 +292,20 @@ end
 
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
 
+-- Shift+click: the item's link into the open chat box. Says why when it cannot: the item is not
+-- cached yet (its data is asked for), or no chat box is open.
+local function linkItem(itemID)
+    local link = Compat.ItemLink(itemID)
+    if not link then
+        Compat.RequestItem(itemID)
+        NS.Print(L["Item %d is still loading. Shift-click it again in a moment."]:format(itemID))
+        return false
+    end
+    if Compat.InsertLink(link) then return true end
+    NS.Print(L["Open the chat box to link %s."]:format(link))
+    return false
+end
+
 --- A slot's click on `itemID`: Alt hides it (and says where to bring it back), Shift links it in
 --- chat, a plain click opens the Mats tree on it in "used in" mode.
 function MB.ClickItem(itemID, alt, shift)
@@ -299,7 +317,7 @@ function MB.ClickItem(itemID, alt, shift)
         return
     end
     if shift then
-        Compat.InsertLink(Compat.ItemLink(itemID))
+        linkItem(itemID)
         return
     end
     NS.MatsBarBar.Close()
@@ -389,6 +407,10 @@ local function build()
     f:SetScript("OnDragStop", function(self)
         self:StopMovingOrSizing()
         savePoint()
+    end)
+    -- bar.flyout "click": a click on the bar's body (not a button) closes the open flyout.
+    f:SetScript("OnMouseDown", function()
+        if NS.GetSetting("bar.flyout") == "click" then NS.MatsBarBar.Close() end
     end)
     f:SetSize(BAR.MIN_WIDTH, NS.GetSetting("bar.iconSize") + 2 * BAR.PAD)
     f:Hide()
@@ -507,10 +529,11 @@ function MB.Toggle(on)
     return NS.GetSetting("bar.enabled") == true
 end
 
---- `/tc bar layout <bar|grid>` (the plan's M6 interface): write bar.layout through the seam.
---- @param layout string
+--- Write bar.layout ("bar" or "grid") through the seam: what the Mats bar page's Layout row and
+--- `/tc set bar.layout <bar|grid>` write. Takes both call forms, MB.SetLayout(v) and MB:SetLayout(v).
 --- @return boolean ok
-function MB.SetLayout(layout)
+function MB.SetLayout(a, b)
+    local layout = (a == MB) and b or a
     return (NS.SetByPath("bar.layout", layout))
 end
 
@@ -535,7 +558,8 @@ NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_DISABLED", "OnMatsBa
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnMatsBarCombat" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnMatsBarItemData" }
 
-function NS.addon:OnMatsBarCombat()
+function NS.addon:OnMatsBarCombat(event)
+    combatEdge = event == "PLAYER_REGEN_DISABLED"
     MB.Refresh()
 end
 
@@ -559,6 +583,7 @@ if target then target:RegisterMessage(NS.MSG.BAGS_CHANGED, function() MB.Refresh
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     queued = false
+    combatEdge = nil
     requested, pending = {}, {}
     memo.model = nil
 end

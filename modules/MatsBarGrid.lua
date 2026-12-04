@@ -38,8 +38,9 @@ local function placeLabel(label, key, i, look, labelW)
     local step = look.size + look.gap
     label:SetText(look.labels and L[key] or "")
     label:SetJustifyH("LEFT")
+    label:SetWordWrap(false)
     if look.vertical then
-        label:SetWidth(look.size)
+        label:SetWidth(step)
         MB.Place(label, (i - 1) * step, 0)
     else
         label:SetWidth(math.max(labelW - BAR.PAD, 1))

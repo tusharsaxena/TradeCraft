@@ -42,6 +42,8 @@ function BL.Lay(model, look)
         local b = MB.Acquire("cat")
         MB.PaintButton(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
         b.label:SetText(look.labels and L[cat.key] or "")
+        b.label:SetWidth(stepX)        -- one step wide, one line: never over the next button's label
+        b.label:SetWordWrap(false)
         MB.Place(b, look.vertical and 0 or (i - 1) * stepX, look.vertical and (i - 1) * stepY or 0)
         laid[cat.key] = { button = b, cat = cat }
     end
@@ -71,6 +73,7 @@ local function build()
     f.header = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.header:SetPoint("TOPLEFT", f, "TOPLEFT", BAR.FLY_PAD, -BAR.FLY_PAD)
     f.header:SetJustifyH("LEFT")
+    f.header:SetWordWrap(false)
     f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     f.hint:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", BAR.FLY_PAD, BAR.FLY_PAD)
     f.hint:SetJustifyH("LEFT")
@@ -135,9 +138,18 @@ local function laySlots(cat, look)
             -(BAR.FLY_PAD + BAR.FLY_HEADER_H + row * (size + gap)))
     end
     local rows = math.max(1, math.ceil(#cat.items / cols))
-    local w = 2 * BAR.FLY_PAD + cols * size + (cols - 1) * gap
-    local h = 2 * BAR.FLY_PAD + BAR.FLY_HEADER_H + rows * (size + gap) + BAR.FLY_HINT_H
-    return w, h
+    return cols * size + (cols - 1) * gap, rows * (size + gap)
+end
+
+-- The flyout's size around its slots (`gridW` by `gridH`): at least as wide as the header's text,
+-- and tall enough for the hint however many lines it wraps to at that width.
+local function fit(gridW, gridH)
+    fly.header:SetWidth(0)         -- unbound, so the measure is the whole header
+    local inner = math.max(gridW, tonumber(fly.header:GetStringWidth()) or 0)
+    fly.header:SetWidth(inner)
+    fly.hint:SetWidth(inner)
+    local hintH = math.max(BAR.FLY_HINT_H, (tonumber(fly.hint:GetStringHeight()) or 0) + 4)
+    return inner + 2 * BAR.FLY_PAD, 2 * BAR.FLY_PAD + BAR.FLY_HEADER_H + gridH + hintH
 end
 
 --- Open the flyout of `cat` over its button `btn`.
@@ -146,11 +158,10 @@ function BL.Open(btn, cat)
     if not fly then build() end
     cancelClose()
     open.key, open.button = cat.key, btn
-    local w, h = laySlots(cat, NS.MatsBar.Look())
-    fly:SetSize(w, h)
+    local gridW, gridH = laySlots(cat, NS.MatsBar.Look())
     fly.header:SetText(header(cat))
     fly.hint:SetText(L["Click: mats tree \"used in\" · Shift-click: link · Alt-click: hide"])
-    fly.hint:SetWidth(w - 2 * BAR.FLY_PAD)
+    fly:SetSize(fit(gridW, gridH))
     place(btn)
     fly:Show()
 end

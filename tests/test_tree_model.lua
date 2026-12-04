@@ -316,6 +316,40 @@ test("tree model: a used-in root lists the recipes that use the item, known firs
     c.done()
 end)
 
+test("tree model: a used-in row whose per-craft amount is unknown is never a green 0/0", function()
+    -- red under: per-craft 0 read as satisfied (have >= 0) and noted "Uses 0"
+    local c = setup()
+    c.bags[I.herb] = 3
+    local RF = c.NS.RecipeFacts
+    local get = RF.Get
+    local get2 = c.NS.Recipes.Get
+    RF.Get = function() return nil end
+    local root = c.NS.TreeModel:Build({ itemID = I.herb, usedIn = true }, 1)
+    local row = root.children[1]
+    assertTrue(row.need > 0, "with no facts the library record still names the per-craft amount")
+    assertTrue(row.satisfied, "three held covers it")
+    c.NS.Recipes.Get = function() return nil end
+    root = c.NS.TreeModel:Build({ itemID = I.herb, usedIn = true }, 1)
+    row = root.children[1]
+    assertEqual(row.need, 0)
+    assertFalse(row.satisfied, "an unknown amount is not satisfied")
+    assertTrue(row.unknownNeed, "flagged unknown")
+    assertEqual(row.note:sub(1, #c.NS.L["Uses ?"]), c.NS.L["Uses ?"], "noted with a question mark")
+    RF.Get, c.NS.Recipes.Get = get, get2
+    c.done()
+end)
+
+test("tree model: one recipe using the item reads in the singular", function()
+    -- red under: "Used in 1 recipes"
+    local c = setup()
+    local by = c.NS.Recipes.ByReagent
+    c.NS.Recipes.ByReagent = function() return { I.dagger } end
+    local root = c.NS.TreeModel:Build({ itemID = I.herb, usedIn = true }, 1)
+    assertEqual(root.note, c.NS.L["Used in %d recipe"]:format(1))
+    c.NS.Recipes.ByReagent = by
+    c.done()
+end)
+
 test("tree model: an item no recipe uses has an empty used-in root", function()
     local c = setup()
     local root = c.NS.TreeModel:Build({ itemID = I.daggerItem, usedIn = true }, 1)

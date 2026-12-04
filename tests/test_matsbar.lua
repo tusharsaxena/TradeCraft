@@ -104,10 +104,28 @@ test("mats bar: visibility follows combat", function()
     NS.SetByPath("visibility", "inCombat")
     assertFalse(NS.MatsBar.IsShown(), "out of combat")
     m.inCombat = true
-    NS.addon:OnMatsBarCombat()
+    NS.addon:OnMatsBarCombat("PLAYER_REGEN_DISABLED")
     assertTrue(NS.MatsBar.IsShown(), "in combat")
     NS.SetByPath("visibility", "never")
     assertFalse(NS.MatsBar.IsShown(), "never")
+end)
+
+test("mats bar: the combat-start edge counts before lockdown begins (events-frames-taint-§2)", function()
+    -- red under: InCombatLockdown() read inside PLAYER_REGEN_DISABLED, where it is still false
+    local NS, _, m = T.enableAddon()
+    NS.SetByPath("locked", false)
+    NS.SetByPath("visibility", "inCombat")
+    m.inCombat = false
+    m.__fireEvent("PLAYER_REGEN_DISABLED")
+    assertTrue(NS.MatsBar.IsShown(), "inCombat: shown at the combat-start edge")
+    m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertFalse(NS.MatsBar.IsShown(), "inCombat: hidden once combat ends")
+    NS.SetByPath("visibility", "outOfCombat")
+    assertTrue(NS.MatsBar.IsShown(), "outOfCombat: shown out of combat")
+    m.__fireEvent("PLAYER_REGEN_DISABLED")
+    assertFalse(NS.MatsBar.IsShown(), "outOfCombat: hidden at the combat-start edge")
+    m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertTrue(NS.MatsBar.IsShown(), "outOfCombat: back after combat")
 end)
 
 test("mats bar: scale and opacity from the Master controls", function()
@@ -136,6 +154,8 @@ test("mats bar: SetLayout writes bar.layout and refuses a bad value", function()
     assertTrue(NS.MatsBar.SetLayout("grid"))
     assertEqual(NS.GetSetting("bar.layout"), "grid")
     assertFalse(NS.MatsBar.SetLayout("ring"))
+    assertTrue(NS.MatsBar:SetLayout("bar"), "the plan's colon form works too")
+    assertEqual(NS.GetSetting("bar.layout"), "bar")
 end)
 
 -- ── the model (the plan's M6 Step 1) ────────────────────────────────────────────────────────
@@ -310,6 +330,39 @@ test("mats bar: with bar.flyout on click, hover does nothing and a click toggles
     assertTrue(fly:IsShown(), "a click opens it")
     herb:__fire("OnClick", "LeftButton")
     assertFalse(fly:IsShown(), "a second click closes it")
+    herb:__fire("OnClick", "LeftButton")
+    assertTrue(fly:IsShown())
+    B.NS.MatsBar.Frame():__fire("OnMouseDown", "LeftButton")
+    assertFalse(fly:IsShown(), "a click on the bar's body closes it")
+end)
+
+test("mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons", function()
+    -- red under: the flyout sized from the slot grid alone, the header past its edge
+    local B = bags(HELD)
+    B.NS.SetByPath("bar.iconSize", 24)
+    B.NS.SetByPath("bar.spacing", 0)
+    local herb = B.NS.MatsBar.Icons()[1]
+    herb:__fire("OnEnter")
+    local fly = B.NS.MatsBarBar.Flyout()
+    local C = B.NS.Constants.MATS_BAR
+    rawset(fly.header, "GetStringWidth", function() return 200 end)
+    rawset(fly.hint, "GetStringHeight", function() return 36 end)
+    local w, h
+    rawset(fly, "SetSize", function(_, fw, fh) w, h = fw, fh end)
+    B.NS.MatsBarBar.Close()
+    herb:__fire("OnEnter")
+    assertTrue(w >= 200 + 2 * C.FLY_PAD, "as wide as the header: " .. tostring(w))
+    local slots = 24   -- one row of 24-px slots, no spacing
+    assertTrue(h >= 2 * C.FLY_PAD + C.FLY_HEADER_H + slots + 36 + 4, "tall enough for the hint: " .. tostring(h))
+    assertEqual(fly.hint:GetWidth(), 200, "the hint wraps at the header's width")
+end)
+
+test("mats bar: a category label is one step wide and one line", function()
+    local B = bags(HELD)
+    local b = B.NS.MatsBar.Icons()[1]
+    local look = B.NS.MatsBar.Look()
+    assertEqual(b.label:GetWidth(), look.size + look.gap)
+    assertFalse(b.label:CanWordWrap())
 end)
 
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
@@ -339,6 +392,41 @@ test("mats bar: Shift+click links the item, Alt+click hides it", function()
     B.alt = false
     assertEqual(B.NS.GetSetting("bar.hidden")[HERB_B], true)
     assertEqual(#B.NS.MatsBar.Slots(), 2, "the bar rebuilt without it")
+end)
+
+test("mats bar: a right or middle click does nothing", function()
+    -- red under: any button acting as a plain left click
+    local B = bags(HELD)
+    B.NS.SetByPath("bar.layout", "grid")
+    B.NS.MatsBar.Slots()[1]:__fire("OnClick", "RightButton")
+    B.NS.MatsBar.Slots()[1]:__fire("OnClick", "MiddleButton")
+    assertFalse(B.NS.TreeWindow.IsShown(), "no tree opened")
+    B.NS.SetByPath("bar.layout", "bar")
+    B.NS.SetByPath("bar.flyout", "click")
+    B.NS.MatsBar.Icons()[1]:__fire("OnClick", "RightButton")
+    local fly = B.NS.MatsBarBar.Flyout()
+    assertTrue(fly == nil or not fly:IsShown(), "no flyout toggled")
+end)
+
+test("mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)", function()
+    -- red under: a silent Shift+click
+    local B = bags(HELD)
+    B.NS.SetByPath("bar.layout", "grid")
+    B.m.ChatEdit_InsertLink = function() return false end
+    local printed = #B.m.__printed()
+    B.shift = true
+    B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
+    local out = B.m.__printed()
+    assertEqual(#out, printed + 1, "one line printed")
+    assertTrue(tostring(out[#out]):find("chat box", 1, true) ~= nil, "it says to open the chat box")
+    B.names[HERB_B] = nil
+    local asked = #B.requested
+    B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
+    B.shift = false
+    out = B.m.__printed()
+    assertEqual(#out, printed + 2)
+    assertTrue(tostring(out[#out]):find("still loading", 1, true) ~= nil, "it says the item is loading")
+    assertEqual(#B.requested, asked + 1, "and asks for the item")
 end)
 
 test("mats bar: a click in combat still works (no secure template, nothing protected)", function()
