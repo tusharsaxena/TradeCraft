@@ -120,8 +120,7 @@ plan's M4, and CARD with its M5.
   button → it shows the selected recipe instead of closing. Result:
 - **TREE-14. Drag to float, the dock mark.** With the tree docked, drag its title bar → it tears off
   and floats where you drop it; Dock beside the Professions window is now off on the Recipe tree page.
-  Click the dock mark (the arrow, turned over while floating; a `D` until the owner restores
-  `external-link`, plan D6) → it docks again beside the window; click it again → it floats where it
+  Click the dock mark (the `external-link` icon, turned over while floating) → it docks again beside the window; click it again → it floats where it
   was. Hover the mark → its tooltip says Undock while docked and Dock beside the Professions window
   while floating; floating with Dock beside the Professions window off, close and open the
   Professions window → the tooltip reads Docks beside the Professions window when it opens, then Dock
@@ -141,8 +140,7 @@ plan's M4, and CARD with its M5.
   lock mark again → both drags work. Result:
 - **TREE-17. The title band and its marks.** Docked and floating, the title band reads
   `TradeCraft - Recipe Tree` (never "Ka0s", no other title in either placement), centered, in the
-  skin's title font. Its marks, left to right: swap (a `‹›` glyph until the owner restores
-  `transfer`, plan D6; dimmed with no recipe shown or on an enchant, live otherwise: NAV-5), dock,
+  skin's title font. Its marks, left to right: swap (the `transfer` icon; dimmed with no recipe shown or on an enchant, live otherwise: NAV-5), dock,
   lock, settings and close. Hover each → its tooltip opens above it (Open in the other tree, Undock
   or Dock beside the Professions window, Lock or unlock the window, Open the settings panel, Close).
   Result:
@@ -276,9 +274,8 @@ The Mats tree window arrived with the v0.2.0 plan's M4: a mat and the recipes th
   count of the mat, Status reads Known (green) or Not learned (muted), Can is how many you can craft
   for a known recipe and `-` otherwise. The Footer reads "Used in N recipes · K known" left and the
   version right. Hover a row → its tooltip beside the window lists Uses, Status and Can. Result:
-- **MATS-2. Back and forward.** Open three mats from the bar in turn → the back mark (`‹` until the
-  owner restores `chevron-left`, plan D6) steps to the previous mat, then the one before; at the
-  first it is dimmed and does nothing. Forward (`›`) steps back up and dims at the newest. Step back
+- **MATS-2. Back and forward.** Open three mats from the bar in turn → the back mark (the `chevron-left` icon) steps to the previous mat, then the one before; at the
+  first it is dimmed and does nothing. Forward (`chevron-right`) steps back up and dims at the newest. Step back
   once and open another mat → forward is dimmed (the steps ahead are dropped). Result:
 - **MATS-3. The drop point and the lock.** Drag the title bar → the window moves; `/reload` and open
   a mat → it opens where it was dropped. Click the lock mark → its face turns to the closed lock, the
@@ -315,7 +312,7 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
   close the Professions window under the docked tree) → the menu closes with the window. In test
   mode a right-click opens no menu. Result:
 - **NAV-5. The swap mark both ways.** In the Recipe tree select a reagent and click the swap mark
-  (`‹›` until the owner restores `transfer`) → the Mats tree opens on it. In the Mats tree select a
+  (the `transfer` icon) → the Mats tree opens on it. In the Mats tree select a
   recipe and click its swap mark → the Recipe tree shows it. With nothing to open (an enchant, an
   herb no one crafts) the mark is dimmed and does nothing. Result:
 - **NAV-6. Show in Professions, then craft.** With the profession open, right-click a known recipe's

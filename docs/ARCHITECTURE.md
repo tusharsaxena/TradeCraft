@@ -220,13 +220,6 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   on the next frame); a tab parented elsewhere, or one that appears while the window is already
   shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
   `Recipe tree ›` button opens and closes the tree.
-- Three title-bar marks draw a glyph, not their catalog icon, until the owner restores the icon
-  files from the vendored tag (v0.2.0 plan D6; the run may not write under `libs/`): the dock mark
-  draws `D` for `external-link`, the swap mark `‹›` for `transfer` and the Mats tree's back mark `‹`
-  for `chevron-left`. `C.ICONS_PENDING` lists the three, so no mark asks for art LibKa0s-Media
-  would resolve to a blank texture; the restore commit declares them on CLAUDE.md's
-  `LibKa0s icons:` line and takes them out of that table (`icons: every art name the code asks for
-  ...` holds the three together).
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).

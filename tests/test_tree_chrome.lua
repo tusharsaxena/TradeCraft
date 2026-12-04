@@ -62,9 +62,8 @@ test("tree chrome: the header marks are extras, then settings, then close", func
     local hb = RT.Chrome().hb
     assertEqual(table.concat(hb.order, ","), "swap,dock,lock,settings,close")
     local swap = hb.extras.swap
-    assertTrue(NS.Constants.ICONS_PENDING["transfer"], "transfer waits on its file (D6)")
-    assertEqual(swap:GetArt(), nil, "no art asked for while it waits")
-    assertEqual(swap.label:GetText(), L["‹›"], "the glyph instead")
+    assertEqual(NS.Constants.ICONS_PENDING["transfer"], nil, "transfer is restored (D6)")
+    assertEqual(swap:GetArt(), "transfer", "the swap mark draws its icon")
     assertFalse(swap:IsEnabled(), "disabled with no recipe shown (M4 wires it)")
     assertEqual(swap:GetTint(), "icon.dim", "and dimmed")
     assertEqual(swap.__tip, L["Open in the other tree"], "its tooltip")

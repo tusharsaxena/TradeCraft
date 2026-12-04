@@ -84,7 +84,7 @@ test("mats tree: the marks are back, forward, swap, lock, settings, close", func
             assertEqual(btn:GetArt(), w[2], w[1] .. "'s art")
         end
     end
-    assertTrue(NS.Constants.ICONS_PENDING["chevron-left"], "chevron-left waits on its file (D6)")
+    assertEqual(NS.Constants.ICONS_PENDING["chevron-left"], nil, "chevron-left is restored (D6)")
     c.done()
 end)
 

@@ -28,8 +28,8 @@ end
 
 local function marks(RT) return RT.Frame().headerButtons.extras end
 
--- The owner's D6 restore, as if landed: external-link leaves C.ICONS_PENDING (before the window is
--- built), so the dock mark takes its art.
+-- The D6 restore has landed, so external-link is not pending; this keeps the dock-art cases explicit
+-- (before the window is built) should a later icon go pending again.
 local function withArt(c) c.NS.Constants.ICONS_PENDING["external-link"] = nil end
 
 -- Open the Professions window: the follower's OnShow docks the tree (tree.open defaults true).
@@ -438,7 +438,8 @@ test("recipe tree: the dock mark draws its glyph while external-link waits on it
     local c, P = setup()
     local NS, L = c.NS, c.NS.L
     local RT = NS.RecipeTree
-    assertTrue(NS.Constants.ICONS_PENDING["external-link"], "pending until the owner's restore")
+    assertEqual(NS.Constants.ICONS_PENDING["external-link"], nil, "restored (D6)")
+    NS.Constants.ICONS_PENDING["external-link"] = true   -- as if pending: the fallback still holds
     openHost(c, P)
     local dock = marks(RT).dock
     assertEqual(dock:GetArt(), nil, "no art asked for")
