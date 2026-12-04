@@ -23,7 +23,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M2 Data core | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047, 8c9ed37, review fix 623dd7b (229 pass; matcats 1.60.1.71139, 412 trade goods) |
 | M3 Recipe-list pips + filter | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343 (not green alone: prose, fixed by 779acb7), 779acb7, 26f2468, review fix 9cff245 (254 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M4 Reagent badges | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | e433969 (M3 ledger), e44cacf, 72e8f10 (ledger), review fix 8e49c7a, f3f91c4 (281 pass; luacheck 0/0; lizard clean; matcats OK); RegisterCallback route ratified by the lead |
-| M5 Mats tree (docked + window) | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 5abc3a3 (M4 ledger, lead ruling), 945c351 (refactor: shared bracket, format, vendor ranking), efa1055 (305 pass; luacheck 0/0; lizard clean; matcats OK) |
+| M5 Mats tree (docked + window) | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 5abc3a3 (M4 ledger, lead ruling), 945c351 (refactor: shared bracket, format, vendor ranking), efa1055, 419fa19 (ledger), review fix 2625170 (315 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M6 Mats bar | [ ] | TradeCraft | — |
 | M7 Tooltips, shopping, tracker, waypoints | [ ] | TradeCraft | — |
 | M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [ ] | TradeCraft | — |
@@ -417,6 +417,22 @@ NS.TreeWindow:Toggle(), :ShowItem(itemID)  -- standalone; launcher Show window; 
 - Alt+click: `Compat.PostHookGlobal("HandleModifiedItemClick")` (pcall'd `hooksecurefunc`), once, on the first stand-up; Alt alone with `tree.altClick` on, never with Shift or Ctrl; latch-gated.
 - Settings: the Mats tree page's rows re-apply the panel and the window on change; `reloadProfile` re-applies the panel. No new schema rows (collapse, qty and folds are session state).
 - Perf: one `tree` bucket for both hosts, one bracket per rebuild. Probe gains `EventRegistry`, `OnRecipeSelected`, `HandleModifiedItemClick` and the two `C_Item` reads; diagnostics gains a `tree panel` line. Smoke: TREE-5..11, pending sign-off.
+
+**M5 review fixes (both reviews green; every major and minor fixed except where noted; 2625170).**
+
+- Stock pool: `TreeModel:Build` hands bag stock out once from one pool (seeded lazily from `NS.Counts:Have`, depth first, as `NS.Craft` does); a node's `have` is now its share, min(need, left), so the rows read "2/2" for a held reagent rather than "10/2". A held node's display-only children read a scratch copy. Test "shared reagent across two parents is counted once" (gather X = 2) and "a held node's display-only children consume no stock".
+- Item loads: each uncached id is requested once a session (`TreeModel` keeps `requested` / `failed`, cleared on stand-down); `ITEM_DATA_LOAD_RESULT` with success not true marks the id failed ("Unknown item <id>", no longer in `pending`) and queues no rebuild. The placeholder turns to "Unknown item" at the next natural rebuild, not at once (the reviewers' test asks for no rebuild).
+- Deferred loads: a base-only load redraws the open views directly (no `FDB_LOADED`, whose payload stays Full's); `View:Refresh` asks `EnsureSources` while its host is on screen (the view itself is skipped by the redraw it causes, so no double build), which covers the reopen after combat. Both scratch scenarios are tests.
+- Panel: the tab's and the panel's OnShow re-anchor at once and on the next frame (`ScheduleTimer` 0); the panel's OnShow repaints the tree (a `painted` flag stops `ApplySettings` building it a second time when the client fires OnShow inside `SetShown`); the same recipe re-fired rebuilds in place keeping folds; `TREE_OPEN` builds once. `Compat.RightEdgeTabs` counts a child that ends past the edge and starts within 8 px of it.
+- Footer: an item root sends its maker at ceil(qty / madeMin) crafts and the label shows that count; both buttons are off while that maker is unlearned. **Skipped in part:** a recipe root is not gated on `known` (the player picked it in the Professions window, and planning an unlearned recipe's mats is a fair use of the shopping list); M7 may revisit.
+- Perf: the roll-up and its text are computed once per rebuild and the selected node's source lines once per rebuild and selection; `sourceNote` passes its `Sources` answer to `vendorPrice`. `TW.Refresh` no longer brackets (the view does); test mode's `ShowNode` paint is bracketed instead, so the `tree` bucket still sees the window.
+- Rows past the fit hide after the pane shrinks; the source pane has its own mouse-wheel offset (chosen over a "+N more" line, since the rest stays reachable).
+- `/tc tree`: an id or an item link (`Compat.ItemFromLink`); a word naming no item prints "Usage: /tc tree <item id or item link>" and leaves the window; no argument shows the window on what it had.
+- Strings: joins route through `%s · %s`, `%s · not learned`, `%s (%s)`, `%s %s`, `To buy: %d (%s)`, `%d in stock`, and the stepper's `-` / `+`. The two-space indent of a source line is layout, not language, and stays.
+- Alt+click: while `MerchantFrame` is shown a click with no item location (the merchant's own buttons) opens nothing; a bag item (it carries a location) still opens. `MerchantFrame` joins the read globals; forever-quirks and TREE-10 record it.
+- `footButton` no longer overrides the Button's `GetText`; the suite reads `.Text`.
+- Process: this fix ran the full gate (eol included) before its commit; no hook was added (tooling outside the milestone).
+- Not touched: the README test badge still reads 281 (stale since M4); M9 owns the README.
 
 ## M6: Mats bar
 
