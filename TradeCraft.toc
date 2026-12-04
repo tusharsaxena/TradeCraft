@@ -94,6 +94,10 @@ modules\Known.lua
 modules\RecipeFacts.lua
 modules\Craftability.lua
 modules\Classify.lua
+# LOAD-BEARING: the recipe-list pips and the Have mats filter (the plan's M3) take a bus target and
+# append an NS.FEATURE_EVENTS row, NS.STAND_DOWN / NS.STAND_UP steps and a handler on NS.addon at
+# FILE SCOPE, so they follow core\Bus.lua and core\TradeCraft.lua; they read the data core at call time.
+modules\RecipeList.lua
 # Conventional: NS.TestMode, test mode's sample mats and recipe, read at call time.
 modules\TestMode.lua
 # LOAD-BEARING: NS.TreeWindow and NS.BINDINGS (the Show window binding's button and label, made at

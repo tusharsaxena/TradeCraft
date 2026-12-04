@@ -3,9 +3,9 @@ local _, NS = ...
 -- (savedvariables-§2). Every schema row's `default` reads it.
 --
 -- The scaffold declares every row the plan's settings pages name (the plan's M8); the features they
--- switch arrive milestone by milestone. Left for the milestone that draws them: the pip colors (M3,
--- each with its class-color companion), the mats bar's category order and hidden list (M6, a drag
--- list and a list editor).
+-- switch arrive milestone by milestone. Left for the milestone that draws them: the mats bar's
+-- category order and hidden list (M6, a drag list and a list editor). The pip colors are skin owner
+-- tokens (core/SkinSetup.lua), not rows.
 
 NS.defaults = {
     profile = {
@@ -14,8 +14,9 @@ NS.defaults = {
         scale      = 1,          -- the mats bar's scale (0.5 .. 2)
         alpha      = 1,          -- the mats bar's opacity (0 .. 1)
         locked     = true,       -- the mats bar cannot be dragged while true
-        -- The recipe list's mats pips and the Have mats filter (the plan's M3). The filter dims by
-        -- default: hiding rows is unverified on WoW Forever (the plan's conservative defaults).
+        -- The recipe list's mats pips and the Have mats filter (the plan's M3, modules/RecipeList.lua).
+        -- The filter dims by default, and "hide" dims too for now: hiding rows is unverified on WoW
+        -- Forever (the plan's conservative defaults). Its on/off is session state (NS.State).
         list = { pips = true, filterMode = "dim" },
         -- The Mats tree (the plan's M5): docked beside the Professions window, how deep sub-recipes
         -- expand, when ForeverDB_Full loads ("tree": on the tree's first open, out of combat; or

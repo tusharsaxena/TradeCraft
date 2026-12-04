@@ -45,6 +45,17 @@ C.TREE_WINDOW = { NAME = "TradeCraftTreeWindow", WIDTH = 420, HEIGHT = 480, TITL
 -- (bar.iconSize, defaults/Profile.lua) plus the inner padding on each side.
 C.MATS_BAR = { NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160 }
 
+-- The recipe list's decorations (modules/RecipeList.lua): the pip's height, its text's side padding
+-- and its gap to the row's label (the pip sits LEFT of the label, clear of the right edge where
+-- SkillUpForever draws); the Have mats chip's size and its gap to the list's Filter button; the delay
+-- before the filter's full pass starts (past the data core's 0.2 s debounces, so the list is ready),
+-- and the pass's budget per frame.
+C.RECIPE_LIST = {
+    PIP_H = 14, PIP_PAD = 3, PIP_GAP = 3, PIP_MIN_W = 18,
+    CHIP_W = 84, CHIP_H = 20, CHIP_GAP = 4,
+    PASS_DELAY = 0.25, SLICE_MS = 2,
+}
+
 -- The category order (the design spec's §6.2, the plan's Global Constraints): the mats bar's
 -- default order and the key set every later classification answers from.
 C.CATEGORIES = {

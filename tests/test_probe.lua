@@ -8,7 +8,9 @@ test("probe: the report lists every fact the plan names", function()
     local NS = T.enableAddon()
     local text = table.concat(NS.Probe.Lines(), "\n")
     for _, want in ipairs({ "ProfessionsFrame", "C_TradeSkillUI.OpenRecipe", "TooltipDataProcessor",
-        "Enum.CraftingReagentType.Basic", "RecipeList", NS.L["Schematic fields"], NS.L["Events seen"] }) do
+        "Enum.CraftingReagentType.Basic", "RecipeList", "ScrollUtil.AddInitializedFrameCallback",
+        "EventUtil.ContinueOnAddOnLoaded", "RecipeList.FilterDropdown", "RecipeList.ScrollBox.GetDataProvider",
+        NS.L["Schematic fields"], NS.L["Events seen"] }) do
         assertTrue(text:find(want, 1, true) ~= nil, "lists " .. want)
     end
 end)

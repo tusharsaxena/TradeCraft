@@ -39,11 +39,18 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- The owner tokens (LibKa0s-Skin-1.0's owner tokens): each `default` is the value Ka0s Default
 -- draws, each `follow` the nearest library ROLE token, so every other skin, and the eui source,
 -- draws it in its own palette. The recipe list's mats pips read them (the plan's M3): craft now,
--- some mats, and craftable through sub-recipes.
+-- some mats, and craftable through sub-recipes, each a text color over its own fill (the plan's
+-- #9ff0a6 on #1f4d23, #ffd36a on #4d3a0d, #9fd0ff on #13314d); every other skin draws the text in
+-- its meaning color over its card fill. `tc.dim` is the Have mats filter's dim over a row with no
+-- pip, the skin's own cover dim elsewhere.
 NS.SKIN_TOKENS = {
-    ["tc.pipFull"]    = { default = { 0.30, 0.85, 0.40, 1 }, follow = "sem.good" },
-    ["tc.pipPartial"] = { default = { 1.00, 0.82, 0.25, 1 }, follow = "sem.statusWarn" },
-    ["tc.pipSub"]     = { default = { 0.35, 0.82, 0.95, 1 }, follow = "sem.info" },
+    ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
+    ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
+    ["tc.pipPartial"]   = { default = { 1.000, 0.827, 0.416, 1 }, follow = "sem.statusWarn" },
+    ["tc.pipPartialBg"] = { default = { 0.302, 0.227, 0.051, 0.95 }, follow = "card.bg" },
+    ["tc.pipSub"]       = { default = { 0.624, 0.816, 1.000, 1 }, follow = "sem.info" },
+    ["tc.pipSubBg"]     = { default = { 0.075, 0.192, 0.302, 0.95 }, follow = "card.bg" },
+    ["tc.dim"]          = { default = { 0, 0, 0, 0.6 }, follow = "cover.dim" },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

@@ -144,6 +144,8 @@ Kit.run{
         "test_craftability",
         "test_classify",
         "test_matcats",
+        -- the recipe-list pips and the Have mats filter (the plan's M3), on the data core's fixture
+        "test_recipe_list",
         "test_slash",
         "test_tree_window",
         "test_mats_bar",

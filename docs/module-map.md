@@ -14,12 +14,12 @@ position says so beside its TOC line (toc-file-§5).
 | `core/State.lua` | session-only state: the debug flag, test mode | conventional |
 | `core/EnvSetup.lua` | `NS.Meta`, `NS.Version` (LibKa0s-Env-1.0) | conventional |
 | `core/CoreSetup.lua` | `NS.Print`, the SafeRegister family, the skin chrome, the `MakeCloseButton` wrapper (LibKa0s-Core-1.0) | before everything that prints |
-| `core/SkinSetup.lua` | the skin owner and its pip tokens, `NS.Skin`, the stored choice, the picker, the `skin` verb (LibKa0s-Skin-1.0) | registers at load; `NS.DEFAULT_SKIN` read by defaults |
-| `core/Compat.lua` | `NS.Compat`: the secret guard, combat lockdown, an item's icon, the probe's path reads, the bag count, an item's class, the trade-skill reads | read inside functions |
+| `core/SkinSetup.lua` | the skin owner and its pip and dim tokens, `NS.Skin`, the stored choice, the picker, the `skin` verb (LibKa0s-Skin-1.0) | registers at load; `NS.DEFAULT_SKIN` read by defaults |
+| `core/Compat.lua` | `NS.Compat`: the secret guard, combat lockdown, an item's icon, the probe's path reads, the bag count, an item's class, the trade-skill reads, the recipe list frame and its row initializer, `ContinueOnAddOnLoaded` | read inside functions |
 | `core/Bus.lua` | `NS.MSG` (and its alias `NS.Bus`): the test-mode edge and the data core's six messages; the bus record and targets (LibKa0s-Bus-1.0) | before any subscriber |
 | `core/WidgetsSetup.lua` | `NS.Widgets` (LibKa0s-Widgets-1.0): TestStrip, HeaderButtons, DragHandle | conventional (read at call time) |
 | `core/LifecycleSetup.lua` | the stand-down latch, `NS.StoodDownRefusal` (LibKa0s-Lifecycle-1.0) | before PerfSetup, which hands it to Perf |
-| `core/PerfSetup.lua` | `NS.Perf` with the `tree`, `bar`, `bags` and `known` buckets, `NS.PerfParent` (LibKa0s-Perf-1.0) | before any file taking `NS.Perf` as an upvalue |
+| `core/PerfSetup.lua` | `NS.Perf` with the `tree`, `bar`, `bags`, `known`, `rows` and `filter` buckets, `NS.PerfParent` (LibKa0s-Perf-1.0) | before any file taking `NS.Perf` as an upvalue |
 | `core/DebugLogSetup.lua` | `NS.DebugLog`, `NS.Debug` and its gates (LibKa0s-DebugLog-1.0) | after Constants, State and CoreSetup |
 | `core/TradeCraft.lua` | AceAddon registration, the event dispatcher (`NS.FEATURE_EVENTS`), `NS.STAND_DOWN` / `NS.STAND_UP`, `OnInitialize` / `OnEnable`, test mode | after CoreSetup: reclaims `NS.Print` from AceConsole; before every file that appends a row |
 | `core/Database.lua` | AceDB store and the migration runner | conventional |
@@ -33,6 +33,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/RecipeFacts.lua` | `NS.RecipeFacts`: a recipe's reagents and yield, the live schematic first, LibKa0s-Recipes-1.0 after; `Version()` per invalidation | takes a bus target at load |
 | `modules/Craftability.lua` | `NS.Craft`: craftable now, the pip state and the "+N" from known sub-recipes (a batched, bounded simulation), memoized | conventional |
 | `modules/Classify.lua` | `NS.Classify`: an item's primary source badge, its source list and its mat category | conventional; nothing here loads ForeverDB but `LoadSources` |
+| `modules/RecipeList.lua` | `NS.RecipeList`: the mats pip on each recipe row (a ScrollBox init callback, latch-gated, state in a weak-keyed side table), the Have mats chip and its time-sliced full pass | takes a bus target and appends an event row, a stand-down and a stand-up step at load |
 | `modules/TestMode.lua` | test mode's sample mats and sample recipe | conventional |
 | `modules/TreeWindow.lua` | `NS.TreeWindow`, the standalone Mats tree window; the Show window binding's button | publishes `NS.BINDINGS` for the General page |
 | `modules/MatsBar.lua` | `NS.MatsBar`, the mats bar HUD and the `bar` verb's act | appends event rows and a handler on `NS.addon` at load |

@@ -199,10 +199,17 @@ None measured yet. TradeCraft hangs off WoW Forever's Professions window, and th
 are open probes until someone reads them in game with `/tc probe` (modules/Probe.lua). Until then
 the plan's conservative defaults hold:
 
-- **The Professions window's recipe list.** Whether `ProfessionsFrame.CraftingPage.RecipeList`
-  exposes a filter or data-provider hook decides whether the Have mats filter can hide rows. Until
-  it is measured the filter dims (`list.filterMode = "dim"`), which needs no hook into the list's
-  data. *Measured:* not yet.
+- **The Professions window's recipe list.** The pips (the plan's M3, `modules/RecipeList.lua`) hang
+  on Retail's shapes: `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")`,
+  `ProfessionsFrame.CraftingPage.RecipeList.ScrollBox` with
+  `ScrollUtil.AddInitializedFrameCallback` (rows handed as `frame, elementData`, the node's
+  `GetData().recipeInfo.recipeID`), the row's `Label`, and `RecipeList.FilterDropdown` for the chip
+  (`FilterButton`, then `SearchBox`, as fallbacks). A missing piece leaves the list bare with no
+  error and a debug line. Whether the list exposes a filter or data-provider hook
+  (`ScrollBox.GetDataProvider` is a probe fact) decides whether the Have mats filter can hide rows;
+  until it is measured the filter dims under both `list.filterMode` values, which needs no hook into
+  the list's data. `/tc probe` reads each path (smoke rows DATA-1, ROWS-1 to ROWS-4). *Measured:* not
+  yet.
 - **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no
   "Open recipe" action is drawn. *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the

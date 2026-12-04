@@ -21,13 +21,16 @@ local M = NS.Settings.RowMakers
 -- A mats bar change rebuilds the bar.
 local function barChanged() NS.MatsBar.ApplySettings() end
 
+-- A recipe-list change repaints the rows on screen.
+local function listChanged() NS.RecipeList:Repaint() end
+
 local function listRows()
-    local at = { page = "list", group = L["Recipe list"] }
+    local at = { page = "list", group = L["Recipe list"], onChange = listChanged }
     M.bool("list.pips", P.list.pips, L["Show mats pips"],
         L["Mark each recipe in the Professions window's list with how many you can craft from the mats in your bags."], at)
     M.pick("list.filterMode", P.list.filterMode, M.choices{ "dim", L["Dim"], "hide", L["Hide"] },
         L["Have mats filter"],
-        L["What the Have mats filter does to recipes you cannot craft: dim them, or hide them. Dim is the default because hiding rows is unverified on WoW Forever."], at)
+        L["What the Have mats filter does to recipes you hold no mats for: dim them, or hide them. Hide dims too until hiding rows is confirmed safe on WoW Forever."], at)
 end
 
 local function treeRows()

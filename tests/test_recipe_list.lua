@@ -1,0 +1,388 @@
+-- tests/test_recipe_list.lua — NS.RecipeList (modules/RecipeList.lua): the mats pip on each recipe
+-- row of the Professions window and the Have mats filter (the plan's M3; Review Focus 4).
+--
+-- The Professions window is a fake built here: the kit has no ScrollBox, so `professions(m)` seeds
+-- `ProfessionsFrame.CraftingPage.RecipeList` (a ScrollBox with ForEachFrame, a FilterDropdown),
+-- `ScrollUtil.AddInitializedFrameCallback` (records the callback), `EventUtil.ContinueOnAddOnLoaded`
+-- (holds the callback until the case "loads" Blizzard_Professions) and the trade-skill reads. A row
+-- is the shape the client hands an initializer: a frame with a `Label`, and a tree node whose
+-- GetData() answers `{ recipeInfo = { recipeID } }`, or `{ categoryInfo }` for a header.
+local T = _G.TC_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Core = dofile("tests/datacore_env.lua")
+local I = Core.IDS
+
+-- The kit's frames answer GetPoint with the frame itself; record the anchors, so a case can read
+-- where the pip and the chip were put.
+local function recordPoints(m)
+    local create = m.CreateFrame
+    m.CreateFrame = function(...)
+        local f = create(...)
+        local pts = {}
+        rawset(f, "SetPoint", function(_, ...) pts[#pts + 1] = { ... } end)
+        rawset(f, "ClearAllPoints", function() pts = {} end)
+        rawset(f, "GetPoint", function(_, i) return unpack(pts[i or 1] or {}) end)
+        return f
+    end
+end
+
+local function professions(m)
+    recordPoints(m)
+    local P = { inits = {}, waiting = {}, rows = {}, ids = {}, linked = false }
+    local list = m.CreateFrame("Frame")
+    local box = m.CreateFrame("Frame", nil, list)
+    list.ScrollBox = box
+    list.FilterDropdown = m.CreateFrame("Frame", nil, list)
+    function box.ForEachFrame(_, fn)
+        for _, r in ipairs(P.rows) do
+            if fn(r.frame, r.data) then return end
+        end
+    end
+    m.ProfessionsFrame = { CraftingPage = { RecipeList = list } }
+    m.ScrollUtil = {
+        AddInitializedFrameCallback = function(sb, cb, owner)
+            P.inits[#P.inits + 1] = { box = sb, cb = cb, owner = owner }
+        end,
+    }
+    m.EventUtil = {
+        ContinueOnAddOnLoaded = function(name, fn) P.waiting[#P.waiting + 1] = { name = name, fn = fn } end,
+    }
+    m.C_TradeSkillUI = {
+        IsTradeSkillReady  = function() return true end,
+        IsTradeSkillLinked = function() return P.linked end,
+        IsTradeSkillGuild  = function() return false end,
+        GetChildProfessionInfo = function() return { parentProfessionID = 164 } end,
+        GetAllRecipeIDs    = function() return P.ids end,
+        GetRecipeInfo      = function(id) return { recipeID = id, learned = true } end,
+    }
+    P.list, P.box = list, box
+    function P.load()
+        for _, w in ipairs(P.waiting) do
+            if w.name == "Blizzard_Professions" then w.fn() end
+        end
+    end
+    -- A row as the ScrollBox acquires it (not yet laid out), and the layout: every initializer
+    -- handed the frame and its node.
+    function P.make(recipeID)
+        local frame = m.CreateFrame("Button", nil, box)
+        frame.Label = frame:CreateFontString(nil, "OVERLAY")
+        local payload = recipeID and { recipeInfo = { recipeID = recipeID } } or { categoryInfo = { name = "Axes" } }
+        local data = { GetData = function() return payload end }
+        P.rows[#P.rows + 1] = { frame = frame, data = data }
+        return frame, data
+    end
+    function P.init(frame, data)
+        for _, h in ipairs(P.inits) do h.cb(frame, data) end
+        return frame
+    end
+    function P.row(recipeID) return P.init(P.make(recipeID)) end
+    return P
+end
+
+local function setup(opts)
+    opts = opts or {}
+    local P
+    local c = Core.new(T, { mock = function(m) P = professions(m) end, recipes = opts.recipes })
+    c.P = P
+    P.load()
+    return c, P
+end
+
+local function pip(c, row)
+    local d = c.NS.RecipeList.Deco(row)
+    return d and d.pip:IsShown() and d.text:GetText() or nil
+end
+
+local function dimmed(c, row)
+    local d = c.NS.RecipeList.Deco(row)
+    return d ~= nil and d.holder:IsShown() and d.dim:IsShown()
+end
+
+-- The row's own keys, the kit's `__` recorder fields left out.
+local function keys(f)
+    local out = {}
+    for k in pairs(f) do
+        if not (type(k) == "string" and k:sub(1, 2) == "__") then out[#out + 1] = tostring(k) end
+    end
+    table.sort(out)
+    return table.concat(out, ",")
+end
+
+test("recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback", function()
+    -- red under: hooking at file load, or a second callback on a second Attach
+    local c, P = setup()
+    assertEqual(#P.inits, 1, "one initializer")
+    assertTrue(P.inits[1].box == P.box, "on the recipe list's ScrollBox")
+    c.NS.RecipeList:Attach()
+    P.load()
+    assertEqual(#P.inits, 1, "Attach is idempotent")
+    assertTrue(c.NS.RecipeList.Chip() ~= nil, "the Have mats chip is built")
+    c.fake.restore()
+end)
+
+test("recipe list: pip text per state", function()
+    -- red under: one text for every state, or a pip drawn for "none"
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local dagger = P.row(I.dagger)
+    assertEqual(pip(c, dagger), "×2", "full")
+    local d = NS.RecipeList.Deco(dagger)
+    assertEqual(select(1, d.text:GetTextColor()), (NS.SkinColor("tc.pipFull")), "full's text token")
+    c.bags[I.vial] = 0
+    local potion = P.row(I.potion)
+    assertEqual(pip(c, potion), "1/2", "partial: satisfied/total slots")
+    local enchant = P.row(I.enchant)
+    assertEqual(pip(c, enchant), nil, "none: no pip")
+    c.bags[I.bar], c.bags[I.herb], c.bags[I.ore] = 0, 2, 4
+    c.learn(I.smelt)
+    c.bump()
+    assertEqual(pip(c, dagger), "+2", "sub: extra crafts through a known sub-recipe")
+    assertEqual(select(1, d.text:GetTextColor()), (NS.SkinColor("tc.pipSub")), "sub's text token")
+    c.fake.restore()
+end)
+
+test("recipe list: the pip sits left of the row's label", function()
+    -- red under: a pip anchored on the row's right edge, where SkillUpForever draws
+    local c, P = setup()
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    local point, rel, relPoint = c.NS.RecipeList.Deco(row).pip:GetPoint(1)
+    assertEqual(point, "RIGHT")
+    assertTrue(rel == row.Label, "anchored to the label")
+    assertEqual(relPoint, "LEFT")
+    c.fake.restore()
+end)
+
+test("recipe list: header rows (no recipeInfo) untouched", function()
+    -- red under: a pip or an overlay built for every row the ScrollBox lays out
+    local c, P = setup()
+    local header = P.row(nil)
+    assertTrue(c.NS.RecipeList.Deco(header) == nil, "no decoration on a header")
+    c.NS.RecipeList:SetFilter(true)
+    assertTrue(c.NS.RecipeList.Deco(header) == nil, "the filter leaves headers alone")
+    c.fake.restore()
+end)
+
+test("recipe list: no field written to row", function()
+    -- red under: state kept on the Blizzard row (row.tcPip = ...) instead of the weak-keyed table
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local before = { list = keys(P.list), box = keys(P.box) }
+    local row, rowData = P.make(I.dagger)
+    local header, headerData = P.make(nil)
+    local rowBefore, headerBefore = keys(row), keys(header)
+    P.init(row, rowData)
+    P.init(header, headerData)
+    NS.RecipeList:SetFilter(true)
+    c.bump()
+    NS.RecipeList:SetFilter(false)
+    NS.RecipeList:Repaint()
+    assertEqual(keys(row), rowBefore, "the recipe row")
+    assertEqual(keys(header), headerBefore, "the header row")
+    assertEqual(keys(P.list), before.list, "the recipe list frame")
+    assertEqual(keys(P.box), before.box, "the ScrollBox")
+    assertTrue(NS.RecipeList.Deco(row) ~= nil, "the decoration lives in the side table")
+    c.fake.restore()
+end)
+
+test("recipe list: linked view untouched", function()
+    -- red under: pips drawn on someone else's list, or its recipes written to the known cache
+    local c, P = setup()
+    local NS = c.NS
+    P.linked = true
+    P.ids = { I.dagger, I.smelt }
+    local calls, real = 0, NS.Craft.Evaluate
+    NS.Craft.Evaluate = function(...) calls = calls + 1 return real(...) end
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    c.m.__fireEvent("TRADE_SKILL_LIST_UPDATE")
+    c.m.__fireTimers()
+    NS.RecipeList:SetFilter(true)
+    for _ = 1, 5 do c.m.__fireTimers() end
+    NS.Craft.Evaluate = real
+    assertTrue(NS.RecipeList.Deco(row) == nil, "no pip on a linked view")
+    assertEqual(calls, 0, "nothing evaluated for a linked view")
+    assertTrue(next(NS.db.char.known) == nil, "no known-cache write")
+    assertFalse(NS.RecipeList.Chip():IsShown(), "the chip hides on a linked view")
+    c.fake.restore()
+end)
+
+test("recipe list: repaint on BAGS_CHANGED", function()
+    -- red under: pips painted only when the ScrollBox lays a row out
+    local c, P = setup()
+    local row = P.row(I.dagger)
+    assertEqual(pip(c, row), nil, "nothing held")
+    c.bags[I.bar], c.bags[I.herb] = 2, 1
+    c.bump()
+    assertEqual(pip(c, row), "×1", "repainted after the bag generation bumped")
+    c.fake.restore()
+end)
+
+test("recipe list: list.pips off hides every pip, on brings them back", function()
+    -- red under: the row's setting read nowhere, or a change that waits for the next bag bump
+    local c, P = setup()
+    c.bags[I.bar], c.bags[I.herb] = 2, 1
+    local row = P.row(I.dagger)
+    c.NS.SetByPath("list.pips", false)
+    assertEqual(pip(c, row), nil, "off")
+    c.NS.SetByPath("list.pips", true)
+    assertEqual(pip(c, row), "×1", "on")
+    c.fake.restore()
+end)
+
+test("recipe list: filter dims rows with no pip (default mode)", function()
+    -- red under: the filter hiding rows, dimming every row, or dimming through the row's own alpha
+    local c, P = setup()
+    local NS = c.NS
+    assertEqual(NS.GetSetting("list.filterMode"), "dim")
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local dagger, enchant = P.row(I.dagger), P.row(I.enchant)
+    assertFalse(dimmed(c, enchant), "the filter starts off")
+    local alphaSet = false
+    enchant.SetAlpha = function() alphaSet = true end
+    assertTrue(NS.RecipeList:SetFilter(true), "on")
+    assertTrue(NS.RecipeList:IsFilterOn())
+    assertTrue(dimmed(c, enchant), "a row with no pip is dimmed")
+    assertFalse(dimmed(c, dagger), "a row with a pip is not")
+    assertFalse(alphaSet, "the row's own alpha is never set")
+    NS.RecipeList:SetFilter(false)
+    assertFalse(dimmed(c, enchant), "off undims")
+    c.fake.restore()
+end)
+
+test("recipe list: hide mode dims too, until a safe hiding path is probed", function()
+    -- red under: hide mode reaching into the list's data provider
+    local c, P = setup()
+    c.NS.SetByPath("list.filterMode", "hide")
+    local enchant = P.row(I.enchant)
+    c.NS.RecipeList:SetFilter(true)
+    assertTrue(dimmed(c, enchant), "dimmed under hide mode")
+    c.fake.restore()
+end)
+
+test("recipe list: the chip toggles the filter and sits beside Filter", function()
+    -- red under: a chip anchored to nothing, or a click that does not reach SetFilter
+    local c, P = setup()
+    local chip = c.NS.RecipeList.Chip()
+    local _, rel = chip:GetPoint(1)
+    assertTrue(rel == P.list.FilterDropdown, "anchored to the filter dropdown")
+    chip:__fire("OnClick")
+    assertTrue(c.NS.RecipeList:IsFilterOn(), "a click turns it on")
+    chip:__fire("OnClick")
+    assertFalse(c.NS.RecipeList:IsFilterOn(), "a second turns it off")
+    c.fake.restore()
+end)
+
+test("recipe list: the chip's tooltip opens above it through LibKa0s-Tooltip-1.0", function()
+    -- red under: a chip with no hint, or one drawn on GameTooltip by hand
+    local c = setup()
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(el, title, lines, kind) seen = { el = el, title = title, n = #lines, kind = kind } end
+    local chip = c.NS.RecipeList.Chip()
+    chip:__fire("OnEnter")
+    Tip.ShowLines = real
+    assertTrue(seen ~= nil and seen.el == chip, "shown for the chip")
+    assertEqual(seen.title, c.NS.L["Have mats"])
+    assertEqual(seen.kind, "chrome", "attached above the chip")
+    c.fake.restore()
+end)
+
+test("recipe list: a profile switch repaints the rows", function()
+    -- red under: list.pips read only when a row is laid out or the bags change
+    local c, P = setup()
+    c.bags[I.bar], c.bags[I.herb] = 2, 1
+    local row = P.row(I.dagger)
+    c.NS.db:SetProfile("Other")
+    c.NS.db.profile.list.pips = false
+    c.NS.db:SetProfile("Default")
+    c.NS.db:SetProfile("Other")
+    assertEqual(pip(c, row), nil, "repainted from the new profile")
+    c.fake.restore()
+end)
+
+test("recipe list: the filter's full pass is time-sliced at about 2 ms a frame", function()
+    -- red under: one blocking loop over every recipe on each BAGS_CHANGED
+    local c, P = setup()
+    local NS, m = c.NS, c.m
+    P.ids = { I.smelt, I.smeltAlt, I.potion, I.dagger, I.enchant, I.cycleA, I.cycleB }
+    c.bags[I.ore], c.bags[I.bar], c.bags[I.herb] = 4, 5, 3
+    local real = NS.Craft.Evaluate
+    local perFrame, frames = 0, {}
+    NS.Craft.Evaluate = function(...)
+        m.__profileMs = m.__profileMs + 1   -- each evaluation costs 1 ms here
+        perFrame = perFrame + 1
+        return real(...)
+    end
+    NS.RecipeList:SetFilter(true)
+    for _ = 1, 20 do
+        perFrame = 0
+        if m.__fireTimers() == 0 then break end
+        if perFrame > 0 then frames[#frames + 1] = perFrame end
+    end
+    NS.Craft.Evaluate = real
+    assertTrue(#frames >= 3, "spread over several frames: " .. #frames)
+    for i, n in ipairs(frames) do assertTrue(n <= 2, ("frame %d evaluated %d"):format(i, n)) end
+    -- smelt (4 ore), smeltAlt (ore x2), dagger (bars and herb), potion partial (herb) have a pip
+    assertEqual(NS.RecipeList.Count(), 4, "the pass counted every recipe with a pip")
+    assertTrue(NS.RecipeList.Chip().Text:GetText():find("4", 1, true) ~= nil, "the chip shows the count")
+    c.fake.restore()
+end)
+
+test("recipe list: a bag change restarts the pass instead of stacking a second", function()
+    -- red under: every BAGS_CHANGED starting its own pass alongside the last
+    local c, P = setup()
+    local NS, m = c.NS, c.m
+    P.ids = { I.smelt, I.smeltAlt, I.potion, I.dagger }
+    NS.RecipeList:SetFilter(true)
+    c.bump()
+    c.bump()
+    local pending = 0
+    for _, t in ipairs(m.__timers) do
+        if not (t.cancelled or (t.timer and t.timer.cancelled)) then pending = pending + 1 end
+    end
+    assertTrue(pending <= 1, "one pass queued: " .. pending)
+    c.fake.restore()
+end)
+
+test("recipe list: a repaint is one rows bracket and a pass slice one filter bracket", function()
+    -- red under: a repaint or a slice outside its perf bracket
+    local c, P = setup()
+    local NS = c.NS
+    local seen, realNote = {}, NS.Perf.Note
+    NS.Perf.Note = function(key) seen[key] = (seen[key] or 0) + 1 end
+    NS.Perf.on = true
+    P.ids = { I.dagger }
+    P.row(I.dagger)
+    NS.RecipeList:Repaint()
+    NS.RecipeList:SetFilter(true)
+    for _ = 1, 5 do c.m.__fireTimers() end
+    NS.Perf.on = false
+    NS.Perf.Note = realNote
+    assertTrue((seen.rows or 0) >= 1, "rows was never reached")
+    assertTrue((seen.filter or 0) >= 1, "filter was never reached")
+    c.fake.restore()
+end)
+
+test("recipe list: disabled → callback no-ops (latch)", function()
+    -- red under: an init callback (which cannot be unregistered) still painting while stood down
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    NS.RecipeList:SetFilter(true)
+    NS.SetByPath("enabled", false)
+    assertTrue(NS.IsStoodDown())
+    local d = NS.RecipeList.Deco(row)
+    assertFalse(d.holder:IsShown(), "the stand-down hides every decoration")
+    assertFalse(NS.RecipeList.Chip():IsShown(), "and the chip")
+    local late = P.row(I.dagger)
+    assertTrue(NS.RecipeList.Deco(late) == nil, "a row laid out while stood down is left alone")
+    assertFalse(NS.RecipeList:IsFilterOn(), "the filter is off while stood down")
+    NS.SetByPath("enabled", true)
+    assertEqual(pip(c, row), "×2", "the stand-up repaints")
+    assertTrue(NS.RecipeList.Chip():IsShown(), "and shows the chip")
+    c.fake.restore()
+end)

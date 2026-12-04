@@ -23,8 +23,9 @@ skin seam, test mode, the perf wiring, diagnostics, the probe, the Show window k
 surface shells, the Mats tree window and the mats bar. The plan's M2 adds the data core: bag counts
 per debounced generation (`NS.Counts`), the learned-recipe cache (`NS.Known`), recipe facts
 (`NS.RecipeFacts`), craftability with the "+N" sub-recipe simulation (`NS.Craft`), source
-classification (`NS.Classify`) and the generated mat-category seed. Every feature that draws them
-arrives in the plan's M3 to M8.
+classification (`NS.Classify`) and the generated mat-category seed. The plan's M3 draws the first
+of them on the Professions window: a mats pip on each recipe row and the Have mats filter
+(`NS.RecipeList`). The other features arrive in the plan's M4 to M8.
 
 ## Module Map
 
@@ -34,7 +35,7 @@ Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipe
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), test mode's samples, the Mats tree window, the mats bar, the probe and the
+classification), the recipe list's pips and Have mats filter, test mode's samples, the Mats tree window, the mats bar, the probe and the
 diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
@@ -70,15 +71,19 @@ becomes readable.
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
 the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
-learned-recipe cache). Registered on enable and on every stand-up, all taken down by the stand-down
+learned-recipe cache; the data-source change also restarts the Have mats pass). The recipe list
+hangs on Blizzard_Professions through `EventUtil.ContinueOnAddOnLoaded`, not an event row. Registered on enable and on every stand-up, all taken down by the stand-down
 ([data-flow.md](data-flow.md)).
 
 ## Taint Notes
 
 - Every frame is a plain insecure frame; the binding button is a plain `Button`, not a secure
   template, so no protected call is reachable from it.
-- Nothing writes a field onto a Blizzard frame; the docked tree (the plan's M5) keeps its state in
-  weak-keyed side tables.
+- Nothing writes a field onto a Blizzard frame. The recipe-list pips (the plan's M3) keep each row's
+  decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
+  texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
+  (latch-gated, since it cannot be unregistered) and a `HookScript("OnShow")` on the list; the
+  docked tree (the plan's M5) will do the same.
 - Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
   panel.
 - Numeric API reads go through `NS.Compat` with `IsSecret`; tooltip hooks (the plan's M7) check
@@ -99,8 +104,14 @@ learned-recipe cache). Registered on enable and on every stand-up, all taken dow
 - The kit's AceDB fake has no `char` table, so the data core suites seed `NS.db.char` themselves
   (`tests/datacore_env.lua`); the real AceDB provides it.
 - The Mats tree window's body is a placeholder until the plan's M5.
-- The pip colors, the bar's category order and the hidden list are not rows yet ([schema.md](schema.md),
-  *Deferred rows*).
+- The bar's category order and the hidden list are not rows yet ([schema.md](schema.md),
+  *Deferred rows*). The pip colors are skin owner tokens, not rows.
+- The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with
+  `list.filterMode = "hide"`, until a safe path into the recipe list's data provider is measured on
+  WoW Forever ([forever-quirks.md](forever-quirks.md)). Its on/off is for the session.
+- The recipe-list pip and the Have mats chip are anchored by the Retail layout (the pip left of the
+  row's label, the chip right of the Filter dropdown); their fit on WoW Forever's window, beside
+  SkillUpForever, is smoke rows ROWS-1 and ROWS-4.
 - The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
 - `libs/LibKa0s/` and `tests/_kit/` are vendored from a pre-release commit (46b24638, ahead of
   v1.125.0); re-vendor from the release tag before v0.1.0 ships (the plan's M10).

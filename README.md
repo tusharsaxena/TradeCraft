@@ -3,15 +3,17 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-229%2F229_passing-green)
+![Tests](https://img.shields.io/badge/Tests-246%2F246_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
 Ka0s TradeCraft adds recipe mats, where to get them, and a bar of the trade goods in your bags to WoW Forever's Professions window. Settings are under the game's Settings, AddOns, Ka0s TradeCraft, and `/tc` (or `/tradecraft`) opens them.
 
-This is the first build. It has the settings panel, the mats bar, the Mats tree window, test mode, skins and the probe. The recipe-list pips, the docked tree, the tooltip lines and the shopping list come in the builds after it.
+This is the first build. It has the settings panel, the mats bar, the Mats tree window, test mode, skins and the probe, and on the Professions window a mats pip on each recipe row and a Have mats filter. The docked tree, the reagent badges, the tooltip lines and the shopping list come in the builds after it.
 
 ## Usage
+
+Open a profession and each recipe in the list gets a small mark left of its name. A green `×3` means you can craft it three times from what is in your bags. A yellow `1/2` means you hold enough of one of its two mats. A blue `+2` means you can craft it twice more by first making a missing mat with another recipe you know. No mark means you hold none of it. The Have mats button beside Filter dims the recipes with no mark and counts the ones you can work on. Click it again to clear it. The marks can be turned off on the Recipe list settings page.
 
 The Mats tree is a window that shows a recipe's mats and what you hold of each. `/tc toggle`, the minimap menu's Show window entry, or a key you bind opens and closes it, and `/tc tree` followed by an item id opens it on that item. No key is bound to start with. Set one under Options, Keybindings, Ka0s TradeCraft, or on the Keybindings tab of the General settings page.
 
@@ -27,6 +29,7 @@ If a feature looks wrong, type `/tc probe`. It writes what your client offers Tr
 
 - ForeverDB is optional. TradeCraft never loads it at login and never from a tooltip. ForeverDB (Full) loads only the first time you open the Mats tree, out of combat, and you can tell it never to load.
 - TradeCraft keeps its own settings and reads no other addon's.
+- The recipe marks are drawn on top of the Professions window and change nothing in it, so selecting and crafting a recipe work as they always do. Only the recipes on screen are worked out, and the Have mats count is spread over several frames, so the window does not stutter.
 - When you disable the addon (`/tc disable`, or Enabled in the minimap menu), it stops completely: the window and the bar close and nothing runs until you type `/tc enable`.
 
 ## FAQ
@@ -35,6 +38,7 @@ If a feature looks wrong, type `/tc probe`. It writes what your client offers Tr
 |---|---|
 | Does it work on Retail? | No. The game does not list it on Retail, because its recipe and source data only exist on WoW Forever. |
 | Do I need ForeverDB? | No. Without it the Mats tree still shows recipes and what you hold. ForeverDB adds drop sources and vendors. |
+| Why does Have mats dim recipes instead of hiding them? | Hiding rows means changing Blizzard's recipe list, and that is not yet known to be safe on WoW Forever. Until it is, both settings dim. |
 | Why is the mats bar empty? | This first build shows sample mats in test mode only. The bag scan comes in a later build. |
 
 ## Troubleshooting

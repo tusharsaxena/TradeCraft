@@ -23,6 +23,7 @@ read_globals = {
   "Settings", "StaticPopup_Show", "YES", "NO",
   -- TradeCraft's reads (core/Compat.lua)
   "STANDARD_TEXT_FONT", "issecretvalue", "C_Item", "C_TradeSkillUI", "Enum",
+  "ProfessionsFrame", "ScrollUtil", "EventUtil",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).

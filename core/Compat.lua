@@ -2,9 +2,10 @@ local _, NS = ...
 -- core/Compat.lua — NS.Compat, every client call Ka0s TradeCraft makes outside the library's majors
 -- (compat). The ForeverDB reads are LibKa0s-ForeverDB-1.0's (core/ForeverDBSetup.lua); what is
 -- left is here: the secret guard, the combat lockdown, an item's icon (the mats bar's sample), the
--- probe's presence check, and the data core's reads (the plan's M2): the bag count, an item's class,
--- and the trade-skill API (the open profession, its recipes and a recipe's schematic). Each later
--- milestone adds its own reads here (links, the merchant).
+-- probe's presence check, the data core's reads (the plan's M2): the bag count, an item's class,
+-- and the trade-skill API (the open profession, its recipes and a recipe's schematic), and the
+-- Professions window's recipe list and its row initializer (the plan's M3). Each later milestone
+-- adds its own reads here (links, the merchant).
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret
 -- first, a missing API answers its documented absent value and never raises.
@@ -141,6 +142,40 @@ function Compat.RecipeSchematic(recipeID)
     if type(recipeID) ~= "number" then return nil end
     local s = tradeSkillCall("GetRecipeSchematic", recipeID, false)
     return type(s) == "table" and s or nil
+end
+
+-- ── the Professions window (the plan's M3) ───────────────────────────────────────────────────
+
+--- ProfessionsFrame.CraftingPage.RecipeList, read field by field, or nil while Blizzard_Professions
+--- has not loaded (or the client lays the window out otherwise). Read only.
+--- @return table|nil
+function Compat.RecipeListFrame()
+    local pf = ProfessionsFrame
+    local page = type(pf) == "table" and pf.CraftingPage
+    local list = type(page) == "table" and page.RecipeList
+    return type(list) == "table" and list or nil
+end
+
+--- Register `fn(frame, elementData)` for every row `scrollBox` lays out
+--- (ScrollUtil.AddInitializedFrameCallback, which cannot be unregistered). False without the API.
+--- @return boolean
+function Compat.AddRowInitializer(scrollBox, fn, owner)
+    local SU = ScrollUtil
+    if type(scrollBox) ~= "table" or type(SU) ~= "table" or type(SU.AddInitializedFrameCallback) ~= "function" then
+        return false
+    end
+    SU.AddInitializedFrameCallback(scrollBox, fn, owner, false)
+    return true
+end
+
+--- Run `fn` once `addon` has loaded, at once if it already has
+--- (EventUtil.ContinueOnAddOnLoaded). False without the API, and `fn` is not run.
+--- @return boolean
+function Compat.ContinueOnAddOnLoaded(addon, fn)
+    local EU = EventUtil
+    if type(EU) ~= "table" or type(EU.ContinueOnAddOnLoaded) ~= "function" then return false end
+    EU.ContinueOnAddOnLoaded(addon, fn)
+    return true
 end
 
 --- Enum.CraftingReagentType.Basic, the slot type a recipe's required reagents carry (1 when the

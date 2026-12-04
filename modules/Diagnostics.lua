@@ -61,10 +61,14 @@ local function data(out)
     out:add(TAG, "recipes: library=%s", recipes and "LibKa0s-Recipes-1.0" or "absent")
 end
 
--- The launcher and the probe's presence facts, each by presence alone.
+-- The launcher, the recipe list's hook (the plan's M3) and the probe's presence facts, each by
+-- presence alone.
 local function integrations(out)
     local Lc = NS.Launcher
     out:add(TAG, "launcher: registered=%s shown=%s", Lc and read(Lc.IsRegistered, Lc), Lc and read(Lc.IsShown, Lc))
+    local RL = NS.RecipeList
+    out:add(TAG, "recipe list: attached=%s filter=%s passCount=%s", read(RL.IsAttached, RL),
+        read(RL.IsFilterOn, RL), tostring(RL.Count()))
     for _, fact in ipairs(NS.Probe.PATHS) do
         out:add(TAG, "probe: %s=%s", fact[1], NS.Compat.PathType(fact[2]))
     end

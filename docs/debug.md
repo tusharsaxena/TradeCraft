@@ -7,6 +7,8 @@ LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/tc debug` toggles t
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window, so a
 bug can be reproduced with the console closed and read afterwards. Lines are tag-first: `[Set]` (the
 write seam), `[Test]` (test mode), `[Init]` (a dispatcher handler that raised), `[Migrate]`, `[Bus]`,
+`[Known]` (a learned set replaced), `[List]` (the recipe list attached or not found, the Have mats
+filter turned on or off, each finished pass's count),
 plus the library's own `[Cmd]`, `[Cfg]`, `[Launcher]` and `[Lifecycle]` lines.
 
 ## The diagnostics report
@@ -30,7 +32,7 @@ per section. This addon writes the sections, in `modules/Diagnostics.lua`:
 | `settings` | every setting that differs from its default, plus `enabled`, `skin.source`, `skin.skin` always |
 | `state` | the Mats tree window shown and the item it was asked for; the mats bar shown, wanted and locked; test mode; or "stood down: runtime state released" |
 | `data` | ForeverDB present and loaded (never a load: `Available()` is the call that loads it, so the report reads `Status` and `IsLoaded`), ForeverDB_Full's status and the `tree.fullDB` policy, LibKa0s-Recipes-1.0's presence |
-| `integrations` | the launcher; every `/tc probe` fact by presence |
+| `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); every `/tc probe` fact by presence |
 | `skin` | the skin engine's minor, the stored and the applied choice |
 | `rejected` | the events `SafeRegisterEvent` refused this session |
 
@@ -41,7 +43,9 @@ protected function and is safe in combat. It does not read other addons' data or
 
 `/tc probe` (`modules/Probe.lua`) writes what the client offers TradeCraft to the debug console:
 the Professions window, `C_TradeSkillUI.OpenRecipe` and `GetRecipeSchematic`, `TooltipDataProcessor`,
-`Enum.CraftingReagentType.Basic`, the recipe list and its scroll box, the data core's reads
+`Enum.CraftingReagentType.Basic`, the recipe list and its scroll box, the recipe list's hooks and
+pieces (`ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoaded`, the list's
+`FilterDropdown` and its ScrollBox's `GetDataProvider`), the data core's reads
 (`C_Item.GetItemCount`, `C_TradeSkillUI.GetChildProfessionInfo`, `GetAllRecipeIDs`,
 `IsTradeSkillLinked`), the field names of the last live schematic the data core read
 (modules/RecipeFacts.lua) and the events seen this session (`BAG_UPDATE_DELAYED`,

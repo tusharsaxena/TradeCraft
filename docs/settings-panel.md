@@ -35,7 +35,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 ## Recipe list
 
 - **Recipe list** (tab): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
-  Hide). The pip colors arrive with the plan's M3.
+  Hide; Hide dims too until a safe hiding path is measured). Either change repaints the rows on
+  screen. The pip colors are skin owner tokens (`tc.pip*`, `core/SkinSetup.lua`), drawn by the
+  chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
+  the session.
 
 ## Mats tree
 

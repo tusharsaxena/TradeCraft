@@ -20,6 +20,13 @@ PR.PATHS = {
     { "Enum.CraftingReagentType.Basic",   "Enum.CraftingReagentType.Basic" },
     { "RecipeList",                       "ProfessionsFrame.CraftingPage.RecipeList" },
     { "RecipeList.ScrollBox",             "ProfessionsFrame.CraftingPage.RecipeList.ScrollBox" },
+    -- The recipe list's pips and the Have mats filter (the plan's M3, modules/RecipeList.lua): the
+    -- two hooks it hangs on, the Filter button its chip sits beside, and the data provider a safe
+    -- "hide" would have to go through (until it is measured the filter dims).
+    { "ScrollUtil.AddInitializedFrameCallback", "ScrollUtil.AddInitializedFrameCallback" },
+    { "EventUtil.ContinueOnAddOnLoaded",  "EventUtil.ContinueOnAddOnLoaded" },
+    { "RecipeList.FilterDropdown",        "ProfessionsFrame.CraftingPage.RecipeList.FilterDropdown" },
+    { "RecipeList.ScrollBox.GetDataProvider", "ProfessionsFrame.CraftingPage.RecipeList.ScrollBox.GetDataProvider" },
     -- The data core's reads (the plan's M2, core/Compat.lua).
     { "C_Item.GetItemCount",              "C_Item.GetItemCount" },
     { "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetChildProfessionInfo" },

@@ -9,6 +9,7 @@ local L = NS.L
 -- Every key below is the English string itself (localization-§1), in key order. The fourteen mat
 -- categories (core/Constants.lua C.CATEGORIES) are looked up by their key, L[cat.key].
 L["  %s: %d of %d"] = true
+L["%d/%d"] = true
 L["%s is unavailable: the LibKa0s library did not load."] = true
 L["%s x%d"] = true
 L["%s, so performance measurement is unavailable."] = true
@@ -18,6 +19,7 @@ L["%s, so there is no minimap button and no broker plugin."] = true
 L["%s: %d lines written to the debug console. Use Copy to share it."] = true
 L["%s: %s"] = true
 L["%s; running on reduced built-in fallbacks."] = true
+L["+%d"] = true
 L["A row of categories with a flyout each, or a grid of every item."] = true
 L["Add TradeCraft to item tooltips"] = true
 L["Add the recipes an item is used in to its tooltip."] = true
@@ -31,6 +33,7 @@ L["Cloth"] = true
 L["Debug console"] = true
 L["Diagnostic report written to the debug console: %d lines. Use Copy to share it."] = true
 L["Dim"] = true
+L["Dim the recipes you hold no mats for. Each row's pip shows how many you can craft."] = true
 L["Dock beside the Professions window"] = true
 L["Drag this handle, or the bar itself, to move the bar."] = true
 L["Drag to move the mats bar."] = true
@@ -43,6 +46,8 @@ L["Font"] = true
 L["Font outline"] = true
 L["Grid"] = true
 L["HUD text only"] = true
+L["Have mats"] = true
+L["Have mats (%d)"] = true
 L["Have mats filter"] = true
 L["Herb"] = true
 L["Hide"] = true
@@ -151,7 +156,7 @@ L["Turn the addon off \226\128\148 `/tc enable` turns it back on"] = true
 L["Turn the addon on"] = true
 L["Unlock the mats bar so it can be dragged"] = true
 L["Vertical"] = true
-L["What the Have mats filter does to recipes you cannot craft: dim them, or hide them. Dim is the default because hiding rows is unverified on WoW Forever."] = true
+L["What the Have mats filter does to recipes you hold no mats for: dim them, or hide them. Hide dims too until hiding rows is confirmed safe on WoW Forever."] = true
 L["When the full ForeverDB loads for drop rates and spots: on the tree's first open, out of combat, or never. A tooltip never loads it."] = true
 L["When the mats bar shows."] = true
 L["When the tree first opens"] = true
@@ -170,6 +175,7 @@ L["no recipe selected yet"] = true
 L["none"] = true
 L["unknown command '%s'"] = true
 L["v%s slash commands"] = true
+L["×%d"] = true
 
 -- The metatable answers the key itself; `true` above only documents the key. Replace each `true`
 -- with the key so a lookup never answers a boolean.

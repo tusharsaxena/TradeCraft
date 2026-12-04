@@ -16,6 +16,7 @@ free number in its theme, and a retired number is never reused.
 | BAR-1..4 | Mats bar | The switch, unlock and drag, visibility, scale and opacity |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
+| ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
 | PANEL-1..2 | Panel | The landing page and the six pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
@@ -24,8 +25,8 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 
-The plan's later milestones add the ROWS, BADGES, TOOLTIP, SHOP and TRACK themes with the features
-they check.
+The plan's later milestones add the BADGES, TOOLTIP, SHOP and TRACK themes with the features they
+check.
 
 ## Before you start
 
@@ -90,7 +91,8 @@ they check.
   (`C_Item.GetItemCount`, `C_Item.GetItemInfoInstant`, and `C_TradeSkillUI`'s
   `GetChildProfessionInfo`, `GetBaseProfessionInfo`, `GetAllRecipeIDs`, `GetRecipeInfo`,
   `IsTradeSkillReady`, `IsTradeSkillLinked`, `IsTradeSkillGuild`) read `function`; record what
-  `GetProfessions` reads. `/reload`, then open `WTF/Account/<account>/SavedVariables/TradeCraft.lua`
+  `GetProfessions` reads, and what the recipe list's facts read (`ScrollUtil.AddInitializedFrameCallback`,
+  `EventUtil.ContinueOnAddOnLoaded`, `RecipeList.FilterDropdown`, `RecipeList.ScrollBox.GetDataProvider`). `/reload`, then open `WTF/Account/<account>/SavedVariables/TradeCraft.lua`
   → `TradeCraftDB.char["<Name> - <Realm>"].known` holds one table keyed by the profession's parent
   skill line (186 for Mining, 164 for Blacksmithing), listing only
   recipes you have learned. Record the key you see. Result:
@@ -99,6 +101,30 @@ they check.
   not yours was added. Result:
 - **DATA-3. Bag updates.** Loot or move a stack, then `/tc probe` → `BAG_UPDATE_DELAYED` is counted
   among the events seen, and no Lua error appears. Result:
+
+## Recipe list
+
+- **ROWS-1. Pips.** With some mats in your bags, open a profession you know (Blacksmithing, say) → a
+  recipe you can craft now shows a green `×N` pip left of its name, one you hold some of the mats for
+  a yellow `satisfied/total` pip, one a known sub-recipe makes craftable (smelt the bars it needs) a
+  blue `+N` pip, and one you hold nothing for no pip. Category headers carry none. The pip does not
+  cover the name, the row's left edge or its expand arrow; record what you see. Clicking a recipe
+  selects it and the Create button works as before. Result:
+- **ROWS-2. Repaint.** With the window open, take a mat out of the bank or sell one → within a moment
+  the pips on screen change; scroll the list → rows that come into view are right too. No Lua error.
+  Result:
+- **ROWS-3. Have mats chip.** Click the Have mats chip beside Filter → its label lights, recipes with
+  no pip dim (the name side; the right edge stays readable), and within a second the label reads
+  `Have mats (N)`; click it again → nothing is dimmed. Set Recipe list → Have mats filter to Hide →
+  rows still dim, not hide. No frame hitch when turning it on with a long list (`/tc perf` names the
+  `rows` and `filter` buckets). Result:
+- **ROWS-4. Beside SkillUpForever.** With SkillUpForever enabled, open the same profession → its
+  numbers on each row's right edge stay readable with the pips drawn and with the Have mats dim on;
+  the chip does not cover the Filter button or the search box. Record where each sits. Result:
+- **ROWS-5. A linked view.** Open another player's profession link → no pips, no chip, nothing dimmed;
+  back on your own profession they return. Result:
+- **ROWS-6. Disable.** `/tc disable` with the window open → every pip, dim and the chip go; scroll
+  the list → nothing is drawn; `/tc enable` → they come back. Result:
 
 ## Panel
 
@@ -150,3 +176,4 @@ they check.
 | ID | Origin | Why it is owed |
 |---|---|---|
 | INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
+| ROWS-1 .. ROWS-6 | the plan's M3 (recipe-list pips and the Have mats filter) | no client run has been recorded yet |

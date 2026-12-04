@@ -22,7 +22,7 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder) | `modules/MatsBar.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
-| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh` | `modules/Known.lua` |
+| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (restarts the Have mats pass) | `modules/Known.lua`, `modules/RecipeList.lua` |
 
 The item-data event (`ITEM_DATA_LOAD_RESULT`) arrives with the first surface that draws a name or an
 icon (the plan's M5 and M6).
@@ -55,11 +55,34 @@ icon (the plan's M5 and M6).
   player asked for sources. Otherwise the badge falls back to the recipe table and the item's mat
   category, and `Sources` answers nil. A tooltip hover never loads it.
 
+## The recipe list (the plan's M3)
+
+- **Attaching.** Every stand-up runs `NS.RecipeList:Attach()`, which hands its hook to
+  `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")` once (run at once if the window's addon
+  has loaded). The hook registers one `ScrollUtil.AddInitializedFrameCallback` on
+  `ProfessionsFrame.CraftingPage.RecipeList.ScrollBox`, builds the Have mats chip beside the list's
+  Filter dropdown and hooks the list's `OnShow` (`HookScript`, non-writing). It never hooks
+  `CraftRecipe`, `CraftingPage:Init` or `ShowUIPanel`.
+- **Rows.** The ScrollBox calls the initializer for each row it lays out. While stood down it
+  returns at once (the callback cannot be unregistered). A header (no `recipeInfo`) and a linked or
+  guild view are left bare. Otherwise `NS.Craft:Evaluate(recipeID)` (memoized) sets the pip: `×N`,
+  `satisfied/total`, `+N`, or none; the row's decoration (our holder frame, pip and dim texture) is
+  kept in a weak-keyed side table, never on the row.
+- **Repaints.** `BAGS_CHANGED`, `KNOWN_CHANGED`, a `list.*` setting, a profile switch and the stand-up
+  repaint the rows on screen (`ScrollBox:ForEachFrame`), one `rows` bracket.
+- **The Have mats filter.** The chip toggles `NS.State.listFilter` (session only, off while stood
+  down). On, a row with no pip is dimmed (both `filterMode`s for now). The chip's count is a full
+  pass over the open profession's learned recipes (`GetAllRecipeIDs` + `GetRecipeInfo().learned`),
+  started 0.25 s after the filter turns on, the list shows, the data source changes, or the bags or
+  learned recipes change; it runs as AceTimer slices of at most 2 ms (`filter` brackets), and a new
+  trigger cancels the running pass rather than stacking a second.
+
 ## The stand-down
 
 `disabled` (the Enabled setting) and `perf` (a capture) are holds on one latch
-(`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step, the Mats tree window
-and the mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
+(`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
+off, its pass dropped, every recipe-row decoration and the chip hidden), the Mats tree window and the
+mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
 every bus target stood down. Up: the bus targets back, the events re-registered from current state,
 every `NS.STAND_UP` step, then the window and the bar re-applied from current settings.
 

@@ -39,7 +39,9 @@ TradeCraftDB
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
 ```
 
-Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The minimap row's path is
+Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The Have mats filter's
+on/off (`NS.State.listFilter`, the chip on the Professions window) is session state too, and no row:
+a view toggle on Blizzard's list, off at every login and while stood down. The minimap row's path is
 `global.minimap.shown`, stored inverted onto LibDBIcon's `global.minimap.hide` and exempt from every
 reset (launcher-§3).
 
@@ -54,10 +56,12 @@ profession view.
 
 ## Deferred rows
 
-The plan names three rows the scaffold leaves to the milestone that draws their editor: the pip
-colors with their class-color companions (M3), `bar.order` (a drag list, M6) and `bar.hidden` (a
-list editor, M6). Each arrives with its default here and a migration step if it changes a stored
-shape.
+The plan names two rows the scaffold leaves to the milestone that draws their editor: `bar.order`
+(a drag list, M6) and `bar.hidden` (a list editor, M6). Each arrives with its default here and a
+migration step if it changes a stored shape. The pip colors, once a third, were ruled at M3 to be
+skin owner tokens (`tc.pipFull` / `tc.pipFullBg`, `tc.pipPartial` / `tc.pipPartialBg`, `tc.pipSub` /
+`tc.pipSubBg`, `tc.dim`; `core/SkinSetup.lua`), so each skin draws them in its own palette and no
+color row or class-color companion is stored.
 
 ## Migrations
 

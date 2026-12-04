@@ -34,9 +34,10 @@ state leaks between cases.
 | `test_probe` | `/tc probe`: every fact the plan names, presence reads, events seen, the report in the console with one chat pointer (chat with no pointer on a library-absent load) |
 | `test_test_mode` | test mode on and off, refused in combat, ended by combat, nothing stored |
 | `test_launcher`, `test_keybinds`, `test_skinsetup` | the launcher's menu order and handlers (the Mats bar extra row included); the Show window binding; the skin seam |
-| `test_perf` | the `tree` and `bar` buckets reached by real brackets, a bracket putting back its parent |
+| `test_perf` | the declared buckets, `tree` and `bar` reached by real brackets, a bracket putting back its parent |
 | `test_counts`, `test_known` | the bag count (bags only, secret → 0), its per-generation cache, the 0.2 s debounce (a storm, in combat too, is one bump) and its `bags` bracket, the stand-down; the learned-recipe cache keyed by parent line, linked and guild views skipped, the events and their probe counts |
 | `test_recipe_facts`, `test_craftability` | the live schematic's Basic slots over the library, the secret and empty fallbacks, the cache; full / partial / sub / none, "+N" through known sub-recipes only, a shared reagent not double-counted, `madeMin`, a cycle and a self-referencing recipe terminating, the depth cap 4, the 99-craft cap, the memo |
+| `test_recipe_list` | the recipe-list pips and the Have mats filter on a fake Professions window: attaching through `EventUtil` and the ScrollBox's init callback, the pip per state and its anchor left of the label, headers and linked views untouched, no field written to a Blizzard frame, the repaint on `BAGS_CHANGED` and on a profile switch, the dim (and hide mode dimming too), the chip and its tooltip, the 2 ms time-sliced full pass that restarts instead of stacking, the `rows` and `filter` brackets, the latch while stood down |
 | `test_classify`, `test_matcats` | the primary badge's precedence, the source list, nothing loading ForeverDB but `LoadSources`, each `mock_foreverdb` preset falling back to the item class; the generated category seed |
 
 The data core suites build their own instance through `tests/datacore_env.lua` (a bag the case

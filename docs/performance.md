@@ -10,10 +10,17 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeC
 | `bar` | `modules/MatsBar.lua` `MB.Refresh` | — | one rebuild of the mats bar |
 | `bags` | `modules/Counts.lua`, the debounce timer's callback | — | one bag-generation bump: the cache cleared and `BAGS_CHANGED` sent, so every subscriber's recompute is inside it |
 | `known` | `modules/Known.lua`, the debounce timer's callback | — | one known-recipe refresh: the open profession's learned list read and compared, and `KNOWN_CHANGED` sent when it changed |
+| `rows` | `modules/RecipeList.lua` `RL:Repaint` | — | one pass over the recipe rows on screen (`ScrollBox:ForEachFrame`): each row's pip evaluated (memoized) and painted |
+| `filter` | `modules/RecipeList.lua`, one slice of the Have mats pass | — | one slice of the filter's full pass: learned recipes evaluated until `C.RECIPE_LIST.SLICE_MS` (2 ms) is spent |
 
-The plan names four buckets (its M8); `rows` (one recipe-list pip pass, M3) is declared with the
-code it measures, because `tests/test_perf.lua`, `tests/test_counts.lua` and `tests/test_known.lua` hold every declared
-bucket to being reached by a real bracket.
+The plan names four buckets (its M8); `rows` and `filter` (M3) are declared with the code they
+measure, because `tests/test_perf.lua`, `tests/test_counts.lua`, `tests/test_known.lua` and
+`tests/test_recipe_list.lua` hold every declared bucket to being reached by a real bracket.
+
+**Why the filter is sliced.** A full craftability pass over one profession costs about 15 ms (the M2
+review), so the pips evaluate only the rows the ScrollBox lays out (memoized by `NS.Craft`), and the
+Have mats count is a queue of AceTimer slices of at most 2 ms each, restarted (never stacked) by a
+bag, known-recipe or data-source change.
 
 Each bracket is the gated shape (performance-§2) and puts back the parent key it found, on its exit
 and on an error (performance-§3):

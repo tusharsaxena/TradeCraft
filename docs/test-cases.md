@@ -133,6 +133,26 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
+### test_recipe_list.lua (17)
+
+- recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
+- recipe list: pip text per state
+- recipe list: the pip sits left of the row's label
+- recipe list: header rows (no recipeInfo) untouched
+- recipe list: no field written to row
+- recipe list: linked view untouched
+- recipe list: repaint on BAGS_CHANGED
+- recipe list: list.pips off hides every pip, on brings them back
+- recipe list: filter dims rows with no pip (default mode)
+- recipe list: hide mode dims too, until a safe hiding path is probed
+- recipe list: the chip toggles the filter and sits beside Filter
+- recipe list: the chip's tooltip opens above it through LibKa0s-Tooltip-1.0
+- recipe list: a profile switch repaints the rows
+- recipe list: the filter's full pass is time-sliced at about 2 ms a frame
+- recipe list: a bag change restarts the pass instead of stacking a second
+- recipe list: a repaint is one rows bracket and a pass slice one filter bracket
+- recipe list: disabled → callback no-ops (latch)
+
 ### test_slash.lua (6)
 
 - slash: every entry is a positional triple
@@ -201,7 +221,7 @@ Total.
 
 ### test_perf.lua (3)
 
-- perf: the declared buckets are tree, bar, bags and known
+- perf: the declared buckets are tree, bar, bags, known, rows and filter
 - perf: tree and bar are noted while a capture is on, and nothing is noted while off
 - perf: a bracket puts back the parent it found, and on an error
 
@@ -352,6 +372,7 @@ Total.
 | test_craftability.lua | 19 |
 | test_classify.lua | 15 |
 | test_matcats.lua | 7 |
+| test_recipe_list.lua | 17 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 6 |
 | test_mats_bar.lua | 7 |
@@ -375,4 +396,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **229** |
+| **Total** | **246** |
