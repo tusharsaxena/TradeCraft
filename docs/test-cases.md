@@ -469,7 +469,7 @@ Total.
 - mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
 - mats bar: an open flyout holds the bar's fade until it closes
 
-### test_matsbar_items.lua (8)
+### test_matsbar_items.lua (13)
 
 - mats bar items: an override moves an item to another category, built-in or custom
 - mats bar items: always-show items stay at count 0, grayed
@@ -479,6 +479,11 @@ Total.
 - mats bar items: the add box takes a name, an id or a link; an unknown name is refused with a line
 - mats bar: a slot's right-click menu offers Move to category, Always show, Never show and Open the shopping list; a category button's offers Open the shopping list and Mats bar settings
 - mats bar: in combat the menu opens but writes nothing protected
+- mats bar items: a category name is counted in letters, not bytes
+- mats bar items: the empty whitelist's hint follows the label size
+- mats bar items: a non-mat on Never show reads Other; an unknown id is refused; a mat added to its own category says so
+- mats bar items: the Items tab dims while the bar is off, and My categories refuses in combat
+- mats bar: Mats bar settings follows combat while its menu is open
 
 ### test_waypoint.lua (12)
 
@@ -820,7 +825,7 @@ Total.
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
 | test_matsbar_look.lua | 13 |
-| test_matsbar_items.lua | 8 |
+| test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 42 |
@@ -845,4 +850,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **631** |
+| **Total** | **636** |

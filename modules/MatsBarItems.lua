@@ -20,6 +20,8 @@ local _, NS = ...
 -- bar.order, so its items return to their natural category and the order list stays valid.
 --
 -- Nothing here is protected: every write is profile data, so the slot menu writes in combat too.
+-- An item the game does not know (GetItemInfoInstant answers nothing) is refused for Always show
+-- and an override, so a mistyped id never leaves a blank slot on the bar.
 
 NS.MatsBarItems = NS.MatsBarItems or {}
 local MI = NS.MatsBarItems
@@ -34,6 +36,9 @@ local function list(path)
     return type(v) == "table" and v or {}
 end
 
+-- Whether the game knows `itemID` (GetItemInfoInstant, which needs no item cache).
+local function known(itemID) return NS.Compat.ItemClass(itemID) ~= nil end
+
 local function copy(t)
     local out = {}
     for k, v in pairs(t) do out[k] = v end
@@ -41,6 +46,14 @@ local function copy(t)
 end
 
 -- ── the categories ──────────────────────────────────────────────────────────────────────────
+
+--- How many letters `s` holds (UTF-8 characters, as the name box's SetMaxLetters counts), not bytes.
+--- @param s string
+--- @return number
+function MI.Letters(s)
+    if type(s) ~= "string" then return 0 end
+    return select(2, s:gsub("[^\128-\191]", ""))
+end
 
 --- Whether `key` has the shape of a custom category's key ("c" and a number).
 --- @return boolean
@@ -132,11 +145,11 @@ local function setIn(path, itemID, on)
     return (NS.SetByPath(path, set))
 end
 
---- Put `itemID` on Always show (`on`), taking it off Never show, or off Always show. Answers whether
---- it landed.
+--- Put `itemID` on Always show (`on`), taking it off Never show, or off Always show. An item the game
+--- does not know is refused. Answers whether it landed.
 --- @return boolean
 function MI.SetAlways(itemID, on)
-    if type(itemID) ~= "number" then return false end
+    if type(itemID) ~= "number" or (on and not known(itemID)) then return false end
     if on and not setIn("bar.hidden", itemID, false) then return false end
     return setIn("bar.always", itemID, on)
 end
@@ -150,10 +163,11 @@ function MI.SetNever(itemID, on)
 end
 
 --- File `itemID` under category `key` (bar.catOf). Its natural category, or nil, clears the override.
---- Refused for a category the bar does not have. Answers whether it landed.
+--- Refused for a category the bar does not have, or an item the game does not know. Answers whether
+--- it landed.
 --- @return boolean
 function MI.SetCategory(itemID, key)
-    if type(itemID) ~= "number" or (key ~= nil and not MI.IsCategory(key)) then return false end
+    if type(itemID) ~= "number" or (key ~= nil and not (MI.IsCategory(key) and known(itemID))) then return false end
     local map = copy(list("bar.catOf"))
     if key == MI.NaturalOf(itemID) then key = nil end
     if map[itemID] == key then return true end
@@ -174,7 +188,7 @@ local function trim(s) return type(s) == "string" and s:match("^%s*(.-)%s*$") or
 -- Why `name` cannot be a new category's name, or nil when it can.
 local function refusal(name)
     if name == "" then return L["Name the category first."] end
-    if #name > BAR.NAME_MAX then return L["A category name is at most %d letters."]:format(BAR.NAME_MAX) end
+    if MI.Letters(name) > BAR.NAME_MAX then return L["A category name is at most %d letters."]:format(BAR.NAME_MAX) end
     if #MI.Custom() >= BAR.CUSTOM_MAX then return L["The bar takes at most %d categories of your own."]:format(BAR.CUSTOM_MAX) end
     local want = name:lower()
     for _, key in ipairs(C.CATEGORIES) do

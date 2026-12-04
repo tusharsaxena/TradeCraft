@@ -300,10 +300,11 @@ local function shopRow()
 end
 
 -- Mats bar settings: the client's settings panel, so not in combat.
+-- Disabled while in combat, read each time the menu asks, so a menu open across combat's edge follows it.
 local function settingsRow()
-    local fighting = Compat.InCombatLockdown()
-    return { value = "settings", label = L["Mats bar settings"], disabled = fighting,
-             tooltip = fighting and L["The settings open out of combat."] or nil,
+    return { value = "settings", label = L["Mats bar settings"],
+             disabled = function() return Compat.InCombatLockdown() end,
+             tooltip = L["The settings open out of combat."],
              onClick = function()
                  if running() and not Compat.InCombatLockdown() then NS.OpenOptionsPanel("bar") end
              end }

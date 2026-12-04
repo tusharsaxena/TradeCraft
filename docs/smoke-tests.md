@@ -336,21 +336,26 @@ plan's M4, and CARD with its M5.
   reads Which items (Bar shows), Always show, Never show, Category for an item and My categories.
   Type the name of a mat in your bags into Always show's box and press Enter → it is listed with its
   category; add one by id and one by Shift-clicking its link into the box; type a name nothing has →
-  an orange line under the box says no item has that name, and nothing is added. Add a mat you hold
+  an orange line under the box says no item has that name, and nothing is added; type `123456789` →
+  one chat line says the game knows no item with that id, and nothing is added. Add a mat you hold
   none of (by id) → it stands on the bar at 0, desaturated, in its category's flyout or grid row;
   loot one → it takes its color and its count. Bar shows Only my Always show list → only those mats
   remain; remove them all → the bar stays on screen with one line, `Always show is empty. Add mats
   on the Mats bar settings' Items tab.`, nothing cut or overlapping. Back to Every mat I hold → the
-  bar is as before. Result:
+  bar is as before. Turn Show the mats bar off → every editor on the Items tab is grayed out. Result:
 - **BAR-24. Never show with its add box.** Type a mat's name into Never show's box → it leaves the
-  bar and, if it was on Always show, leaves that list. Alt+click a mat on Always show → it moves to
+  bar and, if it was on Always show, leaves that list. Hide an item that is not a mat (a sword) →
+  listed with `Other` beside it. Alt+click a mat on Always show → it moves to
   Never show. Remove it from Never show → it is back. In combat a change on either list is refused
   with one gray line. Result:
 - **BAR-25. Categories: overrides and your own.** Under My categories add `Alchemy supplies` →
   listed with 0 items; adding `alchemy SUPPLIES` again or `Herb` → one chat line says the name is
   taken. Under Category for an item pick Move it to Alchemy supplies and add a vial → it leaves its
   category on the bar for a new Alchemy supplies button (its name under it, its accent the Other
-  family's), and the list shows it with 1 item. On the Order tab Alchemy supplies is a row like the
+  family's), and the list shows it with 1 item. Pick Move it to Herb and add a herb → one chat line
+  says it is already in Herb, and nothing is listed. Type `Kräuter und Öle für Tränke` as a category name → the box
+  stops at 24 letters and Add takes what it holds, with no chat line (accented letters count once). In combat Add and Remove under My categories each print
+  `Categories change out of combat.` and change nothing. On the Order tab Alchemy supplies is a row like the
   others: drag it to the top → the bar lays it first. Remove the category → the vial is back in its
   own category, the Order tab has one row fewer and still drags. Result:
 - **BAR-26. The right-click menus** (spec 9, 10). Right-click a mat in a flyout or the grid → a Ka0s
@@ -359,7 +364,8 @@ plan's M4, and CARD with its M5.
   Open the shopping list → the shopping window toggles. Right-click a category button → Open the
   shopping list and Mats bar settings (opens this page). In combat the menu still opens and its
   picks work, with no taint or blocked-action message, and Mats bar settings is grayed out with a
-  tooltip saying the settings open out of combat. Result:
+  tooltip saying the settings open out of combat; with the menu still open, leave combat → it is
+  live again. Result:
 
 ## Mats tree
 

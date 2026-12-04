@@ -490,7 +490,7 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   removes it). A right-click opens a LibKa0s-Widgets ContextMenu at the pointer
   (`NS.MatsBarSlot.MenuRows`): on an item slot Move to category (`NS.MatsBarItems.SetCategory`),
   Always show, Never show and Open the shopping list (`NS.ShoppingWindow.Toggle`); on a category
-  button Open the shopping list and Mats bar settings (`NS.OpenOptionsPanel("bar")`, disabled in
-  combat). Every other pick writes profile data or opens a window of ours, so the menu works in
+  button Open the shopping list and Mats bar settings (`NS.OpenOptionsPanel("bar")`, disabled while
+  in combat, read each time the menu asks, so an open menu follows combat's edge). Every other pick writes profile data or opens a window of ours, so the menu works in
   combat. A setting change through these writes rebuilds the bar (the rows' `onChange`). A locked bar
   with nothing to show (and no hint) hides; the stand-down hides the bar and closes its flyout.

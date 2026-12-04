@@ -11,8 +11,9 @@ local _, NS = ...
 --                     Order tab and the bar like the built-in ones
 --
 -- The three id lists are the library's O.IdList (the add box resolves a name, an id or a link through
--- O.ResolveId and refuses an unknown name on its status line; it refuses a change in combat). My
--- categories is drawn here: a name is not an id. Every write goes through NS.MatsBarItems, so through
+-- O.ResolveId and refuses an unknown name on its status line; it refuses a change in combat), in this
+-- addon's words (`strings`, from the locale). My categories is drawn here: a name is not an id. While
+-- the bar is off every editor here is drawn dimmed, as the page's other rows are. Every write goes through NS.MatsBarItems, so through
 -- the one seam. The tables are map rows (skipRender), drawn by this tab and never by the flow engine.
 --
 -- LOAD-BEARING: after settings/RowMakers.lua (NS.Settings.RowMakers) and before
@@ -52,7 +53,7 @@ end
 local function isEntry(e, seen)
     if type(e) ~= "table" or not isCustomKey(e.key) or seen[e.key] then return false end
     seen[e.key] = true
-    return NS.Settings.Checks.nonEmptyString(e.name) and #e.name <= BAR.NAME_MAX
+    return NS.Settings.Checks.nonEmptyString(e.name) and NS.MatsBarItems.Letters(e.name) <= BAR.NAME_MAX
 end
 
 -- { { key, name } } with unique keys, at most CUSTOM_MAX (bar.custom).
@@ -88,14 +89,30 @@ end
 
 local MI = function() return NS.MatsBarItems end
 
--- The ids of a set, sorted, in O.IdList's entry shape, each with its bar category as a suffix.
+-- Every editor on this tab is dimmed while the bar is off (the page's offOr rule).
+local function barOff() return NS.GetSetting("bar.enabled") ~= true end
+
+-- O.IdList's words in this addon's locale (its `{name}` tokens are the library's).
+local function idWords()
+    return {
+        add = L["Add"], remove = L["Remove"], empty = L["Type an id, a link or a name."],
+        notFound = L["No item named '{text}' that the game can find. {hint}"],
+        nameHint = L["Names work for items you carry (or carried this session) and ones this list knows; otherwise use the id or shift-click a link."],
+        ambiguous = L["Several items are named '{text}'. Pick one from the list, or use the id."],
+        unknown = L["Unknown item {id}"], looking = L["Looking up items."], more = L["+{count} more"],
+    }
+end
+
+local function itemLabel(id) return NS.Compat.ItemName(id) or tostring(id) end
+
+-- The ids of a set, sorted, in O.IdList's entry shape, each with its bar category as a suffix (an
+-- item that is no bar item, a non-mat on Never show, reads Other, where it would be filed).
 local function setEntries(path)
     return function()
         local out = {}
         local set = NS.GetSetting(path)
         for id in pairs(type(set) == "table" and set or {}) do
-            local key = MI().CategoryOf(id)
-            out[#out + 1] = { id = id, suffix = key and MI().Label(key) or nil }
+            out[#out + 1] = { id = id, suffix = MI().Label(MI().CategoryOf(id) or "Other") }
         end
         table.sort(out, function(a, b) return a.id < b.id end)
         return out
@@ -116,7 +133,10 @@ local function alwaysList(ctx)
         tooltip = L["An item id, a link or the name of an item in your bags. It stays on the bar, grayed at 0."],
         emptyText = L["No mats are on Always show."],
         entries = setEntries("bar.always"), candidates = heldItems,
-        onAdd = function(id) MI().SetAlways(id, true) end,
+        strings = idWords(), disabled = barOff(),
+        onAdd = function(id)
+            if not MI().SetAlways(id, true) then NS.Print(L["The game knows no item with the id %d."]:format(id)) end
+        end,
         onRemove = function(id) MI().SetAlways(id, false) end,
     })
 end
@@ -127,6 +147,7 @@ local function neverList(ctx)
         tooltip = L["An item id, a link or the name of a mat in your bags."],
         emptyText = L["No mats are hidden. Alt+click a mat on the bar to hide it."],
         entries = setEntries("bar.hidden"), candidates = heldItems,
+        strings = idWords(), disabled = barOff(),
         onAdd = function(id) NS.MatsBar.HideItem(id) end,
         onRemove = function(id) NS.MatsBar.UnhideItem(id) end,
     })
@@ -159,11 +180,23 @@ local function overrideEntries()
     return out
 end
 
+-- Move a mat's add: the item to the dropdown's category. One already there by nature stores nothing,
+-- so that says so; an item the game does not know is refused with a line.
+local function moveItem(id)
+    local key = pickedCategory()
+    local map = NS.GetSetting("bar.catOf")
+    if key == MI().NaturalOf(id) and (type(map) ~= "table" or map[id] == nil) then
+        return NS.Print(L["%s is already in %s."]:format(itemLabel(id), MI().Label(key)))
+    end
+    if not MI().SetCategory(id, key) then NS.Print(L["The game knows no item with the id %d."]:format(id)) end
+end
+
 local function categoryBlock(ctx)
     H.Section(ctx, L["Category for an item"])
     H.RenderGrid(ctx, { {
         type = "string", label = L["Move it to"],
         tooltip = L["The category the next item you add here is filed under."],
+        disabledIf = barOff,
         values = categoryChoices,
         get = function() return pickedCategory() end,
         set = function(v) picked = v end,
@@ -173,7 +206,8 @@ local function categoryBlock(ctx)
         tooltip = L["An item id, a link or the name of an item in your bags. Remove puts it back in its own category."],
         emptyText = L["No mats are moved to another category."],
         entries = overrideEntries, candidates = heldItems,
-        onAdd = function(id) MI().SetCategory(id, pickedCategory()) end,
+        strings = idWords(), disabled = barOff(),
+        onAdd = moveItem,
         onRemove = function(id) MI().SetCategory(id, nil) end,
     })
 end
@@ -220,6 +254,10 @@ local function nameBox(ctx, scroll)
     add:SetRelativeWidth(0.2)
     add:SetCallback("OnClick", function() addCategory(ctx, eb:GetText()) end)
     H.AttachTooltip(eb, L["New category name"], L["A name for a category of your own, up to %d letters."]:format(BAR.NAME_MAX))
+    if barOff() then
+        eb:SetDisabled(true)
+        add:SetDisabled(true)
+    end
     line(scroll, { eb, add })
 end
 
@@ -233,6 +271,7 @@ local function categoryLine(ctx, scroll, e)
     remove:SetRelativeWidth(0.2)
     remove:SetCallback("OnClick", function() guarded(ctx, function() MI().RemoveCategory(e.key) end) end)
     H.AttachTooltip(remove, L["Remove"], L["Remove this category. Its mats go back to their own categories."])
+    if barOff() then remove:SetDisabled(true) end
     line(scroll, { label, remove })
 end
 

@@ -117,13 +117,14 @@ tab's Never show list. The window redo's R6 adds `bar.mode` (a `pick` row) and t
 `bar.always`, `bar.catOf` and `bar.custom`, each written only through `NS.MatsBarItems` (modules/
 MatsBarItems.lua: `SetAlways`, `SetNever`, `SetCategory`, `AddCategory`, `RemoveCategory`) from the
 Items tab's lists and the slot's right-click menu. Always show and Never show are kept apart (adding an
-item to one takes it off the other); an override equal to the item's natural category is not stored;
+item to one takes it off the other); an override equal to the item's natural category is not stored; an item the game does not know
+(`Compat.ItemClass` answers nothing) is refused for Always show and an override;
 a custom key is `c` and one past the highest stored, so a removed key is not handed out again while
 a later one stands. Removing a custom category writes `bar.catOf` without its overrides, `bar.order`
 without its key, then `bar.custom` without it. The checks: Always show, like Never show, takes item
 ids mapped to `true`; `bar.catOf` item ids mapped to a built-in key or a custom-shaped key (`c` and a
 number); `bar.custom` a list of at most 12 `{ key, name }` with unique custom-shaped keys and a name
-of 1 to 24 characters; `bar.order` every built-in key once plus custom-shaped keys at most once each
+of 1 to 24 letters (UTF-8 characters, `NS.MatsBarItems.Letters`, not bytes); `bar.order` every built-in key once plus custom-shaped keys at most once each
 (a key whose category is gone is read past by `NS.MatsBar.Order`, which appends any custom category
 the stored order lacks). `bar.backdropColor` and `bar.borderColor` are `color` rows storing a plain
 `{ r, g, b, a }` with a real default; each follows the skin through its `<color>FromSkin` bool row

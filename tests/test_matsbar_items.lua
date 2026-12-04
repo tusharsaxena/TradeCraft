@@ -331,3 +331,129 @@ test("mats bar: in combat the menu opens but writes nothing protected", function
     end
     B.m.inCombat = false
 end)
+
+-- ── the review's edges ──────────────────────────────────────────────────────────────────────
+
+-- Every NS.Print line while `fn` runs.
+local function printed(NS, fn)
+    local lines, print_ = {}, NS.Print
+    NS.Print = function(line) lines[#lines + 1] = line end
+    local ok, err = pcall(fn)
+    NS.Print = print_
+    if not ok then error(err, 0) end
+    return lines
+end
+
+test("mats bar items: a category name is counted in letters, not bytes", function()
+    -- red under: a name length read with #, which refuses an accented name the box let through
+    local B = bags(HELD)
+    local NS, MI, BAR = B.NS, B.NS.MatsBarItems, B.NS.Constants.MATS_BAR
+    local e = "\195\169"   -- one letter, two bytes
+    local full = string.rep(e, BAR.NAME_MAX)
+    assertEqual(MI.Letters(full), BAR.NAME_MAX, "counted in letters")
+    local key, why = MI.AddCategory(full)
+    assertTrue(key ~= nil, "a name of exactly the most letters is taken: " .. tostring(why))
+    assertEqual(NS.GetSetting("bar.custom")[1].name, full, "and stored through the schema's check")
+    local over, refusal = MI.AddCategory(string.rep("\195\182", BAR.NAME_MAX + 1))
+    assertEqual(over, nil, "one letter more is refused")
+    assertEqual(refusal, NS.L["A category name is at most %d letters."]:format(BAR.NAME_MAX))
+end)
+
+test("mats bar items: the empty whitelist's hint follows the label size", function()
+    -- red under: a hint whose font is set once at build, so a new label size leaves it stale
+    local B = bags(HELD)
+    local NS = B.NS
+    NS.SetByPath("bar.mode", "always")
+    local f = NS.MatsBar.Frame()
+    assertTrue(f.hint:IsShown(), "the hint is up")
+    local _, before = f.hint:GetFont()
+    NS.SetByPath("bar.labelSize", 16)
+    local _, after = f.hint:GetFont()
+    assertTrue(type(before) == "number" and type(after) == "number" and after > before,
+        "the hint grew with the label size: " .. tostring(before) .. " -> " .. tostring(after))
+end)
+
+test("mats bar items: a non-mat on Never show reads Other; an unknown id is refused; a mat added to its own category says so", function()
+    -- red under: a Never show entry with no category, a bogus id kept as a blank slot, or a silent
+    -- add that stores nothing
+    local B = bags(HELD)
+    local NS, MI, L = B.NS, B.NS.MatsBarItems, B.NS.L
+    MI.SetNever(E.SWORD, true)
+    local view = E.renderTab(B, L["Items"])
+    local tagged = false
+    for _, w in ipairs(view.made) do
+        local t = type(w.text) == "string" and w.text or ""
+        if t:find(E.NAMES[E.SWORD], 1, true) and t:find(L["Other"], 1, true) then tagged = true end
+    end
+    assertTrue(tagged, "the non-mat on Never show carries Other")
+    local BOGUS = 123456789
+    assertFalse(MI.SetAlways(BOGUS, true), "an id the game does not know is refused for Always show")
+    assertFalse(MI.SetCategory(BOGUS, "Cloth"), "and for a category")
+    assertEqual(NS.GetSetting("bar.always")[BOGUS], nil)
+    assertTrue(MI.SetAlways(BOGUS, false), "taking it off is still fine")
+    local lines = printed(NS, function()
+        view.all("EditBox", L["Show a mat"])[1]:__fire("OnEnterPressed", tostring(BOGUS))
+    end)
+    assertEqual(NS.GetSetting("bar.always")[BOGUS], nil, "the add box adds nothing")
+    assertEqual(#lines, 1, "and says why in one line")
+    view = E.renderTab(B, L["Items"])
+    view.labeled(L["Move it to"]):__fire("OnValueChanged", "Herb")
+    lines = printed(NS, function()
+        view.all("EditBox", L["Move a mat"])[1]:__fire("OnEnterPressed", tostring(HERB_A))
+    end)
+    assertEqual(NS.GetSetting("bar.catOf")[HERB_A], nil, "nothing is stored for its own category")
+    assertEqual(#lines, 1, "one line")
+    assertEqual(lines[1], L["%s is already in %s."]:format(E.NAMES[HERB_A], L["Herb"]))
+end)
+
+test("mats bar items: the Items tab dims while the bar is off, and My categories refuses in combat", function()
+    -- Review Focus 5 and R5's bar-off rule. red under: a list editor live while the bar is off, or a
+    -- category added or removed in combat
+    local B = bags(HELD)
+    local NS, MI, L = B.NS, B.NS.MatsBarItems, B.NS.L
+    local key = MI.AddCategory("Alchemy supplies")
+    MI.SetCategory(HERB_A, key)
+    NS.SetByPath("bar.enabled", false)
+    local view = E.renderTab(B, L["Items"])
+    for _, label in ipairs({ L["Show a mat"], L["Hide a mat"], L["Move a mat"], L["New category name"] }) do
+        local eb = view.all("EditBox", label)[1]
+        assertTrue(eb ~= nil and eb.disabled == true, label .. " is dimmed while the bar is off")
+    end
+    assertTrue(view.labeled(L["Move it to"]).disabled == true, "and Move it to")
+    assertTrue(view.button(L["Remove"]).disabled == true, "and a category's Remove")
+    NS.SetByPath("bar.enabled", true)
+    view = E.renderTab(B, L["Items"])
+    assertFalse(view.all("EditBox", L["New category name"])[1].disabled == true, "live again with the bar on")
+    local custom, order, catOf = NS.GetSetting("bar.custom"), NS.GetSetting("bar.order"), NS.GetSetting("bar.catOf")
+    B.m.inCombat = true
+    B.m.__fireEvent("PLAYER_REGEN_DISABLED")
+    local remove
+    for _, w in ipairs(view.made) do
+        if w.type == "Button" and w.text == L["Remove"] then remove = w end
+    end
+    local lines = printed(NS, function()
+        view.all("EditBox", L["New category name"])[1]:__fire("OnEnterPressed", "Smithing supplies")
+        remove:__fire("OnClick")
+    end)
+    B.m.inCombat = false
+    assertEqual(#NS.GetSetting("bar.custom"), 1, "no category added in combat")
+    assertEqual(NS.GetSetting("bar.custom")[1].key, key, "and none removed")
+    assertTrue(NS.GetSetting("bar.custom") == custom and NS.GetSetting("bar.order") == order
+        and NS.GetSetting("bar.catOf") == catOf, "bar.custom, bar.order and bar.catOf untouched")
+    local said = 0
+    for _, l in ipairs(lines) do if l == L["Categories change out of combat."] then said = said + 1 end end
+    assertEqual(said, 2, "each refused act says so")
+end)
+
+test("mats bar: Mats bar settings follows combat while its menu is open", function()
+    -- red under: a disabled flag read once when the menu opens, so it stays dimmed after combat
+    local B = bags(HELD)
+    local NS = B.NS
+    local menus = spyMenu(NS)
+    B.m.inCombat = true
+    NS.MatsBar.Icons()[1]:__fire("OnClick", "RightButton")
+    local settings = row(menus[#menus].rows, "settings")
+    assertTrue(isOn(settings, "disabled"), "disabled in combat")
+    B.m.inCombat = false
+    assertFalse(isOn(settings, "disabled"), "and enabled once combat ends, the menu still open")
+end)
