@@ -342,9 +342,12 @@ end
 
 -- A fill of `itemID` the client ran on its own (a refresh), on a tooltip one of our elements owns for
 -- that item: its extras again, after the block. Nothing during ShowItem's own fill, nothing on a
--- forbidden tooltip.
+-- forbidden tooltip. The hooks cannot be removed, so this runs on every game item tooltip: the
+-- cheapest exits come first (stood down, then nothing of ours pending; `next` allocates nothing),
+-- and only then the forbidden check and the owner read (F-003).
 local function refillExtras(tip, itemID)
-    if filling or type(itemID) ~= "number" or Compat.Forbidden(tip) then return end
+    if filling or NS.IsStoodDown() or next(extrasFor) == nil then return end
+    if type(itemID) ~= "number" or Compat.Forbidden(tip) then return end
     local owner = ownerOf(tip)
     local entry = owner ~= nil and extrasFor[owner]
     if entry and entry.itemID == itemID then appendExtras(tip, entry, TT.WroteBlock(tip, itemID)) end
