@@ -43,7 +43,7 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 | M7 Mats bar in ConsumableMaster's look | [x] done (unpushed) | cdd3ca8, f25b21b (ledger), b06aaae (review fixes) |
 | M8 Release prep for 0.2.0 (docs sync, audit, review) | [x] done: docs sync (917979c); audit `docs/audits/2026-12-04-v0.2.0/` and review `docs/reviews/2026-12-04-v0.2.0/` (3def647) with their fixes; release record re-run at the final HEAD (`docs/automated-tests/20261204-212117/`, green) | 917979c (docs sync), 0792145 (M8 review fixes), 3def647 (bundles), e3159df, 2d03368, d65c8f1, b83d711, a544a51, bab3ff4, 9699916 (fixes), b85f5d7 (plan), `docs(release)` re-run record commit |
 | M8 Bump, release record and push (owner's "0.2.0"; no merge, no tag) | [x] done; the branch was pushed at 2254d11 (this row's ledger commit), never merged or tagged | 9181b09 (version test), 688364b (Release v0.2.0) |
-| M8 Cleanup (after the owner's merge go-ahead only) | [ ] todo | |
+| M8 Cleanup (after the owner's merge go-ahead only) | [x] done | merged 488d1a1 (--no-ff), tag v0.2.0; worktree removed and pruned; both run branches deleted locally and on origin; no stashes |
 
 Resume rule: read this ledger, the *Owner rulings* above and `git log feat/2026-12-04-v0.2.0-feedback`, then restart at the first unchecked row's first unchecked step.
 
@@ -695,12 +695,12 @@ Flyout order (the one rule the layout function does not fix): sort the category'
 
 **Cleanup (only after the owner's go-ahead merge of `feat/2026-12-04-v0.2.0-feedback`, and the `v0.2.0` tag at merge time):**
 
-- [ ] Run from the main checkout `/mnt/d/Profile/Users/Tushar/Documents/GIT/TradeCraft`:
+- [x] Run from the main checkout `/mnt/d/Profile/Users/Tushar/Documents/GIT/TradeCraft`:
   - `git worktree remove "../#Worktrees/tradecraft-v020"`, then `git worktree prune`;
   - `git branch -d feat/2026-12-04-v0.2.0-feedback fix/classify-limited-vendor` (local);
   - `git push origin --delete feat/2026-12-04-v0.2.0-feedback fix/classify-limited-vendor` (remote; a remote write, run only on the owner's say-so);
   - confirm `git stash list` holds nothing this run created.
-- [ ] Mark the cleanup ledger row.
+- [x] Mark the cleanup ledger row.
 
 ---
 
