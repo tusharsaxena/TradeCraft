@@ -24,7 +24,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M3 Recipe-list pips + filter | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343 (not green alone: prose, fixed by 779acb7), 779acb7, 26f2468, review fix 9cff245 (254 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M4 Reagent badges | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | e433969 (M3 ledger), e44cacf, 72e8f10 (ledger), review fix 8e49c7a, f3f91c4 (281 pass; luacheck 0/0; lizard clean; matcats OK); RegisterCallback route ratified by the lead |
 | M5 Mats tree (docked + window) | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 5abc3a3 (M4 ledger, lead ruling), 945c351 (refactor: shared bracket, format, vendor ranking), efa1055, 419fa19 (ledger), review fix 2625170, 2f38798 (ledger) (315 pass; luacheck 0/0; lizard clean; matcats OK) |
-| M6 Mats bar | [ ] | TradeCraft | — |
+| M6 Mats bar | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 82eea18 (M5 ledger), 3d19cad (tree "used in" mode), 81247ed, this ledger commit (338 pass; luacheck 0/0; lizard clean) |
 | M7 Tooltips, shopping, tracker, waypoints | [ ] | TradeCraft | — |
 | M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [ ] | TradeCraft | — |
 | M9 Docs, smoke, automated-test bundle, review | [ ] | TradeCraft | — |
@@ -451,7 +451,7 @@ NS.MatsBar:SetLayout("bar"|"grid"); :Refresh()   -- on BAGS_CHANGED, debounced t
   - Alt+click adds the item to `profile.bar.hidden`.
 - **Bag scan:** iterate `C_Container.GetContainerNumSlots/GetContainerItemInfo` for bags 0–4 (plus the reagent bag if the client has one). Keep only items whose `Classify:Category` isn't nil (trade goods / class 7, or present in the seed).
 
-- [ ] Step 1: failing tests:
+- [x] Step 1: failing tests:
   - "held-only model";
   - "category order from profile";
   - "top item is most-held";
@@ -459,8 +459,22 @@ NS.MatsBar:SetLayout("bar"|"grid"); :Refresh()   -- on BAGS_CHANGED, debounced t
   - "layout switch rebuilds without leaking frames (Pool)";
   - "uncached item";
   - "test mode sample data".
-- [ ] Steps 2–4: run (FAIL), implement, gate (PASS).
-- [ ] Step 5: commit `feat: profession mats bar (bar + flyout, grid)`.
+- [x] Steps 2–4: run (FAIL), implement, gate (PASS).
+- [x] Step 5: commit `feat: profession mats bar (bar + flyout, grid)`.
+
+**M6 decisions (recorded at the end of M6).**
+
+- Tests: the scaffold's `tests/test_mats_bar.lua` was renamed to the plan's `tests/test_matsbar.lua` and extended (27 cases): Step 1's seven, Review Focus 2's "uncached item" for the bar (placeholder icon, one request, one repaint on `ITEM_DATA_LOAD_RESULT`, a failed load raising nothing), the flyout (header, hint, up/down, hover grace, click mode), the grid's sort, the three clicks (in combat too), the rescan on `BAGS_CHANGED`, the stand-down, and two cases that render the Mats bar page's own tab through `H.__panelFor("bar")`. Three used-in cases went into `test_tree_model` / `test_tree_view`. All were run red first (22 failing) before the code existed. The suite is 338; the README badge (stale at 281 since M4) moved with each test commit (318 at 3d19cad, 338 at 81247ed).
+- Commits: the tree's "used in" mode (carry-over 5) is its own commit ahead of the bar, green alone; the bar is the plan's Step 5 commit.
+- Model: `Compat.BagItems()` scans `C_Container` over bags 0..4 plus `Enum.BagIndex.ReagentBag` only when defined (unconfirmed on Forever: forever-quirks, a probe fact), stacks summed, secret-guarded per slot. `Classify:MatCategory(item)` answers nil for a non-mat (seed first, else class 7), and `Category` is now `MatCategory or "Other"`. The model is memoized per `Counts:Generation()` and dropped by `ApplySettings` (every `bar.*` row's onChange), so `BAGS_CHANGED` and a setting change rescan; test mode's sample bypasses it (order and hidden do not apply to the sample). `MB.Order()` reads `bar.order`'s valid keys once each and appends any missing key in the default order, so an older or hand-edited list still lists everything.
+- Settings: `bar.order` (default the fourteen keys) and `bar.hidden` (default `{}`, itemID = true) are `map` rows in the profile, as the plan's interface says (the design's §8 put hidden items under `char`; the profile keeps the bar's whole look with a profile switch; schema.md records it). New `bar.gridSort` (`count` | `name`, default `count`) for the mockup's "sorted by count or name (setting)". No migration: new keys with defaults.
+- Order editor: LibKa0s-Widgets-1.0 has `ReorderList`, but the vendored Options library has no reorderable settings row, and a drag list on a Settings page needs a fixed-stride AceGUI widget of the addon's own (CharacterLedger's `settings/BoxList.lua`, ~290 lines). Per carry-over 3's fallback, a simple up/down list: one Flow line per category (`%d. %s`, Move up, Move down, the ends disabled), drawn by a host tab keyed by the two map rows' group ("Order and hidden mats", `RenderTabbedSchema`'s `opts.tabs`); a click writes through `MB.MoveCategory` and redraws the page on the next frame (never inside AceGUI's own callback). Hidden mats: `O.IdList` (kind `item`, candidates the mats in the bags), Remove calls `MB.UnhideItem`, Add `MB.HideItem`. The page's Defaults resets both rows.
+- Layouts and pools: three pools on the host (category buttons, grid slots, grid labels) and one for the flyout's slots, through `NS.Pool` (LibKa0s-Pool-1.0, or the library's documented local copy when LibKa0s is absent, so the degraded bar still draws). Every refresh releases every pool and the active layout acquires; `MB.PoolSizes()` is the suite's leak check. Orientation: the bar runs as a row or a column; the grid's rows become columns on a vertical bar (names above). A slot's state lives in a weak-keyed side table on our own buttons.
+- Flyout: a child of the bar frame (so it takes the bar's scale and opacity and hides with it), `BackdropTemplate` with the skin's Panel, header `%s · %d items · %d total` (`item` when one), slots five to a row at the bar's icon size, the mockup's hint line. Direction: up when the button's center (in screen units) is in the lower half, down in the upper half (dropped past the label when labels show); on a vertical bar right or left by horizontal half; unreadable geometry opens up. `bar.flyout` "hover": opens on entering a category, closes `FLY_GRACE` (0.3 s) after the pointer is over none of button, flyout and its slots; "click": a plain click toggles it, Shift or Alt on a category act on its top item. In hover mode a click on a category acts on its top item. A rebuild while open re-opens it on the same category's new button, or closes it if that category went.
+- Clicks: plain → `TreeWindow.ShowItem(item, "usedIn")`; Shift → `Compat.InsertLink(Compat.ItemLink(item))` (`ChatFrameUtil.InsertLink`, else `ChatEdit_InsertLink`, both existence-checked; no link while the item is uncached); Alt → `MB.HideItem` and one chat line saying where to unhide it. Nothing protected, so no combat gate. Item tooltips go through LibKa0s-Tooltip-1.0's `ShowLines` (name, held count, category, the hint), above the slot; category buttons draw no tooltip (the flyout's header says the same).
+- Used in (carry-over 5): `TreeModel:Build({ itemID, usedIn = true })` is the item's root plus one row per `ByReagent` recipe, known first then ascending, each with the recipe's name, its product's icon, the per-craft count against the bags (`have/need`, satisfied when the bags cover one craft), "not learned" when unknown; rows never expand and the roll-up is empty. The view's root count reads "Held: N", the footer "Used in N recipes · K known" and Track / Shopping stay off (no recipe root). Selecting a row lists its product's sources as any node does.
+- Diagnostics' state line gains the bar's layout and how many categories, buttons and grid slots it drew; `/tc probe` gains `C_Container.GetContainerItemInfo`, `Enum.BagIndex.ReagentBag`, `C_Item.GetItemInfo`, `ChatEdit_InsertLink` and `ChatFrameUtil.InsertLink`. Smoke: BAR-5..12, pending sign-off. `.luacheckrc` reads `C_Container`, `ChatEdit_InsertLink`, `ChatFrameUtil`.
+- Not done here: the perf scenario "bar refresh with 200 items" is M8's (Step 1 there); the README's prose (it still says the docked tree comes later) is M9's.
 
 ## M7: Tooltips, shopping list, tracker, waypoints
 
