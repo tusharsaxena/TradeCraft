@@ -27,7 +27,13 @@ classification (`NS.Classify`) and the generated mat-category seed. The plan's M
 of them on the Professions window: a mats pip on each recipe row and the Have mats filter
 (`NS.RecipeList`). The plan's M4 adds a source badge on each reagent of the selected recipe, with its
 best source on hover, and the "Mats tree" and "+ Shopping list" buttons under them
-(`NS.ReagentBadges`). The other features arrive in the plan's M5 to M8.
+(`NS.ReagentBadges`). The plan's M5 adds the Mats tree: a recipe or an item expanded into its
+reagents and their sub-recipes with the roll-up of what is left to gather and buy (`NS.TreeModel`),
+drawn by one view (`NS.TreeView`: toggle and select buttons per node, the selected node's sources,
+the footer's qty stepper, "Track xN" and "+ Shopping list") in two hosts, a panel docked on the
+Professions window's right edge with a collapse tab (`NS.TreePanel`) and the standalone window
+(`NS.TreeWindow`, also opened by `/tc tree <item>` and an item link's Alt+click). The other features
+arrive in the plan's M6 to M8.
 
 ## Module Map
 
@@ -37,7 +43,7 @@ Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipe
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Mats tree window, the mats bar, the probe and the
+classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Mats tree (model, view, docked panel and window), the mats bar, the probe and the
 diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
@@ -54,12 +60,13 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
 | `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED` | the new generation (integer) |
 | `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
-| `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | the Professions window hooks (M3 / M5; declared, no sender yet) | `recipeID` |
+| `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/TreePanel.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the docked panel follows it | `recipeID` |
 | `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | the tracker (M7; declared, no sender yet) | none |
 | `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | the shopping list (M7; declared, no sender yet) | none |
-| `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | the Mats tree after its `LoadFull()` (M5; declared, no sender yet); `modules/ReagentBadges.lua` repaints the recipe on screen on it | `ok` (boolean), `reason` |
-| `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Mats tree" button (M4; the Mats tree subscribes at M5) | `recipeID` |
-| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4; the shopping list subscribes at M7) | `recipeID`, `qty` |
+| `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | `modules/TreeView.lua` after the first open's `LoadFull()` (M5); `modules/ReagentBadges.lua` repaints the recipe on screen on it and every open tree rebuilds | `ok` (boolean), `reason` |
+| `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Mats tree" button (M4); `modules/TreePanel.lua` opens the docked panel on it, or the window with the dock off | `recipeID` |
+| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the tree's footer (M5); the shopping list subscribes at M7 | `recipeID`, `qty` |
+| `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the tree footer's "Track xN" (M5); the tracker subscribes at M7 | `recipeID`, `qty` |
 
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
 same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
@@ -74,12 +81,15 @@ becomes readable.
 
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
 the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
-ForeverDB load deferred from combat), `BAG_UPDATE_DELAYED` (the bag
+ForeverDB load deferred from combat; the Mats tree's deferred first-open loads),
+`ITEM_DATA_LOAD_RESULT` (an open tree waiting on an uncached item rebuilds once), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
 view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The
-recipe list and the reagent badges hang on Blizzard_Professions through
-`EventUtil.ContinueOnAddOnLoaded`, not an event row. Registered on enable and on every stand-up, all taken down by the stand-down
+recipe list, the reagent badges and the docked tree hang on Blizzard_Professions through
+`EventUtil.ContinueOnAddOnLoaded`, not an event row; the docked tree's selection comes from one
+EventRegistry callback (`ProfessionsRecipeListMixin.Event.OnRecipeSelected`), registered on every
+stand-up and unregistered by the stand-down. Registered on enable and on every stand-up, all taken down by the stand-down
 ([data-flow.md](data-flow.md)).
 
 ## Taint Notes
@@ -90,8 +100,14 @@ recipe list and the reagent badges hang on Blizzard_Professions through
   decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
   texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
   (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
-  its owner, so it could be removed) and a `HookScript("OnShow")` on the list; the
-  docked tree (the plan's M5) will do the same. The reagent badges (M4) post-hook the
+  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. The docked tree
+  (M5) is our own panel and tab parented to ProfessionsFrame and anchored to its right edge (past
+  other addons' side tabs, read on every show through pcall-guarded geometry reads); it hooks
+  nothing on the window, and takes the selection from an EventRegistry callback owned by
+  `NS.TreePanel`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`
+  post-hook on the global `HandleModifiedItemClick` (never a replacement), made once; its body runs
+  under pcall, returns at once while stood down, and opens the window only for Alt alone, so a
+  Shift-click's chat insert is never touched. The reagent badges (M4) post-hook the
   SchematicForm's `Init` with `hooksecurefunc` and register for its `AllocationsModified` callback
   under `NS.ReagentBadges` as owner (the form's own CallbackRegistry, Auctionator's path), keep each
   slot's badge in a weak-keyed side table, parent it to the slot, and walk the slot pool through a
@@ -121,7 +137,16 @@ recipe list and the reagent badges hang on Blizzard_Professions through
   ([forever-quirks.md](forever-quirks.md)).
 - The kit's AceDB fake has no `char` table, so the data core suites seed `NS.db.char` themselves
   (`tests/datacore_env.lua`); the real AceDB provides it.
-- The Mats tree window's body is a placeholder until the plan's M5.
+- The docked tree moves past other addons' side tabs only when they are children of
+  ProfessionsFrame starting at its right edge, read when the panel shows; a tab parented elsewhere,
+  or one that appears while the panel is already shown, is not seen until the next show (smoke row
+  TREE-6).
+- The design's "≈" on a rate read from the base ForeverDB is drawn as "~" (U+2248 fails the kit's
+  glyph guard, which a skin face cannot draw), and it marks every rate while ForeverDB_Full is not
+  loaded: ForeverDB carries no per-row "predicted" flag to tell an Era-sourced rate apart.
+- The tree's collapse is for the session; the source lines' waypoints arrive with the plan's M7
+  (`NS.Waypoint`), and until then a click on a source line does nothing. "Track xN" and
+  "+ Shopping list" send their messages, which nothing receives before M7.
 - The bar's category order and the hidden list are not rows yet ([schema.md](schema.md),
   *Deferred rows*). The pip colors are skin owner tokens, not rows.
 - The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with

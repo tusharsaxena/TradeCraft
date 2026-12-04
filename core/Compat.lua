@@ -265,6 +265,99 @@ function Compat.AuctionatorCraftFrame()
     return type(f) == "table" and f or nil
 end
 
+-- ── items, links and the Professions window's edges (the plan's M5) ────────────────────────
+
+--- An item's name if the client has it cached (C_Item.GetItemNameByID, which never waits), else
+--- nil: an uncached item, a secret, a missing API.
+--- @param itemID number
+--- @return string|nil
+function Compat.ItemName(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemNameByID) then return nil end
+    local name = C_Item.GetItemNameByID(itemID)
+    if Compat.IsSecret(name) or type(name) ~= "string" or name == "" then return nil end
+    return name
+end
+
+--- Ask the client to load an item's data (C_Item.RequestLoadItemDataByID); ITEM_DATA_LOAD_RESULT
+--- answers. A no-op without the API.
+--- @param itemID number
+function Compat.RequestItem(itemID)
+    if type(itemID) == "number" and C_Item and C_Item.RequestLoadItemDataByID then
+        C_Item.RequestLoadItemDataByID(itemID)
+    end
+end
+
+--- The item id an item link names ("|Hitem:<id>:"), or nil (a secret, not a string, no item).
+--- @param link any
+--- @return number|nil
+function Compat.ItemFromLink(link)
+    if Compat.IsSecret(link) or type(link) ~= "string" then return nil end
+    return tonumber(link:match("|Hitem:(%d+)") or link:match("^item:(%d+)"))
+end
+
+--- Which modifier keys are down: alt, shift, ctrl (plain booleans; false without the API).
+--- @return boolean, boolean, boolean
+function Compat.Modifiers()
+    local function down(fn) return type(fn) == "function" and plainBool(fn()) end
+    return down(IsAltKeyDown), down(IsShiftKeyDown), down(IsControlKeyDown)
+end
+
+--- Run `fn` after every call of the global function `name` (hooksecurefunc's global form: a secure
+--- post-hook, the function stays Blizzard's). False without the API or the function.
+--- @return boolean
+function Compat.PostHookGlobal(name, fn)
+    if type(hooksecurefunc) ~= "function" or type(name) ~= "string" then return false end
+    -- the client's hooksecurefunc raises on a missing global; the guard turns that into false
+    return (pcall(hooksecurefunc, name, fn))
+end
+
+--- Register `fn` on Blizzard's EventRegistry for `event` under `owner` (its CallbackRegistry; the
+--- callback is called (owner, ...)). False without the registry or when it refuses.
+--- @return boolean
+function Compat.RegisterCallback(event, fn, owner)
+    local R = EventRegistry
+    if type(R) ~= "table" or type(R.RegisterCallback) ~= "function" then return false end
+    return (pcall(R.RegisterCallback, R, event, fn, owner))
+end
+
+--- Unregister `owner`'s callback for `event` on EventRegistry (a no-op without the registry).
+function Compat.UnregisterCallback(event, owner)
+    local R = EventRegistry
+    if type(R) == "table" and type(R.UnregisterCallback) == "function" then
+        pcall(R.UnregisterCallback, R, event, owner)
+    end
+end
+
+--- ProfessionsFrame, or nil while Blizzard_Professions has not loaded or while it is forbidden.
+--- @return table|nil
+function Compat.ProfessionsFrame()
+    local pf = ProfessionsFrame
+    if type(pf) ~= "table" or Compat.Forbidden(pf) then return nil end
+    return pf
+end
+
+--- How far past `pf`'s right edge other addons' side tabs reach (ForeverCore, WhatsTraining): the
+--- widest shown child of `pf` whose left edge sits on or past that edge, in px; 0 for none. `skip`
+--- names our own frames. Every read is pcall-guarded and secret-guarded.
+--- @param pf table
+--- @param skip table|nil a set of frames to leave out
+--- @return number
+function Compat.RightEdgeTabs(pf, skip)
+    local right = plainNumber(Compat.Call(pf, "GetRight"))
+    local getChildren = Compat.Field(pf, "GetChildren")
+    if not right or type(getChildren) ~= "function" then return 0 end
+    local ok, kids = pcall(function() return { getChildren(pf) } end)
+    if not ok then return 0 end
+    local reach = 0
+    for _, kid in ipairs(kids) do
+        if not (skip and skip[kid]) and not Compat.Forbidden(kid) and Compat.Shown(kid) then
+            local l, r = plainNumber(Compat.Call(kid, "GetLeft")), plainNumber(Compat.Call(kid, "GetRight"))
+            if l and r and l >= right - 2 and r > right then reach = math.max(reach, r - right) end
+        end
+    end
+    return reach
+end
+
 --- The map the player stands on (C_Map.GetBestMapForUnit("player")), or nil.
 --- @return number|nil
 function Compat.PlayerMap()

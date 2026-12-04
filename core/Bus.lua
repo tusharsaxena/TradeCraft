@@ -60,21 +60,25 @@ NS.MSG = Bus.Catalog(addonName, {
     BAGS_CHANGED      = "Ka0s_TradeCraft_BagsChanged",
     -- modules/Known.lua, when a refresh changed a profession's learned set. Payload: parentSkillLineID.
     KNOWN_CHANGED     = "Ka0s_TradeCraft_KnownChanged",
-    -- The Professions window hooks (the plan's M3 / M5), when the selected recipe changes. Payload:
-    -- recipeID. Declared with the data core; its first sender lands with the docked tree.
+    -- modules/TreePanel.lua, when the Professions window's recipe list selects a recipe
+    -- (EventRegistry's ProfessionsRecipeListMixin.Event.OnRecipeSelected). Payload: recipeID.
     RECIPE_SELECTED   = "Ka0s_TradeCraft_RecipeSelected",
     -- The tracker (the plan's M7), when a tracked recipe or its count changes. No payload.
     TRACK_CHANGED     = "Ka0s_TradeCraft_TrackChanged",
     -- The shopping list (the plan's M7), when an entry is added, bought or removed. No payload.
     SHOP_CHANGED      = "Ka0s_TradeCraft_ShopChanged",
-    -- The Mats tree (the plan's M5), after its LoadFull() answered. Payload: ok (boolean), reason.
+    -- modules/TreeView.lua, after the Mats tree's LoadFull() answered. Payload: ok (boolean), reason.
     FDB_LOADED        = "Ka0s_TradeCraft_ForeverDBLoaded",
     -- modules/ReagentBadges.lua, the schematic's "Mats tree" button (the plan's M4); the Mats tree
-    -- (M5) opens on it. Payload: recipeID.
+    -- (modules/TreePanel.lua) opens on it. Payload: recipeID.
     TREE_OPEN         = "Ka0s_TradeCraft_TreeOpen",
     -- modules/ReagentBadges.lua, the schematic's "+ Shopping list" button (the plan's M4); the
-    -- shopping list (M7) adds the recipe's vendor mats. Payload: recipeID, qty (integer).
+    -- shopping list (M7) adds the recipe's vendor mats; the Mats tree's footer sends it too (M5).
+    -- Payload: recipeID, qty (integer).
     SHOP_ADD          = "Ka0s_TradeCraft_ShopAdd",
+    -- modules/TreeView.lua, the Mats tree footer's "Track xN" (the plan's M5); the tracker (M7)
+    -- receives it. Payload: recipeID, qty (integer).
+    TRACK_ADD         = "Ka0s_TradeCraft_TrackAdd",
 })
 
 -- The plan's spelling (its M2 interfaces read `NS.Bus.<NAME>`): the same catalog, one table.

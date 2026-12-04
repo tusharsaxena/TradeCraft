@@ -29,6 +29,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE
 --   T4 window  the Mats tree window (modules/TreeWindow.lua), MEDIUM, toplevel, clamped; its
 --              title-bar marks at + CHROME and its test strip at + OVERLAY over the window's level
+--   docked     the Mats tree panel and its collapse tab (modules/TreePanel.lua), parented to
+--              ProfessionsFrame, so they take its strata; their level is its level + CONTENT
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP.
@@ -38,8 +40,24 @@ C.LAYERS = {
 }
 
 -- The Mats tree window (modules/TreeWindow.lua): its global name (the UISpecialFrames entry), its
--- default size, its title bar's height, the body's side margin and the gap between body lines.
-C.TREE_WINDOW = { NAME = "TradeCraftTreeWindow", WIDTH = 420, HEIGHT = 480, TITLE_H = 30, INSET = 8, GAP = 6 }
+-- default size (two panes: the node rows and the selected node's sources), its title bar's height,
+-- the body's side margin and the gap between body lines.
+C.TREE_WINDOW = { NAME = "TradeCraftTreeWindow", WIDTH = 640, HEIGHT = 480, TITLE_H = 30, INSET = 8, GAP = 6 }
+
+-- The Mats tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
+-- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
+-- 0 still lays this many), the tree pane's share of the width, the source pane's line height, the
+-- footer's height and its buttons, the stepper's range, and the margin and gap inside the view.
+C.TREE = {
+    ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14, TREE_SHARE = 0.56,
+    LINE_H = 16, LINES_MIN = 18, FOOT_H = 52, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
+    QTY_MAX = 99, PAD = 6, GAP = 4,
+}
+
+-- The docked panel (modules/TreePanel.lua): its width, its gap past ProfessionsFrame's right edge
+-- (and past any side tab another addon hangs there), and the collapse tab's size and drop from the
+-- window's top.
+C.TREE_PANEL = { WIDTH = 520, GAP = 2, TAB_W = 20, TAB_H = 64, TAB_Y = -60 }
 
 -- The mats bar (modules/MatsBar.lua): its global name and its height at the default icon size
 -- (bar.iconSize, defaults/Profile.lua) plus the inner padding on each side.

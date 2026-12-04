@@ -1,0 +1,244 @@
+local _, NS = ...
+-- modules/TreeModel.lua — NS.TreeModel, the Mats tree's model (the plan's M5, the design's §6.4): a
+-- recipe (or an item) expanded into its reagents, each crafted reagent into its own recipe's
+-- reagents, and the roll-up of what is left to gather and to buy.
+--
+-- A NODE is { key, itemID, recipeID, name, icon, have, need, kind, sub, known, note, children,
+-- cached, satisfied, depth, cycle, capped, root }. The root of a recipe asks for `qty` crafts and its
+-- children are the recipe's reagents times `qty`. A crafted reagent (NS.Classify:Primary's
+-- "crafted") is expanded through one maker: the first one this character knows, in
+-- LibKa0s-Recipes-1.0's ByMade order, else the first one (shown "not learned": the design lists
+-- unknown sub-recipes too). It is made in ceil(short / madeMin) batches, so its children are what
+-- the missing part costs; a held reagent (have >= need) lists what all of `need` would cost, and the
+-- view collapses it by default. Crafting maths reads madeMin only, so a count is never optimistic.
+--
+-- BOUNDS (Review Focus 1): reagents sit at depth 0 and a node expands only below tree.depth (1..4,
+-- capped by NS.Craft.MAX_DEPTH); an item or a recipe already on the path from the root is listed but
+-- never expanded again (`cycle`), so a transmute pair cannot recurse.
+--
+-- UNCACHED ITEMS (Review Focus 2): a name the client has not cached reads "Loading item <id>" with a
+-- question-mark icon, the item's data is requested, and the root's `pending` set names it, so the
+-- view rebuilds on its ITEM_DATA_LOAD_RESULT (modules/TreeView.lua).
+--
+-- Nothing here loads ForeverDB: Primary and Sources read it only while it is loaded, and without it
+-- a node that is not crafted reads "Source needs ForeverDB" (Review Focus 5).
+
+NS.TreeModel = NS.TreeModel or {}
+local TM = NS.TreeModel
+local L, C = NS.L, NS.Constants
+local Compat = NS.Compat
+
+TM.PLACEHOLDER_ICON = 134400   -- INV_Misc_QuestionMark, the client's own "no icon" art
+
+local function depthCap()
+    local d = tonumber(NS.GetSetting and NS.GetSetting("tree.depth")) or NS.Craft.MAX_DEPTH
+    return math.max(1, math.min(math.floor(d), NS.Craft.MAX_DEPTH))
+end
+
+local function clampQty(qty)
+    return math.max(1, math.min(math.floor(tonumber(qty) or 1), C.TREE.QTY_MAX))
+end
+
+-- The yield words ("makes 2-3"), only while tree.showPredicted is on and the recipe makes more than one.
+local function yieldNote(facts)
+    if not (facts and NS.GetSetting("tree.showPredicted")) then return nil end
+    local lo, hi = tonumber(facts.madeMin) or 1, tonumber(facts.madeMax) or 1
+    if hi > lo then return L["makes %d-%d"]:format(lo, hi) end
+    if lo > 1 then return L["makes %d"]:format(lo) end
+    return nil
+end
+
+local function join(a, b)
+    if a and b then return a .. " · " .. b end
+    return a or b
+end
+
+-- The note of a crafted node: its maker (not learned, when it is not), the yield, a cycle or the cap.
+local function craftedNote(node, facts)
+    local note = facts and facts.name and L["Made by %s"]:format(facts.name) or L["Crafted"]
+    if node.recipeID and not node.known then note = join(note, L["not learned"]) end
+    note = join(note, yieldNote(facts))
+    if node.cycle then note = join(note, L["made from itself"]) end
+    if node.capped then note = join(note, L["deeper sub-recipes not shown"]) end
+    return note
+end
+
+-- The best vendor's price for an item, or nil (no ForeverDB, no vendor, no price).
+local function vendorPrice(itemID)
+    local src = NS.Classify:Sources(itemID)
+    local v = src and NS.Classify:BestVendor(src)
+    return v and type(v.price) == "number" and v.price or nil
+end
+
+-- The note of a node that is not crafted: its source kind, or why there is none.
+local function sourceNote(node)
+    local src = NS.Classify:Sources(node.itemID)
+    if not src then return L["Source needs ForeverDB"] end
+    if node.kind == "vendor" then
+        local price = vendorPrice(node.itemID)
+        return price and L["Vendor · %s"]:format(NS.Format.Money(price)) or L["Vendor"]
+    end
+    if node.kind == "gathered" then return L["Gathered · %s"]:format(NS.Format.SubLabel(node.sub)) end
+    return L["No source recorded"]
+end
+
+-- An item's name and icon, a placeholder for an uncached one (and its data requested).
+local function describe(node, ctx)
+    local id = node.itemID
+    node.name = id and Compat.ItemName(id)
+    node.icon = id and Compat.ItemIcon(id) or TM.PLACEHOLDER_ICON
+    node.cached = node.name ~= nil
+    if not node.cached and id then
+        node.name = L["Loading item %d"]:format(id)
+        ctx.pending[id] = true
+        Compat.RequestItem(id)
+    end
+end
+
+-- The maker to expand `itemID` through: the first known one in ByMade order, else the first one.
+local function pickMaker(itemID)
+    local makers = NS.RecipeFacts:MakersOf(itemID)
+    for _, spell in ipairs(makers) do
+        if NS.Known:IsKnown(spell) then return spell, true end
+    end
+    return makers[1], false
+end
+
+local itemNode   -- forward: itemNode and addReagents recurse into each other
+
+-- `node`'s children: `facts`' reagents times `batches`, one level below `depth`.
+local function addReagents(node, facts, batches, depth, path, ctx)
+    node.children = {}
+    for _, r in ipairs(facts and facts.reagents or {}) do
+        local key = node.key .. "/i" .. tostring(r.item)
+        node.children[#node.children + 1] = itemNode(r.item, r.count * batches, depth, path, key, ctx)
+    end
+end
+
+-- Expand a crafted node through its maker, unless the path already holds it or the cap is reached.
+local function expand(node, depth, path, ctx)
+    local maker, known = pickMaker(node.itemID)
+    node.recipeID, node.known = maker, known
+    if not maker then return nil end
+    local facts = NS.RecipeFacts:Get(maker)
+    if path.items[node.itemID] or path.recipes[maker] then
+        node.cycle = true
+    elseif depth >= ctx.maxDepth then
+        node.capped = true
+    elseif facts then
+        local short = node.need - node.have
+        local batches = math.ceil((short > 0 and short or node.need) / math.max(1, tonumber(facts.madeMin) or 1))
+        path.items[node.itemID], path.recipes[maker] = true, true
+        addReagents(node, facts, batches, depth + 1, path, ctx)
+        path.items[node.itemID], path.recipes[maker] = nil, nil
+    end
+    return facts
+end
+
+-- One item node `need` deep at `depth`, under the path of items and recipes from the root.
+itemNode = function(itemID, need, depth, path, key, ctx)
+    local node = { key = key, itemID = itemID, need = need, depth = depth, children = {} }
+    describe(node, ctx)
+    node.have = NS.Counts:Have(itemID)
+    node.satisfied = node.have >= need
+    node.kind, node.sub = NS.Classify:Primary(itemID)
+    if node.kind == "crafted" then
+        node.note = craftedNote(node, expand(node, depth, path, ctx))
+    else
+        node.note = sourceNote(node)
+    end
+    return node
+end
+
+-- The root of a recipe: `qty` crafts, its reagents times `qty`.
+local function recipeRoot(recipeID, qty, ctx)
+    local facts = NS.RecipeFacts:Get(recipeID)
+    local made = facts and facts.made
+    local node = { key = "r" .. tostring(recipeID), root = true, recipeID = recipeID, itemID = made,
+                   need = qty, depth = -1, kind = "crafted", known = NS.Known:IsKnown(recipeID), children = {} }
+    describe(node, ctx)
+    if facts and facts.name and (not made or not node.cached) then node.name = facts.name end
+    if not made and not facts then node.name = L["Recipe %d"]:format(recipeID) end
+    node.have = made and NS.Counts:Have(made) or 0
+    node.note = facts and craftedNote(node, facts) or L["No recipe data"]
+    local path = { items = {}, recipes = { [recipeID] = true } }
+    if made then path.items[made] = true end
+    addReagents(node, facts, qty, 0, path, ctx)
+    return node
+end
+
+--- The tree for `root` ({ recipeID = } or { itemID = }) at `qty` (crafts of a recipe, or items),
+--- 1..C.TREE.QTY_MAX. The root carries `pending`, the uncached item ids it asked the client for.
+--- @param root table
+--- @param qty number
+--- @return table|nil node
+function TM:Build(root, qty)
+    if type(root) ~= "table" then return nil end
+    qty = clampQty(qty)
+    local ctx = { maxDepth = depthCap(), pending = {} }
+    local node
+    if type(root.recipeID) == "number" then
+        node = recipeRoot(root.recipeID, qty, ctx)
+    elseif type(root.itemID) == "number" then
+        node = itemNode(root.itemID, qty, 0, { items = {}, recipes = {} }, "i" .. root.itemID, ctx)
+        node.root = true
+    else
+        return nil
+    end
+    node.qty, node.pending = qty, ctx.pending
+    return node
+end
+
+-- ── the roll-up ─────────────────────────────────────────────────────────────────────────────
+
+local function tally(list, index, itemID, n)
+    local e = index[itemID]
+    if not e then
+        e = { itemID = itemID, n = 0 }
+        index[itemID] = e
+        list[#list + 1] = e
+    end
+    e.n = e.n + n
+end
+
+-- What `node` still needs: an expanded crafted node passes it to its children; a leaf adds its
+-- shortfall to buy (vendor) or gather (everything else, a capped or cyclic crafted leaf included).
+local function walk(node, acc)
+    if node.satisfied then return end
+    if #(node.children or {}) > 0 then
+        for _, ch in ipairs(node.children) do walk(ch, acc) end
+        return
+    end
+    local short = node.need - node.have
+    if short <= 0 or not node.itemID then return end
+    if node.kind == "vendor" then
+        tally(acc.buy, acc.buyAt, node.itemID, short)
+    else
+        tally(acc.gather, acc.gatherAt, node.itemID, short)
+    end
+end
+
+-- A recipe root's crafts: NS.Craft's now and extra, else 0 and 0.
+local function crafts(node)
+    local e = node.depth == -1 and node.recipeID and NS.Craft:Evaluate(node.recipeID)
+    if not e then return 0, 0 end
+    return e.now or 0, e.extra or 0
+end
+
+--- What the tree still needs: { gather = { { itemID, n } }, buy = { { itemID, n, cost } },
+--- craftNow, afterSub } (cost nil when no vendor price is known; the two counts NS.Craft's now and
+--- extra for a recipe root, else 0). A recipe root walks its reagents; an item root walks itself.
+--- @param node table a Build root
+--- @return table
+function TM:Rollup(node)
+    local acc = { gather = {}, gatherAt = {}, buy = {}, buyAt = {} }
+    if type(node) ~= "table" then return { gather = {}, buy = {}, craftNow = 0, afterSub = 0 } end
+    local from = node.depth == -1 and node.children or { node }
+    for _, ch in ipairs(from) do walk(ch, acc) end
+    for _, e in ipairs(acc.buy) do
+        local price = vendorPrice(e.itemID)
+        e.cost = price and price * e.n or nil
+    end
+    local now, extra = crafts(node)
+    return { gather = acc.gather, buy = acc.buy, craftNow = now, afterSub = extra }
+end

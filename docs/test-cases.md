@@ -191,6 +191,36 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
+### test_tree_model.lua (9)
+
+- tree model: scaling by qty
+- tree model: crafted node expands via madeMin
+- tree model: an unknown sub-recipe still expands, marked not learned
+- tree model: cycle guard
+- tree model: depth cap
+- tree model: uncached item placeholder then refresh on ITEM_DATA_LOAD_RESULT
+- tree model: an unrelated item's data loading repaints nothing
+- tree model: rollup gather/buy totals
+- tree model: rollup counts a crafted reagent's own reagents, not the reagent
+
+### test_tree_view.lua (15)
+
+- tree view: satisfied child collapsed by default
+- tree view: a node row holds a toggle and a separate select button, never one inside the other
+- tree view: select lists the node's sources, grouped by kind, best first
+- tree view: the stepper scales the tree and the footer sends Track xN and the shopping list
+- tree view: missing preset shows needs-ForeverDB note
+- tree view: no Full load in combat
+- tree view: the first open loads Full out of combat; fullDB never loads only the base
+- tree view: an open window that was never given a root loads nothing
+- tree panel: panel never writes to ProfessionsFrame
+- tree panel: docks on the window's right edge, past another addon's side tabs, re-anchored on show
+- tree panel: sends RECIPE_SELECTED on both callback shapes and follows it
+- tree panel: the collapse tab hides and shows the panel; tree.dock off keeps it away
+- tree panel: TREE_OPEN opens the docked panel, or the window when the dock is off
+- tree panel: stood down, the panel hides and the selection callback goes
+- tree window: Alt+click on an item link opens the tree on it, Shift (chat insert) never does
+
 ### test_slash.lua (6)
 
 - slash: every entry is a positional triple
@@ -412,6 +442,8 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
+| test_tree_model.lua | 9 |
+| test_tree_view.lua | 15 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 6 |
 | test_mats_bar.lua | 7 |
@@ -435,4 +467,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **281** |
+| **Total** | **305** |

@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..4 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks |
+| TREE-1..11 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable |
 | BAR-1..4 | Mats bar | The switch, unlock and drag, visibility, scale and opacity |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
@@ -61,6 +61,38 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
 - **TREE-3. Item opener.** `/tc tree 2589` → the window opens. Result:
 - **TREE-4. Title-bar marks.** Hover the settings and close marks → each tooltip opens above the
   mark; the settings mark opens the panel, the close mark closes the window. Result:
+- **TREE-5. Docked panel and collapse tab.** Open a profession and select a recipe → a panel titled
+  Mats tree hangs on the window's right edge with a narrow tab beside it; the recipe and its
+  reagents are listed, a held reagent folded and a short crafted one open. Click the tab → the panel
+  folds away and the tab stays; click again → it comes back on the selected recipe. Select other
+  recipes → the panel follows. Turn Dock beside the Professions window off on the Mats tree page → panel and
+  tab go; Mats tree under the reagents now opens the standalone window. Result:
+- **TREE-6. Beside other addons' side tabs.** With ForeverCore and WhatsTraining enabled, open a
+  profession → the tab and the panel sit past their right-edge side tabs and cover none of them;
+  close and reopen the window → still past them. Record the offset `/tc diagnostics` reports
+  (`tree panel ... offset=`) and whether any side tab is overlapped. Result:
+- **TREE-7. Nodes and sources.** Each row has a chevron (folds and unfolds it) and, beside it, the
+  row's name area (selects it); clicking one never triggers the other. Select a reagent → the right
+  pane lists its makers, then Vendors (unlimited and nearest first), Drops, Nodes, Skinning and
+  Containers, each by chance with the best first; without ForeverDB_Full loaded the rates carry `~`.
+  A sub-recipe you have not learned says "not learned". Result:
+- **TREE-8. Footer.** Click + twice → the counts scale to three crafts and the button reads Track ×3;
+  click - down to 1 → it stops at 1. Click Track ×N and + Shopping list → no Lua error (nothing
+  receives them until the tracker and the shopping list arrive). The roll-up line reads what is left
+  to gather and to buy (with the vendor cost) and the crafts now and after sub-crafts. Result:
+- **TREE-9. First open, ForeverDB_Full and combat.** With ForeverDB_Full installed and Load
+  ForeverDB_Full set to When the tree first opens, `/reload`, open a profession and select a recipe → one
+  hitch, then `/tc diagnostics` reads `foreverDB: ... full=loaded`. `/reload`, start a fight, open the
+  tree → no hitch and `loadPending=true`; end the fight → the load runs and the tree repaints. Set it
+  to Never → the full data never loads. Result:
+- **TREE-10. Alt+click.** Alt+click an item link in chat or a bag item → the standalone window opens
+  on that item. Shift+click the link with the chat box open → it is inserted into chat and no window
+  opens; Shift+Alt+click → the same; Ctrl+click → the dressing room only. Turn Alt+click opens the tree
+  off → nothing opens. Result:
+- **TREE-11. Uncached items and disable.** After a fresh login, open the tree on a recipe with rare
+  reagents → any reagent the client has not cached reads "Loading item <id>" with a question mark,
+  then its name within a moment. `/tc disable` → the docked panel, its tab and the window go;
+  selecting a recipe or Alt+clicking a link opens nothing; `/tc enable` → they come back. Result:
 
 ## Mats bar
 
@@ -212,3 +244,4 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
 | INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
 | ROWS-1 .. ROWS-6 | the plan's M3 (recipe-list pips and the Have mats filter) | no client run has been recorded yet |
 | BADGES-1 .. BADGES-5 | the plan's M4 (reagent source badges) | no client run has been recorded yet |
+| TREE-5 .. TREE-11 | the plan's M5 (the Mats tree, docked and standalone) | no client run has been recorded yet |

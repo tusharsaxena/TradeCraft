@@ -247,6 +247,17 @@ the plan's conservative defaults hold:
   pool, `Init`, `RegisterCallback`, the event, `hooksecurefunc`, `secureexecuterange`, Auctionator's frame and the two `C_Map` reads, and records the first slot's
   fields (`Reagent slot fields`). A missing piece leaves the details bare with a `[Badges]` debug
   line (smoke rows BADGES-1 to BADGES-4, PROBE-1). *Measured:* not yet.
+- **The Mats tree's hooks** (the plan's M5, `modules/TreePanel.lua`, `modules/TreeWindow.lua`). The
+  docked panel takes the selection from Retail's EventRegistry event
+  `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (read in both callback shapes, `(owner,
+  recipeInfo, list)` and `(recipeInfo, list)`), and the item link's Alt+click post-hooks the global
+  `HandleModifiedItemClick`; uncached names come from `C_Item.GetItemNameByID` with
+  `C_Item.RequestLoadItemDataByID` and `ITEM_DATA_LOAD_RESULT`. None of these has been checked
+  against a Forever source tree; `/tc probe` lists each (`EventRegistry`, `OnRecipeSelected`,
+  `HandleModifiedItemClick`, the two `C_Item` reads). A missing event leaves the panel on its empty
+  line (the "Mats tree" button still opens it on the recipe); a missing hook target leaves Alt+click
+  off. Other addons' side tabs (ForeverCore, WhatsTraining) are found by reading ProfessionsFrame's
+  shown children at its right edge, an assumption smoke row TREE-6 checks. *Measured:* not yet.
 - **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no
   "Open recipe" action is drawn. *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the

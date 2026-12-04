@@ -19,13 +19,15 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 | Event | Handler | Module |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
-| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua` |
+| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Mats tree's deferred first-open loads, if a tree with a root is still open) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua` |
+| `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (a tree waiting on that item rebuilds once, on the next frame) | `modules/TreeView.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
 | `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
 
-The item-data event (`ITEM_DATA_LOAD_RESULT`) arrives with the first surface that draws a name or an
-icon (the plan's M5 and M6).
+Not an event row: the docked tree's selection comes from one EventRegistry callback,
+`ProfessionsRecipeListMixin.Event.OnRecipeSelected`, registered by `NS.TreePanel` on every stand-up
+and unregistered by the stand-down.
 
 ## The data core
 
@@ -119,12 +121,47 @@ icon (the plan's M5 and M6).
 - **Buttons.** "Mats tree" sends `TREE_OPEN(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
   the Mats tree (M5) and the shopping list (M7) receive them.
 
+## The Mats tree (the plan's M5)
+
+- **Model.** `NS.TreeModel:Build({ recipeID = } | { itemID = }, qty)`: a recipe root asks for `qty`
+  crafts and lists its reagents times `qty`; a crafted reagent expands through its first known maker
+  (else its first maker, noted "not learned") in ceil(short / madeMin) batches (a held one in
+  ceil(need / madeMin), collapsed by default). Reagents sit at depth 0 and expand below
+  `tree.depth` (at most 4); an item or recipe already on the path is listed but not expanded
+  (`cycle`). An uncached item reads "Loading item <id>" with a question-mark icon, its data is
+  requested and the root's `pending` set names it. A node that is not crafted, with ForeverDB not
+  loaded, reads "Source needs ForeverDB". `Rollup(node)` walks what is still short: an expanded node
+  passes to its children, a vendor leaf adds to `buy` (cost at the best vendor's price), every other
+  leaf to `gather`; `craftNow` and `afterSub` are `NS.Craft:Evaluate`'s now and extra.
+- **View.** One `NS.TreeView` per host. The rows are a pooled frame list reused by index (as many as
+  fit, at least 14; the mouse wheel scrolls); each holds a toggle button and a select button as
+  siblings. Selecting lists the node's sources on the right: makers, vendors
+  (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
+  while ForeverDB_Full is not loaded. The footer shows the roll-up, the qty stepper (1..99), "Track
+  xN" (`TRACK_ADD(recipeID, qty)`) and "+ Shopping list" (`SHOP_ADD(recipeID, qty)`). A source
+  line's click calls `NS.Waypoint:To(source)` once the plan's M7 provides it. A rebuild is one
+  `tree` bracket; `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild every open view.
+- **First open.** The first time a view with a root is open: `NS.Classify:LoadSources()` and, while
+  `tree.fullDB` is "tree", `NS.ForeverDB.LoadFull()`, then `FDB_LOADED(ok, reason)`; once a session.
+  In combat both wait for `PLAYER_REGEN_ENABLED`. A view with no root loads nothing.
+- **Docked panel.** `NS.TreePanel` builds its panel and collapse tab, parented to ProfessionsFrame,
+  once Blizzard_Professions loads. On every show of the panel it reads the window's shown children
+  that start at its right edge (other addons' side tabs) and anchors past the widest. The
+  EventRegistry callback sends `RECIPE_SELECTED(recipeID)` (either callback shape), which the panel
+  follows while open. `TREE_OPEN` uncollapses the panel on that recipe, or with `tree.dock` off (or
+  the window closed) opens the standalone window. The collapse is for the session.
+- **Window.** `NS.TreeWindow.ShowRecipe(id)` and `ShowItem(id)` (`/tc tree <item>`, Alt+click); with
+  no root it shows its one line, and test mode shows `NS.TestMode.TreeRoot()`. The Alt+click is a
+  `hooksecurefunc` post-hook on `HandleModifiedItemClick`, made once on the first stand-up: Alt alone
+  with `tree.altClick` on opens the window; any Shift or Ctrl never does.
+
 ## The stand-down
 
 `disabled` (the Enabled setting) and `perf` (a capture) are holds on one latch
 (`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
 off, its pass dropped, every recipe-row decoration and the chip hidden, every reagent badge and the
-two schematic buttons hidden), the Mats tree window and the
+two schematic buttons hidden, the docked tree and its tab hidden and its EventRegistry callback
+unregistered, a pending tree load dropped), the Mats tree window and the
 mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
 every bus target stood down. Up: the bus targets back, the events re-registered from current state,
 every `NS.STAND_UP` step, then the window and the bar re-applied from current settings.
@@ -138,8 +175,8 @@ Off, or combat: the window test mode opened closes, the bar goes back to its rea
 
 ## What the surfaces draw
 
-- **The Mats tree window** (`modules/TreeWindow.lua`): a placeholder body, the sample recipe in test
-  mode. The plan's M5 draws `NS.TreeView` over `NS.TreeModel`.
+- **The Mats tree** (`modules/TreeView.lua` in `modules/TreePanel.lua` and `modules/TreeWindow.lua`):
+  `NS.TreeView` over `NS.TreeModel`, the sample recipe in test mode (see *The Mats tree* above).
 - **The mats bar** (`modules/MatsBar.lua`): one icon per category in `MB.Model()`, empty outside test
   mode until the plan's M6 fills it from `NS.Counts` and `NS.Classify:Category`. A locked bar with
   nothing to show hides.

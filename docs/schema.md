@@ -41,7 +41,9 @@ TradeCraftDB
 
 Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The Have mats filter's
 on/off (`NS.State.listFilter`, the chip on the Professions window) is session state too, and no row:
-a view toggle on Blizzard's list, off at every login and while stood down. The minimap row's path is
+a view toggle on Blizzard's list, off at every login and while stood down. The docked Mats tree's
+collapse (its tab, `modules/TreePanel.lua`) and each tree's qty stepper and folds are session state
+too, and no rows: open and at 1 at every login (the plan's M5). The minimap row's path is
 `global.minimap.shown`, stored inverted onto LibDBIcon's `global.minimap.hide` and exempt from every
 reset (launcher-§3).
 

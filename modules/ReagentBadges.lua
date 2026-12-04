@@ -63,11 +63,7 @@ local field = Compat.Field         -- a pcall-guarded field read off a Blizzard 
 
 -- A badge's color token by kind; "unknown" draws no badge.
 local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted" }
--- A gathered subtype's label, and the source kind its detail line reads.
-local SUB_LABEL = {
-    herb = L["Herb"], mining = L["Mining"], skinning = L["Skinning"], fishing = L["Fishing"],
-    drop = L["Mob drop"], container = L["Container"],
-}
+-- The source kind a gathered subtype's detail line reads, and its wording.
 local SUB_SOURCE = { herb = "object", mining = "object", skinning = "skinning", drop = "drop", container = "container" }
 local SUB_LINE = {
     object = L["Gathered from %s"], skinning = L["Skinned from %s"], drop = L["Drops from %s (%s)"],
@@ -226,7 +222,7 @@ end
 -- The badge's text for a kind ("Vendor" carries the best vendor's price when ForeverDB names one).
 local function badgeText(kind, sub, itemID)
     if kind == "crafted" then return L["Crafted"] end
-    if kind == "gathered" then return L["Gathered · %s"]:format(SUB_LABEL[sub] or L["Other"]) end
+    if kind == "gathered" then return L["Gathered · %s"]:format(NS.Format.SubLabel(sub)) end
     local src = NS.Classify:Sources(itemID)
     local v = src and bestVendor(src)
     if v and type(v.price) == "number" then return L["Vendor · %s"]:format(money(v.price)) end

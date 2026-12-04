@@ -21,6 +21,12 @@ local M = NS.Settings.RowMakers
 -- A mats bar change rebuilds the bar.
 local function barChanged() NS.MatsBar.ApplySettings() end
 
+-- A Mats tree change re-applies the docked panel and rebuilds both hosts' trees.
+local function treeChanged()
+    NS.TreePanel:ApplySettings()
+    NS.TreeWindow.ApplySettings()
+end
+
 -- A recipe-list change repaints the rows on screen.
 local function listChanged() NS.RecipeList:Repaint() end
 
@@ -34,7 +40,7 @@ local function listRows()
 end
 
 local function treeRows()
-    local at = { page = "tree", group = L["Mats tree"] }
+    local at = { page = "tree", group = L["Mats tree"], onChange = treeChanged }
     M.bool("tree.dock", P.tree.dock, L["Dock beside the Professions window"],
         L["Show the Mats tree as a panel on the Professions window's right edge, following the selected recipe."], at)
     M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],

@@ -1,0 +1,213 @@
+-- tests/test_tree_model.lua — NS.TreeModel (modules/TreeModel.lua): the Mats tree's model, a recipe
+-- or an item expanded into its reagents and their sub-recipes, and its roll-up (the plan's M5; Review
+-- Focus 1's tree half and Review Focus 2's "uncached item").
+--
+-- Built on the data core's fixture (tests/datacore_env.lua): the kit's invented recipe table
+-- (tests/_kit/mock_recipes.lua) unless a case brings its own, and the ForeverDB fake
+-- (tests/_kit/mock_foreverdb.lua) where a case reads sources. Every id is invented (990000+).
+local T = _G.TC_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Core = dofile("tests/datacore_env.lua")
+local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
+local I, F = Core.IDS, FDBK.IDS
+
+-- Item names the client has cached: every fixture item, unless a case takes one out.
+local function itemNames(m, names)
+    m.C_Item = m.C_Item or {}
+    m.__itemRequests = {}
+    m.C_Item.GetItemNameByID = function(id) return names[id] end
+    m.C_Item.RequestLoadItemDataByID = function(id) m.__itemRequests[#m.__itemRequests + 1] = id end
+end
+
+local function setup(opts)
+    opts = opts or {}
+    local names = {}
+    for k, v in pairs(I) do names[v] = "Fixture " .. k end
+    for k, v in pairs(F) do names[v] = names[v] or ("Fixture " .. k) end
+    local c = Core.new(T, { recipes = opts.recipes, inCombat = opts.inCombat, mock = function(m)
+        itemNames(m, names)
+        if opts.mock then opts.mock(m) end
+    end })
+    c.names = names
+    if opts.preset then
+        c.fdb = FDBK.install(c.m, { preset = opts.preset, client = "forever" })
+    end
+    c.NS.MAT_CATEGORIES[I.herb] = "Herb"
+    function c.done()
+        if c.fdb then c.fdb.restore() end
+        c.fake.restore()
+    end
+    return c
+end
+
+-- The child of `node` holding `itemID`.
+local function child(node, itemID)
+    for _, ch in ipairs(node.children or {}) do
+        if ch.itemID == itemID then return ch end
+    end
+    return nil
+end
+
+-- How deep the tree goes below `node` (0 for a leaf).
+local function height(node)
+    local h = 0
+    for _, ch in ipairs(node.children or {}) do h = math.max(h, 1 + height(ch)) end
+    return h
+end
+
+test("tree model: scaling by qty", function()
+    -- red under: children that ignore the stepper, or a qty read as items rather than crafts
+    local c = setup()
+    local root = c.NS.TreeModel:Build({ recipeID = I.dagger }, 3)
+    assertEqual(root.recipeID, I.dagger, "the root is the recipe")
+    assertEqual(root.need, 3, "the root asks for 3 crafts")
+    assertEqual(child(root, I.bar).need, 6, "bar x2 per craft")
+    assertEqual(child(root, I.herb).need, 3, "herb x1 per craft")
+    local again = c.NS.TreeModel:Build({ recipeID = I.dagger }, 1)
+    assertEqual(child(again, I.bar).need, 2, "one craft halves nothing: x2")
+    c.done()
+end)
+
+test("tree model: crafted node expands via madeMin", function()
+    -- red under: a sub-recipe scaled by madeMax, by need instead of the shortfall, or by one craft per item
+    local c = setup()
+    c.learn(I.potion)
+    c.bags[I.potionItem] = 1
+    local root = c.NS.TreeModel:Build({ recipeID = I.enchant }, 5)
+    local potion = child(root, I.potionItem)
+    assertEqual(potion.need, 5)
+    assertEqual(potion.have, 1)
+    assertEqual(potion.kind, "crafted")
+    assertEqual(potion.recipeID, I.potion, "the known maker")
+    assertTrue(potion.known, "the maker is learned")
+    -- short 4, madeMin 2: two batches of herb x2 + vial x1
+    assertEqual(child(potion, I.herb).need, 4, "ceil(4 / 2) batches of herb x2")
+    assertEqual(child(potion, I.vial).need, 2, "and of vial x1")
+    c.done()
+end)
+
+test("tree model: an unknown sub-recipe still expands, marked not learned", function()
+    -- red under: an unlearned maker hidden (the design: the tree shows unknown sub-recipes too)
+    local c = setup()
+    local root = c.NS.TreeModel:Build({ recipeID = I.enchant }, 1)
+    local potion = child(root, I.potionItem)
+    assertEqual(potion.recipeID, I.potion)
+    assertFalse(potion.known, "not learned")
+    assertTrue(potion.note:find(c.NS.L["not learned"], 1, true) ~= nil, potion.note)
+    assertTrue(child(potion, I.herb) ~= nil, "its reagents are listed")
+    c.done()
+end)
+
+test("tree model: cycle guard", function()
+    -- red under: dustA -> dustB -> dustA expanding until the depth cap, or forever
+    local c = setup()
+    c.learn(I.cycleA, I.cycleB)
+    local root = c.NS.TreeModel:Build({ itemID = I.dustA }, 1)
+    assertEqual(root.recipeID, I.cycleA)
+    local dustB = child(root, I.dustB)
+    assertTrue(dustB ~= nil, "dustB is a reagent")
+    assertEqual(dustB.recipeID, I.cycleB, "dustB's maker")
+    local back = child(dustB, I.dustA)
+    assertTrue(back ~= nil, "dustA listed again as dustB's reagent")
+    assertEqual(#(back.children or {}), 0, "but never expanded a second time on the path")
+    assertTrue(back.cycle == true, "marked as a cycle")
+    assertTrue(height(root) <= 2, "finite")
+    c.done()
+end)
+
+test("tree model: depth cap", function()
+    -- red under: sub-recipes expanded past four levels, or tree.depth ignored
+    local recipes = {}
+    for i = 0, 6 do
+        recipes[990900 + i] = { skillLine = 186, made = 990800 + i, madeMin = 1, madeMax = 1,
+            name = "Chain " .. i, reagents = { [990800 + i + 1] = 1 } }
+    end
+    local c = setup({ recipes = recipes })
+    for i = 0, 6 do c.learn(990900 + i) end
+    local root = c.NS.TreeModel:Build({ recipeID = 990900 }, 1)
+    assertEqual(height(root), 5, "the root's reagents plus four levels of sub-recipes")
+    c.NS.SetByPath("tree.depth", 2)
+    root = c.NS.TreeModel:Build({ recipeID = 990900 }, 1)
+    assertEqual(height(root), 3, "tree.depth 2: the reagents plus two levels")
+    c.done()
+end)
+
+test("tree model: uncached item placeholder then refresh on ITEM_DATA_LOAD_RESULT", function()
+    -- red under: a nil name or icon raising, no load request, or a window that never repaints
+    local c = setup()
+    local NS, m = c.NS, c.m
+    c.names[I.herb] = nil
+    local root = NS.TreeModel:Build({ recipeID = I.dagger }, 1)
+    local herb = child(root, I.herb)
+    assertFalse(herb.cached, "the herb is not cached")
+    assertEqual(herb.name, NS.L["Loading item %d"]:format(I.herb), "a placeholder name")
+    assertTrue(herb.icon ~= nil, "a placeholder icon")
+    local asked = false
+    for _, id in ipairs(m.__itemRequests) do if id == I.herb then asked = true end end
+    assertTrue(asked, "the item's data was requested")
+    -- the window shows the placeholder, then the name once the client has it
+    NS.TreeWindow.ShowRecipe(I.dagger)
+    local function herbRowText()
+        for _, row in ipairs(NS.TreeWindow.View():Rows()) do
+            if row.node and row.node.itemID == I.herb then return row.name:GetText() end
+        end
+    end
+    assertEqual(herbRowText(), NS.L["Loading item %d"]:format(I.herb))
+    c.names[I.herb] = "Fixture Herb"
+    m.__fireEvent("ITEM_DATA_LOAD_RESULT", I.herb, true)
+    m.__fireTimers()
+    assertEqual(herbRowText(), "Fixture Herb", "repainted with the name")
+    c.done()
+end)
+
+test("tree model: an unrelated item's data loading repaints nothing", function()
+    -- red under: every ITEM_DATA_LOAD_RESULT in the session rebuilding the tree
+    local c = setup()
+    local NS, m = c.NS, c.m
+    NS.TreeWindow.ShowRecipe(I.dagger)
+    local seen, realNote = 0, NS.Perf.Note
+    NS.Perf.Note = function(key) if key == "tree" then seen = seen + 1 end end
+    NS.Perf.on = true
+    m.__fireEvent("ITEM_DATA_LOAD_RESULT", 123, true)
+    m.__fireTimers()
+    NS.Perf.on = false
+    NS.Perf.Note = realNote
+    assertEqual(seen, 0)
+    c.done()
+end)
+
+test("tree model: rollup gather/buy totals", function()
+    -- red under: a satisfied leaf counted, a vendor mat in gather, or no cost on the buy list
+    local recipes = {
+        [990950] = { skillLine = 164, made = 990960, madeMin = 1, madeMax = 1, name = "Fixture Kit",
+            reagents = { [F.ore] = 3, [I.herb] = 2, [I.vial] = 1 } },
+    }
+    local c = setup({ recipes = recipes, preset = "present" })
+    c.NS.Classify:LoadSources()
+    c.bags[I.vial] = 5
+    local root = c.NS.TreeModel:Build({ recipeID = 990950 }, 2)
+    local r = c.NS.TreeModel:Rollup(root)
+    assertEqual(#r.buy, 1, "one vendor mat")
+    assertEqual(r.buy[1].itemID, F.ore)
+    assertEqual(r.buy[1].n, 6, "ore x3 per craft, two crafts")
+    assertEqual(r.buy[1].cost, 6 * 60, "at the best vendor's price")
+    assertEqual(#r.gather, 1, "the vial is held: only the herb is left to get")
+    assertEqual(r.gather[1].itemID, I.herb)
+    assertEqual(r.gather[1].n, 4)
+    assertEqual(r.craftNow, 0)
+    c.done()
+end)
+
+test("tree model: rollup counts a crafted reagent's own reagents, not the reagent", function()
+    -- red under: the crafted bar on the gather list as well as the ore it is smelted from
+    local c = setup()
+    c.learn(I.smelt)
+    local r = c.NS.TreeModel:Rollup(c.NS.TreeModel:Build({ recipeID = I.dagger }, 1))
+    local got = {}
+    for _, e in ipairs(r.gather) do got[e.itemID] = e.n end
+    for _, e in ipairs(r.buy) do got[e.itemID] = e.n end
+    assertEqual(got[I.bar], nil, "the bar is crafted")
+    assertEqual(got[I.ore], 2, "two bars' worth of ore")
+    assertEqual(got[I.herb], 1)
+    c.done()
+end)

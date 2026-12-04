@@ -45,6 +45,13 @@ PR.PATHS = {
     { "AuctionatorCraftingInfoProfessionsFrame", "AuctionatorCraftingInfoProfessionsFrame" },
     { "C_Map.GetBestMapForUnit",          "C_Map.GetBestMapForUnit" },
     { "C_Map.GetMapInfo",                 "C_Map.GetMapInfo" },
+    -- The Mats tree (the plan's M5): the recipe list's selection event, the Alt+click post-hook's
+    -- target, and the item-name reads behind the uncached placeholder.
+    { "EventRegistry",                    "EventRegistry" },
+    { "OnRecipeSelected",                 "ProfessionsRecipeListMixin.Event.OnRecipeSelected" },
+    { "HandleModifiedItemClick",          "HandleModifiedItemClick" },
+    { "C_Item.GetItemNameByID",           "C_Item.GetItemNameByID" },
+    { "C_Item.RequestLoadItemDataByID",   "C_Item.RequestLoadItemDataByID" },
     -- The data core's reads (the plan's M2, core/Compat.lua).
     { "C_Item.GetItemCount",              "C_Item.GetItemCount" },
     { "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetChildProfessionInfo" },

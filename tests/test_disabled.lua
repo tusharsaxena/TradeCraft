@@ -4,7 +4,7 @@ local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
 local function regKey(r)
-    return ("%s|%s|%s|%s"):format(r.kind, tostring(r.event), tostring(r.unit), tostring(r.target))
+    return ("%s|%s|%s|%s"):format(r.kind, tostring(r.event), tostring(r.unit), tostring(r.target or r.owner))
 end
 local function regSet()
     local out = {}
@@ -118,7 +118,9 @@ test("disabled 6: firing every baseline event writes nothing, says nothing, show
     -- bus target.
     local events = {}
     for _, r in ipairs(M.__registrations()) do
-        if r.kind ~= "message" then
+        -- an EventRegistry callback (kind "callback", no target) is no game event; the stand-down
+        -- unregisters it, which disabled 9's registration set checks
+        if r.kind ~= "message" and r.kind ~= "callback" then
             events[r.event] = events[r.event] or {}
             events[r.event][r.target] = true
         end

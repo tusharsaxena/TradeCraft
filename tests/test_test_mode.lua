@@ -11,7 +11,9 @@ test("test mode: on opens the tree window and the bar on the samples, each with 
     local W, B = NS.TreeWindow.Frame(), NS.MatsBar.Frame()
     assertTrue(NS.TreeWindow.IsShown(), "the window opened")
     assertTrue(W.strip == nil or W.strip:IsShown(), "the window's strip shows")
-    assertTrue(W.body:GetText():find("Heavy Linen Bandage", 1, true) ~= nil, "the sample recipe")
+    local first = NS.TreeWindow.View():Rows()[1]
+    assertTrue(first and first.name:GetText():find("Heavy Linen Bandage", 1, true) ~= nil, "the sample recipe")
+    assertTrue(#NS.TreeWindow.View():Rows() > 1, "and its reagents under it")
     assertTrue(NS.MatsBar.IsShown(), "the bar shows")
     assertTrue(B.strip == nil or B.strip:IsShown(), "the bar's strip shows")
     assertEqual(#NS.MatsBar.Icons(), #NS.TestMode.BarModel(), "one icon per sample category")

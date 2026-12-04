@@ -1,6 +1,6 @@
 local _, NS = ...
 -- core/Format.lua — NS.Format, the two figures more than one surface prints: money and a drop
--- chance. The reagent badges' detail line (modules/ReagentBadges.lua) and the Mats tree's source
+-- chance, and a gathered subtype's label. The reagent badges' detail line (modules/ReagentBadges.lua) and the Mats tree's source
 -- list (modules/TreeView.lua) both read them, so they live once here (the plan's M5 carry-over: no
 -- third copy).
 --
@@ -9,6 +9,17 @@ local _, NS = ...
 NS.Format = NS.Format or {}
 local Format = NS.Format
 local L = NS.L
+
+-- A gathered subtype's label (NS.Classify:Primary's `sub`).
+local SUB_LABEL = {
+    herb = L["Herb"], mining = L["Mining"], skinning = L["Skinning"], fishing = L["Fishing"],
+    drop = L["Mob drop"], container = L["Container"],
+}
+
+--- A gathered subtype's label ("Herb", "Mob drop", ...), "Other" for none.
+--- @param sub string|nil
+--- @return string
+function Format.SubLabel(sub) return SUB_LABEL[sub] or L["Other"] end
 
 --- Copper as "1g 2s 3c", each part only when it is not zero ("0c" for nothing).
 --- @param copper number

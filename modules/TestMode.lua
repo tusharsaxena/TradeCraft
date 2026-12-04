@@ -5,8 +5,8 @@ local _, NS = ...
 --
 -- The items are real item ids, so the client draws their icons and links; every count is INVENTED
 -- here, never a ForeverDB row (ForeverDB's data is GPL-3.0). Nothing is stored, and nothing here is
--- read while test mode is off. The plan's M5 and M6 draw these through the real tree and bar; the
--- scaffold lists them as placeholder lines.
+-- read while test mode is off. The tree window draws its sample through NS.TreeView (the plan's M5);
+-- the bar draws its own through the real bar (M6).
 
 NS.TestMode = NS.TestMode or {}
 local TMODE = NS.TestMode
@@ -45,18 +45,28 @@ function TMODE.BarModel()
     return out
 end
 
--- The Mats tree's sample: Heavy Linen Bandage (recipe 3276) for 5, one reagent short, in the
--- TreeModel node shape the plan's M5 builds (the fields the placeholder reads).
+-- The Mats tree's sample: Heavy Linen Bandage (recipe 3276) for 5, its one reagent held, in
+-- NS.TreeModel:Build's node shape (modules/TreeModel.lua). Icons and notes are filled at call time.
 local TREE = {
-    key = "r3276", recipeID = 3276, itemID = 2581, name = "Heavy Linen Bandage", have = 0, need = 5,
-    kind = "crafted", known = true,
+    key = "r3276", root = true, depth = -1, recipeID = 3276, itemID = 2581, name = "Heavy Linen Bandage",
+    have = 0, need = 5, kind = "crafted", known = true, cached = true,
     children = {
-        { key = "i2589", itemID = 2589, name = "Linen Cloth", have = 61, need = 10, kind = "gathered", sub = "drop" },
+        { key = "r3276/i2589", depth = 0, itemID = 2589, name = "Linen Cloth", have = 61, need = 10,
+          satisfied = true, kind = "gathered", sub = "drop", cached = true, children = {} },
     },
 }
+
+-- Fill each node's icon (the client's, by id) and note (its kind's words).
+local function dress(node)
+    node.icon = NS.Compat.ItemIcon(node.itemID) or NS.TreeModel.PLACEHOLDER_ICON
+    if node.kind == "gathered" then node.note = NS.L["Gathered · %s"]:format(NS.Format.SubLabel(node.sub)) end
+    if node.kind == "crafted" then node.note = NS.L["Crafted"] end
+    for _, ch in ipairs(node.children or {}) do dress(ch) end
+    return node
+end
 
 --- The Mats tree's sample root.
 --- @return table
 function TMODE.TreeRoot()
-    return copy(TREE)
+    return dress(copy(TREE))
 end

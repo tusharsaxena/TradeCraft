@@ -148,6 +148,9 @@ Kit.run{
         "test_recipe_list",
         -- the reagent source badges and the schematic's two buttons (the plan's M4)
         "test_reagent_badges",
+        -- the Mats tree: its model, its view and its two hosts (the plan's M5)
+        "test_tree_model",
+        "test_tree_view",
         "test_slash",
         "test_tree_window",
         "test_mats_bar",
