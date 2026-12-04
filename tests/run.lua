@@ -186,6 +186,8 @@ Kit.run{
         "test_recipe_card_layout",
         "test_prices",
         "test_matsbar",
+        "test_matsbar_layout",
+        "test_matsbar_look",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
         "test_waypoint",
         "test_tooltip",

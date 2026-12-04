@@ -397,7 +397,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (50)
+### test_matsbar.lua (32)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -413,30 +413,12 @@ Total.
 - mats bar: top item is most-held, items listed most-held first
 - mats bar: hidden items excluded, and unhiding brings them back
 - mats bar: the model re-reads the bags after BAGS_CHANGED
-- mats bar: bar layout, one button per held category with its top icon, total and label
-- mats bar: layout switch rebuilds without leaking frames (Pool)
-- mats bar: grid layout, one row per category, sorted by count or by name
-- mats bar: the flyout has no header and no hint line
-- mats bar: six mats are one column, seven are rows of four, thirty clamp to the screen; the biggest stack is nearest the bar
-- mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
-- mats bar: the bar's backdrop paints bar.bg and bar.border
-- mats bar: the grid layout draws the same slot
-- mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
-- mats bar: the flyout opens on hover out of combat only and builds no secure frame
 - mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with no TradeCraft block, then the shopping-list need, then one hint line
 - mats bar: a slot the shopping list does not need says what is held, block on or off
 - mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while hovered
 - mats bar: a client refresh of a slot's item tooltip keeps its extras, the hint still last
 - mats bar: the slot's extra lines wrap, its click hints stay one line
 - mats bar: an uncached slot item is asked for once however often its slot is hovered
-- mats bar: in combat a hover on another category lets the open flyout close after its grace
-- mats bar: the flyout lays its slots from the corner by the button in all four directions, sideways on a vertical bar
-- mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
-- mats bar: the flyout opens upward low on the screen and downward high on it
-- mats bar: with bar.flyout on click, hover does nothing and a click toggles
-- mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
-- mats bar: in click mode a press outside the flyout closes it, a press on it does not
-- mats bar: a category label is one step wide and one line
 - mats bar: a slot click opens the Mats Tree in used-in mode
 - mats bar: Shift+click links the item, Alt+click hides it
 - mats bar: a right or middle click does nothing
@@ -449,6 +431,30 @@ Total.
 - mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
 - mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
 - layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
+
+### test_matsbar_layout.lua (13)
+
+- mats bar: bar layout, one button per held category with its top icon, total and label
+- mats bar: layout switch rebuilds without leaking frames (Pool)
+- mats bar: grid layout, one row per category, sorted by count or by name
+- mats bar: the flyout has no header and no hint line
+- mats bar: six mats are one column, seven are rows of four, thirty clamp to the screen; the biggest stack is nearest the bar
+- mats bar: the flyout opens on hover out of combat only and builds no secure frame
+- mats bar: in combat a hover on another category lets the open flyout close after its grace
+- mats bar: the flyout lays its slots from the corner by the button in all four directions, sideways on a vertical bar
+- mats bar: the flyout opens upward low on the screen and downward high on it
+- mats bar: with bar.flyout on click, hover does nothing and a click toggles
+- mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
+- mats bar: in click mode a press outside the flyout closes it, a press on it does not
+- mats bar: a category label is one step wide and one line
+
+### test_matsbar_look.lua (5)
+
+- mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
+- mats bar: the bar's backdrop paints bar.bg and bar.border
+- mats bar: the grid layout draws the same slot
+- mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
+- mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
 
 ### test_waypoint.lua (12)
 
@@ -787,7 +793,9 @@ Total.
 | test_recipe_card.lua | 22 |
 | test_recipe_card_layout.lua | 13 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 50 |
+| test_matsbar.lua | 32 |
+| test_matsbar_layout.lua | 13 |
+| test_matsbar_look.lua | 5 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 42 |
