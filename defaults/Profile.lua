@@ -61,6 +61,10 @@ NS.defaults = {
     -- shared with the Minimap button row (launcher-§3).
     global = { schemaVersion = 0, minimap = { hide = false } },
     -- Per character: the learned-recipe cache (modules/Known.lua), known[parentSkillLineID][spellID]
-    -- = true, written only by a refresh of this character's own open profession.
-    char = { known = {} },
+    -- = true, written only by a refresh of this character's own open profession; the shopping list
+    -- (modules/Shopping.lua), { { itemID, n, for = { recipeID, ... } } }; the tracked recipes
+    -- (modules/Tracker.lua), { { recipeID, qty, done } }, and the tracker's lock. The tracker's drop
+    -- point (`trackerPoint`) is drag-only state no control sets, written by modules/Tracker.lua
+    -- alone, with no default.
+    char = { known = {}, shopping = {}, tracked = {}, trackerLocked = false },
 }

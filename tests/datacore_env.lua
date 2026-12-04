@@ -24,8 +24,15 @@ function Core.new(T, opts)
     local NS, _, m = T.enableAddon{ inCombat = opts.inCombat, mock = opts.mock }
     local c = { NS = NS, m = m, bags = {}, countCalls = {} }
     -- The kit's AceDB fake (tests/_kit/mock_record.lua) models `global` and `profile` but no `char`;
-    -- real AceDB hands every character its own `char` table, filled from defaults.char.
-    NS.db.char = NS.db.char or { known = {} }
+    -- real AceDB hands every character its own `char` table, filled from defaults.char (a deep copy).
+    if not NS.db.char then
+        local function deep(t)
+            local out = {}
+            for k, v in pairs(t) do out[k] = type(v) == "table" and deep(v) or v end
+            return out
+        end
+        NS.db.char = deep(NS.defaults.char)
+    end
     m.C_Item = m.C_Item or {}
     m.C_Item.GetItemCount = function(id, includeBank)
         c.countCalls[#c.countCalls + 1] = { id = id, bank = includeBank }

@@ -20,6 +20,12 @@ TradeCraftDB
     known = {}                   -- the learned-recipe cache (modules/Known.lua):
                                  --   known[parentSkillLineID][spellID] = true, replaced whole per
                                  --   profession by a refresh of this character's own open profession
+    shopping = {}                -- the shopping list (modules/Shopping.lua):
+                                 --   { { itemID, n, for = { recipeID, ... } } }, vendor mats only
+    tracked = {}                 -- the tracked recipes (modules/Tracker.lua): { { recipeID, qty, done } },
+                                 --   done set on the edge into craftable (the one toast), cleared below it
+    trackerLocked = false        -- the tracker's lock (its header's lock mark)
+                                 -- drag-only, no default: trackerPoint
   profiles.<name>
     enabled    = true            -- Enable Ka0s TradeCraft; /tc enable, /tc disable
     visibility = "always"        -- when the mats bar shows: always, inCombat, outOfCombat, never
@@ -47,7 +53,10 @@ on/off (`NS.State.listFilter`, the chip on the Professions window) is session st
 a view toggle on Blizzard's list, off at every login and while stood down. The docked Mats tree's
 collapse (its tab, `modules/TreePanel.lua`) and each tree's qty stepper and folds are session state
 too, and no rows: open and at 1 at every login (the plan's M5). So are the tree's item requests
-(`modules/TreeModel.lua`: the ids asked for and the ids whose load failed, cleared on stand-down). The minimap row's path is
+(`modules/TreeModel.lua`: the ids asked for and the ids whose load failed, cleared on stand-down).
+The shopping window's unticked rows (cleared when it closes), the tracker's "put away" (the close
+mark and `/tc track`) and the waypoint arrow's target and drag (LibKa0s-WaypointArrow-1.0 holds them
+for the session; it stores nothing here) are session state too, and no rows. The minimap row's path is
 `global.minimap.shown`, stored inverted onto LibDBIcon's `global.minimap.hide` and exempt from every
 reset (launcher-§3).
 
@@ -55,7 +64,8 @@ reset (launcher-§3).
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
 control sets, each with one named writer: `tree.point` (modules/TreeWindow.lua's title-bar drag) and
-`bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position). `bar.order` and
+`bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
+per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
 engine): `NS.MatsBar.MoveCategory` writes the order from the Mats bar page's up/down list, and
 `NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the page's
@@ -64,7 +74,12 @@ mapped to `true`. A stored order missing keys (hand-edited) still lists every ca
 appends the missing ones in the default order. `char.known` is
 a cache, not a setting: modules/Known.lua's `Refresh` is its one writer, it is never reset by a
 profile reset (it is per character, not per profile), and nothing is written from a linked or guild
-profession view.
+profession view. `char.shopping` and `char.tracked` are per-character lists, not settings: modules/
+Shopping.lua (`Add` on `SHOP_ADD`, `Remove`, `Clear`, `Bought` after the shopping window's Buy click)
+and modules/Tracker.lua (`Add` on `TRACK_ADD`, `Remove`, and `done` from its re-check) are their one
+writers each, and a profile reset leaves them. `char.trackerLocked` is written by the tracker's lock
+mark (`NS.Tracker.SetLocked`). The tooltip, shopping and tracker rows (`tooltip.*`, `shop.autoOpen`,
+`tracker.toast`) were declared by the scaffold and are read from the plan's M7.
 
 ## Deferred rows
 
@@ -82,4 +97,5 @@ the badges add no row.
 
 `core/Database.lua`'s runner, one step today (0 → 1, a no-op). A step is idempotent against a fresh
 default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as a new table with an
-empty default, so no stored shape changed and no step was needed.
+empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
+`char.trackerLocked` arrived with the plan's M7 the same way: new keys with defaults, no step.

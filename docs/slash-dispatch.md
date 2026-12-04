@@ -12,6 +12,8 @@
 | `show` / `hide` / `toggle` | `NS.TreeWindow.Show` / `Hide` / `Toggle` | refused |
 | `tree` | `NS.TreeWindow.ShowItem` (the rest of the line is the item id) | refused |
 | `bar` | `NS.MatsBar.Toggle` (`bar.enabled` through the seam; the launcher's Mats bar row) | refused |
+| `shop` | `NS.Shopping.Verb`: the shopping window, beside the merchant with its matches when one is open, else the list alone (Buy stays a click) | refused |
+| `track` | `NS.Tracker.Toggle`: the recipe tracker shown or hidden | refused |
 | `lock` / `unlock` | `NS.SetByPath("locked", ...)` then the stored echo | refused |
 | `test` | `NS.ToggleTestMode` | refused |
 | `enable` / `disable` | `NS.SetByPath("enabled", ...)` then the echo | answers |

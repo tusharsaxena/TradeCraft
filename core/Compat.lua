@@ -6,8 +6,8 @@ local _, NS = ...
 -- and the trade-skill API (the open profession, its recipes and a recipe's schematic), and the
 -- Professions window's recipe list and its row initializer (the plan's M3), and its SchematicForm,
 -- the hooks the reagent badges hang on, Auctionator's frame under the reagents and the map reads of
--- the badges' detail line (the plan's M4). Each later milestone adds its own reads here (links, the
--- merchant).
+-- the badges' detail line (the plan's M4), the mats bar's bag scan and links (M6), and the extras'
+-- world positions and merchant (M7).
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret
 -- first, a missing API answers its documented absent value and never raises.
@@ -451,4 +451,91 @@ function Compat.InsertLink(link)
     if type(util) == "table" and type(util.InsertLink) == "function" then return util.InsertLink(link) == true end
     if type(ChatEdit_InsertLink) == "function" then return ChatEdit_InsertLink(link) == true end
     return false
+end
+
+-- ── the extras' reads (the plan's M7): world positions, the merchant ────────────────────────
+
+local function xyOf(pos)
+    if Compat.IsSecret(pos) or type(pos) ~= "table" then return nil end
+    if type(pos.GetXY) == "function" then
+        local ok, x, y = pcall(pos.GetXY, pos)
+        if ok then return plainNumber(x), plainNumber(y) end
+        return nil
+    end
+    return plainNumber(pos.x), plainNumber(pos.y)
+end
+
+--- A map point's (0..1) place in the world (C_Map.GetWorldPosFromMapPos): instance (the
+--- continent), x, y; or nil (no API, an unknown map, a secret).
+--- @return number|nil, number|nil, number|nil
+function Compat.MapWorldPos(uiMapID, x, y)
+    if not (plainNumber(uiMapID) and plainNumber(x) and plainNumber(y)) then return nil end
+    local api = C_Map
+    if type(api) ~= "table" or type(api.GetWorldPosFromMapPos) ~= "function"
+        or type(CreateVector2D) ~= "function" then return nil end
+    local ok, instance, pos = pcall(api.GetWorldPosFromMapPos, uiMapID, CreateVector2D(x, y))
+    if not ok or not plainNumber(instance) then return nil end
+    local wx, wy = xyOf(pos)
+    if not (wx and wy) then return nil end
+    return instance, wx, wy
+end
+
+--- The player's place in the world: their map, their position on it, that point in the world
+--- (instance, x, y), or nil.
+--- @return number|nil, number|nil, number|nil
+function Compat.PlayerWorldPos()
+    local map = Compat.PlayerMap()
+    local x, y = Compat.PlayerMapPosition(map)
+    if not x then return nil end
+    return Compat.MapWorldPos(map, x, y)
+end
+
+--- How many items the open merchant lists (GetMerchantNumItems), 0 without the API.
+--- @return integer
+function Compat.MerchantNumItems()
+    if type(GetMerchantNumItems) ~= "function" then return 0 end
+    return plainNumber(GetMerchantNumItems()) or 0
+end
+
+--- The item at merchant slot `index` (GetMerchantItemID), or nil.
+--- @return number|nil
+function Compat.MerchantItemID(index)
+    if type(index) ~= "number" or type(GetMerchantItemID) ~= "function" then return nil end
+    return plainNumber(GetMerchantItemID(index))
+end
+
+-- C_MerchantFrame.GetItemInfo's record for `index`, or nil.
+local function merchantInfo(index)
+    local api = C_MerchantFrame
+    if type(api) ~= "table" or type(api.GetItemInfo) ~= "function" then return nil end
+    local ok, info = pcall(api.GetItemInfo, index)
+    if not ok or Compat.IsSecret(info) or type(info) ~= "table" then return nil end
+    return info
+end
+
+--- What merchant slot `index` offers: { itemID, price (copper per item), available (-1 for
+--- unlimited), maxStack (the most one purchase takes), purchasable }, or nil (an empty slot, a
+--- missing API, a secret).
+--- @param index number
+--- @return table|nil
+function Compat.MerchantItem(index)
+    local id = Compat.MerchantItemID(index)
+    local info = id and merchantInfo(index)
+    if not info then return nil end
+    local price, per = plainNumber(info.price) or 0, plainNumber(info.stackCount) or 1
+    local maxStack = type(GetMerchantItemMaxStack) == "function" and plainNumber(GetMerchantItemMaxStack(index))
+    local buyable = info.isPurchasable
+    return {
+        itemID = id, price = price / math.max(1, per), available = plainNumber(info.numAvailable) or -1,
+        maxStack = math.max(1, maxStack or 1), purchasable = Compat.IsSecret(buyable) or buyable ~= false,
+    }
+end
+
+--- Buy `qty` of merchant slot `index` (BuyMerchantItem). The shopping window's Buy click is the
+--- one caller (modules/ShoppingWindow.lua). False without the API.
+--- @return boolean
+function Compat.BuyMerchantItem(index, qty)
+    if type(BuyMerchantItem) ~= "function" or type(index) ~= "number" or type(qty) ~= "number" then return false end
+    BuyMerchantItem(index, qty)
+    return true
 end

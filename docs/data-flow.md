@@ -20,7 +20,9 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Mats tree's deferred first-open loads, if a tree with a root is still open) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua` |
-| `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item) | `modules/TreeView.lua`, `modules/MatsBar.lua` |
+| `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
+| `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches) | `modules/Shopping.lua` |
+| `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes) | `modules/Shopping.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
 | `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
@@ -144,7 +146,7 @@ and unregistered by the stand-down.
   xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping list" (`SHOP_ADD(recipeID, crafts)`): a recipe
   root sends the stepper's count; an item root (whose stepper counts items) sends its maker at
   ceil(qty / madeMin) crafts, and neither button acts while that maker is not learned. A source
-  line's click calls `NS.Waypoint:To(source)` once the plan's M7 provides it; the source pane
+  line's click calls `NS.Waypoint:To(source)` (the plan's M7, see *The extras*); the source pane
   scrolls by the mouse wheel. A rebuild is one `tree` bracket and works out the roll-up once; a
   paint (scroll, toggle, select) reuses it and the selected node's source lines.
   `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild every open view; a successful
@@ -169,13 +171,55 @@ and unregistered by the stand-down.
   with `tree.altClick` on opens the window; any Shift or Ctrl never does, nor a click with no item
   location while the merchant window is open (the merchant's Alt+click buys a stack).
 
+## The extras (the plan's M7)
+
+- **Waypoints.** `NS.Waypoint:Pick(source)` reads `NS.ForeverDB.Spots` (a creature, a vendor or a
+  skinnable creature as `"npc"`, a node as `"object"`; a container stands nowhere) only while
+  ForeverDB is already loaded, places every spot in the world (`NS.Compat.MapWorldPos`) and takes
+  the nearest on the player's instance (`NS.Compat.PlayerWorldPos`); with none there, the first spot
+  of the lowest map, flagged `far`. `To(source)` hands it to LibKa0s-WaypointArrow-1.0's arrow (built
+  on the first target) and says in one chat line why when there is no spot or no library. The
+  stand-down suspends the arrow, the stand-up resumes it.
+- **Item tooltip.** One Item post call (LibKa0s-TooltipBlock-1.0's `HookType` through
+  TooltipDataProcessor, else a GameTooltip `OnTooltipSetItem` HookScript), attached on the first
+  stand-up and never again. Per fill, gated by the stand-down and `tooltip.enabled`, skipping a
+  forbidden tooltip, a comparison tooltip and a secret item id, once per fill (the block's mark):
+  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe: the brand; the source badge and
+  the best source (the nearest vendor and the seller count, the likeliest drop or node, the maker)
+  read through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the mats tree"; with
+  Shift (`tooltip.shiftDetail`) every source instead; "Used in N of your recipes" and the first two
+  names; "Held: n · Bar category: X". In combat only Crafted (the recipe table), used-in and held.
+- **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
+  click is where the player asked; refused in combat), then the recipe's tree at qty crafts and its
+  roll-up's buy list (vendor leaves' shortfall against the bags), merged into `char.shopping` by item
+  (counts summed, each recipe named once), one chat line, `SHOP_CHANGED`. `MERCHANT_SHOW` matches the
+  list against the merchant (`NS.Compat.MerchantItem`: price per item, stock, the most one purchase
+  takes), n capped at a limited slot's stock; with any match and `shop.autoOpen`, the window opens
+  beside MerchantFrame (`/tc shop` opens it any time). The window lists every entry: a sold one
+  ticked with its recipes and price, an unsold one grayed "not sold here"; the total and "Buy N
+  items" follow the ticks. Buy (its OnClick alone): refused in combat and with no merchant; per
+  ticked row (a snapshot), the merchant slot read again (the item found again by id if the list
+  moved, skipped if gone), `BuyMerchantItem(index, min(n, stock, maxStack))`, then
+  `NS.Shopping:Bought` (`SHOP_CHANGED`, which repaints the window). `MERCHANT_CLOSED` closes it.
+- **Tracker.** `TRACK_ADD(recipeID, qty)` → `NS.Tracker:Add` (`char.tracked`; tracking again sets the
+  count), `TRACK_CHANGED`, a re-check and a repaint. `Progress(recipeID)` is
+  `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node or one
+  that does not expand), have and need summed. The list: one line per recipe ("name ×N", "ready"
+  once craftable) and one per leaf ("item have/need", a bar in its kind's badge color, "done" when
+  covered). Craftable is `NS.Craft:Evaluate`'s now plus extra reaching N; the re-check (on Add,
+  `BAGS_CHANGED`, `KNOWN_CHANGED`) shows one LibKa0s-Toast-1.0 toast (`tracker.toast`) on the edge
+  into craftable (`done`) and re-arms below it. The header drags the list unless locked
+  (`char.trackerLocked`); its close mark and `/tc track` put it away for the session.
+
 ## The stand-down
 
 `disabled` (the Enabled setting) and `perf` (a capture) are holds on one latch
 (`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
 off, its pass dropped, every recipe-row decoration and the chip hidden, every reagent badge and the
 two schematic buttons hidden, the docked tree and its tab hidden and its EventRegistry callback
-unregistered, a pending tree load dropped), the Mats tree window and the
+unregistered, a pending tree load dropped, the waypoint arrow suspended, the tooltip block's
+regions released, the shopping window closed, the tracker hidden and its toast cleared), the Mats
+tree window and the
 mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
 every bus target stood down. Up: the bus targets back, the events re-registered from current state,
 every `NS.STAND_UP` step, then the window and the bar re-applied from current settings.

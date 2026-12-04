@@ -27,13 +27,17 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE
+--   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
 --   T4 window  the Mats tree window (modules/TreeWindow.lua), MEDIUM, toplevel, clamped; its
 --              title-bar marks at + CHROME and its test strip at + OVERLAY over the window's level
+--   T4 window  the shopping window (modules/ShoppingWindow.lua), MEDIUM, toplevel, clamped, beside
+--              MerchantFrame; its close mark at + CHROME
 --   docked     the Mats tree panel and its collapse tab (modules/TreePanel.lua), parented to
 --              ProfessionsFrame, so they take its strata; their level is its level + CONTENT
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
--- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP.
+-- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
+-- LibKa0s-Toast-1.0) and the waypoint arrow MEDIUM (LibKa0s-WaypointArrow-1.0).
 C.LAYERS = {
     STRATA = { HUD = "MEDIUM", WINDOW = "MEDIUM" },
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
@@ -68,6 +72,21 @@ C.MATS_BAR = {
     NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_H = 12,
     FLY_COLS = 5, FLY_PAD = 6, FLY_HEADER_H = 16, FLY_HINT_H = 26, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72,
+}
+
+-- The shopping window (modules/ShoppingWindow.lua): its global name, its width, its title bar's
+-- height, a row's height, the checkbox's square, the body's side margin, the footer's height and its
+-- two buttons' widths, the gap beside MerchantFrame, and the most rows it lists.
+C.SHOP_WINDOW = {
+    NAME = "TradeCraftShoppingWindow", WIDTH = 300, TITLE_H = 26, ROW_H = 34, CHECK = 18, INSET = 8,
+    FOOT_H = 52, LATER_W = 70, BUY_W = 110, BTN_H = 22, GAP = 4, ROWS_MAX = 12,
+}
+
+-- The tracker (modules/Tracker.lua): its global name, its width, its header's height, a recipe line's
+-- and a leaf line's heights, a progress bar's height, its side margin and its toast's name.
+C.TRACKER = {
+    NAME = "TradeCraftTracker", WIDTH = 220, HEADER_H = 20, LINE_H = 16, LEAF_H = 22, BAR_H = 6, INSET = 6,
+    TOAST = "TradeCraftTrackerToast",
 }
 
 -- The recipe list's decorations (modules/RecipeList.lua): the pip's height, its text's side padding

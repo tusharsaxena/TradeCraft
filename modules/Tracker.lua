@@ -1,0 +1,395 @@
+local addonName, NS = ...
+-- modules/Tracker.lua — NS.Tracker, the recipe tracker (the plan's M7, the design's §6.6): recipes
+-- tracked ×N per character (db.char.tracked), each with a progress bar per leaf of its Mats tree
+-- (NS.TreeModel:Leaves: what is gathered, bought, or a crafted reagent already held) colored by
+-- kind, in a small list that moves by its header and locks (db.char.trackerLocked), and one toast
+-- (LibKa0s-Toast-1.0) when a tracked recipe becomes craftable.
+--
+-- TRACK_ADD (the Mats tree footer's "Track ×N", recipeID and qty) tracks a recipe, or sets the count
+-- of one already tracked. CRAFTABLE is NS.Craft's answer: crafts now plus the extra crafts known
+-- sub-recipes make possible reach N. The toast fires once on the edge into craftable (`done`, kept
+-- with the entry so a reload does not repeat it) and is armed again when the recipe falls short.
+-- The bags (BAGS_CHANGED) and the known recipes (KNOWN_CHANGED) re-check and repaint it.
+--
+-- Nothing here is protected: the list and its toast are plain frames and work the same in combat.
+-- The stand-down hides the list and clears the toast; the stand-up paints it again.
+
+NS.Tracker = NS.Tracker or {}
+local TR = NS.Tracker
+local L, C = NS.L, NS.Constants
+local TRK, LAYERS = C.TRACKER, C.LAYERS
+local Compat = NS.Compat
+local Pool = NS.Pool
+local Toast = LibStub and LibStub("LibKa0s-Toast-1.0", true)
+
+local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted" }
+
+local frame, lines
+local lineInfo = setmetatable({}, { __mode = "k" })   -- line -> { kind = "header" | "leaf", recipeID, itemID }
+local hiddenByPlayer = false                          -- the close mark or `/tc track` put it away
+
+-- ── the store ───────────────────────────────────────────────────────────────────────────────
+
+local function charStore()
+    local ch = NS.db and NS.db.char
+    return type(ch) == "table" and ch or nil
+end
+
+local function store()
+    local ch = charStore()
+    if not ch then return {} end
+    if type(ch.tracked) ~= "table" then ch.tracked = {} end
+    return ch.tracked
+end
+
+local function find(recipeID)
+    for i, e in ipairs(store()) do if e.recipeID == recipeID then return e, i end end
+    return nil
+end
+
+local function recipeName(recipeID)
+    local f = NS.RecipeFacts:Get(recipeID)
+    return f and f.name or L["Recipe %d"]:format(recipeID)
+end
+
+-- ── the toast ───────────────────────────────────────────────────────────────────────────────
+
+local function buildToast(f, payload)
+    if not f.line then
+        f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        f.line:SetPoint("LEFT", f, "LEFT", 12, 0)
+        f.line:SetPoint("RIGHT", f, "RIGHT", -28, 0)
+        NS.Skin.Text(f.line, "body")
+    end
+    f.line:SetText(L["Ready to craft: %s ×%d"]:format(recipeName(payload.recipeID), payload.qty))
+    return nil, 40
+end
+
+local toast = Toast and Toast:New({ owner = addonName, name = TRK.TOAST, build = buildToast })
+
+--- The toast instance (LibKa0s-Toast-1.0), or nil without the library.
+function TR:ToastObject() return toast end
+
+local function announce(entry)
+    if NS.GetSetting("tracker.toast") ~= true then return end
+    if toast then
+        toast:Show({ recipeID = entry.recipeID, qty = entry.qty }, { key = entry.recipeID })
+    else
+        NS.Print(L["Ready to craft: %s ×%d"]:format(recipeName(entry.recipeID), entry.qty))
+    end
+end
+
+-- ── progress ────────────────────────────────────────────────────────────────────────────────
+
+local function craftable(entry)
+    local e = NS.Craft:Evaluate(entry.recipeID)
+    return type(e) == "table" and ((e.now or 0) + (e.extra or 0)) >= entry.qty
+end
+
+--- One tracked recipe's leaves at its count: { { itemID, have, need, kind } } (NS.TreeModel:Leaves).
+--- {} for a recipe that is not tracked.
+--- @param recipeID number
+--- @return table
+function TR:Progress(recipeID)
+    local entry = find(recipeID)
+    if not entry then return {} end
+    return NS.TreeModel:Leaves(NS.TreeModel:Build({ recipeID = recipeID }, entry.qty))
+end
+
+--- Re-check every tracked recipe: the toast on the edge into craftable, re-armed when it falls short.
+function TR.Check()
+    if NS.IsStoodDown() then return end
+    for _, entry in ipairs(store()) do
+        if craftable(entry) then
+            if not entry.done then
+                entry.done = true
+                announce(entry)
+            end
+        else
+            entry.done = nil
+        end
+    end
+end
+
+-- ── the list ────────────────────────────────────────────────────────────────────────────────
+
+local function locked()
+    local ch = charStore()
+    return ch ~= nil and ch.trackerLocked == true
+end
+
+local function savePoint()
+    local ch = charStore()
+    local point, _, relativePoint, x, y = frame:GetPoint(1)
+    if ch and point then ch.trackerPoint = { point, relativePoint, x, y } end
+end
+
+local function applyPoint()
+    local ch = charStore()
+    local pt = ch and ch.trackerPoint
+    frame:ClearAllPoints()
+    if type(pt) == "table" and type(pt[1]) == "string" then
+        frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
+    else
+        frame:SetPoint("RIGHT", UIParent, "RIGHT", -80, 80)
+    end
+end
+
+local function paintLock()
+    if not frame.lock then return end
+    frame.lock.icon:SetTexture(NS.Icon(locked() and "lock" or "unlock"))
+end
+
+local fillLine = setmetatable({}, { __mode = "k" })   -- a bar's fill texture -> its line
+
+-- A fill in the skin's bar texture, tinted its leaf's kind color (again on every skin switch).
+local function paintFill(fill)
+    local info = lineInfo[fillLine[fill]]
+    local token = TOKEN[info and info.leafKind] or "tc.badgeGathered"
+    NS.Skin.BarTexture(fill, NS.SkinColor(token))
+end
+
+local function newLine()
+    local ln = CreateFrame("Frame", nil, frame)
+    ln.label = ln:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    ln.label:SetPoint("TOPLEFT", ln, "TOPLEFT", 0, 0)
+    ln.label:SetPoint("TOPRIGHT", ln, "TOPRIGHT", 0, 0)
+    ln.label:SetJustifyH("LEFT")
+    -- the progress bar: a track and a fill of our own textures, the fill's width the share held
+    ln.bar = CreateFrame("Frame", nil, ln)
+    ln.bar:SetHeight(TRK.BAR_H)
+    ln.bar:SetPoint("BOTTOMLEFT", ln, "BOTTOMLEFT", 0, 2)
+    ln.bar:SetPoint("BOTTOMRIGHT", ln, "BOTTOMRIGHT", 0, 2)
+    ln.bar.bg = ln.bar:CreateTexture(nil, "BACKGROUND")
+    ln.bar.bg:SetAllPoints(ln.bar)
+    NS.SkinPaint(ln.bar.bg, function(t) t:SetColorTexture(NS.SkinColor("tc.dim")) end)
+    ln.bar.fill = ln.bar:CreateTexture(nil, "ARTWORK")
+    ln.bar.fill:SetPoint("TOPLEFT", ln.bar, "TOPLEFT", 0, 0)
+    ln.bar.fill:SetPoint("BOTTOMLEFT", ln.bar, "BOTTOMLEFT", 0, 0)
+    fillLine[ln.bar.fill] = ln
+    NS.SkinPaint(ln.bar.fill, paintFill)
+    return ln
+end
+
+local pending = {}     -- item ids the painted list waits on
+local queued = false  -- a repaint waits for the next frame
+
+-- An item's name, "Loading item <id>" while the client has not cached it (the Mats tree's model
+-- asked for its data once a session when it built the progress; ITEM_DATA_LOAD_RESULT repaints the
+-- list once: Review Focus 2).
+local function itemName(itemID)
+    local name = Compat.ItemName(itemID)
+    if name then return name end
+    pending[itemID] = true
+    return L["Loading item %d"]:format(itemID)
+end
+
+local function paintLeaf(ln, leaf)
+    ln:SetHeight(TRK.LEAF_H)
+    local done = leaf.have >= leaf.need
+    local text = L["%s %d/%d"]:format(itemName(leaf.itemID), math.min(leaf.have, leaf.need), leaf.need)
+    ln.label:SetText(done and L["%s · %s"]:format(text, L["done"]) or text)
+    NS.Skin.Text(ln.label, done and "muted" or "body")
+    lineInfo[ln] = { kind = "leaf", itemID = leaf.itemID, have = leaf.have, need = leaf.need, leafKind = leaf.kind }
+    ln.bar:Show()
+    local share = math.min(leaf.have, leaf.need) / math.max(1, leaf.need)
+    ln.bar.fill:SetWidth(math.max(1, (TRK.WIDTH - 2 * TRK.INSET) * share))
+    ln.bar.fill:SetShown(share > 0)
+    paintFill(ln.bar.fill)
+end
+
+local function paintHeader(ln, entry)
+    ln:SetHeight(TRK.LINE_H)
+    local text = L["%s ×%d"]:format(recipeName(entry.recipeID), entry.qty)
+    ln.label:SetText(entry.done and L["%s · %s"]:format(text, L["ready"]) or text)
+    NS.Skin.Text(ln.label, "heading")
+    ln.bar:Hide()
+    lineInfo[ln] = { kind = "header", recipeID = entry.recipeID }
+end
+
+local function place(ln, y)
+    ln:ClearAllPoints()
+    ln:SetPoint("TOPLEFT", frame, "TOPLEFT", TRK.INSET, -y)
+    ln:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -TRK.INSET, -y)
+end
+
+local function lay()
+    Pool.ReleaseAll(lines)
+    pending = {}
+    local y = TRK.HEADER_H
+    for _, entry in ipairs(store()) do
+        local head = Pool.Acquire(lines, newLine)
+        paintHeader(head, entry)
+        place(head, y)
+        y = y + TRK.LINE_H
+        for _, leaf in ipairs(TR:Progress(entry.recipeID)) do
+            local ln = Pool.Acquire(lines, newLine)
+            paintLeaf(ln, leaf)
+            place(ln, y)
+            y = y + TRK.LEAF_H
+        end
+    end
+    frame:SetHeight(y + TRK.INSET)
+end
+
+local function buildHeader(f)
+    local h = CreateFrame("Frame", nil, f)
+    h:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+    h:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
+    h:SetHeight(TRK.HEADER_H)
+    h:EnableMouse(true)
+    h:RegisterForDrag("LeftButton")
+    h:SetScript("OnDragStart", function() if not locked() then f:StartMoving() end end)
+    h:SetScript("OnDragStop", function()
+        f:StopMovingOrSizing()
+        savePoint()
+    end)
+    h.title = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    h.title:SetPoint("LEFT", h, "LEFT", TRK.INSET, 0)
+    h.title:SetText(L["Tracker"])
+    NS.Skin.Text(h.title, "heading")
+    local close = NS.MakeCloseButton(h, function() TR.Toggle(false) end)
+    if close then close:SetPoint("RIGHT", h, "RIGHT", -2, 0) end
+    local lock = CreateFrame("Button", nil, h)
+    lock:SetSize(14, 14)
+    lock:SetPoint("RIGHT", h, "RIGHT", -24, 0)
+    lock.icon = lock:CreateTexture(nil, "ARTWORK")
+    lock.icon:SetAllPoints(lock)
+    lock:SetScript("OnClick", function() TR.SetLocked(not locked()) end)
+    f.header, f.lock = h, lock
+end
+
+local function build()
+    local f = CreateFrame("Frame", TRK.NAME, UIParent, "BackdropTemplate")
+    f:SetFrameStrata(LAYERS.STRATA.HUD)
+    f:SetMovable(true)
+    f:SetClampedToScreen(true)
+    f:SetWidth(TRK.WIDTH)
+    f:Hide()
+    frame = f
+    lines = Pool.New()
+    NS.Skin.Panel(f)
+    buildHeader(f)
+    applyPoint()
+    paintLock()
+    return f
+end
+
+local function wanted()
+    return not NS.IsStoodDown() and not hiddenByPlayer and #store() > 0
+end
+
+--- Repaint the list from the tracked recipes, or hide it (nothing tracked, put away, stood down).
+function TR.Refresh()
+    if not wanted() then
+        if frame then frame:Hide() end
+        return
+    end
+    if not frame then build() end
+    lay()
+    frame:Show()
+end
+
+-- ── the surface ─────────────────────────────────────────────────────────────────────────────
+
+local function changed()
+    NS.bus:SendMessage(NS.MSG.TRACK_CHANGED)
+    TR.Check()
+    TR.Refresh()
+end
+
+--- Track `qty` crafts of `recipeID` (1..C.TREE.QTY_MAX), or set the count of a tracked one. Shows
+--- the list. Refused while stood down.
+function TR:Add(recipeID, qty)
+    if type(recipeID) ~= "number" or NS.IsStoodDown() then return false end
+    qty = math.max(1, math.min(math.floor(tonumber(qty) or 1), C.TREE.QTY_MAX))
+    local entry = find(recipeID)
+    if entry then
+        entry.qty, entry.done = qty, nil
+    else
+        local list = store()
+        list[#list + 1] = { recipeID = recipeID, qty = qty }
+    end
+    hiddenByPlayer = false
+    changed()
+    return true
+end
+
+--- Stop tracking `recipeID`.
+function TR:Remove(recipeID)
+    local _, i = find(recipeID)
+    if not i then return false end
+    table.remove(store(), i)
+    changed()
+    return true
+end
+
+--- The tracked recipes, { { recipeID, qty, done } } (the stored table: read only).
+function TR:List() return store() end
+
+--- `/tc track` and the list's close mark: put the list away or bring it back (session state).
+--- @param on boolean|nil nil flips it
+function TR.Toggle(on)
+    if on == nil then on = hiddenByPlayer or not TR.IsShown() end
+    hiddenByPlayer = not on
+    if on and #store() == 0 then NS.Print(L["Nothing is tracked. Track a recipe from the Mats tree's footer."]) end
+    TR.Refresh()
+end
+
+--- Lock the list where it is (db.char.trackerLocked), or let its header drag it.
+function TR.SetLocked(on)
+    local ch = charStore()
+    if ch then ch.trackerLocked = on and true or false end
+    if frame then paintLock() end
+end
+
+function TR.Frame() return frame end
+function TR.IsShown() return frame ~= nil and frame:IsShown() == true end
+
+--- The lines on screen now, top to bottom.
+function TR.Rows()
+    local out = {}
+    for _, ln in ipairs(lines and lines.active or {}) do if ln:IsShown() then out[#out + 1] = ln end end
+    return out
+end
+
+--- What a line shows: { kind = "header", recipeID } or { kind = "leaf", itemID, have, need, leafKind }.
+function TR.Info(line) return lineInfo[line] end
+
+-- ── wiring ──────────────────────────────────────────────────────────────────────────────────
+
+local target = NS.NewBusTarget()
+if target then
+    target:RegisterMessage(NS.MSG.TRACK_ADD, function(_, recipeID, qty) TR:Add(recipeID, qty) end)
+    target:RegisterMessage(NS.MSG.BAGS_CHANGED, function()
+        TR.Check()
+        TR.Refresh()
+    end)
+    target:RegisterMessage(NS.MSG.KNOWN_CHANGED, function()
+        TR.Check()
+        TR.Refresh()
+    end)
+end
+
+-- An item the painted list waits on loaded: one repaint next frame (a failed load repaints nothing).
+NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnTrackerItemData" }
+
+function NS.addon:OnTrackerItemData(_, itemID, success)
+    if success ~= true or not pending[itemID] or queued then return end
+    queued = true
+    NS.addon:ScheduleTimer(function()
+        queued = false
+        TR.Refresh()
+    end, 0)
+end
+
+NS.STAND_DOWN = NS.STAND_DOWN or {}
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    queued = false
+    pending = {}
+    if frame then frame:Hide() end
+    if toast then toast:Clear() end
+end
+NS.STAND_UP = NS.STAND_UP or {}
+NS.STAND_UP[#NS.STAND_UP + 1] = function() TR.Refresh() end

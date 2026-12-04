@@ -122,6 +122,16 @@ Kit.skinSwitch = {
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.TreeWindow.Hide()
         end },
+        { name = "the shopping window", build = function()
+            NS.ShoppingWindow.Show({})
+            return NS.ShoppingWindow.Frame()
+        end, reset = function() NS.ShoppingWindow.Hide() end },
+        { name = "the tracker", build = function()
+            -- the kit's AceDB fake models no `char` table (tests/datacore_env.lua builds one per case)
+            NS.db.char = NS.db.char or { tracked = {} }
+            NS.Tracker:Add(990304, 1)
+            return NS.Tracker.Frame()
+        end, reset = function() NS.Tracker:Remove(990304) end },
         { name = "the debug console", expect = "texture", build = function()
             NS.DebugLog:Show()
             return NS.DebugLog._frameForTest
@@ -154,6 +164,11 @@ Kit.run{
         "test_slash",
         "test_tree_window",
         "test_matsbar",
+        -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
+        "test_waypoint",
+        "test_tooltip",
+        "test_shopping",
+        "test_tracker",
         "test_probe",
         "test_test_mode",
         "test_launcher",

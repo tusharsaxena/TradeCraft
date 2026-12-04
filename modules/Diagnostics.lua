@@ -29,6 +29,9 @@ local function state(out)
     out:add(TAG, "bar shown=%s wanted=%s locked=%s testMode=%s layout=%s categories=%d buttons=%d slots=%d",
         NS.MatsBar.IsShown(), NS.MatsBar.Wanted(), NS.GetSetting("locked"), NS.IsTestMode(),
         NS.GetSetting("bar.layout"), #NS.MatsBar.Model(), #NS.MatsBar.Icons(), #NS.MatsBar.Slots())
+    out:add(TAG, "shopping items=%d window=%s rows=%d", #NS.Shopping:List(), NS.ShoppingWindow.IsShown(),
+        #NS.ShoppingWindow.Rows())
+    out:add(TAG, "tracker recipes=%d shown=%s lines=%d", #NS.Tracker:List(), NS.Tracker.IsShown(), #NS.Tracker.Rows())
 end
 
 local function skin(out)
@@ -65,8 +68,8 @@ local function data(out)
     out:add(TAG, "recipes: library=%s", recipes and "LibKa0s-Recipes-1.0" or "absent")
 end
 
--- The launcher, the recipe list's hook (the plan's M3), the reagent badges' hook (M4) and the
--- probe's presence facts, each by presence alone.
+-- The launcher, the recipe list's hook (the plan's M3), the reagent badges' hook (M4), the tooltip's
+-- hook and the waypoint arrow (M7) and the probe's presence facts, each by presence alone.
 local function integrations(out)
     local Lc = NS.Launcher
     out:add(TAG, "launcher: registered=%s shown=%s", Lc and read(Lc.IsRegistered, Lc), Lc and read(Lc.IsShown, Lc))
@@ -76,6 +79,9 @@ local function integrations(out)
     local RB = NS.ReagentBadges
     out:add(TAG, "reagent badges: attached=%s recipe=%s loadPending=%s", read(RB.IsAttached, RB),
         tostring(RB.Current()), tostring(RB.LoadPending()))
+    local arrow = NS.Waypoint:Arrow()
+    out:add(TAG, "tooltip hook=%s waypoint library=%s target=%s", NS.Tooltip.Mode(), NS.Waypoint.available,
+        arrow and arrow:Target() ~= nil or false)
     for _, fact in ipairs(NS.Probe.PATHS) do
         out:add(TAG, "probe: %s=%s", fact[1], NS.Compat.PathType(fact[2]))
     end

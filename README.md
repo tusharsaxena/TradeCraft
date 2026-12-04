@@ -3,23 +3,29 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-345%2F345_passing-green)
+![Tests](https://img.shields.io/badge/Tests-398%2F398_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
 Ka0s TradeCraft adds recipe mats, where to get them, and a bar of the trade goods in your bags to WoW Forever's Professions window. Settings are under the game's Settings, AddOns, Ka0s TradeCraft, and `/tc` (or `/tradecraft`) opens them.
 
-This is the first build. It has the settings panel, the mats bar, the Mats tree window, test mode, skins and the probe, and on the Professions window a mats pip on each recipe row, a Have mats filter and a source badge on each reagent. The docked tree, the tooltip lines and the shopping list come in the builds after it.
+This is the first build. It has the settings panel, the mats bar, the Mats tree (docked on the Professions window and as its own window), the item tooltip lines, the shopping list, the tracker, waypoints, test mode, skins and the probe, and on the Professions window a mats pip on each recipe row, a Have mats filter and a source badge on each reagent.
 
 ## Usage
 
 Open a profession and each recipe in the list gets a small mark left of its name. A green `×3` means you can craft it three times from what is in your bags. A yellow `1/2` means you hold enough of one of its two mats. A blue `+2` means you can craft it twice more by first making a missing mat with another recipe you know. No mark means you hold none of it. The Have mats button beside Filter dims the recipes with no mark and counts the ones you can work on. Click it again to clear it. The marks can be turned off on the Recipe list settings page.
 
-Select a recipe and each of its reagents gets a small colored tag under its name: green `Gathered · Herb` (or Mining, Skinning, Fishing, Mob drop, Container), gold `Vendor · 60c` with the cheapest price, or blue `Crafted` when one of your professions can make it. Hover a tag to see where to get it: the vendor and their zone, the creature that drops it most often, the node, or the recipe that makes it. Under the reagents, Mats tree and + Shopping list hand the recipe to the Mats tree and the shopping list once those arrive.
+Select a recipe and each of its reagents gets a small colored tag under its name: green `Gathered · Herb` (or Mining, Skinning, Fishing, Mob drop, Container), gold `Vendor · 60c` with the cheapest price, or blue `Crafted` when one of your professions can make it. Hover a tag to see where to get it: the vendor and their zone, the creature that drops it most often, the node, or the recipe that makes it. Under the reagents, Mats tree and + Shopping list hand the recipe to the Mats tree and the shopping list.
 
 The Mats tree is a window that shows a recipe's mats and what you hold of each. `/tc toggle`, the minimap menu's Show window entry, or a key you bind opens and closes it, and `/tc tree` followed by an item id opens it on that item. No key is bound to start with. Set one under Options, Keybindings, Ka0s TradeCraft, or on the Keybindings tab of the General settings page.
 
 The mats bar puts one icon on screen per category of trade goods you hold, with how many you have. `/tc bar` or the minimap menu's Mats bar entry turns it on and off. To move it, type `/tc unlock`, drag the handle that appears, then type `/tc lock`. Its size, spacing, direction and labels are on the Mats bar settings page. When it shows (always, in combat, out of combat or never), its scale and its opacity are on the General page.
+
+Point at a mat or a reagent and its tooltip gets a Ka0s TradeCraft block: where it comes from (the cheapest vendor and how many sell it, the nearest one by name), how many of your recipes use it, and how many you hold. Hold Shift to list every source. Until ForeverDB has loaded (open the Mats tree once) it says so instead of loading it, and in combat it keeps to the short lines.
+
++ Shopping list puts the mats a vendor sells, and you lack, on a list. Talk to a vendor who sells one and a Buy missing mats window opens beside theirs: tick what you want and click Buy. Items this vendor does not sell are grayed. `/tc shop` opens it any time, and it can be told not to open on its own.
+
+Track ×N in the Mats tree footer adds the recipe to the tracker, a small list you can drag (and lock) with a bar per mat showing how much you hold. When you can craft it, a toast says so once. `/tc track` shows and hides it. Clicking a creature, node or vendor in the Mats tree's source list points an arrow at the nearest place it is found on your continent.
 
 Test mode lets you see both before you have anything to show. `/tc test`, the Test mode box on the General page or the minimap menu puts sample mats on the bar and a sample recipe in the Mats tree, each under an amber band that says so. Turn it off the same way. Entering combat ends it too.
 

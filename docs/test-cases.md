@@ -289,6 +289,67 @@ Total.
 - mats bar page: the order list moves a category up through the seam, both layouts follow
 - mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
 
+### test_waypoint.lua (8)
+
+- waypoint: nearest spot on the player's continent
+- waypoint: a source on another continent still answers, flagged far
+- waypoint: objects read object spots, a container has none
+- waypoint: never loads ForeverDB to find a spot
+- waypoint: To points the arrow at the picked spot
+- waypoint: To on a source with no spot says so and sets nothing
+- waypoint: the stand-down suspends the arrow and the stand-up resumes it
+- waypoint: stub when library missing
+
+### test_tooltip.lua (14)
+
+- tooltip: the post call is registered once, through TooltipBlock
+- tooltip never triggers a load
+- tooltip: IsForbidden skip
+- tooltip: a secret item id is skipped
+- tooltip: source line, best vendor and seller count once ForeverDB is loaded
+- tooltip: in combat only the cheap lines
+- tooltip: a crafted item says Crafted from the recipe table without ForeverDB
+- tooltip: used in N of your recipes, two names then +K
+- tooltip: Held and the bar category
+- tooltip: Shift shows every source
+- tooltip: an item that is no mat and no reagent gets no block
+- tooltip: switched off, or stood down, writes nothing
+- tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor
+- tooltip: ForeverDB missing, failing or reshaped falls back and raises nothing
+
+### test_shopping.lua (15)
+
+- shopping only vendor leaves
+- shopping: adds merge, each recipe named once
+- shopping: SHOP_ADD from the tree footer or a badge button adds through the bus
+- shopping: an add is where the player asked, so it may load ForeverDB, never in combat
+- shopping: Remove and Clear
+- merchant match caps at available
+- BuyMerchantItem never called without click
+- shopping: Buy passes min(n, available, maxStack) and keeps the rest listed
+- shopping: Buy checks the merchant index again before buying
+- shopping: Buy refuses in combat and buys no unchecked row
+- shopping: rows the vendor does not sell are grayed, not sold here
+- shopping: auto-open only if the vendor sells something on the list (setting)
+- shopping: the window comes down with the addon
+- shopping: uncached item
+- shopping: ForeverDB missing, failing or reshaped lists nothing and raises nothing
+
+### test_tracker.lua (12)
+
+- tracker: Add, the per-character list and TRACK_CHANGED
+- tracker: TRACK_ADD from the tree footer tracks through the bus
+- tracker: progress reads the leaves, sub-recipes expanded
+- tracker: a held crafted reagent is one satisfied leaf
+- tracker: kinds come from the classification
+- tracker progress and toast once
+- tracker: craftable through known sub-recipes counts
+- tracker: tracker.toast off shows no toast
+- tracker: one header per recipe and one bar per leaf
+- tracker: movable while unlocked, held while locked
+- tracker: the list and its toast come down with the addon
+- tracker: uncached item
+
 ### test_probe.lua (5)
 
 - probe: the report lists every fact the plan names
@@ -441,7 +502,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (10)
+### test_skin_switch.lua (14)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -451,6 +512,10 @@ Total.
 - skin switch: the Mats tree window in test mode changes with the Scope ignored
 - skin switch: the mats bar in test mode changes
 - skin switch: the mats bar in test mode changes with the Scope ignored
+- skin switch: the shopping window changes
+- skin switch: the shopping window changes with the Scope ignored
+- skin switch: the tracker changes
+- skin switch: the tracker changes with the Scope ignored
 - skin switch: the debug console changes
 - skin switch: the debug console changes with the Scope ignored
 
@@ -487,6 +552,10 @@ Total.
 | test_slash.lua | 6 |
 | test_tree_window.lua | 7 |
 | test_matsbar.lua | 32 |
+| test_waypoint.lua | 8 |
+| test_tooltip.lua | 14 |
+| test_shopping.lua | 15 |
+| test_tracker.lua | 12 |
 | test_probe.lua | 5 |
 | test_test_mode.lua | 5 |
 | test_launcher.lua | 4 |
@@ -503,8 +572,8 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 10 |
+| test_skin_switch.lua | 14 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **345** |
+| **Total** | **398** |

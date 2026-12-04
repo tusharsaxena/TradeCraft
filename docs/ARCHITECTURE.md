@@ -43,12 +43,12 @@ the plan's M7 and M8.
 
 Every file, its responsibility and why the TOC orders it as it does: [module-map.md](module-map.md).
 In short: `core/` holds the identity, the constants, one setup file per LibKa0s major (Media, Env,
-Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipes), the compat
+Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipes, WaypointArrow), the compat
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Mats tree (model, view, docked panel and window), the mats bar, the probe and the
-diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
+classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Mats tree (model, view, docked panel and window), the mats bar, the item tooltip's block, the
+shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
 
@@ -65,12 +65,12 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED`; the open trees rebuild and the mats bar scans the bags again on it | the new generation (integer) |
 | `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
 | `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/TreePanel.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the docked panel follows it | `recipeID` |
-| `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | the tracker (M7; declared, no sender yet) | none |
-| `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | the shopping list (M7; declared, no sender yet) | none |
+| `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | `modules/Tracker.lua` (M7), on add, remove or a count change | none |
+| `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | `modules/Shopping.lua` (M7), on add, buy, remove or clear; the shopping window repaints | none |
 | `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | `modules/TreeView.lua` after the first open's `LoadFull()` (M5); `modules/ReagentBadges.lua` repaints the recipe on screen on it and every open tree rebuilds | `ok` (boolean), `reason` |
 | `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Mats tree" button (M4); `modules/TreePanel.lua` opens the docked panel on it, or the window with the dock off | `recipeID` |
-| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the tree's footer (M5); the shopping list subscribes at M7 | `recipeID`, `qty` |
-| `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the tree footer's "Track xN" (M5); the tracker subscribes at M7 | `recipeID`, `qty` |
+| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the tree's footer (M5); `modules/Shopping.lua` subscribes (M7) | `recipeID`, `qty` |
+| `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the tree footer's "Track xN" (M5); `modules/Tracker.lua` subscribes (M7) | `recipeID`, `qty` |
 
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
 same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
@@ -86,7 +86,8 @@ becomes readable.
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
 the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
 ForeverDB load deferred from combat; the Mats tree's deferred first-open loads),
-`ITEM_DATA_LOAD_RESULT` (an open tree, or the mats bar, waiting on an uncached item rebuilds once), `BAG_UPDATE_DELAYED` (the bag
+`ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
+`MERCHANT_SHOW` / `MERCHANT_CLOSED` (the shopping window's auto-open and close), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
 view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The
@@ -124,8 +125,14 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   allocation, no taint). The lead ratified the route at the start of M5 (the plan's M4 decisions).
 - Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
   panel.
-- Numeric API reads go through `NS.Compat` with `IsSecret`; tooltip hooks (the plan's M7) check
-  `IsForbidden()` first.
+- Numeric API reads go through `NS.Compat` with `IsSecret`. The item tooltip's hook (the plan's M7)
+  is LibKa0s-TooltipBlock-1.0's TooltipDataProcessor post call (or a GameTooltip
+  `OnTooltipSetItem` HookScript): it skips a forbidden or comparison tooltip and a secret item id,
+  only appends lines (never SetOwner, never Show), runs under the block's guard, and never loads
+  ForeverDB.
+- `BuyMerchantItem` (the shopping window, M7) runs only inside its Buy button's OnClick, never in
+  combat, once per ticked row of a snapshot (never more calls than ticked rows), each after the
+  merchant slot is read again, for min(n, stock, the most one purchase takes). Nothing else buys.
 - `/tc probe` reads presence by type and calls nothing it reports on.
 
 ## Known Limitations

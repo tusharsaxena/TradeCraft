@@ -267,7 +267,23 @@ the plan's conservative defaults hold:
 - **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no
   "Open recipe" action is drawn. *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the
-  tooltip lines (the plan's M7) fall back to `OnTooltipSetItem` when it is. *Measured:* not yet.
+  tooltip lines (the plan's M7, `modules/Tooltip.lua`) fall back to a GameTooltip
+  `OnTooltipSetItem` HookScript when it is (only after `HasScript` answers true), reading the item
+  from the tooltip's own `GetItem`. Whichever attaches is never removed, so the body gates on the
+  stand-down. `/tc probe` lists `TooltipDataProcessor.AddTooltipPostCall` and `GameTooltip`; the
+  diagnostics report names the mode. *Measured:* not yet.
+- **The merchant reads and the one buy** (the plan's M7, `core/Compat.lua`). The shopping window
+  reads a merchant slot through `C_MerchantFrame.GetItemInfo(index)` (Retail's table: price for a
+  stack of `stackCount`, `numAvailable` -1 for unlimited, `isPurchasable`), `GetMerchantItemID` and
+  `GetMerchantItemMaxStack`, and buys with `BuyMerchantItem(index, qty)` from its Buy click alone.
+  If Forever kept the older `GetMerchantItemInfo` instead, no slot reads and nothing matches (the
+  window lists every entry "not sold here"); `/tc probe` lists each path (smoke rows SHOP-2, SHOP-3).
+  *Measured:* not yet.
+- **World positions** (the waypoint, the plan's M7). The nearest spot is chosen by
+  `C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(x, y))` (the instance id and a world vector)
+  against the player's `C_Map.GetBestMapForUnit("player")` and `GetPlayerMapPosition`. Without it
+  every spot reads as far (the first spot, no distance). `/tc probe` lists it (smoke row WAY-1).
+  *Measured:* not yet.
 - **Reagent slots.** `Enum.CraftingReagentType.Basic` and the field names of
   `C_TradeSkillUI.GetRecipeSchematic` for the selected recipe decide how the live schematic is read
   (the plan's M2). `/tc probe` reports both. *Measured:* not yet.

@@ -1,0 +1,254 @@
+-- tests/test_tooltip.lua — NS.Tooltip (modules/Tooltip.lua, the plan's M7): the TradeCraft block on
+-- an item tooltip, written through LibKa0s-TooltipBlock-1.0's post call (TooltipDataProcessor) or the
+-- GameTooltip OnTooltipSetItem fallback. A hover never loads ForeverDB, a forbidden tooltip or a
+-- secret item id is left alone, and combat keeps it to the cheap lines.
+--
+-- The tooltip is a kit frame with recording AddLine / AddDoubleLine, and TooltipDataProcessor a fake
+-- that keeps every post call so a case fires it with the data it wants. Every id is invented
+-- (990000+): the kit's recipe fixture and the ForeverDB fake.
+local T = _G.TC_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Core = dofile("tests/datacore_env.lua")
+local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
+local I, F = Core.IDS, FDBK.IDS
+
+local ITEM_TYPE = 0
+
+-- A fake TooltipDataProcessor (`posts` keeps every post call by data type) and modifier keys.
+local function client(m, K)
+    K.posts = {}
+    m.Enum = m.Enum or {}
+    m.Enum.TooltipDataType = { Item = ITEM_TYPE, Currency = 5 }
+    if not K.noProcessor then
+        m.TooltipDataProcessor = {
+            AddTooltipPostCall = function(kind, fn)
+                K.posts[kind] = K.posts[kind] or {}
+                table.insert(K.posts[kind], fn)
+            end,
+        }
+    end
+    m.IsShiftKeyDown = function() return K.shift == true end
+    m.IsAltKeyDown = function() return false end
+    m.IsControlKeyDown = function() return false end
+end
+
+-- A tooltip that records its lines; `forbidden` makes IsForbidden answer true.
+local function newTip(m, opts)
+    opts = opts or {}
+    local tip = m.__stubFrame()
+    tip.lines = {}
+    rawset(tip, "AddLine", function(self, text) self.lines[#self.lines + 1] = text end)
+    rawset(tip, "AddDoubleLine", function(self, l, r) self.lines[#self.lines + 1] = l .. " | " .. r end)
+    rawset(tip, "NumLines", function(self) return #self.lines end)
+    rawset(tip, "IsForbidden", function() return opts.forbidden == true end)
+    rawset(tip, "GetName", function() return opts.name or "TradeCraftFixtureTooltip" end)
+    rawset(tip, "ClearLines", function(self)
+        self.lines = {}
+        self:__fire("OnTooltipCleared")
+    end)
+    return tip
+end
+
+local function setup(opts)
+    opts = opts or {}
+    local K = { noProcessor = opts.noProcessor }
+    local c = Core.new(T, { recipes = opts.recipes, inCombat = opts.inCombat, mock = function(m)
+        client(m, K)
+        m.C_Item = m.C_Item or {}
+        m.C_Item.GetItemNameByID = function(id) return "Fixture " .. tostring(id) end
+    end })
+    c.K = K
+    if opts.preset then
+        c.fdb = FDBK.install(c.m, { preset = opts.preset, client = "forever" })
+        if opts.load then c.NS.Classify:LoadSources() end
+    end
+    c.NS.MAT_CATEGORIES[I.herb] = "Herb"
+    c.NS.MAT_CATEGORIES[F.ore] = "Ore"
+    -- Hover `itemID` on a fresh tooltip (or `tip`) through every item post call; the lines written.
+    function c.hover(itemID, tip, data)
+        tip = tip or newTip(c.m)
+        for _, fn in ipairs(K.posts[ITEM_TYPE] or {}) do fn(tip, data or { id = itemID }) end
+        return tip.lines, tip
+    end
+    function c.has(lines, text)
+        for _, l in ipairs(lines) do if l == text then return true end end
+        return false
+    end
+    function c.find(lines, pattern)
+        for _, l in ipairs(lines) do if tostring(l):find(pattern, 1, true) then return l end end
+        return nil
+    end
+    function c.done()
+        if c.fdb then c.fdb.restore() end
+        c.fake.restore()
+    end
+    return c
+end
+
+local L = function(c, key) return c.NS.L[key] end
+
+test("tooltip: the post call is registered once, through TooltipBlock", function()
+    local c = setup()
+    assertEqual(#(c.K.posts[ITEM_TYPE] or {}), 1, "one item post call")
+    c.NS.SetByPath("enabled", false)
+    c.NS.SetByPath("enabled", true)
+    assertEqual(#c.K.posts[ITEM_TYPE], 1, "a stand-up adds none (a post call cannot be removed)")
+    c.done()
+end)
+
+test("tooltip never triggers a load", function()
+    -- red under: a hover reading ItemSources / Spots before ForeverDB was loaded by the tree or badges
+    local c = setup({ preset = "present" })
+    c.bags[F.ore] = 3
+    local lines = c.hover(F.ore)
+    assertEqual(lines[1], "Ka0s TradeCraft", "the header")
+    assertTrue(c.has(lines, L(c, "Sources: open the mats tree")), "the not-loaded line")
+    c.K.shift = true
+    c.hover(F.ore)
+    c.hover(I.herb)
+    assertEqual(c.fdb.loads, 0, "no ForeverDB load from any hover")
+    assertFalse(c.NS.ForeverDB.IsLoaded())
+    c.done()
+end)
+
+test("tooltip: IsForbidden skip", function()
+    -- red under: AddLine on a forbidden tooltip (the client raises, and it taints the owner)
+    local c = setup()
+    local tip = newTip(c.m, { forbidden = true })
+    local calls = 0
+    rawset(tip, "AddLine", function() calls = calls + 1 end)
+    rawset(tip, "AddDoubleLine", function() calls = calls + 1 end)
+    c.hover(I.herb, tip)
+    assertEqual(calls, 0, "nothing written")
+    c.done()
+end)
+
+test("tooltip: a secret item id is skipped", function()
+    local c = setup()
+    local lines = c.hover(nil, nil, { id = T.secret(I.herb) })
+    assertEqual(#lines, 0, "a secret id is never compared or read")
+    c.done()
+end)
+
+test("tooltip: source line, best vendor and seller count once ForeverDB is loaded", function()
+    local c = setup({ preset = "present", load = true })
+    local lines = c.hover(F.ore)
+    assertTrue(c.has(lines, L(c, "• %s"):format(L(c, "%s · %d seller"):format(
+        L(c, "Vendor · %s"):format(c.NS.Format.Money(60)), 1))), table.concat(lines, "\n"))
+    assertTrue(c.has(lines, L(c, "Nearest: %s"):format("Fixture Vendor")), table.concat(lines, "\n"))
+    assertTrue(c.has(lines, L(c, "Hold Shift for every source")), "the shift hint")
+    c.done()
+end)
+
+test("tooltip: in combat only the cheap lines", function()
+    -- red under: ItemSources, RankVendors or Spots read in combat
+    local c = setup({ preset = "present", load = true })
+    c.bags[F.ore] = 2
+    c.m.inCombat = true
+    local reads = 0
+    local Cl = c.NS.Classify
+    local realSources, realRank = Cl.Sources, Cl.RankVendors
+    Cl.Sources = function(...) reads = reads + 1 return realSources(...) end
+    Cl.RankVendors = function(...) reads = reads + 1 return realRank(...) end
+    local lines = c.hover(F.ore)
+    Cl.Sources, Cl.RankVendors = realSources, realRank
+    assertEqual(reads, 0, "no source read in combat")
+    assertEqual(lines[1], "Ka0s TradeCraft")
+    assertFalse(c.find(lines, "Vendor") ~= nil, "no source line in combat")
+    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(2, L(c, "Ore"))), table.concat(lines, "\n"))
+    c.done()
+end)
+
+test("tooltip: a crafted item says Crafted from the recipe table without ForeverDB", function()
+    local c = setup()
+    c.learn(I.dagger)
+    local lines = c.hover(I.bar)
+    assertTrue(c.has(lines, L(c, "• %s"):format(L(c, "Crafted"))), table.concat(lines, "\n"))
+    c.done()
+end)
+
+test("tooltip: used in N of your recipes, two names then +K", function()
+    local recipes = {}
+    for i = 1, 4 do
+        recipes[990900 + i] = { skillLine = 164, made = 990920 + i, madeMin = 1, madeMax = 1,
+            name = "Fixture Use " .. i, reagents = { [I.herb] = 1 } }
+    end
+    local c = setup({ recipes = recipes })
+    c.learn(990901, 990902, 990903)
+    local lines = c.hover(I.herb)
+    assertTrue(c.has(lines, L(c, "Used in %d of your recipes"):format(3)), table.concat(lines, "\n"))
+    assertTrue(c.has(lines, L(c, "%s +%d"):format("Fixture Use 1, Fixture Use 2", 1)), table.concat(lines, "\n"))
+    c.done()
+end)
+
+test("tooltip: Held and the bar category", function()
+    local c = setup()
+    c.bags[I.herb] = 7
+    local lines = c.hover(I.herb)
+    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(7, L(c, "Herb"))), table.concat(lines, "\n"))
+    c.done()
+end)
+
+test("tooltip: Shift shows every source", function()
+    local c = setup({ preset = "present", load = true })
+    c.NS.MAT_CATEGORIES[F.blade] = "Parts"
+    local short = c.hover(F.blade)
+    assertFalse(c.find(short, "Fixture Kobold") ~= nil, "short by default")
+    c.K.shift = true
+    local long = c.hover(F.blade)
+    for _, name in ipairs({ "Fixture Vendor", "Fixture Trainer", "Fixture Gnoll", "Fixture Kobold", "Fixture Crate" }) do
+        assertTrue(c.find(long, name) ~= nil, "lists " .. name .. ":\n" .. table.concat(long, "\n"))
+    end
+    c.NS.SetByPath("tooltip.shiftDetail", false)
+    local off = c.hover(F.blade)
+    assertFalse(c.find(off, "Fixture Kobold") ~= nil, "Shift detail off")
+    c.done()
+end)
+
+test("tooltip: an item that is no mat and no reagent gets no block", function()
+    local c = setup({ preset = "present", load = true })
+    assertEqual(#c.hover(F.pebble), 0)
+    c.done()
+end)
+
+test("tooltip: switched off, or stood down, writes nothing", function()
+    local c = setup()
+    c.NS.SetByPath("tooltip.enabled", false)
+    assertEqual(#c.hover(I.herb), 0, "tooltip.enabled off")
+    c.NS.SetByPath("tooltip.enabled", true)
+    c.NS.SetByPath("enabled", false)
+    assertEqual(#c.hover(I.herb), 0, "stood down")
+    c.NS.SetByPath("enabled", true)
+    assertTrue(#c.hover(I.herb) > 0, "back")
+    c.done()
+end)
+
+test("tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor", function()
+    local c = setup({ noProcessor = true })
+    local gt = c.m.GameTooltip
+    local tip = newTip(c.m)
+    rawset(tip, "GetItem", function() return "Fixture Herb", "|cffffffff|Hitem:" .. I.herb .. "::::::::|h[Fixture Herb]|h|r" end)
+    -- the module hooked GameTooltip at stand-up; hand its hook our recording tooltip
+    local hook = gt:GetScript("OnTooltipSetItem")
+    assertTrue(type(hook) == "function", "OnTooltipSetItem hooked")
+    hook(tip)
+    assertEqual(tip.lines[1], "Ka0s TradeCraft", table.concat(tip.lines, "\n"))
+    c.NS.SetByPath("enabled", false)
+    c.NS.SetByPath("enabled", true)
+    local again = newTip(c.m)
+    rawset(again, "GetItem", function() return nil, nil end)
+    gt:GetScript("OnTooltipSetItem")(again)
+    assertEqual(#again.lines, 0, "no item, no block")
+    c.done()
+end)
+
+test("tooltip: ForeverDB missing, failing or reshaped falls back and raises nothing", function()
+    -- Review Focus 5: the recipe table's lines and the pointer to the tree, for every preset
+    for _, preset in ipairs({ "missing", "loadfails", "reshaped" }) do
+        local c = setup({ preset = preset, load = true })
+        local lines = c.hover(I.herb)
+        assertEqual(lines[1], "Ka0s TradeCraft", preset)
+        assertTrue(c.has(lines, L(c, "Sources: open the mats tree")), preset .. ":\n" .. table.concat(lines, "\n"))
+        c.done()
+    end
+end)

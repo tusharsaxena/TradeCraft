@@ -25,8 +25,12 @@ free number in its theme, and a retired number is never reused.
 | DIAG-1..2 | Diagnostics | The report, the perf workflow |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
+| TOOLTIP-1..4 | Item tooltip | The block's lines, Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
+| SHOP-1..5 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open |
+| TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
+| WAY-1..2 | Waypoints | A source line's arrow, another continent and no spot |
 
-The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the features they check.
+The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 ## Before you start
 
@@ -272,6 +276,67 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
   or frFR client run TREE-1, BAR-2, PROBE-1 and DIAG-1 → no stray `%s` or `%d` and no error.
   Result:
 
+## Item tooltip
+
+- **TOOLTIP-1. Lines.** Point at a mat you hold in the bags (Copper Ore) after opening the Mats tree
+  once → under the item's own lines: "Ka0s TradeCraft" in gold, the source badge ("• Gathered ·
+  Mining" or "• Vendor · <price> · N sellers") in its kind's color, the best source ("Nearest: <npc>,
+  <zone>" for a vendor mat), "Hold Shift for every source", "Used in N of your recipes" with up to two
+  names and "+K", and "Held: n · Bar category: Ore". Point at a non-mat (a weapon) → no block.
+  Result:
+- **TOOLTIP-2. Shift.** Hold Shift over the same mat → every source is listed (vendors cheapest and
+  nearest first, then drops and nodes by chance, "+N more" past twelve). Turn Shift detail off on the
+  page → Shift changes nothing. Result:
+- **TOOLTIP-3. Before ForeverDB and in combat.** After `/reload`, without opening the tree or a
+  recipe, point at a mat → "Sources: open the mats tree" and no hitch (ForeverDB is not loaded:
+  `/tc diag` shows it unloaded). In combat → only "Crafted" (if crafted), used-in and held; no error.
+  Result:
+- **TOOLTIP-4. Beside other addons and disable.** With Auctionator or another tooltip addon on,
+  point at a mat in bags, the AH and a chat link → one TradeCraft block each time, never doubled,
+  no error. Turn the tooltip off on the page, or `/tc disable` → no block. Result:
+
+## Shopping list
+
+- **SHOP-1. Adding.** On a recipe needing a vendor mat you lack (a vial, a thread), click "+ Shopping
+  list" in the recipe details, then "+ Shopping list" in the Mats tree footer at ×3 → chat says
+  "Shopping list: +n for <recipe>." each time; the counts add up; a recipe with no vendor mats says
+  "Nothing to buy from a vendor". Result:
+- **SHOP-2. The window.** Visit a vendor selling a listed mat → "Buy missing mats" opens beside the
+  merchant window: one ticked row per sold item ("<item> ×n", the recipes it is for, the price), the
+  rest grayed "not sold here", the total, Later and "Buy N items". Untick a row → the total and the
+  button follow. Result:
+- **SHOP-3. Buy.** Click Buy → each ticked row is bought once (gold drops by the total, bags gain the
+  items), the bought rows leave the list, a limited-stock row buys only what the vendor has and stays
+  listed for the rest. No taint or blocked-action message. In combat Buy says it waits. Result:
+- **SHOP-4. Auto-open.** Visit a vendor selling nothing on the list → the window stays closed; turn
+  Auto-open off and visit the vendor from SHOP-2 → closed; `/tc shop` opens it. Closing the merchant
+  closes it; Later closes it. Result:
+- **SHOP-5. Uncached items and skins.** On a fresh login the first rows may read "Loading item <id>" →
+  they turn into names a moment later. Switch skins → the window follows. Result:
+
+## Tracker
+
+- **TRACK-1. Track xN.** In the Mats tree footer set ×2 and click "Track ×2" → the tracker opens:
+  "<recipe> ×2" and one line per leaf mat ("<item> have/need") with a bar in its kind's color.
+  Track it again at ×3 → the count becomes 3, no second entry. Result:
+- **TRACK-2. Progress.** Loot or buy a missing mat → its bar and count move; a covered leaf reads
+  "done". Result:
+- **TRACK-3. The toast.** Gather the last mat → one toast says the recipe is ready to craft and the
+  header reads "ready"; moving items around does not toast again; dropping below and back toasts
+  once more. Turn the toast off on the page → none. Result:
+- **TRACK-4. Lock, drag and close.** Drag the header → the list moves and keeps its place over
+  `/reload`; lock it (the lock mark) → it no longer moves. The close mark puts it away until
+  `/tc track`. `/tc disable` hides it. Result:
+
+## Waypoints
+
+- **WAY-1. A source's arrow.** In the Mats tree select a vendor mat and click a vendor line → the
+  arrow appears and points at the nearest of its spots on this continent, its distance falling as you
+  walk; arriving says "You have reached <npc>." Result:
+- **WAY-2. Far and nowhere.** Click a source only on another continent → chat says it is not on this
+  continent and the arrow shows no distance; click a container line → chat says no map position is
+  recorded. `/tc disable` hides the arrow. Result:
+
 ## Pending sign-off
 
 | ID | Origin | Why it is owed |
@@ -280,3 +345,4 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
 | ROWS-1 .. ROWS-6 | the plan's M3 (recipe-list pips and the Have mats filter) | no client run has been recorded yet |
 | BADGES-1 .. BADGES-5 | the plan's M4 (reagent source badges) | no client run has been recorded yet |
 | TREE-5 .. TREE-11 | the plan's M5 (the Mats tree, docked and standalone) | no client run has been recorded yet |
+| TOOLTIP-1 .. WAY-2 | the plan's M7 (tooltip, shopping list, tracker, waypoints) | no client run has been recorded yet |

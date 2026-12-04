@@ -59,6 +59,13 @@ PR.PATHS = {
     { "C_Item.GetItemInfo",               "C_Item.GetItemInfo" },
     { "ChatEdit_InsertLink",              "ChatEdit_InsertLink" },
     { "ChatFrameUtil.InsertLink",         "ChatFrameUtil.InsertLink" },
+    -- the extras (the plan's M7): the tooltip hook's fallback, the merchant reads and the one buy,
+    -- and the waypoint's world positions
+    { "GameTooltip",                      "GameTooltip" },
+    { "C_MerchantFrame.GetItemInfo",      "C_MerchantFrame.GetItemInfo" },
+    { "GetMerchantItemMaxStack",          "GetMerchantItemMaxStack" },
+    { "BuyMerchantItem",                  "BuyMerchantItem" },
+    { "C_Map.GetWorldPosFromMapPos",      "C_Map.GetWorldPosFromMapPos" },
     -- The data core's reads (the plan's M2, core/Compat.lua).
     { "C_Item.GetItemCount",              "C_Item.GetItemCount" },
     { "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetChildProfessionInfo" },

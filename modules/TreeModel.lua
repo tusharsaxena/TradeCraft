@@ -360,3 +360,35 @@ function TM:Rollup(node)
     local now, extra = crafts(node)
     return { gather = acc.gather, buy = acc.buy, craftNow = now, afterSub = extra }
 end
+
+-- ── the leaves (the tracker's progress, the plan's M7) ─────────────────────────────────────
+
+-- `node`'s leaves into `acc`: a satisfied node (its children are display only) or one with no
+-- children is a leaf; anything else passes to its children. One entry per item, summed.
+local function leafWalk(node, acc)
+    if not node.satisfied and #(node.children or {}) > 0 then
+        for _, ch in ipairs(node.children) do leafWalk(ch, acc) end
+        return
+    end
+    if not node.itemID then return end
+    local e = acc.at[node.itemID]
+    if not e then
+        e = { itemID = node.itemID, have = 0, need = 0, kind = node.kind }
+        acc.at[node.itemID] = e
+        acc.list[#acc.list + 1] = e
+    end
+    e.have, e.need = e.have + (node.have or 0), e.need + (node.need or 0)
+end
+
+--- What the tree is made of at the bottom: { { itemID, have, need, kind } }, one per item, in tree
+--- order: every gathered, vendor or unknown leaf, every crafted node the bags already cover, and a
+--- capped or cyclic crafted node. A recipe root walks its reagents; a used-in root has none.
+--- @param node table a Build root
+--- @return table
+function TM:Leaves(node)
+    if type(node) ~= "table" or node.usedIn then return {} end
+    local acc = { list = {}, at = {} }
+    local from = node.depth == -1 and node.children or { node }
+    for _, ch in ipairs(from) do leafWalk(ch, acc) end
+    return acc.list
+end
