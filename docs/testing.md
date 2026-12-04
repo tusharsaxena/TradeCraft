@@ -27,7 +27,7 @@ state leaks between cases.
 
 | Suite | Covers |
 |---|---|
-| `test_loadorder` | the TOC's Forever-only shape, the load-bearing positions, no Retail branch |
+| `test_loadorder` | the TOC's Forever-only shape, the load-bearing positions, no Retail branch, one version in the TOC, `NS.version`, the mock and the README's Version History |
 | `test_schema`, `test_locale`, `test_database` | the schema and its single write seam, the Master controls block, the minimap row, the reset veto, the plan's page list row by row and in page order, every stored row's default against the defaults tree and every label and desc in enUS; enUS both ways; the display-glyph guard over every string the addon paints (localization-§7, the kit's `assertDisplayGlyphs`); the store and the migration runner |
 | `test_bus`, `test_slash` | the message catalog; the dispatcher, the verbs, `/tc help` listing every verb the plan's M8 names, and the disabled gate |
 | `test_tree_chrome` | the Ka0s window chrome on the Recipe tree (v0.2.0's M3, `modules/TreeChrome.lua` and `modules/TreeRows.lua`): the title `TradeCraft - Recipe Tree` in both placements; the marks swap · dock · lock · settings · close, the swap mark disabled, dimmed and drawing its glyph while `transfer` is pending; the column header Reagent / Source / Have through `SortHeaderBar`, the Source and Have cells; the `ListRow` stripe, selection and hover; every row's tooltip (in the skin owner's colors, re-shown on a repaint under the pointer, grouped with ProfessionsFrame docked); a row's name bounded before the cells; the library Footer (roll-up left, version right); the pixel watch never reaching ProfessionsFrame (TC-07 retired); the action bar's stepper, Track and + Shopping list; the test strip pushing the header down |

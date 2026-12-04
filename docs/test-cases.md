@@ -8,13 +8,14 @@ Total.
 
 **Generated — do not hand-edit.** Regenerate with `lua tests/run.lua --list > docs/test-cases.md`.
 
-### test_loadorder.lua (8)
+### test_loadorder.lua (9)
 
 - loadorder: the runner loads exactly the TOC's files and the library XML's files
 - loadorder: the binding's button and NS.BINDINGS load before the General page that reads them
 - loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
 - loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
 - toc: the Forever-only shape (clients-§9): one 16001 number and both gating lines, in order
+- toc: one version everywhere: the TOC, NS.version, the suite's metadata and the README's newest Version History row
 - clients-§9: no Retail branch, no client read and no retail declaration in the addon's source
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
@@ -729,7 +730,7 @@ Total.
 
 | Suite | Cases |
 |-------|------:|
-| test_loadorder.lua | 8 |
+| test_loadorder.lua | 9 |
 | test_schema.lua | 8 |
 | test_locale.lua | 8 |
 | test_database.lua | 4 |
@@ -776,4 +777,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **578** |
+| **Total** | **579** |
