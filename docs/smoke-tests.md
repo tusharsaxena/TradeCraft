@@ -139,8 +139,9 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   `TradeCraft - Recipe Tree` (never "Ka0s", no other title in either placement), centered, in the
   skin's title font. Its marks, left to right: swap (a `‹›` glyph until the owner restores
   `transfer`, plan D6; dimmed and doing nothing until the Mats Tree lands), dock, lock, settings and
-  close. Hover each → its tooltip opens above it (Open in the other tree, Undock or Dock beside the
-  Professions window, Lock or unlock the window, Open the settings panel, Close). Result:
+  close. Hover each → its tooltip opens above it (Open in the other tree (coming with the Mats
+  Tree), Undock or Dock beside the Professions window, Lock or unlock the window, Open the settings
+  panel, Close). Result:
 - **TREE-18. The column header and the rows, in two skins.** Under Ka0s Default, then a second skin
   (WoW Forever), open the tree on a recipe → a darker header band reads Reagent / Source / Have over
   the left pane, the Source and Have labels over their cells; every other row is striped; the
@@ -149,8 +150,13 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   Switching the skin repaints the band, the stripes and the washes with no `/reload`. Result:
 - **TREE-19. Row tooltips.** Hover each row of a recipe's tree, docked and floating → a tooltip opens
   beside the window (right when it fits, else left), never over the rows, titled with the node's
-  name and listing its note, Source, Have and the click hint; it closes when the pointer leaves.
-  Result:
+  name (white-gold title) and listing its note, Source (the kind word in its badge color, the same
+  color as the row's Source cell), Have and the click hint; it closes when the pointer leaves.
+  Docked with no room on the right (a narrow UI scale, or the window dragged near the right edge
+  before docking), the tooltip opens left of the Professions window, never over it. With the
+  pointer still on a row, scroll the wheel → the tooltip follows the node now under the pointer.
+  A long name (Elixir of Greater Agility) docked, at depth 3 → it ends in an ellipsis before the
+  Source column, never under it; the Reagent label sits over the names, not the icons. Result:
 - **TREE-20. The Footer.** Docked and floating, along the window's bottom: a one-pixel hairline, the
   roll-up on the left, `v<version>` on the right (`v0.1.0` until the bump), no fill under it; the
   action bar sits above it and the rows end above the action bar. Docked, `/tc diagnostics` and
@@ -333,7 +339,8 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 - **TEST-1. The samples.** On a character with nothing tracked, `/tc test` → the bar shows thirteen
   categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Recipe tree window opens on
-  Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c); the
+  Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c), its
+  Footer reading To gather: 1 · To buy: 3 (6c) left and the version right; the
   tracker appears with Bronze Tube ×3 (Tin Ore 1/2, Weak Flux 0/3, Copper Ore done) under an amber
   band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at the
   Spice icon → the tooltip's TradeCraft block reads "Test mode: sample data" right under the brand,

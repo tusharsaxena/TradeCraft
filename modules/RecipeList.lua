@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- modules/RecipeList.lua — NS.RecipeList, the mats pip on each recipe row of the Professions window
 -- and the Have mats filter (the plan's M3, the design's §6.3).
 --
@@ -214,7 +214,7 @@ local function chipTooltip(self)
     if not (Tip and type(Tip.ShowLines) == "function") then return end
     Tip.ShowLines(self, L["Have mats"],
         { L["Dim the recipes you hold no mats for. Each row's pip shows how many you can craft."] },
-        "chrome", { skin = NS.Skin })
+        "chrome", { skin = addonName })
 end
 
 local function chipTooltipHide(self)

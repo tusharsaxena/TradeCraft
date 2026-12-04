@@ -62,7 +62,7 @@ test("parity: the Perf and Widgets stubs carry every member the addon reaches", 
     local NS2 = loadDegraded()
     local reached = {
         Perf    = { "on", "suspended", "Note", "OnCommand" },
-        Widgets = { "TestStrip", "HeaderButtons", "HEADER", "DragHandle" },
+        Widgets = { "TestStrip", "HeaderButtons", "HEADER", "DragHandle", "Footer", "FOOTER" },
     }
     local problems = {}
     for seam, keys in pairs(reached) do
@@ -106,6 +106,11 @@ test("parity: the degraded load completes: options, slash, launcher, the window 
     NS2.Slash:OnSlash("diagnostics")
     NS2.RecipeTree.Toggle()
     assertTrue(NS2.RecipeTree.IsShown(), "the window still opens without LibKa0s")
+    NS2.RecipeTree.ShowRecipe(990001)
     NS2.ToggleTestMode()
     assertTrue(NS2.MatsBar.IsShown(), "the bar still shows its sample without LibKa0s")
+    local rows = NS2.RecipeTree.View():Rows()
+    assertTrue(#rows >= 1, "the window still shows the sample rows without LibKa0s")
+    rows[1].select:__fire("OnEnter")
+    rows[1].select:__fire("OnLeave")
 end)

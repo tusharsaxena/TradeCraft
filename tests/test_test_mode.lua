@@ -14,6 +14,9 @@ test("test mode: on opens the tree window and the bar on the samples, each with 
     local first = NS.RecipeTree.View():Rows()[1]
     assertTrue(first and first.name:GetText():find("Bronze Tube", 1, true) ~= nil, "the sample recipe")
     assertTrue(#NS.RecipeTree.View():Rows() > 1, "and its reagents under it")
+    local left = NS.RecipeTree.Chrome().footer.left:GetText()
+    assertTrue(type(left) == "string" and left ~= "", "the Footer previews a sample status line")
+    assertEqual(left, NS.TestMode.TreeStatus())
     assertTrue(NS.MatsBar.IsShown(), "the bar shows")
     assertTrue(B.strip == nil or B.strip:IsShown(), "the bar's strip shows")
     assertEqual(#NS.MatsBar.Icons(), #NS.TestMode.BarModel(), "one icon per sample category")

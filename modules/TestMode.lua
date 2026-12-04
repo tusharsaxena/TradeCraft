@@ -116,6 +116,13 @@ function TMODE.TreeRoot()
     return dress(treeSample())
 end
 
+--- The sample's status line, as the Footer shows a roll-up: Tin Ore short by 1 to gather, Weak Flux
+--- 3 to buy at 2c each.
+--- @return string
+function TMODE.TreeStatus()
+    return L["%s · %s"]:format(L["To gather: %d"]:format(1), L["To buy: %d (%s)"]:format(3, NS.Format.Money(6)))
+end
+
 -- ── the tracker ──────────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Recipe tracker: Bronze Tube x3, its leaves Tin Ore 1/2, Weak Flux 0/3 and Copper Ore

@@ -38,7 +38,7 @@ local _, NS = ...
 -- placements, the marks swap · dock · lock · settings · close, the test strip, the column header
 -- Reagent / Source / Have, the action bar (the stepper, Track and + Shopping list) and the library
 -- Footer (the roll-up left, the version right). The swap mark (`transfer`) ships disabled and dimmed
--- until M4 wires the cross-tree jump.
+-- until M4 wires the cross-tree jump; its tooltip says so until then.
 --
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while
@@ -90,7 +90,8 @@ local function refused()
     return refusal ~= nil
 end
 
-local art = NS.TreeChrome.Art   -- a catalog art name, nil while its file waits on D6
+-- A catalog art name, nil while its file waits on D6; NS.TreeChrome is read at call time.
+local function art(name) return NS.TreeChrome.Art(name) end
 
 -- ── the placement ───────────────────────────────────────────────────────────────────────────
 
@@ -193,7 +194,7 @@ end
 local function extras()
     return {
         { key = "swap", icon = art("transfer"), glyph = L["‹›"], onClick = function() end,
-          tip = L["Open in the other tree"] },
+          tip = L["Open in the other tree (coming with the Mats Tree)"] },
         { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
         { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
     }
@@ -224,10 +225,17 @@ local function dragStop()
     if placed == "floating" then savePoint() end
 end
 
+-- What a row's tooltip opens beside: the window, and docked the Professions window with it, so a
+-- tooltip with no room on the right never lands over ProfessionsFrame (nothing is written onto it).
+local function tipGroup()
+    if RT.Placement() == "docked" and pf then return { main = frame, panels = { pf } } end
+    return frame
+end
+
 local function buildBody(f)
     view = NS.TreeView:Create(chrome.body, {
         width = WIN.FLOAT_W, isOpen = function() return RT.IsShown() and running() end,
-        columns = NS.TreeRows.RecipeColumns(), actionBar = chrome.actionBar, tipGroup = f,
+        columns = NS.TreeRows.RecipeColumns(), actionBar = chrome.actionBar, tipGroup = tipGroup,
         onStatus = function(text) chrome:SetStatus(text) end,
         onLayout = function(w) chrome:SetColumnsWidth(w) end,
     })
@@ -281,7 +289,7 @@ end
 -- ── the body ────────────────────────────────────────────────────────────────────────────────
 
 local function paint()
-    if NS.IsTestMode() then return view:ShowNode(NS.TestMode.TreeRoot()) end
+    if NS.IsTestMode() then return view:ShowNode(NS.TestMode.TreeRoot(), NS.TestMode.TreeStatus()) end
     if not root then return view:Clear(L["Select a recipe in the Professions window to see its mats."]) end
     if view:Root() ~= root then return view:SetRoot(root) end
     view:Refresh()

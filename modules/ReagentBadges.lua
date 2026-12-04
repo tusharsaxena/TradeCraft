@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- modules/ReagentBadges.lua — NS.ReagentBadges, the source badge on each reagent of the Professions
 -- window's recipe details, and the "Recipe tree ›" and "+ Shopping list" buttons under them (the plan's
 -- M4, the design's §6.3).
@@ -191,7 +191,7 @@ local function badgeTooltip(self)
     for _, v in pairs(deco) do if v.holder == self then d = v end end
     if not (d and Tip and type(Tip.ShowLines) == "function") then return end
     local line = detailLine(d)
-    Tip.ShowLines(self, d.text:GetText(), { line or L["No source recorded"] }, "chrome", { skin = NS.Skin })
+    Tip.ShowLines(self, d.text:GetText(), { line or L["No source recorded"] }, "chrome", { skin = addonName })
 end
 
 local function badgeTooltipHide(self)

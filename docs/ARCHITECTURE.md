@@ -124,6 +124,10 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   post-hooks `SetScale` on the window and each ancestor; the window is UIParent's in both
   placements, so the walk is window → UIParent and never reaches ProfessionsFrame (v0.2.0's M3,
   pinned by `tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)`;
+  the one Blizzard frame it touches is UIParent, whose `SetScale` it post-hooks with
+  `hooksecurefunc` and whose `OnSizeChanged` it `HookScript`s, once for every Ka0s window, the
+  library-made secure post-hook the standard allows and the only exception to "no field on a
+  Blizzard frame";
   [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) stays open as a library issue
   and gates nothing here). The selection comes from an EventRegistry callback owned by
   `NS.RecipeTree`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`

@@ -155,8 +155,11 @@ and unregistered by the stand-down.
   mouse wheel scrolls); each holds a toggle button and a select button as siblings, and one cell per
   fixed column under the chrome's header band (Reagent / Source / Have: the kind word in its badge
   token, then have/need). Their washes are the skin's list rows (`S.ListRow`: stripe, hover,
-  selection) and each row's tooltip (`Tip.ShowLines`, beside the window) names the node with its
-  note, source and count. Selecting lists the node's sources on the right: makers, vendors
+  selection) and each row's tooltip (`Tip.ShowLines` with the skin owner `TradeCraft`, beside the
+  window, docked beside the window and ProfessionsFrame together) names the node with its note,
+  source (in its badge color) and count; a repaint under a still pointer (wheel, rebuild) re-shows
+  it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
+  the cells (`NS.TreeRows.FitName`, the pane width from `View:Layout`). Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded; a recipe root's own list starts with its crafts now and after
   sub-crafts. The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
@@ -207,7 +210,8 @@ and unregistered by the stand-down.
 - **Window.** `NS.RecipeTree.ShowRecipe(id)` and `ShowItem(id or link)` (`/tc tree [item id or
   link]`, a word naming no item prints the usage line, no argument shows the window as it was;
   Alt+click); with
-  no root it shows its one line, and test mode shows `NS.TestMode.TreeRoot()`. The Alt+click is a
+  no root it shows its one line, and test mode shows `NS.TestMode.TreeRoot()` with
+  `NS.TestMode.TreeStatus()` on its Footer. The Alt+click is a
   `hooksecurefunc` post-hook on `HandleModifiedItemClick`, made once on the first stand-up: Alt alone
   with `tree.altClick` on opens the window; any Shift or Ctrl never does, nor a click with no item
   location while the merchant window is open (the merchant's Alt+click buys a stack).
@@ -289,7 +293,8 @@ every `NS.STAND_UP` step, then the window and the bar re-applied from current se
 ## Test mode
 
 Session-only (`NS.State.testMode`). On: the Recipe tree window opens (if it was closed) on its sample
-recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3) under its test strip, the mats bar
+recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3, its Footer reading
+`NS.TestMode.TreeStatus()`) under its test strip, the mats bar
 shows `NS.TestMode.BarModel()` (the mockup's thirteen categories) under its own strip, the tracker
 shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper Ore) under a strip on its
 top edge whether or not anything is tracked, and the item tooltip block on Mild Spices reads

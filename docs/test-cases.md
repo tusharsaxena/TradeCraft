@@ -292,13 +292,16 @@ Total.
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 
-### test_tree_chrome.lua (9)
+### test_tree_chrome.lua (12)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
 - tree chrome: the header marks are extras, then settings, then close
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
 - tree chrome: rows stripe every other row, and hover and selection go through ListRow
 - tree chrome: every row has a tooltip
+- tree chrome: a repaint under a still pointer re-shows the hovered row's tooltip
+- tree chrome: docked, a row's tooltip groups the Professions window with ours
+- tree chrome: a row's name never runs under the Source and Have cells
 - tree chrome: the footer is the library Footer, the roll-up left and v<version> right
 - tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
 - tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
@@ -646,7 +649,7 @@ Total.
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 37 |
-| test_tree_chrome.lua | 9 |
+| test_tree_chrome.lua | 12 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
@@ -672,4 +675,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **490** |
+| **Total** | **493** |

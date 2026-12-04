@@ -135,8 +135,7 @@ local function paintRows(view)
             NS.TreeRows.Paint(view, row, node, view.offset + i)
             view.active[#view.active + 1] = row
         elseif row then
-            row.node = nil
-            row.frame:Hide()
+            NS.TreeRows.Hide(view, row)
         end
     end
 end
@@ -445,12 +444,14 @@ function TV:Create(parent, opts)
     return view
 end
 
---- Lay the tree pane's share of `width`.
+--- Lay the tree pane's share of `width` (the rows' names are bounded by it: NS.TreeRows.FitName).
 function View:Layout(width)
     width = tonumber(width)
     if not (width and width > 0) then return end
     local w = math.floor((width - 3 * TREE.PAD) * TREE.TREE_SHARE)
     self.treePane:SetWidth(w)
+    self.treeWidth = w
+    for _, row in ipairs(self.active) do NS.TreeRows.FitName(self, row) end
     if self.onLayout then self.onLayout(w) end
 end
 
@@ -467,12 +468,13 @@ function View:SetRoot(root, qty)
     self:Refresh()
 end
 
---- Show a ready-made node tree (test mode's sample), with no model, no footer actions and no loads.
-function View:ShowNode(node)
+--- Show a ready-made node tree (test mode's sample), with no model, no footer actions and no loads;
+--- `status` is the sample's status line (the host's Footer shows it, as it shows a roll-up).
+function View:ShowNode(node, status)
     self.rootSpec, self.static, self.node = nil, true, node
     self.expanded, self.selected, self.offset, self.srcOffset = {}, nil, 0, 0
     self.byKey = node and index(node, {}) or nil
-    self.rollText, self.srcCache = nil, nil
+    self.rollText, self.srcCache = status, nil
     bracket("tree", function() self:Paint() end)
 end
 

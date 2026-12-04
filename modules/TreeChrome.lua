@@ -19,8 +19,10 @@ local addonName, NS = ...
 --   the action bar    optional (`spec.actions`): ACTION_H high, above the Footer, for the host's buttons.
 --   the Footer        LibKa0s-Widgets' Footer (NS.MakeFooter): the status line left (chrome:SetStatus)
 --                     and `v<version>` right. Its pixel watch post-hooks SetScale on the window and
---                     each ancestor; every tree window is UIParent's, so it never reaches a Blizzard
---                     frame (TC-07 retired, tests/test_tree_chrome.lua).
+--                     each ancestor; every tree window is UIParent's, so it never reaches
+--                     ProfessionsFrame (TC-07 retired, tests/test_tree_chrome.lua). It does post-hook
+--                     SetScale on UIParent: a hooksecurefunc the library makes once for every Ka0s
+--                     window, which the standard allows (docs/ARCHITECTURE.md, Taint Notes).
 -- The shell and the title band are painted by S.Shell and S.Header, as every Ka0s window is.
 --
 -- The fields the hosts and suites read are mirrored onto the host's own frame (`f.titleBar`, `f.title`,
@@ -175,7 +177,7 @@ function Chrome:SetColumns(columns)
         fs:Show()
     end
     if flex then
-        flex:SetPoint("LEFT", self.columns, "LEFT", TREE.TOGGLE + 2, 0)
+        flex:SetPoint("LEFT", self.columns, "LEFT", TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP, 0)   -- a depth-0 name
         flex:SetPoint("RIGHT", self.columns, "RIGHT", -right - TREE.GAP, 0)
     end
     local texts = {}
