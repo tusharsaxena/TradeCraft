@@ -25,7 +25,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M4 Reagent badges | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | e433969 (M3 ledger), e44cacf, 72e8f10 (ledger), review fix 8e49c7a, f3f91c4 (281 pass; luacheck 0/0; lizard clean; matcats OK); RegisterCallback route ratified by the lead |
 | M5 Mats tree (docked + window) | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 5abc3a3 (M4 ledger, lead ruling), 945c351 (refactor: shared bracket, format, vendor ranking), efa1055, 419fa19 (ledger), review fix 2625170, 2f38798 (ledger) (315 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M6 Mats bar | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 82eea18 (M5 ledger), 3d19cad (tree "used in" mode), 81247ed, de4d334 (ledger), review fix fd52ef3, this ledger commit (345 pass; luacheck 0/0; lizard clean) |
-| M7 Tooltips, shopping, tracker, waypoints | [ ] | TradeCraft | — |
+| M7 Tooltips, shopping, tracker, waypoints | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 41aaf36 (M6 ledger), 254c533, this ledger commit (398 pass; luacheck 0/0; lizard clean) |
 | M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [ ] | TradeCraft | — |
 | M9 Docs, smoke, automated-test bundle, review | [ ] | TradeCraft | — |
 | M10 Owner go-ahead → merge LibKa0s, tag, re-vendor, merge TradeCraft + standards, tag v0.1.0, cleanup | [ ] | all | — |
@@ -505,7 +505,7 @@ Held: n · Bar category: X
 
 Shift shows every source.
 
-- [ ] Step 1: failing tests:
+- [x] Step 1: failing tests:
   - "tooltip never triggers a load";
   - "IsForbidden skip";
   - "shopping only vendor leaves";
@@ -513,8 +513,18 @@ Shift shows every source.
   - "BuyMerchantItem never called without click";
   - "tracker progress and toast once";
   - "waypoint nearest spot; stub when library missing".
-- [ ] Steps 2–4: run (FAIL), implement, gate (PASS).
-- [ ] Step 5: commit `feat: tooltips, vendor shopping list, recipe tracker, waypoints`.
+- [x] Steps 2–4: run (FAIL), implement, gate (PASS).
+- [x] Step 5: commit `feat: item tooltip block, shopping list, tracker and waypoints` (254c533).
+
+**M7 decisions (recorded at the end of M7).**
+
+- Tests: four new suites, written and run red before the code: `test_waypoint` (8), `test_tooltip` (14), `test_shopping` (15), `test_tracker` (12), every Step 1 name among them, plus Review Focus 2's "uncached item" for the shopping window and the tracker and Review Focus 5's ForeverDB presets (missing, loadfails, reshaped) for the tooltip and the list. Two kit skin-switch surfaces (the shopping window, the tracker) joined `Kit.skinSwitch`. `tests/datacore_env.lua` now gives each case a `char` table copied from the defaults. The suite is 398; the README badge moved from 345.
+- Commits: one green feature commit (code, tests and docs together, as M3–M6 did) rather than per-feature increments: the TOC, `core/Compat.lua`, the locale table, the constants and the generated `docs/test-cases.md` (itself a gated freshness check) are shared by all four features, so a split commit would not be green alone without hunk-level staging. Its subject differs from Step 5's wording.
+- Tooltip: through LibKa0s-TooltipBlock-1.0 (`NewBlock`, `HookType("Item")`, `Guard`, `Marked`/`Mark`, keyed `AppendRows`, `ReleaseAll` on stand-down), attached once from a stand-up step; GameTooltip `OnTooltipSetItem` HookScript fallback only after `HasScript`. A block only for an item that is a mat (`Classify:MatCategory`) or a reagent of some recipe. The badge dot is "•" (the mockup's "●" fails the glyph guard). Without ForeverDB loaded: Crafted (the recipe table) and "Sources: open the mats tree"; in combat: Crafted, used-in and held only. "Used in N of your recipes" counts known recipes, names the first two by id order, "+K". Shift (with `tooltip.shiftDetail`) lists every source, vendors ranked by `Classify:RankVendors`, the rest by chance, twelve at most then "+N more".
+- Shopping: `Add` may call `Classify:LoadSources()` (the click is the player's ask; it refuses in combat), then stores the roll-up's buy list (vendor leaves' shortfall at add time) merged per item in `char.shopping`. The match reads `C_MerchantFrame.GetItemInfo` (price per item = price / stackCount; -1 stock is unlimited) plus `GetMerchantItemID` / `GetMerchantItemMaxStack`, all in `core/Compat.lua`; the plan's `GetMerchantItemInfo` is not read. Buy: refused stood down, in combat and with no merchant; one `BuyMerchantItem` per ticked row of a snapshot, the slot re-read (found again by id if moved), qty min(n, stock, maxStack); what one purchase cannot cover stays listed. Unticks last for one merchant visit. Auto-open only when the merchant sells a listed item (`shop.autoOpen`); `MERCHANT_CLOSED` and Later close it. New verb `/tc shop`.
+- Tracker: `Progress` comes from a new `TreeModel:Leaves(node)` (every satisfied or non-expanding node, summed per item), not `Rollup` (which only lists what is missing). Craftable is `Craft:Evaluate` now + extra ≥ qty; `done` is stored so a reload does not toast again, and clears below the line. Tracking again sets the count. Bars are our own textures (track + fill width) painted with `NS.Skin.BarTexture` in the leaf's badge token, since a StatusBar's fill failed the kit's skin-switch check. Lock and point per character (`char.trackerLocked`, `char.trackerPoint`); the close mark is session-only. New verb `/tc track`.
+- Waypoint: `Pick` reads `ForeverDB.Spots` only while loaded; nearest on the player's instance through `C_Map.GetWorldPosFromMapPos`, else the lowest map's first spot flagged `far` (one chat line). The arrow is built on the first target, its drag lasts the session; no settings rows (M8 may add some).
+- Diagnostics gains shopping, tracker, tooltip-mode and waypoint lines; `/tc probe` gains `GameTooltip`, `C_MerchantFrame.GetItemInfo`, `GetMerchantItemMaxStack`, `BuyMerchantItem`, `C_Map.GetWorldPosFromMapPos`. Smoke: TOOLTIP-1..4, SHOP-1..5, TRACK-1..4, WAY-1..2, pending sign-off. The README's prose now describes the tooltip, the list, the tracker and waypoints.
 
 ## M8: Settings, launcher, skins, test mode, probe, diagnostics, perf
 
