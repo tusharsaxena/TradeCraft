@@ -18,7 +18,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 
 | Milestone | Status | Commits |
 |---|---|---|
-| R1 Recipe Tree: one width, header bands, the go column, shopping mark | [ ] todo | |
+| R1 Recipe Tree: one width, header bands, the go column, shopping mark | [x] done (unpushed) | 26d954a |
 | R2 Recipe card in ItemTree's layout | [ ] todo | |
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [ ] todo | |
 | R4 Tracker as a Ka0s HUD | [ ] todo | |
@@ -74,6 +74,15 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
 - **The go column** is 22 px. TreeRows' hover mark moves into it, and the header band's mark sits in the same column so the marks line up.
 - **One width:** `C.RECIPE_TREE.W = 720` and `C.RECIPE_TREE.TREE_W = 330` replace `DOCK_W` and `FLOAT_W`. `FLOAT_H` stays.
 - **Chance colour** comes from `NS.RecipeCard.BandOf(skill, thresholds) -> "orange"|"yellow"|"green"|"gray"`, which also picks the bar's marker side.
+- **R1, decided while building:**
+  - A plain click on a band folds or unfolds it AND selects it (`View:Toggle(key, true)`, one paint), so a crafted reagent's card still shows; the chevron alone folds without selecting.
+  - Bands take no ListRow wash (no stripe, hover or selection), as Character Ledger's headers take none; they keep `ROW_H` (the pooled list lays rows by index at one height).
+  - A band shows the Have cell as its count (the root's `×N`, a crafted reagent's have/need) and hides the Source cell; its name runs up to the count. The fill is inset by the band's depth so nested bands indent.
+  - Bands are the Recipe tree's only; the Mats tree draws none. The go column (and its header slot, an unlabeled `go` column) is in both trees, since they share `NS.TreeRows`.
+  - The go mark is a LibKa0s-Widgets `HeaderButton` with the declared `external-link` art (`>` glyph fallback), its row enter and leave hooked after the mark's own hover paint; it has no tip of its own (the row's tooltip is up). `C.TREE.MARK_W` and the `Mats tree` locale key are retired; `C.TREE.GO_W = 22`.
+  - `C.TREE.TREE_SHARE` is retired: `TV:Create` takes `opts.treeWidth` (default `C.RECIPE_TREE.TREE_W`), clamped to what the window leaves.
+  - The shop mark's art is `cart` (in the catalog, not declared), listed in `C.ICONS_PENDING`; it draws a `$` glyph until the owner rules (D6 precedent). `NS.ShoppingWindow.Toggle()` opens as `/tc shop` does (beside a vendor when one is open) or closes; R6's slot menu can reuse it.
+  - Smoke IDs: TREE-21 and TREE-22 were already taken (Escape with both windows; the reagent row's item tooltip), so the plan's TREE-21/22/23 landed as **TREE-23** (one width), **TREE-24** (bands) and **TREE-25** (shop mark).
 - **The new bar schema paths** (all under `bar.`):
   - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
   - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;
@@ -100,7 +109,7 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - `NS.RecipeTree.Width() -> 720` in both placements;
   - the title mark `shop`, which toggles `NS.ShoppingWindow`.
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - "recipe tree: docked and floating are the same width (720) and the tree pane is 330";
   - "tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg";
   - "tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings";
@@ -108,11 +117,11 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - "tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name";
   - Review Focus 2: "tree rows: a 40-character name truncates before Source; a six-level chain indents and folds";
   - "tree chrome: the title marks are swap, shop, dock, lock, settings, close; shop toggles the shopping list".
-- [ ] Step 2: run them red.
-- [ ] Step 3: implement.
-- [ ] Step 4: run the gate green.
-- [ ] Step 5: docs and smoke. Update TREE-14, TREE-17 and NAV-1. Add **TREE-21** (the same width in both placements), **TREE-22** (the bands look like Character Ledger's and fold on click) and **TREE-23** (the shop mark).
-- [ ] Step 6: commit `feat(tree): one width, Character Ledger header bands, the go column and the shopping mark`.
+- [x] Step 2: run them red.
+- [x] Step 3: implement.
+- [x] Step 4: run the gate green.
+- [x] Step 5: docs and smoke. Update TREE-14, TREE-17 and NAV-1. Add **TREE-21** (the same width in both placements), **TREE-22** (the bands look like Character Ledger's and fold on click) and **TREE-23** (the shop mark).
+- [x] Step 6: commit `feat(tree): one width, Character Ledger header bands, the go column and the shopping mark`.
 
 ## R2: Recipe card in ItemTree's layout (spec 5)
 
