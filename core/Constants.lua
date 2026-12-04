@@ -28,6 +28,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE
 --   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
+--   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
+--              opens from, set once at build; a child of the bar at its level + OVERLAY
 --   T4 window  the Mats tree window (modules/TreeWindow.lua), MEDIUM, toplevel, clamped; its
 --              title-bar marks at + CHROME and its test strip at + OVERLAY over the window's level
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), MEDIUM, toplevel, clamped, beside
@@ -39,7 +41,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
 -- LibKa0s-Toast-1.0) and the waypoint arrow MEDIUM (LibKa0s-WaypointArrow-1.0).
 C.LAYERS = {
-    STRATA = { HUD = "MEDIUM", WINDOW = "MEDIUM" },
+    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "MEDIUM" },
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 

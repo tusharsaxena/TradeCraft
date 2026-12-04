@@ -336,6 +336,40 @@ test("mats bar: with bar.flyout on click, hover does nothing and a click toggles
     assertFalse(fly:IsShown(), "a click on the bar's body closes it")
 end)
 
+test("mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)", function()
+    -- red under: the flyout drawn at the bar's own HUD strata
+    local B = bags(HELD)
+    B.NS.MatsBar.Icons()[1]:__fire("OnEnter")
+    local fly = B.NS.MatsBarBar.Flyout()
+    assertEqual(fly:GetFrameStrata(), B.NS.Constants.LAYERS.STRATA.HUD_POPUP)
+    assertEqual(B.NS.Constants.LAYERS.STRATA.HUD_POPUP, "HIGH")
+    assertEqual(B.NS.MatsBar.Frame():GetFrameStrata(), B.NS.Constants.LAYERS.STRATA.HUD)
+end)
+
+test("mats bar: in click mode a press outside the flyout closes it, a press on it does not", function()
+    -- red under: only a re-click or the bar's body closing it (frame-layering-§4), or a listener
+    -- held while the flyout is closed
+    local B = bags(HELD)
+    B.NS.SetByPath("bar.flyout", "click")
+    local herb = B.NS.MatsBar.Icons()[1]
+    herb:__fire("OnClick", "LeftButton")
+    local fly = B.NS.MatsBarBar.Flyout()
+    assertTrue(fly:IsShown())
+    assertTrue(fly:IsEventRegistered("GLOBAL_MOUSE_DOWN"), "listening while open")
+    local overFly, overHerb = true, false
+    rawset(fly, "IsMouseOver", function() return overFly end)
+    rawset(herb, "IsMouseOver", function() return overHerb end)
+    fly:__fire("OnEvent", "GLOBAL_MOUSE_DOWN", "LeftButton")
+    assertTrue(fly:IsShown(), "a press on the flyout keeps it open")
+    overFly, overHerb = false, true
+    fly:__fire("OnEvent", "GLOBAL_MOUSE_DOWN", "LeftButton")
+    assertTrue(fly:IsShown(), "a press on its own category button is the toggle's, not a dismissal")
+    overHerb = false
+    fly:__fire("OnEvent", "GLOBAL_MOUSE_DOWN", "LeftButton")
+    assertFalse(fly:IsShown(), "a press anywhere else closes it")
+    assertFalse(fly:IsEventRegistered("GLOBAL_MOUSE_DOWN"), "and stops listening")
+end)
+
 test("mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons", function()
     -- red under: the flyout sized from the slot grid alone, the header past its edge
     local B = bags(HELD)

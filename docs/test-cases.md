@@ -260,7 +260,7 @@ Total.
 - tree window: strata from the layers table, closed by Escape
 - tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 
-### test_matsbar.lua (32)
+### test_matsbar.lua (34)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -282,6 +282,8 @@ Total.
 - mats bar: the flyout lists the category's items under its header and hint
 - mats bar: the flyout opens upward low on the screen and downward high on it
 - mats bar: with bar.flyout on click, hover does nothing and a click toggles
+- mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
+- mats bar: in click mode a press outside the flyout closes it, a press on it does not
 - mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons
 - mats bar: a category label is one step wide and one line
 - mats bar: a click opens the Mats tree on the item in used-in mode
@@ -593,7 +595,7 @@ Total.
 | test_tree_view.lua | 22 |
 | test_slash.lua | 7 |
 | test_tree_window.lua | 7 |
-| test_matsbar.lua | 32 |
+| test_matsbar.lua | 34 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 26 |
@@ -618,4 +620,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **440** |
+| **Total** | **442** |

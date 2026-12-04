@@ -126,9 +126,11 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   and downward with the bar dragged to the top; leaving it closes it a moment later, moving into it
   keeps it open. At the smallest Icon size and Spacing 0 the header stays inside the flyout and the
   hint line never covers a slot. Set Mats bar → Open a category to On click → pointing opens
-  nothing, a click opens it, and a second click on it, a click on the bar's body or a plain click on
-  a mat closes it (moving away, Escape and a click elsewhere on screen leave it open: intended for a
-  click-opened HUD panel). A right-click on a category or a mat does nothing. Result:
+  nothing, a click opens it, and a second click on it, a click on the bar's body, a plain click on
+  a mat or a click anywhere else on screen closes it (moving away and Escape leave it open). A click
+  inside the flyout's empty space keeps it open. With the Mats tree window or the Settings panel open
+  over the bar, the flyout draws above the bar, not under the window's edge. A right-click on a
+  category or a mat does nothing. Result:
 - **BAR-7. Grid.** Set Layout to Grid → one row per category, its name on the left, its items after
   it, most held first; Sort the grid → By name reorders each row. Orientation Vertical turns the
   rows into columns, each name clipped to its column. Switch back and forth a few times → no stray button is left on screen. Result:

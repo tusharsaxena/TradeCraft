@@ -12,6 +12,8 @@ local _, NS = ...
 -- a short grace after the pointer has left the button, the flyout and its slots; "click" opens and
 -- closes it on a click, and a click with Shift or Alt still acts on the category's top item. A
 -- rebuild while it is open re-opens it on the same category (or closes it when that category went).
+-- While it is open it listens for GLOBAL_MOUSE_DOWN, and a press outside it and its category button
+-- closes it in either mode. It sits one strata above the bar (LAYERS.STRATA.HUD_POPUP), set once.
 --
 -- Its slots come from a pool of its own (LibKa0s-Pool-1.0 through NS.Pool) and are painted and
 -- clicked as every slot is (modules/MatsBar.lua). Nothing here is protected.
@@ -26,6 +28,7 @@ local fly, flyPool
 local open = {}          -- the open flyout: key, button, direction
 local hovered = {}       -- the frames the pointer is over (button, flyout, its slots)
 local closeTimer
+local MOUSE_DOWN = "GLOBAL_MOUSE_DOWN"   -- heard only while the flyout is open (frame-layering-§4)
 local laid = {}          -- category key -> { button, cat }, as last laid
 
 -- ── the bar ─────────────────────────────────────────────────────────────────────────────────
@@ -63,8 +66,11 @@ end
 
 local function build()
     local f = CreateFrame("Frame", nil, NS.MatsBar.Frame(), "BackdropTemplate")
-    f:SetFrameStrata(LAYERS.STRATA.HUD)
+    f:SetFrameStrata(LAYERS.STRATA.HUD_POPUP)   -- a popup opened from the bar: one strata above it
     f:SetFrameLevel((tonumber(NS.MatsBar.Frame():GetFrameLevel()) or 0) + LAYERS.LEVEL.OVERLAY)
+    f:SetScript("OnEvent", function(_, event)
+        if event == MOUSE_DOWN then BL.OutsidePress() end
+    end)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
     f:Hide()
@@ -164,6 +170,7 @@ function BL.Open(btn, cat)
     fly:SetSize(fit(gridW, gridH))
     place(btn)
     fly:Show()
+    fly:RegisterEvent(MOUSE_DOWN)
 end
 
 --- Close the flyout (a no-op while it is closed).
@@ -172,8 +179,18 @@ function BL.Close()
     open.key, open.button = nil, nil
     hovered = {}
     if not fly then return end
+    fly:UnregisterEvent(MOUSE_DOWN)
     fly:Hide()
     Pool.ReleaseAll(flyPool)
+end
+
+--- GLOBAL_MOUSE_DOWN while the flyout is open: a press anywhere but the flyout (its slots inside it)
+--- and its own category button closes it. That button's press is its toggle's to handle; there is
+--- no full-screen click catcher (frame-layering-§4).
+function BL.OutsidePress()
+    if not (open.key and fly and fly:IsShown()) then return end
+    if fly:IsMouseOver() or (open.button and open.button:IsMouseOver()) then return end
+    BL.Close()
 end
 
 --- bar.flyout "click": a click on a category opens its flyout, or closes it when it is the open one.

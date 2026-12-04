@@ -279,7 +279,9 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   per category, its top item's icon, its total and its name) or `NS.MatsBarGrid` (one row per
   category, sorted by `bar.gridSort`). The bar's flyout (bar layout) opens on hover or click
   (`bar.flyout`) over its button, up or down by screen half, with the category's items five to a
-  row; a rebuild re-opens it on the same category. A slot whose item is uncached shows the question
+  row; a rebuild re-opens it on the same category. It sits one strata above the bar
+  (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
+  outside it and its category button closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's click
   opens `NS.TreeWindow.ShowItem(item, "usedIn")`, Shift+click inserts its chat link, Alt+click adds it
   to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
