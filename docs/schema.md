@@ -40,7 +40,8 @@ TradeCraftDB
                 locked = false,  -- the tree windows' lock: a drawn bool row on the Recipe tree page,
                                  --   shared by the Recipe tree and (v0.2.0's M4) the Mats tree;
                                  --   the lock mark and the row write it
-                -- drag-only, no default: point (the floating placement's drop point) }
+                -- drag-only, no default: point (the floating placement's drop point) and
+                --   matsPoint (the Mats tree's drop point, v0.2.0's M4) }
     bar     = { enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46,
                 spacing = 4, labels = true, counts = true, flyout = "hover", gridSort = "count",
                 order = { "Herb", "Ore", "Bar", "Stone", "Cloth", "Leather", "Meat", "Fish",
@@ -73,7 +74,9 @@ reset (launcher-§3).
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
 control sets, each written by one module: `tree.point` (modules/RecipeTree.lua alone: its title-bar
-drag stop while floating, and `RT.Float`, which floats the docked window where it is) and
+drag stop while floating, and `RT.Float`, which floats the docked window where it is),
+`tree.matsPoint` (modules/MatsTree.lua alone: its title-bar drag stop, never while `tree.locked`
+holds; no default, so the window starts at the screen's center; it needs no migration, v0.2.0's M4) and
 `bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
 per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow

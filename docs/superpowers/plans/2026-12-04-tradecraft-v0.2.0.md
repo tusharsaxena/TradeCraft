@@ -159,6 +159,16 @@ These are the five inputs most likely to bite a player, each pinned by a test in
   - **The skin-switch declaration** keeps its two Recipe tree surfaces (the window, and the window in test mode with the sample rows, header and Footer); the chrome adds no surface of its own, so `tests/run.lua` gains only the suite. `core/PerfSetup.lua` and `docs/performance.md` are unchanged: the chrome adds no refresh path outside the view's `tree` bracket.
   - **Test note:** the kit answers a frame's height only where a case arms it (`__setGeom`), so the strip case arms the strip before test mode; without it the library tells an offset of 0.
   - **M3 review (2026-12-04, two reviews of 364c1d6/db5dc6d, no blockers; two majors, nine minors, all fixed).** Every `Tip.ShowLines` passes the skin owner NAME (`skin = addonName`; NS.Skin, a facade table, resolved no color), in TreeRows and the same pre-existing mistake in MatsBar, ReagentBadges and RecipeList; the tooltip case pins the Gathered badge color on the Source line. A row's name is bounded (`NS.TreeRows.FitName`: one line, cut before the cells, the pane width kept by `View:Layout` as `view.treeWidth`; the note takes what is left or hides). A repaint under a still pointer re-shows the row's tooltip (`row.tipOn`; `NS.TreeRows.Hide` closes it when its row leaves the list). Docked, the row tooltip's group is `{ main = frame, panels = { pf } }` (a function, nothing written onto pf). Test mode's Footer shows `NS.TestMode.TreeStatus()` (`View:ShowNode(node, status)`). RecipeTree reads `NS.TreeChrome.Art` at call time, so the TOC's "read at call time" stays true. The Reagent label sits over the depth-0 names. The swap mark's tooltip reads `L["Open in the other tree (coming with the Mats Tree)"]` until M4, which restores `L["Open in the other tree"]` (the old key is removed meanwhile: the locale suite rejects an unread key). The comments and Taint Notes now name the library's secure post-hook on UIParent (`SetScale`, `OnSizeChanged`), and TC-07's case pins it. `core/WidgetsSetup.lua`'s comment drops the never-implemented "Test mode in its title" claim rather than building it. The parity case pins `Footer` and `FOOTER`; the degraded case shows a recipe, test mode's rows and a row hover. No finding conflicted.
+- **M4 decisions (2026-12-04).**
+  - **`chevron-left` waits on D6, as `external-link` and `transfer` do.** Its restore is a write under `libs/`, which this run may not make, so it joins `C.ICONS_PENDING`; the back mark asks for no art and draws `L["‹"]` (the forward mark keeps `chevron-right`, which ships, with `L["›"]` as its glyph). CLAUDE.md's icon line is unchanged and the icon-declaration scan stays green. The marks case reads each mark's `GetArt()` name, or its glyph while the name is pending. The owner's restore commit adds `chevron-left` to the line and takes it out of the table, with the other two.
+  - **Surface beyond the interface:** `RT.PinRecipe(recipeID)` (a jump from the Mats tree shows a recipe pinned; `ShowRecipe` still un-pins); `MT.ShownItem()`; the history's `CanBack`, `CanForward` and `Size`; `TreeNav.OpenOther`, `LinkItem` (the mats bar's Shift-click moved here, one copy), `Link`, `CanShowInProfessions`, `ShowInProfessions`, `IsRecipeRow`, `Action` and `OpenMenu`; `NS.TreeChrome.SetMarkEnabled(btn, on)` (both windows' back, forward and swap marks); `Compat.CanOpenRecipe()`.
+  - **`NS.TreeView:Create` options:** `nav` ("recipe" / "mats", read by the rows' moves), `noDetail` (the Mats tree's one pane: the rows take the width and there is no right pane), `actOn = "selected"` (the Mats tree's action bar: no stepper, one craft of the selected recipe row while it is learned, `TreeNav.Action`) and `onPaint(view)` (each window repaints its swap and history marks after every paint). `View:SelectedNode()` answers the selected node, else the root.
+  - **The hover mark** is the text `Mats tree` / `Recipe tree` in the `link` role, a sibling button at the row's right just inside the fixed cells, above the select button (+ CHROME), shown on the hovered row only when the node has a target (`C.TREE.MARK_W` = 72). No `external-link` art on it until D6 lands (text alone, so nothing to restore twice). Pointer checks compare `IsMouseOver() == true`.
+  - **The menu** has no title row; each row carries a `value` key (`other`, `professions`, `link`, `shop`, `track`). The other-tree row's label names the other tree and, disabled, its tooltip says there is nothing to open. Shopping and tracking are offered on a recipe row only (the Recipe tree's root, a Mats tree recipe row) and are disabled where that tree's action bar is (an unlearned Mats tree recipe; the Recipe tree's root always acts, as its action bar does). Show in Professions is offered on any node carrying a learned `recipeID`, a crafted reagent's maker included; the row is absent in combat when the menu opens, and a pick that lands in combat prints `L["Show in Professions waits until combat ends."]`.
+  - **The Mats tree:** test mode does not open it; while it is up it shows `NS.TestMode.MatsRoot()` (Copper Bar and four real recipes using it, invented counts) and `MatsStatus()`. It has no remembered open state and its history is session-only (nothing stored but `tree.matsPoint`). Opening the root already current adds no history entry. The root row's Status cell reads `Held: N` and its Uses and Can cells are blank; its row tooltips carry Uses, Status and Can (no right pane). Columns are `C.MATS_COLS` (44 / 80 / 44).
+  - **Wiring:** the Recipe tree page's `treeChanged`, the stand-down, the stand-up and a profile switch call `NS.MatsTree.ApplySettings` / `StandDown` beside the Recipe tree's (the shared lock follows at once); test mode's edges call `NS.MatsTree.Refresh`. Diagnostics gains `mats tree shown= item= back= forward=`.
+  - **Docs beyond the plan's list:** `docs/compat-layer.md` also gains the M2 rows it lacked (`FrameTime`, `FrameStrata`), so the register's compat count reads 51; `docs/profiles.md`, `docs/performance.md` (the `tree` bracket covers both windows) and the README's mats-bar paragraph follow.
+  - **Tests:** the used-in case moved from the Recipe tree to the Mats tree (`tree view: the Mats tree's used-in root ...`), the chrome footer case no longer opens a used-in Recipe tree, and the locale suite's "Mats tree" allow-list gained the three keys that name the Mats tree. Step 2 ran 26 red (the 16 new cases, the moved and updated ones, parity and the four Mats tree skin-switch surfaces).
 - **File splits:**
   - rows leave `TreeView.lua` for `TreeRows.lua`;
   - slots leave `MatsBar.lua` for `MatsBarSlot.lua`;
@@ -383,7 +393,7 @@ TreeNav.NewHistory(max) -> h ; h:Push(root) ; h:Back() -> root|nil ; h:Forward()
 Compat.OpenRecipe(recipeID) -> boolean               -- C_TradeSkillUI.OpenRecipe under pcall; false without the API or in combat
 ```
 
-- [ ] Step 1: write the failing tests.
+- [x] Step 1: write the failing tests.
   - `test_mats_tree.lua`:
     - "mats tree: a mats-bar slot opens the Mats Tree on the item, titled TradeCraft - Mats Tree, with columns Used in / Uses / Status / Can";
     - "mats tree: the marks are back, forward, swap, lock, settings, close": `hb.order` is `{ "back", "forward", "swap", "lock", "settings", "close" }`, and their `GetArt()` names are `"chevron-left"`, `"chevron-right"`, `"transfer"`, `"unlock"`;
@@ -402,8 +412,8 @@ Compat.OpenRecipe(recipeID) -> boolean               -- C_TradeSkillUI.OpenRecip
     - "tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; from the Mats Tree's selected recipe opens the Recipe Tree on it".
   - `test_matsbar.lua`: "mats bar: a slot click opens the Mats Tree in used-in mode" (replaces the TreeWindow case).
   - `test_surface_parity.lua`: "the Perf and Widgets stubs carry every member the addon reaches" now lists `ContextMenu`; the degraded-load case opens `NS2.MatsTree`, right-clicks a row (no menu, no error) and swaps.
-- [ ] Step 2: run. Expect FAIL.
-- [ ] Step 3: implement.
+- [x] Step 2: run. Expect FAIL.
+- [x] Step 3: implement.
   - The Mats Tree's cells:
     - Used in: the recipe's name, or the item's name on the root;
     - Uses: the reagent count per craft;
@@ -412,14 +422,14 @@ Compat.OpenRecipe(recipeID) -> boolean               -- C_TradeSkillUI.OpenRecip
   - Back, forward and swap are disabled with `SetEnabled(false)` plus `SetTint("icon.dim")`, and enabled with `SetTint(nil)`.
   - The menu opens with `NS.Widgets.ContextMenu(row.frame, rows, { owner = addonName, cursor = true })`. Without the library the degraded member answers nil and a right-click does nothing.
   - The extras pass catalog names: `{ key = "back", icon = "chevron-left" }`, `{ key = "forward", icon = "chevron-right" }`, `{ key = "swap", icon = "transfer" }`, and the lock mark `{ key = "lock", icon = "lock" }` exactly as the Recipe Tree's (Builder decisions *Lock mark*).
-- [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
-- [ ] Step 5: docs and smoke.
+- [x] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
+- [x] Step 5: docs and smoke.
   - `ARCHITECTURE.md` (Overview; Taint Notes on `OpenRecipe`), `module-map.md`, `schema.md` (`tree.matsPoint`), `data-flow.md`, `compat-layer.md`. In `forever-quirks.md`, **rewrite** the bullet that says no "Open recipe" action is drawn (about line 267) to the v0.2.0 rule: "Show in Professions" is offered when `C_TradeSkillUI.OpenRecipe` is present, out of combat, behind the kill switch `C.NAV.SHOW_IN_PROFESSIONS`; *Measured:* not yet.
   - `smoke-tests.md`:
     - new theme **MATS-1..5**: a bar slot opens the Mats Tree with its four columns; back and forward; the drop point survives `/reload`, and locked (the lock mark) the window does not move; strata over the Professions window; the action bar tracks and lists the selected recipe row;
     - new theme **NAV-1..6**: the hover mark; Ctrl-click; Shift-click links; the menu's rows; ⇄ swap both ways; Show in Professions selects a known recipe, then craft it → no taint or blocked-action error;
     - BAR-8 updated to the Mats Tree.
-- [ ] Step 6: regenerate test-cases and the badge, then commit `feat(nav): Mats Tree window, cross-tree navigation, history and the row menu`.
+- [x] Step 6: regenerate test-cases and the badge, then commit `feat(nav): Mats Tree window, cross-tree navigation, history and the row menu`.
 
 **TC-07:** already retired. **TC-06:** retired in M2; the Mats Tree carries the same lock mark as the Recipe Tree (owner ruling 3), along with settings and close.
 

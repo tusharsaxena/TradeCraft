@@ -2,7 +2,7 @@ local addonName, NS = ...
 -- core/WidgetsSetup.lua — NS.Widgets from LibKa0s-Widgets-1.0: the widgets the surfaces use,
 -- TestStrip (the Recipe tree's `dock = "title"` strip and the mats bar's `dock = "anchor"`
 -- strip), HeaderButtons with HEADER (the window's title-bar marks), DragHandle (the unlocked mats
--- bar's strip) and Footer with FOOTER (the shopping window's footer and the Footer of
+-- bar's strip), ContextMenu (a tree row's right-click menu, modules/TreeNav.lua) and Footer with FOOTER (the shopping window's footer and the Footer of
 -- NS.TreeChrome's windows, through NS.MakeFooter), with honest degraded answers when the library is
 -- absent.
 
@@ -16,6 +16,7 @@ NS.Widgets = W or {
     HeaderButtons = function() return nil end,
     DragHandle    = function() return nil end,
     Footer        = function() return nil end,
+    ContextMenu   = function() return nil end,   -- every caller checks the answer (a right-click does nothing)
     HEADER        = { PAD = 6, GAP = 6, SIZE = 18 },
     FOOTER        = { HEIGHT = 24, PAD = 8 },
 }

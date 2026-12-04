@@ -54,7 +54,7 @@ test("tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating
 end)
 
 test("tree chrome: the header marks are extras, then settings, then close", function()
-    -- red under: marks in another order, the swap mark missing, or enabled before M4 wires it
+    -- red under: marks in another order, the swap mark missing, or live with nothing to swap to
     local c, P = setup()
     local NS, L = c.NS, c.NS.L
     local RT = NS.RecipeTree
@@ -65,8 +65,9 @@ test("tree chrome: the header marks are extras, then settings, then close", func
     assertTrue(NS.Constants.ICONS_PENDING["transfer"], "transfer waits on its file (D6)")
     assertEqual(swap:GetArt(), nil, "no art asked for while it waits")
     assertEqual(swap.label:GetText(), L["‹›"], "the glyph instead")
-    assertFalse(swap:IsEnabled(), "disabled until M4")
+    assertFalse(swap:IsEnabled(), "disabled with no recipe shown (M4 wires it)")
     assertEqual(swap:GetTint(), "icon.dim", "and dimmed")
+    assertEqual(swap.__tip, L["Open in the other tree"], "its tooltip")
     assertTrue(pcall(swap.__fire, swap, "OnClick", "LeftButton"), "a click does nothing and never errors")
     c.done()
 end)
@@ -267,7 +268,7 @@ test("tree chrome: the footer is the library Footer, the roll-up left and v<vers
     assertTrue(status:find(L["To gather: %d"]:format(0):sub(1, 10), 1, true) ~= nil, status)
     assertTrue(status:find("\n", 1, true) == nil, "one line")
     assertEqual(chrome.footer.left:GetText(), status, "the left line is the roll-up")
-    RT.ShowItem(I.herb, "usedIn")
+    RT.ShowItem(I.herb)
     assertEqual(chrome.footer.left:GetText(), RT.View():Status(), "and follows the root")
     c.done()
 end)

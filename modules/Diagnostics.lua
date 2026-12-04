@@ -27,6 +27,9 @@ local function state(out)
         RT.ShownItem(), RT.Current(), RT.IsFollowing())
     out:add(TAG, "tree attached=%s offset=%s open=%s locked=%s loadPending=%s", RT.IsAttached(), RT.Offset(),
         NS.GetSetting("tree.open"), NS.GetSetting("tree.locked"), NS.TreeView.LoadPending())
+    local MT = NS.MatsTree
+    out:add(TAG, "mats tree shown=%s item=%s back=%s forward=%s", MT.IsShown(), MT.ShownItem(), MT.CanBack(),
+        MT.CanForward())
     out:add(TAG, "bar shown=%s wanted=%s locked=%s testMode=%s layout=%s categories=%d buttons=%d slots=%d",
         NS.MatsBar.IsShown(), NS.MatsBar.Wanted(), NS.GetSetting("locked"), NS.IsTestMode(),
         NS.GetSetting("bar.layout"), #NS.MatsBar.Model(), #NS.MatsBar.Icons(), #NS.MatsBar.Slots())

@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- modules/TreeChrome.lua — NS.TreeChrome, the Ka0s window chrome the tree windows share (v0.2.0's M3,
--- its spec 3 and 4): the Recipe tree now, the Mats tree (M4) and the shopping list (M6) next.
+-- its spec 3 and 4): the Recipe tree, the Mats tree (M4) and the shopping list (M6) next.
 --
 -- WHAT IT BUILDS on a host's window frame, top to bottom (ItemSearch's window is the pattern):
 --   the title bar     the title (`TradeCraft - <Window Name>`, NS.TreeChrome.Title, one title in every
@@ -60,6 +60,16 @@ end
 function TC.Art(name)
     if type(C.ICONS_PENDING) == "table" and C.ICONS_PENDING[name] then return nil end
     return name
+end
+
+--- A header mark on or off: off is disabled and rests in `icon.dim`, on takes the tint off (the
+--- back, forward and swap marks). Nil-safe (no library, no marks).
+--- @param btn table|nil
+--- @param on boolean
+function TC.SetMarkEnabled(btn, on)
+    if not btn then return end
+    btn:SetEnabled(on == true)
+    if type(btn.SetTint) == "function" then btn:SetTint((not on) and "icon.dim" or nil) end
 end
 
 -- ── the title bar ───────────────────────────────────────────────────────────────────────────

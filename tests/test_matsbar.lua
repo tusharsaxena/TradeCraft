@@ -429,14 +429,16 @@ end)
 
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
 
-test("mats bar: a click opens the Mats tree on the item in used-in mode", function()
+test("mats bar: a slot click opens the Mats Tree in used-in mode", function()
+    -- red under: the slot opening the Recipe tree (v0.1.0's one window, until v0.2.0's M4)
     local B = bags(HELD)
     B.NS.SetByPath("bar.layout", "grid")
     local slot = B.NS.MatsBar.Slots()[1]
     slot:__fire("OnClick", "LeftButton")
-    assertTrue(B.NS.RecipeTree.IsShown(), "the window opened")
-    assertEqual(B.NS.RecipeTree.ShownItem(), HERB_B)
-    local root = B.NS.RecipeTree.View():Root()
+    assertTrue(B.NS.MatsTree.IsShown(), "the Mats tree opened")
+    assertFalse(B.NS.RecipeTree.IsShown(), "not the Recipe tree")
+    local root = B.NS.MatsTree.View():Root()
+    assertEqual(root.itemID, HERB_B)
     assertTrue(root.usedIn == true, "in used-in mode")
 end)
 
@@ -448,7 +450,7 @@ test("mats bar: Shift+click links the item, Alt+click hides it", function()
     B.shift = false
     assertEqual(#B.links, 1)
     assertTrue(B.links[1]:find("|Hitem:" .. HERB_B, 1, true) ~= nil, "the item's link")
-    assertFalse(B.NS.RecipeTree.IsShown(), "a link opens nothing")
+    assertFalse(B.NS.MatsTree.IsShown(), "a link opens nothing")
     B.alt = true
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
     B.alt = false
@@ -462,7 +464,7 @@ test("mats bar: a right or middle click does nothing", function()
     B.NS.SetByPath("bar.layout", "grid")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "RightButton")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "MiddleButton")
-    assertFalse(B.NS.RecipeTree.IsShown(), "no tree opened")
+    assertFalse(B.NS.MatsTree.IsShown(), "no tree opened")
     B.NS.SetByPath("bar.layout", "bar")
     B.NS.SetByPath("bar.flyout", "click")
     B.NS.MatsBar.Icons()[1]:__fire("OnClick", "RightButton")
@@ -496,7 +498,7 @@ test("mats bar: a click in combat still works (no secure template, nothing prote
     B.NS.SetByPath("bar.layout", "grid")
     B.m.inCombat = true
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
-    assertTrue(B.NS.RecipeTree.IsShown())
+    assertTrue(B.NS.MatsTree.IsShown())
     B.m.inCombat = false
 end)
 

@@ -38,6 +38,9 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              on demand: the owner's ruling, 2026-12-04); docked beside ProfessionsFrame, the
 --              host's own strata (Compat.FrameStrata, MEDIUM when unreadable: v0.2.0 plan D10);
 --              toplevel, clamped; its title-bar marks at + CHROME and its test strip at + OVERLAY
+--   T4 window  the Mats tree (modules/MatsTree.lua), a child of UIParent, HIGH, toplevel, clamped;
+--              its title-bar marks at + CHROME and its test strip at + OVERLAY; a row's hover mark
+--              (modules/TreeRows.lua) at its row's level + CHROME
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
 --              clamped, beside MerchantFrame; its close mark at + CHROME
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
@@ -64,24 +67,36 @@ C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 -- height is the skin's title.height, read by S.TitleBar's `place` (modules/TreeChrome.lua).
 C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2 }
 
+-- The Mats tree (modules/MatsTree.lua), a floating window of one pane (a mat and the recipes that use
+-- it): its global name (the UISpecialFrames entry) and its size.
+C.MATS_TREE = { NAME = "TradeCraftMatsTree", WIDTH = 520, HEIGHT = 420 }
+
+-- Moving between the trees (modules/TreeNav.lua): how many roots the Mats tree's history keeps (‹ ›),
+-- and the kill switch for the row menu's Show in Professions (C_TradeSkillUI.OpenRecipe; set false if
+-- smoke row NAV-6 sees taint, v0.2.0 plan D9).
+C.NAV = { HISTORY_MAX = 20, SHOW_IN_PROFESSIONS = true }
+
+-- The Mats tree's columns (modules/TreeRows.lua MatsColumns): Uses, Status and Can (Used in flexes).
+C.MATS_COLS = { USES = 44, STATUS = 80, CAN = 44 }
+
 -- Catalog art names the code asks for whose files are not yet under libs/LibKa0s/media/icons/: the
 -- v0.2.0 plan's D6 restore (byte for byte from the vendored tag) waits on the owner. While a name
 -- is here its mark draws its glyph, since LibKa0s-Media resolves a name with no file to a blank
 -- texture. The owner's restore commit adds the name to CLAUDE.md's `LibKa0s icons:` line and takes
 -- it out of this table; tests/test_recipe_tree.lua's icon case holds the three together.
-C.ICONS_PENDING = { ["external-link"] = true, ["transfer"] = true }
+C.ICONS_PENDING = { ["external-link"] = true, ["transfer"] = true, ["chevron-left"] = true }
 
 -- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
 -- 0 still lays this many), the tree pane's share of the width, the source pane's line height, the
 -- action bar's buttons, the stepper's range, and the margin and gap inside the view; and the chrome's
 -- (modules/TreeChrome.lua): the Source and Have columns' widths, the action bar's and the column
--- header band's heights.
+-- header band's heights; and a row's hover mark width (modules/TreeRows.lua, v0.2.0's M4).
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14, TREE_SHARE = 0.56,
     LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
     QTY_MAX = 99, PAD = 6, GAP = 4,
-    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20,
+    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, MARK_W = 72,
 }
 
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least

@@ -242,13 +242,13 @@ test("tree view: a limited vendor line carries its stock", function()
     c.done()
 end)
 
-test("tree view: ShowItem in used-in mode lists the recipes using the item, with no action", function()
+test("tree view: the Mats tree's used-in root lists the recipes using the item, with no action on the root", function()
     -- red under: the window opened on the item's crafting tree, or Track enabled on a used-in root
     local c = setup()
     local NS = c.NS
     c.learn(I.dagger)
-    NS.RecipeTree.ShowItem(I.herb, "usedIn")
-    local view = NS.RecipeTree.View()
+    NS.MatsTree.ShowItem(I.herb)
+    local view = NS.MatsTree.View()
     assertTrue(view:Root().usedIn, "the used-in root")
     local rows = view:Rows()
     assertEqual(#rows, 3, "the item, then its two recipes")
@@ -257,7 +257,7 @@ test("tree view: ShowItem in used-in mode lists the recipes using the item, with
     assertTrue(view:Status():find(NS.L["Used in %d recipes · %d known"]:format(2, 1), 1, true) ~= nil,
         "the status line counts the recipes")
     NS.RecipeTree.ShowItem(I.herb)
-    assertFalse(view:Root().usedIn == true, "a plain ShowItem is the crafting tree again")
+    assertFalse(NS.RecipeTree.View():Root().usedIn == true, "the Recipe tree's ShowItem is the crafting tree")
     c.done()
 end)
 

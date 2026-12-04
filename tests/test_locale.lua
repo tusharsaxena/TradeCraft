@@ -171,6 +171,10 @@ test("locale: \"Mats tree\" names only the used-in tree", function()
         ["Click: Mats tree · Shift-click: link · Alt-click: hide"] = true,
         ["Used in %d recipe · %d known"] = true,
         ["Used in %d recipes · %d known"] = true,
+        -- the Mats tree window and the moves to it (v0.2.0's M4)
+        ["Mats tree"] = true,
+        ["Open in the Mats tree"] = true,
+        ["Test mode: the Mats tree shows a sample mat, not your recipes."] = true,
     }
     local L = enUS()
     local stray = {}

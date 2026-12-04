@@ -16,8 +16,8 @@ local _, NS = ...
 -- IsVisible tracks the host.
 --
 -- THE OPENERS. The `Recipe tree ›` button (TREE_TOGGLE: RT.ToggleFromButton), the launcher's Show
--- window, `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, a
--- mats-bar slot's click (ShowItem(id, "usedIn") until the Mats Tree takes it) and test mode.
+-- window, `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode,
+-- and a jump from the Mats tree (NS.TreeNav: PinRecipe or ShowItem, pinned; v0.2.0's M4).
 --
 -- THE REMEMBERED OPEN STATE: tree.open, a bool schema row drawn by no control (skipRender), written
 -- through NS.SetByPath by this file alone. A show the player asked for writes true; a hide the host
@@ -31,14 +31,16 @@ local _, NS = ...
 -- "ProfessionsRecipeListMixin.Event.OnRecipeSelected" (owner NS.RecipeTree), the stand-down
 -- unregisters it; the callback reads the recipeInfo in either shape, (owner, recipeInfo, list) or
 -- (recipeInfo, list), and sends RECIPE_SELECTED(recipeID). The tree follows it in both placements
--- while IsFollowing(); ShowItem pins it, ShowRecipe and the button un-pin it. A re-fired selection
+-- while IsFollowing(); ShowItem and PinRecipe (a cross-tree jump) pin it, ShowRecipe and the button
+-- un-pin it. A re-fired selection
 -- of the same recipe keeps its folds.
 --
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
 -- placements, the marks swap · dock · lock · settings · close, the test strip, the column header
 -- Reagent / Source / Have, the action bar (the stepper, Track and + Shopping list) and the library
--- Footer (the roll-up left, the version right). The swap mark (`transfer`) ships disabled and dimmed
--- until M4 wires the cross-tree jump; its tooltip says so until then.
+-- Footer (the roll-up left, the version right). The swap mark (`transfer`, v0.2.0's M4) opens the
+-- selected row (the root when none) in the Mats tree (NS.TreeNav.Swap); with no target there (no
+-- recipe, an enchant) it is disabled and dimmed, repainted after every paint of the view.
 --
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while
@@ -66,7 +68,7 @@ local Compat = NS.Compat
 RT.SELECTED_EVENT = "ProfessionsRecipeListMixin.Event.OnRecipeSelected"
 
 local frame, view, chrome, follower, pf
-local root            -- what the window shows: { recipeID = } or { itemID = [, usedIn = true] }, nil for none
+local root            -- what the window shows: { recipeID = } or { itemID = }, nil for none
 local itemShown       -- the item ShowItem asked for (diagnostics, the suites)
 local following = true
 local offset = 0      -- how far past the host's edge other addons' tabs reach
@@ -180,6 +182,7 @@ paintMarks = function()
     -- docs/ARCHITECTURE.md until LibKa0s publishes a setter).
     if dock then dock.__tip = dockTip() end
     if lock and type(lock.SetArt) == "function" then lock:SetArt(locked() and "lock" or "unlock") end
+    NS.TreeChrome.SetMarkEnabled(extras.swap, NS.TreeNav.Target(view and view:SelectedNode(), "recipe") ~= nil)
     frame:SetMovable(not locked())
 end
 
@@ -190,22 +193,14 @@ local function dockClick()
 end
 
 -- The title-bar extras (standalone-windows, *Title-bar controls*), inward of settings and close:
--- swap (disabled until M4) · dock · lock, catalog art names resolved by LibKa0s-Media.
+-- swap · dock · lock, catalog art names resolved by LibKa0s-Media.
 local function extras()
     return {
-        { key = "swap", icon = art("transfer"), glyph = L["‹›"], onClick = function() end,
-          tip = L["Open in the other tree (coming with the Mats Tree)"] },
+        { key = "swap", icon = art("transfer"), glyph = L["‹›"], onClick = function() NS.TreeNav.Swap(view, "recipe") end,
+          tip = L["Open in the other tree"] },
         { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
         { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
     }
-end
-
--- The swap mark stays off until M4's cross-tree navigation: disabled and dimmed.
-local function disableSwap()
-    local swap = marks() and marks().extras.swap
-    if not swap then return end
-    swap:SetEnabled(false)
-    if type(swap.SetTint) == "function" then swap:SetTint("icon.dim") end
 end
 
 -- ── building ────────────────────────────────────────────────────────────────────────────────
@@ -236,6 +231,7 @@ local function buildBody(f)
     view = NS.TreeView:Create(chrome.body, {
         width = WIN.FLOAT_W, isOpen = function() return RT.IsShown() and running() end,
         columns = NS.TreeRows.RecipeColumns(), actionBar = chrome.actionBar, tipGroup = tipGroup,
+        nav = "recipe", onPaint = function() paintMarks() end,
         onStatus = function(text) chrome:SetStatus(text) end,
         onLayout = function(w) chrome:SetColumnsWidth(w) end,
     })
@@ -269,7 +265,6 @@ local function build()
         testText = L["Test mode: the Recipe tree shows a sample recipe, not your mats."],
         onDragStart = dragStart, onDragStop = dragStop,
     })
-    disableSwap()
     buildBody(f)
     f:SetScript("OnHide", onWindowHide)
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
@@ -350,13 +345,12 @@ function RT.Toggle()
     return RT.Show()
 end
 
---- `/tc tree [item]` and an item link's Alt+click: the window on one item (id or link), pinned (it
---- stops following the selection). No item shows the window on what it had; a word that names no
---- item prints the usage line. `mode` "usedIn" (a mats-bar slot's click) lists the recipes using it.
+--- `/tc tree [item]`, an item link's Alt+click and a jump from the Mats tree: the window on one item
+--- (id or link), pinned (it stops following the selection). No item shows the window on what it had;
+--- a word that names no item prints the usage line.
 --- @param item number|string|nil
---- @param mode string|nil
 --- @return boolean shown
-function RT.ShowItem(item, mode)
+function RT.ShowItem(item)
     if item == nil or (type(item) == "string" and item:match("^%s*$")) then return RT.Show() end
     local id = tonumber(item) or Compat.ItemFromLink(item)
     if not id then
@@ -365,7 +359,7 @@ function RT.ShowItem(item, mode)
     end
     if refused() then return false end   -- a refused open pins nothing
     itemShown, following = id, false
-    root = { itemID = id, usedIn = mode == "usedIn" or nil }
+    root = { itemID = id }
     return RT.Show()
 end
 
@@ -379,6 +373,18 @@ function RT.ShowRecipe(recipeID)
         following = true
         if not (root and root.recipeID == id) then root = { recipeID = id } end
     end
+    return RT.Show()
+end
+
+--- A jump from the Mats tree (NS.TreeNav): the window on one recipe, pinned (it stops following the
+--- selection until ShowRecipe or the button).
+--- @param recipeID number
+--- @return boolean shown
+function RT.PinRecipe(recipeID)
+    local id = tonumber(recipeID)
+    if not id or refused() then return false end
+    itemShown, following = nil, false
+    if not (root and root.recipeID == id) then root = { recipeID = id } end
     return RT.Show()
 end
 

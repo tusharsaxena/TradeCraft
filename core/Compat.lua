@@ -478,6 +478,23 @@ function Compat.ItemLink(itemID)
     return link
 end
 
+--- Whether the client has C_TradeSkillUI.OpenRecipe (the row menu's Show in Professions offers it only
+--- then; `/tc probe` reports it).
+--- @return boolean
+function Compat.CanOpenRecipe()
+    return type(C_TradeSkillUI) == "table" and type(C_TradeSkillUI.OpenRecipe) == "function"
+end
+
+--- Select `recipeID` in the Professions window through C_TradeSkillUI.OpenRecipe, the documented C
+--- call whose answer Blizzard's own event handler acts on (nothing of ours touches the window), under
+--- pcall. False without the API, in combat, or when the call raised.
+--- @param recipeID number
+--- @return boolean
+function Compat.OpenRecipe(recipeID)
+    if type(recipeID) ~= "number" or not Compat.CanOpenRecipe() or Compat.InCombatLockdown() then return false end
+    return (pcall(C_TradeSkillUI.OpenRecipe, recipeID)) == true
+end
+
 --- Put `link` into the open chat edit box, as a Shift+click on a bag item does (ChatEdit_InsertLink,
 --- or ChatFrameUtil.InsertLink where the client moved it). False without either, or with no link.
 --- @param link string

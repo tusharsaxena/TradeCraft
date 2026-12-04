@@ -214,7 +214,39 @@ and unregistered by the stand-down.
   `NS.TestMode.TreeStatus()` on its Footer. The Alt+click is a
   `hooksecurefunc` post-hook on `HandleModifiedItemClick`, made once on the first stand-up: Alt alone
   with `tree.altClick` on opens the window; any Shift or Ctrl never does, nor a click with no item
-  location while the merchant window is open (the merchant's Alt+click buys a stack).
+  location while the merchant window is open (the merchant's Alt+click buys a stack). A jump from the
+  Mats tree (`PinRecipe(id)` or `ShowItem(item)`) pins the window like `ShowItem`.
+
+## The Mats tree and moving between the trees (v0.2.0's M4)
+
+- **Window.** `NS.MatsTree` is one floating window, a child of UIParent, HIGH, clamped, in
+  UISpecialFrames, at `tree.matsPoint` (drag-only, written by its drag stop alone, never while
+  `tree.locked`; the screen's center without one). `MT.ShowItem(item)` (a mats-bar slot's click,
+  a jump from the Recipe tree) pushes `{ itemID, usedIn = true }` onto its history and shows
+  `NS.TreeModel`'s used-in root through one `NS.TreeView` (no right pane: `noDetail`), columns Used in
+  / Uses / Status / Can (`NS.TreeRows.MatsColumns`; Can is `NS.Craft:Possible` for a known recipe).
+  Its Footer reads "Used in N recipes · K known"; its action bar sends `TRACK_ADD(id, 1)` and
+  `SHOP_ADD(id, 1)` for the selected recipe row only while that recipe is learned. With no root it
+  shows its one line; in test mode, while it is up, `NS.TestMode.MatsRoot()` with `MatsStatus()`.
+  `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild it as they rebuild every open view (one
+  `tree` bracket).
+- **History.** `NS.TreeNav.NewHistory(C.NAV.HISTORY_MAX)`: at most 20 roots; a new open drops the
+  forward entries; opening the current root again adds nothing. Back and forward step through it
+  and are disabled and dimmed (`icon.dim`) at the ends.
+- **Targets.** `NS.TreeNav.Target(node, from)`: from the Recipe tree, any node with an item (the
+  root's made item included) → that item's used-in in the Mats tree, none for an enchant; from the
+  Mats tree, a recipe row → that recipe in the Recipe tree (pinned), the item root → its crafting
+  tree only when `NS.RecipeFacts:MakersOf` names a maker. With none, the swap mark and the menu's
+  first row are disabled and nothing opens.
+- **The row.** The row under the pointer shows the hover mark (`Mats tree` / `Recipe tree`) when the
+  node has a target; a click on it, or a Ctrl-click on the row, opens it. Shift-click links the
+  item (`NS.TreeNav.LinkItem`, the mats bar's too). A right-click opens LibKa0s-Widgets' shared
+  `ContextMenu` at the pointer: open in the other tree, Show in Professions (a learned recipe, the
+  API present, out of combat, `C.NAV.SHOW_IN_PROFESSIONS`; `C_TradeSkillUI.OpenRecipe` only, refused
+  in combat with one line), link to chat, then on a recipe row + Shopping list and Track. Without
+  the library the menu stub answers nil and a right-click does nothing.
+- **Swap.** Each title bar's swap mark opens the selected row (the root when none) in the other
+  tree; its enabled state is repainted after every paint of the view.
 
 ## The extras (the plan's M7)
 
@@ -284,8 +316,8 @@ and unregistered by the stand-down.
 off, its pass dropped, every recipe-row decoration and the chip hidden, every reagent badge and the
 two schematic buttons hidden, the docked tree and its tab hidden and its EventRegistry callback
 unregistered, a pending tree load dropped, the waypoint arrow suspended, the tooltip block's
-regions released, the shopping window closed, the tracker hidden and its toast cleared), the Mats
-tree window and the
+regions released, the shopping window closed, the tracker hidden and its toast cleared), the two
+tree windows (the Recipe tree and the Mats tree) and the
 mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
 every bus target stood down. Up: the bus targets back, the events re-registered from current state,
 every `NS.STAND_UP` step, then the window and the bar re-applied from current settings.
@@ -308,6 +340,9 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
 - **The Recipe tree** (`modules/TreeView.lua` with `modules/TreeRows.lua`, framed by
   `modules/TreeChrome.lua` in `modules/RecipeTree.lua`): `NS.TreeView` over `NS.TreeModel`, the
   sample recipe in test mode under the chrome's test strip (see *The Recipe tree* above).
+- **The Mats tree** (`modules/MatsTree.lua`, v0.2.0's M4): the same view over a used-in root, one
+  pane, the sample mat (`NS.TestMode.MatsRoot`, `MatsStatus` on its Footer) in test mode while the
+  window is up (see *The Mats tree and moving between the trees* above).
 - **The mats bar** (`modules/MatsBar.lua`, the plan's M6): `MB.Model()` scans the bags
   (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, keeps
   the items `NS.Classify:MatCategory` places, less `bar.hidden`, and groups them by category in
@@ -322,6 +357,6 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
   outside it and its category button closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's click
-  opens `NS.RecipeTree.ShowItem(item, "usedIn")`, Shift+click inserts its chat link, Alt+click adds it
+  opens `NS.MatsTree.ShowItem(item)` (v0.2.0's M4), Shift+click inserts its chat link, Alt+click adds it
   to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
   with nothing to show hides; the stand-down hides the bar and closes its flyout.

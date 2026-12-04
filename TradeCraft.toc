@@ -115,6 +115,9 @@ modules\TreeModel.lua
 # Ka0s window chrome the tree windows share), read by the view and the windows at call time.
 modules\TreeRows.lua
 modules\TreeChrome.lua
+# Conventional: NS.TreeNav (moving between the trees: targets, the history, the row menu, Show in
+# Professions), read by the rows and both tree windows at call time.
+modules\TreeNav.lua
 # LOAD-BEARING: NS.TreeView appends NS.FEATURE_EVENTS rows, a stand-down step and handlers on NS.addon
 # and takes a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\TreeView.lua
@@ -123,6 +126,9 @@ modules\TreeView.lua
 # bus target and appends stand-down and stand-up steps at FILE SCOPE, so it follows core\Bus.lua and
 # core\TradeCraft.lua.
 modules\RecipeTree.lua
+# Conventional: NS.MatsTree (a mat and the recipes that use it, a floating window built on first open),
+# read by the mats bar, NS.TreeNav, test mode and the lifecycle at call time.
+modules\MatsTree.lua
 # The mats bar (the plan's M6). LOAD-BEARING: appends NS.FEATURE_EVENTS rows, handlers on NS.addon,
 # a stand-down step and a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\MatsBar.lua

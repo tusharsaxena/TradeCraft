@@ -62,7 +62,7 @@ test("parity: the Perf and Widgets stubs carry every member the addon reaches", 
     local NS2 = loadDegraded()
     local reached = {
         Perf    = { "on", "suspended", "Note", "OnCommand" },
-        Widgets = { "TestStrip", "HeaderButtons", "HEADER", "DragHandle", "Footer", "FOOTER" },
+        Widgets = { "TestStrip", "HeaderButtons", "HEADER", "DragHandle", "Footer", "FOOTER", "ContextMenu" },
     }
     local problems = {}
     for seam, keys in pairs(reached) do
@@ -113,4 +113,15 @@ test("parity: the degraded load completes: options, slash, launcher, the window 
     assertTrue(#rows >= 1, "the window still shows the sample rows without LibKa0s")
     rows[1].select:__fire("OnEnter")
     rows[1].select:__fire("OnLeave")
+    NS2.ToggleTestMode()
+    -- the Mats tree (v0.2.0's M4): a right-click opens no menu (the stub answers nil) and never
+    -- errors; the swap and the history answer without the library
+    assertTrue(NS2.MatsTree.ShowItem(990203), "the Mats tree still opens without LibKa0s")
+    local mrows = NS2.MatsTree.View():Rows()
+    assertTrue(#mrows >= 1, "its root row")
+    mrows[1].select:__fire("OnClick", "RightButton")
+    mrows[1].select:__fire("OnClick", "LeftButton")
+    NS2.TreeNav.Swap(NS2.MatsTree.View(), "mats")
+    NS2.TreeNav.Swap(NS2.RecipeTree.View(), "recipe")
+    assertTrue(NS2.MatsTree.Back() == false, "nothing behind")
 end)

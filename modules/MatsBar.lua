@@ -301,22 +301,8 @@ end
 
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
 
--- Shift+click: the item's link into the open chat box. Says why when it cannot: the item is not
--- cached yet (its data is asked for), or no chat box is open.
-local function linkItem(itemID)
-    local link = Compat.ItemLink(itemID)
-    if not link then
-        Compat.RequestItem(itemID)
-        NS.Print(L["Item %d is still loading. Shift-click it again in a moment."]:format(itemID))
-        return false
-    end
-    if Compat.InsertLink(link) then return true end
-    NS.Print(L["Open the chat box to link %s."]:format(link))
-    return false
-end
-
 --- A slot's click on `itemID`: Alt hides it (and says where to bring it back), Shift links it in
---- chat, a plain click opens the Mats tree on it in "used in" mode.
+--- chat (NS.TreeNav.LinkItem, which says why when it cannot), a plain click opens the Mats tree on it.
 function MB.ClickItem(itemID, alt, shift)
     if alt then
         if MB.HideItem(itemID) then
@@ -326,11 +312,11 @@ function MB.ClickItem(itemID, alt, shift)
         return
     end
     if shift then
-        linkItem(itemID)
+        NS.TreeNav.LinkItem(itemID)
         return
     end
     NS.MatsBarBar.Close()
-    NS.RecipeTree.ShowItem(itemID, "usedIn")
+    NS.MatsTree.ShowItem(itemID)
 end
 
 --- Hide `itemID` from the bar (bar.hidden, through the seam). Answers whether the write landed.

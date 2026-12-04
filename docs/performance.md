@@ -6,7 +6,7 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeC
 
 | Bucket | Bracketed in | `within` | Measures |
 |---|---|---|---|
-| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for the one Recipe tree window in either placement, docked or floating (`modules/RecipeTree.lua`) | — | one rebuild of a Recipe tree's model and roll-up and its repaint |
+| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for both tree windows: the Recipe tree in either placement, docked or floating (`modules/RecipeTree.lua`), and the Mats tree (`modules/MatsTree.lua`, v0.2.0's M4; no key of its own) | — | one rebuild of a tree's model and roll-up and its repaint |
 | `bar` | `modules/MatsBar.lua` `MB.Refresh` | — | one rebuild of the mats bar |
 | `bags` | `modules/Counts.lua`, the debounce timer's callback | — | one bag-generation bump: the cache cleared and `BAGS_CHANGED` sent, so every subscriber's recompute is inside it |
 | `known` | `modules/Known.lua`, the debounce timer's callback | — | one known-recipe refresh: the open profession's learned list read and compared, and `KNOWN_CHANGED` sent when it changed |

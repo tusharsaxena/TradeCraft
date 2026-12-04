@@ -13,9 +13,13 @@ local _, NS = ...
 -- no room for them; M5's card header takes them). In the host's action bar (opts.actionBar): a qty
 -- stepper that scales the whole tree, "Track xN" (TRACK_ADD) and "+ Shopping list" (SHOP_ADD). The
 -- roll-up goes to the host's status line (opts.onStatus, the chrome's Footer). A held reagent is
--- collapsed by default and a short one open; the root always is. A "used in" root (a mats-bar
--- slot's click, the plan's M6) lists the recipes taking the item under it, its count reads what the
--- bags hold, and its status counts the recipes; its action bar acts on nothing.
+-- collapsed by default and a short one open; the root always is. A "used in" root (the Mats tree,
+-- modules/MatsTree.lua, v0.2.0's M4) lists the recipes taking the item under it, its count reads
+-- what the bags hold, and its status counts the recipes. The Mats tree's view has no right pane
+-- (opts.noDetail: the rows take the width) and its action bar acts on the selected recipe row
+-- (opts.actOn = "selected": no stepper, one craft of a learned recipe row, NS.TreeNav.Action).
+-- `opts.nav` names the tree ("recipe" or "mats") for the rows' moves to the other one, and
+-- `opts.onPaint(view)` tells the host after every paint (its swap and history marks follow).
 --
 -- ROWS are a simple pooled frame list (the vendored LibKa0s has no list widget): the rows that fit
 -- are built once and reused by index, the list scrolls by the mouse wheel, and only the rows on
@@ -300,10 +304,17 @@ local function actionButton(view, label, width, onClick)
     return b
 end
 
--- What the action bar acts on: (recipeID, crafts). A recipe root: its recipe at the stepper's count.
+-- What the action bar acts on: (recipeID, crafts). In the Mats tree, the selected recipe row's recipe
+-- once, only while it is learned (no selection, the root or an unlearned recipe: nothing).
+-- A recipe root: its recipe at the stepper's count.
 -- An item root (whose stepper counts items): its maker at ceil(qty / madeMin) crafts, and only while
 -- the maker is learned. Nil in test mode and with nothing to act on.
 local function rootAction(view)
+    if view.actOn == "selected" then
+        local id = not view.static and view.selected and NS.TreeNav.Action(view:SelectedNode(), view.nav)
+        if id then return id, 1 end
+        return nil
+    end
     local node = not view.static and view.node
     if not (node and node.recipeID) then return nil end
     if node.depth == -1 then return node.recipeID, view.qty end
@@ -318,17 +329,22 @@ local function send(view, msg)
     if id and running() then NS.bus:SendMessage(msg, id, n) end
 end
 
--- The stepper left, Track xN and + Shopping list right, in the host's action bar (none without one).
-local function buildActions(view)
-    local bar = view.actionBar
-    if not bar then return end
-    local A = { frame = bar }
+local function buildStepper(view, A, bar)
     A.minus = actionButton(view, L["-"], TREE.STEP_W, function() view:SetQty(view.qty - 1) end)
     A.minus:SetPoint("LEFT", bar, "LEFT", 0, 0)
     A.qty = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     A.qty:SetPoint("LEFT", A.minus, "RIGHT", TREE.GAP, 0)
     A.plus = actionButton(view, L["+"], TREE.STEP_W, function() view:SetQty(view.qty + 1) end)
     A.plus:SetPoint("LEFT", A.qty, "RIGHT", TREE.GAP, 0)
+end
+
+-- The stepper left (not in the Mats tree), Track xN and + Shopping list right, in the host's action
+-- bar (none without one).
+local function buildActions(view)
+    local bar = view.actionBar
+    if not bar then return end
+    local A = { frame = bar }
+    if view.actOn ~= "selected" then buildStepper(view, A, bar) end
     A.shop = actionButton(view, L["+ Shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end)
     A.shop:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
     A.track = actionButton(view, L["Track ×%d"]:format(1), TREE.TRACK_W, function() send(view, NS.MSG.TRACK_ADD) end)
@@ -376,7 +392,7 @@ end
 local function paintActions(view)
     local A = view.actions
     if A then
-        A.qty:SetText(tostring(view.qty))
+        if A.qty then A.qty:SetText(tostring(view.qty)) end
         local id, n = rootAction(view)
         A.track.Text:SetText(L["Track ×%d"]:format(n or view.qty))
         A.track:SetEnabled(id ~= nil)
@@ -430,7 +446,8 @@ function TV:Create(parent, opts)
                                 isOpen = opts.isOpen, sourceText = {},
                                 columns = opts.columns or NS.TreeRows.RecipeColumns(), detail = opts.detail,
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
-                                tipGroup = opts.tipGroup }, View)
+                                tipGroup = opts.tipGroup, nav = opts.nav, noDetail = opts.noDetail == true,
+                                actOn = opts.actOn, onPaint = opts.onPaint }, View)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
     f:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
@@ -449,6 +466,7 @@ function View:Layout(width)
     width = tonumber(width)
     if not (width and width > 0) then return end
     local w = math.floor((width - 3 * TREE.PAD) * TREE.TREE_SHARE)
+    if self.noDetail then w = math.floor(width - 2 * TREE.PAD) end
     self.treePane:SetWidth(w)
     self.treeWidth = w
     for _, row in ipairs(self.active) do NS.TreeRows.FitName(self, row) end
@@ -511,15 +529,17 @@ function View:Paint()
     self.empty:SetShown(not has)
     self.empty:SetText(self.emptyText or "")
     self.treePane:SetShown(has)
-    self.srcPane:SetShown(has)
+    self.srcPane:SetShown(has and not self.noDetail)
     paintRows(self)
     self:PaintDetail()
     paintActions(self)
+    if self.onPaint then self.onPaint(self) end
 end
 
 --- Paint the right pane: the host's detail painter with the selected node (the root when none), or
 --- the source list.
 function View:PaintDetail()
+    if self.noDetail then return end
     if not self.detail then return paintSources(self) end
     local node = self.byKey and self.byKey[self.selected or ""] or self.node
     self.detail(self, self.srcPane, node)
@@ -546,6 +566,12 @@ function View:Qty() return self.qty end
 function View:Root() return self.rootSpec end
 function View:Node() return self.node end
 function View:Selected() return self.selected end
+
+--- The selected node, or the root when none is selected (what the swap mark acts on).
+--- @return table|nil
+function View:SelectedNode()
+    return self.byKey and self.byKey[self.selected or ""] or self.node
+end
 function View:Rows() return self.active end
 function View:SourceLines() return self.sourceText end
 function View:Actions() return self.actions end

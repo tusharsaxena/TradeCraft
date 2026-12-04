@@ -40,8 +40,13 @@ v0.1.0 holds every surface the design names, in five layers:
   action bar and the library Footer.
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
-  (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`); a slot's click opens the tree on the
-  item in "used in" mode.
+  (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`); a slot's click opens the Mats tree
+  (`NS.MatsTree`, v0.2.0's M4), a floating window on the chrome listing the recipes that use the
+  mat (Used in / Uses / Status / Can), with back and forward through what it opened. The two trees
+  link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,
+  Shift-click links the item, a right-click opens the row menu (open in the other tree, Show in
+  Professions, link, + Shopping list, Track) and each title bar's swap mark opens the selected row
+  in the other tree.
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
   "Buy missing mats" window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`), the tracker
   with its ready toast (`NS.Tracker`), waypoints to a source (`NS.Waypoint`), test mode's samples on
@@ -56,7 +61,7 @@ Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipe
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view and its one window), the mats bar, the item tooltip's block, the
+classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view and its one window), the Mats tree and the moves between the trees, the mats bar, the item tooltip's block, the
 shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
@@ -155,6 +160,12 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   combat, once per ticked row of a snapshot (never more calls than ticked rows), each after the
   merchant slot is read again, for min(n, stock, the most one purchase takes). Nothing else buys.
 - `/tc probe` reads presence by type and calls nothing it reports on.
+- "Show in Professions" (the tree row menu, v0.2.0's M4) calls `C_TradeSkillUI.OpenRecipe` alone,
+  through `NS.Compat.OpenRecipe` under pcall: a documented C call whose answer Blizzard's own event
+  handler acts on, so nothing of ours touches the Professions window. It is offered only for a
+  learned recipe, with the API present and out of combat, refused in combat with one line, and
+  `C.NAV.SHOW_IN_PROFESSIONS` turns it off if smoke row NAV-6 sees taint. The row menu itself is
+  LibKa0s-Widgets' shared `ContextMenu` (our own frames), and the Mats tree is a plain window of ours.
 
 ## Known Limitations
 
@@ -241,7 +252,7 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (47 counted by the standard's grep, 2026-12-04) |
+| `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (51 counted by the standard's grep, 2026-12-04, v0.2.0's M4) |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
 | `message-bus.md` | Not applicable | Ten messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
@@ -293,11 +304,13 @@ persisted position) are not owed in full, and no deviation row is needed:
   not movable and persists no position; it still takes the window tier, SetToplevel and Escape
   (UISpecialFrames). The Recipe tree is not a companion: since v0.2.0's M2 it is one primary window
   in both placements, movable (its docked title bar drags off to float), with a saved `tree.point`
-  and the close, settings and lock marks.
+  and the close, settings and lock marks. The Mats tree (`modules/MatsTree.lua`, v0.2.0's M4) is a
+  primary window too: floating, movable, with a saved `tree.matsPoint` and the close, settings and
+  lock marks (the lock shared with the Recipe tree through `tree.locked`).
 
 If the owner reads either as a standalone window, these become Documented deviations rows.
 
-**Window strata (frame-layering-§1, T4).** The Recipe tree window and the shopping window are windows
+**Window strata (frame-layering-§1, T4).** The Recipe tree window, the Mats tree and the shopping window are windows
 opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
 ruling of 2026-12-04. The Recipe tree is HIGH while floating; docked, it takes ProfessionsFrame's
 strata (`Compat.FrameStrata`, MEDIUM when unreadable), so it does not cover the panels pushed beside

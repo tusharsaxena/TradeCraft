@@ -21,8 +21,12 @@ local M = NS.Settings.RowMakers
 -- A mats bar change rebuilds the bar.
 local function barChanged() NS.MatsBar.ApplySettings() end
 
--- A Recipe tree change re-places the window and rebuilds its tree.
-local function treeChanged() NS.RecipeTree.ApplySettings() end
+-- A Recipe tree change re-places the window and rebuilds its tree; the Mats tree follows the shared
+-- lock (tree.locked) and the depth.
+local function treeChanged()
+    NS.RecipeTree.ApplySettings()
+    NS.MatsTree.ApplySettings()
+end
 
 -- A recipe-list change repaints the rows on screen.
 local function listChanged() NS.RecipeList:Repaint() end

@@ -238,7 +238,7 @@ Total.
 - tree view: a view opened in combat and closed before it ends loads when it is shown again
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
 - tree view: a limited vendor line carries its stock
-- tree view: ShowItem in used-in mode lists the recipes using the item, with no action
+- tree view: the Mats tree's used-in root lists the recipes using the item, with no action on the root
 - tree view: a recipe root's craft counts lead its source pane, not the one-line status
 
 ### test_slash.lua (8)
@@ -307,6 +307,26 @@ Total.
 - tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
+### test_mats_tree.lua (7)
+
+- mats tree: a mats-bar slot opens the Mats Tree on the item, titled TradeCraft - Mats Tree, with columns Used in / Uses / Status / Can
+- mats tree: the marks are back, forward, swap, lock, settings, close
+- mats tree: lock mark present; locked blocks drag-to-float and moving
+- mats tree: the action bar tracks or lists the selected recipe row; disabled for the item root, an unlearned recipe or no selection
+- mats tree: the footer reads Used in N recipes · K known and v<version>
+- mats tree: the drop point is saved under tree.matsPoint; HIGH strata; in UISpecialFrames
+- mats tree: test mode shows the used-in sample under the strip
+
+### test_tree_nav.lua (7)
+
+- tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20
+- tree nav: the row under the pointer alone shows the other tree's mark
+- tree nav: ctrl-click opens the other tree; shift-click links to chat and opens nothing
+- tree nav: the right-click menu offers open in the other tree, Show in Professions, link to chat, + Shopping list, Track
+- tree nav: no other-tree target for an enchant or an unmade item; swap and the menu row are disabled; back at the start is a no-op
+- tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
+- tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; from the Mats Tree's selected recipe opens the Recipe Tree on it
+
 ### test_matsbar.lua (36)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
@@ -334,7 +354,7 @@ Total.
 - mats bar: a slot's tooltip opens beside the whole bar, a flyout slot's beside bar and flyout
 - mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons
 - mats bar: a category label is one step wide and one line
-- mats bar: a click opens the Mats tree on the item in used-in mode
+- mats bar: a slot click opens the Mats Tree in used-in mode
 - mats bar: Shift+click links the item, Alt+click hides it
 - mats bar: a right or middle click does nothing
 - mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)
@@ -600,7 +620,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (14)
+### test_skin_switch.lua (18)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -608,6 +628,10 @@ Total.
 - skin switch: the Recipe tree window changes with the Scope ignored
 - skin switch: the Recipe tree window in test mode changes
 - skin switch: the Recipe tree window in test mode changes with the Scope ignored
+- skin switch: the Mats tree window changes
+- skin switch: the Mats tree window changes with the Scope ignored
+- skin switch: the Mats tree window in test mode changes
+- skin switch: the Mats tree window in test mode changes with the Scope ignored
 - skin switch: the mats bar in test mode changes
 - skin switch: the mats bar in test mode changes with the Scope ignored
 - skin switch: the shopping window changes
@@ -650,6 +674,8 @@ Total.
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 37 |
 | test_tree_chrome.lua | 12 |
+| test_mats_tree.lua | 7 |
+| test_tree_nav.lua | 7 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
@@ -671,8 +697,8 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 14 |
+| test_skin_switch.lua | 18 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **493** |
+| **Total** | **511** |

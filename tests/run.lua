@@ -115,6 +115,19 @@ Kit.skinSwitch = {
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.RecipeTree.Hide()
         end },
+        { name = "the Mats tree window", build = function()
+            NS.MatsTree.Show()
+            return NS.MatsTree.Frame()
+        end, reset = function() NS.MatsTree.Hide() end },
+        { name = "the Mats tree window in test mode", build = function()
+            NS.MatsTree.Show()
+            if not NS.IsTestMode() then NS.ToggleTestMode() end
+            return NS.MatsTree.Frame()
+        end, reset = function()
+            if NS.IsTestMode() then NS.ToggleTestMode() end
+            NS.MatsTree.Hide()
+            NS.RecipeTree.Hide()
+        end },
         { name = "the mats bar in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
             return NS.MatsBar.Frame()
@@ -165,6 +178,9 @@ Kit.run{
         "test_slash",
         "test_recipe_tree",
         "test_tree_chrome",
+        -- the Mats tree window and moving between the trees (v0.2.0's M4)
+        "test_mats_tree",
+        "test_tree_nav",
         "test_matsbar",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
         "test_waypoint",

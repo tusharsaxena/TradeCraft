@@ -265,8 +265,11 @@ the plan's conservative defaults hold:
   item location (not a bag item) opens no tree (smoke row TREE-10). An `ITEM_DATA_LOAD_RESULT` with
   success false marks the item failed for the session ("Unknown item <id>", never requested again).
   *Measured:* not yet.
-- **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no
-  "Open recipe" action is drawn. *Measured:* not yet.
+- **Opening a recipe (v0.2.0).** The tree row menu's "Show in Professions" is offered only when
+  `C_TradeSkillUI.OpenRecipe` is present (`NS.Compat.CanOpenRecipe`; `/tc probe` lists it), for a
+  learned recipe, out of combat, and behind the kill switch `C.NAV.SHOW_IN_PROFESSIONS` (set false
+  if smoke row NAV-6 sees taint or a blocked action). Without the API the row is absent.
+  *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the
   tooltip lines (the plan's M7, `modules/Tooltip.lua`) fall back to a GameTooltip
   `OnTooltipSetItem` HookScript when it is (only after `HasScript` answers true), reading the item

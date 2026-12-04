@@ -5,7 +5,14 @@ local addonName, NS = ...
 -- A ROW is a plain frame holding two sibling buttons: a toggle (the chevron, only on a node with
 -- children) and a select button (icon, name, one-line note, then one cell per fixed column, right
 -- to left, under the chrome's column labels). The row itself takes no click, so no button sits
--- inside another.
+-- inside another. A third sibling, the hover mark (`row.mark`), names the other tree (`Mats tree` on the
+-- Recipe tree, `Recipe tree` on the Mats tree) on the row under the pointer alone, and only when the
+-- node has a target there (NS.TreeNav.Target); a click on it opens that tree.
+--
+-- THE CLICKS on the select button (v0.2.0's M4, its spec 7): a plain click selects the node, Ctrl-click
+-- opens it in the other tree, Shift-click links its item to chat (opening nothing), and a right-click
+-- opens the row menu (NS.TreeNav.OpenMenu). The view's `nav` ("recipe" or "mats") says which tree the
+-- row is in.
 --
 -- THE WASHES come from the skin's list rows (S.ListRow on the row frame): the stripe on every other
 -- row of the list, the hover while the pointer is on the row, the selection on the selected node.
@@ -25,11 +32,15 @@ local addonName, NS = ...
 --
 -- THE RECIPE TREE'S COLUMNS (NS.TreeRows.RecipeColumns): Reagent (flex) / Source / Have. The Source
 -- cell is the node's kind word in its `tc.badge*` token; the Have cell is v0.1.0's count text.
+-- THE MATS TREE'S (NS.TreeRows.MatsColumns): Used in (flex) / Uses (a craft's count of the mat) /
+-- Status (Known in `sem.good`, Not learned in `text.muted`; the root reads what the bags hold) / Can
+-- (NS.Craft:Possible for a known recipe, else `-`). The Mats tree has no right pane, so its row
+-- tooltip carries the same facts.
 
 NS.TreeRows = NS.TreeRows or {}
 local TR = NS.TreeRows
 local L, C = NS.L, NS.Constants
-local TREE = C.TREE
+local TREE, MATS = C.TREE, C.MATS_COLS
 local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 
 local KIND = {
@@ -78,6 +89,44 @@ function TR.RecipeColumns()
     }
 end
 
+-- The Mats tree's cells: a recipe row's, the root's blank (its Status cell reads what is held).
+local function usesCell(node)
+    if node.usedIn then return "" end
+    if node.unknownNeed then return L["?"] end
+    return tostring(node.need or 0)
+end
+
+--- A Mats tree node's status: its word and its token.
+--- @return string, string
+function TR.StatusText(node)
+    if node.usedIn then return L["Held: %d"]:format(node.have or 0), "text.muted" end
+    if node.known then return L["Known"], "sem.good" end
+    return L["Not learned"], "text.muted"
+end
+
+--- A Mats tree recipe row's craft count: NS.Craft:Possible for a known recipe (the sample's own
+--- `can` in test mode), else `-`.
+--- @return string
+function TR.CanText(node)
+    if node.usedIn then return "" end
+    if not node.known then return L["-"] end
+    return tostring(node.can or NS.Craft:Possible(node.recipeID) or 0)
+end
+
+local function statusCell(node) return TR.StatusText(node) end
+local function canCell(node) return TR.CanText(node) end
+
+--- The Mats tree's columns, each fixed one with its cell(node) -> text, token.
+--- @return table
+function TR.MatsColumns()
+    return {
+        { key = "name", title = L["Used in"], justify = "LEFT" },
+        { key = "uses", title = L["Uses"], width = MATS.USES, justify = "RIGHT", cell = usesCell },
+        { key = "status", title = L["Status"], width = MATS.STATUS, justify = "LEFT", cell = statusCell },
+        { key = "can", title = L["Can"], width = MATS.CAN, justify = "RIGHT", cell = canCell },
+    }
+end
+
 -- ── the washes and the tooltip ──────────────────────────────────────────────────────────────
 
 local function wash(view, row)
@@ -89,22 +138,80 @@ local function wash(view, row)
     })
 end
 
---- What a row's tooltip shows for `node`: its title and its lines.
+-- The Mats tree's tooltip facts (it has no right pane): Uses, Status and Can, or the root's holding.
+local function matsLines(node, lines)
+    if node.usedIn then
+        lines[#lines + 1] = { left = L["Have"], right = TR.CountText(node) }
+        return
+    end
+    lines[#lines + 1] = { left = L["Uses"], right = usesCell(node) }
+    local word, token = TR.StatusText(node)
+    lines[#lines + 1] = { left = L["Status"], right = word, rightToken = token }
+    lines[#lines + 1] = { left = L["Can"], right = TR.CanText(node) }
+end
+
+--- What a row's tooltip shows for `node`: its title and its lines (the view's tree decides which).
 --- @return string, table
-function TR.Tooltip(_, node)
+function TR.Tooltip(view, node)
     local lines = {}
     if node.note and node.note ~= "" then lines[#lines + 1] = node.note end
-    local word, token = TR.KindText(node)
-    lines[#lines + 1] = { left = L["Source"], right = word, rightToken = token }
-    lines[#lines + 1] = { left = L["Have"], right = TR.CountText(node) }
-    lines[#lines + 1] = #(node.children or {}) > 0 and L["Click: show its sources · the arrow opens or closes it"]
-        or L["Click: show its sources"]
+    if view and view.nav == "mats" then
+        matsLines(node, lines)
+        lines[#lines + 1] = L["Click: select it"]
+    else
+        local word, token = TR.KindText(node)
+        lines[#lines + 1] = { left = L["Source"], right = word, rightToken = token }
+        lines[#lines + 1] = { left = L["Have"], right = TR.CountText(node) }
+        lines[#lines + 1] = #(node.children or {}) > 0 and L["Click: show its sources · the arrow opens or closes it"]
+            or L["Click: show its sources"]
+    end
+    lines[#lines + 1] = L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"]
     return node.name or "", lines
+end
+
+-- ── the hover mark ──────────────────────────────────────────────────────────────────────────
+
+local function overMark(row) return row.mark ~= nil and row.mark:IsMouseOver() == true end
+local function overSelect(row) return row.select ~= nil and row.select:IsMouseOver() == true end
+
+local function showMark(view, row)
+    local target = row.node and NS.TreeNav.Target(row.node, view.nav)
+    if not target then return row.mark:Hide() end
+    row.mark.text:SetText(target.tree == "mats" and L["Mats tree"] or L["Recipe tree"])
+    row.mark:Show()
+end
+
+local function buildMark(view, row)
+    local m = CreateFrame("Button", nil, row.frame)
+    m:SetHeight(TREE.ROW_H)
+    m:SetWidth(TREE.MARK_W)
+    m:SetFrameLevel((tonumber(row.frame:GetFrameLevel()) or 0) + C.LAYERS.LEVEL.CHROME)
+    m.text = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    m.text:SetPoint("RIGHT", m, "RIGHT", 0, 0)
+    m.text:SetJustifyH("RIGHT")
+    NS.Skin.Text(m.text, "link")
+    m:SetScript("OnClick", function() if row.node then NS.TreeNav.OpenOther(row.node, view.nav) end end)
+    m:SetScript("OnLeave", function() if not overSelect(row) then m:Hide() end end)
+    m:Hide()
+    row.mark = m
+end
+
+-- ── the clicks ──────────────────────────────────────────────────────────────────────────────
+
+local function click(view, row, button)
+    local node = row.node
+    if not node then return end
+    if button == "RightButton" then return NS.TreeNav.OpenMenu(view, row) end
+    local _, shift, ctrl = NS.Compat.Modifiers()
+    if ctrl then return NS.TreeNav.OpenOther(node, view.nav) end
+    if shift then return NS.TreeNav.Link(node) end
+    view:Select(node.key)
 end
 
 local function enter(view, row, tip)
     row.hover = true
     if row.node then wash(view, row) end
+    if tip and row.mark then showMark(view, row) end
     if not (tip and row.node and Tip and type(Tip.ShowLines) == "function") then return end
     row.tipOn = true
     local title, lines = TR.Tooltip(view, row.node)
@@ -113,6 +220,7 @@ end
 
 local function leave(view, row)
     row.hover, row.tipOn = false, false
+    if row.mark and not overMark(row) then row.mark:Hide() end
     if row.node then wash(view, row) end
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, row.select) end
 end
@@ -143,7 +251,8 @@ local function buildSelect(view, row)
     row.select:SetHeight(TREE.ROW_H)
     row.select:SetPoint("LEFT", row.toggle, "RIGHT", 2, 0)
     row.select:SetPoint("RIGHT", f, "RIGHT", 0, 0)
-    row.select:SetScript("OnClick", function() if row.node then view:Select(row.node.key) end end)
+    row.select:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row.select:SetScript("OnClick", function(_, button) click(view, row, button) end)
     row.select:SetScript("OnEnter", function() enter(view, row, true) end)
     row.select:SetScript("OnLeave", function() leave(view, row) end)
     row.icon = row.select:CreateTexture(nil, "ARTWORK")
@@ -160,6 +269,8 @@ local function buildSelect(view, row)
     row.note:SetPoint("RIGHT", f, "RIGHT", -right - TREE.GAP, 0)
     row.note:SetJustifyH("LEFT")
     NS.Skin.Text(row.note, "muted")
+    buildMark(view, row)
+    row.mark:SetPoint("RIGHT", f, "RIGHT", -right - TREE.GAP, 0)
 end
 
 --- Build row `i` of `view`'s tree pane (pooled by index).
@@ -206,6 +317,7 @@ end
 function TR.Hide(view, row)
     if row.tipOn then leave(view, row) end
     row.hover, row.node = false, nil
+    row.mark:Hide()
     row.frame:Hide()
 end
 
@@ -233,5 +345,6 @@ function TR.Paint(view, row, node, i)
     end
     wash(view, row)
     row.frame:Show()
+    if not overMark(row) then row.mark:Hide() end
     if row.tipOn then enter(view, row, true) end
 end

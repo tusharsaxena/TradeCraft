@@ -123,6 +123,49 @@ function TMODE.TreeStatus()
     return L["%s · %s"]:format(L["To gather: %d"]:format(1), L["To buy: %d (%s)"]:format(3, NS.Format.Money(6)))
 end
 
+-- ── the Mats tree ────────────────────────────────────────────────────────────────────────────
+
+-- The Mats tree's sample (v0.2.0's M4): Copper Bar (2840, 5 held, as the tree sample's) and four
+-- recipes using it, in NS.TreeModel's used-in node shape: Smelt Bronze (2659, Bronze Bar 2841) and
+-- Copper Tube (3924, item 4361) known, Rough Copper Bomb (3923, item 4360) and Copper Chain Pants
+-- (2662, item 2852) not learned. The recipes are game content; every count is invented. The English
+-- names stand in for the recipes (a recipe's name is no item read) and for the bar until it is cached.
+local MATS = {
+    { 2659, 2841, "Smelt Bronze", 1, true, 5 },
+    { 3924, 4361, "Copper Tube", 2, true, 2 },
+    { 3923, 4360, "Rough Copper Bomb", 1, false },
+    { 2662, 2852, "Copper Chain Pants", 4, false },
+}
+
+local function matsRow(root, r)
+    local per, known = r[4], r[5]
+    local node = { key = root.key .. "/r" .. r[1], depth = 0, recipeID = r[1], itemID = r[2], name = r[3],
+                   need = per, have = math.min(root.have, per), satisfied = root.have >= per, kind = "crafted",
+                   known = known, can = r[6], cached = true, children = {} }
+    node.icon = NS.Compat.ItemIcon(r[2]) or NS.TreeModel.PLACEHOLDER_ICON
+    node.note = L["Uses %d"]:format(per)
+    if not known then node.note = L["%s · not learned"]:format(node.note) end
+    return node
+end
+
+--- The Mats tree's sample root (a fresh copy each call).
+--- @return table
+function TMODE.MatsRoot()
+    local root = { key = "u2840", root = true, usedIn = true, itemID = 2840, depth = -1, need = 0, have = 5,
+                   kind = "crafted", cached = true, children = {} }
+    root.name = NS.Compat.ItemName(2840) or "Copper Bar"
+    root.icon = NS.Compat.ItemIcon(2840) or NS.TreeModel.PLACEHOLDER_ICON
+    for _, r in ipairs(MATS) do root.children[#root.children + 1] = matsRow(root, r) end
+    root.note = L["Used in %d recipes"]:format(#root.children)
+    return root
+end
+
+--- The Mats tree sample's status line, as the Footer shows a used-in count.
+--- @return string
+function TMODE.MatsStatus()
+    return L["Used in %d recipes · %d known"]:format(#MATS, 2)
+end
+
 -- ── the tracker ──────────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Recipe tracker: Bronze Tube x3, its leaves Tin Ore 1/2, Weak Flux 0/3 and Copper Ore
