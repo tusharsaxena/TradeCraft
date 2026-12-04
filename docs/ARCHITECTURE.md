@@ -176,8 +176,16 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   element still owns it (`HideFor`). TradeCraft writes no field onto GameTooltip (what a surface adds
   is kept in a weak-keyed table keyed by our own element); LibKa0s-Tooltip-1.0's placer keeps its
   own private `__ka0sTip` record on the tooltip it places (library-owned, read by its `Replace`), as
-  v0.1.0's `ShowLines` path already did: a register row below. GameTooltip is not protected, so it
-  opens in combat; the block keeps its own combat rule. The mats bar's flyout opens on a hover out
+  v0.1.0's `ShowLines` path already did. That covers every `PlaceOr` / `PlaceBeside` call (the item
+  tooltip of the mats-bar slots and the tree rows) and `ShowLines` (`libs/LibKa0s/Tooltip.lua`,
+  Tooltip API version 2). The write is the vendored library's, not TradeCraft's: the library
+  publishes no placer that keeps the record in a side table, and TradeCraft never edits `libs/`.
+  The field is a plain table the client never reads. This is the plan's own Global Constraint (no
+  field on a Blizzard frame), not a rule of the standard, so it is a note here rather than a
+  register row (decided 2026-12-04 at the v0.2.0 M7 review; moved out of the register by the
+  v0.2.0 audit, TC-13). Re-check at every re-vendor of LibKa0s: a placer that keeps its record in a
+  weak-keyed table retires this note (to be raised with LibKa0s by the owner). GameTooltip is not
+  protected, so it opens in combat; the block keeps its own combat rule. The mats bar's flyout opens on a hover out
   of combat only, and its slots, like the bar's, are plain buttons.
 - `BuyMerchantItem` (the shopping window, M7) runs only inside its Buy button's OnClick, never in
   combat, once per ticked row of a snapshot (never more calls than ticked rows), each after the
@@ -331,7 +339,6 @@ Frozen and generated material is out of the map and named once per directory (do
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
 | frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
-| Taint (the plan's Global Constraints: no field is ever written onto a Blizzard frame) | Placing GameTooltip through LibKa0s-Tooltip-1.0 (`PlaceOr` / `PlaceBeside`, the item tooltip of the mats-bar slots and the tree rows; v0.1.0's `ShowLines` too) lets the library store its private `__ka0sTip` placement record on GameTooltip (`libs/LibKa0s/Tooltip.lua`, Tooltip API version 2) | The write is the vendored library's, not TradeCraft's, and its `Replace` reads it back; the library publishes no placer that keeps the record in a side table, and TradeCraft never edits `libs/`. GameTooltip is not protected, and the field is a plain table the client never reads | 2026-12-04, v0.2.0 M7 review | Every re-vendor of LibKa0s: a placer that keeps its record in a weak-keyed table retires the row (to be raised with LibKa0s by the owner) |
 | library-stack-§7 (a documented-internal `__` member is not contract) | The Recipe tree's dock mark sets `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so its tooltip follows the placement (Undock / Dock beside the Professions window / Docks beside the Professions window when it opens) | v1.127.0 publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the write; a renamed field turns `recipe tree: the dock mark docks and undocks` red |
 
 The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
