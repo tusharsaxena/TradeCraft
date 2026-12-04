@@ -149,7 +149,9 @@ function TMODE.CardSample()
     local t = card.thresholds
     card.name = NS.Compat.ItemName(card.made) or card.english   -- the recipe is named for its item
     card.chance = RC.SkillUpChance(card.skill, t.yellow, t.gray)
-    card.sources[1] = { itemID = 2771, text = L["%s: %s"]:format(NS.Compat.ItemName(2771) or TIN_ORE, L["Mining"]) }
+    -- Tin Ore from a Tin Vein: Mining 65, the game's own figure (LibKa0s-Recipes-1.0's GatherNodes)
+    card.sources[1] = { itemID = 2771, name = NS.Compat.ItemName(2771) or TIN_ORE,
+                        where = L["%s · %s"]:format(L["Mining node"], L["%s %d"]:format(L["Mining"], 65)) }
     local k = card.costs
     for _, row in ipairs(k.rows) do row.name = NS.Compat.ItemName(row.itemID) or row.english end
     for key, unit in pairs({ sell = 30, auction = 150 }) do
@@ -224,35 +226,27 @@ end
 -- ── the item tooltip ─────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Item tooltips board: Mild Spices, from a vendor at 9c with 85 sellers, the nearest in
--- Goldshire, used in seven recipes, four held. The two recipes are named by their products (Herb
--- Baked Egg 6888, Goretusk Liver Pie 724) through the client, the English name standing in until the
--- item is cached, as the tree's sample does. The vendor and the subzone stay English literals: the
--- client has no name read for an NPC by name, and Goldshire is a subzone with no uiMapID of its own
--- (docs/smoke-tests.md LOC-1 records both).
+-- Goldshire, used in seven recipes. The vendor and the subzone stay English literals: the client has
+-- no name read for an NPC by name, and Goldshire is a subzone with no uiMapID of its own
+-- (docs/smoke-tests.md LOC-1 records both). The block is the live one's two lines since the window
+-- redo's R3 (no brand, no recipe names, no held line).
 local TOOLTIP = {
-    [2678] = { price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7,
-               made = { { 6888, "Herb Baked Egg" }, { 724, "Goretusk Liver Pie" } }, held = 4, cat = "Spice" },
+    [2678] = { price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7 },
 }
 
-local function madeName(item) return NS.Compat.ItemName(item[1]) or item[2] end
-
 --- The tooltip block's sample lines for `itemID`, in NS.Tooltip.Lines' row shape ({ text, token,
---- kind }), or nil for an item with no sample.
+--- kind }), or nil for an item with no sample: the test marker (preview-mode: the block says it is
+--- sample data), then the live block's two lines.
 --- @param itemID number
 --- @return table|nil
 function TMODE.TooltipLines(itemID)
     local s = TOOLTIP[itemID]
     if not s then return nil end
     local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
-    local names = L["%s +%d"]:format(L["%s, %s"]:format(madeName(s.made[1]), madeName(s.made[2])),
-        s.usedIn - #s.made)
     return {
-        { text = NS.Constants.BRAND_SHORT, token = "gtip.title" },   -- as the live block (owner ruling 6)
-        { text = L["Test mode: sample data"], token = "gtip.muted" },   -- preview-mode: the block says so
-        { text = L["• %s"]:format(badge), token = "tc.badgeVendor", kind = "vendor" },
-        { text = L["Nearest: %s, %s"]:format(s.vendor, s.zone), token = "gtip.body" },
+        { text = L["Test mode: sample data"], token = "gtip.muted" },
+        { text = L["%s · %s"]:format(badge, L["Nearest: %s, %s"]:format(s.vendor, s.zone)), token = "tc.badgeVendor",
+          kind = "vendor" },
         { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" },
-        { text = names, token = "gtip.muted" },
-        { text = L["Held: %d · Bar category: %s"]:format(s.held, L[s.cat]), token = "gtip.body" },
     }
 end

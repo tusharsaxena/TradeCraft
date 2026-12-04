@@ -61,6 +61,9 @@ PR.PATHS = {
     { "C_Item.GetItemInfo",               "C_Item.GetItemInfo" },
     { "ChatEdit_InsertLink",              "ChatEdit_InsertLink" },
     { "ChatFrameUtil.InsertLink",         "ChatFrameUtil.InsertLink" },
+    -- the Look tab's quality reads (the window redo's R5): the slot edge by quality and the quality sort
+    { "C_Item.GetItemQualityByID",        "C_Item.GetItemQualityByID" },
+    { "C_Item.GetItemQualityColor",       "C_Item.GetItemQualityColor" },
     -- the extras (the plan's M7): the tooltip hook's fallback, the merchant reads and the one buy,
     -- and the waypoint's world positions
     { "GameTooltip",                      "GameTooltip" },

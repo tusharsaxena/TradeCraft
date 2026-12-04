@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- modules/MatsBarSlot.lua — NS.MatsBarSlot, one mats-bar slot in ConsumableMaster's macro-bar look
 -- (v0.2.0's M7, its spec 8), out of modules/MatsBar.lua: the slot button both layouts and the flyout
 -- draw (the bar layout's category buttons too), its paint, its scripts, its tooltip, and the bar's
@@ -8,21 +8,36 @@ local _, NS = ...
 -- none of its secure flyout machinery comes across): a square icon with a black edge
 -- (S.IconBorder(icon, { hud = true }): icon.border, black under Ka0s Default, recorded by the library
 -- so a skin switch repaints it), the count at the bottom right and the label under the slot in the HUD
--- face (S.HudFont, at C.MATS_BAR.COUNT_SIZE and LABEL_SIZE scaled by the skin's HUD size) in hud.text
--- and hud.label. S.HudFont is not recorded, so the faces and colors are painted through NS.SkinPaint,
+-- face (S.HudFont, at C.MATS_BAR.COUNT_SIZE and bar.labelSize scaled by the skin's HUD size) in hud.text
+-- and hud.label (a category's accent token with bar.accents). The Look tab (the window redo's R5)
+-- moves the count (bar.countPoint), the label (bar.labelPoint, bar.labelText), the zoom (bar.iconZoom:
+-- the library's edge takes no zoom of its own, so the zoom loosens too) and the edge: bar.slotBorder
+-- "quality" or "category" draws a 1 px edge of ours over the library's, in the item's quality color or
+-- the category's accent. S.HudFont is not recorded, so the faces and colors are painted through NS.SkinPaint,
 -- which repaints them after a skin switch. The count and the label sit on an overlay child frame two
 -- levels over the slot, above the icon edge's holder (one level over), as ConsumableMaster's
 -- MacroBarButton does, so the edge never cuts the count's outline. The backdrop is bar.bg with a
--- bar.border edge in the skin's bar border (S.BarBorder: its style through LibSharedMedia at its
--- size, as ConsumableMaster's BB.BarEdge reads it; one flat physical pixel under None).
+-- bar.border edge (each color through its `<color>FromSkin` companion, skinning-§6) in the border
+-- S.BarBorder answers (a real style through LibSharedMedia at its size, as ConsumableMaster's
+-- BB.BarEdge reads it; one flat physical pixel under None; a set thickness flat). A repaint sets a
+-- font or a backdrop only when what it would set changed; a skin switch sets everything again.
 --
 -- THE TOOLTIP (owner ruling 8): an item slot shows the game's item tooltip (NS.Tooltip.ShowItem),
--- beside the whole bar, or beside the bar and its open flyout for a flyout slot, with the lines the
--- TradeCraft block lacks after it (SL.TooltipExtras). A category button shows no tooltip: hovering it
+-- beside the whole bar, or beside the bar and its open flyout for a flyout slot, with no TradeCraft
+-- block (the window redo's spec 6) and two lines after it (SL.TooltipExtras). A category button shows no tooltip: hovering it
 -- opens its flyout, out of combat only; in combat a hover on another category than the open one does
 -- not hold that flyout, which closes after its grace as if the pointer had left. An uncached item
 -- refills its tooltip on GET_ITEM_INFO_RECEIVED while its slot is still hovered and on screen, and a
 -- repaint of the bar refills the hovered slot's.
+--
+-- THE MENUS (the window redo's R6, spec 9 and 10), a right-click through LibKa0s-Widgets' ContextMenu
+-- at the pointer (SL.MenuRows): an item slot offers Move to category (a submenu of every category in
+-- the bar's order, the player's own among them, the current one ticked), Always show (ticked while
+-- on), Never show (as Alt+click) and Open the shopping list; a category button offers Open the
+-- shopping list and Mats bar settings. Every pick but the last writes profile data or opens a window
+-- of ours, so the menu works in combat; Mats bar settings is disabled in combat (the settings panel
+-- is the client's). Without the library the degraded ContextMenu answers nil and a right-click does
+-- nothing. A grayed slot (an Always show item none of is held, count 0) is desaturated.
 --
 -- What a slot shows sits in a weak-keyed side table, never on the button. Nothing here is protected:
 -- the slots are plain buttons, never a secure template.
@@ -35,6 +50,7 @@ local Compat = NS.Compat
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local info = setmetatable({}, { __mode = "k" })   -- button -> { kind, itemID, n, cat }
+local edgeColor = setmetatable({}, { __mode = "k" })   -- button -> { r, g, b, a } of its own edge, while shown
 local hovered                                      -- the item slot whose tooltip is up, nil when none
 
 -- ── the look ────────────────────────────────────────────────────────────────────────────────
@@ -49,22 +65,51 @@ end
 local function hudText() return NS.Skin.HudTextColor() end
 local function hudLabel() return NS.Skin.HudLabelColor() end
 
--- The slot's two strings in the HUD face (re-run after a skin switch: NS.SkinPaint).
-local function paintFonts(b)
-    hudFont(b.count, BAR.COUNT_SIZE, hudText)
-    hudFont(b.label, BAR.LABEL_SIZE, hudLabel)
+local function labelSize() return tonumber(NS.GetSetting("bar.labelSize")) or BAR.LABEL_SIZE end
+
+local function running() return not NS.IsStoodDown() end
+
+-- The shorter names of the longer categories (bar.labelText "short"); the rest keep their name.
+local SHORT = { Elemental = L["Elem."], Enchant = L["Ench."], Leather = L["Leath."] }
+
+--- A category's label as bar.labelText asks: its name, or its short name (a category of the
+--- player's own keeps its name).
+--- @param key string a C.CATEGORIES key or a custom category's
+--- @return string
+function SL.CategoryLabel(key)
+    if NS.GetSetting("bar.labelText") == "short" and SHORT[key] then return SHORT[key] end
+    return NS.MatsBarItems.Label(key)
 end
 
---- A label in the slot label's look (the grid's row names).
+--- The owner token of category `key`'s accent (core/Constants.lua C.CATEGORY_ACCENT).
+--- @return string
+function SL.AccentToken(key) return C.CATEGORY_ACCENT[key] or C.CATEGORY_ACCENT.Other end
+
+-- The label's color: its category's accent with Category accents on, else hud.label.
+local function labelColor(key)
+    if key and NS.GetSetting("bar.accents") == true then
+        local token = SL.AccentToken(key)
+        return function() return NS.Skin.Color(token) end
+    end
+    return hudLabel
+end
+
+-- The category key a slot belongs to (a category button carries the category, an item slot its key).
+local function catKey(i)
+    if not i then return nil end
+    return type(i.cat) == "table" and i.cat.key or i.cat
+end
+
+--- A label in the slot label's look (the grid's row names), in category `key`'s accent while the
+--- accents are on.
 --- @param fs table
-function SL.LabelLook(fs)
-    NS.SkinPaint(fs, function(s) hudFont(s, BAR.LABEL_SIZE, hudLabel) end)
+--- @param key string|nil
+function SL.LabelLook(fs, key)
+    NS.SkinPaint(fs, function(s) hudFont(s, labelSize(), labelColor(key)) end)
 end
 
--- The edge the skin states for a bar (S.BarBorder, the documented reader): a real style through
--- LibSharedMedia at the skin's size, Solid flat at its size, and under None (the degraded facade's
--- answer too) or a style LibSharedMedia does not know, one flat pixel. A flat edge is snapped to
--- physical pixels (LibKa0s-Core's PixelSize).
+-- The libraries the bar's edge reads, when present: LibSharedMedia for a real style's file and
+-- LibKa0s-Core's PixelSize to snap a flat edge to physical pixels.
 local function lib(major) return LibStub and LibStub(major, true) end
 
 -- A named border style's edge file through LibSharedMedia, nil for None, Solid or an unknown name.
@@ -75,37 +120,97 @@ local function styleFile(style)
     return type(file) == "string" and file or nil
 end
 
-local function barEdge(f)
+-- A size in physical pixels (LibKa0s-Core's PixelSize), or `n` without it.
+local function pixels(f, n)
+    local Core = lib("LibKa0s-Core-1.0")
+    if Core and type(Core.PixelSize) == "function" then return Core.PixelSize(f, n) end
+    return n
+end
+
+-- The bar border as S.BarBorder answers it (skinning-§6: style, show and size through the reader,
+-- never the stored toggle ahead of it): a thickness of 0 follows the skin's border, and a skin with a
+-- real style draws it whatever Bar border says; under None, or at a set thickness, the stored toggle
+-- and thickness. Answers show, then the edge file and size to draw.
+local function borderSpec(f)
+    local set = tonumber(NS.GetSetting("bar.borderSize")) or 0
+    local show = NS.GetSetting("bar.border") == true
     local S = NS.Skin
-    local style, size
+    local style, size = nil, set > 0 and set or 1
     if type(S.BarBorder) == "function" then
-        local s, _, n = S.BarBorder(nil, true, 1, true)
-        style, size = s, math.max(1, tonumber(n) or 1)
+        local st, sh, n = S.BarBorder(nil, show, size, set == 0)
+        style, show, size = st, sh == true, math.max(1, tonumber(n) or size)
     end
     local file = styleFile(style)
-    if file then return file, size end
-    local px = style == "Solid" and size or 1
-    local Core = lib("LibKa0s-Core-1.0")
-    if Core and type(Core.PixelSize) == "function" then px = Core.PixelSize(f, px) end
-    return WHITE, px
+    if file then return show, file, size end
+    return show, WHITE, pixels(f, size)
+end
+
+--- True while a skin's real border style wins over Bar border: the thickness is 0 (the skin's) and the
+--- skin states a style other than None (the settings page dims the toggle and shows it ticked).
+--- @return boolean
+function SL.SkinBorderWins()
+    if (tonumber(NS.GetSetting("bar.borderSize")) or 0) ~= 0 then return false end
+    local S = NS.Skin
+    if type(S.BarBorder) ~= "function" then return false end
+    local style, show = S.BarBorder(nil, false, 1, true)
+    return show == true and style ~= nil and style ~= "None"
+end
+
+-- A color row's color (bar.backdropColor, bar.borderColor): the skin's `token` while its
+-- `<path>FromSkin` companion is on (skinning-§6), else, and with no skin to read (a degraded facade),
+-- the stored { r, g, b, a } (or the keyed shape).
+local function rowColor(path, token)
+    if NS.GetSetting(path .. "FromSkin") ~= false then
+        local r, g, b, a = NS.Skin.Color(token)
+        if r ~= nil then return r, g, b, a or 1 end
+    end
+    local v = NS.GetSetting(path)
+    if type(v) == "table" then return v[1] or v.r, v[2] or v.g, v[3] or v.b, v[4] or v.a or 1 end
+end
+
+local applied = setmetatable({}, { __mode = "k" })   -- frame -> the backdrop spec's key, as last set
+
+-- The backdrop's shape for the fill and edge flags: what SetBackdrop takes, nil for neither.
+local function backdropShape(fill, show, file, size)
+    if not fill and not show then return nil end
+    local spec = { bgFile = fill and WHITE or nil }
+    if show then spec.edgeFile, spec.edgeSize = file, size end
+    return spec
 end
 
 local function paintBackdrop(f)
-    local r, g, b, a = NS.Skin.Color("bar.bg")
-    local er, eg, eb, ea = NS.Skin.Color("bar.border")
-    if r == nil and er == nil then return f:SetBackdrop(nil) end   -- no skin: no backdrop of ours
-    local edgeFile, edgeSize = barEdge(f)
-    f:SetBackdrop({ bgFile = WHITE, edgeFile = edgeFile, edgeSize = edgeSize })
-    if r then f:SetBackdropColor(r, g, b, a) end
-    if er then f:SetBackdropBorderColor(er, eg, eb, ea) end
+    local fill = NS.GetSetting("bar.backdrop") == true
+    local show, file, size = borderSpec(f)
+    local key = (fill and "fill" or "") .. "|" .. (show and (file .. ":" .. size) or "")
+    if applied[f] ~= key then   -- SetBackdrop only when the shape changed; the colors are set each time
+        f:SetBackdrop(backdropShape(fill, show, file, size))
+        applied[f] = key
+    end
+    if fill then f:SetBackdropColor(rowColor("bar.backdropColor", "bar.bg")) end
+    if show then f:SetBackdropBorderColor(rowColor("bar.borderColor", "bar.border")) end
 end
 
---- The bar's backdrop on `f` (the bar and its flyout): bar.bg with a bar.border edge in the skin's bar
---- border, repainted after
---- a skin switch. `f` is a BackdropTemplate frame of ours.
+-- After a skin switch the shape is set again whatever the key says (the skin's paint may have reset it).
+local function repaintBackdrop(f)
+    applied[f] = nil
+    paintBackdrop(f)
+end
+
+local registered = setmetatable({}, { __mode = "k" })   -- frames whose skin repaint is recorded
+
+--- The bar's backdrop on `f` (the bar and its flyout), as the Look tab's rows say: the fill in
+--- bar.backdropColor (the skin's bar.bg while bar.backdropColorFromSkin) while bar.backdrop, the edge
+--- S.BarBorder answers in bar.borderColor (the skin's bar.border while bar.borderColorFromSkin),
+--- repainted after a skin switch, so a custom color survives it. SetBackdrop runs only when the shape
+--- changed. `f` is a BackdropTemplate frame of ours.
 --- @param f table
 function SL.Backdrop(f)
-    if type(f) == "table" and type(f.SetBackdrop) == "function" then NS.SkinPaint(f, paintBackdrop) end
+    if type(f) ~= "table" or type(f.SetBackdrop) ~= "function" then return end
+    if not registered[f] then
+        registered[f] = true
+        return NS.SkinPaint(f, repaintBackdrop)
+    end
+    paintBackdrop(f)
 end
 
 -- ── the tooltip ─────────────────────────────────────────────────────────────────────────────
@@ -117,36 +222,16 @@ local function shoppingNeed(itemID)
     end
 end
 
--- "Used in N recipes, K known", or "Used in no recipe"; nothing in combat before the recipe index is
--- built (the item tooltip's rule: no first build inside combat).
-local function usedInLine(itemID)
-    if Compat.InCombatLockdown() and not NS.Tooltip.Indexed() then return nil end
-    local users = NS.Recipes.ByReagent(itemID)
-    if #users == 0 then return L["Used in no recipe"] end
-    local known = 0
-    for _, spell in ipairs(users) do if NS.Known:IsKnown(spell) then known = known + 1 end end
-    return (#users == 1 and L["Used in %d recipe, %d known"] or L["Used in %d recipes, %d known"]):format(#users, known)
-end
-
---- The lines an item slot adds after the game's item tooltip (owner ruling 8): the shopping list's
---- unmet need, then, only while the TradeCraft block is not on it (`blockWrote` false), the recipes it
---- is used in and what is held, then the click hints last, in the hint token.
+--- The two lines an item slot adds after the game's item tooltip (the window redo's spec 6): the
+--- shopping list's unmet need ("Shopping list: need N more"), else what is held, in the title token,
+--- then one hint line in the hint token, kept to one line (wrap = false).
 --- @param slot table { itemID, n }
---- @param blockWrote boolean
 --- @return table lines
-function SL.TooltipExtras(slot, blockWrote)
-    local lines = {}
+function SL.TooltipExtras(slot)
     local need = shoppingNeed(slot.itemID)
-    if need then lines[#lines + 1] = L["Shopping list: need %d more"]:format(need) end
-    if not blockWrote then
-        lines[#lines + 1] = usedInLine(slot.itemID)
-        lines[#lines + 1] = L["Held: %d"]:format(slot.n or 0)
-    end
-    -- the click hints: short, one line each (wrap = false)
-    lines[#lines + 1] = { left = L["Click: Mats tree"], token = "gtip.muted", wrap = false }
-    lines[#lines + 1] = { left = L["Shift-click: link"], token = "gtip.muted", wrap = false }
-    lines[#lines + 1] = { left = L["Alt-click: hide"], token = "gtip.muted", wrap = false }
-    return lines
+    local first = need and L["Shopping list: need %d more"]:format(need) or L["Held: %d"]:format(slot.n or 0)
+    return { { left = first, token = "gtip.title" },
+             { left = L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"], token = "gtip.muted", wrap = false } }
 end
 
 -- What a slot's tooltip opens beside: the whole bar, or the bar and its open flyout (main first)
@@ -162,7 +247,7 @@ local function showTip(b)
     local i = info[b]
     if not (i and i.kind == "item") then return end
     hovered = b
-    NS.Tooltip.ShowItem(b, i.itemID, function(wrote) return SL.TooltipExtras(i, wrote) end, tipGroup(b))
+    NS.Tooltip.ShowItem(b, i.itemID, function() return SL.TooltipExtras(i) end, tipGroup(b))
 end
 
 --- Refill the hovered slot's tooltip (after a repaint, or its item's data arrived), or drop it when
@@ -207,8 +292,64 @@ local function onLeave(self)
     NS.MatsBarBar.Hover(self, false)
 end
 
--- Left clicks only: the plan defines plain, Shift and Alt left clicks; any other button does nothing.
+-- ── the menus ───────────────────────────────────────────────────────────────────────────────
+
+local function shopRow()
+    return { value = "shop", label = L["Open the shopping list"],
+             onClick = function() if running() then NS.ShoppingWindow.Toggle() end end }
+end
+
+-- Mats bar settings: the client's settings panel, so not in combat.
+-- Disabled while in combat, read each time the menu asks, so a menu open across combat's edge follows it.
+local function settingsRow()
+    return { value = "settings", label = L["Mats bar settings"],
+             disabled = function() return Compat.InCombatLockdown() end,
+             tooltip = L["The settings open out of combat."],
+             onClick = function()
+                 if running() and not Compat.InCombatLockdown() then NS.OpenOptionsPanel("bar") end
+             end }
+end
+
+-- Move to category's submenu: every category in the bar's order, the item's own ticked.
+local function moveRows(itemID)
+    local MI = NS.MatsBarItems
+    local current, rows = MI.CategoryOf(itemID), {}
+    for _, key in ipairs(NS.MatsBar.Order()) do
+        rows[#rows + 1] = { value = key, label = MI.Label(key), radio = true, selected = key == current,
+                            onClick = function() if running() then MI.SetCategory(itemID, key) end end }
+    end
+    return rows
+end
+
+--- The right-click menu's rows for a slot's `slot` info (LibKa0s-Widgets' ContextMenu rows, each
+--- with a `value` key): move · always · never · shop for an item slot, shop · settings for a category
+--- button.
+--- @param slot table { kind, itemID, n, cat }
+--- @return table
+function SL.MenuRows(slot)
+    if slot.kind == "cat" then return { shopRow(), settingsRow() } end
+    local MI, id = NS.MatsBarItems, slot.itemID
+    return {
+        { value = "move", label = L["Move to category"], submenu = moveRows(id) },
+        { value = "always", label = L["Always show"], selected = MI.IsAlways(id),
+          onClick = function() if running() then MI.SetAlways(id, not MI.IsAlways(id)) end end },
+        { value = "never", label = L["Never show"],
+          onClick = function() if running() then NS.MatsBar.ClickItem(id, true, false) end end },
+        shopRow(),
+    }
+end
+
+-- A right-click: the menu at the pointer, on the slot. The flyout stays as it is.
+local function openMenu(self)
+    local i = info[self]
+    if not i or NS.IsStoodDown() then return end
+    NS.Widgets.ContextMenu(self, SL.MenuRows(i), { owner = addonName, cursor = true })
+end
+
+-- A left click (plain, Shift, Alt: the plan's three) acts; a right-click opens the menu; any other
+-- button does nothing.
 local function onClick(self, button)
+    if button == "RightButton" then return openMenu(self) end
     local i = info[self]
     if button ~= "LeftButton" or not i or NS.IsStoodDown() then return end
     local alt, shift = Compat.Modifiers()
@@ -216,6 +357,93 @@ local function onClick(self, button)
         return NS.MatsBarBar.Toggle(self, i.cat)
     end
     NS.MatsBar.ClickItem(i.itemID, alt, shift)
+end
+
+-- ── the slot's look ─────────────────────────────────────────────────────────────────────────
+
+-- The color of a slot's own edge under bar.slotBorder, or nil for the skin's (the library's HUD
+-- edge alone): the item's quality color, or its category's accent.
+local function edgeOf(i)
+    local mode = NS.GetSetting("bar.slotBorder")
+    if mode == "quality" then
+        local r, g, b = Compat.QualityColor(Compat.ItemQuality(i.itemID))
+        if r then return r, g, b, 1 end
+    elseif mode == "category" and catKey(i) then
+        local r, g, b, a = NS.Skin.Color(SL.AccentToken(catKey(i)))
+        if r then return r, g, b, a or 1 end
+    end
+    return nil
+end
+
+local slotStyle = setmetatable({}, { __mode = "k" })   -- slot -> what its paint last applied
+
+-- The slot's own edge, one physical pixel over the library's, shown in its quality or category color.
+-- SetBackdrop runs only when the edge first shows or its pixel size changed.
+local function paintEdge(b, st)
+    local i = info[b]
+    local r, g, bl, a
+    if i then r, g, bl, a = edgeOf(i) end
+    if not r then
+        edgeColor[b], st.edge = nil, nil
+        return b.edge:Hide()
+    end
+    local px = pixels(b.edge, 1)
+    if st.edge ~= px then
+        b.edge:SetBackdrop({ edgeFile = WHITE, edgeSize = px })
+        st.edge = px
+    end
+    b.edge:SetBackdropBorderColor(r, g, bl, a)
+    b.edge:Show()
+    edgeColor[b] = { r, g, bl, a }
+end
+
+-- The slot's strings in the HUD face, the label at bar.labelSize in its color, and its edge. A font
+-- is set only when its size or color source changed since the slot's last paint.
+local function paintSlot(b)
+    local st = slotStyle[b] or {}
+    slotStyle[b] = st
+    if not st.count then
+        hudFont(b.count, BAR.COUNT_SIZE, hudText)
+        st.count = true
+    end
+    local key = catKey(info[b])
+    local accent = key and NS.GetSetting("bar.accents") == true and SL.AccentToken(key) or "label"
+    local want = labelSize() .. ":" .. accent
+    if st.label ~= want then
+        hudFont(b.label, labelSize(), labelColor(key))
+        st.label = want
+    end
+    paintEdge(b, st)
+end
+
+-- A skin switch (NS.SkinPaint's repaint): every face, color and edge is set again.
+local function repaintSlot(b)
+    slotStyle[b] = nil
+    paintSlot(b)
+end
+
+--- The color of slot `b`'s own edge (r, g, b, a), or nil while it wears the skin's HUD edge alone.
+function SL.EdgeColor(b)
+    local c = edgeColor[b]
+    if c then return c[1], c[2], c[3], c[4] end
+end
+
+-- Where the count sits for bar.countPoint, inset 2 px from the icon's edges.
+local COUNT_INSET = {
+    BOTTOMRIGHT = { -2, 2 }, BOTTOMLEFT = { 2, 2 }, TOPRIGHT = { -2, -2 }, TOPLEFT = { 2, -2 }, CENTER = { 0, 0 },
+}
+
+local function placeStrings(b, look)
+    local point = COUNT_INSET[look.countPoint] and look.countPoint or "BOTTOMRIGHT"
+    local inset = COUNT_INSET[point]
+    b.count:ClearAllPoints()
+    b.count:SetPoint(point, b, point, inset[1], inset[2])
+    b.label:ClearAllPoints()
+    if look.labelAbove then
+        b.label:SetPoint("BOTTOM", b, "TOP", 0, 1)
+    else
+        b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
+    end
 end
 
 -- ── the slot ────────────────────────────────────────────────────────────────────────────────
@@ -227,10 +455,11 @@ end
 --- @return table button
 function SL.New(parent)
     local b = CreateFrame("Button", nil, parent)
-    b:RegisterForClicks("LeftButtonUp")
+    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
-    NS.Skin.IconBorder(b.icon, { hud = true })
+    -- the library's HUD edge with no zoom of its own: SL.Paint sets bar.iconZoom, which may loosen
+    NS.Skin.IconBorder(b.icon, { hud = true, zoom = false })
     -- the strings' overlay: SLOT_TEXT levels over the slot, above the edge's holder (one level over)
     local overlay = CreateFrame("Frame", nil, b)
     overlay:SetAllPoints(b)
@@ -241,22 +470,33 @@ function SL.New(parent)
     b.count:SetJustifyH("RIGHT")
     b.label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
-    NS.SkinPaint(b, paintFonts)
+    -- the slot's own edge (bar.slotBorder quality or category): a child of the overlay, so it sits
+    -- over the library's edge holder (one level over the slot) and its 1 px stays clear of the count
+    b.edge = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
+    b.edge:SetAllPoints(b)
+    b.edge:EnableMouse(false)
+    b.edge:Hide()
+    NS.SkinPaint(b, repaintSlot)
     b:SetScript("OnEnter", onEnter)
     b:SetScript("OnLeave", onLeave)
     b:SetScript("OnClick", onClick)
     return b
 end
 
---- Paint one slot: `itemID`'s icon, square at look.size, `n` when look.counts, no label (the bar
---- layout writes a category's), and what a click on it acts on (`slot`: kind "cat" or "item", itemID,
---- n, cat).
+--- Paint one slot: `itemID`'s icon, square at look.size and zoomed by look.zoom, `n` when look.counts
+--- at look.countPoint, no label (the bar layout writes a category's) on its side, its edge and label
+--- color, and what a click on it acts on (`slot`: kind "cat" or "item", itemID, n, cat).
 function SL.Paint(b, itemID, n, look, slot)
     b:SetSize(look.size, look.size)
     b.icon:SetTexture((NS.MatsBar.ItemLook(itemID)))
+    local z = look.zoom or 0
+    b.icon:SetTexCoord(z, 1 - z, z, 1 - z)
     b.count:SetText(look.counts and tostring(n) or "")
+    b.icon:SetDesaturated((tonumber(n) or 0) <= 0)   -- an Always show item none of is held
     b.label:SetText("")
+    placeStrings(b, look)
     info[b] = slot
+    paintSlot(b)
 end
 
 --- What a slot shows and acts on ({ kind, itemID, n, cat }), nil for a button never painted.

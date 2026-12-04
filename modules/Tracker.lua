@@ -1,10 +1,18 @@
 local addonName, NS = ...
 -- modules/Tracker.lua — NS.Tracker, the recipe tracker (the plan's M7, the design's §6.6): recipes
 -- tracked ×N per character (db.char.tracked), each with a progress bar per leaf of its Recipe tree
--- (NS.TreeModel:Leaves: what is gathered, bought, or a crafted reagent already held) colored by
--- kind, in a small list that moves by its header and locks (the `tracker.locked` row, written
--- through NS.SetByPath from the header's lock mark), and one toast (LibKa0s-Toast-1.0) when a
--- tracked recipe becomes craftable.
+-- (NS.TreeModel:Leaves: what is gathered, bought, or a crafted reagent already held), in a small list
+-- that moves by its title band and locks (the `tracker.locked` row, written through NS.SetByPath from
+-- the title band's lock mark), and one toast (LibKa0s-Toast-1.0) when a tracked recipe becomes
+-- craftable.
+--
+-- THE KA0S HUD LOOK (the window redo's R4, spec 7): the title band `TradeCraft - Tracker` with its
+-- marks lock · settings · close (NS.TreeChrome.BuildHud; the settings mark opens the Shopping and
+-- tracker page, owed by the standard on a display that is not a companion), then per tracked recipe a
+-- header band (fold chevron, name, ×N) and, unless the band is folded, a row per mat with its
+-- Character Ledger-style bar (NS.TrackerRows paints both). A plain left click on a band folds or opens
+-- that band alone (a modified click does nothing); the fold is session state per recipe (`folded`),
+-- never stored, and cleared when the recipe is untracked or tracked anew.
 --
 -- STOCK PER RECIPE: each tracked recipe's tree is built from the whole bags, so two tracked recipes
 -- sharing a mat each show the same held stock as theirs (progress per recipe, not a plan across
@@ -37,11 +45,10 @@ local Pool = NS.Pool
 local Toast = LibStub and LibStub("LibKa0s-Toast-1.0", true)
 local bracket = NS.PerfBracket
 
-local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted",
-                unknown = "tc.badgeUnknown" }
-
-local frame, lines
+local frame, bands, leaves                            -- the frame and its two row pools (NS.TrackerRows)
+local shown = {}                                     -- the bands and mat rows on screen, top to bottom
 local lineInfo = setmetatable({}, { __mode = "k" })   -- line -> { kind = "header" | "leaf", recipeID, itemID }
+local folded = {}                                    -- recipeID -> true: its band is folded (this session)
 local hiddenByPlayer = false                          -- the close mark or `/tc track` put it away
 
 -- ── the store ───────────────────────────────────────────────────────────────────────────────
@@ -153,40 +160,19 @@ local function applyPoint()
     end
 end
 
+-- The lock mark's art and its tooltip (what a click does), from the `tracker.locked` row: the mark
+-- keeps no state of its own (standalone-windows, *A primary window carries close, settings and lock*).
 local function paintLock()
-    if not frame.lock then return end
-    frame.lock.icon:SetTexture(NS.Icon(locked() and "lock" or "unlock"))
-end
-
-local fillLine = setmetatable({}, { __mode = "k" })   -- a bar's fill texture -> its line
-
--- A fill in the skin's bar texture, tinted its leaf's kind color (again on every skin switch).
-local function paintFill(fill)
-    local info = lineInfo[fillLine[fill]]
-    local token = TOKEN[info and info.leafKind] or TOKEN.unknown
-    NS.Skin.BarTexture(fill, NS.SkinColor(token))
-end
-
-local function newLine()
-    local ln = CreateFrame("Frame", nil, frame)
-    ln.label = ln:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    ln.label:SetPoint("TOPLEFT", ln, "TOPLEFT", 0, 0)
-    ln.label:SetPoint("TOPRIGHT", ln, "TOPRIGHT", 0, 0)
-    ln.label:SetJustifyH("LEFT")
-    -- the progress bar: a track and a fill of our own textures, the fill's width the share held
-    ln.bar = CreateFrame("Frame", nil, ln)
-    ln.bar:SetHeight(TRK.BAR_H)
-    ln.bar:SetPoint("BOTTOMLEFT", ln, "BOTTOMLEFT", 0, 2)
-    ln.bar:SetPoint("BOTTOMRIGHT", ln, "BOTTOMRIGHT", 0, 2)
-    ln.bar.bg = ln.bar:CreateTexture(nil, "BACKGROUND")
-    ln.bar.bg:SetAllPoints(ln.bar)
-    NS.SkinPaint(ln.bar.bg, function(t) t:SetColorTexture(NS.SkinColor("tc.dim")) end)
-    ln.bar.fill = ln.bar:CreateTexture(nil, "ARTWORK")
-    ln.bar.fill:SetPoint("TOPLEFT", ln.bar, "TOPLEFT", 0, 0)
-    ln.bar.fill:SetPoint("BOTTOMLEFT", ln.bar, "BOTTOMLEFT", 0, 0)
-    fillLine[ln.bar.fill] = ln
-    NS.SkinPaint(ln.bar.fill, paintFill)
-    return ln
+    local lock = frame and frame.headerButtons and frame.headerButtons.extras.lock
+    if not lock then return end
+    if type(lock.SetArt) == "function" then lock:SetArt(locked() and "lock" or "unlock") end
+    lock.__tip = locked() and L["Unlock the tracker"] or L["Lock the tracker"]
+    -- A tooltip on screen over the mark follows the click (the library reads `__tip` on hover only).
+    local tip = GameTooltip
+    if tip and type(tip.IsOwned) == "function" and tip:IsOwned(lock) == true then
+        local enter = lock:GetScript("OnEnter")
+        if enter then enter(lock) end
+    end
 end
 
 local pending = {}     -- item ids the painted list waits on
@@ -203,79 +189,66 @@ local function itemName(itemID)
     return L["Loading item %d"]:format(itemID)
 end
 
-local function paintLeaf(ln, leaf)
-    ln:SetHeight(TRK.LEAF_H)
-    local done = leaf.have >= leaf.need
-    local text = L["%s %d/%d"]:format(itemName(leaf.itemID), math.min(leaf.have, leaf.need), leaf.need)
-    ln.label:SetText(done and L["%s · %s"]:format(text, L["done"]) or text)
-    NS.Skin.Text(ln.label, done and "muted" or "body")
-    lineInfo[ln] = { kind = "leaf", itemID = leaf.itemID, have = leaf.have, need = leaf.need, leafKind = leaf.kind }
-    ln.bar:Show()
-    local share = math.min(leaf.have, leaf.need) / math.max(1, leaf.need)
-    ln.bar.fill:SetWidth(math.max(1, (TRK.WIDTH - 2 * TRK.INSET) * share))
-    ln.bar.fill:SetShown(share > 0)
-    paintFill(ln.bar.fill)
-end
-
-local function paintHeader(ln, entry)
-    ln:SetHeight(TRK.LINE_H)
-    local text = L["%s ×%d"]:format(recipeName(entry.recipeID, entry.name), entry.qty)
-    ln.label:SetText(entry.done and L["%s · %s"]:format(text, L["ready"]) or text)
-    NS.Skin.Text(ln.label, "heading")
-    ln.bar:Hide()
-    lineInfo[ln] = { kind = "header", recipeID = entry.recipeID }
-end
-
 local function place(ln, y)
     ln:ClearAllPoints()
-    ln:SetPoint("TOPLEFT", frame, "TOPLEFT", TRK.INSET, -y)
-    ln:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -TRK.INSET, -y)
+    ln:SetPoint("TOPLEFT", frame.top, "BOTTOMLEFT", TRK.INSET, -y)
+    ln:SetPoint("TOPRIGHT", frame.top, "BOTTOMRIGHT", -TRK.INSET, -y)
+end
+
+-- A band's fill spans the frame's inner width (the bands touch the shell's sides, the mockup's look).
+local function placeBand(band, y)
+    band:ClearAllPoints()
+    band:SetPoint("TOPLEFT", frame.top, "BOTTOMLEFT", 0, -y)
+    band:SetPoint("TOPRIGHT", frame.top, "BOTTOMRIGHT", 0, -y)
+end
+
+local function onBandClick(band)
+    local info = lineInfo[band]
+    if not info then return end
+    folded[info.recipeID] = (not folded[info.recipeID]) or nil
+    TR.Refresh()
+end
+
+local function newBand() return NS.TrackerRows.NewBand(frame, onBandClick) end
+local function newLeaf() return NS.TrackerRows.NewLeaf(frame) end
+
+-- One recipe's band and, unless it is folded, a row per leaf, from `y`; answers the y under them.
+local function layEntry(entry, y)
+    local band = Pool.Acquire(bands, newBand)
+    local open = not folded[entry.recipeID]
+    NS.TrackerRows.PaintBand(band, recipeName(entry.recipeID, entry.name), entry.qty, open, entry.done)
+    lineInfo[band] = { kind = "header", recipeID = entry.recipeID }
+    placeBand(band, y)
+    shown[#shown + 1] = band
+    y = y + TRK.BAND_H
+    if not open then return y end
+    for _, leaf in ipairs(entry.leaves or TR:Progress(entry.recipeID)) do
+        local ln = Pool.Acquire(leaves, newLeaf)
+        NS.TrackerRows.PaintLeaf(ln, itemName(leaf.itemID), leaf.have, leaf.need)
+        lineInfo[ln] = { kind = "leaf", itemID = leaf.itemID, have = leaf.have, need = leaf.need, leafKind = leaf.kind }
+        place(ln, y)
+        shown[#shown + 1] = ln
+        y = y + TRK.LEAF_H
+    end
+    return y
 end
 
 local function lay()
-    Pool.ReleaseAll(lines)
-    pending = {}
-    local y = TRK.HEADER_H
-    for _, entry in ipairs(entries()) do
-        local head = Pool.Acquire(lines, newLine)
-        paintHeader(head, entry)
-        place(head, y)
-        y = y + TRK.LINE_H
-        for _, leaf in ipairs(entry.leaves or TR:Progress(entry.recipeID)) do
-            local ln = Pool.Acquire(lines, newLine)
-            paintLeaf(ln, leaf)
-            place(ln, y)
-            y = y + TRK.LEAF_H
-        end
-    end
-    frame:SetHeight(y + TRK.INSET)
+    Pool.ReleaseAll(bands)
+    Pool.ReleaseAll(leaves)
+    pending, shown = {}, {}
+    local y = 0
+    for _, entry in ipairs(entries()) do y = layEntry(entry, y) end
+    frame:SetHeight(frame.chrome:HeightFor(y + TRK.INSET))
 end
 
-local function buildHeader(f)
-    local h = CreateFrame("Frame", nil, f)
-    h:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
-    h:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
-    h:SetHeight(TRK.HEADER_H)
-    h:EnableMouse(true)
-    h:RegisterForDrag("LeftButton")
-    h:SetScript("OnDragStart", function() if not locked() then f:StartMoving() end end)
-    h:SetScript("OnDragStop", function()
-        f:StopMovingOrSizing()
-        savePoint()
-    end)
-    h.title = h:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    h.title:SetPoint("LEFT", h, "LEFT", TRK.INSET, 0)
-    h.title:SetText(L["Tracker"])
-    NS.Skin.Text(h.title, "heading")
-    local close = NS.MakeCloseButton(h, function() TR.Toggle(false) end)
-    if close then close:SetPoint("RIGHT", h, "RIGHT", -2, 0) end
-    local lock = CreateFrame("Button", nil, h)
-    lock:SetSize(14, 14)
-    lock:SetPoint("RIGHT", h, "RIGHT", -24, 0)
-    lock.icon = lock:CreateTexture(nil, "ARTWORK")
-    lock.icon:SetAllPoints(lock)
-    lock:SetScript("OnClick", function() TR.SetLocked(not locked()) end)
-    f.header, f.lock = h, lock
+-- The title-bar extras (standalone-windows, *Title-bar controls*), inward of settings and close: the
+-- lock (the `tracker.locked` row, the `/tc` lock verb's and the settings row's one seam).
+local function extras()
+    return {
+        { key = "lock", icon = "unlock", glyph = L["L"], onClick = function() TR.SetLocked(not locked()) end,
+          tip = L["Lock the tracker"] },
+    }
 end
 
 local function build()
@@ -286,9 +259,21 @@ local function build()
     f:SetWidth(TRK.WIDTH)
     f:Hide()
     frame = f
-    lines = Pool.New()
-    NS.Skin.Panel(f)
-    buildHeader(f)
+    bands, leaves = Pool.New(), Pool.New()
+    -- The title band and its marks (spec 7): lock · settings · close. The settings mark opens the
+    -- Shopping and tracker page; the standard owes it on a display that is not a companion.
+    f.chrome = NS.TreeChrome.BuildHud(f, {
+        title = NS.TreeChrome.Title(L["Tracker"]),
+        close = function() TR.Toggle(false) end,
+        settings = function() NS.OpenOptionsPanel("shop") end,
+        extras = extras(),
+        onDragStart = function() if not locked() then f:StartMoving() end end,
+        onDragStop = function()
+            f:StopMovingOrSizing()
+            savePoint()
+        end,
+    })
+    f.header = f.titleBar
     -- The test-mode marker (preview-mode): on the list's top edge, outside it, flipped under it
     -- near the screen's top; born hidden, shown while test mode draws the sample.
     f.strip = NS.Widgets.TestStrip(f, {
@@ -341,6 +326,7 @@ function TR:Add(recipeID, qty)
     else
         local list = store()
         list[#list + 1] = { recipeID = recipeID, qty = qty }
+        folded[recipeID] = nil
     end
     hiddenByPlayer = false
     changed()
@@ -352,6 +338,7 @@ function TR:Remove(recipeID)
     local _, i = find(recipeID)
     if not i then return false end
     table.remove(store(), i)
+    folded[recipeID] = nil
     changed()
     return true
 end
@@ -371,8 +358,8 @@ function TR.Toggle(on)
     TR.Refresh()
 end
 
---- Lock the list where it is (the `tracker.locked` row, through NS.SetByPath), or let its header
---- drag it.
+--- Lock the list where it is (the `tracker.locked` row, through NS.SetByPath), or let its title
+--- bar drag it.
 function TR.SetLocked(on)
     NS.SetByPath("tracker.locked", on and true or false)
     if frame then paintLock() end
@@ -381,10 +368,10 @@ end
 function TR.Frame() return frame end
 function TR.IsShown() return frame ~= nil and frame:IsShown() == true end
 
---- The lines on screen now, top to bottom.
+--- The bands and mat rows on screen now, top to bottom.
 function TR.Rows()
     local out = {}
-    for _, ln in ipairs(lines and lines.active or {}) do if ln:IsShown() then out[#out + 1] = ln end end
+    for _, ln in ipairs(shown) do if ln:IsShown() then out[#out + 1] = ln end end
     return out
 end
 

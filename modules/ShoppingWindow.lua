@@ -478,6 +478,13 @@ end
 
 function SW.IsShown() return frame ~= nil and frame:IsShown() == true end
 
+--- Open the shopping list (as `/tc shop` does: beside the vendor when one is open) or close it: the
+--- Recipe tree's shop mark (the window redo's decision 10). Refused while stood down, as Show is.
+function SW.Toggle()
+    if SW.IsShown() then return SW.Hide() end
+    NS.Shopping.Verb()
+end
+
 --- The rows on screen now, in list order.
 function SW.Rows()
     local out = {}

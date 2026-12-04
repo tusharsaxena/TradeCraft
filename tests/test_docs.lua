@@ -1,0 +1,179 @@
+-- tests/test_docs.lua — the doc set kept in step with the code it describes (the window redo's R7):
+-- the module map against the TOC, the smoke page's index and pending sign-off against its checks,
+-- the hub's links to the designs and plans, and the README's word on the window redo's surfaces.
+local T = _G.TC_TEST
+local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local Loader = dofile("tests/_kit/loader.lua")
+
+local function read(path)
+    local f = assert(io.open(path, "rb"))
+    local s = f:read("*a")
+    f:close()
+    return (s:gsub("\r\n", "\n"))
+end
+
+local function lines(s)
+    local out = {}
+    for line in s:gmatch("[^\n]*") do out[#out + 1] = line end
+    return out
+end
+
+-- the smoke page's checks: every `- **PFX-N.` row, numbered ones only (PROBE-YIELD is named)
+local function smokeChecks(smoke)
+    local maxOf, ids = {}, {}
+    for _, line in ipairs(lines(smoke)) do
+        local pfx, n = line:match("^%- %*%*(%u+)%-(%d+)%.")
+        if pfx then
+            n = tonumber(n)
+            ids[pfx .. "-" .. n] = true
+            if not maxOf[pfx] or n > maxOf[pfx] then maxOf[pfx] = n end
+        end
+    end
+    return maxOf, ids
+end
+
+-- "TREE-14, TREE-22..25" -> { ["TREE-14"] = true, ["TREE-22"] = true, ... }
+local function expandIds(cell)
+    local out = {}
+    for piece in cell:gmatch("[^,]+") do
+        piece = piece:match("^%s*(.-)%s*$")
+        local pfx, a, b = piece:match("^(%u+)%-(%d+)%.%.(%d+)$")
+        if not pfx then
+            pfx, a = piece:match("^(%u+)%-(%d+)$")
+            b = a
+        end
+        if pfx then
+            for n = tonumber(a), tonumber(b) do out[pfx .. "-" .. n] = true end
+        end
+    end
+    return out
+end
+
+local function section(doc, heading)
+    local at = doc:find("\n## " .. heading .. "\n", 1, true)
+    assertTrue(at ~= nil, "the page has a ## " .. heading .. " section")
+    local nextAt = doc:find("\n## ", at + 1, true)
+    return doc:sub(at, nextAt and nextAt - 1 or #doc)
+end
+
+test("docs: the module map lists every file the TOC loads, in load order", function()
+    local mapped = {}
+    for _, line in ipairs(lines(read("docs/module-map.md"))) do
+        local path = line:match("^| `([%w_/%.]+%.lua)` |")
+        if path then mapped[#mapped + 1] = path end
+    end
+    local toc = {}
+    for _, path in ipairs(Loader.tocFiles("TradeCraft.toc")) do
+        if not path:find("^libs/") then toc[#toc + 1] = path end
+    end
+    -- red under: a new module in the TOC with no row, or a row for a file the TOC dropped or moved
+    assertEqual(table.concat(mapped, ","), table.concat(toc, ","))
+end)
+
+test("docs: the smoke index's ID ranges match the checks the page defines", function()
+    local smoke = read("docs/smoke-tests.md")
+    local maxOf = smokeChecks(smoke)
+    local indexed = {}
+    for _, line in ipairs(lines(section(smoke, "Index"))) do
+        local cell = line:match("^| ([%u%d%-%.,%s]+) |")
+        if cell then
+            for piece in cell:gmatch("[^,]+") do
+                local pfx, top = piece:match("(%u+)%-%d+%.%.(%d+)")
+                if not pfx then pfx, top = piece:match("(%u+)%-(%d+)") end
+                if pfx then indexed[pfx] = math.max(indexed[pfx] or 0, tonumber(top)) end
+            end
+        end
+    end
+    -- red under: a theme that gained checks (BAR-23..26) while its index row still reads BAR-1..22
+    local wrong = {}
+    for pfx, top in pairs(maxOf) do
+        if indexed[pfx] ~= top then
+            wrong[#wrong + 1] = pfx .. ": index " .. tostring(indexed[pfx]) .. ", checks to " .. top
+        end
+    end
+    table.sort(wrong)
+    assertEqual(#wrong, 0, table.concat(wrong, "; "))
+end)
+
+-- every smoke check the window redo (R1..R6) added or rewrote, as the plan's milestones list them
+local REDO_CHECKS = "TREE-14, TREE-17, TREE-22..25, NAV-1, CARD-2..8, TOOLTIP-1..3, BAR-7, BAR-9, "
+    .. "BAR-10, BAR-15, BAR-16, BAR-18..26, TRACK-1..6, TEST-1"
+
+test("docs: the pending sign-off owes every smoke check the window redo changed", function()
+    local smoke = read("docs/smoke-tests.md")
+    local _, defined = smokeChecks(smoke)
+    local owed
+    for _, line in ipairs(lines(section(smoke, "Pending sign-off"))) do
+        local ids, origin = line:match("^| ([^|]-) | ([^|]-) |")
+        if origin and origin:find("^the window redo round") then owed = expandIds(ids) end
+    end
+    -- red under: no round row, so the owner's one pre-merge pass has no list to walk
+    assertTrue(owed ~= nil, "a pending sign-off row whose Origin reads `the window redo round`")
+    local missing = {}
+    for id in pairs(expandIds(REDO_CHECKS)) do
+        assertTrue(defined[id], id .. " is a check on the page")
+        if not owed[id] then missing[#missing + 1] = id end
+    end
+    table.sort(missing)
+    assertEqual(#missing, 0, "not owed: " .. table.concat(missing, ", "))
+end)
+
+-- the three rounds' designs and plans, the floor of what the hub must link even where io.popen is missing
+local KNOWN_DESIGNS = {
+    "superpowers/specs/2026-12-04-tradecraft-design.md",
+    "superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md",
+    "superpowers/specs/2026-12-04-tradecraft-window-redo-design.md",
+    "superpowers/plans/2026-12-04-tradecraft.md",
+    "superpowers/plans/2026-12-04-tradecraft-v0.2.0.md",
+    "superpowers/plans/2026-12-04-tradecraft-window-redo.md",
+}
+
+-- every .md under docs/superpowers/specs and plans, as "superpowers/<dir>/<file>", sorted; the known
+-- list joins it, so a listing that fails (no io.popen) still checks the three rounds
+local function designDocs()
+    local seen, out = {}, {}
+    local function add(rel)
+        if not seen[rel] then seen[rel] = true; out[#out + 1] = rel end
+    end
+    for _, rel in ipairs(KNOWN_DESIGNS) do add(rel) end
+    for _, dir in ipairs({ "specs", "plans" }) do
+        local ok, p = pcall(io.popen, "ls docs/superpowers/" .. dir)
+        if ok and p then
+            for name in p:lines() do
+                name = name:gsub("\r$", "")
+                if name:find("%.md$") then add("superpowers/" .. dir .. "/" .. name) end
+            end
+            p:close()
+        end
+    end
+    table.sort(out)
+    return out
+end
+
+test("docs: the hub links every design spec and plan under docs/superpowers", function()
+    local hub = read("docs/ARCHITECTURE.md")
+    local missing = {}
+    for _, rel in ipairs(designDocs()) do
+        local f = io.open("docs/" .. rel, "rb")
+        assertTrue(f ~= nil, rel .. " exists")
+        if f then f:close() end
+        -- red under: a round's design shipped with the overview still naming only the earlier ones
+        if not hub:find("(" .. rel .. ")", 1, true) then missing[#missing + 1] = rel end
+    end
+    assertEqual(#missing, 0, "not linked: " .. table.concat(missing, ", "))
+end)
+
+test("docs: the README tells where the shopping list opens and how to keep, hide or move a mat", function()
+    local readme = read("README.md")
+    local faq = section(readme, "FAQ")
+    -- red under: the window redo's ways in (the shop mark, the slot menu) and its Items tab left out
+    -- and the mats bar's empty-bar answer naming the round's Items and Look causes
+    for _, needle in ipairs({ "shop mark", "Open the shopping list", "`/tc shop`", "Always show",
+        "Never show", "Move to category", "Bar shows", "When to show" }) do
+        assertTrue(faq:find(needle, 1, true) ~= nil, "the FAQ names " .. needle)
+    end
+    local usage = section(readme, "Usage")
+    for _, needle in ipairs({ "shop mark", "band" }) do
+        assertTrue(usage:find(needle, 1, true) ~= nil, "Usage names the " .. needle)
+    end
+end)

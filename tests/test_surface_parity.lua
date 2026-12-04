@@ -62,8 +62,7 @@ test("parity: the Perf and Widgets stubs carry every member the addon reaches", 
     local NS2 = loadDegraded()
     local reached = {
         Perf    = { "on", "suspended", "Note", "OnCommand" },
-        Widgets = { "TestStrip", "HeaderButtons", "HEADER", "DragHandle", "Footer", "FOOTER", "ContextMenu", "CloseMenu",
-                    "Bar", "BarStyle" },
+        Widgets = { "TestStrip", "HeaderButtons", "HEADER", "DragHandle", "Footer", "FOOTER", "ContextMenu", "CloseMenu" },
     }
     local problems = {}
     for seam, keys in pairs(reached) do
@@ -125,12 +124,12 @@ test("parity: the degraded load completes: options, slash, launcher, the window 
     NS2.TreeNav.Swap(NS2.MatsTree.View(), "mats")
     NS2.TreeNav.Swap(NS2.RecipeTree.View(), "recipe")
     assertTrue(NS2.MatsTree.Back() == false, "nothing behind")
-    -- the recipe card (v0.2.0's M5): a recipe row selected paints its card, with no bar
+    -- the recipe card (v0.2.0's M5): a recipe row selected paints its card; its skill bar (the
+    -- window redo's R2) is plain textures, so it needs no library either
     NS2.RecipeTree.ShowRecipe(990001)
     local view = NS2.RecipeTree.View()
     view:Rows()[1].select:__fire("OnClick")
     assertTrue(#NS2.TreeCard.Lines(view) >= 1, "the card paints without LibKa0s")
-    assertTrue(NS2.TreeCard.Bar(view) == nil, "with no bar")
     -- the shopping list on the chrome (v0.2.0's M6): it opens, with its title and its close alone
     NS2.ShoppingWindow.Show({})
     assertTrue(NS2.ShoppingWindow.IsShown(), "the shopping list still opens without LibKa0s")

@@ -60,7 +60,7 @@ test("tree chrome: the header marks are extras, then settings, then close", func
     local RT = NS.RecipeTree
     openHost(c, P)
     local hb = RT.Chrome().hb
-    assertEqual(table.concat(hb.order, ","), "swap,dock,lock,settings,close")
+    assertEqual(table.concat(hb.order, ","), "swap,shop,dock,lock,settings,close")
     local swap = hb.extras.swap
     assertEqual(NS.Constants.ICONS_PENDING["transfer"], nil, "transfer is restored (D6)")
     assertEqual(swap:GetArt(), "transfer", "the swap mark draws its icon")
@@ -68,6 +68,110 @@ test("tree chrome: the header marks are extras, then settings, then close", func
     assertEqual(swap:GetTint(), "icon.dim", "and dimmed")
     assertEqual(swap.__tip, L["Open in the other tree"], "its tooltip")
     assertTrue(pcall(swap.__fire, swap, "OnClick", "LeftButton"), "a click does nothing and never errors")
+    c.done()
+end)
+
+test("tree chrome: the title marks are swap, shop, dock, lock, settings, close; shop toggles the shopping list", function()
+    -- red under: no way to the shopping list from the tree (the owner could not find it), or the mark
+    -- drawn with art no shipped file backs (cart is not on CLAUDE.md's icons line)
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT, SW = NS.RecipeTree, NS.ShoppingWindow
+    openHost(c, P)
+    local hb = RT.Chrome().hb
+    assertEqual(table.concat(hb.order, ","), "swap,shop,dock,lock,settings,close")
+    local shop = hb.extras.shop
+    assertEqual(NS.Constants.ICONS_PENDING.cart, nil, "cart is restored (owner ruling, window redo)")
+    assertEqual(shop:GetArt(), "cart", "the shop mark draws its cart art")
+    assertEqual(shop.__tip, L["Show or hide the shopping list"], "its tooltip")
+    assertFalse(SW.IsShown(), "closed to start")
+    shop:__fire("OnClick", "LeftButton")
+    assertTrue(SW.IsShown(), "a click opens the shopping list")
+    shop:__fire("OnClick", "LeftButton")
+    assertFalse(SW.IsShown(), "a second click closes it")
+    c.done()
+end)
+
+test("tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg", function()
+    -- red under: the root drawn as a plain row, a band with a hairline or a stripe, a band color that a
+    -- skin switch does not reach, or a gathered leaf drawn as a band
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT, TR = NS.RecipeTree, NS.TreeRows
+    assertEqual(NS.SKIN_TOKENS["tc.headerBg"].follow, "list.header.bg", "the band's fill follows list.header.bg")
+    local roles, text = setmetatable({}, { __mode = "k" }), NS.Skin.Text
+    NS.Skin.Text = function(fs, role, ...)
+        roles[fs] = role
+        return text(fs, role, ...)
+    end
+    local last, restore = spyWashes(NS)
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    local rows = view:Rows()
+    local root, bar, herb = rows[1], rowFor(view, I.bar), rowFor(view, I.herb)
+    assertTrue(root.node.depth == -1, "row 1 is the root")
+    for _, row in ipairs({ root, bar }) do
+        local what = row == root and "the root" or "the crafted bar"
+        assertTrue(TR.IsBand(view, row.node), what .. " is a band")
+        assertTrue(row.bandBg:IsShown(), what .. ": the band's fill")
+        local want = { NS.SkinColor("tc.headerBg") }
+        local got = rawget(row.bandBg, "__color")
+        assertTrue(got ~= nil and math.abs(got[1] - want[1]) < 1e-6 and math.abs(got[4] - (want[4] or 1)) < 1e-6,
+            what .. ": filled in tc.headerBg")
+        assertEqual(roles[row.name], "heading", what .. ": the name in the heading token")
+        assertEqual(rawget(row.name, "__template"), "GameFontNormal", what .. ": a size up from a row's name")
+        assertTrue(row.name:IsShown() and not row.plainName:IsShown(), what .. ": the band's name string alone")
+        assertFalse(row.cells.source:IsShown(), what .. ": no Source cell on a band")
+        assertTrue(row.cells.have:IsShown(), what .. ": the count sits at the right")
+        assertFalse(on(last[row.frame], "stripe"), what .. ": no stripe")
+        assertTrue(row.hairline == nil, what .. ": no hairline")
+    end
+    assertEqual(root.cells.have:GetText(), L["×%d"]:format(1), "the root's craft count")
+    assertTrue(select(4, bar.bandBg:GetPoint(1)) > select(4, root.bandBg:GetPoint(1)), "the nested band is indented")
+    assertFalse(TR.IsBand(view, herb.node), "a gathered reagent is a row")
+    assertFalse(herb.bandBg:IsShown(), "with no band fill")
+    assertEqual(roles[herb.name], "body", "its name in the body token")
+    assertEqual(rawget(herb.name, "__template"), "GameFontHighlightSmall", "in the row's small face")
+    assertTrue(herb.cells.source:IsShown(), "and its Source cell")
+    -- Review Focus 1: a skin switch repaints the band.
+    local color = NS.Skin.Color
+    NS.Skin.Color = function(name, ...)
+        if name == "tc.headerBg" then return 0.1, 0.2, 0.3, 0.5 end
+        return color(name, ...)
+    end
+    -- a selected band shows it (its card is up): the list's selection, still no stripe or hover
+    assertFalse(on(last[root.frame], "selected"), "nothing selected yet")
+    root.select:__fire("OnClick", "LeftButton")
+    root = view:Rows()[1]
+    assertTrue(on(last[root.frame], "selected"), "the selected band takes the list's selection")
+    assertFalse(on(last[root.frame], "stripe") or on(last[root.frame], "hover"), "and nothing else of the wash")
+    assertFalse(on(last[rowFor(view, I.herb).frame], "selected"), "no other row looks selected")
+    NS.SkinRepaint()
+    local got = rawget(root.bandBg, "__color")
+    assertTrue(math.abs(got[3] - 0.3) < 1e-6 and math.abs(got[4] - 0.5) < 1e-6, "the switch repainted the band")
+    view:Paint()
+    assertTrue(on(last[view:Rows()[1].frame], "selected"), "a repaint after the switch re-sends the selection")
+    NS.Skin.Color, NS.Skin.Text = color, text
+    restore()
+    c.done()
+end)
+
+test("tree rows: no row carries sub-text under its name", function()
+    -- red under: v0.2.0's gray note ("Gathered · Herb", "Made by …") beside or under a row's name
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    for i, row in ipairs(view:Rows()) do
+        assertTrue(row.note == nil, "row " .. i .. ": no note string")
+        local note = row.node.note
+        for _, region in ipairs(rawget(row.select, "__paintRegions") or {}) do
+            if region:GetObjectType() == "FontString" and note and note ~= "" then
+                assertFalse(region:GetText() == note, "row " .. i .. ": the note is not drawn")
+            end
+        end
+    end
     c.done()
 end)
 
@@ -101,20 +205,23 @@ test("tree chrome: the column header reads Reagent / Source / Have, painted by S
 end)
 
 test("tree chrome: rows stripe every other row, and hover and selection go through ListRow", function()
-    -- red under: the v0.1.0 tc.pipSubBg selection mark, no stripe, or no hover wash
+    -- red under: the v0.1.0 tc.pipSubBg selection mark, no stripe, or no hover wash (the header bands,
+    -- rows 1 and 2 here, take no stripe or hover: the window redo's decision 2)
     local c = setup()
     local NS = c.NS
     local RT = NS.RecipeTree
     local last, restore = spyWashes(NS)
     RT.ShowRecipe(I.dagger)
     local rows = RT.View():Rows()
-    assertTrue(#rows >= 3, "the root and its reagents")
-    assertFalse(on(last[rows[1].frame], "stripe"), "row 1 plain")
-    assertTrue(on(last[rows[2].frame], "stripe"), "row 2 striped")
+    assertTrue(#rows >= 4, "the root, the bar band, its ore and the herb")
+    assertTrue(rows[1].isBand and rows[2].isBand, "rows 1 and 2 are bands")
+    assertFalse(on(last[rows[1].frame], "stripe"), "a band: no stripe")
+    assertFalse(on(last[rows[2].frame], "stripe"), "a band: no stripe on an even row either")
     assertFalse(on(last[rows[3].frame], "stripe"), "row 3 plain")
-    rows[2].select:__fire("OnClick")
+    assertTrue(on(last[rows[4].frame], "stripe"), "row 4 striped")
+    rows[4].select:__fire("OnClick")
     rows = RT.View():Rows()
-    assertTrue(on(last[rows[2].frame], "selected"), "the selected row")
+    assertTrue(on(last[rows[4].frame], "selected"), "the selected row")
     assertFalse(on(last[rows[3].frame], "selected"), "only that one")
     rows[3].select:__fire("OnEnter")
     assertTrue(on(last[rows[3].frame], "hover"), "hover")
@@ -147,7 +254,7 @@ test("tree chrome: every row has a tooltip", function()
     -- red under: a row with no OnEnter tooltip, one with no title or no line, or one passed a skin
     -- the library cannot resolve (NS.Skin, a facade table: every color nil, the badge color lost).
     -- Since owner ruling 8 the recipe root keeps the Ka0s line tooltip and a reagent row is the game's
-    -- item tooltip; with no TradeCraft block on it (none here) the row adds its Source in the badge color.
+    -- item tooltip; since the window redo's R3 the row adds no Source line (its Source column says it).
     local c = setup()
     local NS = c.NS
     local RT = NS.RecipeTree
@@ -184,13 +291,7 @@ test("tree chrome: every row has a tooltip", function()
     local herb = rowFor(RT.View(), I.herb)
     pairsSeen = {}
     herb.select:__fire("OnEnter")
-    local source
-    for _, p in ipairs(pairsSeen) do if p.left == NS.L["Source"] then source = p end end
-    assertTrue(source ~= nil, "the herb's Source line")
-    assertEqual(source.right, NS.L["Gathered"])
-    local r, g, b = NS.SkinColor("tc.badgeGathered")
-    assertTrue(r ~= nil, "the badge token resolves")
-    assertEqual(table.concat(source.rgb, ","), table.concat({ r, g, b }, ","), "in the Gathered badge color")
+    assertEqual(#pairsSeen, 0, "no Source pair on the item tooltip (the Source column says it)")
     herb.select:__fire("OnLeave")
     gt.AddDoubleLine = realDouble
     restoreTip()
@@ -198,9 +299,11 @@ test("tree chrome: every row has a tooltip", function()
     c.done()
 end)
 
-test("tree rows: a reagent row's tooltip is the game item tooltip with Need and Have and the click hints; a recipe row keeps the Ka0s tooltip", function()
-    -- red under: a reagent row's Ka0s line tooltip (owner ruling 8), its need and count missing, the
-    -- hints not last, or a Mats tree recipe row switched to the item tooltip
+test("tree rows: a reagent row's tooltip is the game item tooltip, then Need and Have, then one hint line; a recipe row keeps the Ka0s tooltip", function()
+    -- red under: a reagent row's Ka0s line tooltip (owner ruling 8), its need and count missing, more
+    -- than the need and one hint after the item (the window redo's spec 6: the note, the Source and the
+    -- first click hint are on the card and in the columns), or a Mats tree recipe row switched to the
+    -- item tooltip
     local c = setup()
     local NS, L = c.NS, c.NS.L
     local RT, MT = NS.RecipeTree, NS.MatsTree
@@ -217,11 +320,22 @@ test("tree rows: a reagent row's tooltip is the game item tooltip with Need and 
     assertEqual(gt.items[#gt.items], I.herb, "the herb's item tooltip")
     assertTrue(gt:GetOwner() == herb.select, "owned by the row")
     local need = L["Need %d · Have %d"]:format(herb.node.need or 0, herb.node.have or 0)
-    local found = false
-    for _, l in ipairs(gt.lines) do if l == need then found = true end end
-    assertTrue(found, "Need and Have: " .. need)
-    assertEqual(gt.lines[#gt.lines], L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"],
-        "the click hints last")
+    local hint = L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"]
+    assertEqual(table.concat(gt.lines, " / "), need .. " / " .. hint, "the need, then one hint line")
+    herb.node.note = L["made from itself"]
+    assertEqual(#NS.TreeRows.ItemExtras(RT.View(), herb.node), 2, "a note stays on the card, not in the tooltip")
+    herb.node.note = nil
+    local extras = NS.TreeRows.ItemExtras(RT.View(), herb.node)
+    assertEqual(extras[2].token, "gtip.muted", "the hint in the hint token")
+    assertTrue(extras[2].wrap == false, "the hint kept to one line (wrap = false)")
+    -- a view that is not live (test mode, a static view): Ctrl, Shift and Right-click do nothing there,
+    -- so no hint line promises them; the need line stays
+    local still = NS.TreeRows.ItemExtras({ static = true, nav = "recipe" }, herb.node)
+    assertEqual(#still, 1, "a static view: the need line alone")
+    assertEqual(still[1].left, need, "the need line")
+    NS.State.testMode = true
+    assertEqual(#NS.TreeRows.ItemExtras(RT.View(), herb.node), 1, "test mode: the need line alone")
+    NS.State.testMode = false
     herb.select:__fire("OnLeave")
     assertEqual(shown, 0, "no Ka0s tooltip on a reagent row")
     -- the Mats tree: its root (the mat) is an item; a recipe row keeps the Ka0s tooltip
@@ -231,6 +345,8 @@ test("tree rows: a reagent row's tooltip is the game item tooltip with Need and 
     rows[1].select:__fire("OnEnter")
     assertEqual(#gt.items, items + 1, "the mat root's item tooltip")
     assertEqual(gt.items[#gt.items], I.herb)
+    assertEqual(table.concat(gt.lines, " / "), L["Held: %d"]:format(rows[1].node.have or 0) .. " / " .. hint,
+        "the mat: what is held, then one hint line")
     rows[1].select:__fire("OnLeave")
     assertTrue(#rows >= 2, "a recipe row under the mat")
     rows[2].select:__fire("OnEnter")
@@ -309,11 +425,11 @@ test("tree chrome: a row's name never runs under the Source and Have cells", fun
     local TREE = NS.Constants.TREE
     RT.ShowRecipe(I.dagger)
     local view = RT.View()
-    view:Layout(NS.Constants.RECIPE_TREE.DOCK_W)
+    view:Layout(NS.Constants.RECIPE_TREE.W)
     local paneW = view.treeWidth
     assertTrue(type(paneW) == "number" and paneW > 0, "the view knows its tree pane's width")
-    local fixed = TREE.COL_SOURCE + TREE.COL_HAVE
     for i, row in ipairs(view:Rows()) do
+        local fixed = row.isBand and (TREE.COL_HAVE + TREE.GO_W) or (TREE.COL_SOURCE + TREE.COL_HAVE + TREE.GO_W)
         local depth = (tonumber(row.node.depth) or -1) + 1
         local avail = paneW - depth * TREE.INDENT - TREE.TOGGLE - 2 - TREE.ICON - TREE.GAP - fixed - TREE.GAP
         local w = row.name:GetWidth()

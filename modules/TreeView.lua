@@ -4,7 +4,9 @@ local _, NS = ...
 -- beside the Professions window or floating.
 --
 -- LAYOUT (the mockup's 2A, on v0.2.0's chrome, modules/TreeChrome.lua). Left, the node rows of
--- NS.TreeModel's tree under the host's columns (opts.columns; the rows are modules/TreeRows.lua's).
+-- NS.TreeModel's tree under the host's columns (opts.columns; the rows are modules/TreeRows.lua's), in
+-- a tree pane of a fixed width (opts.treeWidth, C.RECIPE_TREE.TREE_W: 330 px in both placements, the
+-- window redo's decision 1); the right pane takes the rest.
 -- Right, the detail pane: the host's painter (opts.detail) or, without one, the selected node's
 -- sources, grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
 -- unlimited, nearest, cheapest), then drops, nodes, skinning and containers by chance; a rate read
@@ -239,29 +241,113 @@ local function lineClick(self)
     if self.src and W and type(W.To) == "function" then W:To(self.src) end
 end
 
-local function buildLine(view, i)
+-- A line's strings by font name: "small" (the source list's, and a line's note), "normal" (the
+-- card's body), "head" (a card section's head) and "title" (a card's title). Each part (left, note,
+-- right) keeps one string per font it has used: a skin keeps a string's stock size, so a size is
+-- never changed on a string in place.
+local LINE_FONT = { small = "GameFontHighlightSmall", normal = "GameFontHighlight", head = "GameFontNormal",
+                    title = "GameFontNormalLarge" }
+local LINE_GAP = 6   -- px between a line's name, its note and its right-hand text
+
+-- The text role last given to each of the line list's strings (NS.Skin.Text keeps a role across skin
+-- switches; it is set again only when it changes).
+local roleOf = setmetatable({}, { __mode = "k" })
+
+local function buildLine(view)
     local b = CreateFrame("Button", nil, view.srcPane)
-    b:SetHeight(TREE.LINE_H)
-    b:SetPoint("TOPLEFT", view.srcPane, "TOPLEFT", 0, -(i - 1) * TREE.LINE_H)
-    b:SetPoint("TOPRIGHT", view.srcPane, "TOPRIGHT", 0, -(i - 1) * TREE.LINE_H)
-    b.Text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.Text:SetPoint("LEFT", b, "LEFT", 0, 0)
-    b.Text:SetPoint("RIGHT", b, "RIGHT", 0, 0)
-    b.Text:SetJustifyH("LEFT")
-    b.Text:SetWordWrap(false)   -- one line per button: a long line is cut at the pane's width, never drawn over the next
-    b.Text:SetMaxLines(1)
+    b.strings = {}
     b:SetScript("OnClick", lineClick)
     return b
 end
 
--- A line's text role: "link" for a line with its own action (the card's Mats tree link), else "body".
--- NS.Skin.Text keeps the role across skin switches; it is set again only when it changes.
-local function lineRole(b, line)
-    local role = line.onClick and "link" or "body"
-    if b.role ~= role then
-        b.role = role
-        NS.Skin.Text(b.Text, role)
+local function lineString(b, part, font)
+    local key = part .. ":" .. font
+    local fs = b.strings[key]
+    if not fs then
+        fs = b:CreateFontString(nil, "OVERLAY", LINE_FONT[font] or LINE_FONT.small)
+        fs:SetJustifyH(part == "left" and "LEFT" or "RIGHT")
+        fs:SetWordWrap(false)   -- one line per button: a long line is cut, never drawn over the next
+        fs:SetMaxLines(1)
+        b.strings[key] = fs
     end
+    return fs
+end
+
+-- Show `text` in `part`'s string of `font` with `role`, hiding the part's other strings; answers the
+-- string shown, or nil (no text, and `keep` unset: the part is hidden).
+local function usePart(b, part, text, font, role, keep)
+    local want = (keep or (text and text ~= "")) and lineString(b, part, LINE_FONT[font] and font or "small") or nil
+    local prefix = part .. ":"
+    for key, fs in pairs(b.strings) do
+        if fs ~= want and key:sub(1, #prefix) == prefix then fs:Hide() end
+    end
+    if not want then return nil end
+    if roleOf[want] ~= role then
+        roleOf[want] = role
+        NS.Skin.Text(want, role)
+    end
+    want:SetText(text or "")
+    want:Show()
+    return want
+end
+
+-- A string's natural width (the client's measure; 0 while it has none).
+local function naturalW(fs)
+    local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+    return tonumber(w) or 0
+end
+
+-- Size the right-hand or note string `fs` to its text, cut to `room` px when wider (at least 1: a
+-- string 0 wide sizes to its text). Answers the width it takes.
+local function fit(fs, room)
+    fs:SetWidth(0)
+    local w = naturalW(fs)
+    if room and w > room then
+        w = math.max(1, room)
+        fs:SetWidth(w)
+    end
+    return w
+end
+
+-- The right-hand text at the line's right edge, the note just before it, the name from the left edge
+-- up to whichever of them is there (so a long name is cut before them, never under them). The right
+-- text and the note are cut first, so the name keeps C.TREE.NAME_MIN_W of the pane's `lineW` (no
+-- cut while the pane has no width yet).
+local function anchorLine(b, left, note, right, lineW)
+    local edge, point, gap = b, "RIGHT", 0
+    local room = lineW > 0 and lineW - TREE.NAME_MIN_W or nil
+    for _, fs in ipairs({ right or false, note or false }) do
+        if fs then
+            local w = fit(fs, room and math.max(1, room - gap))
+            if room then room = room - gap - w end
+            fs:ClearAllPoints()
+            fs:SetPoint("RIGHT", edge, point, -gap, 0)
+            edge, point, gap = fs, "LEFT", LINE_GAP
+        end
+    end
+    left:ClearAllPoints()
+    left:SetPoint("LEFT", b, "LEFT", 0, 0)
+    left:SetPoint("RIGHT", edge, point, -gap, 0)
+end
+
+-- A line's height and the gap above it (C.TREE.LINE_H and none unless the line says).
+local function lineH(line) return line.h or TREE.LINE_H end
+local function lineSpan(line) return (line.gap or 0) + lineH(line) end
+
+local function paintLine(view, b, line, y)
+    b.entry, b.src, b.onClick = line, line.src, line.onClick
+    local top = -(y + (line.gap or 0))
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", view.srcPane, "TOPLEFT", 0, top)
+    b:SetPoint("TOPRIGHT", view.srcPane, "TOPRIGHT", 0, top)
+    b:SetHeight(lineH(line))
+    local role = line.role or (line.onClick and "link") or "body"
+    b.Text = usePart(b, "left", line.text, line.font, role, true)
+    local right = usePart(b, "right", line.right, line.rightFont or line.font, line.rightRole or "body")
+    local note = usePart(b, "note", line.note, "small", "muted")
+    anchorLine(b, b.Text, note, right, tonumber(view.srcPane:GetWidth()) or 0)
+    b:Show()
+    view.sourceText[#view.sourceText + 1] = line.text
 end
 
 -- The selected node's source lines, built once per rebuild and selection (Refresh and Select drop them).
@@ -273,33 +359,46 @@ local function sourceLines(view)
     return view.srcCache
 end
 
-local function linesFit(view)
-    return math.max(TREE.LINES_MIN, math.floor((tonumber(view.srcPane:GetHeight()) or 0) / TREE.LINE_H))
+-- The pane's height to paint into (at least C.TREE.LINES_MIN plain lines' worth), and the furthest
+-- offset that still fills it from there to the last line.
+local function room(view)
+    return math.max(TREE.LINES_MIN * TREE.LINE_H, tonumber(view.srcPane:GetHeight()) or 0)
 end
 
---- Paint `lines` ({ { text, src, onClick } }) into the detail pane's pooled line list, from the pane's
---- scroll offset: a line with `src` is a waypoint to it, one with `onClick` runs that (and reads in the
---- skin's link color). Each line is one line of text, cut at the pane's width. The source list
---- and the recipe card (modules/TreeCard.lua) both paint through it; each painted line button carries
---- its entry as `b.entry`.
+local function maxOffset(lines, space)
+    local used = 0
+    for i = #lines, 1, -1 do
+        used = used + lineSpan(lines[i])
+        if used > space then return i end
+    end
+    return 0
+end
+
+--- Paint `lines` into the detail pane's pooled line list, from the pane's scroll offset (in lines).
+--- A line is { text, src, onClick, role, font, gap, h, right, rightRole, rightFont, note }: `src` makes
+--- it a waypoint, `onClick` runs that (and reads in the skin's link color); `role` is its text role
+--- (default "body", "link" with onClick), `font` its size (LINE_FONT; "small" by default), `gap` the
+--- px above it and `h` its height (C.TREE.LINE_H by default); `right` is right-aligned text (in
+--- `rightRole`, `rightFont`) and `note` small muted text just before it. Each part is one line of text,
+--- cut at the pane's width. The source list and the cards (modules/TreeCard.lua) both paint through
+--- it; each painted line button carries its entry as `b.entry`.
 function TV.PaintLines(view, lines)
     view.sourceText = {}
-    local fit = linesFit(view)
-    view.srcOffset = math.max(0, math.min(view.srcOffset, #lines - fit))
-    for i = 1, math.max(fit, #view.lines) do
-        local line, b = i <= fit and lines[view.srcOffset + i], view.lines[i]
-        if line then
-            b = b or buildLine(view, i)
-            view.lines[i] = b
-            b.entry, b.src, b.onClick = line, line.src, line.onClick
-            lineRole(b, line)
-            b.Text:SetText(line.text)
-            b:Show()
-            view.sourceText[#view.sourceText + 1] = line.text
-        elseif b then
-            b.entry, b.src, b.onClick = nil, nil, nil
-            b:Hide()
-        end
+    local space = room(view)
+    view.srcOffset = math.max(0, math.min(view.srcOffset, maxOffset(lines, space)))
+    local y, n = 0, 0
+    for i = view.srcOffset + 1, #lines do
+        local line = lines[i]
+        if y + lineSpan(line) > space then break end
+        n = n + 1
+        view.lines[n] = view.lines[n] or buildLine(view)
+        paintLine(view, view.lines[n], line, y)
+        y = y + lineSpan(line)
+    end
+    for i = n + 1, #view.lines do
+        local b = view.lines[i]
+        b.entry, b.src, b.onClick = nil, nil, nil
+        b:Hide()
     end
 end
 
@@ -445,8 +544,9 @@ local function buildPanes(view)
     NS.Skin.Text(view.empty, "body")
 end
 
---- A view on `parent`, filling it. `opts.width` lays the tree pane's share before the first size
---- change; `opts.isOpen()` says whether its host is on screen (the loads and the refreshes ask).
+--- A view on `parent`, filling it. `opts.width` lays the panes before the first size change, and
+--- `opts.treeWidth` is the tree pane's width (C.RECIPE_TREE.TREE_W by default); `opts.isOpen()` says
+--- whether its host is on screen (the loads and the refreshes ask).
 --- `opts.columns` are the rows' columns (NS.TreeRows.RecipeColumns by default), `opts.detail(view,
 --- pane, node)` paints the right pane (the source list without it), `opts.actionBar` takes the
 --- stepper and the two action buttons, `opts.onStatus(text)` hears the roll-up, `opts.onLayout(w)`
@@ -460,7 +560,8 @@ function TV:Create(parent, opts)
                                 columns = opts.columns or NS.TreeRows.RecipeColumns(), detail = opts.detail,
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
                                 tipGroup = opts.tipGroup, nav = opts.nav, noDetail = opts.noDetail == true,
-                                actOn = opts.actOn, onPaint = opts.onPaint }, View)
+                                actOn = opts.actOn, onPaint = opts.onPaint,
+                                fixedTree = tonumber(opts.treeWidth) or C.RECIPE_TREE.TREE_W }, View)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
     f:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
@@ -474,11 +575,12 @@ function TV:Create(parent, opts)
     return view
 end
 
---- Lay the tree pane's share of `width` (the rows' names are bounded by it: NS.TreeRows.FitName).
+--- Lay the tree pane in `width`: its fixed width (never more than the window leaves it), or the whole
+--- width with no right pane (the rows' names are bounded by it: NS.TreeRows.FitName).
 function View:Layout(width)
     width = tonumber(width)
     if not (width and width > 0) then return end
-    local w = math.floor((width - 3 * TREE.PAD) * TREE.TREE_SHARE)
+    local w = math.min(self.fixedTree, math.floor(width - 3 * TREE.PAD))
     if self.noDetail then w = math.floor(width - 2 * TREE.PAD) end
     self.treePane:SetWidth(w)
     self.treeWidth = w
@@ -558,8 +660,10 @@ function View:PaintDetail()
     self.detail(self, self.srcPane, node)
 end
 
-function View:Toggle(key)
+--- Fold or unfold `key`; `andSelect` selects it too (a plain click on a header band), in one paint.
+function View:Toggle(key, andSelect)
     self.expanded[key] = not self:IsExpanded(key)
+    if andSelect then return self:Select(key) end
     self:Paint()
 end
 

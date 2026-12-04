@@ -48,7 +48,21 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- ForeverDB not loaded) is gray #9e9e9e, the meaning color unknown elsewhere (the tracker's bars).
 -- The recipe card's skill bands (v0.2.0's M5) are the game's recipe difficulty colors under Ka0s
 -- Default (orange, yellow, green, gray: the bar's fill and the threshold line), and the meaning colors
--- danger, warn, good and unknown elsewhere.
+-- danger, warn, good and unknown elsewhere. The Recipe tree's header bands (the window redo's R1) fill
+-- in `tc.headerBg`, Character Ledger's `cl.headerBg`: black at 0.35 under Ka0s Default, the skin's
+-- list header band elsewhere. The recipe card's skill bar (the window redo's R2) draws its four bands
+-- in the skill band tokens, inside a 1 px edge in `tc.barEdge` (black under Ka0s Default, the skin's
+-- bar border elsewhere), with the player's skill marked in `tc.barMarker` (the mockup's #f1efe6, the
+-- skin's body text elsewhere). The tracker's mat bars (the window redo's R4, Character Ledger's look) are
+-- a trough in `tc.barTrough` (the mockup's #0d0c0a, the skin's bar background elsewhere) inside the
+-- `tc.barEdge` edge, filled in `tc.barFill` while short (the mockup's blue, the skin's bar fill
+-- elsewhere) and in `tc.barDone` once the need is held (the mockup's green; the library has no bar
+-- done token, so the meaning color good elsewhere). The mats bar's category accents (the window redo's
+-- R5: a category's label with Category accents on, and the slot edge with Slot border by category)
+-- are one token per family of categories (core/Constants.lua C.CATEGORY_ACCENT): herbs green, metal
+-- and stone steel, cloth and leather tan, food orange, elemental and enchanting violet, the rest gray.
+-- They are meaning colors (skinning-§9: a category hue where the color is the information), so they
+-- follow no library token and keep their hue under every skin: a named meaning table, no companion.
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -65,6 +79,18 @@ NS.SKIN_TOKENS = {
     ["tc.diffYellow"]   = { default = { 1.00, 1.00, 0.00, 1 }, follow = "sem.statusWarn" },
     ["tc.diffGreen"]    = { default = { 0.25, 0.75, 0.25, 1 }, follow = "sem.good" },
     ["tc.diffGray"]     = { default = { 0.50, 0.50, 0.50, 1 }, follow = "sem.unknown" },
+    ["tc.headerBg"]     = { default = { 0, 0, 0, 0.35 }, follow = "list.header.bg" },
+    ["tc.barEdge"]      = { default = { 0, 0, 0, 1 }, follow = "bar.border" },
+    ["tc.barMarker"]    = { default = { 0.945, 0.937, 0.902, 1 }, follow = "text.body" },
+    ["tc.barTrough"]    = { default = { 0.051, 0.047, 0.039, 1 }, follow = "bar.bg" },
+    ["tc.barFill"]      = { default = { 0.310, 0.561, 0.847, 1 }, follow = "bar.fill" },
+    ["tc.barDone"]      = { default = { 0.345, 0.761, 0.353, 1 }, follow = "sem.good" },
+    ["tc.catHerb"]      = { default = { 0.435, 0.827, 0.478, 1 } },
+    ["tc.catMetal"]     = { default = { 0.620, 0.659, 0.718, 1 } },
+    ["tc.catHide"]      = { default = { 0.800, 0.620, 0.400, 1 } },
+    ["tc.catFood"]      = { default = { 1.000, 0.553, 0.349, 1 } },
+    ["tc.catMagic"]     = { default = { 0.702, 0.553, 1.000, 1 } },
+    ["tc.catOther"]     = { default = { 0.620, 0.620, 0.620, 1 } },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

@@ -6,11 +6,32 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 
 - The mats bar scans bags 0..4, and the reagent bag only where the client defines one (unconfirmed
   on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
-  nothing to show hides. Its flyout opens up or down by the screen half the button sits in (sideways
-  on a vertical bar), not by measured room; that rule is v0.1.0's, unchanged. Its shape is v0.2.0's:
-  one column up to six mats, rows of four past that, the biggest stack next to the button, clamped
-  to the screen (a long category near a screen edge is pushed back on screen rather than reopened
-  the other way).
+  nothing to show hides, except under Bar shows Only my Always show list with that list empty, where
+  it shows a hint line instead. Under Icons grow Auto the flyout opens up or down by the screen half
+  its button sits in (sideways on a bar growing up or down), not by measured room; a fixed direction
+  is set on the Layout tab. Column holds up to (6) and Then rows of (4) set its shape, the biggest
+  stack next to the button. It is clamped to the screen (a long category near a screen edge is
+  pushed back on screen rather than reopened the other way).
+- The mats bar's grid never wraps (Buttons before wrap and Wrap grows are dimmed under it) and does
+  not mirror: Bar grows Left lays it as Right, and Up as Down; it takes only whether the bar runs
+  across or down (the window redo's R5).
+- The mats bar's item quality (Slot border Item quality, the flyout's By quality sort) reads
+  `C_Item.GetItemQualityByID`, else `C_Item.GetItemInfo`'s third answer, and its color
+  `C_Item.GetItemQualityColor`, else `ITEM_QUALITY_COLORS`; none is verified on WoW Forever
+  ([forever-quirks.md](forever-quirks.md), `/tc probe`). With neither quality read, a quality edge
+  never shows and the quality sort falls back to most held.
+- The mats bar's own categories (the window redo's R6) take the Other family's accent and keep their
+  full name under Label text Short name; at most 12, each up to 24 letters. An Always show item's
+  count is the bags' alone, so a mat in the bank still reads 0, grayed.
+- The Mats bar page's Show the bar (`bar.show`) and the Master controls' visibility both apply: a
+  bar set to out of combat only or on hover still follows the Master row, and Out of combat only
+  under a Master In combat never shows the bar. Folding one into the other is a schema reshape that
+  waits on the owner's ruling (the window redo's R5).
+- The Recipe tree's root band selects on a plain click (the recipe card comes back) and folds only
+  on its chevron; a crafted reagent's band folds on a plain click. That narrows the design's "a click
+  anywhere on the band folds" for the root alone, pending the owner's ruling (the window redo's R1).
+- The tracker is 310 px wide, not the mockup's 270, so its centered title clears the lock, settings
+  and close marks; the settings mark stays pending the owner's ruling (the window redo's R4).
 - Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as
   known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines
@@ -25,6 +46,12 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   on the next frame); a tab parented elsewhere, or one that appears while the window is already
   shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
   `Recipe tree ›` button opens and closes the tree.
+- Docked, the Recipe tree is 720 px wide (the window redo's decision 1) and not clamped to the screen,
+  so it never covers the Professions window. On a narrow screen or at a large UI scale its card pane
+  runs past the right edge (at the default scale on a 16:9 screen, about 1365 units across, a
+  Professions window ending near 1040 leaves room for less than half of it); floating, it clamps. A
+  fallback (float, or dock on the host's left, when the host's right edge plus 720 passes the screen)
+  waits on the owner's ruling after the in-game check (smoke rows TREE-14, TREE-23).
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).
@@ -65,8 +92,19 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   `C.SKILL_THRESHOLD_FIELDS` is filled (smoke row CARD-1); the bar and the chance hide only for a
   recipe neither knows. The player's skill is read for the recipe's own profession: without
   `C_TradeSkillUI.GetProfessionInfoByRecipeID` (unverified on WoW Forever) a recipe of a profession
-  that is not open shows no bar or chance, and its profit reads per craft. The bands are drawn on a
-  threshold line under a one-fill bar (plan D8).
+  that is not open shows no bar or chance, and its profit reads per craft. The bar's four bands
+  (the window redo's R2) are plain textures, not LibKa0s's W.Bar (its segments shade one hue).
+- LibKa0s-Recipes-1.0's `min` is the recipe's MinSkillLineRank, not the rank its orange band starts
+  at: it is 1 for 2,475 of the 2,491 recipes with thresholds. So for nearly every recipe the bar's
+  orange band is an estimate, drawn as wide as yellow..gray and open-ended (its first number reads
+  `<N`), and the card prints no "Skill range starts at" line; the chance is unaffected (it reads
+  yellow and gray only). Two thresholds close together (or equal: 3 recipes have yellow = orange)
+  hide the later number rather than draw it over its neighbor; the gray number and the first stay.
+- A gathered reagent's line names its node's required skill only for the nodes LibKa0s-Recipes-1.0's
+  hand-curated GatherNodes lists (fishing has none), and its zone is that of the nearest spot on the
+  player's continent, none when every spot is on another one. The zone is read once per gathering
+  row and kept until the player changes zone (ZONE_CHANGED_NEW_AREA), so walking across one zone
+  toward another source does not move it.
 - Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
   without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
   or auction price marks the total partial and withholds the profit.

@@ -1,7 +1,9 @@
 -- tests/test_tooltip.lua — NS.Tooltip (modules/Tooltip.lua, the plan's M7): the TradeCraft block on
 -- an item tooltip, written through LibKa0s-TooltipBlock-1.0's post call (TooltipDataProcessor) or the
 -- GameTooltip OnTooltipSetItem fallback. A hover never loads ForeverDB, a forbidden tooltip or a
--- secret item id is left alone, and combat keeps it to the cheap lines.
+-- secret item id is left alone, and combat keeps it to the cheap lines. Since the window redo's R3
+-- (its spec 6) the block is at most two lines elsewhere (the source and best spot, then "Used in N of
+-- your recipes"; no brand, no Hold Shift line, no recipe names) and never on our own surfaces.
 --
 -- The tooltip is a kit frame with recording AddLine / AddDoubleLine, and TooltipDataProcessor a fake
 -- that keeps every post call so a case fires it with the data it wants. Every id is invented
@@ -103,8 +105,7 @@ test("tooltip never triggers a load", function()
     local c = setup({ preset = "present" })
     c.bags[F.ore] = 3
     local lines = c.hover(F.ore)
-    assertEqual(lines[1], "TradeCraft", "the header")
-    assertTrue(c.has(lines, L(c, "Sources: open the Recipe tree")), "the not-loaded line")
+    assertEqual(lines[1], L(c, "Sources: open the Recipe tree"), "the not-loaded line first (no brand line)")
     c.K.shift = true
     c.hover(F.ore)
     c.hover(I.herb)
@@ -132,13 +133,34 @@ test("tooltip: a secret item id is skipped", function()
     c.done()
 end)
 
-test("tooltip: source line, best vendor and seller count once ForeverDB is loaded", function()
-    local c = setup({ preset = "present", load = true })
+test("tooltip: elsewhere the block is at most two lines, with no brand line, no Hold Shift line and no recipe names", function()
+    -- red under: v0.2.0's block (the brand, the badge, Nearest, Hold Shift, Used in with two names and
+    -- Held with the bar category: up to seven lines on every bag hover; the owner found it spammy)
+    local recipes = {}
+    for i = 1, 3 do
+        recipes[990910 + i] = { skillLine = 164, made = 990930 + i, madeMin = 1, madeMax = 1,
+            name = "Fixture Ore Use " .. i, reagents = { [F.ore] = 1 } }
+    end
+    local c = setup({ preset = "present", load = true, recipes = recipes })
+    c.learn(990911, 990912)
+    c.bags[F.ore] = 5
     local lines = c.hover(F.ore)
-    assertTrue(c.has(lines, L(c, "• %s"):format(L(c, "%s · %d seller"):format(
-        L(c, "Vendor · %s"):format(c.NS.Format.Money(60)), 1))), table.concat(lines, "\n"))
-    assertTrue(c.has(lines, L(c, "Nearest: %s"):format("Fixture Vendor")), table.concat(lines, "\n"))
-    assertTrue(c.has(lines, L(c, "Hold Shift for every source")), "the shift hint")
+    local all = table.concat(lines, "\n")
+    assertEqual(#lines, 2, "two lines:\n" .. all)
+    local badge = L(c, "%s · %d seller"):format(L(c, "Vendor · %s"):format(c.NS.Format.Money(60)), 1)
+    assertEqual(lines[1], L(c, "%s · %s"):format(badge, L(c, "Nearest: %s"):format("Fixture Vendor")),
+        "line 1: the source badge and the best spot")
+    assertEqual(lines[2], L(c, "Used in %d of your recipes"):format(2), "line 2: the known recipes it is used in")
+    assertFalse(c.has(lines, "TradeCraft"), "no brand line")
+    assertFalse(c.find(lines, L(c, "Hold Shift for every source")) ~= nil, "no Hold Shift line")
+    assertFalse(c.find(lines, "Fixture Ore Use") ~= nil, "no recipe names")
+    assertFalse(c.find(lines, "Held:") ~= nil, "no held line")
+    -- a reagent of no known recipe: the source line alone
+    c.NS.db.char.known[186] = {}
+    c.NS.Known:Touch()
+    c.NS.Tooltip.Forget()
+    local alone = c.hover(F.ore)
+    assertEqual(#alone, 1, "no 'Used in 0' line:\n" .. table.concat(alone, "\n"))
     c.done()
 end)
 
@@ -155,9 +177,8 @@ test("tooltip: in combat only the cheap lines", function()
     local lines = c.hover(F.ore)
     Cl.Sources, Cl.RankVendors = realSources, realRank
     assertEqual(reads, 0, "no source read in combat")
-    assertEqual(lines[1], "TradeCraft")
     assertFalse(c.find(lines, "Vendor") ~= nil, "no source line in combat")
-    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(2, L(c, "Parts"))), table.concat(lines, "\n"))
+    assertTrue(#lines <= 2, "two lines at most:\n" .. table.concat(lines, "\n"))
     c.done()
 end)
 
@@ -165,11 +186,11 @@ test("tooltip: a crafted item says Crafted from the recipe table without Forever
     local c = setup()
     c.learn(I.dagger)
     local lines = c.hover(I.bar)
-    assertTrue(c.has(lines, L(c, "• %s"):format(L(c, "Crafted"))), table.concat(lines, "\n"))
+    assertEqual(lines[1], L(c, "Crafted"), table.concat(lines, "\n"))
     c.done()
 end)
 
-test("tooltip: used in N of your recipes, two names then +K", function()
+test("tooltip: used in N of your recipes, with no recipe names", function()
     local recipes = {}
     for i = 1, 4 do
         recipes[990900 + i] = { skillLine = 164, made = 990920 + i, madeMin = 1, madeMax = 1,
@@ -179,19 +200,11 @@ test("tooltip: used in N of your recipes, two names then +K", function()
     c.learn(990901, 990902, 990903)
     local lines = c.hover(I.herb)
     assertTrue(c.has(lines, L(c, "Used in %d of your recipes"):format(3)), table.concat(lines, "\n"))
-    assertTrue(c.has(lines, L(c, "%s +%d"):format("Fixture Use 1, Fixture Use 2", 1)), table.concat(lines, "\n"))
+    assertFalse(c.find(lines, "Fixture Use") ~= nil, "no names: " .. table.concat(lines, "\n"))
     c.done()
 end)
 
-test("tooltip: Held and the bar category", function()
-    local c = setup()
-    c.bags[I.herb] = 7
-    local lines = c.hover(I.herb)
-    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(7, L(c, "Herb"))), table.concat(lines, "\n"))
-    c.done()
-end)
-
-test("tooltip: Shift shows every source", function()
+test("tooltip: Shift still lists every source", function()
     local c = setup({ preset = "present", load = true })
     c.NS.MAT_CATEGORIES[F.blade] = "Parts"
     local short = c.hover(F.blade)
@@ -201,6 +214,7 @@ test("tooltip: Shift shows every source", function()
     for _, name in ipairs({ "Fixture Vendor", "Fixture Trainer", "Fixture Gnoll", "Fixture Kobold", "Fixture Crate" }) do
         assertTrue(c.find(long, name) ~= nil, "lists " .. name .. ":\n" .. table.concat(long, "\n"))
     end
+    assertFalse(c.has(long, "TradeCraft"), "no brand line under Shift either")
     c.NS.SetByPath("tooltip.shiftDetail", false)
     local off = c.hover(F.blade)
     assertFalse(c.find(off, "Fixture Kobold") ~= nil, "Shift detail off")
@@ -213,10 +227,11 @@ test("tooltip: an item that is no mat and no reagent gets no block", function()
     c.done()
 end)
 
-test("tooltip: switched off, or stood down, writes nothing", function()
+test("tooltip: tooltip.enabled off writes nothing", function()
     local c = setup()
     c.NS.SetByPath("tooltip.enabled", false)
     assertEqual(#c.hover(I.herb), 0, "tooltip.enabled off")
+    assertEqual(#c.hover(I.herb, nil, nil), 0, "and again (no memo hit writes either)")
     c.NS.SetByPath("tooltip.enabled", true)
     c.NS.SetByPath("enabled", false)
     assertEqual(#c.hover(I.herb), 0, "stood down")
@@ -234,7 +249,7 @@ test("tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor", fun
     local hook = gt:GetScript("OnTooltipSetItem")
     assertTrue(type(hook) == "function", "OnTooltipSetItem hooked")
     hook(tip)
-    assertEqual(tip.lines[1], "TradeCraft", table.concat(tip.lines, "\n"))
+    assertEqual(tip.lines[1], L(c, "Sources: open the Recipe tree"), table.concat(tip.lines, "\n"))
     c.NS.SetByPath("enabled", false)
     c.NS.SetByPath("enabled", true)
     local again = newTip(c.m)
@@ -249,8 +264,7 @@ test("tooltip: ForeverDB missing, failing or reshaped falls back and raises noth
     for _, preset in ipairs({ "missing", "loadfails", "reshaped" }) do
         local c = setup({ preset = preset, load = true })
         local lines = c.hover(I.herb)
-        assertEqual(lines[1], "TradeCraft", preset)
-        assertTrue(c.has(lines, L(c, "Sources: open the Recipe tree")), preset .. ":\n" .. table.concat(lines, "\n"))
+        assertEqual(lines[1], L(c, "Sources: open the Recipe tree"), preset .. ":\n" .. table.concat(lines, "\n"))
         c.done()
     end
 end)
@@ -269,11 +283,11 @@ test("tooltip: refills of one item build its lines once, ranking the vendors onc
     assertEqual(ranks, 1, "RankVendors once for six fills")
     c.bags[F.ore] = 4
     c.bump()
-    local lines = c.hover(F.ore)
-    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(4, L(c, "Parts"))), "a bag change rebuilds")
+    c.hover(F.ore)
+    assertEqual(sources, 1, "a bag change rebuilds nothing (the block has no held line)")
     c.m.__fireEvent("ZONE_CHANGED_NEW_AREA")
     c.hover(F.ore)
-    assertEqual(sources, 3, "a zone change rebuilds (the Nearest line)")
+    assertEqual(sources, 2, "a zone change rebuilds (the Nearest line)")
     Cl.Sources, Cl.RankVendors = realSources, realRank
     c.done()
 end)
@@ -287,7 +301,7 @@ test("tooltip: no first recipe-index build inside combat", function()
     R.ByMade = function(...) reads = reads + 1 return realMade(...) end
     local lines = c.hover(I.herb)
     assertEqual(reads, 0, "no index read in combat before it is built")
-    assertEqual(lines[1], "TradeCraft", "the cheap lines still")
+    assertEqual(#lines, 0, "nothing to say yet: no block rather than an empty one")
     c.m.inCombat = false
     c.m.__fireTimers()                          -- the stand-up's warm-up, out of combat now
     c.m.inCombat = true
@@ -311,15 +325,14 @@ test("tooltip: library-absent fallback skips comparison tooltips", function()
     local tip = newTip(c.m)
     rawset(tip, "GetItem", function() return "Fixture Herb", link end)
     hook(tip)
-    assertEqual(tip.lines[1], "TradeCraft", table.concat(tip.lines, "\n"))
+    assertEqual(tip.lines[1], L(c, "Sources: open the Recipe tree"), table.concat(tip.lines, "\n"))
     c.done()
 end)
 
 
-test("tooltip: without TooltipBlock our item tooltip still knows the block is on it (no duplicate held or used-in)", function()
-    -- red under: WroteBlock answering false whenever the block library is absent, while the
-    -- OnTooltipSetItem fallback still writes the block's lines, so a slot repeats used-in and held
-    local c = setup({ noProcessor = true, skip = { "libs/LibKa0s/TooltipBlock.lua" } })
+-- GameTooltip as the client fills it: SetItemByID clears the lines, writes the item's name and runs
+-- every item post call (TooltipDataProcessor) or its OnTooltipSetItem script (the fallback).
+local function gameTip(c)
     local gt, current = c.m.GameTooltip, nil
     gt.lines = {}
     rawset(gt, "AddLine", function(self, text) self.lines[#self.lines + 1] = text end)
@@ -327,26 +340,73 @@ test("tooltip: without TooltipBlock our item tooltip still knows the block is on
     rawset(gt, "SetText", function(self, text) self.lines = { text } end)
     rawset(gt, "NumLines", function(self) return #self.lines end)
     rawset(gt, "IsForbidden", function() return false end)
+    rawset(gt, "GetName", function() return "GameTooltip" end)
+    rawset(gt, "SetOwner", function(self, owner) self.__owner = owner end)
+    rawset(gt, "GetOwner", function(self) return self.__owner end)
+    rawset(gt, "IsOwned", function(self, owner) return self.__owner == owner end)
     rawset(gt, "GetItem", function()
         if current then return "Fixture Herb", "|cffffffff|Hitem:" .. current .. "::::::::|h[Fixture Herb]|h|r" end
     end)
     rawset(gt, "SetItemByID", function(self, id)
-        self.lines, current = {}, id
+        self.lines, current = { "Fixture " .. id }, id
+        for _, fn in ipairs(c.K.posts[ITEM_TYPE] or {}) do fn(self, { id = id }) end
         local hook = self:GetScript("OnTooltipSetItem")
         if hook then hook(self) end
     end)
-    local el, seen = c.m.__stubFrame(), nil
-    local function extras(wrote)
-        seen = wrote
-        return {}
+    return gt
+end
+
+-- An own surface's extras: the need line, then one hint line.
+local function surfaceExtras(c)
+    return function()
+        return { { left = "Need 2 · Have 0", token = "gtip.value" },
+                 { left = c.NS.L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"], token = "gtip.muted",
+                   wrap = false } }
     end
-    assertTrue(c.NS.Tooltip.ShowItem(el, I.herb, extras), "shown")
-    assertEqual(gt.lines[1], "TradeCraft", table.concat(gt.lines, "\n"))
-    assertTrue(seen == true, "the extras were told the block is on it")
-    assertTrue(c.NS.Tooltip.WroteBlock(gt, I.herb))
+end
+
+test("tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft block, then the need line, then one hint line", function()
+    -- red under: v0.2.0's ShowItem, which let the block write into our own rows' and slots' tooltips
+    -- (the card already says all of it), or a client refresh that brings the block back
+    local c = setup()
+    local gt = gameTip(c)
+    local el = c.m.__stubFrame()
+    assertTrue(c.NS.Tooltip.ShowItem(el, I.herb, surfaceExtras(c)), "shown")
+    local want = { "Fixture " .. I.herb, "Need 2 · Have 0",
+                   L(c, "Ctrl-click: the other tree · Shift-click: link · Right-click: menu") }
+    assertEqual(table.concat(gt.lines, "\n"), table.concat(want, "\n"), "the item, the need, one hint")
+    assertFalse(c.NS.Tooltip.WroteBlock(gt, I.herb), "no block on it")
+    gt:SetItemByID(I.herb)   -- the client's own refresh under a still pointer
+    assertEqual(table.concat(gt.lines, "\n"), table.concat(want, "\n"), "a refresh brings no block back")
+    c.NS.Tooltip.HideItem(el)
+    gt:SetOwner(c.m.__stubFrame())   -- a bag slot now owns it
+    gt:SetItemByID(I.herb)
+    assertEqual(gt.lines[2], L(c, "Sources: open the Recipe tree"), "elsewhere the block is back")
+    c.done()
+end)
+
+test("tooltip: without TooltipBlock our own surfaces get no block either", function()
+    -- red under: the OnTooltipSetItem fallback writing the block into our own tooltip
+    local c = setup({ noProcessor = true, skip = { "libs/LibKa0s/TooltipBlock.lua" } })
+    local gt = gameTip(c)
+    local el = c.m.__stubFrame()
+    assertTrue(c.NS.Tooltip.ShowItem(el, I.herb, surfaceExtras(c)), "shown")
+    assertEqual(#gt.lines, 3, table.concat(gt.lines, "\n"))
+    assertEqual(gt.lines[2], "Need 2 · Have 0", "the need straight after the item")
+    assertFalse(c.NS.Tooltip.WroteBlock(gt, I.herb), "no block")
+    c.NS.Tooltip.HideItem(el)
+    gt:SetOwner(c.m.__stubFrame())
+    gt:SetItemByID(I.herb)
+    assertTrue(c.NS.Tooltip.WroteBlock(gt, I.herb), "the fallback still writes elsewhere")
+    c.done()
+end)
+
+test("tooltip: tooltip.enabled off leaves our own surfaces' lines in place", function()
+    local c = setup()
+    local gt = gameTip(c)
     c.NS.SetByPath("tooltip.enabled", false)
-    c.NS.Tooltip.ShowItem(el, I.herb, extras)
-    assertTrue(seen == false, "a later fill without the block is not taken for one")
+    c.NS.Tooltip.ShowItem(c.m.__stubFrame(), I.herb, surfaceExtras(c))
+    assertEqual(#gt.lines, 3, "the item, the need, one hint: " .. table.concat(gt.lines, "\n"))
     c.done()
 end)
 

@@ -15,6 +15,12 @@ v0.2.0's changes (the Ka0s window chrome on every window, one Recipe tree in two
 Mats tree and the moves between the trees, the recipe card, the mats bar's new look) are
 [docs/superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md](superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md)
 and [docs/superpowers/plans/2026-12-04-tradecraft-v0.2.0.md](superpowers/plans/2026-12-04-tradecraft-v0.2.0.md).
+The window redo after v0.2.0 (the Recipe tree at one width with Character Ledger header bands, a go
+column and the shop mark; the card in ItemTree's layout; no TradeCraft block on our own surfaces and
+two lines elsewhere; the tracker as a Ka0s HUD; the mats bar's Layout, Look, Items and Order tabs,
+its item resolver and its right-click menus) is
+[docs/superpowers/specs/2026-12-04-tradecraft-window-redo-design.md](superpowers/specs/2026-12-04-tradecraft-window-redo-design.md)
+and [docs/superpowers/plans/2026-12-04-tradecraft-window-redo.md](superpowers/plans/2026-12-04-tradecraft-window-redo.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
@@ -40,19 +46,28 @@ Every surface the two designs name ships, in five layers:
   `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
-  `TradeCraft - Recipe Tree`, the column header, striped rows with tooltips (`NS.TreeRows`), an
+  `TradeCraft - Recipe Tree` (720 px wide in both placements, its marks swap, shop, dock, lock,
+  settings and close), the column header, Character Ledger-style header bands for the recipe and its
+  crafted reagents, striped rows with tooltips and a go column (`NS.TreeRows`), an
   action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
-  `NS.TreeCard` over the pure `NS.RecipeCard`): the recipe row shows the recipe card (craft counts,
-  the skill bar and thresholds, the skill-up chance, the Use text, the gathered reagents' sources,
+  `NS.TreeCard` over the pure `NS.RecipeCard`, laid out as ItemTree's tooltip by the window redo's R2:
+  a gold title, gold section heads 12 px apart, right-aligned values in coins): the recipe row shows
+  the recipe card (craft counts, the four-band skill bar with its thresholds under it,
+  `NS.TreeCardBar`, the skill-up chance in its band's color, the Use text, where each gathered
+  reagent comes from,
   the cost table priced vendor first then by Auctionator (`NS.Prices`, read only) and the sell and
   auction lines with profit per skill-up); a reagent row shows the reagent card (held and needed,
   its sources with waypoints, its price, the recipes using it and a link to the Mats tree).
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
-  per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
+  per bag generation (`NS.MatsBar`), deciding what shows and where through one resolver
+  (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
+  window redo's R6), laid out and painted by the Mats bar page's Layout and Look tabs (R5), and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`), every slot in ConsumableMaster's
   macro-bar look from the skin's HUD tokens (`NS.MatsBarSlot`, v0.2.0's M7) and its tooltip the
-  game's own item tooltip with the slot's extras after TradeCraft's block (owner ruling 8; a reagent
-  or mat row of either tree shows the same); a slot's click opens the Mats tree
+  game's own item tooltip with the slot's two extra lines and no TradeCraft block (owner ruling 8,
+  the window redo's R3; a reagent or mat row of either tree shows the same); a slot's right-click opens its menu (Move to category, Always show,
+  Never show, Open the shopping list; a category button's: the shopping list and Mats bar settings,
+  `NS.MatsBarSlot.MenuRows`), and its click opens the Mats tree
   (`NS.MatsTree`, v0.2.0's M4), a floating window on the chrome listing the recipes that use the
   mat (Used in / Uses / Status / Can), with back and forward through what it opened. The two trees
   link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,
@@ -62,7 +77,8 @@ Every surface the two designs name ships, in five layers:
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
   window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`, `TradeCraft - Shopping List` on the
   shared chrome since v0.2.0's M6), the tracker
-  with its ready toast (`NS.Tracker`), waypoints to a source (`NS.Waypoint`), test mode's samples on
+  with its ready toast (`NS.Tracker`, a Ka0s HUD since the window redo's R4: a title band, a folding
+  band per recipe and a bar per mat, `NS.TrackerRows`), waypoints to a source (`NS.Waypoint`), test mode's samples on
   every surface (`NS.TestMode`), the probe (`NS.Probe`), the diagnostics sections and the perf
   buckets over every hot path.
 
@@ -116,7 +132,7 @@ ForeverDB load deferred from combat; the Recipe tree's deferred first-open loads
 adds refused in combat),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
 `GET_ITEM_INFO_RECEIVED` (the hovered mats-bar slot's item tooltip refills when its item arrives),
-`MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo drops), `BAG_UPDATE_DELAYED` (the bag
+`MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo and the recipe card's kept gathered zones drop), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
 view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The
@@ -196,6 +212,8 @@ Frozen and generated material is out of the map and named once per directory (do
 |---|---|---|---|---|
 | frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
 | library-stack-§7 (a documented-internal `__` member is not contract) | The Recipe tree's dock mark sets `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so its tooltip follows the placement (Undock / Dock beside the Professions window / Docks beside the Professions window when it opens) | v1.127.0 publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the write; a renamed field turns `recipe tree: the dock mark docks and undocks` red |
+| options-ui-§16 (border groups composed by `O.BorderGroup`; anti-pattern #73) | The Mats bar page's Look tab writes its border block by hand in `settings/PageMatsBar.lua` (Bar border, Border color with `bar.borderColorFromSkin`, Border thickness), and the backdrop's swatch with `bar.backdropColorFromSkin` beside it, instead of composing them | The bar draws no border-style picker (a thickness of 0 follows the skin's bar border through `S.BarBorder`) and no class color, so the composer's Border style and Use class color rows would govern nothing, and its swatch tooltip appends a class-color sentence the bar does not honor; its words are English, not locale keys. Everything skinning-§6 asks is kept: each color's `<color>FromSkin` companion (default true in the row and the defaults), the swatch live, and the border read through `S.BarBorder` with a real style winning | 2026-12-05, window redo R5 review | A LibKa0s re-vendor whose `O.BorderGroup` composes without a style picker or class color and takes host words, or the owner rules the bar should offer a border style |
+| localization-§1 (user-facing strings routed through `NS.L`) | The settings shell's own lines stay English: the gray combat notice (`lib.STRINGS.COMBAT_LOCKED_NOTICE`) printed when an `O.IdList` change on the Mats bar page's Items tab (Always show, Never show, Move a mat) is refused in combat, and the shell's `BUTTON_FAILED` line. The lists' own words (Add, Remove, the status lines) are routed, through `O.IdList`'s `strings` | LibKa0s-Options' `lib.STRINGS` is one library-wide table with no host override, and `libs/` is never edited; the notice is the same line every settings page of every Ka0s addon prints | 2026-12-05, window redo R6 review | A LibKa0s re-vendor whose Options shell takes host words for its refusal lines, or the first non-English locale file added to `locales/` |
 
 The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
 `Appearance`) before Keybindings, and the scaffold follows the standard, so no row is needed for it.
@@ -205,8 +223,12 @@ standalone windows, so the standalone-window MUSTs (UISpecialFrames, SetToplevel
 persisted position) are not owed in full, and no deviation row is needed:
 
 - The **tracker** (`modules/Tracker.lua`) is a T1 HUD element, like the mats bar: HUD strata, no
-  Escape close, not toplevel, moved by its header and locked by the `tracker.locked` row, its drop
-  point persisted per character (`char.trackerPoint`).
+  Escape close, not toplevel, moved by its title band and locked by the `tracker.locked` row, its drop
+  point persisted per character (`char.trackerPoint`). Since the window redo's R4 its title band
+  (`NS.TreeChrome.BuildHud`) carries lock · settings · close: it is a display the player keeps on
+  screen and moves with Locked, so standalone-windows' primary-window marks apply (the settings mark
+  opens the Shopping and tracker page). The tracker is 310 px wide, not the mockup's 270, so the
+  centered title clears the three marks.
 - The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
   placed by an anchor to the merchant's right edge (the screen's center with no merchant), so it is
   not movable and persists no position; it still takes the window tier, SetToplevel and Escape

@@ -6,7 +6,8 @@ local _, NS = ...
 -- defaults/Profile.lua (savedvariables-§2) by the caller.
 --
 --   M.bool / M.pick / M.slider / M.map   a row of that kind, added to the list M.Collect is filling
---   M.add(row)                           a row built by hand (a color swatch)
+--   M.color(path, default, ...)          a color swatch storing { r, g, b, a } (its skin companion is a bool row)
+--   M.add(row)                           a row built by hand
 --   M.with(base, fields)                 a copy of `base` with `fields` over it (shared group fields)
 --   M.unless(path, want)                 the library's `disabledIf` predicate: dimmed while `path` is not `want`
 --   M.choices{ v1, label1, ... }         a dropdown's ordered { value, text } list
@@ -107,13 +108,21 @@ local function slider(path, default, lo, hi, step, label, tip, extra)
         label = label, tooltip = tip, validate = inRange(lo, hi) }, extra)
 end
 
+-- A color swatch (stores { r, g, b, a }, with a real default). A color that follows the skin does
+-- so through a `<path>FromSkin` bool row beside it (skinning-§6, options-ui-§16), never through a
+-- sentinel in the color value; the swatch stays live while that companion is on (options-ui-§17).
+local function color(path, default, label, tip, extra)
+    return extend({ path = path, type = "color", default = default, label = label, tooltip = tip,
+        validate = isColor, hasAlpha = true }, extra)
+end
+
 local function map(path, default, validate, label, tip, extra)
     return extend({ path = path, type = "map", default = default, label = label, tooltip = tip,
         validate = validate, skipRender = true }, extra)
 end
 
 Settings.RowMakers = {
-    add = add, bool = bool, pick = pick, slider = slider, map = map,
+    add = add, bool = bool, pick = pick, slider = slider, map = map, color = color,
     with = with, unless = unless, choices = choices, wholeIn = wholeIn, isColor = isColor,
     Collect = function(fn)
         local out, saved = {}, into

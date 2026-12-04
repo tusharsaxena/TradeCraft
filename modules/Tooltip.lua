@@ -1,8 +1,10 @@
 local addonName, NS = ...
 -- modules/Tooltip.lua — NS.Tooltip, the TradeCraft block on an item tooltip (the plan's M7, the
--- design's §6.6): the brand, the item's source badge and its best source, how many of this
--- character's recipes use it (and the first two by name), and how many the bags hold with its mats-bar
--- category. Short by default; Shift (tooltip.shiftDetail) lists every source.
+-- design's §6.6, cut down by the window redo's R3, its spec 6): at most two lines, with no brand line,
+-- no "Hold Shift" line and no recipe names. Line 1 is the item's source badge and its best spot
+-- ("Vendor · 60c · 2 sellers · Nearest: X", "Gathered · Herb node · Herbalism 50 · Ashenvale"),
+-- line 2 "Used in N of your recipes" (known ones; no line for none). Shift (tooltip.shiftDetail) still
+-- lists every source under the badge. The block is never written on TradeCraft's own surfaces.
 --
 -- THE HOOK is LibKa0s-TooltipBlock-1.0's: one post call for Enum.TooltipDataType.Item through
 -- TooltipDataProcessor (registered once, ever; the client cannot remove it, so the body gates on
@@ -14,39 +16,40 @@ local addonName, NS = ...
 -- A HOVER NEVER LOADS ForeverDB (the plan's Global Constraints): sources are read through
 -- NS.Classify, which reads ForeverDB only once the Recipe tree or the reagent badges loaded it; until
 -- then the block says where to look. In combat it writes only the cheap lines (the recipe table's
--- Crafted, used-in, held): no source, vendor or spot read. A forbidden tooltip is never written and
+-- Crafted and used-in): no source, vendor or spot read. A forbidden tooltip is never written and
 -- a secret item id never read (TooltipBlock's Writable and ItemID). An item that is no mat and no
 -- reagent of any recipe gets no block. The recipe index (LibKa0s-Recipes builds it lazily on the
 -- first lookup) is warmed out of combat on the stand-up's next frame; until it is built, a combat
 -- fill writes no used-in or Crafted line rather than build it in combat.
 --
 -- THE MEMO: the client refills a hovered tooltip about five times a second (TooltipBlock's docs),
--- so the lines are kept per item, Shift, combat, ForeverDB-loaded, Shift-detail setting and bag
--- generation and test mode, and the whole memo is dropped on KNOWN_CHANGED, FDB_LOADED,
--- TEST_MODE_CHANGED, ZONE_CHANGED_NEW_AREA (the "Nearest" line), the stand-down and past MEMO_MAX
+-- so the lines are kept per item, Shift, combat, ForeverDB-loaded, Shift-detail setting and test
+-- mode (no line reads the bags since R3), and the whole memo is dropped on KNOWN_CHANGED, FDB_LOADED,
+-- TEST_MODE_CHANGED, ZONE_CHANGED_NEW_AREA (the "Nearest" spot), the stand-down and past MEMO_MAX
 -- items. In test mode a sample item (modules/TestMode.lua) shows the mockup's block instead, marked
--- as test data under the brand. One build ranks the vendors once (Classify:RankVendors) for the
--- badge, the "Nearest" line and the Shift list alike. Each fill sits in the `tooltip` perf bucket
+-- as test data on its first line. One build ranks the vendors once (Classify:RankVendors) for the
+-- badge, the "Nearest" spot and the Shift list alike. Each fill sits in the `tooltip` perf bucket
 -- (the block's Guard brackets itself).
 --
 -- THE ITEM TOOLTIP OF OUR OWN SURFACES (v0.2.0's M7, owner ruling 8): a mats-bar slot and a reagent or
 -- mat row of either tree show the game's own item tooltip (TT.ShowItem): GameTooltip owned and placed
 -- through LibKa0s-Tooltip-1.0 (Own, then SetItemByID, then the surface's extra lines, Show, and the
--- body placement beside its window group), so the block above and other addons' lines (Auctionator's
--- price) come with it. The extras are told whether the block wrote this fill (TT.WroteBlock, the
--- block's mark; without TooltipBlock, the fallback's own record of its last write), so nothing is said
--- twice. The extras wrap unless a line opts out (the slot's short click hints). The surface's extras
--- are kept per owning element (a weak-keyed table, set by ShowItem and dropped by HideItem), and a
--- refill the client runs on its own (a TOOLTIP_DATA_UPDATE refresh re-runs the item fill and the post
--- calls, never our AddLines) appends them again from the same post call, after the block, so they do
--- not vanish under a still pointer. ShowItem's own fill appends them itself, after every post call.
+-- body placement beside its window group), so other addons' lines (Auctionator's price) come with it.
+-- TradeCraft's own block does NOT (the window redo's spec 6: the card already says all of it): a fill
+-- inside ShowItem's own SetItemByID, or of a tooltip one of our elements owns, writes no block, so
+-- the surface's extras (one need line, one hint line) follow the item's own lines. The extras wrap
+-- unless a line opts out (the slot's hint line). The surface's extras are kept per owning element (a
+-- weak-keyed table, set by ShowItem and dropped by HideItem; it is also what tells the post call the
+-- tooltip is ours), and a refill the client runs on its own (a TOOLTIP_DATA_UPDATE refresh re-runs the
+-- item fill and the post calls, never our AddLines) appends them again from the same post call, still
+-- with no block, so they do not vanish under a still pointer. ShowItem's own fill appends them itself, after every post call.
 -- An item the client has not cached reads "Loading item N" and is asked for once a session
 -- (NS.TreeModel:Request, which also skips a load that failed); the surface refills on its arrival.
 -- GameTooltip is not protected, so this works in combat; the block keeps its own combat rule.
 
 NS.Tooltip = NS.Tooltip or {}
 local TT = NS.Tooltip
-local L, C = NS.L, NS.Constants
+local L = NS.L
 local Compat = NS.Compat
 local TB = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
 local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
@@ -54,7 +57,6 @@ local block = TB and TB.NewBlock({ name = "TradeCraft.Item", owner = addonName, 
                                    perfKey = "tooltip" })
 
 local MAX_SOURCES = 12   -- the Shift list's lines before "+N more"
-local NAMES = 2          -- the recipe names under "Used in"
 local MEMO_MAX = 64      -- memo entries kept before the memo starts over
 
 local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted" }
@@ -95,19 +97,38 @@ local function makerName(itemID)
     return nil
 end
 
--- The best source's line: the nearest vendor, the likeliest drop or node, or the maker.
-local function bestLine(rows, kind, itemID, src, ranked)
+-- The best source's words: the nearest vendor, the likeliest drop or node, or the maker; nil when
+-- none is named.
+local function bestText(kind, itemID, src, ranked)
     if kind == "vendor" then
         local v, zone = ranked[1] and ranked[1].src, ranked[1] and ranked[1].zone
-        if v and v.name then add(rows, zone and L["Nearest: %s, %s"]:format(v.name, zone) or L["Nearest: %s"]:format(v.name)) end
+        if not (v and v.name) then return nil end
+        return zone and L["Nearest: %s, %s"]:format(v.name, zone) or L["Nearest: %s"]:format(v.name)
     elseif kind == "crafted" then
         local name = makerName(itemID)
-        if name then add(rows, L["Made by %s"]:format(name)) end
-    else
-        local s = topSource(src)
-        local pct = s and NS.Format.Percent(s.chance)
-        if s then add(rows, pct and L["Best: %s (%s)"]:format(s.name, pct) or L["Best: %s"]:format(s.name)) end
+        return name and L["Made by %s"]:format(name)
     end
+    local s = topSource(src)
+    local pct = s and NS.Format.Percent(s.chance)
+    if not s then return nil end
+    return pct and L["Best: %s (%s)"]:format(s.name, pct) or L["Best: %s"]:format(s.name)
+end
+
+-- Where a gathered item comes from, as the recipe card's Gathered section says it (its node kind,
+-- skill and nearest zone, never the item's own name); nil when the card has no answer.
+local function gatheredWhere(itemID)
+    local RC = NS.RecipeCard
+    return RC and type(RC.Gathered) == "function" and (RC.Gathered(itemID)) or nil
+end
+
+-- Line 1 out of the badge and the best spot: "Gathered · <where>" for a gathered item the card can
+-- place, else the badge, then " · " and the best spot when there is one.
+local function firstLine(kind, sub, itemID, src, ranked)
+    local where = kind == "gathered" and gatheredWhere(itemID)
+    if where then return L["Gathered · %s"]:format(where) end
+    local badge, best = badgeText(kind, sub, ranked), bestText(kind, itemID, src, ranked)
+    if badge and best then return L["%s · %s"]:format(badge, best) end
+    return badge or best
 end
 
 local function byChance(a, b) return (a.chance or 0) > (b.chance or 0) end
@@ -136,62 +157,43 @@ local function everySource(rows, src, ranked)
 end
 
 local function badgeRow(rows, kind, text)
-    if text then add(rows, L["• %s"]:format(text), TOKEN[kind], kind) end
+    if text then add(rows, text, TOKEN[kind], kind) end
 end
 
--- The source lines. In combat, or before ForeverDB is loaded, only what the recipe table knows.
+-- Line 1 (and, with Shift, every source under it). In combat, or before ForeverDB is loaded, only
+-- what the recipe table knows: Crafted, else (out of combat) where to look.
 local function sourceRows(rows, itemID, opts)
     local crafted = (not opts.combat or indexed) and #NS.RecipeFacts:MakersOf(itemID) > 0
-    if opts.combat then
-        if crafted then badgeRow(rows, "crafted", L["Crafted"]) end
-        return
-    end
-    local src = NS.Classify:Sources(itemID)
+    local src = not opts.combat and NS.Classify:Sources(itemID)
     if not src then
-        if crafted then badgeRow(rows, "crafted", L["Crafted"]) end
-        add(rows, L["Sources: open the Recipe tree"], "gtip.muted")
+        if crafted then
+            badgeRow(rows, "crafted", L["Crafted"])
+        elseif not opts.combat then
+            add(rows, L["Sources: open the Recipe tree"], "gtip.muted")
+        end
         return
     end
     local kind, sub = NS.Classify:Primary(itemID)
     local ranked = (kind == "vendor" or opts.shift) and NS.Classify:RankVendors(src) or {}
-    badgeRow(rows, kind, badgeText(kind, sub, ranked))
     if opts.shift then
-        everySource(rows, src, ranked)
-    else
-        bestLine(rows, kind, itemID, src, ranked)
-        if #src > 0 and NS.GetSetting("tooltip.shiftDetail") == true then
-            add(rows, L["Hold Shift for every source"], "gtip.muted")
-        end
+        badgeRow(rows, kind, badgeText(kind, sub, ranked))
+        return everySource(rows, src, ranked)
     end
+    local text = firstLine(kind, sub, itemID, src, ranked)
+    if TOKEN[kind] then badgeRow(rows, kind, text) elseif text then add(rows, text) end
 end
 
-local function recipeName(spell)
-    local r = NS.RecipeFacts:Get(spell)
-    return r and r.name or L["Recipe %d"]:format(spell)
+-- Line 2: "Used in N of your recipes", the known ones; no line when none is known.
+local function usedInRow(rows, users)
+    local known = 0
+    for _, spell in ipairs(users) do if NS.Known:IsKnown(spell) then known = known + 1 end end
+    if known > 0 then add(rows, L["Used in %d of your recipes"]:format(known)) end
 end
 
--- "Used in N of your recipes", then the first NAMES of them and "+K".
-local function usedInRows(rows, users)
-    if #users == 0 then return end
-    local known = {}
-    for _, spell in ipairs(users) do if NS.Known:IsKnown(spell) then known[#known + 1] = spell end end
-    table.sort(known)
-    add(rows, L["Used in %d of your recipes"]:format(#known))
-    if #known == 0 then return end
-    local names = recipeName(known[1])
-    if known[2] then names = L["%s, %s"]:format(names, recipeName(known[2])) end
-    if #known > NAMES then names = L["%s +%d"]:format(names, #known - NAMES) end
-    add(rows, names, "gtip.muted")
-end
-
-local function heldRow(rows, itemID, cat)
-    local n = NS.Counts:Have(itemID)
-    add(rows, cat and L["Held: %d · Bar category: %s"]:format(n, L[cat]) or L["Held: %d"]:format(n))
-end
-
---- The block's lines for `itemID`: { { text, token, kind } }, the brand first; nil for an item that
---- is no mat and no reagent. `opts.shift` lists every source; `opts.combat` keeps to the cheap lines.
---- Reads ForeverDB only while it is loaded, and never in combat.
+--- The block's lines for `itemID`: { { text, token, kind } }, at most two (Shift adds every source
+--- under line 1); nil for an item that is no mat and no reagent, or with nothing to say. `opts.shift`
+--- lists every source; `opts.combat` keeps to the cheap lines. Reads ForeverDB only while it is
+--- loaded, and never in combat.
 --- @param itemID number
 --- @param opts table|nil
 --- @return table|nil
@@ -207,11 +209,9 @@ function TT.Lines(itemID, opts)
     if not opts.combat then indexed = true end
     if not cat and #users == 0 then return nil end
     local rows = {}
-    add(rows, C.BRAND_SHORT, "gtip.title")   -- in-game HUD text: the short brand (owner ruling 6)
     sourceRows(rows, itemID, opts)
-    usedInRows(rows, users)
-    heldRow(rows, itemID, cat)
-    return rows
+    usedInRow(rows, users)
+    return #rows > 0 and rows or nil
 end
 
 -- ── writing ─────────────────────────────────────────────────────────────────────────────────
@@ -274,7 +274,7 @@ end
 local function memoLines(itemID, shift, combat)
     local key = table.concat({ itemID, shift and 1 or 0, combat and 1 or 0,
         NS.ForeverDB.IsLoaded() and 1 or 0, NS.GetSetting("tooltip.shiftDetail") == true and 1 or 0,
-        NS.Counts:Generation(), NS.IsTestMode() and 1 or 0 }, ":")
+        NS.IsTestMode() and 1 or 0 }, ":")
     local hit = memo[key]
     if hit ~= nil then return hit or nil end
     local lines = TT.Lines(itemID, { shift = shift, combat = combat })
@@ -283,10 +283,33 @@ local function memoLines(itemID, shift, combat)
     return lines
 end
 
+-- The surfaces of ours whose item tooltip is up (ShowItem sets, HideItem drops; weak-keyed): our
+-- element -> { itemID, extras }.
+local extrasFor = setmetatable({}, { __mode = "k" })
+local filling = false   -- inside ShowItem's own SetItemByID: ShowItem appends the extras itself
+
+-- The element that owns `tip`, read under pcall and the secret guard; nil when unreadable.
+local function ownerOf(tip)
+    local getOwner = Compat.Field(tip, "GetOwner")
+    if type(getOwner) ~= "function" then return nil end
+    local ok, owner = pcall(getOwner, tip)
+    if not ok or Compat.IsSecret(owner) then return nil end
+    return owner
+end
+
+-- Whether `tip` is one of our own surfaces' item tooltips (ShowItem's own fill, or a tooltip one of
+-- our elements owns): those get no block (the window redo's spec 6). Nothing of ours up: no owner read.
+local function ours(tip)
+    if filling then return true end
+    if next(extrasFor) == nil then return false end
+    local owner = ownerOf(tip)
+    return owner ~= nil and extrasFor[owner] ~= nil
+end
+
 -- One tooltip fill for `itemID`: the lines once per fill (the block's mark), nothing in a forbidden
--- tooltip.
+-- tooltip, nothing on our own surfaces.
 local function write(tip, itemID)
-    if not (wanted() and itemID and writable(tip)) then return false end
+    if not (wanted() and itemID and writable(tip)) or ours(tip) then return false end
     if block and block:Marked(tip, itemID) then return false end
     local lines = memoLines(itemID, shiftNow(), Compat.InCombatLockdown())
     if not lines then return false end
@@ -302,11 +325,9 @@ end
 
 -- ── the extras of our own surfaces (owner ruling 8) ────────────────────────────────────────
 
-local extrasFor = setmetatable({}, { __mode = "k" })   -- our element -> { itemID, extras }
-local filling = false   -- inside ShowItem's own SetItemByID: ShowItem appends the extras itself
-
 --- Whether TradeCraft's block is on `tip` for `itemID` in this fill (the block's mark; without
---- TooltipBlock, the fallback's record of its last write).
+--- TooltipBlock, the fallback's record of its last write). Never on our own surfaces since the window
+--- redo's R3 (diagnostics and the suites).
 --- @return boolean
 function TT.WroteBlock(tip, itemID)
     if type(itemID) ~= "number" then return false end
@@ -327,17 +348,9 @@ local function addExtra(tip, line)
     end
 end
 
-local function appendExtras(tip, entry, wrote)
-    for _, line in ipairs(entry.extras(wrote) or {}) do addExtra(tip, line) end
-end
-
--- The element that owns `tip`, read under pcall and the secret guard; nil when unreadable.
-local function ownerOf(tip)
-    local getOwner = Compat.Field(tip, "GetOwner")
-    if type(getOwner) ~= "function" then return nil end
-    local ok, owner = pcall(getOwner, tip)
-    if not ok or Compat.IsSecret(owner) then return nil end
-    return owner
+local function appendExtras(tip, entry)
+    if type(entry.extras) ~= "function" then return end
+    for _, line in ipairs(entry.extras() or {}) do addExtra(tip, line) end
 end
 
 -- A fill of `itemID` the client ran on its own (a refresh), on a tooltip one of our elements owns for
@@ -350,7 +363,7 @@ local function refillExtras(tip, itemID)
     if type(itemID) ~= "number" or Compat.Forbidden(tip) then return end
     local owner = ownerOf(tip)
     local entry = owner ~= nil and extrasFor[owner]
-    if entry and entry.itemID == itemID then appendExtras(tip, entry, TT.WroteBlock(tip, itemID)) end
+    if entry and entry.itemID == itemID then appendExtras(tip, entry) end
 end
 
 local function onPostCall(tip, data)
@@ -435,9 +448,9 @@ local function place(tip, el, group)
 end
 
 --- The game's item tooltip for `itemID` on our element `el` (see the header): owned by `el`, the item
---- through SetItemByID (or "Loading item N" while uncached, the item asked for), then `extras(wrote)`'s
---- lines, `wrote` telling whether the TradeCraft block is on it, then shown beside `group` (the body
---- placement). Answers whether it showed: never on a forbidden tooltip.
+--- through SetItemByID (or "Loading item N" while uncached, the item asked for) with no TradeCraft
+--- block, then `extras()`'s lines, then shown beside `group` (the body placement). Answers whether it
+--- showed: never on a forbidden tooltip.
 --- @param el table
 --- @param itemID number
 --- @param extras function|nil
@@ -445,8 +458,8 @@ end
 --- @return boolean
 function TT.ShowItem(el, itemID, extras, group)
     local tip = GameTooltip
-    if type(tip) ~= "table" or type(itemID) ~= "number" or Compat.Forbidden(tip) then return false end
-    local entry = type(extras) == "function" and { itemID = itemID, extras = extras } or nil
+    if el == nil or type(tip) ~= "table" or type(itemID) ~= "number" or Compat.Forbidden(tip) then return false end
+    local entry = { itemID = itemID, extras = type(extras) == "function" and extras or nil }
     extrasFor[el] = entry
     own(tip, el)
     local cached = Compat.ItemName(itemID) ~= nil
@@ -459,7 +472,7 @@ function TT.ShowItem(el, itemID, extras, group)
         pcall(tip.SetText, tip, L["Loading item %d"]:format(itemID))
         request(itemID)
     end
-    if entry then appendExtras(tip, entry, cached and TT.WroteBlock(tip, itemID)) end
+    appendExtras(tip, entry)
     pcall(tip.Show, tip)
     place(tip, el, group)
     return true

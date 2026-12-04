@@ -21,13 +21,13 @@ under pcall) to every handler of a shared event.
 
 | Event | Handler | Module |
 |---|---|---|
-| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
+| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder, `bar.show` "out of combat only" and the combat alpha) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Recipe tree's deferred first-open loads, if a tree with a root is still open), then `OnShoppingRegen` (the shopping-list adds refused in combat, each replayed once) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua`, `modules/Shopping.lua` |
 | `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
 | `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes; the visit's auto-open mark clears) | `modules/Shopping.lua` |
-| `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/Tooltip.lua` |
+| `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again), then `OnCardZoneChanged` (the recipe card's kept gathered zones drop, `NS.RecipeCard.ForgetZones`) | `modules/Tooltip.lua`, `modules/RecipeCard.lua` |
 | `GET_ITEM_INFO_RECEIVED` | `OnMatsBarSlotItemInfo` (the hovered mats-bar slot's item tooltip, showing "Loading item N", refills when that item arrives; nothing once the pointer left) | `modules/MatsBarSlot.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
@@ -155,14 +155,24 @@ and unregistered by the stand-down.
   The rows (`NS.TreeRows`) are a pooled frame list reused by index (as many as fit, at least 14; the
   mouse wheel scrolls); each holds a toggle button and a select button as siblings, and one cell per
   fixed column under the chrome's header band (Reagent / Source / Have: the kind word in its badge
-  token, then have/need). Their washes are the skin's list rows (`S.ListRow`: stripe, hover,
-  selection) and each row's tooltip opens beside the window (docked, beside the window and
+  token, then have/need; then the 22 px go column, `C.TREE.GO_W`), with no sub-text under the name.
+  In the Recipe tree the root and every crafted reagent with children draw as header bands
+  (`NS.TreeRows.IsBand`, `PaintBand`: a `tc.headerBg` fill following `list.header.bg`, inset by the
+  depth, the name in `heading` on its own GameFontNormal string, the count and the go mark at the
+  right, no Source cell, no stripe or hover, the list's selection when selected); a plain click on a
+  nested band folds or unfolds it (`View:Toggle(key, true)`) and selects it, and on the root band
+  only selects it (`View:Select`: the way back to the recipe card; its chevron folds it). The plain
+  rows' washes are the skin's list rows (`S.ListRow`: stripe, hover, selection) and each row's
+  tooltip opens beside the window (docked, beside the window and
   ProfessionsFrame together). A recipe row's (`Tip.ShowLines` with the skin owner `TradeCraft`) names
   the node with its note, source (in its badge color) and count; a reagent or mat row's is the game's
-  item tooltip (owner ruling 8, `NS.Tooltip.ShowItem`, see *Item tooltip*) with `Need N · Have N`, the
-  note and source while the TradeCraft block is off, and the click hints after it. A repaint under a
+  item tooltip (owner ruling 8, `NS.Tooltip.ShowItem`, see *Item tooltip*) with no TradeCraft block,
+  then one need line (`Need N · Have N`; the Mats tree's mat: `Held: N`) and one hint line kept to one
+  line (none in a view that is not live: test mode, a static view); the row's note is on its card and
+  its Source in its column. A repaint under a
   still pointer (wheel, rebuild) re-shows it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
-  the cells (`NS.TreeRows.FitName`, the pane width from `View:Layout`). Selecting lists the node's sources on the right: makers, vendors
+  the cells and the go column (`NS.TreeRows.FitName`, the pane width from `View:Layout`: the Recipe
+  tree's pane is `C.RECIPE_TREE.TREE_W`, 330 px, in both placements). Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
   recipe card* below), which keeps the source list as the reagent card's sources. The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
@@ -176,29 +186,48 @@ and unregistered by the stand-down.
   `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild every open view; a successful
   `ITEM_DATA_LOAD_RESULT` for an item a view waits on rebuilds it on the next frame, and one the
   card waits on (`TV.WaitForItems`) repaints only its pane on the next frame.
-- **The recipe card** (v0.2.0's M5). The Recipe tree hands its view `detail = NS.TreeCard.Paint`,
-  which follows the selected row (the root when none). The recipe row (the root) draws
-  `NS.RecipeCard.Recipe(recipeID)`: its name and "Craft now: N · after sub-crafts: +N"; the
-  thresholds (`Compat.RecipeSkillThresholds`: the client's recipe-info fields named in
+- **The recipe card** (v0.2.0's M5, laid out as ItemTree's tooltip by the window redo's R2). The
+  Recipe tree hands its view `detail = NS.TreeCard.Paint`, which follows the selected row (the root
+  when none). The recipe row (the root) draws `NS.RecipeCard.Recipe(recipeID)` as a title (the name,
+  gold, a size up) and the craft counts muted, then sections, each a gold head (`heading`)
+  `C.CARD.SECTION_GAP` px under the line above. **Skill**, with the thresholds
+  (`Compat.RecipeSkillThresholds`: the client's recipe-info fields named in
   `C.SKILL_THRESHOLD_FIELDS`, else LibKa0s-Recipes-1.0's `min` / `yellow` / `gray`, green the
-  midpoint) and the player's skill in the recipe's own profession (`Compat.ProfessionSkill`), and with
-  both a `W.Bar` (`BarStyle("row", { showMarkers = true })`, value the skill, max gray, markers at
-  yellow and green, its fill the band's `tc.diff*` token) over a line of the four numbers in their
-  band colors; "Skill-up chance: N%" (`SkillUpChance`: 1 at or below yellow, 0 at gray, else
-  (gray - skill) / (gray - yellow), hidden while the skill is below orange); the made item's Use text
-  (`Compat.ItemUseText`, word-wrapped onto lines of `C.CARD.WRAP` characters: a pane line never
-  wraps); one line per
-  gathered reagent (its best ForeverDB node, skin or drop, only while ForeverDB is loaded); the cost
-  rows (`NS.Prices.Unit`: the best vendor's price from ForeverDB through `Classify:BestVendor`, else
-  Auctionator's `GetAuctionPriceByItemID` under the caller id `TradeCraft`), the priced total (marked
-  partial while a reagent is unpriced) and the vendor sell (`Compat.ItemSellPrice` x madeMin) and
-  auction lines (the auction value net of the house's `C.PRICES.AUCTION_CUT`), each with profit per skill-up (profit / chance), per craft without a chance, "no
-  skill-ups" at gray, and withheld ("N reagents have no price") while partial; "No auction data"
-  without Auctionator or a scan. Any other row draws `NS.RecipeCard.Reagent(node)`: held and needed,
-  `TV.SourcesFor(node)` (each a waypoint), its unit price, "Used in N recipes, K known" and "Open in
-  the Mats tree" (`NS.TreeNav.Open`). The lines paint through the view's pooled line list
-  (`TV.PaintLines`) and are built once per rebuild and selection, and again on a skin switch (the
-  pane is under `NS.SkinPaint`; the threshold numbers carry their band colors as escapes). A made
+  midpoint) and the player's skill in the recipe's own profession (`Compat.ProfessionSkill`): "Skill
+  range starts at N" and the bar (`NS.RecipeCard.SkillBar` drawn by `NS.TreeCardBar`: four segments in
+  the `tc.diff*` tokens sized by orange..yellow..green..gray and a gray tail, a marker at the skill,
+  the four thresholds and "You: N" under it). LibKa0s-Recipes' `min` is the recipe's
+  MinSkillLineRank, 1 for nearly every recipe, so the orange band is drawn no wider than
+  yellow..gray: the scale starts at max(orange, yellow - (gray - yellow)), and when that cuts orange
+  short the band is open (the first number reads `<N` and the range line is left out). Thresholds out
+  of order draw no Skill section. A threshold number that would overlap one already placed hides
+  (the gray one and the first are placed first). **Skill-up chance** (`SkillUpChance`: 1 at or below
+  yellow, 0 at gray, else (gray - skill) / (gray - yellow), hidden while the skill is below orange),
+  its value at the right in the token of the band the skill sits in (`BandOf`). **Use**: the made
+  item's Use text (`Compat.ItemUseText`, word-wrapped onto lines of `C.CARD.WRAP` characters: a pane
+  line never wraps). **Gathered**: each gathered reagent's name, and at the right
+  `NS.RecipeCard.Gathered`: its best ForeverDB node, skin or drop (only while ForeverDB is loaded),
+  as the node's kind and skill (`NS.Recipes.GatherNode`) or the creature, and the zone of its nearest
+  spot on the player's continent (`NS.Waypoint:Pick`; none for its `far` answer), small and muted,
+  never the item's own name. The zone is kept per gathering row until `ZONE_CHANGED_NEW_AREA` or
+  `FDB_LOADED` (`RecipeCard.ForgetZones`), so a rebuild scans no spots. **Cost**: each reagent as "name ×n" (the name alone for
+  one) with its price source (vendor, or Auctionator) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`:
+  `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
+  ForeverDB through `Classify:BestVendor`, else Auctionator's `GetAuctionPriceByItemID` under the
+  caller id `TradeCraft`); then Reagents (the total, marked partial while a reagent is unpriced),
+  Vendor sell price (`Compat.ItemSellPrice` x madeMin) and Auction price (net of the house's
+  `C.PRICES.AUCTION_CUT`), each sale with its profit after its value (per skill-up, profit / chance;
+  per craft without a chance or at gray), a loss in `sem.danger`, and a muted caption naming the
+  figure ("no skill-ups" at gray, "N reagents have no price" while partial, when the profit is
+  withheld); "No auction data" without Auctionator or a scan. Any other row draws
+  `NS.RecipeCard.Reagent(node)` in the same style: the name as the title, the row's note under it in
+  `text.muted` (not learned, the yield, a cycle, the depth cap), held and needed; Sources
+  (`TV.SourcesFor(node)`, each a waypoint), Price (its unit price at the right), and Recipes ("Used
+  in N recipes, K known" and "Open in the Mats tree", `NS.TreeNav.Open`). The lines paint through the
+  view's pooled line list (`TV.PaintLines`: per line a text role, a size, a gap and a height, a
+  right-aligned value and a note) and are built once per rebuild and selection, and again on a skin
+  switch (the pane is under `NS.SkinPaint`; a loss carries its color as an escape, the bar repaints
+  under its own `NS.SkinPaint`). A made
   item whose sell price is uncached is requested once a session (`NS.TreeModel:Request`) and waited
   on (a Select of another row or a rebuild drops the wait); a Use spell still loading is waited on
   through `Compat.OnSpellLoad` once a session per spell, and its callback queues one repaint for the
@@ -218,8 +247,9 @@ and unregistered by the stand-down.
   ProfessionsFrame. `Placement()` is "docked" while `tree.dock` is on and the follower is visible,
   else "floating". Docked, the window is anchored to ProfessionsFrame's right edge past the widest of
   its shown children there (other addons' side tabs, read on every host show, now and on the next
-  frame), `DOCK_W` wide, at the host's strata and not clamped to the screen (so it never slides over
-  the host); floating, it sits at `tree.point`, `FLOAT_W` x `FLOAT_H`, HIGH, clamped.
+  frame), `W` (720 px) wide, at the host's strata and not clamped to the screen (so it never slides
+  over the host); floating, it sits at `tree.point`, `W` x `FLOAT_H`, HIGH, clamped. One width in both
+  placements (the window redo's decision 1, `RT.Width()`).
 - **Following the host.** The follower's OnShow brings the docked window up while `tree.open` holds
   (or re-places a tree the binding opened floating with `tree.dock` on) and repaints it; its OnHide
   hides a docked window quietly, writing nothing. A floating window ignores the host, but both edges
@@ -274,9 +304,9 @@ and unregistered by the stand-down.
   Mats tree, a recipe row → that recipe in the Recipe tree (pinned), the item root → its crafting
   tree only when `NS.RecipeFacts:MakersOf` names a maker. With none, the swap mark and the menu's
   first row are disabled and nothing opens.
-- **The row.** The row under the pointer shows the hover mark (`Mats tree` / `Recipe tree`) when the
-  node has a target; it is as wide as its text (at most `C.TREE.MARK_W`), the name is cut before it
-  and the note hides while it shows. A plain click on it, or a Ctrl-click on the row, opens the
+- **The row.** The go mark (an `external-link` header mark in the row's 22 px go column, after every
+  cell, so it never covers the name or the Source text) shows when the node has a target and the view
+  is live: on a plain row while the pointer is on it, on a header band always. A plain click on it, or a Ctrl-click on the row, opens the
   target; on the mark a right-click or Shift-click is the row's, and entering it keeps the row's
   hover and tooltip. Shift-click links the item (`NS.TreeNav.LinkItem`, the mats bar's too). A
   right-click opens LibKa0s-Widgets' shared `ContextMenu` at the pointer: open in the other tree,
@@ -309,28 +339,30 @@ and unregistered by the stand-down.
   TooltipDataProcessor, else a GameTooltip `OnTooltipSetItem` HookScript), attached on the first
   stand-up and never again. Per fill, gated by the stand-down and `tooltip.enabled`, skipping a
   forbidden tooltip, a comparison tooltip and a secret item id, once per fill (the block's mark):
-  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe: the short brand
-  (`C.BRAND_SHORT`, "TradeCraft"); the source badge and the best source (the nearest vendor and the
-  seller count, the likeliest drop or node, the maker) read through `NS.Classify` only while
-  ForeverDB is loaded, else "Sources: open the Recipe tree"; with Shift (`tooltip.shiftDetail`)
-  every source instead; "Used in N of your recipes" and the first two names; "Held: n · Bar
-  category: X". In combat only Crafted (the recipe table), used-in and held,
-  and those two only once the recipe index is built (warmed out of combat on the stand-up's next
-  frame). The lines are memoized per item, Shift, combat, ForeverDB-loaded, Shift-detail setting
-  and bag generation (the client refills a hovered tooltip about five times a second); the memo
-  drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the stand-down. One build
-  ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's Guard).
-  Our own surfaces show this same item tooltip (v0.2.0's M7, owner ruling 8): a mats-bar slot and a
-  reagent or mat row call `NS.Tooltip.ShowItem(el, itemID, extras, group)`, which owns GameTooltip
-  for the element (LibKa0s-Tooltip-1.0 `Own`), fills it with `SetItemByID` (so the post call above
-  writes the block, and other addons add theirs), appends the surface's extra lines, told by
-  `NS.Tooltip.WroteBlock` (the block's mark; without TooltipBlock, the fallback hook's record of its
-  last write) whether the block is on it so nothing is said twice, shows it and places it beside the
+  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe, at most two lines since the window
+  redo's R3 (no brand line, no "Hold Shift" line, no recipe names, no held line): line 1 the source
+  badge and the best spot in the kind's color ("Vendor · 60c · 2 sellers · Nearest: X, Zone", a
+  gathered item as the recipe card's `NS.RecipeCard.Gathered` places it, "Crafted · Made by X"), read
+  through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the Recipe tree"; line 2
+  "Used in N of your recipes" (the known ones; no line for none). With Shift (`tooltip.shiftDetail`)
+  the badge, then every source under it. In combat only Crafted (the recipe table) and used-in, and
+  those only once the recipe index is built (warmed out of combat on the stand-up's next frame); an
+  item with nothing to say gets no block. The lines are memoized per item, Shift, combat,
+  ForeverDB-loaded and Shift-detail setting (the client refills a hovered tooltip about five times a
+  second); the memo drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the
+  stand-down. One build ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's
+  Guard).
+  Our own surfaces show the game's item tooltip WITHOUT the block (v0.2.0's M7, owner ruling 8; the
+  window redo's spec 6): a mats-bar slot and a reagent or mat row call
+  `NS.Tooltip.ShowItem(el, itemID, extras, group)`, which owns GameTooltip for the element
+  (LibKa0s-Tooltip-1.0 `Own`), fills it with `SetItemByID` (other addons add their lines; the post
+  call above writes nothing inside that fill nor on a tooltip one of our elements owns), appends the
+  surface's two extra lines (the need, then one hint line), shows it and places it beside the
   surface's window group (`PlaceOr`, body). A single extra line wraps unless it opts out (the slot's
-  click hints). The extras are kept per owning element until `HideItem`, so a refill the client runs
+  hint line). The extras are kept per owning element until `HideItem`, so a refill the client runs
   on its own (a `TOOLTIP_DATA_UPDATE` refresh re-runs the item fill and the post calls) appends them
-  again from the same post call, after the block. An uncached item reads "Loading item N" and is asked
-  for once a session (`NS.TreeModel:Request`).
+  again from the same post call, still with no block. An uncached item reads "Loading item N" and is
+  asked for once a session (`NS.TreeModel:Request`).
 - **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
   click is where the player asked; in combat it says the add waits and queues it, replayed once on
   `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
@@ -360,14 +392,19 @@ and unregistered by the stand-down.
 - **Tracker.** `TRACK_ADD(recipeID, qty)` → `NS.Tracker:Add` (`char.tracked`; tracking again sets the
   count), `TRACK_CHANGED`, a re-check and a repaint. `Progress(recipeID)` is
   `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node, an unlearned
-  maker's node or one that does not expand), have and need summed. The list: one line per recipe ("name ×N", "ready"
-  once craftable) and one per leaf ("item have/need", a bar in its kind's badge color, "done" when
-  covered). Craftable is `NS.Craft:Possible` (every craft possible, sub-crafts included) reaching N; the re-check (on Add,
+  maker's node or one that does not expand), have and need summed. The list (the window redo's R4):
+  under the title band `TradeCraft - Tracker` (lock · settings · close), one header band per recipe
+  (the chevron, "name", joined with "ready" once craftable, and "×N"; a plain left click folds that
+  band alone, a modified click does nothing; session state, cleared when the recipe is untracked or
+  tracked anew) and, while it is open, one row per leaf (the item's name, then a bar: the
+  trough, a fill in `tc.barFill` while short and `tc.barDone` once covered, "have / need" centered).
+  Every color is a `NS.SkinPaint` target, so a skin switch repaints the bands and bars with no
+  relayout. Craftable is `NS.Craft:Possible` (every craft possible, sub-crafts included) reaching N; the re-check (on Add,
   `BAGS_CHANGED`, `KNOWN_CHANGED`) shows one LibKa0s-Toast-1.0 toast (`tracker.toast`) on the edge
   into craftable (`done`) and re-arms below it; on `BAGS_CHANGED` and `KNOWN_CHANGED` (skipped with
   nothing tracked) the re-check and repaint are one `tracker` perf bracket. Each tracked recipe's
   tree is built from the whole bags, so two tracked recipes sharing a mat each count the same stock
-  (progress per recipe). The header drags the list unless locked (the `tracker.locked` row, written
+  (progress per recipe). The title band drags the list unless locked (the `tracker.locked` row, written
   through `NS.SetByPath` by its lock mark); its close mark and `/tc track` put it away for the session.
 
 ## The stand-down
@@ -391,7 +428,7 @@ recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3, its Footer readin
 shows `NS.TestMode.BarModel()` (the mockup's thirteen categories) under its own strip, the tracker
 shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper Ore) under a strip on its
 top edge whether or not anything is tracked, and the item tooltip block on Mild Spices reads
-`NS.TestMode.TooltipLines` (the mockup's vendor, used-in and held lines). Off, or combat: the window
+`NS.TestMode.TooltipLines` (the test marker, then the vendor line with its Nearest spot, then used-in). Off, or combat: the window
 test mode opened closes, the bar goes back to its real model, the tracker to the tracked recipes (or
 hides), and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent on every edge; the tracker and
 the tooltip subscribe to it. Each sample goes through its surface's own render path.
@@ -405,31 +442,55 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   pane, the sample mat (`NS.TestMode.MatsRoot`, `MatsStatus` on its Footer) in test mode while the
   window is up (see *The Mats tree and moving between the trees* above).
 - **The mats bar** (`modules/MatsBar.lua`, the plan's M6): `MB.Model()` scans the bags
-  (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, keeps
-  the items `NS.Classify:MatCategory` places, less `bar.hidden`, and groups them by category in
-  `bar.order` (`MB.Order()`: the stored keys, then any missing key in the default order), each
-  category's items most held first; empty categories are dropped. Test mode's sample replaces it.
+  (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, adds
+  every Always show item none of is held at count 0, keeps what `NS.MatsBarItems.Visible` shows (the
+  window redo's R6: Never show hides; under `bar.mode` "always" only Always show), files each under
+  `NS.MatsBarItems.CategoryOf` (an override in `bar.catOf`, else the natural category) and groups
+  them in `MB.Order()` (the stored keys that name a category, then any missing built-in key in the
+  default order, then any missing custom category), each category's items most held first; empty
+  categories are dropped. An item at count 0 is drawn desaturated (grayed). Under "only my Always
+  show list" with that list empty the bar draws one hint line (`NS.MatsBarItems.Hint()`) instead of
+  hiding, sized to it. Test mode's sample replaces it.
   `BAGS_CHANGED` refreshes the bar. A refresh is one `bar` bracket: every pool (category buttons,
   grid slots, grid labels) is released and `bar.layout` lays the model, `NS.MatsBarBar` (one button
-  per category, its top item's icon, its total and its name) or `NS.MatsBarGrid` (one row per
-  category, sorted by `bar.gridSort`), every slot drawn by `NS.MatsBarSlot` in the macro-bar look
-  (v0.2.0's M7: the icon's HUD edge, the count and the label in the HUD face on an overlay over that
-  edge, the bar's bar.bg and bar.border backdrop with its edge in the skin's bar border style and size,
-  repainted on a skin switch). The bar's flyout (bar layout) opens on a hover
-  out of combat or on a click (`bar.flyout`) over its button, up or down by screen half (to the side
-  on a vertical bar, the shape turned so the first column is the nearest), with no
-  header and no hint: the category's items most held first, the first next to the button, one
-  column up to six and rows of four past that (`NS.MatsBarBar.FlyoutLayout`), clamped to the
-  screen; a rebuild re-opens it on the same category. It sits one strata above the bar
+  per category, its top item's icon, its total and its name, in cells `NS.MatsBarBar.Cell` places
+  from `bar.grow`, `bar.wrapAfter` and `bar.wrapGrow`, inside `bar.padding`) or `NS.MatsBarGrid` (one
+  row per category, sorted by `bar.gridSort`; columns while the bar grows up or down), every slot
+  drawn by `NS.MatsBarSlot` in the macro-bar look (v0.2.0's M7: the icon's HUD edge, the count and the
+  label in the HUD face on an overlay over that edge), as the Look tab sets it (the window redo's R5:
+  the zoom, the count's corner, the label's side, text, size and accent, and a quality or category
+  edge of ours over the library's), and the backdrop from the backdrop and border rows (the skin's
+  `bar.bg` and `bar.border` while each color's `<color>FromSkin` companion is on; the edge as
+  `S.BarBorder` answers it, the skin's real style winning while `bar.borderSize` is 0), all repainted
+  on a skin switch; a plain repaint sets a slot's fonts, its edge's backdrop and the bar's backdrop
+  only when what they would set changed. The bar's alpha is
+  `NS.MatsBar.Alpha()`: the Master controls' opacity, times `bar.combatAlpha` in combat and
+  `bar.fadeAlpha` while the pointer is not over the bar and no flyout is open (re-read on the bar's, a
+  slot's and the flyout's enter and leave, and when the flyout closes), or 0 under Show the bar "on hover"; never faded unlocked or in
+  test mode. "Out of combat only" hides the bar at the combat-start edge, as the visibility ladder
+  does. The bar's flyout (bar layout) opens on a hover
+  out of combat or on a click (`bar.flyout`) over its button, in `bar.flyGrow`'s direction or, under
+  "auto", up or down by screen half (to the side on a bar growing up or down, the shape turned so the
+  first column is the nearest), with no header and no hint: the category's items in `bar.flySort`'s
+  order (`NS.MatsBar.SortItems`), the first next to the button, one column up to `bar.flyColumnMax`
+  and rows of `bar.flyCols` past that (`NS.MatsBarBar.FlyoutLayout`), at `bar.flyScale` and
+  `bar.flyGap`, clamped to the screen; a hover flyout closes `bar.flyCloseDelay` after the pointer
+  leaves; a rebuild re-opens it on the same category. It sits one strata above the bar
   (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
   outside it and its category button closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's tooltip
   is the game's item tooltip beside the bar (beside the bar and its flyout for a flyout slot) with
-  `NS.MatsBarSlot.TooltipExtras` after it: "Shopping list: need N more" while the list needs it, used
-  in and held while the TradeCraft block is off, and the three click hints last; a repaint and the
+  `NS.MatsBarSlot.TooltipExtras` after it (no TradeCraft block): "Shopping list: need N more" while
+  the list needs it, else "Held: N", then one hint line; a repaint and the
   item's `GET_ITEM_INFO_RECEIVED` refill the hovered slot's while it is on screen. In combat a hover
   on another category than the open one does not hold the open flyout, which closes after its grace.
   A slot's click
   opens `NS.MatsTree.ShowItem(item)` (v0.2.0's M4), Shift+click inserts its chat link, Alt+click adds it
-  to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
-  with nothing to show hides; the stand-down hides the bar and closes its flyout.
+  to `bar.hidden` (through the seam, taking it off Always show; the Mats bar page's Never show list
+  removes it). A right-click opens a LibKa0s-Widgets ContextMenu at the pointer
+  (`NS.MatsBarSlot.MenuRows`): on an item slot Move to category (`NS.MatsBarItems.SetCategory`),
+  Always show, Never show and Open the shopping list (`NS.ShoppingWindow.Toggle`); on a category
+  button Open the shopping list and Mats bar settings (`NS.OpenOptionsPanel("bar")`, disabled while
+  in combat, read each time the menu asks, so an open menu follows combat's edge). Every other pick writes profile data or opens a window of ours, so the menu works in
+  combat. A setting change through these writes rebuilds the bar (the rows' `onChange`). A locked bar
+  with nothing to show (and no hint) hides; the stand-down hides the bar and closes its flyout.

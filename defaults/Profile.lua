@@ -6,6 +6,8 @@ local _, NS = ...
 -- switch arrive milestone by milestone. The pip colors are skin owner tokens (core/SkinSetup.lua),
 -- not rows.
 
+local BAR = NS.Constants.MATS_BAR
+
 -- The mats bar's default category order: the fourteen keys of core/Constants.lua, as a fresh list.
 local function categoryOrder()
     local out = {}
@@ -33,17 +35,39 @@ NS.defaults = {
         -- so is the Mats tree's (`matsPoint`, v0.2.0's M4, written by modules/MatsTree.lua's drag stop).
         tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
                  open = true, locked = false },
-        -- The mats bar (the plan's M6): its switch, layout, direction, icon size and gap, the
-        -- category labels and counts, how a category's flyout opens, how the grid sorts a row
-        -- ("count": most held first; "name"), the category order both layouts share (every key of
-        -- C.CATEGORIES once) and the hidden items (itemID = true; Alt+click adds, the Mats bar
-        -- page's Hidden mats list removes). Its drop point is drag-only state no control sets
+        -- The mats bar (the plan's M6; its Layout and Look tabs the window redo's R5). Layout: its
+        -- switch, layout, which way the bar grows ("right", "left", "up", "down"; v0.2.0's
+        -- bar.orientation, folded in by core/Database.lua's 1 -> 2 step), how many buttons before it
+        -- wraps (0: never) and which way the wrap grows (across bar.grow), icon size, gap and padding,
+        -- how the grid sorts a row ("count": most held first; "name"). The flyout: how it opens, which
+        -- way its icons grow ("auto": away from the nearer screen edge), its column and its rows, its
+        -- sort ("count", "name", "quality"), scale, gap from the bar and close delay (seconds). Look:
+        -- the backdrop and the border, each on or off with a color ({ r, g, b, a }: Ka0s Default's
+        -- bar.bg and bar.border) and its companion (`<color>FromSkin`, true: draw the skin's bar.bg or
+        -- bar.border and not the swatch; skinning-§6), and the border's thickness (0: the skin's), the
+        -- alpha when not hovered (1: no fade), when the bar shows ("always", "nocombat", "hover") and
+        -- its alpha in combat, the slot edge ("skin", "quality", "category"), the icon zoom (percent off
+        -- each side), the count and where it sits, the category labels, their text ("name", "short"),
+        -- place ("below", "above") and size, and the category accents. Scale and opacity are the
+        -- Master controls' (`scale`, `alpha` above). Then the category order both layouts share (every
+        -- key of C.CATEGORIES once, then any custom category's key) and the Items tab (the window redo's
+        -- R6, modules/MatsBarItems.lua): what the bar shows (mode "held": every mat held less Never
+        -- show; "always": only Always show), Always show (itemID = true: on the bar at 0, grayed), Never
+        -- show (`hidden`, itemID = true; Alt+click adds), the category overrides (`catOf`, itemID =
+        -- category key) and the player's own categories (`custom`, { { key = "c1", name } }). Its drop point is drag-only state no control sets
         -- (`point`), written by modules/MatsBar.lua alone, with no default: it starts at the
         -- screen's center.
         bar = {
-            enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46, spacing = 4,
-            labels = true, counts = true, flyout = "hover", gridSort = "count",
-            order = categoryOrder(), hidden = {},
+            enabled = true, layout = "bar", grow = "right", wrapAfter = 0, wrapGrow = "down",
+            iconSize = 46, spacing = 4, padding = BAR.PAD, gridSort = "count",
+            flyout = "hover", flyGrow = "auto", flyColumnMax = BAR.FLY_COLUMN_MAX, flyCols = BAR.FLY_COLS,
+            flySort = "count", flyScale = 1, flyGap = BAR.FLY_GAP, flyCloseDelay = BAR.FLY_GRACE,
+            backdrop = true, backdropColor = { 0, 0, 0, 0.5 }, backdropColorFromSkin = true,
+            border = true, borderColor = { 0, 0, 0, 1 }, borderColorFromSkin = true, borderSize = 0,
+            fadeAlpha = 1, show = "always", combatAlpha = 1,
+            slotBorder = "skin", iconZoom = BAR.ZOOM, counts = true, countPoint = "BOTTOMRIGHT",
+            labels = true, labelText = "name", labelPoint = "below", labelSize = BAR.LABEL_SIZE, accents = false,
+            order = categoryOrder(), mode = "held", always = {}, hidden = {}, catOf = {}, custom = {},
         },
         -- The item tooltip's "used in" lines (the plan's M7) and their Shift detail.
         tooltip = { enabled = true, shiftDetail = true },

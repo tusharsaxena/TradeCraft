@@ -291,6 +291,39 @@ function Compat.ItemName(itemID)
     return name
 end
 
+-- A quality read as a number, nil for a secret or anything else.
+local function quality(q)
+    if Compat.IsSecret(q) or type(q) ~= "number" then return nil end
+    return q
+end
+
+--- An item's quality (0 poor .. 5 legendary): C_Item.GetItemQualityByID, else C_Item.GetItemInfo's
+--- third answer (both unverified on WoW Forever; /tc probe lists them), or nil while the item is not
+--- cached, for a secret or without either API. The mats bar's flyout sort and slot border read it.
+--- @param itemID number
+--- @return number|nil
+function Compat.ItemQuality(itemID)
+    if type(itemID) ~= "number" or not C_Item then return nil end
+    local q = C_Item.GetItemQualityByID and quality(C_Item.GetItemQualityByID(itemID)) or nil
+    if q == nil and C_Item.GetItemInfo then q = quality((select(3, C_Item.GetItemInfo(itemID)))) end
+    return q
+end
+
+--- The game's own color for item quality `q` (C_Item.GetItemQualityColor, else the client's
+--- ITEM_QUALITY_COLORS table) as r, g, b, or nil.
+--- @param q number
+--- @return number|nil, number|nil, number|nil
+function Compat.QualityColor(q)
+    if type(q) ~= "number" then return nil end
+    if C_Item and C_Item.GetItemQualityColor then
+        local r, g, b = C_Item.GetItemQualityColor(q)
+        if type(r) == "number" and not Compat.IsSecret(r) then return r, g, b end
+    end
+    local c = type(ITEM_QUALITY_COLORS) == "table" and ITEM_QUALITY_COLORS[q]
+    if type(c) == "table" and type(c.r) == "number" then return c.r, c.g, c.b end
+    return nil
+end
+
 --- Ask the client to load an item's data (C_Item.RequestLoadItemDataByID); ITEM_DATA_LOAD_RESULT
 --- answers. A no-op without the API.
 --- @param itemID number
@@ -595,6 +628,19 @@ end
 function Compat.Money()
     if type(GetMoney) ~= "function" then return nil end
     return plainNumber(GetMoney())
+end
+
+--- `copper` (a whole number of copper, 0 or more) as the game draws money, with its gold, silver and
+--- copper coin icons (C_CurrencyInfo.GetCoinTextureString, else the older global of the same name);
+--- nil without either, for a non-string answer or a secret (the caller writes the plain text).
+--- @param copper number
+--- @return string|nil
+function Compat.CoinText(copper)
+    local api = C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString
+    if type(api) ~= "function" or type(copper) ~= "number" then return nil end
+    local ok, text = pcall(api, copper)
+    if not ok or Compat.IsSecret(text) or type(text) ~= "string" or text == "" then return nil end
+    return text
 end
 
 --- Buy `qty` of merchant slot `index` (BuyMerchantItem). The shopping window's Buy click is the

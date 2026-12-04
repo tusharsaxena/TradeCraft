@@ -6,9 +6,11 @@ local _, NS = ...
 -- ONE FRAME, TWO PLACEMENTS. `TradeCraftRecipeTree` is always a child of UIParent.
 --   docked    anchored TOPLEFT / BOTTOMLEFT to ProfessionsFrame's TOPRIGHT / BOTTOMRIGHT, past the
 --             side tabs other addons hang there (Compat.RightEdgeTabs, re-read now and on the next
---             frame on every host show), DOCK_W wide, at the host's strata (Compat.FrameStrata).
+--             frame on every host show), W wide, at the host's strata (Compat.FrameStrata).
 --   floating  at tree.point (drag-only state, written by the title bar's drag stop alone),
---             FLOAT_W x FLOAT_H, HIGH (LAYERS.STRATA.WINDOW).
+--             W x FLOAT_H, HIGH (LAYERS.STRATA.WINDOW).
+-- ONE WIDTH (the window redo's decision 1): C.RECIPE_TREE.W (720) in both placements, the tree pane
+-- C.RECIPE_TREE.TREE_W (330) and the card pane the rest; RT.Width() answers the width laid out.
 -- Placement() is "docked" exactly when tree.dock is true and the follower IsVisible(); otherwise
 -- "floating". THE FOLLOWER is a 1x1 frame of ours parented to ProfessionsFrame: its OnShow / OnHide
 -- drive the docked window (RT.OnHostShown). Nothing is hooked on ProfessionsFrame and no field is
@@ -37,11 +39,13 @@ local _, NS = ...
 -- un-pin it. A re-fired selection of the same recipe keeps its folds.
 --
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
--- placements, the marks swap · dock · lock · settings · close, the test strip, the column header
--- Reagent / Source / Have, the action bar (the stepper, Track and + Shopping list) and the library
--- Footer (the roll-up left, the version right). The swap mark (`transfer`, v0.2.0's M4) opens the
+-- placements, the marks swap · shop · dock · lock · settings · close, the test strip, the column header
+-- Reagent / Source / Have (and the go column, modules/TreeRows.lua), the action bar (the stepper,
+-- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The swap mark (`transfer`, v0.2.0's M4) opens the
 -- selected row (the root when none) in the Mats tree (NS.TreeNav.Swap); with no target there (no
--- recipe, an enchant) it is disabled and dimmed, repainted after every paint of the view.
+-- recipe, an enchant) it is disabled and dimmed, repainted after every paint of the view. The shop mark
+-- (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle); its
+-- art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
 --
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while
@@ -74,6 +78,7 @@ local itemShown       -- the item ShowItem asked for (diagnostics, the suites)
 local following = true
 local offset = 0      -- how far past the host's edge other addons' tabs reach
 local placed          -- the placement the last place() laid out
+local laidW           -- the width the last place() gave the window (RT.Width)
 local quiet = false   -- a hide or show in progress writes no tree.open
 local testShown = false   -- test mode put the window up (RT.Show{quiet}): its hide writes no tree.open
 local hostGoneAt      -- GetTime() of the follower's last OnHide
@@ -130,10 +135,11 @@ local function placeFloating()
     else
         frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end
-    frame:SetSize(WIN.FLOAT_W, WIN.FLOAT_H)
+    frame:SetSize(WIN.W, WIN.FLOAT_H)
+    laidW = WIN.W
     frame:SetClampedToScreen(true)
     frame:SetFrameStrata(LAYERS.STRATA.WINDOW)
-    if view then view:Layout(WIN.FLOAT_W) end
+    if view then view:Layout(WIN.W) end
 end
 
 local function placeDocked()
@@ -142,11 +148,16 @@ local function placeDocked()
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, 0)
     frame:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", x, 0)
-    frame:SetWidth(WIN.DOCK_W)
+    frame:SetWidth(WIN.W)
+    laidW = WIN.W
     frame:SetClampedToScreen(false)   -- clamped, a narrow screen would push it over the host
     frame:SetFrameStrata(Compat.FrameStrata(pf))
-    if view then view:Layout(WIN.DOCK_W) end
+    if view then view:Layout(WIN.W) end
 end
+
+--- The width the window was laid out at: C.RECIPE_TREE.W in both placements (decision 1).
+--- @return number
+function RT.Width() return laidW or WIN.W end
 
 local paintMarks   -- defined with the marks below
 
@@ -164,7 +175,7 @@ local function placeSoon()
     NS.addon:ScheduleTimer(function() place() end, 0)
 end
 
--- ── the marks: swap, dock, lock, settings, close ───────────────────────────────────────────
+-- ── the marks: swap, shop, dock, lock, settings, close ─────────────────────────────────────
 
 local function marks() return chrome and chrome.hb end
 
@@ -198,11 +209,13 @@ local function dockClick()
 end
 
 -- The title-bar extras (standalone-windows, *Title-bar controls*), inward of settings and close:
--- swap · dock · lock, catalog art names resolved by LibKa0s-Media.
+-- swap · shop · dock · lock, catalog art names resolved by LibKa0s-Media.
 local function extras()
     return {
         { key = "swap", icon = art("transfer"), glyph = L["‹›"], onClick = function() NS.TreeNav.Swap(view, "recipe") end,
           tip = L["Open in the other tree"] },
+        { key = "shop", icon = art("cart"), glyph = L["$"], onClick = function() NS.ShoppingWindow.Toggle() end,
+          tip = L["Show or hide the shopping list"] },
         { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
         { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
     }
@@ -235,7 +248,7 @@ end
 
 local function buildBody(f)
     view = NS.TreeView:Create(chrome.body, {
-        width = WIN.FLOAT_W, isOpen = function() return RT.IsShown() and running() end,
+        width = WIN.W, treeWidth = WIN.TREE_W, isOpen = function() return RT.IsShown() and running() end,
         columns = NS.TreeRows.RecipeColumns(), actionBar = chrome.actionBar, tipGroup = tipGroup,
         detail = function(v, pane, node) NS.TreeCard.Paint(v, pane, node) end,   -- the card (M5), read at call time
         nav = "recipe", onPaint = function() paintMarks() end,
@@ -267,7 +280,7 @@ local function build()
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:EnableMouse(true)
-    f:SetSize(WIN.FLOAT_W, WIN.FLOAT_H)
+    f:SetSize(WIN.W, WIN.FLOAT_H)
     f:Hide()
     frame = f
     chrome = NS.TreeChrome.Build(f, {

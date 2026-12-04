@@ -6,7 +6,8 @@ local _, NS = ...
 -- (NS.Craft's now and what sub-crafts add), the skill thresholds (Compat.RecipeSkillThresholds: the
 -- client's recipe info first, else LibKa0s-Recipes-1.0), the player's skill in the recipe's own
 -- profession (Compat.ProfessionSkill, nil for another profession's recipe), the skill-up chance, the
--- crafted item's Use text, one source line per gathered reagent (ForeverDB, only while it is loaded)
+-- crafted item's Use text, one line per gathered reagent (ForeverDB, only while it is loaded: the
+-- reagent's name and where it comes from, RC.Gathered, never the name twice)
 -- and the cost table: each reagent priced vendor first, then auction (NS.Prices.Unit), the total of the
 -- priced ones, and the sell and auction lines with their profit per craft and per skill-up.
 --
@@ -25,7 +26,8 @@ local _, NS = ...
 --
 -- THE REAGENT CARD (RC.Reagent) answers held and needed, the node's sources (NS.TreeView.SourcesFor,
 -- with their waypoints), its unit price and the recipes that use it. Nothing here loads ForeverDB,
--- and nothing is stored.
+-- and nothing is stored but the gathered lines' zones (a session cache, dropped on
+-- ZONE_CHANGED_NEW_AREA and FDB_LOADED: RC.ForgetZones).
 
 NS.RecipeCard = NS.RecipeCard or {}
 local RC = NS.RecipeCard
@@ -50,6 +52,61 @@ function RC.ProfitPerSkillUp(profit, chance)
     return profit / chance
 end
 
+--- The band `skill` sits in against thresholds `th`: "orange" below yellow, "yellow" below green,
+--- "green" below gray, else "gray" (the chance's color, and the side of the bar the marker is on).
+--- @param skill number
+--- @param th table { orange, yellow, green, gray }
+--- @return string
+function RC.BandOf(skill, th)
+    if skill < th.yellow then return "orange" end
+    if skill < th.green then return "yellow" end
+    if skill < th.gray then return "green" end
+    return "gray"
+end
+
+--- Each band's owner token (core/SkinSetup.lua): the bar's segments and the chance's color.
+RC.BAND_TOKEN = { orange = "tc.diffOrange", yellow = "tc.diffYellow", green = "tc.diffGreen", gray = "tc.diffGray" }
+
+-- Whether `t` holds four numbers in order (orange <= yellow <= green <= gray): the client's fields are
+-- read as given (Compat's clientThresholds clamps nothing), and a scale out of order has no width.
+local function ordered(t)
+    local o, y, g, r = t.orange, t.yellow, t.green, t.gray
+    if type(o) ~= "number" or type(y) ~= "number" or type(g) ~= "number" or type(r) ~= "number" then
+        return false
+    end
+    return o <= y and y <= g and g <= r
+end
+
+--- The skill bar's model for thresholds `t` and `skill`, or nil without both or with thresholds out of
+--- order: the scale `lo` .. `hi` (gray plus a tail, C.CARD.TAIL of lo..gray and at least one point),
+--- the four segments { from, to, token } (lo..yellow, yellow..green, green..gray, gray..hi), the four
+--- threshold `ticks` (lo first), the `skill` and where its marker sits (`you`, the skill kept on the
+--- scale).
+---
+--- THE SCALE'S START: LibKa0s-Recipes-1.0's `min` is the recipe's MinSkillLineRank, 1 for nearly
+--- every recipe, not the rank its orange band starts at. Taken as given, orange would fill the bar
+--- and squeeze the other three bands into its right end. So the orange band is drawn at most as wide
+--- as yellow..gray: `lo` is max(orange, yellow - (gray - yellow)), and when that cuts it short the
+--- band is `open` (its start is no real learn rank: the first number reads open-ended and the card
+--- prints no "Skill range starts at").
+--- @return table|nil
+function RC.SkillBar(t, skill)
+    if type(t) ~= "table" or type(skill) ~= "number" or not ordered(t) then return nil end
+    local lo = math.max(t.orange, t.yellow - (t.gray - t.yellow))
+    local tail = math.max(1, math.floor((t.gray - lo) * NS.Constants.CARD.TAIL + 0.5))
+    local hi = t.gray + tail
+    return {
+        lo = lo, hi = hi, open = lo > t.orange, skill = skill, you = math.max(lo, math.min(hi, skill)),
+        ticks = { lo, t.yellow, t.green, t.gray },
+        segments = {
+            { from = lo, to = t.yellow, token = RC.BAND_TOKEN.orange },
+            { from = t.yellow, to = t.green, token = RC.BAND_TOKEN.yellow },
+            { from = t.green, to = t.gray, token = RC.BAND_TOKEN.green },
+            { from = t.gray, to = hi, token = RC.BAND_TOKEN.gray },
+        },
+    }
+end
+
 -- The best gathering row among `src` (a node, a skin or a drop, by chance), or nil.
 local GATHER_KINDS = { object = true, skinning = true, drop = true }
 local function bestGather(src)
@@ -60,17 +117,77 @@ local function bestGather(src)
     return best
 end
 
--- One source line per gathered reagent: "<item>: <its best gathering source>", else its subtype.
+local NODE_LABEL = { herb = L["Herb node"], mining = L["Mining node"] }
+local PROF_LABEL = { herbalism = L["Herbalism"], mining = L["Mining"] }
+
+-- The kind of the best gathering row: a node (an herb or a mining node by the item's subtype), a
+-- skinning or a drop; with no row, the item's subtype.
+local function kindLabel(best, sub)
+    if not best then return NS.Format.SubLabel(sub) end
+    if best.kind == "object" then return NODE_LABEL[sub] or L["Node"] end
+    return best.kind == "skinning" and L["Skinning"] or L["Drop"]
+end
+
+-- What the row says beside its kind: a node's required skill (LibKa0s-Recipes-1.0's GatherNode: a
+-- node's own name is often the item's, so it is never written), or the creature a drop or a skin
+-- comes from (left out when it shares the item's name).
+local function detail(best, itemName)
+    if best.kind ~= "object" then return best.name ~= itemName and best.name or nil end
+    local node = NS.Recipes.GatherNode(best.name)
+    local prof = type(node) == "table" and type(node.skill) == "number" and PROF_LABEL[node.prof]
+    return prof and L["%s %d"]:format(prof, node.skill) or nil
+end
+
+-- The zone of each gathering row's nearest spot, by "kind:id" (false: none near): NS.Waypoint:Pick
+-- scans every spot of the row (a common node has hundreds), and the card is rebuilt on every selection
+-- and tree rebuild, so the answer is kept until the player changes zone (ZONE_CHANGED_NEW_AREA) or
+-- ForeverDB loads (before it, Pick answers nothing). Only the zone name is kept.
+local zones = {}
+
+--- Drop the kept zones (a zone change, ForeverDB loading, the suites).
+function RC.ForgetZones() zones = {} end
+
+-- The zone of the row's nearest spot on the player's continent (NS.Waypoint:Pick), nil when it has
+-- none there: Pick's `far` answer (the first spot on the lowest map id) is no nearest zone.
+local function zone(best)
+    local key = tostring(best.kind) .. ":" .. tostring(best.id)
+    local kept = zones[key]
+    if kept == nil then
+        local spot = NS.Waypoint and NS.Waypoint.Pick and NS.Waypoint:Pick(best)
+        kept = spot and not spot.far and Compat.MapName(spot.mapID) or false
+        zones[key] = kept
+    end
+    return kept or nil
+end
+
+--- Where a gathered reagent comes from: its best gathering row's kind, then the node's skill or the
+--- creature, then the nearest zone, each when known ("Herb node · Herbalism 50 · Ashenvale"). Never
+--- the item's own name (v0.2.0 printed "Mageroyal: Mageroyal"). Nil for an item that is not gathered,
+--- or before ForeverDB is loaded (nothing here loads it). The best row comes second (the line's
+--- waypoint).
+--- @param itemID number
+--- @return string|nil, table|nil
+function RC.Gathered(itemID)
+    local kind, sub = NS.Classify:Primary(itemID)
+    local src = kind == "gathered" and NS.Classify:Sources(itemID)
+    if not src then return nil end
+    local best = bestGather(src)
+    local text = kindLabel(best, sub)
+    if not best then return text end
+    for _, part in ipairs({ detail(best, Compat.ItemName(itemID)) or false, zone(best) or false }) do
+        if part then text = L["%s · %s"]:format(text, part) end
+    end
+    return text, best
+end
+
+-- One line per gathered reagent: { itemID, name, where (RC.Gathered), src (its best row, a waypoint) }.
 local function gatheredSources(facts)
     local out = {}
     for _, r in ipairs(facts and facts.reagents or {}) do
-        local kind, sub = NS.Classify:Primary(r.item)
-        local src = kind == "gathered" and NS.Classify:Sources(r.item)
-        if src then
-            local best = bestGather(src)
+        local where, best = RC.Gathered(r.item)
+        if where then
             local name = Compat.ItemName(r.item) or L["Loading item %d"]:format(r.item)
-            local where = best and best.name or NS.Format.SubLabel(sub)
-            out[#out + 1] = { itemID = r.item, text = L["%s: %s"]:format(name, where), src = best }
+            out[#out + 1] = { itemID = r.item, name = name, where = where, src = best }
         end
     end
     return out
@@ -157,3 +274,11 @@ function RC.Reagent(node)
     card.usedIn, card.known = usedIn(node.itemID)
     return card
 end
+
+local target = NS.NewBusTarget()
+if target then target:RegisterMessage(NS.MSG.FDB_LOADED, RC.ForgetZones) end
+
+NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ZONE_CHANGED_NEW_AREA", "OnCardZoneChanged" }
+
+function NS.addon:OnCardZoneChanged() RC.ForgetZones() end

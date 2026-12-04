@@ -1,92 +1,21 @@
 -- tests/test_recipe_card.lua — the Recipe tree's right pane (v0.2.0's M5, its spec 5): the pure card
 -- model (modules/RecipeCard.lua: the skill-up chance, the thresholds, the Use text, the gathered
 -- reagents' source lines, the cost table and the profit), its painter (modules/TreeCard.lua: the
--- recipe card for the recipe row, the reagent card for a reagent row, the W.Bar skill bar) and the
--- late item and spell data that repaint it. Review Focus 3 (missing or degenerate skill data) is here.
+-- recipe card for the recipe row, the reagent card for a reagent row, the skill bar) and the late item
+-- and spell data that repaint it. Review Focus 3 (missing or degenerate skill data) is here; the window
+-- redo's R2 layout cases are tests/test_recipe_card_layout.lua.
 --
--- The fixture is tests/tree_env.lua's over the kit's invented recipes and ForeverDB rows. Every id is
--- invented (990000+).
+-- The fixture is tests/card_env.lua's (over tests/tree_env.lua, the kit's invented recipes and
+-- ForeverDB rows). Every id is invented (990000+).
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
-local Core = dofile("tests/datacore_env.lua")
-local Env = dofile("tests/tree_env.lua")
-local MR = dofile("tests/_kit/mock_recipes.lua")
-local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
-local I, F = Core.IDS, FDBK.IDS
-
-local rowFor, texts = Env.rowFor, Env.texts
-
--- Two invented recipes beside the kit's: a priced one (two ore at 12c, one vial at 50c, makes two)
--- and the same with one unpriced herb; a Tailoring one; one with no thresholds; one whose record
--- carries a green; one taking a gathered, a vendor and a crafted reagent.
-local PRICED, PARTIAL, TAILOR, BARE, GREEN, MIXED = 990950, 990951, 990952, 990953, 990954, 990955
-local DEGEN, INVERT = 990956, 990957   -- yellow = gray = 0, and min past yellow (shapes the real data has)
-local MADE = 990960
-
-local function recipes()
-    local r = MR.fixture()
-    r[PRICED] = { skillLine = 186, min = 1, yellow = 100, gray = 150, made = MADE, madeMin = 2, madeMax = 2,
-        name = "Fixture Priced", reagents = { [I.ore] = 2, [I.vial] = 1 } }
-    r[PARTIAL] = { skillLine = 186, min = 1, yellow = 100, gray = 150, made = MADE, madeMin = 2, madeMax = 2,
-        name = "Fixture Partial", reagents = { [I.ore] = 2, [I.vial] = 1, [I.herb] = 1 } }
-    r[TAILOR] = { skillLine = 197, min = 1, yellow = 50, gray = 90, made = MADE, madeMin = 1, madeMax = 1,
-        name = "Fixture Cloth", reagents = { [I.herb] = 1 } }
-    r[BARE] = { skillLine = 164, name = "Fixture Bare", made = MADE, madeMin = 1, madeMax = 1,
-        reagents = { [I.herb] = 1 } }
-    r[GREEN] = { skillLine = 164, min = 1, yellow = 45, gray = 75, green = 70, name = "Fixture Green",
-        made = MADE, madeMin = 1, madeMax = 1, reagents = { [I.herb] = 1 } }
-    r[MIXED] = { skillLine = 164, min = 1, yellow = 45, gray = 75, name = "Fixture Mixed", made = MADE,
-        madeMin = 1, madeMax = 1, reagents = { [F.leather] = 1, [F.blade] = 1, [I.bar] = 1 } }
-    r[DEGEN] = { skillLine = 164, min = 1, yellow = 0, gray = 0, name = "Fixture Degenerate", made = MADE,
-        madeMin = 1, madeMax = 1, reagents = { [I.herb] = 1 } }
-    r[INVERT] = { skillLine = 164, min = 75, yellow = 40, gray = 55, name = "Fixture Inverted", made = MADE,
-        madeMin = 1, madeMax = 1, reagents = { [I.herb] = 1 } }
-    return r
-end
-
-local function setup(opts)
-    opts = opts or {}
-    opts.recipes = opts.recipes or recipes()
-    local c, P = Env.setup(T, opts)
-    c.m.C_TradeSkillUI = c.m.C_TradeSkillUI or {}
-    local name = c.m.C_Item.GetItemNameByID
-    c.m.C_Item.GetItemNameByID = function(id)
-        if id == MADE then return "Fixture made" end
-        return name(id)
-    end
-    return c, P
-end
-
--- The thresholds and the skill a case wants, and a price for each reagent (nil: unpriced).
-local function stubSkill(NS, t, skill)
-    NS.Compat.RecipeSkillThresholds = function() return t end
-    NS.Compat.ProfessionSkill = function() return skill end
-end
-
-local function stubPrices(NS, units, sell, auction)
-    NS.Prices.Unit = function(id)
-        local u = units[id]
-        if not u then return nil end
-        return u[1], u[2]
-    end
-    NS.Prices.Sell = function() return sell end
-    NS.Prices.Auction = function() return auction end
-    NS.Compat.ItemSellPrice = function() return sell or 0 end
-end
-
-local UNITS = { [I.ore] = { 12, "vendor" }, [I.vial] = { 50, "auction" } }
-local T100 = { orange = 1, yellow = 100, green = 125, gray = 150, source = "recipes" }
-
-local function lines(NS) return texts(NS.TreeCard.Lines(NS.RecipeTree.View())) end
-local function has(text, s) return text:find(s, 1, true) ~= nil end
--- A format's fixed part (the text before its first %): enough to find a line it made.
-local function stem(fmt) return (fmt:match("^(.-)%%") or fmt) end
-local function tail(fmt) return (fmt:match("%%[sd](.*)$") or fmt) end
-
-local function barShown(NS)
-    local bar = NS.TreeCard.Bar(NS.RecipeTree.View())
-    return bar ~= nil and bar:IsShown() == true
-end
+local K = dofile("tests/card_env.lua")
+local rowFor, texts, PRICED, PARTIAL, TAILOR, BARE = K.rowFor, K.texts, K.PRICED, K.PARTIAL, K.TAILOR, K.BARE
+local recipes = K.recipes
+local GREEN, MIXED, DEGEN, INVERT, MADE, setup = K.GREEN, K.MIXED, K.DEGEN, K.INVERT, K.MADE, K.setup
+local stubSkill, stubPrices, UNITS, T100, lines, has = K.stubSkill, K.stubPrices, K.UNITS, K.T100, K.lines, K.has
+local stem, barShown, entries, entryOf, hasHead, I = K.stem, K.barShown, K.entries, K.entryOf, K.hasHead, K.I
+local F = K.F
 
 test("recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between", function()
     -- red under: the chance not clamped at either end, or the formula upside down
@@ -117,7 +46,8 @@ test("recipe card: without thresholds or skill the bar and chance hide, gray == 
     assertTrue(card.chance == nil, "no chance")
     NS.RecipeTree.ShowRecipe(PRICED)
     assertFalse(barShown(NS), "no bar")
-    assertFalse(has(lines(NS), stem(L["Skill-up chance: %d%%"])), "no chance line")
+    assertFalse(hasHead(NS, L["Skill-up chance"]), "no chance section")
+    assertFalse(hasHead(NS, L["Skill"]), "no skill section")
     assertEqual(RC.SkillUpChance(110, 120, 120), 1, "gray == yellow, below: 1")
     assertEqual(RC.SkillUpChance(120, 120, 120), 0, "gray == yellow, at: 0")
     assertEqual(RC.SkillUpChance(130, 120, 120), 0, "gray == yellow, above: 0")
@@ -129,7 +59,7 @@ test("recipe card: without thresholds or skill the bar and chance hide, gray == 
     NS.RecipeTree.ShowRecipe(PRICED)
     NS.RecipeTree.View():Refresh()
     assertFalse(barShown(NS), "no skill: no bar")
-    assertTrue(has(lines(NS), tail(L["%s per craft"])), "the profit reads per craft:\n" .. lines(NS))
+    assertTrue(has(lines(NS), L["profit per craft"]), "the profit reads per craft:\n" .. lines(NS))
     c.done()
 end)
 
@@ -189,7 +119,7 @@ test("recipe card: no thresholds when neither the client nor LibKa0s-Recipes has
     assertTrue(card.thresholds == nil and card.chance == nil, "the card has neither")
     NS.RecipeTree.ShowRecipe(BARE)
     assertFalse(barShown(NS), "no bar")
-    assertFalse(has(lines(NS), stem(NS.L["Skill-up chance: %d%%"])), "no chance line")
+    assertFalse(hasHead(NS, NS.L["Skill-up chance"]), "no chance section")
     c.done()
 end)
 
@@ -222,7 +152,8 @@ test("recipe card: one source line per gathered reagent from ForeverDB; none for
     local src = NS.RecipeCard.Recipe(MIXED).sources
     assertEqual(#src, 1, "one line")
     assertEqual(src[1].itemID, F.leather)
-    assertTrue(type(src[1].text) == "string" and src[1].text ~= "", "with its text")
+    assertTrue(type(src[1].name) == "string" and src[1].name ~= "", "with its name")
+    assertTrue(type(src[1].where) == "string" and src[1].where ~= "", "and where it comes from")
     c.done()
 end)
 
@@ -254,10 +185,12 @@ test("recipe card: the cost table prices vendor first, then auction; the total s
     assertTrue(math.abs(a.value - 45 * 2 * (1 - NS.Constants.PRICES.AUCTION_CUT)) < 1e-9, "the auction value nets the cut")
     assertTrue(math.abs(a.profit - (a.value - 74)) < 1e-9, "its profit from the net value")
     NS.RecipeTree.ShowRecipe(PRICED)
-    local text = lines(NS)
-    assertTrue(has(text, L["Total: %s"]:format(NS.Format.Money(74))), "the total line:\n" .. text)
-    assertTrue(has(text, L["%s per skill-up"]:format(L["-%s"]:format(NS.Format.Money(28)))), "the profit per skill-up:\n" .. text)
-    assertTrue(has(text, L["Skill-up chance: %d%%"]:format(50)), "the chance:\n" .. text)
+    local es = entries(NS)
+    assertEqual(entryOf(es, L["Reagents"]).right, NS.TreeCard.Coins(74), "the total")
+    local sell = entryOf(es, L["Vendor sell price"])
+    assertTrue(has(sell.right, L["-%s"]:format(NS.Format.Money(28))), "the profit per skill-up: " .. sell.right)
+    assertTrue(has(lines(NS), L["profit per skill-up"]), "its caption:\n" .. lines(NS))
+    assertEqual(entryOf(es, L["Skill-up chance"]).right, "50%", "the chance")
     c.done()
 end)
 
@@ -274,7 +207,7 @@ test("recipe card: an unpriced reagent marks the total partial and withholds pro
     assertTrue(k.sell.profit == nil and k.sell.perSkillUp == nil, "no profit while partial")
     NS.RecipeTree.ShowRecipe(PARTIAL)
     local text = lines(NS)
-    assertTrue(has(text, L["Total: %s (partial)"]:format(NS.Format.Money(74))), "the partial total:\n" .. text)
+    assertEqual(entryOf(entries(NS), L["Reagents"]).right, L["%s (partial)"]:format(NS.TreeCard.Coins(74)), "the partial total")
     assertTrue(has(text, L["Profit: %d reagent has no price"]:format(1)), "the profit line says why:\n" .. text)
     assertTrue(has(text, L["no price"]), "the unpriced row says so:\n" .. text)
     c.done()
@@ -298,48 +231,6 @@ test("recipe card: a recipe of another profession reads no skill", function()
     c.done()
 end)
 
-test("recipe card: the skill bar is a W.Bar with markers on", function()
-    -- red under: the `row` preset's markers left off, markers not at yellow and green, or the card
-    -- failing without a bar
-    local c = setup()
-    local NS = c.NS
-    local W = NS.Widgets
-    local asked, values = {}, {}
-    local realStyle, realBar = W.BarStyle, W.Bar
-    W.BarStyle = function(key, over)
-        asked[#asked + 1] = { key = key, over = over }
-        return realStyle(key, over)
-    end
-    W.Bar = function(parent, opts)
-        local bar = realBar(parent, opts)
-        local set = bar.SetValues
-        bar.SetValues = function(self, v)
-            values[#values + 1] = v
-            return set(self, v)
-        end
-        return bar
-    end
-    stubSkill(NS, T100, 110)
-    NS.RecipeTree.ShowRecipe(PRICED)
-    assertTrue(#asked >= 1 and asked[1].key == "row", "the row preset")
-    assertTrue(asked[1].over and asked[1].over.showMarkers == true, "with markers on")
-    local v = values[#values]
-    assertTrue(v ~= nil, "values set")
-    assertEqual(v.value, 110)
-    assertEqual(v.max, 150)
-    assertEqual(v.markers[1].at, 100, "yellow")
-    assertEqual(v.markers[2].at, 125, "green")
-    assertTrue(barShown(NS), "the bar shows")
-    c.done()
-    local c2 = setup()
-    c2.NS.Widgets.Bar = function() return nil end
-    stubSkill(c2.NS, T100, 110)
-    assertTrue(c2.NS.RecipeTree.ShowRecipe(PRICED), "opens")
-    assertTrue(c2.NS.TreeCard.Bar(c2.NS.RecipeTree.View()) == nil, "no bar")
-    assertTrue(has(lines(c2.NS), "Fixture Priced"), "the card still paints")
-    c2.done()
-end)
-
 test("recipe card: late item and spell data repaint the pane", function()
     -- red under: a sell line that never appears once the item loads, a Use text that never appears
     -- once its spell loads, or a repaint for a node no longer selected
@@ -360,13 +251,13 @@ test("recipe card: late item and spell data repaint the pane", function()
     end
     NS.RecipeTree.ShowRecipe(PRICED)
     local view = NS.RecipeTree.View()
-    assertFalse(has(lines(NS), stem(L["Vendor sell: %s · %s"])), "no sell line yet")
+    assertEqual(entryOf(entries(NS), L["Vendor sell price"]).right, L["no price"], "no sell price yet")
     local before = builds
     sell = 30
     m.__fireEvent("ITEM_DATA_LOAD_RESULT", MADE, true)
     m.__fireTimers()
     assertEqual(builds, before + 1, "one repaint")
-    assertTrue(has(lines(NS), L["Vendor sell: %s · %s"]:sub(1, 12)), "the sell line:\n" .. lines(NS))
+    assertTrue(entryOf(entries(NS), L["Vendor sell price"]).right ~= L["no price"], "the sell price:\n" .. lines(NS))
     -- the Use text waits on its spell: Spell:CreateFromSpellID is a colon method
     local waits = {}
     m.Spell = {}
@@ -436,13 +327,10 @@ test("recipe card: at gray the profit lines read no skill-ups", function()
     assertTrue(card.costs.sell.perSkillUp == nil and card.costs.auction.perSkillUp == nil, "nothing to divide")
     NS.RecipeTree.ShowRecipe(PRICED)
     local text = lines(NS)
-    local n, at = 0, 1
-    while true do
-        local i = text:find(L["no skill-ups"], at, true)
-        if not i then break end
-        n, at = n + 1, i + 1
-    end
-    assertEqual(n, 2, "both profit lines say so:\n" .. text)
+    assertTrue(has(text, L["%s · %s"]:format(L["profit per craft"], L["no skill-ups"])), "the caption says so:\n" .. text)
+    local es = entries(NS)
+    assertTrue(has(entryOf(es, L["Vendor sell price"]).right, L["-%s"]:format(NS.Format.Money(14))), "the sell line per craft")
+    assertTrue(entryOf(es, L["Auction price"]).right ~= nil, "the auction line")
     c.done()
 end)
 
@@ -459,6 +347,8 @@ test("recipe card: the reagent card shows held and needed, sources with waypoint
     NS.RecipeTree.ShowRecipe(MIXED)
     local view = NS.RecipeTree.View()
     rowFor(view, F.blade).select:__fire("OnClick")
+    view.srcPane:__setGeom(390, 2000)   -- the whole card on screen
+    view:PaintDetail()
     local card = NS.RecipeCard.Reagent(view:SelectedNode())
     assertEqual(card.itemID, F.blade)
     assertEqual(card.have, 1)
@@ -504,6 +394,34 @@ test("recipe card: the pane follows the selected row: a recipe row draws the rec
     assertFalse(has(texts(shown), stem(L["Craft now: %d · after sub-crafts: +%d"])), "no craft counts")
     view:Rows()[1].select:__fire("OnClick")
     assertEqual(NS.TreeCard.Lines(view)[1], "Fixture Dagger", "back on the recipe card")
+    c.done()
+end)
+
+test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card", function()
+    -- red under: the window redo's decision 3 taking v0.2.0's gray row text off the row and putting it
+    -- nowhere live (the R1 review). Since R3 (spec 6) the row's item tooltip is the need and one hint
+    -- line, so the card is the note's one home.
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local TR = NS.TreeRows
+    assertTrue(NS.db.profile.tooltip.enabled, "the block is on by default")
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
+    local cases = {
+        { id = I.herb, note = L["Made by %s"]:format("Fixture smelt") .. " · " .. L["made from itself"] },
+        { id = I.bar, note = L["Made by %s"]:format("Fixture smelt") .. " · " .. L["deeper sub-recipes not shown"] },
+    }
+    for _, case in ipairs(cases) do
+        local row = rowFor(view, case.id)
+        row.node.note = case.note
+        row.select:__fire("OnClick", "LeftButton")
+        local es = NS.TreeCard.Entries(view)
+        assertEqual(es[2] and es[2].text, case.note, case.note .. ": under the card's name")
+        assertEqual(es[2].role, "muted", case.note .. ": in text.muted")
+        for _, l in ipairs(TR.ItemExtras(view, row.node)) do
+            assertFalse(type(l) == "table" and l.left == case.note, case.note .. ": not repeated in the tooltip")
+        end
+    end
     c.done()
 end)
 
@@ -563,7 +481,7 @@ test("recipe card: the pane's lines never wrap, and a long Use text splits onto 
     local NS, L, m = c.NS, c.NS.L, c.m
     stubSkill(NS, T100, 110)
     local long = "Restores 455 to 585 health over 21 sec.\nMust remain seated while eating. If you spend at least"
-        .. " 10 seconds eating you will become well fed."
+        .. " 10 seconds eating you will become well fed. Fixture words run on long enough to wrap twice more."
     m.C_Item.GetItemSpell = function(id) if id == MADE then return "Fixture Spell", 990703 end end
     m.C_Spell = m.C_Spell or {}
     m.C_Spell.GetSpellDescription = function() return long end
@@ -573,19 +491,16 @@ test("recipe card: the pane's lines never wrap, and a long Use text splits onto 
         assertFalse(b.Text:CanWordWrap(), "no word wrap: " .. tostring(b.Text:GetText()))
         assertEqual(b.Text:GetMaxLines(), 1, "one line")
     end
-    local shown, parts, at = NS.TreeCard.Lines(view), {}, nil
-    for i, t in ipairs(shown) do
-        if t:find(stem(L["Use: %s"]), 1, true) == 1 then at = i end
-    end
-    assertTrue(at ~= nil, "a Use line:\n" .. texts(shown))
-    parts[1] = shown[at]:sub(#stem(L["Use: %s"]) + 1)
-    -- the indented lines right after it are its parts (the next heading, Gathered or Cost, is not)
-    local IN, i = NS.Constants.CARD.INDENT, at + 1
-    while shown[i] and shown[i]:sub(1, #IN) == IN do
-        parts[#parts + 1] = shown[i]:sub(#IN + 1)
+    local es = NS.TreeCard.Entries(view)
+    local _, at = entryOf(es, L["Use"])
+    assertTrue(at ~= nil and es[at].head, "a Use section:\n" .. lines(NS))
+    -- the lines after the head, up to the next head, are its parts
+    local parts, i = {}, at + 1
+    while es[i] and not es[i].head do
+        parts[#parts + 1] = es[i].text
         i = i + 1
     end
-    assertTrue(#parts >= 3, "the text takes several lines:\n" .. texts(shown))
+    assertTrue(#parts >= 3, "the text takes several lines:\n" .. lines(NS))
     for _, p in ipairs(parts) do
         assertTrue(#p <= NS.Constants.CARD.WRAP, "a part within the wrap width: " .. p)
         assertTrue(not p:find("[\r\n]"), "no line break inside a line")
@@ -636,27 +551,33 @@ test("recipe card: a degenerate LibKa0s-Recipes record is none, an orange past y
     assertTrue(card.thresholds ~= nil and card.skill == 50, "thresholds and a skill")
     assertTrue(card.chance == nil, "below orange: no chance")
     NS.RecipeTree.ShowRecipe(PRICED)
-    assertFalse(has(lines(NS), stem(NS.L["Skill-up chance: %d%%"])), "no chance line")
-    assertTrue(has(lines(NS), tail(NS.L["%s per craft"])), "the profit reads per craft")
+    assertFalse(hasHead(NS, NS.L["Skill-up chance"]), "no chance section")
+    assertTrue(has(lines(NS), NS.L["profit per craft"]), "the profit reads per craft")
     c.done()
 end)
 
-test("recipe card: a skin switch recolors the threshold numbers, and the Mats tree link reads as a link", function()
-    -- red under: the band colors baked into the cached lines left at the old skin's after a switch,
-    -- or the card's link painted as plain body text
+test("recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)", function()
+    -- red under: the bar's segment colors, or the loss escape baked into the cached lines, left at
+    -- the old skin's after a switch, or the card's link painted as plain body text
     local c = setup()
-    local NS, L = c.NS, c.NS.L
+    local NS, L, m = c.NS, c.NS.L, c.m
     stubSkill(NS, T100, 110)
+    stubPrices(NS, UNITS, 30)
     local color, skinColor = { 1, 0, 0 }, NS.SkinColor
     NS.SkinColor = function(token)
-        if token == "tc.diffOrange" then return color[1], color[2], color[3] end
+        if token == "tc.diffOrange" or token == "sem.danger" then return color[1], color[2], color[3] end
         return skinColor(token)
     end
     NS.RecipeTree.ShowRecipe(PRICED)
-    assertTrue(has(lines(NS), "|cffff0000"), "the old color:\n" .. lines(NS))
+    local bar = NS.TreeCard.Bar(NS.RecipeTree.View())
+    local seg = m.__paint(bar.segs[1]).color
+    assertTrue(seg[1] == 1 and seg[3] == 0, "the old orange segment")
+    assertTrue(has(lines(NS), "|cffff0000"), "the old loss color:\n" .. lines(NS))
     color = { 0, 0, 1 }
     NS.SkinRepaint()
-    assertTrue(has(lines(NS), "|cff0000ff"), "the new color after the switch:\n" .. lines(NS))
+    seg = m.__paint(bar.segs[1]).color
+    assertTrue(seg[1] == 0 and seg[3] == 1, "the new orange segment after the switch")
+    assertTrue(has(lines(NS), "|cff0000ff"), "the new loss color after the switch:\n" .. lines(NS))
     assertFalse(has(lines(NS), "|cffff0000"), "the old color gone")
     local roles, text = {}, NS.Skin.Text
     NS.Skin.Text = function(fs, role)
@@ -667,6 +588,8 @@ test("recipe card: a skin switch recolors the threshold numbers, and the Mats tr
     NS.RecipeTree.ShowRecipe(MIXED)
     local view = NS.RecipeTree.View()
     rowFor(view, F.blade).select:__fire("OnClick")
+    view.srcPane:__setGeom(390, 2000)   -- the whole card on screen
+    view:PaintDetail()
     local link
     for _, b in ipairs(view:LineButtons()) do
         if b.Text:GetText() == L["Open in the Mats tree"] then link = b end

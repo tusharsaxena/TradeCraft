@@ -42,12 +42,13 @@ Total.
 - glyphs: the guard is falsifiable, an unsafe character in a literal is found
 - locale: "Mats tree" names only the used-in tree
 
-### test_database.lua (4)
+### test_database.lua (5)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
+- migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives
 
 ### test_bus.lua (5)
 
@@ -254,9 +255,10 @@ Total.
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 - slash: help names the Recipe tree
 
-### test_recipe_tree.lua (40)
+### test_recipe_tree.lua (41)
 
 - recipe tree: one frame, a child of UIParent in both placements
+- recipe tree: docked and floating are the same width (720) and the tree pane is 330
 - recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
 - recipe tree: never writes to ProfessionsFrame
 - recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
@@ -297,14 +299,17 @@ Total.
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 
-### test_tree_chrome.lua (13)
+### test_tree_chrome.lua (16)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
 - tree chrome: the header marks are extras, then settings, then close
+- tree chrome: the title marks are swap, shop, dock, lock, settings, close; shop toggles the shopping list
+- tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
+- tree rows: no row carries sub-text under its name
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
 - tree chrome: rows stripe every other row, and hover and selection go through ListRow
 - tree chrome: every row has a tooltip
-- tree rows: a reagent row's tooltip is the game item tooltip with Need and Have and the click hints; a recipe row keeps the Ka0s tooltip
+- tree rows: a reagent row's tooltip is the game item tooltip, then Need and Have, then one hint line; a recipe row keeps the Ka0s tooltip
 - tree chrome: a repaint under a still pointer re-shows the hovered row's tooltip
 - tree chrome: docked, a row's tooltip groups the Professions window with ours
 - tree chrome: a row's name never runs under the Source and Have cells
@@ -324,8 +329,12 @@ Total.
 - mats tree: test mode shows the used-in sample under the strip
 - mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
 
-### test_tree_nav.lua (13)
+### test_tree_nav.lua (17)
 
+- tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
+- tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
+- tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name
+- tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
 - tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20
 - tree nav: the row under the pointer alone shows the other tree's mark
 - tree nav: ctrl-click opens the other tree; shift-click links to chat and opens nothing
@@ -352,18 +361,34 @@ Total.
 - recipe card: the cost table prices vendor first, then auction; the total sums the priced; profit per skill-up = profit / chance
 - recipe card: an unpriced reagent marks the total partial and withholds profit
 - recipe card: a recipe of another profession reads no skill
-- recipe card: the skill bar is a W.Bar with markers on
 - recipe card: late item and spell data repaint the pane
 - recipe card: at gray the profit lines read no skill-ups
 - recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree
 - recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
+- recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card
 - recipe card: building a card never loads ForeverDB
 - recipe card: a Use spell already cached with no description is waited on once and never re-enters the painter
 - recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
 - recipe card: a linked or guild view reads no skill, and a skill of 0 is none
 - recipe card: a degenerate LibKa0s-Recipes record is none, an orange past yellow is clamped, and below orange the chance hides
-- recipe card: a skin switch recolors the threshold numbers, and the Mats tree link reads as a link
+- recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
+
+### test_recipe_card_layout.lua (13)
+
+- recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
+- recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
+- recipe card: Skill range starts at N
+- recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)
+- recipe card: a gathered line names where the herb comes from, never the item twice
+- recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger
+- reagent card: the same section style
+- recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1
+- recipe card: thresholds out of order draw no bar and the bar's scale is never empty
+- recipe card: the bar's edge keeps its token's alpha
+- recipe card: a long right-hand value is cut before the name is lost, and a gathered line's where is small and muted
+- recipe card: a gathered reagent found only far away names no zone, and the zone is looked up once per zone change
+- recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted
 
 ### test_prices.lua (5)
 
@@ -373,7 +398,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (50)
+### test_matsbar.lua (34)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -389,42 +414,76 @@ Total.
 - mats bar: top item is most-held, items listed most-held first
 - mats bar: hidden items excluded, and unhiding brings them back
 - mats bar: the model re-reads the bags after BAGS_CHANGED
-- mats bar: bar layout, one button per held category with its top icon, total and label
-- mats bar: layout switch rebuilds without leaking frames (Pool)
-- mats bar: grid layout, one row per category, sorted by count or by name
-- mats bar: the flyout has no header and no hint line
-- mats bar: six mats are one column, seven are rows of four, thirty clamp to the screen; the biggest stack is nearest the bar
-- mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
-- mats bar: the bar's backdrop paints bar.bg and bar.border
-- mats bar: the grid layout draws the same slot
-- mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
-- mats bar: the flyout opens on hover out of combat only and builds no secure frame
-- mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with the shopping-list need and the click hints after the TradeCraft block, and no duplicate lines
-- mats bar: with the TradeCraft block off the slot still adds used in and held
+- mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with no TradeCraft block, then the shopping-list need, then one hint line
+- mats bar: a slot the shopping list does not need says what is held, block on or off
 - mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while hovered
-- mats bar: a client refresh of a slot's item tooltip keeps its extras, the hints still last
+- mats bar: a client refresh of a slot's item tooltip keeps its extras, the hint still last
 - mats bar: the slot's extra lines wrap, its click hints stay one line
 - mats bar: an uncached slot item is asked for once however often its slot is hovered
-- mats bar: in combat a hover on another category lets the open flyout close after its grace
-- mats bar: the flyout lays its slots from the corner by the button in all four directions, sideways on a vertical bar
-- mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
-- mats bar: the flyout opens upward low on the screen and downward high on it
-- mats bar: with bar.flyout on click, hover does nothing and a click toggles
-- mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
-- mats bar: in click mode a press outside the flyout closes it, a press on it does not
-- mats bar: a category label is one step wide and one line
 - mats bar: a slot click opens the Mats Tree in used-in mode
 - mats bar: Shift+click links the item, Alt+click hides it
-- mats bar: a right or middle click does nothing
+- mats bar: a right or middle click takes no left-click action
 - mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)
 - mats bar: a click in combat still works (no secure template, nothing protected)
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
+- mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default
+- mats bar settings: every row but Show the mats bar is dimmed while the bar is off; the grid dims the wrap and the flyout
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
 - mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
-- mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
+- mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
 - layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
+
+### test_matsbar_layout.lua (15)
+
+- mats bar: bar layout, one button per held category with its top icon, total and label
+- mats bar: layout switch rebuilds without leaking frames (Pool)
+- mats bar: grid layout, one row per category, sorted by count or by name
+- mats bar: the flyout has no header and no hint line
+- mats bar: six mats are one column, seven are rows of four, thirty clamp to the screen; the biggest stack is nearest the bar
+- mats bar: the flyout opens on hover out of combat only and builds no secure frame
+- mats bar: in combat a hover on another category lets the open flyout close after its grace
+- mats bar: the flyout lays its slots from the corner by the button in all four directions, sideways on a vertical bar
+- mats bar: the flyout opens upward low on the screen and downward high on it
+- mats bar: with bar.flyout on click, hover does nothing and a click toggles
+- mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
+- mats bar: in click mode a press outside the flyout closes it, a press on it does not
+- mats bar: a category label is one step wide and one line
+- mats bar: bar grows right, left, up or down and wraps after N in the wrap direction
+- mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality
+
+### test_matsbar_look.lua (13)
+
+- mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
+- mats bar: the bar's backdrop paints bar.bg and bar.border
+- mats bar: the grid layout draws the same slot
+- mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
+- mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
+- mats bar: backdrop and border on or off, their colors follow the skin through a companion, a custom color survives a skin switch, the companion returns to skin
+- mats bar: a skin's real border style wins over Bar border, read through S.BarBorder
+- mats bar: the category accents keep their hue under every skin (skinning-§9 meaning colors)
+- mats bar: an item's quality falls back to GetItemInfo's third answer
+- mats bar: a repaint re-styles a slot only when its look changed; a skin switch re-styles every slot
+- mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size
+- mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
+- mats bar: an open flyout holds the bar's fade until it closes
+
+### test_matsbar_items.lua (13)
+
+- mats bar items: an override moves an item to another category, built-in or custom
+- mats bar items: always-show items stay at count 0, grayed
+- mats bar items: mode always shows only the whitelist; an empty whitelist shows a one-line hint
+- mats bar items: never show hides, and Alt-click adds to it
+- mats bar items: removing a custom category returns its items to their natural category and the order list stays valid
+- mats bar items: the add box takes a name, an id or a link; an unknown name is refused with a line
+- mats bar: a slot's right-click menu offers Move to category, Always show, Never show and Open the shopping list; a category button's offers Open the shopping list and Mats bar settings
+- mats bar: in combat the menu opens but writes nothing protected
+- mats bar items: a category name is counted in letters, not bytes
+- mats bar items: the empty whitelist's hint follows the label size
+- mats bar items: a non-mat on Never show reads Other; an unknown id is refused; a mat added to its own category says so
+- mats bar items: the Items tab dims while the bar is off, and My categories refuses in combat
+- mats bar: Mats bar settings follows combat while its menu is open
 
 ### test_waypoint.lua (12)
 
@@ -441,26 +500,27 @@ Total.
 - waypoint: turning waypoint.arrow off clears an arrow already up
 - waypoint: a profile switch to one with waypoint.arrow off clears the arrow
 
-### test_tooltip.lua (19)
+### test_tooltip.lua (20)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
 - tooltip: IsForbidden skip
 - tooltip: a secret item id is skipped
-- tooltip: source line, best vendor and seller count once ForeverDB is loaded
+- tooltip: elsewhere the block is at most two lines, with no brand line, no Hold Shift line and no recipe names
 - tooltip: in combat only the cheap lines
 - tooltip: a crafted item says Crafted from the recipe table without ForeverDB
-- tooltip: used in N of your recipes, two names then +K
-- tooltip: Held and the bar category
-- tooltip: Shift shows every source
+- tooltip: used in N of your recipes, with no recipe names
+- tooltip: Shift still lists every source
 - tooltip: an item that is no mat and no reagent gets no block
-- tooltip: switched off, or stood down, writes nothing
+- tooltip: tooltip.enabled off writes nothing
 - tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor
 - tooltip: ForeverDB missing, failing or reshaped falls back and raises nothing
 - tooltip: refills of one item build its lines once, ranking the vendors once
 - tooltip: no first recipe-index build inside combat
 - tooltip: library-absent fallback skips comparison tooltips
-- tooltip: without TooltipBlock our item tooltip still knows the block is on it (no duplicate held or used-in)
+- tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft block, then the need line, then one hint line
+- tooltip: without TooltipBlock our own surfaces get no block either
+- tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
 ### test_shopping.lua (42)
@@ -508,7 +568,7 @@ Total.
 - shopping: the window's height follows the chrome's layout and a skin's title height
 - shopping: the Price cell is wide enough for gold, silver and copper
 
-### test_tracker.lua (16)
+### test_tracker.lua (21)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -526,6 +586,11 @@ Total.
 - tracker: a bag change re-checks inside the tracker bracket
 - tracker: the list and its toast come down with the addon
 - tracker: uncached item
+- tracker: a title band TradeCraft - Tracker with lock and close marks
+- tracker: one header band per tracked recipe, folding on its own
+- tracker: a mat row's bar is trough, fill and centered have / need, in the done color when complete
+- tracker: a skin switch repaints the bands and bars
+- tracker: it updates in combat and takes nothing protected
 
 ### test_probe.lua (8)
 
@@ -606,6 +671,14 @@ Total.
 - libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
+
+### test_docs.lua (5)
+
+- docs: the module map lists every file the TOC loads, in load order
+- docs: the smoke index's ID ranges match the checks the page defines
+- docs: the pending sign-off owes every smoke check the window redo changed
+- docs: the hub links every design spec and plan under docs/superpowers
+- docs: the README tells where the shopping list opens and how to keep, hide or move a mat
 
 ### test_disabled.lua (10)
 
@@ -737,7 +810,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 8 |
 | test_locale.lua | 8 |
-| test_database.lua | 4 |
+| test_database.lua | 5 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
@@ -750,17 +823,21 @@ Total.
 | test_tree_model.lua | 19 |
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
-| test_recipe_tree.lua | 40 |
-| test_tree_chrome.lua | 13 |
+| test_recipe_tree.lua | 41 |
+| test_tree_chrome.lua | 16 |
 | test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 13 |
+| test_tree_nav.lua | 17 |
 | test_recipe_card.lua | 22 |
+| test_recipe_card_layout.lua | 13 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 50 |
+| test_matsbar.lua | 34 |
+| test_matsbar_layout.lua | 15 |
+| test_matsbar_look.lua | 13 |
+| test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
-| test_tooltip.lua | 19 |
+| test_tooltip.lua | 20 |
 | test_shopping.lua | 42 |
-| test_tracker.lua | 16 |
+| test_tracker.lua | 21 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 11 |
 | test_launcher.lua | 4 |
@@ -769,6 +846,7 @@ Total.
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
+| test_docs.lua | 5 |
 | test_disabled.lua | 10 |
 | test_diagnostics.lua | 7 |
 | test_diagnostics_contract.lua | 8 |
@@ -781,4 +859,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **583** |
+| **Total** | **641** |

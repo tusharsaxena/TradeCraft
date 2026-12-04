@@ -1,19 +1,20 @@
 local _, NS = ...
 -- modules/MatsBarBar.lua — NS.MatsBarBar, the mats bar's "bar" layout (the plan's M6, the design's
 -- §6.5): one button per held category, in bar.order, showing its most-held mat's icon and the
--- category's total with its name under it, in one row or one column (bar.orientation); and the
--- category's FLYOUT.
+-- category's total with its name under or over it, growing right, left, up or down (bar.grow) and
+-- wrapping after bar.wrapAfter buttons in bar.wrapGrow's direction (BL.Cell); and the category's FLYOUT.
 --
 -- THE FLYOUT (v0.2.0's M7, ConsumableMaster's macro-bar flyout as a look) is one frame, a child of the
 -- bar (so it takes the bar's scale and opacity), on the bar's backdrop, holding every held item of the
 -- category and nothing else: no header and no hint line (each slot's tooltip carries the hints). Up to
--- C.MATS_BAR.FLY_COLUMN_MAX items stand in one column, more in rows of FLY_COLS (BL.FlyoutLayout), the
--- items most held first, the first nearest the button: the bottom slot when it opens upward, the top
--- when downward, and on a vertical bar the shape turns sideways so the first column is the nearest.
--- It is clamped to the screen. It opens over the button it belongs to: upward when the button sits
--- in the screen's lower half and downward in the upper half; a vertical bar opens it to the side away
--- from the nearer screen edge. bar.flyout "hover" opens it on pointing at a category and closes it
--- a short grace after the pointer has left the button, the flyout and its slots, and opens on a hover
+-- bar.flyColumnMax items stand in one column, more in rows of bar.flyCols (BL.FlyoutLayout), in
+-- bar.flySort's order (most held, name or quality), the first nearest the button: the bottom slot when
+-- it opens upward, the top when downward, and opening sideways the shape turns so the first column is
+-- the nearest. It is clamped to the screen, at bar.flyScale and bar.flyGap from its button. Under
+-- bar.flyGrow "auto" it opens upward when the button sits in the screen's lower half and downward in
+-- the upper half, and a bar growing up or down opens it to the side away from the nearer screen edge;
+-- any other bar.flyGrow is the direction it always opens. bar.flyout "hover" opens it on pointing at a category and closes it
+-- bar.flyCloseDelay after the pointer has left the button, the flyout and its slots, and opens on a hover
 -- out of combat only; "click" opens and
 -- closes it on a click, and a click with Shift or Alt still acts on the category's top item. A
 -- rebuild while it is open re-opens it on the same category (or closes it when that category went).
@@ -25,7 +26,7 @@ local _, NS = ...
 
 NS.MatsBarBar = NS.MatsBarBar or {}
 local BL = NS.MatsBarBar
-local L, C = NS.L, NS.Constants
+local C = NS.Constants
 local BAR, LAYERS = C.MATS_BAR, C.LAYERS
 local Pool = NS.Pool
 
@@ -39,28 +40,47 @@ local offsets = setmetatable({}, { __mode = "k" })   -- flyout slot -> { off, co
 
 -- ── the bar ─────────────────────────────────────────────────────────────────────────────────
 
---- Lay `model` as one button per category (MB.Look's `look`); answers the bar's width and height.
+--- The grid cell of button `i` of `n` (bar.grow, bar.wrapAfter, bar.wrapGrow): its column and row,
+--- and the grid's columns and rows. A line holds bar.wrapAfter buttons (all of them at 0), laid in
+--- the grow direction; each new line goes the wrap direction.
+--- @return number col, number row, number cols, number rows
+function BL.Cell(i, n, look)
+    local per = look.wrapAfter > 0 and math.min(look.wrapAfter, n) or n
+    local lines = math.ceil(n / per)
+    local along, line = (i - 1) % per, math.floor((i - 1) / per)
+    if look.vertical then
+        local row = look.grow == "up" and per - 1 - along or along
+        local col = look.wrapGrow == "left" and lines - 1 - line or line
+        return col, row, lines, per
+    end
+    local col = look.grow == "left" and per - 1 - along or along
+    local row = look.wrapGrow == "up" and lines - 1 - line or line
+    return col, row, per, lines
+end
+
+--- Lay `model` as one button per category (MB.Look's `look`) in the grow and wrap directions;
+--- answers the bar's width and height, its padding included.
 --- @return number, number
 function BL.Lay(model, look)
     local MB = NS.MatsBar
     local size, gap = look.size, look.gap
-    local labelH = look.labels and BAR.LABEL_H or 0
-    local stepX, stepY = size + gap, size + labelH + gap
+    local stepX, stepY = size + gap, size + look.labelH + gap
+    local above = look.labelAbove and look.labelH or 0
+    local n = #model
     laid = {}
     for i, cat in ipairs(model) do
         local b = MB.Acquire("cat")
         NS.MatsBarSlot.Paint(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
-        b.label:SetText(look.labels and L[cat.key] or "")
+        b.label:SetText(look.labels and NS.MatsBarSlot.CategoryLabel(cat.key) or "")
         b.label:SetWidth(stepX)        -- one step wide, one line: never over the next button's label
         b.label:SetWordWrap(false)
-        MB.Place(b, look.vertical and 0 or (i - 1) * stepX, look.vertical and (i - 1) * stepY or 0)
+        local col, row = BL.Cell(i, n, look)
+        MB.Place(b, col * stepX, row * stepY + above)
         laid[cat.key] = { button = b, cat = cat }
     end
     BL.Reconcile()
-    local n = math.max(#model, 1)
-    local w = look.vertical and size or n * stepX - gap
-    local h = look.vertical and n * stepY - gap or size + labelH
-    return w + 2 * BAR.PAD, h + 2 * BAR.PAD
+    local _, _, cols, rows = BL.Cell(1, math.max(n, 1), look)
+    return cols * stepX - gap + 2 * look.pad, rows * stepY - gap + 2 * look.pad
 end
 
 -- ── the flyout ──────────────────────────────────────────────────────────────────────────────
@@ -82,7 +102,6 @@ local function build()
     f:Hide()
     f:SetScript("OnEnter", function(self) BL.Hover(self, true) end)
     f:SetScript("OnLeave", function(self) BL.Hover(self, false) end)
-    NS.MatsBarSlot.Backdrop(f)
     fly, flyPool = f, Pool.New()
     return f
 end
@@ -99,9 +118,14 @@ local function lowSide(btn, axis)
     return v < span / 2
 end
 
--- Which way the flyout opens from `btn`: up or down on a horizontal bar, right or left on a vertical one.
+local DIRECTIONS = { up = true, down = true, left = true, right = true }
+
+-- Which way the flyout opens from `btn`: bar.flyGrow's direction, or under "auto" away from the
+-- nearer screen edge, up or down on a bar growing sideways and right or left on one growing up or down.
 local function direction(btn)
-    if NS.GetSetting("bar.orientation") == "vertical" then return lowSide(btn, "x") and "right" or "left" end
+    local chosen = NS.GetSetting("bar.flyGrow")
+    if DIRECTIONS[chosen] then return chosen end
+    if NS.MatsBar.Look().vertical then return lowSide(btn, "x") and "right" or "left" end
     return lowSide(btn, "y") and "up" or "down"
 end
 
@@ -115,21 +139,34 @@ local ANCHOR = {
 }
 local CORNER = { up = "BOTTOMLEFT", down = "TOPLEFT", right = "TOPLEFT", left = "TOPRIGHT" }
 
-local function anchor(btn, dir)
+-- A whole-number setting, at least 1.
+local function count(path, fallback) return math.max(1, math.floor(tonumber(NS.GetSetting(path)) or fallback)) end
+
+-- The flyout's scale (bar.flyScale), at least a little above 0.
+local function flyScale() return math.max(0.05, tonumber(NS.GetSetting("bar.flyScale")) or 1) end
+
+-- The flyout on `btn` at bar.flyGap, past the button's label when the flyout opens over its side. The
+-- offsets are given in the flyout's own scaled space, so they are divided by its scale: the gap and the
+-- label's clearance stay in the bar's pixels at any Flyout scale.
+local function anchor(btn, dir, look)
     local a = ANCHOR[dir]
-    local drop = (dir == "down" and NS.GetSetting("bar.labels") == true) and BAR.LABEL_H or 0
+    local over = (dir == "down" and not look.labelAbove) or (dir == "up" and look.labelAbove)
+    local drop = over and look.labelH or 0
+    local gap = tonumber(NS.GetSetting("bar.flyGap")) or BAR.FLY_GAP
+    local s = flyScale()
     fly:ClearAllPoints()
-    fly:SetPoint(a[1], btn, a[2], a[3] * BAR.FLY_GAP, a[4] * (BAR.FLY_GAP + drop))
+    fly:SetPoint(a[1], btn, a[2], a[3] * gap / s, a[4] * (gap + drop) / s)
 end
 
---- The flyout's shape for `n` items: one column up to FLY_COLUMN_MAX, else rows of FLY_COLS (the
---- shape opening up or down; a vertical bar's flyout turns it sideways).
+--- The flyout's shape for `n` items: one column up to bar.flyColumnMax, else rows of bar.flyCols (the
+--- shape opening up or down; a flyout opening sideways turns it).
 --- @param n number
 --- @return table { cols, rows }
 function BL.FlyoutLayout(n)
     n = math.max(0, math.floor(tonumber(n) or 0))
-    if n <= BAR.FLY_COLUMN_MAX then return { cols = 1, rows = n } end
-    return { cols = BAR.FLY_COLS, rows = math.ceil(n / BAR.FLY_COLS) }
+    if n <= count("bar.flyColumnMax", BAR.FLY_COLUMN_MAX) then return { cols = 1, rows = n } end
+    local cols = count("bar.flyCols", BAR.FLY_COLS)
+    return { cols = cols, rows = math.ceil(n / cols) }
 end
 
 -- Put slot `s` `away` steps from the button and `across` steps along the button's edge.
@@ -145,16 +182,9 @@ local function placeSlot(s, dir, away, across, step)
     offsets[s] = { off = away * step, corner = CORNER[dir], x = x, y = y }
 end
 
-local function byCount(a, b)
-    if a.n ~= b.n then return a.n > b.n end
-    return a.itemID < b.itemID
-end
-
--- The category's items, most held first, the first nearest the button; answers the flyout's size.
+-- The category's items in bar.flySort's order, the first nearest the button; answers the flyout's size.
 local function laySlots(cat, look, dir)
-    local items = {}
-    for i, it in ipairs(cat.items) do items[i] = it end
-    table.sort(items, byCount)
+    local items = NS.MatsBar.SortItems(cat.items, NS.GetSetting("bar.flySort"))
     local shape = BL.FlyoutLayout(#items)
     local step = look.size + look.gap
     Pool.ReleaseAll(flyPool)
@@ -177,8 +207,11 @@ function BL.Open(btn, cat)
     open.key, open.button = cat.key, btn
     local dir = direction(btn)
     open.direction = dir
-    fly:SetSize(laySlots(cat, NS.MatsBar.Look(), dir))
-    anchor(btn, dir)
+    local look = NS.MatsBar.Look()
+    NS.MatsBarSlot.Backdrop(fly)   -- the bar's backdrop and border rows
+    fly:SetScale(flyScale())
+    fly:SetSize(laySlots(cat, look, dir))
+    anchor(btn, dir, look)
     fly:Show()
     fly:RegisterEvent(MOUSE_DOWN)
 end
@@ -192,6 +225,7 @@ function BL.Close()
     fly:UnregisterEvent(MOUSE_DOWN)
     fly:Hide()
     Pool.ReleaseAll(flyPool)
+    NS.MatsBar.UpdateFade()
 end
 
 --- GLOBAL_MOUSE_DOWN while the flyout is open: a press anywhere but the flyout (its slots inside it)
@@ -210,8 +244,9 @@ function BL.Toggle(btn, cat)
 end
 
 --- The pointer entered (`on`) or left a button, the flyout or one of its slots. With bar.flyout
---- "hover", the flyout closes FLY_GRACE seconds after the pointer is over none of them.
+--- "hover", the flyout closes bar.flyCloseDelay seconds after the pointer is over none of them.
 function BL.Hover(f, on)
+    NS.MatsBar.UpdateFade()
     if on then
         hovered[f] = true
         cancelClose()
@@ -223,7 +258,7 @@ function BL.Hover(f, on)
     closeTimer = NS.addon:ScheduleTimer(function()
         closeTimer = nil
         if next(hovered) == nil then BL.Close() end
-    end, BAR.FLY_GRACE)
+    end, tonumber(NS.GetSetting("bar.flyCloseDelay")) or BAR.FLY_GRACE)
 end
 
 --- After a rebuild: re-open the open flyout on its category's new button, or close it.

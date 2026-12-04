@@ -183,8 +183,12 @@ Kit.run{
         "test_tree_nav",
         -- the recipe card and its prices (v0.2.0's M5)
         "test_recipe_card",
+        "test_recipe_card_layout",
         "test_prices",
         "test_matsbar",
+        "test_matsbar_layout",
+        "test_matsbar_look",
+        "test_matsbar_items",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
         "test_waypoint",
         "test_tooltip",
@@ -198,6 +202,8 @@ Kit.run{
         "test_perf",
         "test_surface_parity",
         "test_vendor_sync",
+        -- the doc set against the code and the smoke page (the window redo's R7)
+        "test_docs",
         -- slash-commands-§7: drives OnEnable and full disable/enable cycles on the shared
         -- environment, so it runs after every suite that reads a registration set.
         "test_disabled",
