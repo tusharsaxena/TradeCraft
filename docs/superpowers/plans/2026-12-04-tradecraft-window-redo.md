@@ -20,7 +20,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 |---|---|---|
 | R1 Recipe Tree: one width, header bands, the go column, shopping mark | [x] done (unpushed) | 26d954a, 2604948, 5b02fa6 |
 | R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141, 101908c, a176c1b, 3047ea9, 0ad674a |
-| R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [ ] todo | |
+| R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535 |
 | R4 Tracker as a Ka0s HUD | [ ] todo | |
 | R5 Mats bar settings: Layout and Look tabs | [ ] todo | |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
@@ -113,6 +113,21 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - **The chance's percent** goes through `L["%d%%"]`; the bar's textures keep their token's alpha.
   - **The card suites split:** the R2 layout cases moved to `tests/test_recipe_card_layout.lua`, the shared fixture to `tests/card_env.lua` (the two reviews proposed different cuts; the R2 layout cases are the one cohesive block).
   - **db4b141 is red on its own** (the kit's skin-values suite, which scans tracked files only, flagged the bar's white placeholder; a176c1b fixed it). History was not rewritten: that needs the owner's go-ahead before the orchestrator pushes (a fixup of a176c1b into db4b141 and an autosquash would make it green). From here on, `git add -N` a new file before the pre-commit gate run.
+- **R3, decided while building:**
+  - **How our own surfaces lose the block:** the post call (and the `OnTooltipSetItem` fallback) writes nothing inside `ShowItem`'s own `SetItemByID` (the `filling` flag) or on a tooltip whose owner, read pcall- and secret-guarded, is one of our elements in the weak-keyed `extrasFor` table (`ShowItem` sets it for every call now, extras or not; `HideItem` drops it). A client refresh under a still pointer therefore brings no block back. The owner is read only while one of our tooltips is up (`next(extrasFor)` first). `TT.WroteBlock` stays (diagnostics and the suites); the extras callback takes no `wrote` argument any more.
+  - **The need line** is in `gtip.title` (the mockup's gold), the hint line in `gtip.muted`. A tree row's hint line is the existing `Ctrl-click: the other tree · Shift-click: link · Right-click: menu` (its plain-click hint is dropped: the row says it). A slot's three hints became one key, `Click: Mats tree · Shift-click: link · Alt-click: hide`, kept to one line (wrap = false).
+  - **A slot the shopping list does not need** shows `Held: N` as its need line (spec 6 names only the shopping-list need; a slot always has a count). The slot's own used-in line (`Used in N recipes, K known`) is gone with the block-off branch.
+  - **The row's note and Source leave the item tooltip:** the note is on the card (R1's rule) and the Source in its column; spec 6 allows the need and one hint only.
+  - **Line 1 elsewhere** is the badge and the best spot joined with `%s · %s` ("Vendor · 60c · 2 sellers · Nearest: X, Zone", "Crafted · Made by X", "Gathered · Herb · Best: X (30%)"), in the kind's token, with no `• ` bullet. A gathered item the recipe card can place reads `Gathered · <RC.Gathered>` ("Gathered · Herb node · Herbalism 50 · Ashenvale", the mockup's line); RC.Gathered's zones are kept per row, and a combat fill never reaches it.
+  - **Line 2** counts the known recipes only and is left out when none is known (no "Used in 0 of your recipes").
+  - **Before ForeverDB loads** a crafted item reads `Crafted` alone (it no longer adds "Sources: open the Recipe tree" under it); anything else reads the pointer line. In combat only `Crafted` and used-in; an item with nothing to say gets no block (nil, not an empty block).
+  - **Shift** writes the badge, then every source under it, then used-in: more than two lines by design (spec 6: "Shift still lists every source").
+  - **The memo key drops the bag generation:** no line reads the bags since the held line went.
+  - **The test-mode sample** keeps its `Test mode: sample data` marker as its first line (preview-mode: the block says it is sample data), then the live block's two lines; three lines in test mode only. The recipe names, held count and category left the sample.
+  - **The tooltip setting's description** now says the block is for item tooltips outside TradeCraft (source, and how many of your recipes use it).
+  - **Locale keys retired:** `• %s`, `Hold Shift for every source`, `Held: %d · Bar category: %s`, `Click: Mats tree`, `Shift-click: link`, `Alt-click: hide`. The setting label `Hold Shift for detail` stays.
+  - **Smoke:** the plan's "TIP rows" are TOOLTIP-1..3 (rewritten); BAR-16 and TREE-22 rewritten (no block, need and one hint), the test-mode row's tooltip line updated, and a pending sign-off row for TOOLTIP-1..3, BAR-16 and TREE-22.
+  - The planned "tooltip.enabled off writes nothing" case was already green (it is the v0.2.0 switch case, renamed); a new case holds that the switch leaves our own surfaces' lines in place.
 - **The new bar schema paths** (all under `bar.`):
   - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
   - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;
@@ -185,16 +200,16 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
 - Modify: `modules/Tooltip.lua` (`ShowItem` suppresses the block for its owner; `TT.Lines` slim form), `modules/TreeRows.lua`, `modules/MatsBarSlot.lua` (extras), `modules/TestMode.lua` (sample block), `locales/enUS.lua`.
 - Test: `tests/test_tooltip.lua`, `tests/test_matsbar.lua`, `tests/test_tree_chrome.lua`.
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - "tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft block, then the need line, then one hint line";
   - "tooltip: elsewhere the block is at most two lines, with no brand line, no Hold Shift line and no recipe names";
   - "tooltip: Shift still lists every source";
   - "tooltip: tooltip.enabled off writes nothing".
-- [ ] Step 2: run red.
-- [ ] Step 3: implement.
-- [ ] Step 4: run the gate.
-- [ ] Step 5: docs and smoke. Update the TIP rows and BAR-16.
-- [ ] Step 6: commit `feat(tooltip): no block on TradeCraft's own surfaces, two lines elsewhere`.
+- [x] Step 2: run red.
+- [x] Step 3: implement.
+- [x] Step 4: run the gate.
+- [x] Step 5: docs and smoke. Update the TIP rows and BAR-16.
+- [x] Step 6: commit `feat(tooltip): no block on TradeCraft's own surfaces, two lines elsewhere`.
 
 ## R4: Tracker as a Ka0s HUD (spec 7)
 
