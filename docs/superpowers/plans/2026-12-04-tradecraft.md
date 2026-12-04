@@ -22,7 +22,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M1 Scaffold + repo + issues | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | 3095787, 979ebcd, 03b1785, d64be62; issues TradeCraft#1, ItemSearch#8 |
 | M2 Data core | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047, 8c9ed37, review fix 623dd7b (229 pass; matcats 1.60.1.71139, 412 trade goods) |
 | M3 Recipe-list pips + filter | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343 (not green alone: prose, fixed by 779acb7), 779acb7, 26f2468, review fix 9cff245 (254 pass; luacheck 0/0; lizard clean; matcats OK) |
-| M4 Reagent badges | [ ] | TradeCraft | — |
+| M4 Reagent badges | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | e433969 (M3 ledger), e44cacf, this ledger commit (274 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
 | M6 Mats bar | [ ] | TradeCraft | — |
 | M7 Tooltips, shopping, tracker, waypoints | [ ] | TradeCraft | — |
@@ -326,13 +326,28 @@ else
 - First use triggers the base ForeverDB load (the window is open, so this is an allowed "first use", never in combat). It defers to `PLAYER_REGEN_ENABLED` if needed.
 - Also adds the "Mats tree ▸" and "+ Shopping list" buttons, which consume M5/M7 via Bus messages `TREE_OPEN(recipeID)` and `SHOP_ADD(recipeID, qty)` (add both to `core/Bus.lua`).
 
-- [ ] Step 1: failing tests:
+- [x] Step 1: failing tests:
   - "badge per kind";
   - "pool enumerate guarded by pcall";
   - "re-anchors below Auctionator frame when present";
   - "no load in combat; deferred".
-- [ ] Steps 2–4: run (FAIL), implement, gate (PASS).
-- [ ] Step 5: commit `feat: reagent source badges`.
+- [x] Steps 2–4: run (FAIL), implement, gate (PASS).
+- [x] Step 5: commit `feat: reagent source badges`.
+
+**M4 decisions (builder's calls, recorded here).**
+
+- Tests: `tests/test_reagent_badges.lua` (20 cases) builds a fake SchematicForm in Retail's shape (wow-ui-source@7e99107) and a wrapping `hooksecurefunc` (the kit's is a no-op). Beyond the four named cases it holds: attaching once through `EventUtil`, the badge's anchor inside its slot, Basic slots only, the detail line, the buttons' messages, `AllocationsModified` in both call shapes, no field written to a Blizzard frame, each `mock_foreverdb` preset falling back (Review Focus 5's badge half), a hover never loading ForeverDB (carry-over 4), the latch, the failed-hook retry, the `badges` bracket and the probe's slot fields. The named cases ran red (21 failing with the bus and perf cases) before the module existed; they landed green with it in one commit, since every commit passes the gate.
+- Hooks (carry-over 3): `hooksecurefunc(SchematicForm, "Init", ...)` and `SchematicForm:RegisterCallback(ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified, fn, NS.ReagentBadges)`. That is the form's own CallbackRegistry, the path Auctionator uses and the design names. It adds an entry to the registry's tables, not a field on the frame. A `hooksecurefunc` on `TriggerEvent` was the alternative and was rejected: it would run on every event the form fires. Both stay registered by choice and no-op while stood down. Init is read as `(form, recipeInfo)`, and the callback as `(owner, ...)` or `(...)`. The recipe always comes from the form's `GetRecipeInfo` when the arguments do not name it (carry-over 5).
+- Placement (carry-over 3): each badge is our own frame parented to its slot, BOTTOMLEFT on the slot's `Name` BOTTOMLEFT, 6 px down. That is the slot's bottom 7 px, inside the 180 x 50 slot and clear of a two-line name, so no badge can reach Auctionator's frame (under the Reagents block) or ItemTree's header button. The two buttons are our own, parented to the form. They sit TOPLEFT on the BOTTOMLEFT of Auctionator's frame while it shows, else of `OptionalReagents` while it shows, else of `Reagents`. They are re-anchored on every refresh and again on the next frame, because Auctionator builds its frame in its own Init hook, which may run after ours. Offsets are in `C.BADGES`.
+- Detail line: shown as the badge's tooltip (LibKa0s-Tooltip-1.0, "chrome"), not as visible text. The slot has no room for a second line. Vendor: unlimited vendors only (any vendor if none is unlimited), the one with a spot on the player's map first (`Spots` + `C_Map.GetBestMapForUnit`), then the cheapest; the zone is the player's map, else the vendor's lowest map id, named by `C_Map.GetMapInfo`. The badge's price is that vendor's. Gathered: the top source of the subtype's kind (object for herb and mining, drop, skinning, container) with its chance (the library's 0..1 scale, shown as a percent); fishing reads "Caught by fishing". Crafted: the first maker in `ByMade` order, by name. With no sources it reads "Source needs ForeverDB".
+- Unknown items (nothing places them) carry no badge. Money is formatted by the module as "1g 2s 3c" through locale keys. A `|T|t` chevron replaces "▸", which is outside the glyph-safe set.
+- ForeverDB (carry-over 4): the first refresh with a recipe calls `Classify:LoadSources()`, once a session. That is the player selecting a recipe with the window open, an explicit action. In combat the call is not made and is marked pending. `PLAYER_REGEN_ENABLED` (a new `NS.FEATURE_EVENTS` row) makes it and repaints, but only if the recipe details are still visible; otherwise the next selection does it. The stand-up repaints only while the form is visible, so `/tc enable` with the window closed loads nothing. The detail line reads `Classify:Sources`, which never loads.
+- Colors (carry-over 2): `tc.badgeGathered` #6fd37a → `sem.good`, `tc.badgeVendor` #f2c14e → `sem.statusWarn`, `tc.badgeCrafted` #7fbfff → `sem.info`. They are skin owner tokens, so there is no settings row and no badge on/off row (the plan names none).
+- Bus: `TREE_OPEN(recipeID)` and `SHOP_ADD(recipeID, qty)` were added. The button sends qty 1, and nothing receives either until M5 and M7. `RECIPE_SELECTED` keeps waiting for its sender at M5, because the Init hook here does not send it, to keep M4 to its interface.
+- Probe (carry-over 5): ten new presence facts (the form, `Reagents`, `reagentSlotPool`, `Init`, `RegisterCallback`, the event, `hooksecurefunc`, Auctionator's frame, `C_Map.GetBestMapForUnit`, `C_Map.GetMapInfo`). Also a `Reagent slot fields` line that the first painted slot fills (`Name`, `Button`, `GetReagentSlotSchematic` by type), since a slot's fields are not globals. Diagnostics `integrations` gains `reagent badges: attached= recipe= loadPending=`.
+- Perf: a `badges` bucket, one bracket per refresh.
+- Linked and guild views get badges too. Classifying an item writes nothing, unlike the pips' known-recipe cache.
+- Smoke: BADGES-1..5. Kit note: kit frames answer any unknown key with a function, so the probe case reads `Button=` loosely.
 
 ## M5: Mats tree
 
