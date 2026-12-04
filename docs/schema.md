@@ -30,7 +30,10 @@ TradeCraftDB
     tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
                 -- drag-only, no default: point }
     bar     = { enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46,
-                spacing = 4, labels = true, counts = true, flyout = "hover",
+                spacing = 4, labels = true, counts = true, flyout = "hover", gridSort = "count",
+                order = { "Herb", "Ore", "Bar", "Stone", "Cloth", "Leather", "Meat", "Fish",
+                          "Egg", "Spice", "Elemental", "Enchant", "Parts", "Other" },
+                hidden = {},          -- itemID = true
                 -- drag-only, no default: point }
     tooltip = { enabled = true, shiftDetail = true }
     shop    = { autoOpen = true }
@@ -52,16 +55,23 @@ reset (launcher-§3).
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
 control sets, each with one named writer: `tree.point` (modules/TreeWindow.lua's title-bar drag) and
-`bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position). `char.known` is
+`bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position). `bar.order` and
+`bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
+engine): `NS.MatsBar.MoveCategory` writes the order from the Mats bar page's up/down list, and
+`NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the page's
+Hidden mats list. The order's check takes every category key once; the hidden list's takes item ids
+mapped to `true`. A stored order missing keys (hand-edited) still lists every category: the bar
+appends the missing ones in the default order. `char.known` is
 a cache, not a setting: modules/Known.lua's `Refresh` is its one writer, it is never reset by a
 profile reset (it is per character, not per profile), and nothing is written from a linked or guild
 profession view.
 
 ## Deferred rows
 
-The plan names two rows the scaffold leaves to the milestone that draws their editor: `bar.order`
-(a drag list, M6) and `bar.hidden` (a list editor, M6). Each arrives with its default here and a
-migration step if it changes a stored shape. The pip colors, once a third, were ruled at M3 to be
+None. The two rows the scaffold left to the plan's M6, `bar.order` and `bar.hidden`, arrived with
+it, new keys with defaults, so no stored shape changed and no migration step was needed. The
+design's §8 lists the hidden items under `char`; the plan's M6 interface stores them in the profile
+(`profile.bar.hidden`), beside the order, so a profile switch carries the bar's whole look. The pip colors, once a third, were ruled at M3 to be
 skin owner tokens (`tc.pipFull` / `tc.pipFullBg`, `tc.pipPartial` / `tc.pipPartialBg`, `tc.pipSub` /
 `tc.pipSubBg`, `tc.dim`; `core/SkinSetup.lua`), so each skin draws them in its own palette and no
 color row or class-color companion is stored. The reagent badges' colors (the plan's M4) follow the

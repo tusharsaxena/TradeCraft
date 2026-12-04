@@ -4,7 +4,7 @@ local addonName, NS = ...
 --
 --   Recipe list            the mats pips and the Have mats filter (the plan's M3)
 --   Mats tree              the docked panel and the standalone window (M5)
---   Mats bar               the HUD's switch, layout and look (M6)
+--   Mats bar               the HUD's switch, layout, look, category order and hidden mats (M6)
 --   Tooltips               the item tooltip's "used in" lines (M7)
 --   Shopping and tracker   the shopping list and the tracker (M7)
 --
@@ -55,6 +55,101 @@ local function treeRows()
         L["Alt+click an item link to open the Mats tree on that item."], at)
 end
 
+-- ── the mats bar's category order and hidden mats (the plan's M6) ───────────────────────────
+
+-- bar.order: every category key once (core/Constants.lua C.CATEGORIES), in any order.
+local VALID_CATEGORY = {}
+for _, key in ipairs(NS.Constants.CATEGORIES) do VALID_CATEGORY[key] = true end
+
+local function isOrder(v)
+    if type(v) ~= "table" or #v ~= #NS.Constants.CATEGORIES then return false end
+    local seen = {}
+    for _, key in ipairs(v) do
+        if not VALID_CATEGORY[key] or seen[key] then return false end
+        seen[key] = true
+    end
+    return true
+end
+
+-- bar.hidden: item id -> true.
+local function isHidden(v)
+    if type(v) ~= "table" then return false end
+    for id, on in pairs(v) do
+        if type(id) ~= "number" or on ~= true then return false end
+    end
+    return true
+end
+
+local LISTS = L["Order and hidden mats"]
+
+-- Redraw the page once the click that changed a list has returned (AceGUI's widgets are released
+-- by the redraw, so never from inside their own callback).
+local function redrawSoon(ctx)
+    NS.addon:ScheduleTimer(function() H.RefreshPanel(ctx, true) end, 0)
+end
+
+-- One line of the order list: the category's place and name, then Move up and Move down.
+local function orderLine(ctx, scroll, i, key, n)
+    local AceGUI = NS.AceGUI
+    local row = AceGUI:Create("SimpleGroup")
+    row:SetLayout("Flow")
+    row:SetFullWidth(true)
+    local label = AceGUI:Create("Label")
+    label:SetText(L["%d. %s"]:format(i, L[key]))
+    label:SetRelativeWidth(0.5)
+    row:AddChild(label)
+    for _, b in ipairs({ { L["Move up"], -1, i > 1 }, { L["Move down"], 1, i < n } }) do
+        local button = AceGUI:Create("Button")
+        button:SetText(b[1])
+        button:SetRelativeWidth(0.24)
+        button:SetDisabled(not b[3])
+        button:SetCallback("OnClick", function()
+            if NS.MatsBar.MoveCategory(key, b[2]) then redrawSoon(ctx) end
+        end)
+        row:AddChild(button)
+    end
+    scroll:AddChild(row)
+end
+
+-- The hidden mats, sorted by id, in O.IdList's entry shape.
+local function hiddenEntries()
+    local out = {}
+    local hidden = NS.GetSetting("bar.hidden")
+    for id in pairs(type(hidden) == "table" and hidden or {}) do out[#out + 1] = { id = id } end
+    table.sort(out, function(a, b) return a.id < b.id end)
+    return out
+end
+
+-- The ids the add box suggests: the mats in the bags now.
+local function heldMats()
+    local out = {}
+    for id in pairs(NS.Compat.BagItems()) do
+        if NS.Classify:MatCategory(id) then out[#out + 1] = id end
+    end
+    table.sort(out)
+    return out
+end
+
+-- The tab: the category order (a simple up/down list; the vendored LibKa0s-Options-1.0 has no
+-- reorderable settings row) and the Hidden mats list (O.IdList, Remove brings a mat back).
+local function categoryTab(ctx)
+    H.Section(ctx, L["Category order"])
+    H.TextRow(ctx, L["Both layouts list the categories in this order. A category you hold nothing of is left out."])
+    local scroll = H.EnsureScroll(ctx)
+    if NS.AceGUI and scroll then
+        local order = NS.MatsBar.Order()
+        for i, key in ipairs(order) do orderLine(ctx, scroll, i, key, #order) end
+    end
+    H.IdList(ctx, {
+        kind = "item", heading = L["Hidden mats"], label = L["Hide a mat"],
+        tooltip = L["An item id, a link or the name of a mat in your bags."],
+        emptyText = L["No mats are hidden. Alt+click a mat on the bar to hide it."],
+        entries = hiddenEntries, candidates = heldMats,
+        onAdd = function(id) NS.MatsBar.HideItem(id) end,
+        onRemove = function(id) NS.MatsBar.UnhideItem(id) end,
+    })
+end
+
 local function barRows()
     local on = { page = "bar", group = L["Mats bar"], onChange = barChanged }
     M.bool("bar.enabled", P.bar.enabled, L["Show the mats bar"],
@@ -67,6 +162,8 @@ local function barRows()
         L["Which way the bar runs."], sub)
     M.pick("bar.flyout", P.bar.flyout, M.choices{ "hover", L["On hover"], "click", L["On click"] },
         L["Open a category"], L["Whether a category's items open when you point at it or when you click it."], sub)
+    M.pick("bar.gridSort", P.bar.gridSort, M.choices{ "count", L["Most held first"], "name", L["By name"] },
+        L["Sort the grid"], L["How the grid orders the items in each category's row."], sub)
     local look = M.with(sub, { group = L["Look"] })
     M.slider("bar.iconSize", P.bar.iconSize, 24, 64, 1, L["Icon size"], L["The size of each icon, in pixels."],
         M.with(look, { validate = M.wholeIn(24, 64) }))
@@ -74,6 +171,13 @@ local function barRows()
         M.with(look, { validate = M.wholeIn(0, 16) }))
     M.bool("bar.labels", P.bar.labels, L["Show category names"], L["Write each category's name under its icon."], look)
     M.bool("bar.counts", P.bar.counts, L["Show counts"], L["Write how many you hold on each icon."], look)
+    -- The category order and the hidden mats: tables written whole through the seam, drawn by the
+    -- page's own tab (categoryTab below), never by the flow engine.
+    local lists = M.with(on, { group = LISTS })
+    M.map("bar.order", P.bar.order, isOrder, L["Category order"],
+        L["The order both layouts list the categories in."], lists)
+    M.map("bar.hidden", P.bar.hidden, isHidden, L["Hidden mats"],
+        L["Mats the bar leaves out. Alt+click a mat on the bar to hide it."], lists)
 end
 
 local function tooltipRows()
@@ -108,7 +212,8 @@ local PAGES = {
     { key = "tree", title = L["Mats tree"],
       tip = L["Reset the Mats tree page's settings to their defaults."] },
     { key = "bar", title = L["Mats bar"],
-      tip = L["Reset the Mats bar page's settings (its layout and look) to their defaults."] },
+      tip = L["Reset the Mats bar page's settings (its layout, look, category order and hidden mats) to their defaults."],
+      opts = { tabs = { { key = LISTS, render = categoryTab } } } },
     { key = "tooltip", title = L["Tooltips"],
       tip = L["Reset the Tooltips page's settings to their defaults."] },
     { key = "shop", title = L["Shopping and tracker"],
@@ -125,7 +230,7 @@ local function builder(page)
         ctx.panel.defaultsOnClick = function() H.RestoreDefaults(page.key, ctx) end
         H.SetRenderer(ctx, function(c)
             H.ClearScroll(c)
-            H.RenderTabbedSchema(c, page.key)
+            H.RenderTabbedSchema(c, page.key, nil, nil, page.opts)
         end)
         return Settings.RegisterCanvasLayoutSubcategory(parentCategory, ctx.panel, page.title)
     end

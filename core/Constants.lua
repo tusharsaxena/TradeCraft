@@ -59,9 +59,16 @@ C.TREE = {
 -- window's top.
 C.TREE_PANEL = { WIDTH = 520, GAP = 2, TAB_W = 20, TAB_H = 64, TAB_Y = -60 }
 
--- The mats bar (modules/MatsBar.lua): its global name and its height at the default icon size
--- (bar.iconSize, defaults/Profile.lua) plus the inner padding on each side.
-C.MATS_BAR = { NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160 }
+-- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
+-- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
+-- (modules/MatsBarBar.lua, modules/MatsBarGrid.lua): a category label's height under its button,
+-- the flyout's columns, side padding, header and hint heights and its gap to the button it opens
+-- from, the hover grace before a flyout closes (seconds), and the grid's label column.
+C.MATS_BAR = {
+    NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_H = 12,
+    FLY_COLS = 5, FLY_PAD = 6, FLY_HEADER_H = 16, FLY_HINT_H = 26, FLY_GAP = 4, FLY_GRACE = 0.3,
+    GRID_LABEL_W = 72,
+}
 
 -- The recipe list's decorations (modules/RecipeList.lua): the pip's height, its text's side padding
 -- and its gap to the row's label (the pip sits LEFT of the label, clear of the right edge where

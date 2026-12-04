@@ -26,8 +26,9 @@ local function state(out)
     out:add(TAG, "tree panel attached=%s collapsed=%s offset=%s recipe=%s loadPending=%s",
         NS.TreePanel:IsAttached(), NS.TreePanel:IsCollapsed(), NS.TreePanel:Offset(),
         NS.TreePanel.Current(), NS.TreeView.LoadPending())
-    out:add(TAG, "bar shown=%s wanted=%s locked=%s testMode=%s", NS.MatsBar.IsShown(), NS.MatsBar.Wanted(),
-        NS.GetSetting("locked"), NS.IsTestMode())
+    out:add(TAG, "bar shown=%s wanted=%s locked=%s testMode=%s layout=%s categories=%d buttons=%d slots=%d",
+        NS.MatsBar.IsShown(), NS.MatsBar.Wanted(), NS.GetSetting("locked"), NS.IsTestMode(),
+        NS.GetSetting("bar.layout"), #NS.MatsBar.Model(), #NS.MatsBar.Icons(), #NS.MatsBar.Slots())
 end
 
 local function skin(out)

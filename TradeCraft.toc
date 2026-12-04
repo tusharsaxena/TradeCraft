@@ -117,9 +117,12 @@ modules\TreeWindow.lua
 # LOAD-BEARING: the docked panel takes a bus target and appends stand-down and stand-up steps at FILE
 # SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua; it reads NS.TreeWindow at call time.
 modules\TreePanel.lua
-# LOAD-BEARING: appends NS.FEATURE_EVENTS rows and a handler on NS.addon at FILE SCOPE, so it follows
-# core\TradeCraft.lua.
+# The mats bar (the plan's M6). LOAD-BEARING: appends NS.FEATURE_EVENTS rows, handlers on NS.addon,
+# a stand-down step and a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\MatsBar.lua
+# Conventional: the bar layout and its flyout, and the grid layout; NS.MatsBar calls them at call time.
+modules\MatsBarBar.lua
+modules\MatsBarGrid.lua
 # Conventional: NS.Probe, `/tc probe`'s report, read at call time.
 modules\Probe.lua
 # Conventional: the DebugLog descriptor asks for its sections at RUN time.

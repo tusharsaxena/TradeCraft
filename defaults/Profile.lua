@@ -3,9 +3,15 @@ local _, NS = ...
 -- (savedvariables-§2). Every schema row's `default` reads it.
 --
 -- The scaffold declares every row the plan's settings pages name (the plan's M8); the features they
--- switch arrive milestone by milestone. Left for the milestone that draws them: the mats bar's
--- category order and hidden list (M6, a drag list and a list editor). The pip colors are skin owner
--- tokens (core/SkinSetup.lua), not rows.
+-- switch arrive milestone by milestone. The pip colors are skin owner tokens (core/SkinSetup.lua),
+-- not rows.
+
+-- The mats bar's default category order: the fourteen keys of core/Constants.lua, as a fresh list.
+local function categoryOrder()
+    local out = {}
+    for i, key in ipairs(NS.Constants.CATEGORIES) do out[i] = key end
+    return out
+end
 
 NS.defaults = {
     profile = {
@@ -23,12 +29,16 @@ NS.defaults = {
         -- "never"), the predicted yield, and Alt+click on an item link opening it.
         tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true },
         -- The mats bar (the plan's M6): its switch, layout, direction, icon size and gap, the
-        -- category labels and counts, and how a category's flyout opens. Its drop point is drag-only
-        -- state no control sets (`point`), written by modules/MatsBar.lua alone, with no default:
-        -- it starts at the screen's center.
+        -- category labels and counts, how a category's flyout opens, how the grid sorts a row
+        -- ("count": most held first; "name"), the category order both layouts share (every key of
+        -- C.CATEGORIES once) and the hidden items (itemID = true; Alt+click adds, the Mats bar
+        -- page's Hidden mats list removes). Its drop point is drag-only state no control sets
+        -- (`point`), written by modules/MatsBar.lua alone, with no default: it starts at the
+        -- screen's center.
         bar = {
             enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46, spacing = 4,
-            labels = true, counts = true, flyout = "hover",
+            labels = true, counts = true, flyout = "hover", gridSort = "count",
+            order = categoryOrder(), hidden = {},
         },
         -- The item tooltip's "used in" lines (the plan's M7) and their Shift detail.
         tooltip = { enabled = true, shiftDetail = true },

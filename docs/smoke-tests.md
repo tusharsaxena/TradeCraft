@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
 | TREE-1..11 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable |
-| BAR-1..4 | Mats bar | The switch, unlock and drag, visibility, scale and opacity |
+| BAR-1..12 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
@@ -109,6 +109,32 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
   out of combat and shows when a fight starts. Never hides it. Result:
 - **BAR-4. Scale and opacity.** Move General's Scale and Opacity sliders → the bar follows at once.
   Result:
+- **BAR-5. Bag scan.** Carry herbs, ore, cloth and a weapon, two stacks of one herb among them → one
+  button per category you hold, in Herb, Ore, Bar, Stone, Cloth, ... order, each with its most-held
+  mat's icon, the category's total (both herb stacks summed) and its name under it; no button for the
+  weapon or for a category you hold nothing of. Loot or sell a mat → the bar follows within a moment.
+  Check whether the reagent bag's mats count (`/tc probe` → `Enum.BagIndex.ReagentBag`). Result:
+- **BAR-6. Flyout.** Point at a category → the flyout opens over it with "Herb · N items · T total",
+  every herb you hold five to a row and the hint line; it opens upward with the bar low on the screen
+  and downward with the bar dragged to the top; leaving it closes it a moment later, moving into it
+  keeps it open. Set Mats bar → Open a category to On click → pointing opens nothing, a click opens
+  and a second click closes it. Result:
+- **BAR-7. Grid.** Set Layout to Grid → one row per category, its name on the left, its items after
+  it, most held first; Sort the grid → By name reorders each row. Orientation Vertical turns the
+  rows into columns. Switch back and forth a few times → no stray button is left on screen. Result:
+- **BAR-8. Clicks.** Click a mat → the Mats tree window opens on it in "used in" mode (the item, then
+  the recipes using it, the ones you know first). Shift+click with the chat box open → the mat's link
+  is inserted. Alt+click → the mat leaves the bar and chat says where to bring it back. Result:
+- **BAR-9. Category order.** Mats bar → Order and hidden mats → Move Cloth up past Herb → both the bar
+  and the grid list Cloth first; `/reload` keeps it; the page's Defaults restores the default order.
+  Result:
+- **BAR-10. Hidden mats.** On the same tab the mat Alt+clicked in BAR-8 is listed; Remove → it is
+  back on the bar. Add a mat by id or link → it leaves the bar. Result:
+- **BAR-11. Uncached items.** After clearing the cache (log in fresh), the bar's first draw may show a
+  question mark on a mat → it turns into the mat's icon a moment later with no error. Result:
+- **BAR-12. Combat and skins.** In combat, point at a category and click a mat → the flyout and the
+  tree open, no taint or blocked-action message. Switch skins → the bar and its flyout follow. Test
+  mode → the bar shows its sample mats under its strip. Result:
 
 ## Probe
 

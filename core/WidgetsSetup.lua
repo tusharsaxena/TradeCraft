@@ -15,3 +15,24 @@ NS.Widgets = W or {
     DragHandle    = function() return nil end,
     HEADER        = { PAD = 6, GAP = 6, SIZE = 18 },
 }
+
+-- NS.Pool, LibKa0s-Pool-1.0's free/active pool (the mats bar's buttons, slots and labels), or the
+-- library's documented nine-line local copy when it is absent: the same plain `{ free, active }`
+-- table, Acquire shows, ReleaseAll hides and parks backward so the order survives a release.
+NS.Pool = (LibStub and LibStub("LibKa0s-Pool-1.0", true)) or {
+    New = function() return { free = {}, active = {} } end,
+    Acquire = function(pool, factory)
+        local obj = table.remove(pool.free) or factory()
+        pool.active[#pool.active + 1] = obj
+        obj:Show()
+        return obj
+    end,
+    ReleaseAll = function(pool)
+        for i = #pool.active, 1, -1 do
+            pool.active[i]:Hide()
+            pool.free[#pool.free + 1] = pool.active[i]
+            pool.active[i] = nil
+        end
+    end,
+    Counts = function(pool) return #pool.free, #pool.active end,
+}

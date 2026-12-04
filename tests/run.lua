@@ -153,7 +153,7 @@ Kit.run{
         "test_tree_view",
         "test_slash",
         "test_tree_window",
-        "test_mats_bar",
+        "test_matsbar",
         "test_probe",
         "test_test_mode",
         "test_launcher",

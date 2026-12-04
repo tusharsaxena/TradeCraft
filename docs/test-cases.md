@@ -252,15 +252,35 @@ Total.
 - tree window: strata from the layers table, closed by Escape
 - tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 
-### test_mats_bar.lua (7)
+### test_matsbar.lua (27)
 
-- mats bar: the model is empty outside test mode, so a locked bar hides
+- mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
 - mats bar: `/tc bar` flips bar.enabled through the seam
 - mats bar: visibility follows combat
 - mats bar: scale and opacity from the Master controls
 - mats bar: reset position forgets the drop point
 - mats bar: SetLayout writes bar.layout and refuses a bad value
+- mats bar: held-only model, stacks summed, non-mats and empty categories left out
+- mats bar: category order from profile
+- mats bar: a stored order missing categories still lists every held one
+- mats bar: top item is most-held, items listed most-held first
+- mats bar: hidden items excluded, and unhiding brings them back
+- mats bar: the model re-reads the bags after BAGS_CHANGED
+- mats bar: bar layout, one button per held category with its top icon, total and label
+- mats bar: layout switch rebuilds without leaking frames (Pool)
+- mats bar: grid layout, one row per category, sorted by count or by name
+- mats bar: the flyout lists the category's items under its header and hint
+- mats bar: the flyout opens upward low on the screen and downward high on it
+- mats bar: with bar.flyout on click, hover does nothing and a click toggles
+- mats bar: a click opens the Mats tree on the item in used-in mode
+- mats bar: Shift+click links the item, Alt+click hides it
+- mats bar: a click in combat still works (no secure template, nothing protected)
+- mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
+- mats bar: test mode sample data replaces the bags and shows the strip
+- mats bar: stand-down hides the bar and its flyout
+- mats bar page: the order list moves a category up through the seam, both layouts follow
+- mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
 
 ### test_probe.lua (5)
 
@@ -459,7 +479,7 @@ Total.
 | test_tree_view.lua | 22 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 7 |
-| test_mats_bar.lua | 7 |
+| test_matsbar.lua | 27 |
 | test_probe.lua | 5 |
 | test_test_mode.lua | 5 |
 | test_launcher.lua | 4 |
@@ -480,4 +500,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **318** |
+| **Total** | **338** |

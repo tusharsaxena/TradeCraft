@@ -52,6 +52,13 @@ PR.PATHS = {
     { "HandleModifiedItemClick",          "HandleModifiedItemClick" },
     { "C_Item.GetItemNameByID",           "C_Item.GetItemNameByID" },
     { "C_Item.RequestLoadItemDataByID",   "C_Item.RequestLoadItemDataByID" },
+    -- The mats bar (the plan's M6): the bag scan, whether the client has a reagent bag, and the
+    -- Shift+click chat link (the item's link and where it goes).
+    { "C_Container.GetContainerItemInfo", "C_Container.GetContainerItemInfo" },
+    { "Enum.BagIndex.ReagentBag",         "Enum.BagIndex.ReagentBag" },
+    { "C_Item.GetItemInfo",               "C_Item.GetItemInfo" },
+    { "ChatEdit_InsertLink",              "ChatEdit_InsertLink" },
+    { "ChatFrameUtil.InsertLink",         "ChatFrameUtil.InsertLink" },
     -- The data core's reads (the plan's M2, core/Compat.lua).
     { "C_Item.GetItemCount",              "C_Item.GetItemCount" },
     { "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetChildProfessionInfo" },

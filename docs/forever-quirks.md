@@ -287,6 +287,14 @@ the plan's conservative defaults hold:
   lists here (the skill list carries each profession twice, and First Aid exists). *Measured:* not yet.
 - **Bag counts.** `C_Item.GetItemCount(item, false)` is read as bags only, secret-guarded, after a
   0.2 s debounce on `BAG_UPDATE_DELAYED`. *Measured:* not yet.
+- **The mats bar's bag scan and chat link** (the plan's M6, `core/Compat.lua`). The bar scans
+  `C_Container.GetContainerNumSlots` / `GetContainerItemInfo` (Retail's table shape: `itemID`,
+  `stackCount`) over bags 0..4, plus `Enum.BagIndex.ReagentBag` only when the client defines it (the
+  kit's Forever profile fills 27 `Enum.BagIndex` members, but whether a reagent bag exists on WoW
+  Forever is not known). Shift+click links through `C_Item.GetItemInfo`'s link and
+  `ChatEdit_InsertLink`, or `ChatFrameUtil.InsertLink` where the client moved it; neither name is in
+  the kit's client-globals lists, so both are existence-checked. `/tc probe` lists all five (smoke
+  rows BAR-5 and BAR-8). *Measured:* not yet.
 
 Taint rules the addon keeps regardless (the plan's Global Constraints): it never writes a field onto
 a Blizzard frame (weak-keyed side tables instead), never calls `C_TradeSkillUI.CraftRecipe` or

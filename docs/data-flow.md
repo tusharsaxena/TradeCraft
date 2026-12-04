@@ -20,7 +20,7 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Mats tree's deferred first-open loads, if a tree with a root is still open) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua` |
-| `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing) | `modules/TreeView.lua` |
+| `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item) | `modules/TreeView.lua`, `modules/MatsBar.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
 | `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
@@ -191,6 +191,18 @@ Off, or combat: the window test mode opened closes, the bar goes back to its rea
 
 - **The Mats tree** (`modules/TreeView.lua` in `modules/TreePanel.lua` and `modules/TreeWindow.lua`):
   `NS.TreeView` over `NS.TreeModel`, the sample recipe in test mode (see *The Mats tree* above).
-- **The mats bar** (`modules/MatsBar.lua`): one icon per category in `MB.Model()`, empty outside test
-  mode until the plan's M6 fills it from `NS.Counts` and `NS.Classify:Category`. A locked bar with
-  nothing to show hides.
+- **The mats bar** (`modules/MatsBar.lua`, the plan's M6): `MB.Model()` scans the bags
+  (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, keeps
+  the items `NS.Classify:MatCategory` places, less `bar.hidden`, and groups them by category in
+  `bar.order` (`MB.Order()`: the stored keys, then any missing key in the default order), each
+  category's items most held first; empty categories are dropped. Test mode's sample replaces it.
+  `BAGS_CHANGED` refreshes the bar. A refresh is one `bar` bracket: every pool (category buttons,
+  grid slots, grid labels) is released and `bar.layout` lays the model, `NS.MatsBarBar` (one button
+  per category, its top item's icon, its total and its name) or `NS.MatsBarGrid` (one row per
+  category, sorted by `bar.gridSort`). The bar's flyout (bar layout) opens on hover or click
+  (`bar.flyout`) over its button, up or down by screen half, with the category's items five to a
+  row; a rebuild re-opens it on the same category. A slot whose item is uncached shows the question
+  mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's click
+  opens `NS.TreeWindow.ShowItem(item, "usedIn")`, Shift+click inserts its chat link, Alt+click adds it
+  to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
+  with nothing to show hides; the stand-down hides the bar and closes its flyout.

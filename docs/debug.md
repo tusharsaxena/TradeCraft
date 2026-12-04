@@ -33,7 +33,7 @@ per section. This addon writes the sections, in `modules/Diagnostics.lua`:
 |---|---|
 | `identity` | stored and code schema version, the profile, `enabled` and stood-down, the latch's holds |
 | `settings` | every setting that differs from its default, plus `enabled`, `skin.source`, `skin.skin` always |
-| `state` | the Mats tree window shown and the item it was asked for; the mats bar shown, wanted and locked; test mode; or "stood down: runtime state released" |
+| `state` | the Mats tree window shown and the item it was asked for; the mats bar shown, wanted and locked, test mode, its layout and how many categories, buttons and grid slots it drew; or "stood down: runtime state released" |
 | `data` | ForeverDB present and loaded (never a load: `Available()` is the call that loads it, so the report reads `Status` and `IsLoaded`), ForeverDB_Full's status and the `tree.fullDB` policy, LibKa0s-Recipes-1.0's presence |
 | `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); the reagent badges' hook (attached, the recipe shown, a ForeverDB load waiting for combat to end); every `/tc probe` fact by presence |
 | `skin` | the skin engine's minor, the stored and the applied choice |

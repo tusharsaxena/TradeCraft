@@ -44,18 +44,25 @@ function Classify:LoadSources()
     return (fdb().Available()) == true
 end
 
---- An item's mat category: one of the fourteen keys of core/Constants.lua C.CATEGORIES.
+--- An item's mat category when it is a mat at all (in the seed, or a trade good), else nil: what
+--- the mats bar keeps from a bag scan (the plan's M6).
 --- @param itemID number
---- @return string
-function Classify:Category(itemID)
-    if type(itemID) ~= "number" then return "Other" end
+--- @return string|nil
+function Classify:MatCategory(itemID)
+    if type(itemID) ~= "number" then return nil end
     local seeded = NS.MAT_CATEGORIES and NS.MAT_CATEGORIES[itemID]
     if seeded then return seeded end
     local classID, subclassID = NS.Compat.ItemClass(itemID)
-    if classID == TRADE_GOODS and NS.MAT_SUBCLASS then
-        return NS.MAT_SUBCLASS[subclassID] or "Other"
-    end
-    return "Other"
+    if classID ~= TRADE_GOODS then return nil end
+    return NS.MAT_SUBCLASS and NS.MAT_SUBCLASS[subclassID] or "Other"
+end
+
+--- An item's mat category: one of the fourteen keys of core/Constants.lua C.CATEGORIES ("Other"
+--- for an item that is no mat).
+--- @param itemID number
+--- @return string
+function Classify:Category(itemID)
+    return self:MatCategory(itemID) or "Other"
 end
 
 local function unlimitedVendor(src)

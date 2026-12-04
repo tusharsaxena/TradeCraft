@@ -9,7 +9,7 @@ login; each page body builds on its first show.
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | The mats pips and the Have mats filter |
 | Mats tree | The docked panel, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
-| Mats bar | The bar's switch, layout, direction, flyout, icon size, spacing, labels and counts |
+| Mats bar | The bar's switch, layout, direction, flyout, the grid's sort, icon size, spacing, labels and counts; the category order and the hidden mats |
 | Tooltips | The item tooltip's "used in" lines and their Shift detail |
 | Shopping and tracker | The shopping list's auto-open and the tracker's ready toast |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
@@ -49,10 +49,15 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 ## Mats bar
 
 - **Mats bar** (tab): Show the mats bar (`bar.enabled`), then, dimmed while it is off, Layout
-  (`bar.layout`), Orientation (`bar.orientation`), Open a category (`bar.flyout`).
+  (`bar.layout`), Orientation (`bar.orientation`), Open a category (`bar.flyout`), Sort the grid
+  (`bar.gridSort`: most held first, or by name).
 - **Look** (tab): Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16), Show
-  category names (`bar.labels`), Show counts (`bar.counts`). The category order and the hidden list
-  arrive with the plan's M6.
+  category names (`bar.labels`), Show counts (`bar.counts`).
+- **Order and hidden mats** (tab, the page's own render: `opts.tabs` keyed by the group of the two
+  `map` rows): Category order, one line per category with Move up and Move down (`bar.order`, shared
+  by both layouts; a simple up/down list, since the vendored LibKa0s-Options-1.0 has no reorderable
+  settings row), then Hidden mats (`bar.hidden`, `O.IdList`: add by id, link or the name of a mat in
+  the bags; Remove brings a mat back). The page's Defaults button resets both.
 
 ## Tooltips
 

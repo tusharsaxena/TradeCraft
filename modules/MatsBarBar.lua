@@ -1,0 +1,217 @@
+local _, NS = ...
+-- modules/MatsBarBar.lua — NS.MatsBarBar, the mats bar's "bar" layout (the plan's M6, the design's
+-- §6.5): one button per held category, in bar.order, showing its most-held mat's icon and the
+-- category's total with its name under it, in one row or one column (bar.orientation); and the
+-- category's FLYOUT.
+--
+-- THE FLYOUT is one frame, a child of the bar (so it takes the bar's scale and opacity), with a
+-- header "Name · N items · T total", every held item of the category in a grid five to a row, and
+-- the hint line. It opens over the button it belongs to: upward when the button sits in the
+-- screen's lower half and downward in the upper half; a vertical bar opens it to the side away
+-- from the nearer screen edge. bar.flyout "hover" opens it on pointing at a category and closes it
+-- a short grace after the pointer has left the button, the flyout and its slots; "click" opens and
+-- closes it on a click, and a click with Shift or Alt still acts on the category's top item. A
+-- rebuild while it is open re-opens it on the same category (or closes it when that category went).
+--
+-- Its slots come from a pool of its own (LibKa0s-Pool-1.0 through NS.Pool) and are painted and
+-- clicked as every slot is (modules/MatsBar.lua). Nothing here is protected.
+
+NS.MatsBarBar = NS.MatsBarBar or {}
+local BL = NS.MatsBarBar
+local L, C = NS.L, NS.Constants
+local BAR, LAYERS = C.MATS_BAR, C.LAYERS
+local Pool = NS.Pool
+
+local fly, flyPool
+local open = {}          -- the open flyout: key, button, direction
+local hovered = {}       -- the frames the pointer is over (button, flyout, its slots)
+local closeTimer
+local laid = {}          -- category key -> { button, cat }, as last laid
+
+-- ── the bar ─────────────────────────────────────────────────────────────────────────────────
+
+--- Lay `model` as one button per category (MB.Look's `look`); answers the bar's width and height.
+--- @return number, number
+function BL.Lay(model, look)
+    local MB = NS.MatsBar
+    local size, gap = look.size, look.gap
+    local labelH = look.labels and BAR.LABEL_H or 0
+    local stepX, stepY = size + gap, size + labelH + gap
+    laid = {}
+    for i, cat in ipairs(model) do
+        local b = MB.Acquire("cat")
+        MB.PaintButton(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
+        b.label:SetText(look.labels and L[cat.key] or "")
+        MB.Place(b, look.vertical and 0 or (i - 1) * stepX, look.vertical and (i - 1) * stepY or 0)
+        laid[cat.key] = { button = b, cat = cat }
+    end
+    BL.Reconcile()
+    local n = math.max(#model, 1)
+    local w = look.vertical and size or n * stepX - gap
+    local h = look.vertical and n * stepY - gap or size + labelH
+    return w + 2 * BAR.PAD, h + 2 * BAR.PAD
+end
+
+-- ── the flyout ──────────────────────────────────────────────────────────────────────────────
+
+local function cancelClose()
+    if closeTimer then NS.addon:CancelTimer(closeTimer) end
+    closeTimer = nil
+end
+
+local function build()
+    local f = CreateFrame("Frame", nil, NS.MatsBar.Frame(), "BackdropTemplate")
+    f:SetFrameStrata(LAYERS.STRATA.HUD)
+    f:SetFrameLevel((tonumber(NS.MatsBar.Frame():GetFrameLevel()) or 0) + LAYERS.LEVEL.OVERLAY)
+    f:SetClampedToScreen(true)
+    f:EnableMouse(true)
+    f:Hide()
+    f:SetScript("OnEnter", function(self) BL.Hover(self, true) end)
+    f:SetScript("OnLeave", function(self) BL.Hover(self, false) end)
+    f.header = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    f.header:SetPoint("TOPLEFT", f, "TOPLEFT", BAR.FLY_PAD, -BAR.FLY_PAD)
+    f.header:SetJustifyH("LEFT")
+    f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+    f.hint:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", BAR.FLY_PAD, BAR.FLY_PAD)
+    f.hint:SetJustifyH("LEFT")
+    NS.Skin.Panel(f)
+    NS.Skin.Text(f.header, "heading")
+    NS.Skin.Text(f.hint, "muted")
+    fly, flyPool = f, Pool.New()
+    return f
+end
+
+-- Whether `btn` sits in the screen's lower half (axis "y") or left half ("x"), in screen units.
+-- True when the geometry cannot be read (a bar is usually low on the screen).
+local function lowSide(btn, axis)
+    local x, y = btn:GetCenter()
+    local v = axis == "y" and y or x
+    local span = axis == "y" and UIParent:GetHeight() or UIParent:GetWidth()
+    if type(v) ~= "number" or type(span) ~= "number" or span <= 0 then return true end
+    local s, u = btn:GetEffectiveScale(), UIParent:GetEffectiveScale()
+    if type(s) == "number" and type(u) == "number" and u > 0 then v = v * s / u end
+    return v < span / 2
+end
+
+-- The flyout's anchor on `btn`: up or down on a horizontal bar, right or left on a vertical one.
+local ANCHOR = {
+    up    = { "BOTTOM", "TOP", 0, 1 },
+    down  = { "TOP", "BOTTOM", 0, -1 },
+    right = { "LEFT", "RIGHT", 1, 0 },
+    left  = { "RIGHT", "LEFT", -1, 0 },
+}
+
+local function place(btn)
+    local dir
+    if NS.GetSetting("bar.orientation") == "vertical" then
+        dir = lowSide(btn, "x") and "right" or "left"
+    else
+        dir = lowSide(btn, "y") and "up" or "down"
+    end
+    local a = ANCHOR[dir]
+    local drop = (dir == "down" and NS.GetSetting("bar.labels") == true) and BAR.LABEL_H or 0
+    fly:ClearAllPoints()
+    fly:SetPoint(a[1], btn, a[2], a[3] * BAR.FLY_GAP, a[4] * (BAR.FLY_GAP + drop))
+    open.direction = dir
+end
+
+local function header(cat)
+    local n = #cat.items
+    local fmt = n == 1 and L["%s · %d item · %d total"] or L["%s · %d items · %d total"]
+    return fmt:format(L[cat.key], n, cat.total)
+end
+
+-- The category's items, FLY_COLS to a row under the header.
+local function laySlots(cat, look)
+    local MB = NS.MatsBar
+    local size, gap, cols = look.size, look.gap, BAR.FLY_COLS
+    Pool.ReleaseAll(flyPool)
+    for i, it in ipairs(cat.items) do
+        local s = Pool.Acquire(flyPool, function() return MB.NewButton(fly) end)
+        MB.PaintButton(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
+        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
+        s:ClearAllPoints()
+        s:SetPoint("TOPLEFT", fly, "TOPLEFT", BAR.FLY_PAD + col * (size + gap),
+            -(BAR.FLY_PAD + BAR.FLY_HEADER_H + row * (size + gap)))
+    end
+    local rows = math.max(1, math.ceil(#cat.items / cols))
+    local w = 2 * BAR.FLY_PAD + cols * size + (cols - 1) * gap
+    local h = 2 * BAR.FLY_PAD + BAR.FLY_HEADER_H + rows * (size + gap) + BAR.FLY_HINT_H
+    return w, h
+end
+
+--- Open the flyout of `cat` over its button `btn`.
+function BL.Open(btn, cat)
+    if not (btn and cat and NS.MatsBar.Frame()) then return end
+    if not fly then build() end
+    cancelClose()
+    open.key, open.button = cat.key, btn
+    local w, h = laySlots(cat, NS.MatsBar.Look())
+    fly:SetSize(w, h)
+    fly.header:SetText(header(cat))
+    fly.hint:SetText(L["Click: mats tree \"used in\" · Shift-click: link · Alt-click: hide"])
+    fly.hint:SetWidth(w - 2 * BAR.FLY_PAD)
+    place(btn)
+    fly:Show()
+end
+
+--- Close the flyout (a no-op while it is closed).
+function BL.Close()
+    cancelClose()
+    open.key, open.button = nil, nil
+    hovered = {}
+    if not fly then return end
+    fly:Hide()
+    Pool.ReleaseAll(flyPool)
+end
+
+--- bar.flyout "click": a click on a category opens its flyout, or closes it when it is the open one.
+function BL.Toggle(btn, cat)
+    if fly and fly:IsShown() and open.key == cat.key then return BL.Close() end
+    BL.Open(btn, cat)
+end
+
+--- The pointer entered (`on`) or left a button, the flyout or one of its slots. With bar.flyout
+--- "hover", the flyout closes FLY_GRACE seconds after the pointer is over none of them.
+function BL.Hover(f, on)
+    if on then
+        hovered[f] = true
+        cancelClose()
+        return
+    end
+    hovered[f] = nil
+    if NS.GetSetting("bar.flyout") == "click" or next(hovered) ~= nil or not open.key then return end
+    cancelClose()
+    closeTimer = NS.addon:ScheduleTimer(function()
+        closeTimer = nil
+        if next(hovered) == nil then BL.Close() end
+    end, BAR.FLY_GRACE)
+end
+
+--- After a rebuild: re-open the open flyout on its category's new button, or close it.
+function BL.Reconcile()
+    if not (open.key and fly and fly:IsShown()) then return end
+    local e = laid[open.key]
+    if e then return BL.Open(e.button, e.cat) end
+    BL.Close()
+end
+
+--- The flyout frame, nil before it first opened.
+function BL.Flyout() return fly end
+
+--- Which way the open flyout opened: "up", "down", "left" or "right" (nil while closed).
+function BL.Direction() return open.key and open.direction or nil end
+
+--- The flyout's item slots on screen now.
+function BL.FlyoutSlots()
+    local out = {}
+    for _, s in ipairs(flyPool and flyPool.active or {}) do if s:IsShown() then out[#out + 1] = s end end
+    return out
+end
+
+--- The flyout pool's size (parked plus out).
+function BL.PoolSize()
+    if not flyPool then return 0 end
+    local free, active = Pool.Counts(flyPool)
+    return free + active
+end

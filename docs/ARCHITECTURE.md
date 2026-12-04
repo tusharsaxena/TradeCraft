@@ -32,8 +32,12 @@ reagents and their sub-recipes with the roll-up of what is left to gather and bu
 drawn by one view (`NS.TreeView`: toggle and select buttons per node, the selected node's sources,
 the footer's qty stepper, "Track xN" and "+ Shopping list") in two hosts, a panel docked on the
 Professions window's right edge with a collapse tab (`NS.TreePanel`) and the standalone window
-(`NS.TreeWindow`, also opened by `/tc tree <item>` and an item link's Alt+click). The other features
-arrive in the plan's M6 to M8.
+(`NS.TreeWindow`, also opened by `/tc tree <item>` and an item link's Alt+click). The plan's M6 fills
+the mats bar: the bags scanned by mat category once per bag generation (`NS.MatsBar`), drawn as one
+button per category with a flyout of its items (`NS.MatsBarBar`) or as one row per category
+(`NS.MatsBarGrid`), in a shared category order less the hidden mats; a slot's click opens the
+standalone tree on the item in "used in" mode (the recipes taking it). The other features arrive in
+the plan's M7 and M8.
 
 ## Module Map
 
@@ -58,7 +62,7 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | Message | Sender | Payload |
 |---|---|---|
 | `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
-| `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED` | the new generation (integer) |
+| `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED`; the open trees rebuild and the mats bar scans the bags again on it | the new generation (integer) |
 | `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
 | `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/TreePanel.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the docked panel follows it | `recipeID` |
 | `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | the tracker (M7; declared, no sender yet) | none |
@@ -82,7 +86,7 @@ becomes readable.
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
 the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
 ForeverDB load deferred from combat; the Mats tree's deferred first-open loads),
-`ITEM_DATA_LOAD_RESULT` (an open tree waiting on an uncached item rebuilds once), `BAG_UPDATE_DELAYED` (the bag
+`ITEM_DATA_LOAD_RESULT` (an open tree, or the mats bar, waiting on an uncached item rebuilds once), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
 view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The
@@ -126,8 +130,10 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 
 ## Known Limitations
 
-- The mats bar shows nothing outside test mode until the plan's M6 draws the data core's counts and
-  categories. A locked bar with nothing to show hides.
+- The mats bar scans bags 0..4, and the reagent bag only where the client defines one (unconfirmed
+  on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
+  nothing to show hides. Its flyout opens up or down by the screen half the button sits in (sideways
+  on a vertical bar), not by measured room.
 - Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as
   known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines
@@ -147,8 +153,8 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 - The tree's collapse is for the session; the source lines' waypoints arrive with the plan's M7
   (`NS.Waypoint`), and until then a click on a source line does nothing. "Track xN" and
   "+ Shopping list" send their messages, which nothing receives before M7.
-- The bar's category order and the hidden list are not rows yet ([schema.md](schema.md),
-  *Deferred rows*). The pip colors are skin owner tokens, not rows.
+- The bar's category order is an up/down list on its settings page, not a drag list: the vendored
+  LibKa0s-Options-1.0 has no reorderable settings row. The pip colors are skin owner tokens, not rows.
 - The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with
   `list.filterMode = "hide"`, until a safe path into the recipe list's data provider is measured on
   WoW Forever ([forever-quirks.md](forever-quirks.md)). Its on/off is for the session.

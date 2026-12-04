@@ -398,3 +398,57 @@ function Compat.MapName(uiMapID)
     if Compat.IsSecret(name) or type(name) ~= "string" then return nil end
     return name
 end
+
+-- ── the mats bar's reads (the plan's M6) ────────────────────────────────────────────────────
+
+-- The backpack and the four bag slots (0..4), plus the reagent bag when the client has one
+-- (Enum.BagIndex.ReagentBag; unconfirmed on WoW Forever, so read, never assumed).
+local function bagIDs()
+    local ids = { 0, 1, 2, 3, 4 }
+    local reagent = Enum and Enum.BagIndex and plainNumber(Enum.BagIndex.ReagentBag)
+    if reagent and reagent > 4 then ids[#ids + 1] = reagent end
+    return ids
+end
+
+-- One slot's item into `out` (itemID -> count); an empty slot, a secret or a reshaped answer adds nothing.
+local function addSlot(out, info)
+    if Compat.IsSecret(info) or type(info) ~= "table" then return end
+    local id, n = plainNumber(info.itemID), plainNumber(info.stackCount)
+    if id and n and n > 0 then out[id] = (out[id] or 0) + n end
+end
+
+--- What the bags hold, item id -> count, every stack summed (C_Container.GetContainerNumSlots /
+--- GetContainerItemInfo over bags 0..4 and the reagent bag). {} without the API.
+--- @return table
+function Compat.BagItems()
+    local api = C_Container
+    local out = {}
+    if not (api and api.GetContainerNumSlots and api.GetContainerItemInfo) then return out end
+    for _, bag in ipairs(bagIDs()) do
+        local slots = plainNumber(api.GetContainerNumSlots(bag)) or 0
+        for slot = 1, slots do addSlot(out, api.GetContainerItemInfo(bag, slot)) end
+    end
+    return out
+end
+
+--- An item's chat link (the second answer of C_Item.GetItemInfo, which needs the item cached), or nil.
+--- @param itemID number
+--- @return string|nil
+function Compat.ItemLink(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemInfo) then return nil end
+    local _, link = C_Item.GetItemInfo(itemID)
+    if Compat.IsSecret(link) or type(link) ~= "string" then return nil end
+    return link
+end
+
+--- Put `link` into the open chat edit box, as a Shift+click on a bag item does (ChatEdit_InsertLink,
+--- or ChatFrameUtil.InsertLink where the client moved it). False without either, or with no link.
+--- @param link string
+--- @return boolean
+function Compat.InsertLink(link)
+    if type(link) ~= "string" then return false end
+    local util = ChatFrameUtil
+    if type(util) == "table" and type(util.InsertLink) == "function" then return util.InsertLink(link) == true end
+    if type(ChatEdit_InsertLink) == "function" then return ChatEdit_InsertLink(link) == true end
+    return false
+end

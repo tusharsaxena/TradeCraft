@@ -44,8 +44,13 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `PlayerMap()` | `C_Map.GetBestMapForUnit("player")`, secret-guarded | `nil` |
 | `PlayerMapPosition(uiMapID)` | `C_Map.GetPlayerMapPosition(id, "player"):GetXY()`, pcall- and secret-guarded | `nil` |
 | `MapName(uiMapID)` | `C_Map.GetMapInfo(id).name`, secret-guarded | `nil` |
+| `BagItems()` | `C_Container.GetContainerNumSlots` / `GetContainerItemInfo` over bags 0..4 and `Enum.BagIndex.ReagentBag` when defined: item id -> count, stacks summed; secret-guarded per slot | `{}` |
+| `ItemLink(itemID)` | `C_Item.GetItemInfo(id)`'s link (needs the item cached), secret-guarded | `nil` |
+| `InsertLink(link)` | `ChatFrameUtil.InsertLink`, else `ChatEdit_InsertLink` | `false` |
 
 The data core's reads (the plan's M2) are the rows from `PlainNumber` to `BasicReagentType`; the
-recipe list's (M3) the next three; the reagent badges' (M4) the rest. The trade-skill reads
+recipe list's (M3) the next three; the reagent badges' (M4) the rest down to `MapName`, and the
+mats bar's (M6) the last three. The Mats tree's reads (M5: item names, links, modifiers, the global
+post-hook, EventRegistry callbacks, ProfessionsFrame) sit in `core/Compat.lua` too. The trade-skill reads
 are Retail's `C_TradeSkillUI` shapes, assumed on WoW Forever until `/tc probe` reads them
 ([forever-quirks.md](forever-quirks.md)); each answers its absent value when the API is missing.
