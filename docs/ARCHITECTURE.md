@@ -214,7 +214,8 @@ persisted position) are not owed in full, and no deviation row is needed:
   point persisted per character (`char.trackerPoint`). Since the window redo's R4 its title band
   (`NS.TreeChrome.BuildHud`) carries lock · settings · close: it is a display the player keeps on
   screen and moves with Locked, so standalone-windows' primary-window marks apply (the settings mark
-  opens the Shopping and tracker page).
+  opens the Shopping and tracker page). The tracker is 310 px wide, not the mockup's 270, so the
+  centered title clears the three marks.
 - The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
   placed by an anchor to the merchant's right edge (the screen's center with no merchant), so it is
   not movable and persists no position; it still takes the window tier, SetToplevel and Escape

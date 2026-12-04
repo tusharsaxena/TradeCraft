@@ -347,9 +347,18 @@ test("tracker: a title band TradeCraft - Tracker with lock and close marks", fun
     -- lock and close (spec 7), with the settings mark the standard owes a non-companion display
     assertEqual(table.concat(hb.order, ","), "lock,settings,close")
     assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.HUD, "still a HUD element")
+    -- the lock's tooltip under the pointer follows the click (it says what a click does)
+    local tip, said = c.m.GameTooltip, nil
+    rawset(tip, "SetOwner", function(self, owner) rawset(self, "__owner", owner) end)
+    rawset(tip, "IsOwned", function(self, owner) return rawget(self, "__owner") == owner end)
+    rawset(tip, "SetText", function(_, words) said = words end)
+    hb.extras.lock:__fire("OnEnter")
+    assertEqual(said, L["Lock the tracker"], "unlocked: the tooltip offers the lock")
     hb.extras.lock:__fire("OnClick", "LeftButton")
     assertTrue(NS.GetSetting("tracker.locked"), "the lock mark writes tracker.locked")
     assertEqual(hb.extras.lock:GetArt(), "lock", "and shows it")
+    assertEqual(said, L["Unlock the tracker"], "the tooltip on screen now offers the unlock")
+    hb.extras.lock:__fire("OnLeave")
     hb.extras.lock:__fire("OnClick", "LeftButton")
     assertFalse(NS.GetSetting("tracker.locked"))
     assertEqual(hb.extras.lock:GetArt(), "unlock")
@@ -390,6 +399,15 @@ test("tracker: one header band per tracked recipe, folding on its own", function
     dagger:__fire("OnClick", "LeftButton")
     assertTrue(#select(2, bandOf(c, I.dagger)) > 0, "the dagger opens again")
     assertEqual(#select(2, bandOf(c, I.potion)), 0, "the potion stays folded")
+    -- only a plain left click folds: a modified click leaves the band as it is
+    c.m.IsShiftKeyDown = function() return true end
+    bandOf(c, I.dagger):__fire("OnClick", "LeftButton")
+    c.m.IsShiftKeyDown = function() return false end
+    assertTrue(#select(2, bandOf(c, I.dagger)) > 0, "a Shift-click leaves the dagger open")
+    -- untracked and tracked again, the potion comes back open (TRACK-1: it opens on the recipe)
+    NS.Tracker:Remove(I.potion)
+    NS.Tracker:Add(I.potion, 1)
+    assertTrue(#select(2, bandOf(c, I.potion)) > 0, "a re-tracked recipe is open")
     NS.Skin.Text = text
     c.done()
 end)
@@ -415,13 +433,16 @@ test("tracker: a mat row's bar is trough, fill and centered have / need, in the 
     assertEqual(full.bar.text:GetText(), L["%d / %d"]:format(1, 1), "capped at the need")
     assertTrue(full.bar.fill:IsShown())
     near(fills[full.bar.fill], { NS.SkinColor("tc.barDone") }, "complete: the done color")
-    assertEqual(full.bar.fill:GetWidth(), TRK.WIDTH - 2 * TRK.INSET - 2, "the whole trough")
+    -- the rows hang from the title bar, inset NS.TreeChrome.TITLE_INSET from each side of the frame
+    local trough = TRK.WIDTH - 2 * NS.TreeChrome.TITLE_INSET - 2 * TRK.INSET - 2
+    assertEqual(NS.TrackerRows.BarWidth(), trough, "the bar's inner width is its trough's")
+    assertEqual(full.bar.fill:GetWidth(), trough, "the whole trough")
     c.bags[I.bar] = 1
     c.bump()
     short = leafRow(c, I.bar)
     assertEqual(short.bar.text:GetText(), L["%d / %d"]:format(1, 2))
     near(fills[short.bar.fill], { NS.SkinColor("tc.barFill") }, "short: the in-progress color")
-    assertEqual(short.bar.fill:GetWidth(), (TRK.WIDTH - 2 * TRK.INSET - 2) / 2, "half the trough")
+    assertEqual(short.bar.fill:GetWidth(), trough / 2, "half the trough")
     restore()
     c.done()
 end)

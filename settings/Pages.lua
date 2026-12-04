@@ -282,7 +282,7 @@ local function shopRows()
     M.bool("tracker.toast", P.tracker.toast, L["Say when a tracked craft is ready"],
         L["Show a message when your bags hold the mats for a tracked craft."], tracker)
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
-        L["Keep the tracker where it is. Unlock it to drag it by its header."], tracker)
+        L["Keep the tracker where it is. Unlock it to drag it by its title bar."], tracker)
     M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
         L["Point an arrow at a source's nearest spot when you click it in the Recipe tree. Off, a chat line names the map and the spot instead."],
         { page = "shop", group = L["Waypoints"], onChange = function() NS.Waypoint:ApplySettings() end })

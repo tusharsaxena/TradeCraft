@@ -5,9 +5,9 @@ local _, NS = ...
 --
 -- THE BAND (Character Ledger's `buildHeader`, as the Recipe tree's bands are): a Button the band's
 -- height, filled in `tc.headerBg` with no hairline; the fold chevron (`chevron-down` open,
--- `chevron-right` folded) at its left, the recipe's name in the `heading` token (GameFontNormal), cut
+-- `chevron-right` folded) at its left (the mockup's 26 px band, 6 px side pad and gap), the recipe's name in the `heading` token (GameFontNormal), cut
 -- before the count; the count (`×N`) at its right in `tc.pipFull`, the Recipe tree's root count. A
--- plain left click is the host's (it folds the band).
+-- plain left click is the host's (it folds the band); a modified click does nothing.
 --
 -- THE MAT ROW: the item's name (GameFontHighlightSmall, `body`) on its own line, and under it a
 -- Character Ledger-style bar the row's width: a 1 px edge in `tc.barEdge`, a dark trough in
@@ -43,10 +43,20 @@ local function paintFill(fill)
     NS.Skin.BarTexture(fill, NS.SkinColor(doneOf[fill] and "tc.barDone" or "tc.barFill"))
 end
 
---- The bar's inner width (inside its 1 px edge) at the tracker's width.
+--- The bar's inner width (its trough, inside the 1 px edge) at the tracker's width: the rows hang
+--- from the title bar, which sits NS.TreeChrome.TITLE_INSET in from each side of the frame, and are
+--- inset TRK.INSET inside it.
 --- @return number
 function TRR.BarWidth()
-    return TRK.WIDTH - 2 * TRK.INSET - 2
+    return TRK.WIDTH - 2 * (NS.TreeChrome.TITLE_INSET or 0) - 2 * TRK.INSET - 2
+end
+
+-- A band folds on a plain left click alone: a Shift-, Ctrl- or Alt-click does nothing here.
+local function onBandClick(self, button, onClick)
+    if button ~= "LeftButton" then return end
+    local alt, shift, ctrl = NS.Compat.Modifiers()
+    if alt or shift or ctrl then return end
+    onClick(self, button)
 end
 
 -- ── the band ────────────────────────────────────────────────────────────────────────────────
@@ -64,9 +74,9 @@ function TRR.NewBand(parent, onClick)
     NS.SkinPaint(b.bg, paintBandBg)
     b.chevron = b:CreateTexture(nil, "ARTWORK")
     b.chevron:SetSize(TRK.CHEVRON, TRK.CHEVRON)
-    b.chevron:SetPoint("LEFT", b, "LEFT", TRK.GAP, 0)
+    b.chevron:SetPoint("LEFT", b, "LEFT", TRK.BAND_PAD, 0)
     b.count = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.count:SetPoint("RIGHT", b, "RIGHT", -TRK.INSET, 0)
+    b.count:SetPoint("RIGHT", b, "RIGHT", -TRK.BAND_PAD, 0)
     b.count:SetJustifyH("RIGHT")
     NS.SkinPaint(b.count, paintCount)
     b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -75,7 +85,7 @@ function TRR.NewBand(parent, onClick)
     b.label:SetJustifyH("LEFT")
     b.label:SetWordWrap(false)
     NS.Skin.Text(b.label, "heading")
-    b:SetScript("OnClick", function(self, button) if button == "LeftButton" then onClick(self, button) end end)
+    b:SetScript("OnClick", function(self, button) onBandClick(self, button, onClick) end)
     return b
 end
 

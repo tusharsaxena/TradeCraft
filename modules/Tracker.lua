@@ -11,7 +11,8 @@ local addonName, NS = ...
 -- tracker page, owed by the standard on a display that is not a companion), then per tracked recipe a
 -- header band (fold chevron, name, ×N) and, unless the band is folded, a row per mat with its
 -- Character Ledger-style bar (NS.TrackerRows paints both). A plain left click on a band folds or opens
--- that band alone; the fold is session state per recipe (`folded`), never stored.
+-- that band alone (a modified click does nothing); the fold is session state per recipe (`folded`),
+-- never stored, and cleared when the recipe is untracked or tracked anew.
 --
 -- STOCK PER RECIPE: each tracked recipe's tree is built from the whole bags, so two tracked recipes
 -- sharing a mat each show the same held stock as theirs (progress per recipe, not a plan across
@@ -166,6 +167,12 @@ local function paintLock()
     if not lock then return end
     if type(lock.SetArt) == "function" then lock:SetArt(locked() and "lock" or "unlock") end
     lock.__tip = locked() and L["Unlock the tracker"] or L["Lock the tracker"]
+    -- A tooltip on screen over the mark follows the click (the library reads `__tip` on hover only).
+    local tip = GameTooltip
+    if tip and type(tip.IsOwned) == "function" and tip:IsOwned(lock) == true then
+        local enter = lock:GetScript("OnEnter")
+        if enter then enter(lock) end
+    end
 end
 
 local pending = {}     -- item ids the painted list waits on
@@ -319,6 +326,7 @@ function TR:Add(recipeID, qty)
     else
         local list = store()
         list[#list + 1] = { recipeID = recipeID, qty = qty }
+        folded[recipeID] = nil
     end
     hiddenByPlayer = false
     changed()
@@ -330,6 +338,7 @@ function TR:Remove(recipeID)
     local _, i = find(recipeID)
     if not i then return false end
     table.remove(store(), i)
+    folded[recipeID] = nil
     changed()
     return true
 end
@@ -349,8 +358,8 @@ function TR.Toggle(on)
     TR.Refresh()
 end
 
---- Lock the list where it is (the `tracker.locked` row, through NS.SetByPath), or let its header
---- drag it.
+--- Lock the list where it is (the `tracker.locked` row, through NS.SetByPath), or let its title
+--- bar drag it.
 function TR.SetLocked(on)
     NS.SetByPath("tracker.locked", on and true or false)
     if frame then paintLock() end

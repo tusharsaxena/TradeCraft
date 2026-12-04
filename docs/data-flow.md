@@ -394,8 +394,9 @@ and unregistered by the stand-down.
   `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node, an unlearned
   maker's node or one that does not expand), have and need summed. The list (the window redo's R4):
   under the title band `TradeCraft - Tracker` (lock · settings · close), one header band per recipe
-  (the chevron, "name", joined with "ready" once craftable, and "×N"; a plain click folds that band
-  alone, session state) and, while it is open, one row per leaf (the item's name, then a bar: the
+  (the chevron, "name", joined with "ready" once craftable, and "×N"; a plain left click folds that
+  band alone, a modified click does nothing; session state, cleared when the recipe is untracked or
+  tracked anew) and, while it is open, one row per leaf (the item's name, then a bar: the
   trough, a fill in `tc.barFill` while short and `tc.barDone` once covered, "have / need" centered).
   Every color is a `NS.SkinPaint` target, so a skin switch repaints the bands and bars with no
   relayout. Craftable is `NS.Craft:Possible` (every craft possible, sub-crafts included) reaching N; the re-check (on Add,

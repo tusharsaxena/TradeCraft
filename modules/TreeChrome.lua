@@ -44,6 +44,8 @@ local TREE, LAYERS = C.TREE, C.LAYERS
 local TITLE_PLACE = { left = 8, right = 8 }
 -- The title bar's inset from the window's top edge, and the body's gap under the column header.
 local TITLE_INSET, BODY_GAP = 1, 2
+-- Read by NS.TrackerRows: the tracker's rows hang from the title bar, this far in from each side.
+TC.TITLE_INSET = TITLE_INSET
 
 local Chrome = {}
 Chrome.__index = Chrome

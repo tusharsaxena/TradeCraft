@@ -646,25 +646,26 @@ apart, values right-aligned.
 - **TRACK-1. Track xN.** In the Recipe tree footer set ×2 and click "Track ×2" → the tracker opens:
   a header band "<recipe>" with "×2" at its right, and one row per leaf mat: its name, then a bar
   with "have / need" centered in it. Track it again at ×3 → the count becomes 3, no second entry.
-  Result:
+  Fold its band, untrack it and track it again → it comes back open. Result:
 - **TRACK-2. Progress.** Loot or buy a missing mat → its bar fills further and its count moves; a
   covered mat's bar is full and turns the done color (green under Ka0s Default). Result:
 - **TRACK-3. The toast.** Gather the last mat → one toast says the recipe is ready to craft and the
   band reads "<recipe> · ready"; moving items around does not toast again; dropping below and back
   toasts once more. Turn the toast off on the page → none. Result:
 - **TRACK-4. Lock, drag and close.** Drag the title band → the list moves and keeps its place over
-  `/reload`; lock it (the lock mark; its tooltip says what a click does) → it no longer moves. The
+  `/reload`; lock it (the lock mark; its tooltip says what a click does, and changes at once while
+  the pointer stays on the mark) → it no longer moves. The
   close mark puts it away until `/tc track`. `/tc disable` hides it. Result:
 - **TRACK-5. The Ka0s HUD look.** The tracker reads like the mockup's: a title band
   "TradeCraft - Tracker" with the lock, settings and close marks (settings opens Shopping and
-  tracker), each recipe on a header band like Character Ledger's (dark fill, chevron, gold name,
+  tracker); under every skin the title does not touch the lock mark, each recipe on a header band like Character Ledger's (dark fill, chevron, gold name,
   count at the right), each mat's bar a dark trough with a blue fill while short. Switch the skin
   (General → Skin) with the tracker up → the bands and bars repaint in the new skin with no
   `/reload`. Track a recipe in combat and loot a mat → the bars move in combat, with no error.
   Result:
 - **TRACK-6. Folding bands.** Track two recipes → two bands, each with its mats under it. Click the
   first band → its mats fold away and its chevron points right; the second stays open. Click it
-  again → it opens. Result:
+  again → it opens. Shift-, Ctrl- or Alt-click a band → nothing folds. Result:
 
 ## Waypoints
 
