@@ -348,7 +348,7 @@ Total.
 - tree nav: Show in Professions is absent while a linked or guild profession is open
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
 
-### test_recipe_card.lua (29)
+### test_recipe_card.lua (22)
 
 - recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
 - recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
@@ -372,6 +372,9 @@ Total.
 - recipe card: a degenerate LibKa0s-Recipes record is none, an orange past yellow is clamped, and below orange the chance hides
 - recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
+
+### test_recipe_card_layout.lua (7)
+
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
 - recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
 - recipe card: Skill range starts at N
@@ -769,7 +772,8 @@ Total.
 | test_tree_chrome.lua | 16 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 17 |
-| test_recipe_card.lua | 29 |
+| test_recipe_card.lua | 22 |
+| test_recipe_card_layout.lua | 7 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 50 |
 | test_waypoint.lua | 12 |

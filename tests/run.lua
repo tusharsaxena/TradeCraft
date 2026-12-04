@@ -183,6 +183,7 @@ Kit.run{
         "test_tree_nav",
         -- the recipe card and its prices (v0.2.0's M5)
         "test_recipe_card",
+        "test_recipe_card_layout",
         "test_prices",
         "test_matsbar",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
