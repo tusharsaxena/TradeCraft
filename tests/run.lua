@@ -164,6 +164,7 @@ Kit.run{
         "test_tree_view",
         "test_slash",
         "test_recipe_tree",
+        "test_tree_chrome",
         "test_matsbar",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
         "test_waypoint",

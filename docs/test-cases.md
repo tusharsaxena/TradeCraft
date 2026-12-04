@@ -229,7 +229,6 @@ Total.
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
 - tree view: select lists the node's sources, grouped by kind, best first
-- tree view: the stepper scales the tree and the footer sends Track xN and the shopping list
 - tree view: missing preset shows needs-ForeverDB note
 - tree view: no Full load in combat
 - tree view: the first open loads Full out of combat; fullDB never loads only the base
@@ -237,9 +236,10 @@ Total.
 - tree window: Alt+click on an item link opens the tree on it, Shift (chat insert) never does
 - tree view: fullDB never, the base load deferred by combat redraws the tree
 - tree view: a view opened in combat and closed before it ends loads when it is shown again
-- tree view: an item root's footer sends crafts of its maker, and refuses an unlearned maker
+- tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
 - tree view: a limited vendor line carries its stock
-- tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action
+- tree view: ShowItem in used-in mode lists the recipes using the item, with no action
+- tree view: a recipe root's craft counts lead its source pane, not the one-line status
 
 ### test_slash.lua (8)
 
@@ -291,6 +291,18 @@ Total.
 - recipe tree: floating, HIGH strata from the layers table, closed by Escape
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
+
+### test_tree_chrome.lua (9)
+
+- tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
+- tree chrome: the header marks are extras, then settings, then close
+- tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
+- tree chrome: rows stripe every other row, and hover and selection go through ListRow
+- tree chrome: every row has a tooltip
+- tree chrome: the footer is the library Footer, the roll-up left and v<version> right
+- tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
+- tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
+- tree chrome: the test strip docks under the title bar and pushes the column header down
 
 ### test_matsbar.lua (36)
 
@@ -634,6 +646,7 @@ Total.
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 37 |
+| test_tree_chrome.lua | 9 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
@@ -659,4 +672,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **481** |
+| **Total** | **490** |

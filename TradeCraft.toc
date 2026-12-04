@@ -111,6 +111,10 @@ modules\ReagentBadges.lua
 modules\TestMode.lua
 # The Recipe tree (the plan's M5). Conventional: NS.TreeModel, read at call time.
 modules\TreeModel.lua
+# Conventional: NS.TreeRows (a tree view's node rows, their washes and tooltip) and NS.TreeChrome (the
+# Ka0s window chrome the tree windows share), read by the view and the windows at call time.
+modules\TreeRows.lua
+modules\TreeChrome.lua
 # LOAD-BEARING: NS.TreeView appends NS.FEATURE_EVENTS rows, a stand-down step and handlers on NS.addon
 # and takes a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\TreeView.lua

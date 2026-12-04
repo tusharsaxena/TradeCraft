@@ -59,7 +59,7 @@ and unregistered by the stand-down.
   batched (N crafts as one multiplied pass, N found by bisection) and bounded (depth 4, 99 crafts, a
   recipe and an item guard against cycles, a step budget per simulation). The pips (M3), the tree (M5) and the tracker (M7) read it after `BAGS_CHANGED` or
   `KNOWN_CHANGED`. `Evaluate` skips the simulation once the bags make one craft (the pip needs no
-  more), so the tracker and the tree footer ask `NS.Craft:Possible(recipe)` instead: every craft
+  more), so the tracker and the tree's action bar ask `NS.Craft:Possible(recipe)` instead: every craft
   possible with sub-crafts, memoized under the same key.
 - **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded, and loads it
   only from `LoadSources()` (out of combat), which the Recipe tree and the reagent badges call where the
@@ -150,11 +150,17 @@ and unregistered by the stand-down.
   shopping list), a vendor leaf adds to `buy` (cost at the best vendor's price), every other
   leaf to `gather`; `craftNow` is `NS.Craft:Evaluate`'s now and `afterSub` is what sub-crafts add on
   top, `NS.Craft:Possible` minus now.
-- **View.** One `NS.TreeView` per host. The rows are a pooled frame list reused by index (as many as
-  fit, at least 14; the mouse wheel scrolls); each holds a toggle button and a select button as
-  siblings. Selecting lists the node's sources on the right: makers, vendors
+- **View.** One `NS.TreeView` per host, framed by the host's chrome (`NS.TreeChrome`, v0.2.0's M3).
+  The rows (`NS.TreeRows`) are a pooled frame list reused by index (as many as fit, at least 14; the
+  mouse wheel scrolls); each holds a toggle button and a select button as siblings, and one cell per
+  fixed column under the chrome's header band (Reagent / Source / Have: the kind word in its badge
+  token, then have/need). Their washes are the skin's list rows (`S.ListRow`: stripe, hover,
+  selection) and each row's tooltip (`Tip.ShowLines`, beside the window) names the node with its
+  note, source and count. Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
-  while ForeverDB_Full is not loaded. The footer shows the roll-up, the qty stepper (1..99), "Track
+  while ForeverDB_Full is not loaded; a recipe root's own list starts with its crafts now and after
+  sub-crafts. The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
+  right). The chrome's action bar holds the qty stepper (1..99), "Track
   xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping list" (`SHOP_ADD(recipeID, crafts)`): a recipe
   root sends the stepper's count; an item root (whose stepper counts items) sends its maker at
   ceil(qty / madeMin) crafts, and neither button acts while that maker is not learned. A source
@@ -294,8 +300,9 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
 
 ## What the surfaces draw
 
-- **The Recipe tree** (`modules/TreeView.lua` in `modules/RecipeTree.lua`):
-  `NS.TreeView` over `NS.TreeModel`, the sample recipe in test mode (see *The Recipe tree* above).
+- **The Recipe tree** (`modules/TreeView.lua` with `modules/TreeRows.lua`, framed by
+  `modules/TreeChrome.lua` in `modules/RecipeTree.lua`): `NS.TreeView` over `NS.TreeModel`, the
+  sample recipe in test mode under the chrome's test strip (see *The Recipe tree* above).
 - **The mats bar** (`modules/MatsBar.lua`, the plan's M6): `MB.Model()` scans the bags
   (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, keeps
   the items `NS.Classify:MatCategory` places, less `bar.hidden`, and groups them by category in

@@ -1,4 +1,4 @@
-local addonName, NS = ...
+local _, NS = ...
 -- modules/RecipeTree.lua — NS.RecipeTree, the Recipe tree: ONE window with two placements (v0.2.0's
 -- M2, its spec 6), the RECIPE_SELECTED sender, the item link's Alt+click and the Show window
 -- binding's button and label (launcher-§6: one module owns the binding globals).
@@ -34,6 +34,12 @@ local addonName, NS = ...
 -- while IsFollowing(); ShowItem pins it, ShowRecipe and the button un-pin it. A re-fired selection
 -- of the same recipe keeps its folds.
 --
+-- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
+-- placements, the marks swap · dock · lock · settings · close, the test strip, the column header
+-- Reagent / Source / Have, the action bar (the stepper, Track and + Shopping list) and the library
+-- Footer (the roll-up left, the version right). The swap mark (`transfer`) ships disabled and dimmed
+-- until M4 wires the cross-tree jump.
+--
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while
 -- floating) docks and undocks it; the lock mark (tree.locked, shared with the Mats Tree) stops both
@@ -59,7 +65,7 @@ local Compat = NS.Compat
 
 RT.SELECTED_EVENT = "ProfessionsRecipeListMixin.Event.OnRecipeSelected"
 
-local frame, view, follower, pf
+local frame, view, chrome, follower, pf
 local root            -- what the window shows: { recipeID = } or { itemID = [, usedIn = true] }, nil for none
 local itemShown       -- the item ShowItem asked for (diagnostics, the suites)
 local following = true
@@ -84,13 +90,7 @@ local function refused()
     return refusal ~= nil
 end
 
--- A catalog art name, or nil while its file waits on the owner's restore under libs/ (plan D6,
--- C.ICONS_PENDING): LibKa0s-Media resolves a name with no file to a blank texture, so the mark
--- draws its glyph instead.
-local function art(name)
-    if type(C.ICONS_PENDING) == "table" and C.ICONS_PENDING[name] then return nil end
-    return name
-end
+local art = NS.TreeChrome.Art   -- a catalog art name, nil while its file waits on D6
 
 -- ── the placement ───────────────────────────────────────────────────────────────────────────
 
@@ -157,9 +157,9 @@ local function placeSoon()
     NS.addon:ScheduleTimer(function() place() end, 0)
 end
 
--- ── the marks: dock, lock, settings, close ─────────────────────────────────────────────────
+-- ── the marks: swap, dock, lock, settings, close ───────────────────────────────────────────
 
-local function marks() return frame and frame.headerButtons end
+local function marks() return chrome and chrome.hb end
 
 local function dockTip()
     if RT.Placement() == "docked" then return L["Undock"] end
@@ -188,41 +188,26 @@ local function dockClick()
     if RT.Placement() == "docked" then RT.Float() else RT.Dock() end
 end
 
--- The title-bar marks (standalone-windows, *Title-bar controls*): dock · lock · settings · close, the
--- library's HeaderButtons (catalog art names, resolved by LibKa0s-Media). With no library, a plain
--- close through the one wrapper and no other mark.
-local function buildMarks(f, bar)
-    local hb = NS.Widgets.HeaderButtons(bar, {
-        owner = addonName, frame = f, point = "RIGHT", y = 0,
-        makeClose = NS.MakeCloseButton, close = function() RT.Hide() end,
-        settingsTip = L["Open the settings panel"],
-        extras = {
-            { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
-            { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
-        },
-    })
-    if not hb then
-        local close = NS.MakeCloseButton(bar, function() RT.Hide() end)
-        if close then close:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
-        hb = { close = close, extras = {}, right = {} }
-        f.headerButtons = hb
-    end
-    f.closeButton, f.settingsButton = hb.close, hb.settings
-    local level = f:GetFrameLevel() + LAYERS.LEVEL.CHROME
-    for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
+-- The title-bar extras (standalone-windows, *Title-bar controls*), inward of settings and close:
+-- swap (disabled until M4) · dock · lock, catalog art names resolved by LibKa0s-Media.
+local function extras()
+    return {
+        { key = "swap", icon = art("transfer"), glyph = L["‹›"], onClick = function() end,
+          tip = L["Open in the other tree"] },
+        { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
+        { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
+    }
+end
+
+-- The swap mark stays off until M4's cross-tree navigation: disabled and dimmed.
+local function disableSwap()
+    local swap = marks() and marks().extras.swap
+    if not swap then return end
+    swap:SetEnabled(false)
+    if type(swap.SetTint) == "function" then swap:SetTint("icon.dim") end
 end
 
 -- ── building ────────────────────────────────────────────────────────────────────────────────
-
--- What a centered title keeps clear of at each edge, the table S.TitleBar's `place` is given.
-local TITLE_PLACE = { left = 8, right = 8 }
-
--- Where the body starts: directly under the title bar, or under the test strip while it shows.
-local function placeTop(f, top)
-    f.top:ClearAllPoints()
-    f.top:SetPoint("TOPLEFT", f.titleBar, "BOTTOMLEFT", 0, -(top or 0))
-    f.top:SetPoint("TOPRIGHT", f.titleBar, "BOTTOMRIGHT", 0, -(top or 0))
-end
 
 -- The title bar's drag: the docked window tears off to float where it was, then moves; a floating
 -- one moves. While tree.locked neither happens.
@@ -239,47 +224,13 @@ local function dragStop()
     if placed == "floating" then savePoint() end
 end
 
-local function buildStrip(f, bar)
-    -- The test-mode marker (preview-mode): docked by the library directly under the title bar.
-    f.strip = NS.Widgets.TestStrip(f, {
-        text  = L["Test mode: the Recipe tree shows a sample recipe, not your mats."],
-        owner = addonName, icon = NS.Icon("info"),
-        onEnd = function() NS.ToggleTestMode() end,
-        dock = "title", titleBar = bar, window = f,
-        onOffset = function(top) placeTop(f, top) end,
-    })
-    if f.strip then
-        f.strip:SetFrameLevel(f:GetFrameLevel() + LAYERS.LEVEL.OVERLAY)
-        f.strip:Hide()
-    end
-end
-
-local function buildTitle(f)
-    local bar = CreateFrame("Frame", nil, f)
-    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
-    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
-    bar:SetHeight(WIN.TITLE_H)
-    bar:EnableMouse(true)
-    bar:RegisterForDrag("LeftButton")
-    bar:SetScript("OnDragStart", dragStart)
-    bar:SetScript("OnDragStop", dragStop)
-    f.titleBar = bar
-    f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
-    f.title:SetText(L["Recipe tree"])
-    NS.Skin.TitleBar(bar, { text = f.title, place = TITLE_PLACE })
-    buildMarks(f, bar)
-    f.top = CreateFrame("Frame", nil, f)
-    f.top:SetHeight(1)
-    placeTop(f, 0)
-    buildStrip(f, bar)
-end
-
 local function buildBody(f)
-    f.bodyHost = CreateFrame("Frame", nil, f)
-    f.bodyHost:SetPoint("TOPLEFT", f.top, "BOTTOMLEFT", 0, 0)
-    f.bodyHost:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, 1)
-    view = NS.TreeView:Create(f.bodyHost, { width = WIN.FLOAT_W, isOpen = function() return RT.IsShown() and running() end })
+    view = NS.TreeView:Create(chrome.body, {
+        width = WIN.FLOAT_W, isOpen = function() return RT.IsShown() and running() end,
+        columns = NS.TreeRows.RecipeColumns(), actionBar = chrome.actionBar, tipGroup = f,
+        onStatus = function(text) chrome:SetStatus(text) end,
+        onLayout = function(w) chrome:SetColumnsWidth(w) end,
+    })
     f.body = view.empty
 end
 
@@ -304,12 +255,15 @@ local function build()
     f:SetSize(WIN.FLOAT_W, WIN.FLOAT_H)
     f:Hide()
     frame = f
-    buildTitle(f)
+    chrome = NS.TreeChrome.Build(f, {
+        title = NS.TreeChrome.Title(L["Recipe Tree"]), close = function() RT.Hide() end,
+        extras = extras(), columns = NS.TreeRows.RecipeColumns(), actions = true,
+        testText = L["Test mode: the Recipe tree shows a sample recipe, not your mats."],
+        onDragStart = dragStart, onDragStop = dragStop,
+    })
+    disableSwap()
     buildBody(f)
     f:SetScript("OnHide", onWindowHide)
-    NS.ApplySkin(f)
-    NS.Skin.Shell(f, { noTopBar = true })
-    NS.Skin.Header(f, { bars = { f.titleBar } })
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     place()
     return f
@@ -336,7 +290,7 @@ end
 --- Repaint the window from the current state (a no-op while it is closed). The view brackets its
 --- own rebuild (one `tree` sample each).
 function RT.Refresh()
-    if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
+    if chrome and chrome.strip then chrome.strip:SetShown(NS.IsTestMode()) end
     if not (frame and frame:IsShown()) then return end
     paint()
 end
@@ -345,6 +299,7 @@ end
 
 function RT.Frame() return frame end
 function RT.View() return view end
+function RT.Chrome() return chrome end
 function RT.Follower() return follower end
 function RT.Offset() return offset end
 function RT.IsShown() return frame ~= nil and frame:IsShown() == true end

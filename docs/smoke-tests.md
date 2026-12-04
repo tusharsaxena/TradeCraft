@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..16, TREE-21 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open |
+| TREE-1..21 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer |
 | BAR-1..13 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
@@ -80,10 +80,12 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   pane lists its makers, then Vendors (unlimited and nearest first), Drops, Nodes, Skinning and
   Containers, each by chance with the best first; without ForeverDB_Full loaded the rates carry `~`.
   A sub-recipe you have not learned says "not learned". Result:
-- **TREE-8. Footer.** Click + twice → the counts scale to three crafts and the button reads Track ×3;
-  click - down to 1 → it stops at 1. Click Track ×N → the tracker opens on the recipe (TRACK-1);
-  + Shopping list → one chat line and the vendor mats on the list (SHOP-1). The roll-up line reads what is left
-  to gather and to buy (with the vendor cost) and the crafts now and after sub-crafts. Result:
+- **TREE-8. Action bar and roll-up.** In the action bar above the Footer, click + twice → the counts
+  scale to three crafts and the button reads Track ×3; click - down to 1 → it stops at 1. Click Track
+  ×N → the tracker opens on the recipe (TRACK-1); + Shopping list → one chat line and the vendor mats
+  on the list (SHOP-1). The Footer's left line reads what is left to gather and to buy (with the
+  vendor cost); the crafts now and after sub-crafts lead the right pane while no reagent is selected.
+  Result:
 - **TREE-9. First open, ForeverDB_Full and combat.** With ForeverDB_Full installed and Load
   ForeverDB_Full set to When the Recipe tree first opens, `/reload`, open a profession and select a recipe → one
   hitch, then `/tc diagnostics` reads `foreverDB: ... full=loaded`. `/reload`, start a fight, open the
@@ -133,6 +135,27 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   closed lock; drag the docked title bar → nothing moves; float it with the dock mark, then drag →
   it does not move; the dock mark still docks and undocks it. `/reload` → still locked; click the
   lock mark again → both drags work. Result:
+- **TREE-17. The title band and its marks.** Docked and floating, the title band reads
+  `TradeCraft - Recipe Tree` (never "Ka0s", no other title in either placement), centered, in the
+  skin's title font. Its marks, left to right: swap (a `‹›` glyph until the owner restores
+  `transfer`, plan D6; dimmed and doing nothing until the Mats Tree lands), dock, lock, settings and
+  close. Hover each → its tooltip opens above it (Open in the other tree, Undock or Dock beside the
+  Professions window, Lock or unlock the window, Open the settings panel, Close). Result:
+- **TREE-18. The column header and the rows, in two skins.** Under Ka0s Default, then a second skin
+  (WoW Forever), open the tree on a recipe → a darker header band reads Reagent / Source / Have over
+  the left pane, the Source and Have labels over their cells; every other row is striped; the
+  pointer over a row washes it; the selected row carries the selection wash and outline; the Source
+  cell reads Crafted, Gathered, Vendor or Unknown in its badge color and Have reads have/need.
+  Switching the skin repaints the band, the stripes and the washes with no `/reload`. Result:
+- **TREE-19. Row tooltips.** Hover each row of a recipe's tree, docked and floating → a tooltip opens
+  beside the window (right when it fits, else left), never over the rows, titled with the node's
+  name and listing its note, Source, Have and the click hint; it closes when the pointer leaves.
+  Result:
+- **TREE-20. The Footer.** Docked and floating, along the window's bottom: a one-pixel hairline, the
+  roll-up on the left, `v<version>` on the right (`v0.1.0` until the bump), no fill under it; the
+  action bar sits above it and the rows end above the action bar. Docked, `/tc diagnostics` and
+  `/fstack` show nothing of ours on ProfessionsFrame (TC-07 retired: the Footer's pixel watch
+  stops at UIParent). Result:
 
 - **TREE-21. Escape with both windows open.** Open a profession with the tree docked and press
   Escape → both the Professions window and the tree close. Open the profession again → the tree

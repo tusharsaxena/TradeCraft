@@ -60,25 +60,28 @@ C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 -- The Recipe tree (modules/RecipeTree.lua), one window in two placements: its global name (the
 -- UISpecialFrames entry), its width while docked beside ProfessionsFrame (its height is the host's),
 -- its size while floating (two panes: the node rows and the selected node's sources), its gap past
--- ProfessionsFrame's right edge (and past any side tab another addon hangs there), and its title
--- bar's height (a copy of the skin's title.height, deviation D7 of the v0.2.0 plan, gone in its M3).
-C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2, TITLE_H = 30 }
+-- ProfessionsFrame's right edge (and past any side tab another addon hangs there). The title bar's
+-- height is the skin's title.height, read by S.TitleBar's `place` (modules/TreeChrome.lua).
+C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2 }
 
 -- Catalog art names the code asks for whose files are not yet under libs/LibKa0s/media/icons/: the
 -- v0.2.0 plan's D6 restore (byte for byte from the vendored tag) waits on the owner. While a name
 -- is here its mark draws its glyph, since LibKa0s-Media resolves a name with no file to a blank
 -- texture. The owner's restore commit adds the name to CLAUDE.md's `LibKa0s icons:` line and takes
 -- it out of this table; tests/test_recipe_tree.lua's icon case holds the three together.
-C.ICONS_PENDING = { ["external-link"] = true }
+C.ICONS_PENDING = { ["external-link"] = true, ["transfer"] = true }
 
 -- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
 -- 0 still lays this many), the tree pane's share of the width, the source pane's line height, the
--- footer's height and its buttons, the stepper's range, and the margin and gap inside the view.
+-- action bar's buttons, the stepper's range, and the margin and gap inside the view; and the chrome's
+-- (modules/TreeChrome.lua): the Source and Have columns' widths, the action bar's and the column
+-- header band's heights.
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14, TREE_SHARE = 0.56,
-    LINE_H = 16, LINES_MIN = 18, FOOT_H = 52, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
+    LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
     QTY_MAX = 99, PAD = 6, GAP = 4,
+    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20,
 }
 
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least

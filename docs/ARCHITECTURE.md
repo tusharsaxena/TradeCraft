@@ -35,6 +35,9 @@ v0.1.0 holds every surface the design names, in five layers:
   addons' side tabs, following the window through a follower frame of ours) or floating. Its
   `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
+  It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
+  `TradeCraft - Recipe Tree`, the column header, striped rows with tooltips (`NS.TreeRows`), an
+  action bar and the library Footer.
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`); a slot's click opens the tree on the
@@ -75,8 +78,8 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | `modules/Shopping.lua` (M7), on add, buy, remove or clear; the shopping window repaints | none |
 | `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | `modules/TreeView.lua` after the first open's `LoadFull()` (M5); `modules/ReagentBadges.lua` repaints the recipe on screen on it and every open tree rebuilds | `ok` (boolean), `reason` |
 | `TREE_TOGGLE` (`Ka0s_TradeCraft_TreeToggle`) | `modules/ReagentBadges.lua`, the schematic's "Recipe tree ›" button (M4; renamed from `TREE_OPEN` in v0.2.0's M2); `modules/RecipeTree.lua` `RT.ToggleFromButton` hides the tree when it is shown, following and on that recipe, else shows that recipe | `recipeID` |
-| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the tree's footer (M5); `modules/Shopping.lua` subscribes (M7) | `recipeID`, `qty` |
-| `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the tree footer's "Track xN" (M5); `modules/Tracker.lua` subscribes (M7) | `recipeID`, `qty` |
+| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the Recipe tree's action bar (M5; the footer until v0.2.0's M3); `modules/Shopping.lua` subscribes (M7) | `recipeID`, `qty` |
+| `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the Recipe tree action bar's "Track xN" (M5; the footer until v0.2.0's M3); `modules/Tracker.lua` subscribes (M7) | `recipeID`, `qty` |
 
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
 same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
@@ -117,7 +120,12 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   ProfessionsFrame's right edge (past other addons' side tabs, read on every host show through
   pcall-guarded geometry reads). A 1x1 follower frame of ours, parented to ProfessionsFrame, drives
   the docked window through its own OnShow / OnHide; nothing is hooked on ProfessionsFrame and
-  nothing is written to it. The selection comes from an EventRegistry callback owned by
+  nothing is written to it. The window's library Footer runs LibKa0s-Core's pixel watch, which
+  post-hooks `SetScale` on the window and each ancestor; the window is UIParent's in both
+  placements, so the walk is window → UIParent and never reaches ProfessionsFrame (v0.2.0's M3,
+  pinned by `tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)`;
+  [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) stays open as a library issue
+  and gates nothing here). The selection comes from an EventRegistry callback owned by
   `NS.RecipeTree`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`
   post-hook on the global `HandleModifiedItemClick` (never a replacement), made once; its body runs
   under pcall, returns at once while stood down, and opens the window only for Alt alone, so a
@@ -262,10 +270,9 @@ Frozen and generated material is out of the map and named once per directory (do
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
-| standalone-windows (*Window chrome geometry*) | `C.RECIPE_TREE.TITLE_H` (30) and `C.SHOP_WINDOW.TITLE_H` (26) copy the skin's `title.height` instead of reading the token (v0.2.0 plan D7) | Existing drift, carried while the windows are rebuilt on the shared chrome; the copy keeps the title bars' height unchanged in the meantime | 2026-12-04, v0.2.0 plan | M3 (`C.RECIPE_TREE.TITLE_H` goes with `NS.TreeChrome`) and M6 (`C.SHOP_WINDOW.TITLE_H`) |
+| standalone-windows (*Window chrome geometry*) | `C.SHOP_WINDOW.TITLE_H` (26) copies the skin's `title.height` instead of reading the token (v0.2.0 plan D7). The Recipe tree's copy went in M3: its title bar takes `title.height` through `S.TitleBar`'s `place` (`NS.TreeChrome`) | Existing drift, carried while the shopping window is rebuilt on the shared chrome; the copy keeps its title bar's height unchanged in the meantime | 2026-12-04, v0.2.0 plan | M6 (`C.SHOP_WINDOW.TITLE_H` goes with `NS.TreeChrome`) |
 | frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
 | library-stack-§7 (a documented-internal `__` member is not contract) | The Recipe tree's dock mark sets `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so its tooltip follows the placement (Undock / Dock beside the Professions window / Docks beside the Professions window when it opens) | v1.127.0 publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the write; a renamed field turns `recipe tree: the dock mark docks and undocks` red |
-| standalone-windows (*The footer*, v2.110.0) | The Recipe tree's roll-up footer (the two-line roll-up, the stepper, Track and + Shopping list, `modules/TreeView.lua`) is host-built, not `LibKa0s-Widgets-1.0`'s `Footer` | The library Footer's hairline runs LibKa0s-Core's pixel watch (`__WatchPixels`), which post-hooks `SetScale` on every ancestor. For v0.1.0's docked panel, parented to ProfessionsFrame, that wrote a key onto it, which the Global Constraints forbid and `recipe tree: never writes to ProfessionsFrame` pins (the window is UIParent's since v0.2.0's M2; the row retires in M3). The shopping window's footer is the library's. Audit `TC-07` (`docs/audits/2026-12-04/`); filed as [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) | 2026-12-04, owner ruling | [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) ships (the pixel watch stops at frames the addon does not own) |
 
 The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
 `Appearance`) before Keybindings, and the scaffold follows the standard, so no row is needed for it.

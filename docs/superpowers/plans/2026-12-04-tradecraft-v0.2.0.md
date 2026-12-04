@@ -30,8 +30,8 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 |---|---|---|
 | M0 Classification fix (spec decision 1) | [x] done before this plan | aa633ce, merged 772de85 |
 | M1 Rename: Recipe Tree / Mats Tree | [x] done (unpushed) | 58cc033, b0d40d6 (ledger), fcdf5e9 (review test), aa63d1b (review fix) |
-| M2 One Recipe Tree window: two placements and its ingress | [x] done (unpushed), dock art blocked on D6 (the mark draws its `D` glyph until the owner restores `external-link`) | 67c2c17, 81a7071 (ledger), `fix(review): M2 dock mark glyph until D6, tooltip, clamp, open-state edges` (review fix) |
-| M3 Ka0s window chrome on the tree view (TC-07 retired) | [ ] todo | |
+| M2 One Recipe Tree window: two placements and its ingress | [x] done (unpushed), dock art blocked on D6 (the mark draws its `D` glyph until the owner restores `external-link`) | 67c2c17, 81a7071 (ledger), 9bce316 (review fix) |
+| M3 Ka0s window chrome on the tree view (TC-07 retired) | [x] done (unpushed), swap art blocked on D6 (the swap mark draws its `‹›` glyph until the owner restores `transfer`) | `feat(chrome): Ka0s window chrome on the Recipe Tree; the library Footer replaces the host footer (TC-07 retired)` |
 | M4 Mats Tree window and cross-tree navigation | [ ] todo | |
 | M5 Recipe card and reagent card (prices, skill, Use text) | [ ] todo | |
 | M6 Shopping list on the chrome | [ ] todo | |
@@ -146,6 +146,18 @@ These are the five inputs most likely to bite a player, each pinned by a test in
     - Fixed: the dock tooltip repaints on both host edges; clamping is per placement (off docked, on floating); an ancestor's hide (Alt+Z) writes no `tree.open`; `ApplySettings` hides a docked tree whose profile says `tree.open` false (test mode's own show aside); `Compat.FrameTime` answers nil when unreadable and the Escape rule compares only read times; `ShowItem` and `ShowRecipe` refuse before moving the root or the pin; the drag stop calls `SetUserPlaced(false)`; the glyphs go through locales; `docs/ARCHITECTURE.md` gains register rows for D7, D10 and the `__tip` write, and its surface paragraph no longer calls the Recipe tree a companion; `docs/schema.md` names `tree.open`'s and `tree.locked`'s writers and their no-step arrival.
     - Skipped: reading the crop through texture coordinates instead of `__crop` (the kit's CreateTexture answers the frame itself and records no SetTexCoord, and `tests/_kit/` is not ours to edit; `__crop` stays a suite read, and the `__tip` write is the register row). Asking LibKa0s for a public tip setter is left for the re-vendor trigger the row names; no issue was filed from this run.
   - **BLOCKED, for the owner: the `external-link` icon file.** Restoring `libs/LibKa0s/media/icons/external-link.tga` from the v1.127.0 tag (D6) was refused by this run's permission policy (it writes under `libs/`). The dock mark already names the catalog art `external-link`, which LibKa0s-Media resolves by name, so the gate is green, but in game the mark draws no art until the owner runs `git -C ../../LibKa0s show v1.127.0:LibKa0s/media/icons/external-link.tga > libs/LibKa0s/media/icons/external-link.tga` and adds `external-link` to CLAUDE.md's `LibKa0s icons:` line in the same commit (`test_vendor_sync` holds the two together). M3's `transfer` and M4's `chevron-left` meet the same step.
+- **M3 decisions (2026-12-04).**
+  - **`transfer` waits on D6, as `external-link` does.** Restoring `libs/LibKa0s/media/icons/transfer.tga` is a write under `libs/`, which this run may not make. `transfer` joins `C.ICONS_PENDING`, the swap mark asks for no art (`NS.TreeChrome.Art`, the M2 `art` helper moved into the chrome so M4 and M6 share it) and draws `L["‹›"]` (U+2039 U+203A, glyph-safe); CLAUDE.md's icon line is unchanged, so the icon-declaration scan stays green. The owner's restore commit adds `transfer` to the line and takes it out of the table, with `external-link`.
+  - **The craft counts lead the source pane until M5's card.** The Footer is one line, so the roll-up's second line (`Craft now: N · after sub-crafts: +N`) moves to the first line of the right pane while the recipe root is the node shown (no selection, or the root selected); a selected reagent lists only its own sources. M5's card header takes the counts and drops this line. Pinned by `tree view: a recipe root's craft counts lead its source pane, not the one-line status`.
+  - **The column labels follow the tree pane.** The header band spans the body; its labels sit in a region `TREE.PAD` in from the left whose width is the tree pane's (`chrome:SetColumnsWidth`, told by the view through a new `opts.onLayout(width)`), the fixed columns right to left from its edge, as the row cells are, so labels and cells line up in both placements. The right pane's part of the band carries no label.
+  - **`NS.TreeView:Create` options beyond the interface:** `onLayout` (above) and `tipGroup` (what a row's tooltip opens beside: the window frame). `View:Footer()` is replaced by `View:Actions()` (the stepper, Track, + Shopping list, built only into `opts.actionBar`) and `View:Status()` (the roll-up text the host's status line shows). `opts.detail` is honored (the source list without it), ready for M5.
+  - **`chrome:SetActionsShown(on)`** re-anchors the body (`FOOTER.HEIGHT` + `GAP`, plus `ACTION_H` while the bar shows); the Recipe tree keeps its action bar shown (its buttons disable themselves with nothing to act on).
+  - **Titles go through locales:** `NS.TreeChrome.Title(name)` is `L["%s - %s"]:format(C.BRAND_SHORT, name)`, the window name `L["Recipe Tree"]`; `L["Recipe tree"]` stays for the settings page.
+  - **The title bar's height** is `S.TitleBar`'s `place` (title.height; `C.RECIPE_TREE.TITLE_H` deleted, D7 now covers the shopping window alone). With no library (a bar of height 0 after the inert stub) the bar takes the header marks' own metrics, `HEADER.SIZE + 2 * HEADER.PAD`, rather than a copy of the token.
+  - **Washes:** `S.ListRow(row.frame, { stripe, hover, selected })`, a table re-sent on every paint, enter and leave; the stripe follows the list position (`offset + i`), so it does not jump when the list scrolls by one. The toggle's hover washes the row too, but only the select button opens the tooltip.
+  - **The row tooltip** (`NS.TreeRows.Tooltip`): the node's name, then its note, `Source` (the kind word in its badge token), `Have` (the count) and the click hint (`Click: show its sources`, plus the arrow's fold on a node with children). The Source cell reads `Crafted` / `Gathered` / `Vendor` / `Unknown` (`L["Gathered"]` is new); the recipe root and a used-in row read `Crafted` until M4 gives the Mats Tree its own columns.
+  - **The skin-switch declaration** keeps its two Recipe tree surfaces (the window, and the window in test mode with the sample rows, header and Footer); the chrome adds no surface of its own, so `tests/run.lua` gains only the suite. `core/PerfSetup.lua` and `docs/performance.md` are unchanged: the chrome adds no refresh path outside the view's `tree` bracket.
+  - **Test note:** the kit answers a frame's height only where a case arms it (`__setGeom`), so the strip case arms the strip before test mode; without it the library tells an offset of 0.
 - **File splits:**
   - rows leave `TreeView.lua` for `TreeRows.lua`;
   - slots leave `MatsBar.lua` for `MatsBarSlot.lua`;
@@ -301,7 +313,7 @@ NS.TreeRows.Build(view, i) -> row     NS.TreeRows.Paint(view, row, node, i)
 NS.TreeRows.Tooltip(view, node) -> title, lines   -- what a row's OnEnter shows
 ```
 
-- [ ] Step 1: write the failing tests in `tests/test_tree_chrome.lua`.
+- [x] Step 1: write the failing tests in `tests/test_tree_chrome.lua`.
   - "tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike": `NS.TreeChrome.Title("Recipe Tree") == "TradeCraft - Recipe Tree"`, the title text is that string in both placements, and no title contains "Ka0s".
   - "tree chrome: the header marks are extras, then settings, then close": `hb.order` for the Recipe Tree is `{ "swap", "dock", "lock", "settings", "close" }` (the lock mark from M2, owner ruling 3). The swap mark (`icon = "transfer"`, a catalog name) ships disabled until M4 wires it.
   - "tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar": spy `NS.Skin.SortHeaderBar` was called with `chrome.header`, and `headerTexts.name:GetText() == L["Reagent"]`.
@@ -311,17 +323,17 @@ NS.TreeRows.Tooltip(view, node) -> title, lines   -- what a row's OnEnter shows
   - "tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)": open docked; `keys(pf)` unchanged and `rawget(pf, "SetScale") == nil`.
   - "tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD": the v0.1.0 footer case, moved.
   - "tree chrome: the test strip docks under the title bar and pushes the column header down".
-- [ ] Step 2: run. Expect FAIL.
-- [ ] Step 3: implement.
+- [x] Step 2: run. Expect FAIL.
+- [x] Step 3: implement.
   - Mirror ItemSearch's `modules/ItemSearchWindow.lua` for the title bar, marks, strip and `S.Shell`/`S.Header`, and `modules/ItemSearchGrid.lua` for the `SortHeaderBar` band.
   - The body's bottom is `FOOTER.HEIGHT` plus the gap, plus `ACTION_H` while an action bar shows.
   - Row washes come from `S.ListRow(row.frame, state)`; the `tc.pipSubBg` mark is dropped.
   - The Source cell is the node's kind word in its `tc.badge*` token, and the Have cell is v0.1.0's count text.
-- [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
-- [ ] Step 5: docs and smoke.
+- [x] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
+- [x] Step 5: docs and smoke.
   - `ARCHITECTURE.md` (TC-07 row removed; one line in Overview), `module-map.md`, `data-flow.md`.
   - `smoke-tests.md` gains **TREE-17** (title band reading `TradeCraft - Recipe Tree` in both placements, marks including the lock, and their tooltips), **TREE-18** (column header, striped rows, hover, selection in two skins), **TREE-19** (every row's tooltip opens beside the window) and **TREE-20** (the Footer: hairline, roll-up left, version right, no fill, docked and floating).
-- [ ] Step 6: regenerate test-cases and the badge, then commit `feat(chrome): Ka0s window chrome on the Recipe Tree; the library Footer replaces the host footer (TC-07 retired)`.
+- [x] Step 6: regenerate test-cases and the badge, then commit `feat(chrome): Ka0s window chrome on the Recipe Tree; the library Footer replaces the host footer (TC-07 retired)`.
 
 **TC-07:** retired by this milestone, if the pixel-watch test holds. If it does not, stop: the row stays and the owner rules.
 

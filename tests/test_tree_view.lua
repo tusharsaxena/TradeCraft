@@ -1,5 +1,5 @@
 -- tests/test_tree_view.lua — the Recipe tree's view (the plan's M5): NS.TreeView (modules/TreeView.lua:
--- the node rows, the selected node's sources, the footer and the ForeverDB loads), opened through the
+-- the node rows, the selected node's sources, the action bar and the ForeverDB loads), opened through the
 -- Recipe tree window (modules/RecipeTree.lua), and the item link's Alt+click. Review Focus 3's "no Full
 -- load in combat" and Review Focus 5's "missing preset" are here. The window's two placements, its
 -- follower on the Professions window and its openers are tests/test_recipe_tree.lua's.
@@ -80,30 +80,6 @@ test("tree view: select lists the node's sources, grouped by kind, best first", 
     local gnoll = text:find("Fixture Gnoll", 1, true)
     local kobold = text:find("Fixture Kobold", 1, true)
     assertTrue(gnoll and kobold and gnoll < kobold, "the likelier drop first:\n" .. text)
-    c.done()
-end)
-
-test("tree view: the stepper scales the tree and the footer sends Track xN and the shopping list", function()
-    -- red under: a stepper that rebuilds nothing, or footer messages without the qty
-    local c = setup()
-    local NS = c.NS
-    NS.RecipeTree.ShowRecipe(I.dagger)
-    local view = NS.RecipeTree.View()
-    local foot = view:Footer()
-    foot.plus:__fire("OnClick")
-    foot.plus:__fire("OnClick")
-    assertEqual(view:Qty(), 3)
-    assertEqual(rowFor(view, I.bar).node.need, 6, "scaled")
-    assertEqual(foot.track.Text:GetText(), NS.L["Track ×%d"]:format(3))
-    foot.track:__fire("OnClick")
-    foot.shop:__fire("OnClick")
-    assertEqual(c.got.TRACK_ADD[1][1], I.dagger, "TRACK_ADD(recipeID, qty)")
-    assertEqual(c.got.TRACK_ADD[1][2], 3)
-    assertEqual(c.got.SHOP_ADD[1][1], I.dagger, "SHOP_ADD(recipeID, qty)")
-    assertEqual(c.got.SHOP_ADD[1][2], 3)
-    foot.minus:__fire("OnClick")
-    view:SetQty(0)
-    assertEqual(view:Qty(), 1, "never below one")
     c.done()
 end)
 
@@ -231,13 +207,13 @@ test("tree view: a view opened in combat and closed before it ends loads when it
     c.done()
 end)
 
-test("tree view: an item root's footer sends crafts of its maker, and refuses an unlearned maker", function()
+test("tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker", function()
     -- red under: a qty of items sent as crafts (Track x10 for a recipe making two a craft)
     local c = setup()
     local NS = c.NS
     NS.RecipeTree.ShowItem(I.potionItem)
     local view = NS.RecipeTree.View()
-    local foot = view:Footer()
+    local foot = view:Actions()
     assertFalse(foot.track:IsEnabled(), "the maker is not learned: no Track")
     assertFalse(foot.shop:IsEnabled(), "and no shopping list")
     c.learn(I.potion)
@@ -266,7 +242,7 @@ test("tree view: a limited vendor line carries its stock", function()
     c.done()
 end)
 
-test("tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action", function()
+test("tree view: ShowItem in used-in mode lists the recipes using the item, with no action", function()
     -- red under: the window opened on the item's crafting tree, or Track enabled on a used-in root
     local c = setup()
     local NS = c.NS
@@ -277,10 +253,27 @@ test("tree view: ShowItem in used-in mode lists the recipes using the item, with
     local rows = view:Rows()
     assertEqual(#rows, 3, "the item, then its two recipes")
     assertEqual(rows[2].name:GetText(), "Fixture Dagger", "the known recipe first")
-    assertFalse(view:Footer().track:IsEnabled(), "nothing to track from a used-in root")
-    assertTrue(view:Footer().rollup:GetText():find(NS.L["Used in %d recipes · %d known"]:format(2, 1), 1, true) ~= nil,
-        "the footer counts the recipes")
+    assertFalse(view:Actions().track:IsEnabled(), "nothing to track from a used-in root")
+    assertTrue(view:Status():find(NS.L["Used in %d recipes · %d known"]:format(2, 1), 1, true) ~= nil,
+        "the status line counts the recipes")
     NS.RecipeTree.ShowItem(I.herb)
     assertFalse(view:Root().usedIn == true, "a plain ShowItem is the crafting tree again")
+    c.done()
+end)
+
+test("tree view: a recipe root's craft counts lead its source pane, not the one-line status", function()
+    -- red under: the craft counts dropped with the two-line footer (M3), or kept in the status line
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
+    local first = view:SourceLines()[1] or ""
+    assertTrue(first:find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == 1, first)
+    assertTrue(view:Status():find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
+        "not in the status line")
+    rowFor(view, I.herb).select:__fire("OnClick")
+    first = view:SourceLines()[1] or ""
+    assertTrue(first:find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
+        "a selected reagent lists its own sources")
     c.done()
 end)
