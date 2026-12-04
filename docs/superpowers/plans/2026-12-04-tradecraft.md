@@ -28,7 +28,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M7 Tooltips, shopping, tracker, waypoints | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 41aaf36 (M6 ledger), 254c533, 97c72e7 (ledger), review fix 61ba487, this ledger commit (414 pass; luacheck 0/0; lizard clean) |
 | M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | baef7f8 (M7 ledger, settings audit, waypoint row), 603b099 (test-mode samples), 7d70556 (diagnostics, probe), 4418ffd (perf), 1bd6c8c (disabled, help), 3ef028e (ledger), review fix 5d9bd53, this ledger commit (434 pass; luacheck 0/0; lizard clean) |
 | M9 Docs, smoke, automated-test bundle, review | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 0aca65a (docs), 2a99773 (audit + review bundles), review fixes d529be1, 77ecc72, 022f7c5, 1b717b0, 55d72b2, c403a7f, audit fixes 24995fb, 8d4757b, 7d8529e, e334071, 0064012, 180a201 (ledger), d0998fb (automated-test record 20261204-104810: release 0.1.0, green), this ledger commit (448 pass; luacheck 0/0; lizard clean; max CCN 15, blindFiles 0); Step 5 push and owner hand-off pending |
-| M10 Owner go-ahead → merge LibKa0s, tag, re-vendor, merge TradeCraft + standards, tag v0.1.0, cleanup | [x] done except Step 4 (cleanup, the orchestrator's) | all | LibKa0s: master merge 30c8aeb4, tag v1.127.0 on 3f9fccde (5982 pass). Standards: master merge a390e6c, v2.126.0. TradeCraft: 1d5db51 + 1843016 (owner rulings), bc903ba (re-vendor v1.127.0, bundle `docs/revendor/2026-12-04-v1.127.0/`), 2ac3a38 (Release v0.1.0, bundle 20261204-120620: green, 450/1/451, max CCN 15, blindFiles 0), this ledger commit; merged to master as `Merge feat/2026-12-04-v0.1.0: Ka0s TradeCraft v0.1.0`; annotated tag v0.1.0 on 2ac3a38 |
+| M10 Owner go-ahead → merge LibKa0s, tag, re-vendor, merge TradeCraft + standards, tag v0.1.0, cleanup | [x] done, cleanup included | all | LibKa0s: master merge 30c8aeb4, tag v1.127.0 on 3f9fccde (5982 pass). Standards: master merge a390e6c, v2.126.0. TradeCraft: 1d5db51 + 1843016 (owner rulings), bc903ba (re-vendor v1.127.0, bundle `docs/revendor/2026-12-04-v1.127.0/`), 2ac3a38 (Release v0.1.0, bundle 20261204-120620: green, 450/1/451, max CCN 15, blindFiles 0), this ledger commit; merged to master as `Merge feat/2026-12-04-v0.1.0: Ka0s TradeCraft v0.1.0`; annotated tag v0.1.0 on 2ac3a38 |
 
 Resume rule: read this ledger, `git log` on each branch, and the latest workflow journal. Restart at the first unchecked row's first unchecked step.
 
@@ -674,7 +674,7 @@ Shift shows every source.
 - [x] Step 1: merge LibKa0s `feat/2026-12-04-tradecraft-libs` to `master`, rebasing first if master moved. Tag the next free `v1.1xx.0` via `/dev-copilot:bump-version` and LibKa0s `docs/releasing.md`. Push.
 - [x] Step 2: `/dev-copilot:wow-revendor-libka0s` in TradeCraft from the new tag. Gate.
 - [x] Step 3: merge the WowAddonStandards branch (bump the LibKa0s reference if needed). Merge TradeCraft `feat/...` to `master`. `/dev-copilot:bump-version 0.1.0`. Tag. Push.
-- [ ] Step 4: cleanup:
+- [x] Step 4: cleanup (2026-12-04: all run branches deleted locally and on origin; both worktrees and #Worktrees/tradecraft-run removed; no stashes created):
   - delete the run's branches, local and remote;
   - `git worktree remove "#Worktrees/LibKa0s-tradecraft"`;
   - drop any stashes this run created;
