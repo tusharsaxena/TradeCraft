@@ -128,7 +128,8 @@ test("test mode: the tracker shows the mockup's sample under its strip, and off 
     NS.ToggleTestMode()
     assertTrue(NS.Tracker.IsShown(), "the sample tracker")
     local F = NS.Tracker.Frame()
-    assertTrue(F.strip == nil or F.strip:IsShown(), "its test strip shows")
+    assertTrue(F.strip ~= nil, "the test strip is built (LibKa0s-Widgets loads headlessly)")
+    assertTrue(F.strip:IsShown(), "its test strip shows")
     local heads, leaves = {}, {}
     for _, ln in ipairs(NS.Tracker.Rows()) do
         local info = NS.Tracker.Info(ln)
@@ -144,6 +145,32 @@ test("test mode: the tracker shows the mockup's sample under its strip, and off 
     assertEqual(#NS.Tracker:List(), 0, "nothing is tracked for real")
     NS.ToggleTestMode()
     assertFalse(NS.Tracker.IsShown(), "test mode off: the sample is gone")
+    NS.db.char = NS.db.char or { tracked = {} }   -- the kit's AceDB fake has no char (datacore_env.lua)
+    NS.Tracker:Add(3938, 1)            -- something tracked for real keeps the frame up
+    assertTrue(NS.Tracker.IsShown(), "a real entry shows the tracker")
+    assertFalse(F.strip:IsShown(), "the test strip hides once test mode ends")
+end)
+
+test("test mode: the tracker's close mark and /tc track leave the sample alone", function()
+    -- red under: a Toggle that sets hiddenByPlayer while the sample is drawn (the close mark did
+    -- nothing visible, the next /tc track printed "Nothing is tracked" over the sample, and a real
+    -- tracker stayed hidden after test mode ended)
+    local NS = T.enableAddon()
+    NS.db.char = NS.db.char or { tracked = {} }   -- the kit's AceDB fake has no char (datacore_env.lua)
+    NS.Tracker:Add(3938, 1)
+    NS.ToggleTestMode()
+    NS.Tracker.Toggle(false)
+    assertTrue(NS.Tracker.IsShown(), "the sample stays up")
+    NS.ToggleTestMode()
+    assertTrue(NS.Tracker.IsShown(), "the real tracker is still up after test mode")
+    -- nothing tracked: the close mark then /tc track would print "Nothing is tracked" over the sample
+    local NS2, _, m = T.enableAddon()
+    NS2.ToggleTestMode()
+    local before = #m.__printed()
+    NS2.Tracker.Toggle(false)
+    NS2.Tracker.Toggle()
+    assertEqual(#m.__printed(), before, "no chat line while the sample is drawn")
+    assertTrue(NS2.Tracker.IsShown(), "and the sample is still up")
 end)
 
 test("test mode: a sample item's tooltip block reads the mockup's lines", function()
@@ -161,8 +188,10 @@ test("test mode: a sample item's tooltip block reads the mockup's lines", functi
         assertTrue(all:find(want, 1, true) ~= nil, "lists '" .. want .. "' in:\n" .. all)
     end
     assertEqual(text[1], NS.Constants.BRAND, "the brand first")
+    assertEqual(text[2], NS.L["Test mode: sample data"], "the test marker right under the brand (preview-mode)")
     NS.ToggleTestMode()
     local after = NS.Tooltip.Lines(2678, {})
     local again = after and table.concat((function() local t = {} for i, l in ipairs(after) do t[i] = l.text end return t end)(), "\n") or ""
     assertTrue(again:find("Tharynn", 1, true) == nil, "the sample is gone once test mode ends")
+    assertTrue(again:find(NS.L["Test mode: sample data"], 1, true) == nil, "and so is its marker")
 end)

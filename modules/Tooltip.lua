@@ -24,9 +24,10 @@ local addonName, NS = ...
 -- so the lines are kept per item, Shift, combat, ForeverDB-loaded, Shift-detail setting and bag
 -- generation and test mode, and the whole memo is dropped on KNOWN_CHANGED, FDB_LOADED,
 -- TEST_MODE_CHANGED, ZONE_CHANGED_NEW_AREA (the "Nearest" line), the stand-down and past MEMO_MAX
--- items. In test mode a sample item (modules/TestMode.lua) shows the mockup's block instead. One build ranks the vendors once
--- (Classify:RankVendors) for the badge, the "Nearest" line and the Shift list alike. Each fill sits
--- in the `tooltip` perf bucket (the block's Guard brackets itself).
+-- items. In test mode a sample item (modules/TestMode.lua) shows the mockup's block instead, marked
+-- as test data under the brand. One build ranks the vendors once (Classify:RankVendors) for the
+-- badge, the "Nearest" line and the Shift list alike. Each fill sits in the `tooltip` perf bucket
+-- (the block's Guard brackets itself).
 
 NS.Tooltip = NS.Tooltip or {}
 local TT = NS.Tooltip

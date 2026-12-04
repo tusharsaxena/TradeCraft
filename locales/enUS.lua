@@ -236,6 +236,7 @@ L["Stone"] = true
 L["Sub-recipe depth"] = true
 L["Talk to a vendor to buy from the shopping list."] = true
 L["Test mode cannot start in combat."] = true
+L["Test mode: sample data"] = true
 L["Test mode: the bar shows sample mats."] = true
 L["Test mode: the tracker shows a sample recipe."] = true
 L["Test mode: the tree shows a sample recipe, not your mats."] = true

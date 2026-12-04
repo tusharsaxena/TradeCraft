@@ -137,11 +137,17 @@ end
 -- ── the item tooltip ─────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Item tooltips board: Mild Spices, from a vendor at 9c with 85 sellers, the nearest in
--- Goldshire, used in seven recipes, four held.
+-- Goldshire, used in seven recipes, four held. The two recipes are named by their products (Herb
+-- Baked Egg 6888, Goretusk Liver Pie 724) through the client, the English name standing in until the
+-- item is cached, as the tree's sample does. The vendor and the subzone stay English literals: the
+-- client has no name read for an NPC by name, and Goldshire is a subzone with no uiMapID of its own
+-- (docs/smoke-tests.md LOC-1 records both).
 local TOOLTIP = {
     [2678] = { price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7,
-               names = { "Herb Baked Egg", "Goretusk Liver Pie" }, held = 4, cat = "Spice" },
+               made = { { 6888, "Herb Baked Egg" }, { 724, "Goretusk Liver Pie" } }, held = 4, cat = "Spice" },
 }
+
+local function madeName(item) return NS.Compat.ItemName(item[1]) or item[2] end
 
 --- The tooltip block's sample lines for `itemID`, in NS.Tooltip.Lines' row shape ({ text, token,
 --- kind }), or nil for an item with no sample.
@@ -151,9 +157,11 @@ function TMODE.TooltipLines(itemID)
     local s = TOOLTIP[itemID]
     if not s then return nil end
     local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
-    local names = L["%s +%d"]:format(L["%s, %s"]:format(s.names[1], s.names[2]), s.usedIn - #s.names)
+    local names = L["%s +%d"]:format(L["%s, %s"]:format(madeName(s.made[1]), madeName(s.made[2])),
+        s.usedIn - #s.made)
     return {
         { text = NS.Constants.BRAND, token = "gtip.title" },
+        { text = L["Test mode: sample data"], token = "gtip.muted" },   -- preview-mode: the block says so
         { text = L["• %s"]:format(badge), token = "tc.badgeVendor", kind = "vendor" },
         { text = L["Nearest: %s, %s"]:format(s.vendor, s.zone), token = "gtip.body" },
         { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" },

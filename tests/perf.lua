@@ -15,6 +15,10 @@
 --                             five times a second): the block's memo, its mark and its rows
 --   haveMatsPass              one Have mats full pass over 200 learned recipes (the filter's time-sliced
 --                             pass, run to its end)
+--   recipeIndexBuild          LibKa0s-Recipes-1.0's lazy index build over WoW Forever's real recipe
+--                             table (some 2,500 recipes): the one-time cost the tooltip's warm or the
+--                             first ByMade / ByReagent pays. No bracket wraps it, so it runs once, not
+--                             off and on.
 --   bracketOff / bracketAbsent  the zero-overhead pin: an empty function through NS.PerfBracket with the
 --                             capture off, against the same function called bare. The run FAILS (exit 1)
 --                             when the bracket allocates more than the bare call.
@@ -86,12 +90,21 @@ local function measure(name, iters, fn)
 end
 
 local rows = {}
--- `fn` measured with the capture off, then on, under `name`Off and `name`On.
+-- `fn` measured with the capture off and on, under `name`Off and `name`On. Each state gets one
+-- untimed call first, so neither row pays the instance's one-time costs (frames and pools built,
+-- item caches filled, the first bag scan), and the order alternates scenario by scenario (Off first,
+-- then On first) so what is left of a warm-up skew does not always land on the same row.
+local bothCount = 0
 local function both(NS, name, iters, fn)
-    NS.Perf.on = false
-    rows[#rows + 1] = measure(name .. "Off", iters, fn)
-    NS.Perf.on = true
-    rows[#rows + 1] = measure(name .. "On", iters, fn)
+    bothCount = bothCount + 1
+    local order = bothCount % 2 == 1 and { false, true } or { true, false }
+    local got = {}
+    for _, on in ipairs(order) do
+        NS.Perf.on = on
+        fn()                                    -- the warm-up, untimed
+        got[on] = measure(name .. (on and "On" or "Off"), iters, fn)
+    end
+    rows[#rows + 1], rows[#rows + 2] = got[false], got[true]
     NS.Perf.on = false
 end
 
@@ -132,7 +145,7 @@ end
 -- A chain five recipes long (spells 990900..990904): the tree's root and four sub-recipe levels.
 local function chainRecipes()
     local out = {}
-    for i = 0, 5 do
+    for i = 0, 4 do
         out[990900 + i] = { skillLine = 186, made = 990850 + i, madeMin = 1, madeMax = 1, name = "Chain " .. i,
             reagents = { [990850 + i + 1] = 2, [990600 + i] = 1 } }
     end
@@ -196,7 +209,7 @@ end
 do
     local c = Core.new(T, { recipes = chainRecipes() })
     local NS, m = c.NS, c.m
-    for i = 0, 5 do c.learn(990900 + i) end
+    for i = 0, 4 do c.learn(990900 + i) end
     NS.TreeWindow.ShowRecipe(990900)
     countApi(m)
     both(NS, "treeBuild4", 500, function() NS.TreeWindow.Refresh() end)
@@ -272,6 +285,27 @@ do
     end)
     NS.RecipeList:SetFilter(false)
     c.fake.restore()
+end
+
+-- The recipe table's index, built from scratch over the real WoW Forever table: the kit's fake
+-- (tests/_kit/mock_recipes.lua) restored, then before each build lib.__built cleared and the data
+-- file's builder (which the library lets go after its one build) put back, so every iteration pays
+-- the first lookup's whole cost: the builder's rows and the two reverse indexes.
+do
+    local c = Core.new(T)
+    c.fake.restore()                                   -- the generated WoW Forever table
+    local R = c.NS.Recipes
+    local data = rawget(R, "__data")
+    local builder = type(data) == "table" and data.rows
+    local count = 0
+    rows[#rows + 1] = measure("recipeIndexBuild", 5, function()
+        rawset(R, "__built", nil)
+        data.rows = builder
+        count = R.Count()
+    end)
+    if count < 1000 then
+        io.stderr:write(("recipeIndexBuild: the real table answered %d recipes\n"):format(count))
+    end
 end
 
 -- The zero-overhead pin (performance-§2, §9): the bracket with the capture off against the bare call.

@@ -203,7 +203,7 @@ local function shopRows()
         L["Keep the tracker where it is. Unlock it to drag it by its header."], tracker)
     M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
         L["Point an arrow at a source's nearest spot when you click it in the Mats tree. Off, a chat line names the map and the spot instead."],
-        { page = "shop", group = L["Waypoints"], onChange = function(on) if not on then NS.Waypoint:Clear() end end })
+        { page = "shop", group = L["Waypoints"], onChange = function() NS.Waypoint:ApplySettings() end })
 end
 
 NS.RegisterSchemaRows(M.Collect(function()

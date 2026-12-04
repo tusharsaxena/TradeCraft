@@ -361,8 +361,11 @@ end
 function TR:List() return store() end
 
 --- `/tc track` and the list's close mark: put the list away or bring it back (session state).
+--- While test mode draws its sample this does nothing: the sample stays up (preview-mode), and the
+--- player's own choice is left as it was for when test mode ends.
 --- @param on boolean|nil nil flips it
 function TR.Toggle(on)
+    if NS.IsTestMode() then return end
     if on == nil then on = hiddenByPlayer or not TR.IsShown() end
     hiddenByPlayer = not on
     if on and #store() == 0 then NS.Print(L["Nothing is tracked. Track a recipe from the Mats tree's footer."]) end

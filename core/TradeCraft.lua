@@ -174,6 +174,7 @@ local function reloadProfile()
     NS.TreePanel:ApplySettings()
     NS.MatsBar.ApplySettings()
     NS.RecipeList:Repaint()
+    NS.Waypoint:ApplySettings()
     if NS.Helpers and NS.Helpers.RefreshAllPanels then NS.Helpers.RefreshAllPanels() end
     NS.MaybeShowSkinPicker()
 end

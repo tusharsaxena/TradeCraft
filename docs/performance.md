@@ -58,7 +58,9 @@ tree model (they run inside the brackets above), the flyout's open (a hover), th
 Buy and the waypoint's pick (a click each).
 
 The offline scenarios are `tests/perf.lua` (outside the gate, performance-§9), recorded in each
-automated-test bundle, each Off and On on an instance of its own:
+automated-test bundle, each Off and On on an instance of its own. Each state gets one untimed call
+before it is timed, so neither row pays the instance's one-time costs (frames, pools, item caches,
+the first bag scan), and the order alternates scenario by scenario:
 
 | Scenario | One iteration |
 |---|---|
@@ -68,6 +70,7 @@ automated-test bundle, each Off and On on an instance of its own:
 | `barRefresh200` | one rebuild of the mats bar's grid over 200 held items in fourteen categories |
 | `tooltipRefill` | five refills of one item tooltip: the memo hit, the mark and the rows |
 | `haveMatsPass` | one Have mats full pass over 200 learned recipes, run to its end |
+| `recipeIndexBuild` | LibKa0s-Recipes-1.0's lazy index build over WoW Forever's real recipe table (some 2,500 recipes), the one-time cost the tooltip's warm or the first lookup pays; no bracket wraps it, so it runs once, not Off and On |
 | `bracketOff`, `bracketAbsent` | the zero-overhead pin: an empty function through `NS.PerfBracket` with the capture off against the bare call; the run exits 1 when the bracket allocates more |
 | `settingsRead` | one `NS.GetSetting` |
 

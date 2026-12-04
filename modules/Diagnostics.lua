@@ -56,10 +56,13 @@ local function read(fn, ...)
 end
 
 -- The data TradeCraft reads: ForeverDB's state and ForeverDB_Full's (the library's FullStatus), the
--- Full policy, and the recipe table (its build, and its size once something built the index). Never a
+-- Full policy, and the recipe table (its build, and its size once the tooltip has warmed it). Never a
 -- load: Available() is the call that loads ForeverDB (some 12 MB), so the report reads IsLoaded and
 -- Status alone (clients-§11); and the recipe index is built by its first lookup, so the count is
--- read only once the tooltip's warm (or a fill) has built it.
+-- read only once the tooltip's warm (or a fill) is known to have built it. The library keeps its own
+-- built state private, and the badges, the tree and the recipe list also build it through their
+-- first lookup, so the line says what it knows: `tooltipWarm`, and `count=unknown` until then (the
+-- index may well be built by then; the report just does not build it to find out).
 local function data(out)
     local FDB = NS.ForeverDB
     local status = read(FDB.Status)
@@ -67,9 +70,9 @@ local function data(out)
     out:add(TAG, "foreverDB: present=%s loaded=%s", status.present, read(FDB.IsLoaded))
     out:add(TAG, "foreverDB: full=%s fullDB=%s", read(FDB.FullStatus), NS.GetSetting("tree.fullDB"))
     local recipes = LibStub and LibStub("LibKa0s-Recipes-1.0", true)
-    local indexed = NS.Tooltip.Indexed()
-    out:add(TAG, "recipes: library=%s build=%s indexed=%s count=%s", recipes and "LibKa0s-Recipes-1.0" or "absent",
-        read(NS.Recipes.Build), indexed, indexed and read(NS.Recipes.Count) or "not built")
+    local warm = NS.Tooltip.Indexed()
+    out:add(TAG, "recipes: library=%s build=%s tooltipWarm=%s count=%s", recipes and "LibKa0s-Recipes-1.0" or "absent",
+        read(NS.Recipes.Build), warm, warm and read(NS.Recipes.Count) or "unknown")
 end
 
 -- How many entries a two-level table holds (the known cache: skill line -> spell -> true).

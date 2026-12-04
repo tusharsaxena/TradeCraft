@@ -144,6 +144,12 @@ function W:Clear()
     if arrow then arrow:Clear() end
 end
 
+--- Apply the `waypoint.arrow` row: off clears any arrow already up. Runs from the row's onChange
+--- and from every profile switch, copy and reset (core/TradeCraft.lua reloadProfile).
+function W:ApplySettings()
+    if NS.GetSetting("waypoint.arrow") == false then self:Clear() end
+end
+
 -- The stand-down suspends the arrow (the target is forgotten); the stand-up resumes it.
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() if arrow then arrow:Suspend() end end

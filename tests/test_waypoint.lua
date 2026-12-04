@@ -175,3 +175,29 @@ test("waypoint: with waypoint.arrow off, To says where in one chat line and buil
     assertTrue(c.NS.Waypoint:Arrow():Target() ~= nil, "the arrow again once the row is on")
     c.done()
 end)
+
+test("waypoint: turning waypoint.arrow off clears an arrow already up", function()
+    -- red under: the row's onChange dropped, so the arrow stays on screen until the next To
+    local c = setup()
+    assertTrue(c.NS.Waypoint:To(GNOLL))
+    assertTrue(c.NS.Waypoint:Arrow():Target() ~= nil, "an arrow up")
+    c.NS.SetByPath("waypoint.arrow", false)
+    assertEqual(c.NS.Waypoint:Arrow():Target(), nil, "cleared by the row")
+    c.done()
+end)
+
+test("waypoint: a profile switch to one with waypoint.arrow off clears the arrow", function()
+    -- red under: reloadProfile without NS.Waypoint:ApplySettings (the row's onChange never runs on
+    -- a switch, copy or reset)
+    local c = setup()
+    local db = c.NS.db
+    db:SetProfile("ArrowOff")
+    c.NS.SetByPath("waypoint.arrow", false)
+    db:SetProfile("Default")
+    assertTrue(c.NS.Waypoint:To(GNOLL))
+    assertTrue(c.NS.Waypoint:Arrow():Target() ~= nil, "an arrow up")
+    db:SetProfile("ArrowOff")
+    assertEqual(c.NS.Waypoint:Arrow():Target(), nil, "cleared by the switch")
+    db:SetProfile("Default")
+    c.done()
+end)

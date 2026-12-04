@@ -292,7 +292,7 @@ Total.
 - mats bar page: the order list moves a category up through the seam, both layouts follow
 - mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
 
-### test_waypoint.lua (10)
+### test_waypoint.lua (12)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
@@ -304,6 +304,8 @@ Total.
 - waypoint: the stand-down suspends the arrow and the stand-up resumes it
 - waypoint: stub when library missing
 - waypoint: with waypoint.arrow off, To says where in one chat line and builds no arrow
+- waypoint: turning waypoint.arrow off clears an arrow already up
+- waypoint: a profile switch to one with waypoint.arrow off clears the arrow
 
 ### test_tooltip.lua (18)
 
@@ -380,7 +382,7 @@ Total.
 - probe output lists all facts
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (9)
+### test_test_mode.lua (10)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -390,6 +392,7 @@ Total.
 - test mode: the bar sample is the mockup's mats, in the default category order
 - test mode: the tree sample is the mockup's Bronze Tube x3
 - test mode: the tracker shows the mockup's sample under its strip, and off takes it down
+- test mode: the tracker's close mark and /tc track leave the sample alone
 - test mode: a sample item's tooltip block reads the mockup's lines
 
 ### test_launcher.lua (4)
@@ -458,13 +461,14 @@ Total.
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
-### test_diagnostics.lua (5)
+### test_diagnostics.lua (6)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the data section reads ForeverDB's state without loading it
 - diagnostics sections
 - diagnostics: the caches and the recipe table are read, never built
+- diagnostics: an index another module built reads count=unknown, never 'not built'
 
 ### test_diagnostics_contract.lua (9)
 
@@ -584,12 +588,12 @@ Total.
 | test_slash.lua | 7 |
 | test_tree_window.lua | 7 |
 | test_matsbar.lua | 32 |
-| test_waypoint.lua | 10 |
+| test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 24 |
 | test_tracker.lua | 14 |
 | test_probe.lua | 7 |
-| test_test_mode.lua | 9 |
+| test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -597,7 +601,7 @@ Total.
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 10 |
-| test_diagnostics.lua | 5 |
+| test_diagnostics.lua | 6 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -608,4 +612,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **430** |
+| **Total** | **434** |

@@ -263,9 +263,11 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Mats tree window opens on
   Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c); the
   tracker appears with Bronze Tube ×3 (Tin Ore 1/2, Weak Flux 0/3, Copper Ore done) under an amber
-  band on its top edge; point at the Spice icon → the tooltip's TradeCraft block reads Vendor · 9c ·
-  85 sellers, Nearest: Tharynn Bouden, Goldshire, Used in 7 of your recipes. `/tc test` again → the
-  tracker hides and the tooltip loses the sample lines. Result:
+  band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at the
+  Spice icon → the tooltip's TradeCraft block reads "Test mode: sample data" right under the brand,
+  then Vendor · 9c · 85 sellers, Nearest: Tharynn Bouden, Goldshire, Used in 7 of your recipes.
+  `/tc test` again → the tracker hides and the tooltip loses the sample lines and the marker.
+  Result:
 
 ## Diagnostics
 
@@ -287,7 +289,10 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 - **LOC-1. deDE / frFR client.** What a translation could break: the probe's fact names are API
   names, not text; the mat categories are looked up by their English key through `NS.L`. On a deDE
-  or frFR client run TREE-1, BAR-2, PROBE-1 and DIAG-1 → no stray `%s` or `%d` and no error.
+  or frFR client run TREE-1, BAR-2, PROBE-1 and DIAG-1 → no stray `%s` or `%d` and no error. Then
+  TEST-1's tooltip: the two recipe names (Herb Baked Egg, Goretusk Liver Pie) come from the client
+  in its language once cached; the vendor (Tharynn Bouden) and Goldshire stay English, by design (no
+  client name read for an NPC by name, and Goldshire is a subzone with no uiMapID).
   Result:
 
 ## Item tooltip

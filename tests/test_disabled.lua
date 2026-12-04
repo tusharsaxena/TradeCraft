@@ -481,11 +481,16 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
                            "FDB_LOADED", "TEST_MODE_CHANGED" }) do
         TC.bus:SendMessage(TC.MSG[msg], I.smelt, 1)
     end
-    for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_UPDATE", "ITEM_DATA_LOAD_RESULT", "ZONE_CHANGED_NEW_AREA",
-                             "TRADE_SKILL_DATA_SOURCE_CHANGED", "BAG_UPDATE_DELAYED" }) do
-        m.__fireEvent(event, I.ore, true)
-    end
+    -- every feature event passes the one dispatcher, which counts it through NS.Probe.Seen first:
+    -- a spy there proves no handler of theirs ran, not only that nothing visible happened
+    local dispatched = {}
+    local realSeen = TC.Probe.Seen
+    TC.Probe.Seen = function(event) dispatched[#dispatched + 1] = event return realSeen(event) end
+    local events = { "MERCHANT_SHOW", "MERCHANT_UPDATE", "ITEM_DATA_LOAD_RESULT", "ZONE_CHANGED_NEW_AREA",
+                     "TRADE_SKILL_DATA_SOURCE_CHANGED", "BAG_UPDATE_DELAYED" }
+    for _, event in ipairs(events) do m.__fireEvent(event, I.ore, true) end
     m.__fireTimers()
+    assertEqual(table.concat(dispatched, ","), "", "feature events dispatched while stood down")
     assertEqual(TC.RecipeList.Deco(r2), nil, "a row laid out while stood down got a pip")
     assertEqual(TC.ReagentBadges.Deco(s2), nil, "a slot shown while stood down got a badge")
     assertEqual(#after.lines, 0, "the tooltip block wrote while stood down")
@@ -501,6 +506,9 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     assertTrue(TC.TreePanel:Frame():IsShown(), "the docked panel is back")
     assertTrue(TC.Tracker.IsShown(), "the tracker is back")
     assertFalse(TC.Waypoint:Arrow():Suspended(), "the arrow resumed")
+    m.__fireEvent("BAG_UPDATE_DELAYED")
+    assertTrue(#dispatched > 0, "the spy sees a feature event once stood up (the check above can fail)")
+    TC.Probe.Seen = realSeen
     fdb.restore()
     c.fake.restore()
 end)

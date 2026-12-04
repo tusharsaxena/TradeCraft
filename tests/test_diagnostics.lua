@@ -2,7 +2,7 @@
 -- The dispatcher contract is the kit's test_diagnostics_contract.
 local T = _G.TC_TEST
 local NS = T.NS
-local test, assertTrue, assertEqual = T.test, T.assertTrue, T.assertEqual
+local test, assertTrue, assertEqual, assertFalse = T.test, T.assertTrue, T.assertEqual, T.assertFalse
 
 -- Each report line is { tag, text }.
 local function flat(report)
@@ -46,7 +46,7 @@ test("diagnostics sections", function()
     for i, s in ipairs(NS.Diagnostics.Sections()) do names[i] = s[1] end
     assertEqual(table.concat(names, ","), "identity,settings,state,data,caches,integrations,coexisting,skin,rejected")
     local text = flat(NS.DebugLog:BuildDiagnostics())
-    for _, needle in ipairs({ "recipes: library=", "build=", "indexed=", "caches: known=", "tooltip memo=",
+    for _, needle in ipairs({ "recipes: library=", "build=", "tooltipWarm=", "caches: known=", "tooltip memo=",
                               "shopping=", "tracked=", "tooltip hook=", "coexisting: ", "TomTom=", "Auctionator=",
                               "ForeverDB=", "SkillUpForever=" }) do
         assertTrue(text:find(needle, 1, true) ~= nil, "missing '" .. needle .. "' in:\n" .. text)
@@ -62,9 +62,24 @@ test("diagnostics: the caches and the recipe table are read, never built", funct
     local fake = MR.install(m)
     local text = flat(NS2.DebugLog:BuildDiagnostics())
     assertEqual(fake.builds, 0, "the report built the recipe index")
-    assertTrue(text:find("indexed=false", 1, true) ~= nil, text)
+    assertTrue(text:find("tooltipWarm=false count=unknown", 1, true) ~= nil, text)
     m.__fireTimers()   -- the stand-up's next frame: the tooltip warms the index out of combat
     text = flat(NS2.DebugLog:BuildDiagnostics())
-    assertTrue(text:find("indexed=true count=7", 1, true) ~= nil, "once built, the count is read: " .. text)
+    assertTrue(text:find("tooltipWarm=true count=7", 1, true) ~= nil, "once warm, the count is read: " .. text)
+    fake.restore()
+end)
+
+test("diagnostics: an index another module built reads count=unknown, never 'not built'", function()
+    -- red under: a line that claims the index is not built when the tree (or the badges, or the
+    -- recipe list) built it through its first lookup while the tooltip had not warmed it
+    local MR = dofile("tests/_kit/mock_recipes.lua")
+    local NS2, _, m = T.enableAddon()
+    local fake = MR.install(m)
+    NS2.Recipes.Get(0)   -- a first lookup from outside the tooltip
+    assertEqual(fake.builds, 1, "the index is built")
+    assertFalse(NS2.Tooltip.Indexed(), "the tooltip has not warmed it")
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("tooltipWarm=false count=unknown", 1, true) ~= nil, text)
+    assertTrue(text:find("not built", 1, true) == nil, "no claim the index is not built: " .. text)
     fake.restore()
 end)
