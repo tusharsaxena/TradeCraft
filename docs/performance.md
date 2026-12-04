@@ -6,7 +6,7 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeC
 
 | Bucket | Bracketed in | `within` | Measures |
 |---|---|---|---|
-| `tree` | `modules/TreeWindow.lua` `TW.Refresh` | — | one repaint of the Mats tree window |
+| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for both hosts: the docked panel and the window | — | one rebuild of a Mats tree's model and roll-up and its repaint |
 | `bar` | `modules/MatsBar.lua` `MB.Refresh` | — | one rebuild of the mats bar |
 | `bags` | `modules/Counts.lua`, the debounce timer's callback | — | one bag-generation bump: the cache cleared and `BAGS_CHANGED` sent, so every subscriber's recompute is inside it |
 | `known` | `modules/Known.lua`, the debounce timer's callback | — | one known-recipe refresh: the open profession's learned list read and compared, and `KNOWN_CHANGED` sent when it changed |
@@ -85,6 +85,12 @@ during a performance capture." until it ends.
 
 ## Budget
 
-Nothing polls per frame. The window draws only while it is open, the bar rebuilds on a settings
-change, a test-mode edge and a combat edge. ForeverDB is never loaded by the scaffold. In-game
-captures live in [perf-analysis/README.md](perf-analysis/README.md); none has been taken.
+Nothing polls per frame. Every recompute hangs off an edge: the bag generation (one debounced
+`BAGS_CHANGED` per burst of `BAG_UPDATE_DELAYED`), a learned-recipe change, a setting, a test-mode or
+combat edge, a selected recipe, a merchant visit or a tooltip fill (memoized). A tree draws only while
+it is open, the recipe list's rows and Have mats pass run only while the list is shown, and the
+tooltip in combat keeps to its cheap lines. ForeverDB is loaded at most twice a session, each out of
+combat and each where the player asked for sources: the base on the first recipe selected (the
+reagent badges) or the first tree opened, ForeverDB_Full on the first tree opened (unless
+`tree.fullDB` is "never"). A tooltip hover never loads it. In-game captures live in
+[perf-analysis/README.md](perf-analysis/README.md); none has been taken.

@@ -37,7 +37,18 @@
 
 - Declare it in `core/PerfSetup.lua`'s `buckets`, bracket the code as `TW.Refresh` does (the key put
   back on exit and on an error), and extend `tests/test_perf.lua` so the bucket is shown to be
-  reached. `bags` (modules/Counts.lua) was added this way; the plan's M3 adds `rows`.
+  reached. `bags` (modules/Counts.lua) and every later bucket, `shop` the last, were added this way.
+
+## Move an item to another mat category
+
+- The categories are generated, never hand-edited. Add an `items` ruling (one id) or a `names` rule
+  (a pattern) with its `why` to `tools/seeds/matcats_rulings.json`, then
+  `python3 tools/seeds/matcats.py apply --bundle docs/seed-research/<date>-forever-matcats` and
+  `python3 tools/seeds/matcats.py check` ([validate-seeds.md](validate-seeds.md)).
+- Re-pin `tests/test_matcats.lua` if it names the item; `python3 tools/seeds/test_matcats.py` is the gate.
+- A new category is a bigger change: add its key to `C.CATEGORIES` in `core/Constants.lua` (the
+  default `bar.order` in `defaults/Profile.lua` is built from it), its enUS label, and a `subclass`
+  or `names` rule placing items in it; a stored order missing the key gets it appended at the end.
 
 ## Add a probe fact
 

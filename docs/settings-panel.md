@@ -10,8 +10,8 @@ login; each page body builds on its first show.
 | Recipe list | The mats pips and the Have mats filter |
 | Mats tree | The docked panel, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
 | Mats bar | The bar's switch, layout, direction, flyout, the grid's sort, icon size, spacing, labels and counts; the category order and the hidden mats |
-| Tooltips | The item tooltip's "used in" lines and their Shift detail |
-| Shopping and tracker | The shopping list's auto-open and the tracker's ready toast |
+| Tooltips | The TradeCraft block on item tooltips and its Shift detail |
+| Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows; the global reset is

@@ -11,7 +11,8 @@ write seam), `[Test]` (test mode), `[Init]` (a dispatcher handler that raised), 
 filter turned on or off, each finished pass's count), `[Badges]` (the schematic form attached or
 not found, the slot pool unreadable, the first-use ForeverDB load's answer), `[Tree]` (the docked
 panel attached or ProfessionsFrame not found, ForeverDB_Full's load answer, an Alt+click hook body
-that raised),
+that raised), `[Tooltip]` (which hook attached: the TooltipDataProcessor post call or the
+`OnTooltipSetItem` fallback), `[Waypoint]` (LibKa0s-WaypointArrow-1.0's own debug lines),
 plus the library's own `[Cmd]`, `[Cfg]`, `[Launcher]` and `[Lifecycle]` lines.
 
 ## The diagnostics report

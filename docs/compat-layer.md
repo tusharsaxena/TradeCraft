@@ -37,21 +37,41 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `AddRowInitializer(box, fn, owner)` | `ScrollUtil.AddInitializedFrameCallback` | `false` |
 | `ContinueOnAddOnLoaded(addon, fn)` | `EventUtil.ContinueOnAddOnLoaded` | `false` |
 | `Field(frame, key)` | `frame[key]`, pcall-guarded (a raising read is treated as forbidden) | `nil` |
+| `Call(frame, method)` | `frame:method()`, the method read through `Field`, pcall-guarded; its first answer | `nil` |
+| `Shown(frame)` | `Call(frame, "IsShown") == true` | `false` |
 | `Forbidden(frame)` | `frame:IsForbidden()`, pcall-guarded; a raise counts as forbidden | `false` |
 | `SchematicForm()` | `ProfessionsFrame.CraftingPage.SchematicForm`, field by field; nil while forbidden | `nil` |
 | `PostHook(obj, method, fn)` | `hooksecurefunc(obj, method, fn)` | `false` |
 | `OnAllocationsModified(form, fn, owner)` | `form:RegisterCallback(ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified, fn, owner)`, pcall-guarded | `false` |
 | `AuctionatorCraftFrame()` | `AuctionatorCraftingInfoProfessionsFrame` (read, never written) | `nil` |
+| `ItemName(itemID)` | `C_Item.GetItemNameByID` (never waits), secret-guarded; nil for an uncached item | `nil` |
+| `RequestItem(itemID)` | `C_Item.RequestLoadItemDataByID`; `ITEM_DATA_LOAD_RESULT` answers | no-op |
+| `ItemFromLink(link)` | the item id an item link names (`\|Hitem:<id>:`), secret-guarded | `nil` |
+| `Modifiers()` | `IsAltKeyDown`, `IsShiftKeyDown`, `IsControlKeyDown` as plain booleans | `false, false, false` |
+| `PostHookGlobal(name, fn)` | `hooksecurefunc(name, fn)`, pcall-guarded (the Alt+click post-hook on `HandleModifiedItemClick`) | `false` |
+| `RegisterCallback(event, fn, owner)` / `UnregisterCallback(event, owner)` | `EventRegistry:RegisterCallback` / `UnregisterCallback`, pcall-guarded (the docked tree's `OnRecipeSelected`) | `false` / no-op |
+| `ProfessionsFrame()` | `ProfessionsFrame`; nil while forbidden | `nil` |
+| `RightEdgeTabs(pf, skip)` | how far past ProfessionsFrame's right edge other addons' shown side tabs reach (children starting within 8 px of the edge), every read pcall- and secret-guarded | `0` |
+| `MerchantOpen()` | `MerchantFrame` shown and not forbidden | `false` |
 | `PlayerMap()` | `C_Map.GetBestMapForUnit("player")`, secret-guarded | `nil` |
 | `PlayerMapPosition(uiMapID)` | `C_Map.GetPlayerMapPosition(id, "player"):GetXY()`, pcall- and secret-guarded | `nil` |
 | `MapName(uiMapID)` | `C_Map.GetMapInfo(id).name`, secret-guarded | `nil` |
 | `BagItems()` | `C_Container.GetContainerNumSlots` / `GetContainerItemInfo` over bags 0..4 and `Enum.BagIndex.ReagentBag` when defined: item id -> count, stacks summed; secret-guarded per slot | `{}` |
 | `ItemLink(itemID)` | `C_Item.GetItemInfo(id)`'s link (needs the item cached), secret-guarded | `nil` |
 | `InsertLink(link)` | `ChatFrameUtil.InsertLink`, else `ChatEdit_InsertLink` | `false` |
+| `MapWorldPos(uiMapID, x, y)` | `C_Map.GetWorldPosFromMapPos(id, CreateVector2D(x, y))`: instance, world x, world y; pcall- and secret-guarded | `nil` |
+| `PlayerWorldPos()` | `PlayerMap`, `PlayerMapPosition`, then `MapWorldPos` | `nil` |
+| `MerchantNumItems()` | `GetMerchantNumItems` | `0` |
+| `MerchantItemID(index)` | `GetMerchantItemID` | `nil` |
+| `MerchantItem(index)` | `C_MerchantFrame.GetItemInfo` with `GetMerchantItemMaxStack`: `{ itemID, price (per item), stack (bundle size), available (items; -1 unlimited), maxStack, purchasable }` | `nil` |
+| `Money()` | `GetMoney`, secret-guarded | `nil` |
+| `BuyMerchantItem(index, qty)` | `BuyMerchantItem`; the shopping window's Buy click is its one caller | `false` |
 
-The data core's reads (the plan's M2) are the rows from `PlainNumber` to `BasicReagentType`; the
-recipe list's (M3) the next three; the reagent badges' (M4) the rest down to `MapName`, and the
-mats bar's (M6) the last three. The Mats tree's reads (M5: item names, links, modifiers, the global
-post-hook, EventRegistry callbacks, ProfessionsFrame) sit in `core/Compat.lua` too. The trade-skill reads
-are Retail's `C_TradeSkillUI` shapes, assumed on WoW Forever until `/tc probe` reads them
-([forever-quirks.md](forever-quirks.md)); each answers its absent value when the API is missing.
+The table runs in the order the reads arrived: the data core's (the plan's M2) from `PlainNumber`
+to `BasicReagentType`, the recipe list's (M3), the reagent badges' and their pcall-guarded field
+reads (M4), the Mats tree's (M5, from `ItemName` to `MerchantOpen`), the map reads, the mats bar's
+(M6, `BagItems` to `InsertLink`) and the extras' (M7: world positions, the merchant, the money).
+`MapWorldPos` and `PlayerWorldPos` repeat LibKa0s-WaypointArrow-1.0's own reads so the waypoint stub
+(library absent) still picks a spot. The trade-skill and merchant reads are Retail's shapes, assumed
+on WoW Forever until `/tc probe` reads them ([forever-quirks.md](forever-quirks.md)); each answers its
+absent value when the API is missing.

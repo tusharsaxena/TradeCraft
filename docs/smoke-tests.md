@@ -18,7 +18,7 @@ free number in its theme, and a retired number is never reused.
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
 | BADGES-1..5 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable |
-| PANEL-1..2 | Panel | The landing page and the six pages, General's tabs, the Minimap button row |
+| PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
@@ -84,8 +84,8 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   Containers, each by chance with the best first; without ForeverDB_Full loaded the rates carry `~`.
   A sub-recipe you have not learned says "not learned". Result:
 - **TREE-8. Footer.** Click + twice → the counts scale to three crafts and the button reads Track ×3;
-  click - down to 1 → it stops at 1. Click Track ×N and + Shopping list → no Lua error (nothing
-  receives them until the tracker and the shopping list arrive). The roll-up line reads what is left
+  click - down to 1 → it stops at 1. Click Track ×N → the tracker opens on the recipe (TRACK-1);
+  + Shopping list → one chat line and the vendor mats on the list (SHOP-1). The roll-up line reads what is left
   to gather and to buy (with the vendor cost) and the crafts now and after sub-crafts. Result:
 - **TREE-9. First open, ForeverDB_Full and combat.** With ForeverDB_Full installed and Load
   ForeverDB_Full set to When the tree first opens, `/reload`, open a profession and select a recipe → one
@@ -224,9 +224,9 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   Craft / Profit lines sit under the reagents and the Mats tree and + Shopping list buttons sit
   under them, overlapping nothing; with ItemTree enabled its View in ItemTree button is untouched.
   Without Auctionator the buttons sit right under the reagents. Record where each sits. Result:
-- **BADGES-4. Buttons and taint.** Click Mats tree and + Shopping list → no Lua error (they do
-  nothing visible until the Mats tree and the shopping list arrive; `/tc debug on` shows no
-  `[Badges]` error). Turn on taint logging (`/console taintLog 1`), change a reagent allocation
+- **BADGES-4. Buttons and taint.** Click Mats tree → the docked tree uncollapses on the recipe (the
+  window with Dock off); + Shopping list → one chat line and the recipe's vendor mats on the list. No
+  Lua error, and `/tc debug on` shows no `[Badges]` error. Turn on taint logging (`/console taintLog 1`), change a reagent allocation
   (quality or optional reagent), then craft the recipe → the Create button works as before, no
   `ADDON_ACTION_BLOCKED`, and `Logs/taint.log` names no TradeCraft entry. Record `/tc probe`'s
   `secureexecuterange` line. Result:
@@ -373,9 +373,4 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 | ID | Origin | Why it is owed |
 |---|---|---|
-| INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
-| ROWS-1 .. ROWS-6 | the plan's M3 (recipe-list pips and the Have mats filter) | no client run has been recorded yet |
-| BADGES-1 .. BADGES-5 | the plan's M4 (reagent source badges) | no client run has been recorded yet |
-| TREE-5 .. TREE-11 | the plan's M5 (the Mats tree, docked and standalone) | no client run has been recorded yet |
-| TOOLTIP-1 .. WAY-2 | the plan's M7 (tooltip, shopping list, tracker, waypoints) | no client run has been recorded yet |
-| WAY-3, TEST-1 | the plan's M8 (the waypoint arrow row, test mode's samples) | no client run has been recorded yet |
+| Every check above | v0.1.0 (the plan's M1 to M8) | no client run has been recorded yet; the owner runs the suite on WoW Forever before the merge |

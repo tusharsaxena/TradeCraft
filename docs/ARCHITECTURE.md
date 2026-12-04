@@ -17,27 +17,30 @@ optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist 
 The TOC carries `## Interface: 16001` with `## AllowLoadGameType: camelot` and
 `## ExcludeLoadGameType: standard`.
 
-v0.1.0 is the born-compliant scaffold (the plan's M1): the Ace3 substrate, the LibKa0s setup files
-(one descriptor and one degradation stub each), the schema with every page's rows, the launcher, the
-skin seam, test mode, the perf wiring, diagnostics, the probe, the Show window key binding, and two
-surface shells, the Mats tree window and the mats bar. The plan's M2 adds the data core: bag counts
-per debounced generation (`NS.Counts`), the learned-recipe cache (`NS.Known`), recipe facts
-(`NS.RecipeFacts`), craftability with the "+N" sub-recipe simulation (`NS.Craft`), source
-classification (`NS.Classify`) and the generated mat-category seed. The plan's M3 draws the first
-of them on the Professions window: a mats pip on each recipe row and the Have mats filter
-(`NS.RecipeList`). The plan's M4 adds a source badge on each reagent of the selected recipe, with its
-best source on hover, and the "Mats tree" and "+ Shopping list" buttons under them
-(`NS.ReagentBadges`). The plan's M5 adds the Mats tree: a recipe or an item expanded into its
-reagents and their sub-recipes with the roll-up of what is left to gather and buy (`NS.TreeModel`),
-drawn by one view (`NS.TreeView`: toggle and select buttons per node, the selected node's sources,
-the footer's qty stepper, "Track xN" and "+ Shopping list") in two hosts, a panel docked on the
-Professions window's right edge with a collapse tab (`NS.TreePanel`) and the standalone window
-(`NS.TreeWindow`, also opened by `/tc tree <item>` and an item link's Alt+click). The plan's M6 fills
-the mats bar: the bags scanned by mat category once per bag generation (`NS.MatsBar`), drawn as one
-button per category with a flyout of its items (`NS.MatsBarBar`) or as one row per category
-(`NS.MatsBarGrid`), in a shared category order less the hidden mats; a slot's click opens the
-standalone tree on the item in "used in" mode (the recipes taking it). The other features arrive in
-the plan's M7 and M8.
+v0.1.0 holds every surface the design names, in five layers:
+
+- **The substrate** (the plan's M1): the Ace3 entry, one LibKa0s setup file per major (a descriptor
+  and a degradation stub each), the schema and its pages, the launcher, the skin seam, the Show
+  window key binding, and the event dispatcher with the stand-down latch.
+- **The data core** (M2): bag counts per debounced generation (`NS.Counts`), the learned-recipe
+  cache (`NS.Known`), recipe facts (`NS.RecipeFacts`), craftability with the "+N" sub-recipe
+  simulation (`NS.Craft`), source classification (`NS.Classify`) and the generated mat-category seed.
+- **The Professions window** (M3, M4): a mats pip on each recipe row and the Have mats filter
+  (`NS.RecipeList`); a source badge on each reagent of the selected recipe, its best source on hover,
+  and the "Mats tree" and "+ Shopping list" buttons under them (`NS.ReagentBadges`).
+- **The Mats tree and the mats bar** (M5, M6): a recipe or an item expanded into its reagents and
+  their sub-recipes with the roll-up of what is left to gather and buy (`NS.TreeModel`), drawn by one
+  view (`NS.TreeView`) in two hosts, a panel docked on the Professions window's right edge with a
+  collapse tab (`NS.TreePanel`) and the standalone window (`NS.TreeWindow`, also opened by
+  `/tc tree <item>` and an item link's Alt+click). The mats bar scans the bags by mat category once
+  per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
+  (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`); a slot's click opens the tree on the
+  item in "used in" mode.
+- **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
+  "Buy missing mats" window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`), the tracker
+  with its ready toast (`NS.Tracker`), waypoints to a source (`NS.Waypoint`), test mode's samples on
+  every surface (`NS.TestMode`), the probe (`NS.Probe`), the diagnostics sections and the perf
+  buckets over every hot path.
 
 ## Module Map
 
@@ -157,9 +160,9 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 - The design's "≈" on a rate read from the base ForeverDB is drawn as "~" (U+2248 fails the kit's
   glyph guard, which a skin face cannot draw), and it marks every rate while ForeverDB_Full is not
   loaded: ForeverDB carries no per-row "predicted" flag to tell an Era-sourced rate apart.
-- The tree's collapse is for the session; the source lines' waypoints arrive with the plan's M7
-  (`NS.Waypoint`), and until then a click on a source line does nothing. "Track xN" and
-  "+ Shopping list" send their messages, which nothing receives before M7.
+- The tree's collapse is for the session. A source line's waypoint needs ForeverDB loaded (its
+  spots) and points at the nearest spot on the player's continent; a container has no spot, and a
+  source only on another continent gets the first spot with no distance.
 - The bar's category order is an up/down list on its settings page, not a drag list: the vendored
   LibKa0s-Options-1.0 has no reorderable settings row. The pip colors are skin owner tokens, not rows.
 - The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with
@@ -214,10 +217,9 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | `core/Compat.lua` holds the client calls made outside LibKa0s's majors |
-| `validate-seeds.md` | Present | A generated seed ships (`defaults/MatCategories_Forever.lua`, flavor `forever-matcats`) |
+| `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (47 counted by the standard's grep, 2026-12-04) |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
-| `message-bus.md` | Not applicable | Nine messages, not more than ten |
+| `message-bus.md` | Not applicable | Ten messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 
@@ -231,6 +233,12 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 | `performance.md` | The addon performance page: buckets, brackets, the capture workflow |
 | `automated-tests/README.md` | What the automated-test record is and how to produce it |
 | `automated-tests/RESULTS.md` | One row per run; generated by the runner, never hand-edited apart from the watch list's `Disposition` column (automated-tests-§4) |
+
+### Addon-specific (documentation-§3, Tier 3)
+
+| Doc | Covers |
+|---|---|
+| `validate-seeds.md` | The seed-validation contract `/dev-copilot:validate-seeds` runs: the generated mat-category seed (`defaults/MatCategories_Forever.lua`, flavor `forever-matcats`), its tools, rulings, bundles and gate |
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
