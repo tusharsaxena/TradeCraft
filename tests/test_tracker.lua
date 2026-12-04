@@ -143,6 +143,16 @@ test("tracker: craftable through known sub-recipes counts", function()
     c.done()
 end)
 
+test("tracker: x3 with one direct craft and a known sub-recipe for the rest toasts", function()
+    -- red under: the ready check reading now + Evaluate's extra, which is 0 once the bags make one
+    local c = setup()
+    c.learn(I.smelt)
+    c.bags[I.bar], c.bags[I.herb], c.bags[I.ore] = 2, 3, 4
+    c.NS.Tracker:Add(I.dagger, 3)
+    assertEqual(c.toasts, 1, "one dagger from the bars, two from smelted ore")
+    c.done()
+end)
+
 test("tracker: tracker.toast off shows no toast", function()
     local c = setup()
     c.NS.SetByPath("tracker.toast", false)

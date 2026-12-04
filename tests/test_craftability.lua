@@ -59,6 +59,21 @@ test("craft: unknown sub-recipe does not count", function()
     c.fake.restore()
 end)
 
+test("craft: Possible counts sub-crafts when the bags already make one", function()
+    -- red under: Possible reading Evaluate's extra (0 whenever now >= 1), or adding now to the
+    -- simulated total (the pool starts from the whole bags, so that double-counts)
+    local c = Core.new(T)
+    c.bags[I.bar], c.bags[I.herb], c.bags[I.ore] = 2, 3, 4
+    c.learn(I.smelt)
+    check(c.NS.Craft:Evaluate(I.dagger), "full", 1, 0)
+    assertEqual(c.NS.Craft:Possible(I.dagger), 3, "one from the bars, two more from smelted ore")
+    c.bags[I.bar], c.bags[I.ore] = 0, 4
+    c.bump()
+    assertEqual(c.NS.Craft:Possible(I.dagger), 2, "now 0: Possible is the simulated extra")
+    assertEqual(c.NS.Craft:Possible(I.dagger), c.NS.Craft:Evaluate(I.dagger).extra)
+    c.fake.restore()
+end)
+
 test("craft: shared reagent not double-counted", function()
     -- red under: each sub-recipe checked against the bags on its own (two sub-recipes each needing
     -- 1 of a held 1 would read +1)

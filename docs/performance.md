@@ -14,7 +14,7 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeC
 | `filter` | `modules/RecipeList.lua`, one slice of the Have mats pass | — | one slice of the filter's full pass: learned recipes evaluated until `C.RECIPE_LIST.SLICE_MS` (2 ms) is spent |
 | `badges` | `modules/ReagentBadges.lua` `RB:Refresh` | — | one pass over the selected recipe's reagent slots: each Basic slot classified and its badge painted, the buttons re-anchored (the first one also holds the first-use ForeverDB load) |
 | `tooltip` | `modules/Tooltip.lua`, one item tooltip fill (LibKa0s-TooltipBlock-1.0's `Guard` brackets it through the block's `perf`; the library-absent fallback brackets it with `NS.PerfBracket`) | — | one fill: the memo read or one build of the lines, the rows appended |
-| `tracker` | `modules/Tracker.lua`, the `BAGS_CHANGED` / `KNOWN_CHANGED` handler | — | one re-check (`NS.Craft:Evaluate` per tracked recipe) and one repaint (a tree per tracked recipe) |
+| `tracker` | `modules/Tracker.lua`, the `BAGS_CHANGED` / `KNOWN_CHANGED` handler | — | one re-check (`NS.Craft:Possible` per tracked recipe) and one repaint (a tree per tracked recipe) |
 | `shop` | `modules/Shopping.lua`, the `BAGS_CHANGED` reconcile, the `MERCHANT_SHOW` auto-open and the coalesced `MERCHANT_UPDATE` pass | — | one reconcile of the list against the bags, or one match against the merchant's slots and the window's repaint |
 
 The plan names four buckets (its M8); `rows` and `filter` (M3), `badges` (M4), `tooltip` and

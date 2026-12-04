@@ -86,12 +86,13 @@ Total.
 - recipe facts: an answer cached before the window was ready gives way to the live schematic
 - recipe facts: a live yield below 1 is clamped to 1
 
-### test_craftability.lua (19)
+### test_craftability.lua (20)
 
 - craft: full ×N
 - craft: partial counts satisfied slots
 - craft: sub +N via known sub-recipe
 - craft: unknown sub-recipe does not count
+- craft: Possible counts sub-crafts when the bags already make one
 - craft: shared reagent not double-counted
 - craft: uses madeMin
 - craft: cycle terminates
@@ -193,7 +194,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (16)
+### test_tree_model.lua (17)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -204,6 +205,7 @@ Total.
 - tree model: an unrelated item's data loading repaints nothing
 - tree model: rollup gather/buy totals
 - tree model: rollup counts a crafted reagent's own reagents, not the reagent
+- tree model: rollup's after sub-crafts reads the gain when the bags already make one
 - tree model: shared reagent across two parents is counted once
 - tree model: a held node's display-only children consume no stock
 - tree model: an uncached item is requested once a session, and a failed load is not asked again
@@ -355,7 +357,7 @@ Total.
 - shopping: an item whose load failed reads Unknown item
 - shopping: an unlearned sub-recipe's vendor mats are not listed
 
-### test_tracker.lua (14)
+### test_tracker.lua (15)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -364,6 +366,7 @@ Total.
 - tracker: kinds come from the classification
 - tracker progress and toast once
 - tracker: craftable through known sub-recipes counts
+- tracker: x3 with one direct craft and a known sub-recipe for the rest toasts
 - tracker: tracker.toast off shows no toast
 - tracker: one header per recipe and one bar per leaf
 - tracker: movable while unlocked, held while locked
@@ -578,12 +581,12 @@ Total.
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
-| test_craftability.lua | 19 |
+| test_craftability.lua | 20 |
 | test_classify.lua | 15 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 16 |
+| test_tree_model.lua | 17 |
 | test_tree_view.lua | 22 |
 | test_slash.lua | 7 |
 | test_tree_window.lua | 7 |
@@ -591,7 +594,7 @@ Total.
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 24 |
-| test_tracker.lua | 14 |
+| test_tracker.lua | 15 |
 | test_probe.lua | 7 |
 | test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
@@ -612,4 +615,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **434** |
+| **Total** | **437** |

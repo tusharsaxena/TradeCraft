@@ -342,16 +342,17 @@ local function walk(node, acc)
     end
 end
 
--- A recipe root's crafts: NS.Craft's now and extra, else 0 and 0.
+-- A recipe root's crafts: NS.Craft's now and what sub-crafts add on top (Possible - now), else 0, 0.
 local function crafts(node)
     local e = node.depth == -1 and node.recipeID and NS.Craft:Evaluate(node.recipeID)
     if not e then return 0, 0 end
-    return e.now or 0, e.extra or 0
+    local now = e.now or 0
+    return now, math.max(0, (NS.Craft:Possible(node.recipeID) or 0) - now)
 end
 
 --- What the tree still needs: { gather = { { itemID, n } }, buy = { { itemID, n, cost } },
 --- craftNow, afterSub } (cost nil when no vendor price is known; the two counts NS.Craft's now and
---- extra for a recipe root, else 0). A recipe root walks its reagents; an item root walks itself; a
+--- the sub-crafts' gain on top of it, Possible - now, for a recipe root, else 0). A recipe root walks its reagents; an item root walks itself; a
 --- used-in root rolls up nothing.
 --- @param node table a Build root
 --- @return table

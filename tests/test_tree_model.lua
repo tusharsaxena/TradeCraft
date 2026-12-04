@@ -212,6 +212,17 @@ test("tree model: rollup counts a crafted reagent's own reagents, not the reagen
     c.done()
 end)
 
+test("tree model: rollup's after sub-crafts reads the gain when the bags already make one", function()
+    -- red under: afterSub taken from Evaluate's extra, so the footer reads +0 once now >= 1
+    local c = setup()
+    c.learn(I.smelt)
+    c.bags[I.bar], c.bags[I.herb], c.bags[I.ore] = 2, 3, 4
+    local r = c.NS.TreeModel:Rollup(c.NS.TreeModel:Build({ recipeID = I.dagger }, 1))
+    assertEqual(r.craftNow, 1)
+    assertEqual(r.afterSub, 2, "two more daggers once the ore is smelted")
+    c.done()
+end)
+
 test("tree model: shared reagent across two parents is counted once", function()
     -- red under: each node comparing the whole bag count against its own need, so 4 X cover 3 + 3
     local recipes = {

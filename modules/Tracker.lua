@@ -14,8 +14,8 @@ local addonName, NS = ...
 -- strata, no Escape close, no toplevel; its drop point persists per character.
 --
 -- TRACK_ADD (the Mats tree footer's "Track ×N", recipeID and qty) tracks a recipe, or sets the count
--- of one already tracked. CRAFTABLE is NS.Craft's answer: crafts now plus the extra crafts known
--- sub-recipes make possible reach N. The toast fires once on the edge into craftable (`done`, kept
+-- of one already tracked. CRAFTABLE is NS.Craft:Possible's answer: the crafts possible with known
+-- sub-recipes included reach N. The toast fires once on the edge into craftable (`done`, kept
 -- with the entry so a reload does not repeat it) and is armed again when the recipe falls short.
 -- The bags (BAGS_CHANGED) and the known recipes (KNOWN_CHANGED) re-check and repaint it, inside
 -- one `tracker` perf bracket.
@@ -104,8 +104,7 @@ end
 -- ── progress ────────────────────────────────────────────────────────────────────────────────
 
 local function craftable(entry)
-    local e = NS.Craft:Evaluate(entry.recipeID)
-    return type(e) == "table" and ((e.now or 0) + (e.extra or 0)) >= entry.qty
+    return (NS.Craft:Possible(entry.recipeID) or 0) >= entry.qty
 end
 
 --- One tracked recipe's leaves at its count: { { itemID, have, need, kind } } (NS.TreeModel:Leaves).

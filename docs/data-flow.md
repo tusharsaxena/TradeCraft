@@ -58,7 +58,9 @@ and unregistered by the stand-down.
   version, recipe-facts version): `now` from the bags, then the "+N" simulation through known makers,
   batched (N crafts as one multiplied pass, N found by bisection) and bounded (depth 4, 99 crafts, a
   recipe and an item guard against cycles, a step budget per simulation). The pips (M3), the tree (M5) and the tracker (M7) read it after `BAGS_CHANGED` or
-  `KNOWN_CHANGED`.
+  `KNOWN_CHANGED`. `Evaluate` skips the simulation once the bags make one craft (the pip needs no
+  more), so the tracker and the tree footer ask `NS.Craft:Possible(recipe)` instead: every craft
+  possible with sub-crafts, memoized under the same key.
 - **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded, and loads it
   only from `LoadSources()` (out of combat), which the Mats tree and the reagent badges call where the
   player asked for sources (the badges: the first recipe selected in a session). Otherwise the badge falls back to the recipe table and the item's mat
@@ -142,7 +144,8 @@ and unregistered by the stand-down.
   root's `pending` set names it; a failed load reads "Unknown item <id>" and is not asked again. A node that is not crafted, with ForeverDB not
   loaded, reads "Source needs ForeverDB". `Rollup(node)` walks what is still short: an expanded node
   passes to its children, a vendor leaf adds to `buy` (cost at the best vendor's price), every other
-  leaf to `gather`; `craftNow` and `afterSub` are `NS.Craft:Evaluate`'s now and extra.
+  leaf to `gather`; `craftNow` is `NS.Craft:Evaluate`'s now and `afterSub` is what sub-crafts add on
+  top, `NS.Craft:Possible` minus now.
 - **View.** One `NS.TreeView` per host. The rows are a pooled frame list reused by index (as many as
   fit, at least 14; the mouse wheel scrolls); each holds a toggle button and a select button as
   siblings. Selecting lists the node's sources on the right: makers, vendors
@@ -227,7 +230,7 @@ and unregistered by the stand-down.
   `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node or one
   that does not expand), have and need summed. The list: one line per recipe ("name ×N", "ready"
   once craftable) and one per leaf ("item have/need", a bar in its kind's badge color, "done" when
-  covered). Craftable is `NS.Craft:Evaluate`'s now plus extra reaching N; the re-check (on Add,
+  covered). Craftable is `NS.Craft:Possible` (every craft possible, sub-crafts included) reaching N; the re-check (on Add,
   `BAGS_CHANGED`, `KNOWN_CHANGED`) shows one LibKa0s-Toast-1.0 toast (`tracker.toast`) on the edge
   into craftable (`done`) and re-arms below it; on `BAGS_CHANGED` and `KNOWN_CHANGED` (skipped with
   nothing tracked) the re-check and repaint are one `tracker` perf bracket. Each tracked recipe's

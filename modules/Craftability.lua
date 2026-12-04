@@ -32,7 +32,7 @@ Craft.MAX_DEPTH = 4
 Craft.MAX_CRAFTS = 99
 Craft.MAX_STEPS = 5000   -- multiplied passes per simulation: a pathological tree stops here
 
-local memo, memoGen, memoKnown, memoFacts = {}, -1, -1, -1
+local memo, possible, memoGen, memoKnown, memoFacts = {}, {}, -1, -1, -1
 
 local function copy(t)
     local out = {}
@@ -187,7 +187,7 @@ end
 function Craft:Evaluate(recipeID)
     local gen, known, facts = NS.Counts:Generation(), NS.Known:Version(), NS.RecipeFacts:Version()
     if gen ~= memoGen or known ~= memoKnown or facts ~= memoFacts then
-        memo, memoGen, memoKnown, memoFacts = {}, gen, known, facts
+        memo, possible, memoGen, memoKnown, memoFacts = {}, {}, gen, known, facts
     end
     local e = memo[recipeID]
     if not e then
@@ -195,4 +195,25 @@ function Craft:Evaluate(recipeID)
         memo[recipeID] = e
     end
     return e
+end
+
+--- How many crafts of `recipeID` are possible now, sub-crafts included: the tracker's and the tree
+--- footer's question ("can I make N?"); the pip keeps Evaluate, which skips the simulation once the
+--- bags make one. `extra` when now is 0 (Evaluate already simulated), else the simulated total, never
+--- below now. The simulation pool starts from the whole bags, so its total already holds the direct
+--- crafts. Memoized under Evaluate's key.
+--- @param recipeID number
+--- @return integer crafts
+function Craft:Possible(recipeID)
+    local e = Craft:Evaluate(recipeID)   -- refreshes the memo key first
+    local p = possible[recipeID]
+    if p == nil then
+        if e.now >= 1 then
+            p = math.max(e.now, Craft:Simulate(recipeID, {}, 0, { [recipeID] = true }))
+        else
+            p = e.extra
+        end
+        possible[recipeID] = p
+    end
+    return p
 end
