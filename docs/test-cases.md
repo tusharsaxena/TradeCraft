@@ -362,7 +362,7 @@ Total.
 - shopping: an item whose load failed reads Unknown item
 - shopping: an unlearned sub-recipe's vendor mats are not listed
 
-### test_tracker.lua (15)
+### test_tracker.lua (16)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -375,6 +375,7 @@ Total.
 - tracker: tracker.toast off shows no toast
 - tracker: one header per recipe and one bar per leaf
 - tracker: movable while unlocked, held while locked
+- tracker: a profile switch repaints the lock mark
 - tracker: an item whose load failed reads Unknown item
 - tracker: a bag change re-checks inside the tracker bracket
 - tracker: the list and its toast come down with the addon
@@ -599,7 +600,7 @@ Total.
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 26 |
-| test_tracker.lua | 15 |
+| test_tracker.lua | 16 |
 | test_probe.lua | 7 |
 | test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
@@ -620,4 +621,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **442** |
+| **Total** | **443** |

@@ -200,6 +200,28 @@ test("tracker: movable while unlocked, held while locked", function()
     c.done()
 end)
 
+test("tracker: a profile switch repaints the lock mark", function()
+    -- red under: reloadProfile without NS.Tracker.Refresh (the row's onChange never runs on a
+    -- switch, copy or reset, so the mark keeps the old profile's state)
+    local c = setup()
+    local db = c.NS.db
+    -- both profiles past the first-run skin picker, whose test-mode preview would repaint the
+    -- tracker on its own and hide the gap
+    c.NS.SetByPath("skin.pickerSeen", true)
+    db:SetProfile("Locked")
+    c.NS.SetByPath("skin.pickerSeen", true)
+    c.NS.SetByPath("tracker.locked", true)
+    db:SetProfile("Default")
+    c.NS.Tracker:Add(I.dagger, 1)
+    local icon = c.NS.Tracker.Frame().lock.icon
+    assertEqual(icon:GetTexture(), c.NS.Icon("unlock"), "unlocked in Default")
+    db:SetProfile("Locked")
+    assertEqual(icon:GetTexture(), c.NS.Icon("lock"), "the switch repainted the mark")
+    db:SetProfile("Default")
+    assertEqual(icon:GetTexture(), c.NS.Icon("unlock"), "and back")
+    c.done()
+end)
+
 test("tracker: an item whose load failed reads Unknown item", function()
     local c = setup()
     local names = {}

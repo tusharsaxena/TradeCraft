@@ -175,6 +175,7 @@ local function reloadProfile()
     NS.MatsBar.ApplySettings()
     NS.RecipeList:Repaint()
     NS.Waypoint:ApplySettings()
+    NS.Tracker.Refresh()        -- its lock mark reads tracker.locked from the new profile
     if NS.Helpers and NS.Helpers.RefreshAllPanels then NS.Helpers.RefreshAllPanels() end
     NS.MaybeShowSkinPicker()
 end
