@@ -102,11 +102,13 @@ The owner plays Forever professions and wants this at a glance, without opening 
 - **What "+N" counts (builder's call, recorded here).** N is the number of *extra* crafts sub-crafting makes possible beyond ×N. It is computed by simulating consumption: held mats go into a working pool, the recipe is "crafted" repeatedly, and missing reagents are made from the pool through known sub-recipes. So two sub-recipes drawing on the same mat never overcount. The simulation is capped at 99 crafts and depth 4, and memoized per bag generation.
 - **Yield.** `LibKa0s-Recipes-1.0` adds `madeMin` / `madeMax` (from SpellEffect base points / dice) to each recipe. Crafting maths always uses `madeMin`, so counts are never optimistic. This is a schema addition in M0b.
 - **Have mats filter** keeps every recipe with a pip (full, +N and partial) and hides the ones with none.
-- **Classification** (primary badge), first match wins:
-  1. Vendor, when an unlimited vendor sells it.
-  2. Crafted, when `ByMade` is non-empty.
-  3. Gathered, with a subtype: herb / mining node (`odrop` object matched by the gather-node list), skinning (`skin`), fishing (category seed), mob drop (`drop`), container (`idrop`).
-  4. Unknown.
+- **Classification** (primary badge), first match wins (crafted > gathered > vendor; revised after the v0.1.0 in-game report of Earthroot, Peacebloom and Silverleaf badged Vendor):
+  1. Crafted, when `ByMade` is non-empty.
+  2. Gathered by a profession: herb / mining node (`odrop` object matched by the gather-node list), skinning (`skin`), or, with no such row, the item's category (Herb / Ore / Stone / Leather / Fish).
+  3. Vendor, when an unlimited vendor sells it (no `vendx` stock). A limited-supply listing never makes a mat a vendor mat: nearly every gathered mat is sold somewhere in limited supply.
+  4. Gathered, subtype mob drop (`drop`) or container (`idrop`). Below an unlimited vendor, so a vendor good with a stray drop row (Empty Vial, Weak Flux) stays Vendor.
+  5. Vendor, when a limited vendor is its only source (buying is still the way to get it; the shopping list caps it at the stock).
+  6. Unknown.
 
   Every source is listed in the tree whatever the primary badge says. Without ForeverDB, Crafted still works from the recipe table, and the rest reads "Source needs ForeverDB". The badge falls back to item class: Herb / Metal & Stone / Leather count as Gathered.
 - **Category seed** (`defaults/MatCategories_Forever.lua`): generated from ItemSparse class 7 subclasses, plus a small hand-ruled list for Fish / Egg / Spice / Parts, because Forever puts fish, eggs and meat in one subclass. Rulings are recorded in a seed bundle and `docs/validate-seeds.md`. Category order: Herb, Ore, Bar, Stone, Cloth, Leather, Meat, Fish, Egg, Spice, Elemental, Enchant, Parts, Other. The player can reorder them.

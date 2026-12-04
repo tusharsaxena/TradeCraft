@@ -37,14 +37,14 @@ local function primary(c, item)
     return tostring(kind) .. "/" .. tostring(sub)
 end
 
-test("classify: unlimited vendor beats crafted", function()
-    -- red under: crafted checked before the vendor
+test("classify: crafted beats an unlimited vendor", function()
+    -- red under: the vendor checked before the recipe table
     local recipes = MR.fixture()
     recipes[990801] = { skillLine = 186, min = 1, yellow = 1, gray = 2, made = F.ore, madeMin = 1, madeMax = 1,
                         reagents = { [I.herb] = 1 } }
     local c = setup("present", nil, recipes)
     assertTrue(c.NS.Classify:LoadSources(), "ForeverDB loads on the explicit call")
-    assertEqual(primary(c, F.ore), "vendor/nil")
+    assertEqual(primary(c, F.ore), "crafted/nil", "the owner's order: crafted outranks any vendor")
     c.done()
 end)
 
@@ -193,5 +193,69 @@ test("classify: a loaded ForeverDB that does not place a seeded herb or ore stil
     assertTrue(c.NS.Classify:LoadSources(), "ForeverDB is readable")
     assertEqual(primary(c, PEACEBLOOM), "gathered/herb", "no rows at all: the Herb category")
     assertEqual(primary(c, COPPER_ORE), "gathered/mining", "no rows at all: the Ore category")
+    c.done()
+end)
+
+-- ── precedence: crafted > gathered (a profession) > unlimited vendor > drop / container > limited ──
+-- Nearly every gathered mat is also sold somewhere in limited supply (Earthroot, Peacebloom,
+-- Silverleaf), and some by a vendor whose stock ForeverDB does not record as limited: neither may
+-- turn a herb's badge into "Vendor".
+
+test("classify: a herb node plus a limited vendor is gathered", function()
+    -- red under: a limited vendor counted as a vendor source
+    local c = setup("present", function(d)
+        d.obj[F.crate] = { "Fixture Bloom" }
+        d.odrop[F.pebble] = { F.crate, 5000 }
+        d.vend[F.pebble] = { F.vendor }
+        d.vendx[F.vendor][F.pebble] = { p = 20, s = 4 }
+    end)
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.pebble), "gathered/herb")
+    c.done()
+end)
+
+test("classify: a herb node plus an unlimited vendor is still gathered", function()
+    -- red under: an unlimited vendor checked before the gathering professions
+    local c = setup("present", function(d)
+        d.obj[F.crate] = { "Fixture Bloom" }
+        d.odrop[F.pebble] = { F.crate, 5000 }
+        d.vend[F.pebble] = { F.vendor }
+    end)
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.pebble), "gathered/herb")
+    c.done()
+end)
+
+test("classify: a seeded herb with no node row and a vendor answers by its category", function()
+    -- red under: the vendor checked before the Herb category (the in-game Peacebloom report)
+    local c = setup("present", function(d) d.vend[PEACEBLOOM] = { F.vendor } end)
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, PEACEBLOOM), "gathered/herb")
+    c.done()
+end)
+
+test("classify: only an unlimited vendor is vendor", function()
+    local c = setup("present", function(d) d.vend[F.pebble] = { F.vendor } end)
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.pebble), "vendor/nil")
+    c.done()
+end)
+
+test("classify: only a limited vendor is still vendor (it is the one source)", function()
+    -- red under: a limited-only item falling through to "unknown"
+    local c = setup("present", function(d)
+        d.vend[F.pebble] = { F.vendor }
+        d.vendx[F.vendor][F.pebble] = { p = 20, s = 4 }
+    end)
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.pebble), "vendor/nil")
+    c.done()
+end)
+
+test("classify: an unlimited vendor beats a mob drop", function()
+    -- red under: a stray drop row turning a vendor good (Empty Vial, Weak Flux) into "gathered"
+    local c = setup("present")
+    c.NS.Classify:LoadSources()
+    assertEqual(primary(c, F.blade), "vendor/nil", "dropped, and the trainer sells it without a stock")
     c.done()
 end)

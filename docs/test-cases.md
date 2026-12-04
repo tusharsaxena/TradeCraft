@@ -111,9 +111,9 @@ Total.
 - craft: the batched simulation crafts as the unit one did with two makers
 - craft: the real recipe table evaluates every recipe within budget
 
-### test_classify.lua (15)
+### test_classify.lua (21)
 
-- classify: unlimited vendor beats crafted
+- classify: crafted beats an unlimited vendor
 - classify: limited vendor does not win
 - classify: crafted
 - classify: herb node via GatherNode, and a mining node
@@ -128,6 +128,12 @@ Total.
 - classify: ForeverDB reshaped → item-class fallback, Sources nil
 - classify: Category reads the seed first, then the item class, then Other
 - classify: a loaded ForeverDB that does not place a seeded herb or ore still answers by category
+- classify: a herb node plus a limited vendor is gathered
+- classify: a herb node plus an unlimited vendor is still gathered
+- classify: a seeded herb with no node row and a vendor answers by its category
+- classify: only an unlimited vendor is vendor
+- classify: only a limited vendor is still vendor (it is the one source)
+- classify: an unlimited vendor beats a mob drop
 
 ### test_matcats.lua (7)
 
@@ -338,9 +344,10 @@ Total.
 - tooltip: library-absent fallback skips comparison tooltips
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (28)
+### test_shopping.lua (29)
 
 - shopping only vendor leaves
+- shopping: a gathered herb some vendor also sells is not to buy
 - shopping: adds merge, each recipe named once
 - shopping: SHOP_ADD from the tree footer or a badge button adds through the bus
 - shopping: an add is where the player asked, so it may load ForeverDB, never in combat
