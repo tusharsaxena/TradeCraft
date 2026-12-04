@@ -10,11 +10,13 @@
 
 **Spec:** `docs/superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md` (amends `docs/superpowers/specs/2026-12-04-tradecraft-design.md`; anything it does not change still applies). Mockup board: https://claude.ai/artifact/J6zKhUZJ5oRub51Fd8PFXH. The v0.1.0 plan `docs/superpowers/plans/2026-12-04-tradecraft.md` holds the house decisions this plan builds on.
 
-**Owner answers relayed with this run (2026-12-04):** the classification fix ships in v0.2.0, not as v0.1.1. Unlimited vendors stay above drops. The UX board picks are 1A, with the recommendations for the rest. Auctionator pricing is approved.
+**Owner answers relayed with this run (2026-12-04):** the classification fix ships in v0.2.0, not as v0.1.1. Unlimited vendors stay above drops. The UX board picks are 1A, with the recommendations for the rest. Auctionator pricing is approved. Picking 0.2.0 names the release the fix goes in. It is **not** an instruction to bump the version, so the bump waits at M8's hold point for the owner's explicit go-ahead (CLAUDE.md).
+
+**Plan review (2026-12-04, against ab1a7c0):** every major and every minor is addressed in the milestones below. The two items the review left to the owner are settled the conforming way and listed under *Plan review dispositions*: `tree.open` becomes a schema row, and the bump is a hold point.
 
 ## Run ledger (resume from here)
 
-Worktree `#Worktrees/tradecraft-v020`, branch `feat/v0.2.0` (already checked out; never switch, push, merge or tag). Mark a row when its milestone's last commit lands, in the next milestone's first commit (M8 gets its own ledger commit). **Nothing merges without the owner's go-ahead.**
+Worktree `#Worktrees/tradecraft-v020`, branch `feat/v0.2.0` (already checked out; never switch, push, merge or tag). Mark a row when its milestone's last commit lands, in the next milestone's first commit. A commit cannot record its own hash, so the M8 rows are marked in a separate `docs(plan)` ledger commit right after the commit they record. **Nothing is bumped or merged without the owner's go-ahead.**
 
 | Milestone | Status | Commits |
 |---|---|---|
@@ -26,7 +28,8 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/v0.2.0` (already checked out
 | M5 Recipe card and reagent card (prices, skill, Use text) | [ ] todo | |
 | M6 Shopping list on the chrome | [ ] todo | |
 | M7 Mats bar in ConsumableMaster's look | [ ] todo | |
-| M8 Release prep for 0.2.0 (no merge) | [ ] todo | |
+| M8 Release prep for 0.2.0 (no bump, no merge) | [ ] todo | |
+| M8 Bump and release record (owner go-ahead) | [ ] todo | |
 | M8 Cleanup (after the owner's merge go-ahead only) | [ ] todo | |
 
 Resume rule: read this ledger and `git log feat/v0.2.0`, then restart at the first unchecked row's first unchecked step.
@@ -61,31 +64,46 @@ These are the five inputs most likely to bite a player, each pinned by a test in
 
 ## Builder decisions (spec *Left to the builder*, recorded here)
 
-- **One frame, two placements (spec 6).** `TradeCraftRecipeTree` is always a child of UIParent (HIGH, `LAYERS.STRATA.WINDOW`).
-  - **Docked:** anchored TOPLEFT/BOTTOMLEFT to ProfessionsFrame's TOPRIGHT/BOTTOMRIGHT, past the side tabs (`Compat.RightEdgeTabs`, unchanged), `C.RECIPE_TREE.DOCK_W` wide.
-  - **Floating:** at `tree.point`, `FLOAT_W` × `FLOAT_H`.
+- **One frame, two placements (spec 6).** `TradeCraftRecipeTree` is always a child of UIParent.
+  - **Docked:** anchored TOPLEFT/BOTTOMLEFT to ProfessionsFrame's TOPRIGHT/BOTTOMRIGHT, past the side tabs (`Compat.RightEdgeTabs`, unchanged), `C.RECIPE_TREE.DOCK_W` wide. It takes ProfessionsFrame's strata (read through `Compat.FrameStrata(pf)`, falling back to `"MEDIUM"`), as v0.1.0's child panel did, so it does not cover panels pushed beside ProfessionsFrame or other addons' MEDIUM windows on that edge.
+  - **Floating:** at `tree.point`, `FLOAT_W` × `FLOAT_H`, HIGH (`LAYERS.STRATA.WINDOW`).
   - **Following the Professions window:** a 1×1 follower frame of ours, parented to ProfessionsFrame (as v0.1.0's panel was), drives the docked window through its own OnShow/OnHide. Nothing is hooked on ProfessionsFrame and nothing is written to it.
   - **Why this shape:** the Footer's pixel watch (`__WatchPixels`, hooksecurefunc on `SetScale` of every ancestor) walks only our window → UIParent, so it never reaches ProfessionsFrame. That is what lets TC-07 retire (M3).
-  - **The placement rule:** `Placement()` is `"docked"` exactly when `tree.dock` is true and the follower is shown; otherwise it is `"floating"`.
-- **Remembered open state.** `profile.tree.open` is drag-only-style state with no default: nil reads open. It has one named writer, `modules/RecipeTree.lua`.
+  - **The placement rule:** `Placement()` is `"docked"` exactly when `tree.dock` is true and `follower:IsVisible()` (the follower's own shown flag never changes; only `IsVisible` tracks ProfessionsFrame). Otherwise it is `"floating"`.
+  - **The host opens while the tree floats with `tree.dock` true** (the binding or `/tc tree` opened it with Professions closed): the follower's OnShow re-places it docked, because `tree.dock` says docked. Closing Professions then hides it (the quiet hide), as for any docked tree.
+  - **Docking while ProfessionsFrame is closed** (the dock mark on a floating tree): `tree.dock` becomes true, the window stays where it floats, and it docks on the host's next show. The mark's tooltip says so (`L["Docks beside the Professions window when it opens"]`).
+- **Remembered open state: a schema row.** A button, the close mark, Escape and `/tc hide` set it, so under architecture-§5 it is a preference and gets a row. `tree.open` is a `bool` row, default `true` in `defaults/Profile.lua`, declared in `settings/Pages.lua` with `skipRender = true` (no panel control, the way `bar.order` and `bar.hidden` already skip the flow engine). Every write goes through `NS.SetByPath`. Its one writer is `modules/RecipeTree.lua`.
   - A show through the button, `TREE_TOGGLE` or `ShowRecipe` writes `true`.
   - Any hide the host did not cause (the close mark, Escape, `/tc hide`, the button) writes `false`.
   - The follower's OnHide and the stand-down hide it quietly and write nothing.
-  - No migration is needed, because the key is new and has no default (savedvariables-§1).
-- **Drag to float, dock mark.** Dragging the docked title bar writes `tree.dock = false` through `NS.SetByPath` (the row the Recipe tree page already has), re-anchors the window at its current screen position and starts moving. The dock mark is one `HeaderButtons` extra, `external-link`, whose face flips with `btn:SetArt("external-link", { 1, 0, 1, 0 })` while floating (the doc's "detach mark turned 180 degrees into the attach mark"). Its click writes `tree.dock = true`.
+  - A profile reset puts it back to `true` (the tree opens with Professions, the v0.1.0 behavior). No migration is needed: the key is new and AceDB fills the default (savedvariables-§1).
+  - If the flow engine or the Slash parser does not honor `skipRender` on a `bool` row (a stray control on the Recipe tree page, or a `/tc set` verb the owner does not want), stop and flag it. Do not work around it.
+- **Drag to float, dock mark.** Dragging the docked title bar calls `RT.Float()`: it writes `tree.dock = false` through `NS.SetByPath` (the row the Recipe tree page already has), re-anchors the window at its current screen position and starts moving. The dock mark is one `HeaderButtons` extra, `{ key = "dock", icon = "external-link", ... }`. HeaderButtons takes the owner's art **name** and resolves it through LibKa0s-Media, so a texture path from `NS.Icon` is wrong here. Its face flips with `btn:SetArt("external-link", { 1, 0, 1, 0 })` while floating (the doc's "detach mark turned 180 degrees into the attach mark").
+  - The mark docks or undocks (spec 3): `onClick = function() if RT.Placement() == "docked" then RT.Float() else RT.Dock() end end`. Undocking by the mark floats the window at its current screen spot, the same re-anchor the drag uses.
+  - Its tooltip follows the state: `L["Undock"]` while docked, `L["Dock beside the Professions window"]` while floating with Professions open, and the "docks when it opens" line while Professions is closed.
+- **Icon arguments.** Every `HeaderButtons` extra and every `SetArt` call takes a catalog name (`"external-link"`, `"chevron-left"`, `"chevron-right"`, `"transfer"`). `NS.Icon(name)` stays for raw textures only (the row hover mark, Footer marks, slot art).
+- **The tooltip handle.** There is no `NS.Tip`. Each module keeps the file-local `local Tip = LibStub("LibKa0s-Tooltip-1.0", true)` that MatsBar, ReagentBadges and RecipeList already use, with a nil-safe path. The suites spy on `LibStub("LibKa0s-Tooltip-1.0").ShowLines`.
 - **Messages.** `TREE_OPEN` is renamed `TREE_TOGGLE` (`Ka0s_TradeCraft_TreeToggle`, payload `recipeID`), which keeps the catalog at ten, under message-bus.md's trigger.
 - **Who opens what.**
   - The Recipe Tree is the launcher's *Show window*, `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click and the `Recipe tree ›` button.
   - The Mats Tree is a mats-bar slot click and cross-tree navigation. No new slash verb is added.
 - **Following the selection.** The Recipe Tree follows `RECIPE_SELECTED` in both placements while `IsFollowing()`. `ShowItem` and cross-tree navigation pin it, and `ShowRecipe` or the button un-pin it.
+- **The button's toggle.** `RT.ToggleFromButton(recipeID)` hides the tree only when it is shown, following, and `Current() == recipeID`. Otherwise (hidden, pinned on an item, or showing another recipe after a jump) it calls `ShowRecipe(recipeID)`. The player clicked `Recipe tree ›` to see this recipe.
+- **Escape while docked.** Escape closes both windows. `tree.open` stays true only if ProfessionsFrame hides first (the follower's quiet hide) and the tree's own plain hide then finds it already hidden. That order is Blizzard's `CloseWindows` and is unverified on Forever. The window's OnHide therefore also writes nothing when the host is going away in the same frame: while `Placement()` was `"docked"` and `Compat.Shown(pf)` is false, or the follower's OnHide runs within the same frame (a frame-stamp set by the follower). Smoke TREE-21 checks it in the client.
 - **Skill thresholds (spec 5).** `Compat.RecipeSkillThresholds(recipeID)` reads only the `C_TradeSkillUI.GetRecipeInfo(recipeID)` fields named in `C.SKILL_THRESHOLD_FIELDS`, which ships **empty**, so the accessor answers nil until `/tc probe` reports the names. Filling that table is the follow-up. The probe gains a row listing every field of the selected recipe's info.
-- **The skill bar.** The bar is a `W.Bar`: value = the player's skill, max = grey, markers at yellow and green, and a fill colored by the band the skill sits in. Under it, one line gives the four thresholds, each in its band's owner token (`tc.diffOrange`, `tc.diffYellow`, `tc.diffGreen`, `tc.diffGrey`). The library Bar has no multi-color bands, so the four colors live on that line. The owner checks the look in smoke row CARD-2.
+- **The player's skill is the recipe's profession's skill.** `Compat.ProfessionSkill(recipeID)` reads `C_TradeSkillUI.GetProfessionInfoByRecipeID(recipeID).skillLevel` where that API exists (a probe row records it). Without it, it answers the open profession's skill (`GetChildProfessionInfo().skillLevel`, else `GetBaseProfessionInfo().skillLevel`) **only** when the recipe belongs to the open profession (compared through `Compat.OpenProfessionParent`), and nil otherwise. So a floating tree opened by the binding, or a Mats Tree jump to an Alchemy recipe while Tailoring is open, hides the bar and the chance and prices profit per craft.
+- **The skill bar.** The bar is a `W.Bar` styled `W.BarStyle("row", { showMarkers = true })` (the `row` preset ships `showMarkers = false`): value = the player's skill, max = grey, markers at yellow and green, and a fill colored by the band the skill sits in. Marker labels are never drawn (W doc), so under the bar one line gives the four thresholds, each in its band's owner token (`tc.diffOrange`, `tc.diffYellow`, `tc.diffGreen`, `tc.diffGrey`). The Bar's `segmented`/`segments` exist but shade one hue (`BAR.SHADE`), so they cannot carry four colors. The owner checks the look in smoke row CARD-2.
 - **Auctionator.** `Compat.AuctionPrice(itemID)` mirrors Item Search's `core/CompatSearch.lua`. It reads `Auctionator.API.v1.GetAuctionPriceByItemID(C.PRICES.AUCTION_CALLER, itemID)` under pcall, with `AUCTION_CALLER = "TradeCraft"`, and accepts only a positive plain number. The TOC gains `Auctionator` in `## OptionalDeps`.
-- **Prices.** `NS.Prices.Unit(itemID)` tries the best vendor first (`Classify:BestVendor`, ForeverDB only while loaded, never loading it), then the auction price. Profit per skill-up is `profit / chance` when the chance is above 0. With the chance hidden, the line reads per craft; at grey it reads "no skill-ups".
+- **Prices.** `NS.Prices.Vendor(itemID)` reads the item's ForeverDB sources table (only while ForeverDB is loaded, never loading it), passes it to `NS.Classify:BestVendor(src)` (which takes a sources table, not an id) and answers that vendor's price. TreeModel's file-local `vendorPrice(itemID, src)` moves into `Prices.lua` as that function, and TreeModel calls `NS.Prices.Vendor` (resolved at call time, so the TOC order does not matter). There is one copy. `NS.Prices.Unit(itemID)` tries the vendor first, then the auction price.
+- **Profit.** Profit per skill-up is `profit / chance` when the chance is above 0. With the chance hidden, the line reads per craft. At grey it reads "no skill-ups". When any reagent is unpriced (`unpriced > 0`), the total is marked partial, `profit` and `perSkillUp` are nil, and each profit line reads `L["Profit: %d reagents have no price"]` instead of a figure that would overstate the profit.
+- **Late item and spell data.** `ItemSellPrice` is nil while the item is uncached, and `GetSpellDescription` can be empty until the spell loads. The card registers the items it is waiting on through TreeView's existing `ITEM_DATA_LOAD_RESULT` path (`OnTreeItemData`), which repaints the pane once on arrival. The Use text waits through `Compat.OnSpellLoad(spellID, fn)`, which uses `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` where present and is a no-op otherwise. A repaint only happens while the same node is still selected.
+- **The Mats Tree's action bar (spec 3: "an action bar holding Track and + Shopping list" on each tree).** The Mats Tree gets the same action bar. It acts on the selected recipe row, and Track and + Shopping list are disabled for the item root, an unlearned recipe or no selection.
+- **Perf brackets.** The existing `tree` bracket in `core/PerfSetup.lua` covers both tree windows' `Refresh`, including the card paint inside the Recipe Tree's refresh. No new key is added, and `docs/performance.md` says so.
 - **"Show in Professions" (spec 7).** It goes through `Compat.OpenRecipe(recipeID)` → `C_TradeSkillUI.OpenRecipe` only, a documented C call whose response Blizzard's own event handler acts on. The menu offers it only for a known recipe, when the API exists and out of combat. `C.NAV.SHOW_IN_PROFESSIONS = true` is a one-line kill switch if smoke row NAV-6 sees taint. This replaces v0.1.0's conservative "Open recipe hidden", because spec 7 asks for the row.
+- **Degraded load (no LibKa0s).** The fallback `NS.Widgets` table in `core/WidgetsSetup.lua` gains every member this plan reaches: `ContextMenu = function() return nil end` (M4), and `Bar = function() return nil end` with `BarStyle = function() return nil end` (M5). The W doc warns that "a host with a degradation stub of this major gains ContextMenu, which may answer nil", so every caller checks the answer. A right-click then does nothing, and TreeCard skips the bar. `tests/test_surface_parity.lua`'s `reached` list grows with each member, and its degraded-load case opens `NS2.RecipeTree` and `NS2.MatsTree`, right-clicks a row and selects a recipe row.
 - **Columns.**
   - Recipe Tree: Reagent (flex) / Source (`C.TREE.COL_SOURCE` = 72) / Have (`COL_HAVE` = 56).
-  - Mats Tree: Used in (flex) / Uses (44) / Status (80) / Can (44). The Mats Tree has no right pane; its row tooltips carry the detail.
+  - Mats Tree: Used in (flex) / Uses (44) / Status (80) / Can (44). The Mats Tree has no right pane; its row tooltips carry the detail, and its action bar acts on the selected recipe row.
 - **Footer text.**
   - Recipe Tree: the left line is "To gather: N · To buy: N (cost)". The craft counts move to the recipe card's header, because the Footer is one line.
   - Mats Tree: "Used in N recipes · K known".
@@ -128,6 +146,7 @@ Strings, docs and the binding label change. No behavior, file name, module name 
 - Modify: `locales/enUS.lua`. Every key that names the recipe-down tree says "Recipe tree". Keys about the mat-up direction (the bar's click hint, the used-in roll-up) say "Mats tree". "Sources: open the mats tree" becomes "Sources: open the Recipe tree".
 - Modify: the call sites of those keys in `modules/TreeWindow.lua` (title, binding label `L["Toggle Recipe tree"]`, its tooltip), `modules/TreePanel.lua` (title), `modules/ReagentBadges.lua` (button `L["Recipe tree ›"]`), `modules/Tooltip.lua`, `modules/Tracker.lua`, `settings/Pages.lua` (page "Recipe tree", the `tree.*` row labels and descriptions), `settings/Slash.lua` (help), `settings/General.lua`, `core/SkinSetup.lua` (the skin row's description), `Bindings.xml` (comment).
 - Modify (docs): `README.md`, `docs/ARCHITECTURE.md`, `docs/module-map.md`, `docs/settings-panel.md`, `docs/slash-dispatch.md`, `docs/data-flow.md`, `docs/scope.md`, `docs/common-tasks.md`, `docs/debug.md`, `docs/smoke-tests.md` (theme TREE becomes "Recipe tree"; row texts follow).
+- Modify (docs, finishing M0's ripple): `README.md` Usage (the line "A reagent counts as Vendor when someone sells it without a limit, else Crafted …, else Gathered" becomes the shipped order: crafted, then gathered by a profession, then an unlimited vendor, then a drop or container, then a limited vendor only when it is the only source), and any `docs/data-flow.md` or `docs/scope.md` wording that still gives the vendor-first order. `docs/smoke-tests.md` gains **BADGES-6** (a herb reagent such as Peacebloom or Earthroot reads Gathered even where a vendor sells it in limited stock; an unlimited-vendor mat still reads Vendor).
 - Test: `tests/test_locale.lua`, `tests/test_keybinds.lua`, and every suite asserting an old string.
 
 **Interfaces:** none new. Consumers read the same keys under their new text.
@@ -137,7 +156,7 @@ Strings, docs and the binding label change. No behavior, file name, module name 
   - `test_keybinds.lua` "keybinds: the binding keeps TradeCraftToggleTree and reads Toggle Recipe tree": `_G["BINDING_NAME_CLICK TradeCraftToggleTree:LeftButton"] == NS.L["Toggle Recipe tree"]`.
   - `test_slash.lua` "slash: help names the Recipe tree": the help lines contain "Recipe tree" and no "Mats tree" for `show`/`hide`/`toggle`/`tree`.
 - [ ] Step 2: run the gate. Expect these three to FAIL.
-- [ ] Step 3: make the string and doc edits. In the docs, rename the theme and describe each surface by its new name. The roster row is left alone (D5).
+- [ ] Step 3: make the string and doc edits. In the docs, rename the theme and describe each surface by its new name. The roster row is left alone (D5). Fix the README classification line and add BADGES-6 (M0's ripple), then `grep -n "Vendor when" README.md docs/*.md` finds no vendor-first wording.
 - [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean. Regenerate `docs/test-cases.md` and the badge.
 - [ ] Step 5: commit `refactor(rename): Recipe Tree and Mats Tree in every string, binding label and doc`.
 
@@ -147,9 +166,13 @@ Strings, docs and the binding label change. No behavior, file name, module name 
 - Create: `modules/RecipeTree.lua` (`git mv modules/TreeWindow.lua modules/RecipeTree.lua`, then fold in `modules/TreePanel.lua`'s selection callback and edge anchoring). Delete `modules/TreePanel.lua`. It keeps the binding button and `NS.BINDINGS` at file scope, so its TOC line stays in `# Modules`, before `# Settings`.
 - Modify: `TradeCraft.toc` (drop TreePanel, rename TreeWindow).
 - Modify: `core/Constants.lua`. `C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2 }` replaces `C.TREE_WINDOW` and `C.TREE_PANEL`, and `C.BRAND_SHORT = "TradeCraft"` is added.
-- Modify: `core/Bus.lua` (`TREE_OPEN` → `TREE_TOGGLE`), `modules/ReagentBadges.lua` (sends `TREE_TOGGLE`), `core/LauncherSetup.lua`, `settings/Slash.lua`, `core/TradeCraft.lua`, `modules/Diagnostics.lua`, `modules/TestMode.lua` callers (`NS.TreeWindow`/`NS.TreePanel` → `NS.RecipeTree`), `settings/Pages.lua` (`tree.dock` label "Dock beside the Professions window", description says the dock mark and dragging the title bar also set it).
+- Modify: `core/Compat.lua` (`Compat.FrameStrata(frame)`: `GetFrameStrata` under the guard, `"MEDIUM"` when it cannot be read), `locales/enUS.lua` (the dock mark's three tooltips).
+- Modify: `core/Bus.lua` (`TREE_OPEN` → `TREE_TOGGLE`), `modules/ReagentBadges.lua` (sends `TREE_TOGGLE`), `core/LauncherSetup.lua`, `settings/Slash.lua`, `core/TradeCraft.lua`, `modules/Diagnostics.lua`, `modules/TestMode.lua` callers (`NS.TreeWindow`/`NS.TreePanel` → `NS.RecipeTree`), `settings/Pages.lua` (`tree.dock` label "Dock beside the Professions window", description says the dock mark and dragging the title bar also set it; the new `tree.open` bool row with `skipRender = true`), `defaults/Profile.lua` (`tree.open = true` in the `tree` defaults).
+- Modify (every other caller of the old modules, found by `grep -rlE "TreeWindow|TreePanel|TREE_OPEN|TREE_WINDOW|TREE_PANEL"` outside `libs/`, `tests/_kit/` and the frozen bundles): `modules/MatsBar.lua` (`ClickItem` calls `NS.RecipeTree.ShowItem(id, "usedIn")` until M4 moves it), `modules/TreeView.lua` (references and comments), `core/PerfSetup.lua` (the `tree` bracket comment names `modules/RecipeTree.lua`), `core/WidgetsSetup.lua` (comments), `Bindings.xml` (comment).
+- Modify (docs): `docs/performance.md` (the `tree` bracket: one Recipe Tree window, either placement), `docs/slash-dispatch.md`, `docs/testing.md`, `docs/forever-quirks.md` (module names).
 - Modify: `CLAUDE.md` (icons line gains `external-link`), `libs/LibKa0s/media/icons/external-link.tga` (restored from the tag, D6).
-- Test: `tests/test_recipe_tree.lua` (replaces `test_tree_window.lua`; the "tree panel:" cases move here from `test_tree_view.lua`), `tests/run.lua` (list, `Kit.skinSwitch` surface names), `test_bus.lua`, `test_reagent_badges.lua`, `test_disabled.lua`, `test_launcher.lua`, `test_slash.lua`.
+- Test: `tests/test_recipe_tree.lua` (replaces `test_tree_window.lua`; the "tree panel:" cases move here from `test_tree_view.lua`), `tests/run.lua` (list, `Kit.skinSwitch` surface names), `test_bus.lua`, `test_reagent_badges.lua`, `test_disabled.lua`, `test_launcher.lua`, `test_slash.lua`, `test_settings.lua` (or wherever the schema-row count lives: the new row), and the callers the grep finds: `tests/perf.lua` (the `treeRefresh` and `treeBuild4` scenarios call `NS.RecipeTree.Refresh`/`ShowRecipe`), `tests/test_perf.lua`, `tests/test_loadorder.lua` (asserts `modules/RecipeTree.lua` before `settings/General.lua`), `tests/test_surface_parity.lua` (`NS2.RecipeTree.Toggle`), `tests/test_test_mode.lua`, `tests/test_tree_model.lua`, `tests/test_tree_view.lua`, `tests/test_matsbar.lua`, `tests/test_keybinds.lua`.
+- Done check: after Step 3 the same grep finds the old names only in the frozen bundles and the plans.
 
 **Interfaces:**
 - Consumes: `NS.TreeView:Create(parent, opts)`, `view:SetRoot`, `view:ShowNode`, `view:Clear` (unchanged); `Compat.RightEdgeTabs(pf, skip)`, `Compat.ProfessionsFrame()`, `Compat.RegisterCallback`.
@@ -160,41 +183,52 @@ NS.RecipeTree (RT)
 RT.Show() -> boolean            RT.Hide()            RT.Toggle() -> boolean       RT.IsShown() -> boolean
 RT.ShowRecipe(recipeID) -> boolean        -- follows the selection again; writes tree.open = true
 RT.ShowItem(item, mode) -> boolean        -- id or link; pins (stops following); mode "usedIn" kept until M4 moves it
-RT.ToggleFromButton(recipeID) -> boolean  -- TREE_TOGGLE's subscriber: shown -> Hide, else ShowRecipe
-RT.Placement() -> "docked" | "floating"
+RT.ToggleFromButton(recipeID) -> boolean  -- TREE_TOGGLE's subscriber: shown, following and Current() == recipeID -> Hide, else ShowRecipe
+RT.Placement() -> "docked" | "floating"   -- docked = tree.dock and follower:IsVisible()
 RT.Float()  RT.Dock()                     -- write tree.dock through NS.SetByPath, then re-place
+                                          -- (Float: at the current screen spot; Dock with pf closed: stays put, docks on the host's next show)
 RT.IsFollowing() -> boolean   RT.Current() -> recipeID|nil   RT.ShownItem() -> itemID|nil
 RT.Frame()  RT.View()  RT.Follower()  RT.Offset() -> px   RT.ApplySettings()  RT.StandDown()  RT.HookItemClicks()
 RT.TOGGLE_BUTTON = "TradeCraftToggleTree"
 NS.MSG.TREE_TOGGLE = "Ka0s_TradeCraft_TreeToggle"   -- payload recipeID
-profile.tree.open   -- nil|true|false, one writer (RT); profile.tree.point -- the floating drop point (unchanged writer: RT's drag stop)
+profile.tree.open   -- bool schema row, default true, skipRender; one writer (RT), through NS.SetByPath
+profile.tree.point  -- the floating drop point (drag-only, unchanged writer: RT's drag stop)
 ```
 
 - [ ] Step 1: write the failing tests in `tests/test_recipe_tree.lua`.
   - "recipe tree: one frame, a child of UIParent in both placements": `RT.Frame():GetParent() == UIParent` docked and floating; `RT.Frame():GetName() == "TradeCraftRecipeTree"`.
   - "recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab": with a fake 30 px side tab, TOPLEFT is at pf TOPRIGHT x = 30 + GAP; `RT.Tab == nil`.
   - "recipe tree: never writes to ProfessionsFrame": the moved v0.1.0 case, extended with a float, a dock and a pf hide/show.
-  - "recipe tree: the Recipe tree button toggles it and remembers": `TREE_TOGGLE(id)` → shown, `tree.open == true`; again → hidden, `tree.open == false`; pf hide+show → stays hidden.
+  - "recipe tree: the Recipe tree button toggles it and remembers": `TREE_TOGGLE(id)` → shown, `NS.GetSetting("tree.open") == true`; again → hidden, `tree.open == false`; pf hide+show → stays hidden. The writes go through `NS.SetByPath` (spy).
+  - "recipe tree: the button shows this recipe when the tree shows another root": pin it with `ShowItem(item)`, then `TREE_TOGGLE(id)` → still shown, `Current() == id`, following; showing recipe A, `TREE_TOGGLE(B)` → shows B.
+  - "recipe tree: tree.open is a schema row, default true, drawn by no control": the row exists with `skipRender == true`, the defaults hold `true`, and the Recipe tree page builds no control for it.
   - Review Focus 1: "recipe tree: docked hides with ProfessionsFrame and returns on its next show only when left open; floating stays". Open docked, fire the follower's OnHide → hidden and `tree.open` still true; OnShow → shown docked. Float it, fire OnHide → still shown.
-  - "recipe tree: Escape (a plain hide) remembers closed": `RT.Frame():Hide()` → `tree.open == false`.
-  - "recipe tree: dragging the docked title bar floats it where it was; the dock mark docks it". OnDragStart → `tree.dock == false`, its point is relative to UIParent at the old left/top; `hb.extras.dock` click → `tree.dock == true`, anchored to pf; `GetArt()` is `"external-link"` in both, with the crop reversed while floating.
-  - "recipe tree: the binding opens it floating while the Professions window is closed, writing no tree.dock".
+  - "recipe tree: Escape (a plain hide) remembers closed": floating, `RT.Frame():Hide()` → `tree.open == false`.
+  - "recipe tree: Escape while docked closes both and keeps it open for next time": docked; pf hides first (the follower's quiet hide), then `RT.Frame():Hide()` is a no-op → `tree.open == true`. Reversed order in the same frame (the tree's Hide, then pf's) → `tree.open` still true. pf show → shown docked.
+  - "recipe tree: Placement reads the follower's visibility, not its shown flag": `tree.dock == true`, pf hidden (the follower's `IsShown()` still true) → `Placement() == "floating"`.
+  - "recipe tree: dragging the docked title bar floats it where it was": OnDragStart → `tree.dock == false`, its point is relative to UIParent at the old left/top.
+  - "recipe tree: the dock mark docks and undocks": docked, `hb.extras.dock` click → floating at its current screen spot, `tree.dock == false`, crop `{ 1, 0, 1, 0 }`; click again → `tree.dock == true`, anchored to pf, crop default. `GetArt() == "external-link"` in both, and the tooltip follows the state.
+  - "recipe tree: docking with the Professions window closed stays where it floats and docks on the next show": floating, pf hidden, click the mark → `tree.dock == true`, the point unchanged, `Placement() == "floating"`, the tooltip is the "docks when it opens" line; pf show → docked.
+  - "recipe tree: the binding opens it floating while the Professions window is closed, writing no tree.dock; Professions opening then docks it" (`tree.dock` stays true; the follower's OnShow re-places it docked).
+  - "recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating".
   - "recipe tree: follows RECIPE_SELECTED; ShowItem pins it until ShowRecipe".
-  - The v0.1.0 window cases, renamed: show/hide/toggle, `/tc tree <id>`, refused while disabled, the drop point, HIGH strata and UISpecialFrames, stood down hides and unregisters.
+  - The v0.1.0 window cases, renamed: show/hide/toggle, `/tc tree <id>`, refused while disabled, the drop point, HIGH strata (floating) and UISpecialFrames, stood down hides and unregisters.
+  - Update the callers' suites listed under Files (perf scenarios, load order, surface parity, test mode, tree model, tree view, mats bar, keybinds) to `NS.RecipeTree`.
 - [ ] Step 2: run. Expect FAIL (`NS.RecipeTree` is nil).
 - [ ] Step 3: implement as *Builder decisions* says.
-  - The follower is `CreateFrame("Frame", nil, pf)`, sized 1×1, its scripts calling `RT.OnHostShown(true|false)`.
-  - The quiet hide sets a local flag around `frame:Hide()`, and the window's OnHide writes `tree.open = false` only when that flag is clear.
+  - The follower is `CreateFrame("Frame", nil, pf)`, sized 1×1, its scripts calling `RT.OnHostShown(true|false)`. Its OnHide stamps the frame it ran in (`GetTime()`), for the Escape rule.
+  - The quiet hide sets a local flag around `frame:Hide()`, and the window's OnHide writes `tree.open = false` (through `NS.SetByPath`) only when that flag is clear and the host is not going away in the same frame.
   - The edge re-read keeps v0.1.0's "now and next frame" on every host show.
-  - The dock mark is a `HeaderButtons` extra `{ key = "dock", icon = NS.Icon("external-link"), tip = … }`.
+  - The dock mark is a `HeaderButtons` extra `{ key = "dock", icon = "external-link", tip = …, onClick = … }` (a catalog name, not `NS.Icon`).
+  - Rename the perf scenarios and the `PerfSetup` comment to the Recipe Tree.
 - [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
 - [ ] Step 5: docs and smoke.
   - `ARCHITECTURE.md`: Overview; Taint Notes (follower frame, nothing hooked on ProfessionsFrame); Known Limitations (the collapse tab is gone); bus row `TREE_TOGGLE`; deviation TC-06's window renamed to the Recipe Tree, `modules/RecipeTree.lua`.
-  - `module-map.md`, `schema.md` (`tree.open` under drag-only state with its writer; session state loses the collapse), `data-flow.md`, `settings-panel.md`.
+  - `module-map.md`, `schema.md` (`tree.open` as a `bool` row with `skipRender`, default true, written through `NS.SetByPath` by its one writer `modules/RecipeTree.lua`; the Writers section's `tree.point` writer renamed; session state loses the collapse), `data-flow.md`, `settings-panel.md` (the row is not drawn), `performance.md` (the `tree` bracket).
   - `smoke-tests.md`:
     - retire TREE-5 (collapse tab; the number is never reused);
     - update TREE-1, TREE-6 and TREE-12;
-    - add **TREE-13** (`Recipe tree ›` opens and closes the tree and the choice survives closing the Professions window and `/reload`), **TREE-14** (drag the docked title bar → it floats where dropped; the dock mark returns it; `/reload` keeps the placement), **TREE-15** (docked clear of ForeverCore's and WhatsTraining's tabs, with no ‹ tab) and **TREE-16** (the binding with the Professions window closed opens it floating).
+    - add **TREE-13** (`Recipe tree ›` opens and closes the tree and the choice survives closing the Professions window and `/reload`), **TREE-14** (drag the docked title bar → it floats where dropped; the dock mark returns it, and clicked again undocks it; `/reload` keeps the placement), **TREE-15** (docked clear of ForeverCore's and WhatsTraining's tabs, with no ‹ tab; open the character pane with Professions open: the pushed panel and the side tabs are not covered by the docked tree), **TREE-16** (the binding with the Professions window closed opens it floating; opening Professions then docks it) and **TREE-21** (Escape with both windows open closes both; reopening Professions brings the tree back).
 - [ ] Step 6: regenerate test-cases and the badge, then commit `feat(tree): one Recipe Tree window, docked or floating, opened by its button with the open state remembered`.
 
 **TC-07:** not yet (the tree still draws its host footer). It retires in M3.
@@ -205,11 +239,13 @@ profile.tree.open   -- nil|true|false, one writer (RT); profile.tree.point -- th
 - Create: `modules/TreeChrome.lua` (the shared window chrome), `modules/TreeRows.lua` (row build and paint, out of `TreeView.lua`).
 - Modify: `modules/TreeView.lua`. It takes columns, an optional detail pane and an action bar. The old footer band goes: the stepper, Track and + Shopping list move to the action bar, and the roll-up moves to the chrome's Footer.
 - Modify: `modules/RecipeTree.lua` (builds through `TreeChrome`; the title follows the placement), `core/Constants.lua` (`C.TREE.COL_SOURCE = 72`, `COL_HAVE = 56`, `ACTION_H = 26`, `HEADER_H = 20`; delete `TITLE_H`, read `title.height` through `S.TitleBar`'s `place`, D7), `locales/enUS.lua` (column titles, `L["v%s"]`, row tooltip lines), `TradeCraft.toc`.
+- Modify: `CLAUDE.md` (icons line gains `transfer`, which the disabled swap mark draws from this milestone on) and `libs/LibKa0s/media/icons/transfer.tga` (restored from the tag, D6).
+- Modify: `core/PerfSetup.lua` and `docs/performance.md` only if the chrome adds a refresh path outside `RT.Refresh` (it should not; the `tree` bracket stays the one key).
 - Modify: `docs/ARCHITECTURE.md`, which **retires TC-07**: the register row goes, and the Taint Notes say why the watch cannot reach ProfessionsFrame. LibKa0s#132 stays open as a library issue but no longer gates anything here.
 - Test: `tests/test_tree_chrome.lua` (new), `tests/test_tree_view.lua` (footer cases move to the action bar), `tests/run.lua` (`Kit.skinSwitch`).
 
 **Interfaces:**
-- Consumes: `NS.Widgets.HeaderButtons`, `NS.Widgets.TestStrip`, `NS.MakeFooter(parent)`, `NS.Skin.TitleBar`, `NS.Skin.SortHeaderBar`, `NS.Skin.ListRow`, `NS.Skin.Shell`, `NS.Skin.Header`, `NS.Tip.ShowLines` (the existing LibKa0s-Tooltip handle used by `MatsBar.lua`).
+- Consumes: `NS.Widgets.HeaderButtons`, `NS.Widgets.TestStrip`, `NS.MakeFooter(parent)`, `NS.Skin.TitleBar`, `NS.Skin.SortHeaderBar`, `NS.Skin.ListRow`, `NS.Skin.Shell`, `NS.Skin.Header`, and `Tip.ShowLines` through a file-local `local Tip = LibStub("LibKa0s-Tooltip-1.0", true)` in `TreeRows.lua` (the pattern `MatsBar.lua` uses; there is no `NS.Tip`), nil-safe without the library.
 - Produces:
 
 ```
@@ -229,10 +265,10 @@ NS.TreeRows.Tooltip(view, node) -> title, lines   -- what a row's OnEnter shows
 
 - [ ] Step 1: write the failing tests in `tests/test_tree_chrome.lua`.
   - "tree chrome: the title reads Ka0s TradeCraft - Recipe Tree floating and TradeCraft - Recipe Tree docked".
-  - "tree chrome: the header marks are extras, then settings, then close": `hb.order` for the Recipe Tree is `{ "swap", "dock", "settings", "close" }`. The swap mark ships disabled until M4 wires it.
+  - "tree chrome: the header marks are extras, then settings, then close": `hb.order` for the Recipe Tree is `{ "swap", "dock", "settings", "close" }`. The swap mark (`icon = "transfer"`, a catalog name) ships disabled until M4 wires it.
   - "tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar": spy `NS.Skin.SortHeaderBar` was called with `chrome.header`, and `headerTexts.name:GetText() == L["Reagent"]`.
   - "tree chrome: rows stripe every other row, and hover and selection go through ListRow": spy records `"stripe"` for row 2 and `"selected"` for the selected row; OnEnter records `"hover"`, OnLeave restores.
-  - "tree chrome: every row has a tooltip": for each of `view:Rows()`, OnEnter calls `Tip.ShowLines` with the node's name as its title and at least one line.
+  - "tree chrome: every row has a tooltip": for each of `view:Rows()`, OnEnter calls `LibStub("LibKa0s-Tooltip-1.0").ShowLines` (spied) with the node's name as its title and at least one line.
   - "tree chrome: the footer is the library Footer, the roll-up left and v<version> right": `chrome.footer.right:GetText() == "v" .. NS.Version()`, the left line equals the roll-up text.
   - "tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)": open docked; `keys(pf)` unchanged and `rawget(pf, "SetScale") == nil`.
   - "tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD": the v0.1.0 footer case, moved.
@@ -262,10 +298,12 @@ NS.TreeRows.Tooltip(view, node) -> title, lines   -- what a row's OnEnter shows
   - `core/Compat.lua`: `OpenRecipe`.
   - `core/Constants.lua`: `C.MATS_TREE = { NAME = "TradeCraftMatsTree", WIDTH = 520, HEIGHT = 420 }`, `C.NAV = { HISTORY_MAX = 20, SHOW_IN_PROFESSIONS = true }`.
   - `modules/TestMode.lua`: `MatsRoot()`, a used-in sample in `NS.TreeModel`'s node shape.
-  - `modules/Probe.lua`: the `C_TradeSkillUI.OpenRecipe` fact.
   - `locales/enUS.lua`, `TradeCraft.toc`.
-  - `CLAUDE.md`: icons `chevron-left` and `transfer`, plus their files (D6).
-- Test: `tests/test_mats_tree.lua`, `tests/test_tree_nav.lua` (new); `tests/test_matsbar.lua` (the slot click); `tests/run.lua` (`Kit.skinSwitch` surfaces "the Mats tree window" and "the Mats tree window in test mode").
+  - `CLAUDE.md`: icon `chevron-left`, plus its file (D6). `chevron-right` is already declared.
+  - `core/WidgetsSetup.lua`: the degraded `NS.Widgets` table gains `ContextMenu = function() return nil end`.
+  - `modules/TreeView.lua` / `TreeChrome.lua`: the Mats Tree's action bar (Track, + Shopping list) acting on the selected recipe row.
+- Keep: `modules/Probe.lua` already has the `C_TradeSkillUI.OpenRecipe` presence row (line 19). Nothing is added there.
+- Test: `tests/test_mats_tree.lua`, `tests/test_tree_nav.lua` (new); `tests/test_matsbar.lua` (the slot click); `tests/test_surface_parity.lua` (`ContextMenu` in the `reached` list; the degraded-load case opens `NS2.MatsTree` and right-clicks a row); `tests/run.lua` (`Kit.skinSwitch` surfaces "the Mats tree window" and "the Mats tree window in test mode").
 
 **Interfaces:**
 - Consumes: `NS.TreeChrome.Build`, `NS.TreeView:Create` with `columns`, `NS.TreeModel:Build({ itemID, usedIn = true })`, `NS.RecipeTree.ShowRecipe/ShowItem`, `NS.Craft:Possible(recipeID)`, `NS.Known:IsKnown`, `NS.RecipeFacts:Get/MakersOf`, `NS.Widgets.ContextMenu`, `Compat.ItemLink`, `Compat.InsertLink`.
@@ -297,7 +335,8 @@ Compat.OpenRecipe(recipeID) -> boolean               -- C_TradeSkillUI.OpenRecip
 - [ ] Step 1: write the failing tests.
   - `test_mats_tree.lua`:
     - "mats tree: a mats-bar slot opens the Mats Tree on the item, titled Ka0s TradeCraft - Mats Tree, with columns Used in / Uses / Status / Can";
-    - "mats tree: the marks are back, forward, swap, settings, close": `hb.order` is `{ "back", "forward", "swap", "settings", "close" }`;
+    - "mats tree: the marks are back, forward, swap, settings, close": `hb.order` is `{ "back", "forward", "swap", "settings", "close" }`, and their `GetArt()` names are `"chevron-left"`, `"chevron-right"`, `"transfer"`;
+    - "mats tree: the action bar tracks or lists the selected recipe row; disabled for the item root, an unlearned recipe or no selection" (Track sends `TRACK_ADD(id, 1)`, + Shopping list `SHOP_ADD(id, 1)`);
     - "mats tree: the footer reads Used in N recipes · K known and v<version>";
     - "mats tree: the drop point is saved under tree.matsPoint; HIGH strata; in UISpecialFrames";
     - "mats tree: test mode shows the used-in sample under the strip".
@@ -310,6 +349,7 @@ Compat.OpenRecipe(recipeID) -> boolean               -- C_TradeSkillUI.OpenRecip
     - "tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API" (spy counts exactly one call with the recipe id);
     - "tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; from the Mats Tree's selected recipe opens the Recipe Tree on it".
   - `test_matsbar.lua`: "mats bar: a slot click opens the Mats Tree in used-in mode" (replaces the TreeWindow case).
+  - `test_surface_parity.lua`: "the Perf and Widgets stubs carry every member the addon reaches" now lists `ContextMenu`; the degraded-load case opens `NS2.MatsTree`, right-clicks a row (no menu, no error) and swaps.
 - [ ] Step 2: run. Expect FAIL.
 - [ ] Step 3: implement.
   - The Mats Tree's cells:
@@ -318,12 +358,13 @@ Compat.OpenRecipe(recipeID) -> boolean               -- C_TradeSkillUI.OpenRecip
     - Status: `L["Known"]` / `L["Not learned"]`, in `sem.good` / `text.muted`;
     - Can: `NS.Craft:Possible(id)` for a known recipe, else `-`.
   - Back, forward and swap are disabled with `SetEnabled(false)` plus `SetTint("icon.dim")`, and enabled with `SetTint(nil)`.
-  - The menu opens with `NS.Widgets.ContextMenu(row.frame, rows, { owner = addonName, cursor = true })`. Without the library, a right-click does nothing.
+  - The menu opens with `NS.Widgets.ContextMenu(row.frame, rows, { owner = addonName, cursor = true })`. Without the library the degraded member answers nil and a right-click does nothing.
+  - The extras pass catalog names: `{ key = "back", icon = "chevron-left" }`, `{ key = "forward", icon = "chevron-right" }`, `{ key = "swap", icon = "transfer" }`.
 - [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
 - [ ] Step 5: docs and smoke.
-  - `ARCHITECTURE.md` (Overview; Taint Notes on `OpenRecipe`), `module-map.md`, `schema.md` (`tree.matsPoint`), `data-flow.md`, `forever-quirks.md` (`OpenRecipe` unverified), `compat-layer.md`.
+  - `ARCHITECTURE.md` (Overview; Taint Notes on `OpenRecipe`), `module-map.md`, `schema.md` (`tree.matsPoint`), `data-flow.md`, `compat-layer.md`. In `forever-quirks.md`, **rewrite** the bullet that says no "Open recipe" action is drawn (about line 267) to the v0.2.0 rule: "Show in Professions" is offered when `C_TradeSkillUI.OpenRecipe` is present, out of combat, behind the kill switch `C.NAV.SHOW_IN_PROFESSIONS`; *Measured:* not yet.
   - `smoke-tests.md`:
-    - new theme **MATS-1..4**: a bar slot opens the Mats Tree with its four columns; back and forward; the drop point survives `/reload`; strata over the Professions window;
+    - new theme **MATS-1..5**: a bar slot opens the Mats Tree with its four columns; back and forward; the drop point survives `/reload`; strata over the Professions window; the action bar tracks and lists the selected recipe row;
     - new theme **NAV-1..6**: the hover mark; Ctrl-click; Shift-click links; the menu's rows; ⇄ swap both ways; Show in Professions selects a known recipe, then craft it → no taint or blocked-action error;
     - BAR-8 updated to the Mats Tree.
 - [ ] Step 6: regenerate test-cases and the badge, then commit `feat(nav): Mats Tree window, cross-tree navigation, history and the row menu`.
@@ -335,15 +376,20 @@ Compat.OpenRecipe(recipeID) -> boolean               -- C_TradeSkillUI.OpenRecip
 **Files:**
 - Create: `modules/Prices.lua` (vendor, auction, sell, unit), `modules/RecipeCard.lua` (the pure card model), `modules/TreeCard.lua` (paints a card into the Recipe Tree's detail pane, replacing its source list).
 - Modify:
-  - `core/Compat.lua`: `RecipeSkillThresholds`, `RecipeInfoFields`, `ProfessionSkill`, `ItemUseText`, `ItemSellPrice`, `AuctionatorLoaded`, `AuctionPrice`.
+  - `core/Compat.lua`: `RecipeSkillThresholds`, `RecipeInfoFields`, `ProfessionSkill(recipeID)`, `ItemUseText`, `ItemSellPrice`, `OnSpellLoad`, `AuctionatorLoaded`, `AuctionPrice`.
+  - `core/WidgetsSetup.lua`: the degraded `NS.Widgets` table gains `Bar = function() return nil end` and `BarStyle = function() return nil end`.
+  - `modules/TreeModel.lua`: the file-local `vendorPrice` moves to `NS.Prices.Vendor`; TreeModel calls it.
+  - `modules/TreeView.lua`: the card's waiting items join the existing `ITEM_DATA_LOAD_RESULT` path (`OnTreeItemData`), which repaints the detail pane.
   - `core/Constants.lua`: `C.SKILL_THRESHOLD_FIELDS = {}`, `C.PRICES = { AUCTION_CALLER = "TradeCraft" }`, `C.CARD` metrics.
   - `core/SkinSetup.lua`: owner tokens `tc.diffOrange` (1, 0.5, 0.25), `tc.diffYellow` (1, 1, 0), `tc.diffGreen` (0.25, 0.75, 0.25), `tc.diffGrey` (0.5, 0.5, 0.5), declared in `NS.SKIN_TOKENS`.
   - `modules/RecipeTree.lua`: `detail = NS.TreeCard.Paint`.
   - `modules/TestMode.lua`: `CardSample()`.
-  - `modules/Probe.lua`: rows for the recipe-info field names, `GetChildProfessionInfo().skillLevel`, `C_Item.GetItemSpell`, `C_Spell.GetSpellDescription`, `Auctionator.API.v1`.
+  - `modules/Probe.lua`: rows for the recipe-info field names, `C_TradeSkillUI.GetProfessionInfoByRecipeID`, `GetChildProfessionInfo().skillLevel`, `C_Item.GetItemSpell`, `C_Spell.GetSpellDescription`, `Spell.ContinueOnSpellLoad`, `Auctionator.API.v1`.
   - `TradeCraft.toc`: `Auctionator` in `## OptionalDeps`, and the three files.
   - `locales/enUS.lua`.
-- Test: `tests/test_recipe_card.lua`, `tests/test_prices.lua` (new); `tests/test_probe.lua`, `tests/test_test_mode.lua`.
+  - `DEPENDENCIES.md`: an **Optional: Auctionator** entry beside EllesmereUI and ForeverDB (a third-party addon, not vendored; read only through `Auctionator.API.v1`, nothing stored; without it the card says "No auction data"; an `## OptionalDeps:` line for load order only).
+  - `docs/performance.md`: the card paint runs inside the Recipe Tree's `tree` bracket.
+- Test: `tests/test_recipe_card.lua`, `tests/test_prices.lua` (new); `tests/test_probe.lua`, `tests/test_test_mode.lua`, `tests/test_tree_model.lua` (vendor prices still read the same through `NS.Prices.Vendor`), `tests/test_surface_parity.lua` (`Bar` and `BarStyle` in the `reached` list; the degraded-load case opens `NS2.RecipeTree` and selects a recipe row, and the card draws without a bar).
 
 **Interfaces:**
 - Consumes: `NS.RecipeFacts:Get`, `NS.Craft:Evaluate/Possible`, `NS.Classify:Primary/Sources/BestVendor`, `NS.Recipes.GatherNode`, `NS.TreeView.SourcesFor(node)`, `NS.Waypoint:To`, `NS.TreeNav.Open`, `NS.Widgets.Bar`/`BarStyle`.
@@ -352,11 +398,15 @@ Compat.OpenRecipe(recipeID) -> boolean               -- C_TradeSkillUI.OpenRecip
 ```
 Compat.RecipeSkillThresholds(recipeID) -> { orange, yellow, green, grey } | nil  -- only GetRecipeInfo fields named in C.SKILL_THRESHOLD_FIELDS; nil today
 Compat.RecipeInfoFields(recipeID) -> { "name=type", ... }                      -- the probe's row
-Compat.ProfessionSkill() -> integer | nil       -- GetChildProfessionInfo().skillLevel, else GetBaseProfessionInfo().skillLevel; plain numbers only
+Compat.ProfessionSkill(recipeID) -> integer | nil  -- GetProfessionInfoByRecipeID(recipeID).skillLevel where present;
+                                                   -- else the open profession's skillLevel only when the recipe belongs to it
+                                                   -- (Compat.OpenProfessionParent), nil otherwise; plain numbers only
 Compat.ItemUseText(itemID) -> string | nil      -- C_Item.GetItemSpell -> spellID -> C_Spell.GetSpellDescription; non-empty plain string
+Compat.OnSpellLoad(spellID, fn)                 -- Spell:CreateFromSpellID(id):ContinueOnSpellLoad(fn) where present; no-op otherwise
 Compat.ItemSellPrice(itemID) -> copper | nil    -- C_Item.GetItemInfo's 11th answer; nil uncached
 Compat.AuctionatorLoaded() -> boolean           Compat.AuctionPrice(itemID) -> copper | nil  -- pcall; positive plain only
-NS.Prices.Vendor(itemID) -> copper|nil   NS.Prices.Auction(itemID) -> copper|nil   NS.Prices.Sell(itemID) -> copper|nil
+NS.Prices.Vendor(itemID) -> copper|nil   -- ForeverDB sources (only while loaded) -> Classify:BestVendor(src) -> its price; TreeModel's old vendorPrice
+NS.Prices.Auction(itemID) -> copper|nil   NS.Prices.Sell(itemID) -> copper|nil
 NS.Prices.Unit(itemID) -> copper|nil, "vendor"|"auction"|nil
 NS.RecipeCard.SkillUpChance(skill, yellow, grey) -> 0..1 | nil
     nil when any is nil; 1 at or below yellow; 0 at or above grey; else (grey - skill) / (grey - yellow);
@@ -367,8 +417,9 @@ NS.RecipeCard.Recipe(recipeID) -> {
     thresholds = { orange, yellow, green, grey } | nil, skill = n | nil, chance = 0..1 | nil, useText = s | nil,
     sources = { { itemID, text } },              -- one per gathered reagent (Classify kind "gathered"), ForeverDB only while loaded
     costs = { rows = { { itemID, count, unit|nil, source = "vendor"|"auction"|nil, total|nil } },
-              total, unpriced, auctionData = bool,
+              total, unpriced, partial = (unpriced > 0), auctionData = bool,
               sell = { unit, value, profit, perSkillUp } | nil, auction = { unit, value, profit, perSkillUp } | nil } }
+              -- profit and perSkillUp are nil while partial; waiting = { itemIDs } for the late-data repaint
 NS.RecipeCard.Reagent(node) -> { itemID, have, need, sources = TreeView.SourcesFor(node), unit, source, usedIn, known }
 NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings }   -- what the pane shows (the suites read it)
 ```
@@ -380,7 +431,11 @@ NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings } 
     - "recipe card: thresholds come only from the client's recipe info, never from LibKa0s-Recipes": `NS.Recipes.Get` answers yellow/gray and Compat answers nil → `card.thresholds == nil`.
     - "recipe card: the Use text comes from the crafted item's spell; none for an item with no Use".
     - "recipe card: one source line per gathered reagent from ForeverDB; none for vendor or crafted reagents; none before ForeverDB loads".
-    - "recipe card: the cost table prices vendor first, then auction; it counts the unpriced; the total sums the priced; profit per skill-up = profit / chance": 2 × 12c vendor plus 1 × 50c auction plus 1 unpriced → `total == 74`, `unpriced == 1`; sell 30c × madeMin 2 → `value == 60`, `profit == -14`, at chance 0.5 → `perSkillUp == -28`.
+    - "recipe card: the cost table prices vendor first, then auction; the total sums the priced; profit per skill-up = profit / chance": 2 × 12c vendor plus 1 × 50c auction → `total == 74`, `unpriced == 0`; sell 30c × madeMin 2 → `value == 60`, `profit == -14`, at chance 0.5 → `perSkillUp == -28`.
+    - "recipe card: an unpriced reagent marks the total partial and withholds profit": the same plus 1 unpriced → `total == 74`, `unpriced == 1`, `partial == true`, `sell.profit == nil`, `sell.perSkillUp == nil`, and `TreeCard.Lines` shows the partial total and `L["Profit: %d reagents have no price"]`.
+    - "recipe card: a recipe of another profession reads no skill": `GetProfessionInfoByRecipeID` absent, the open profession Tailoring, an Alchemy recipe → `card.skill == nil`, the chance hidden, the profit lines per craft; with `GetProfessionInfoByRecipeID` present it reads that recipe's profession's `skillLevel`.
+    - "recipe card: the skill bar is a W.Bar with markers on": spy `NS.Widgets.BarStyle` was asked for `"row"` with `showMarkers == true`, and `SetValues` got markers at yellow and green; with `NS.Widgets.Bar` answering nil the card still paints, with no bar.
+    - "recipe card: late item and spell data repaint the pane": the made item's sell price nil, then `ITEM_DATA_LOAD_RESULT` for it → the pane repaints once with the sell line; the Use spell's load callback fires → the Use text appears; a callback for a node no longer selected repaints nothing.
     - "recipe card: at grey the profit lines read no skill-ups".
     - "recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree".
     - "recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card".
@@ -389,8 +444,10 @@ NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings } 
     - Review Focus 4: "prices: Auctionator absent, raising or unscanned reads nil; the card says no auction data and stores nothing": three stubs (no `Auctionator`; `GetAuctionPriceByItemID` errors; it answers nil) each give `NS.Prices.Auction == nil`, `costs.auctionData == false`, and `TreeCard.Lines` contains `L["No auction data"]`; a deep copy of `NS.db` taken before equals the after.
     - "prices: the auction read asks Auctionator.API.v1.GetAuctionPriceByItemID with the caller id TradeCraft".
     - "prices: Unit prefers the best vendor, then the auction price".
+    - "prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function" (spy: `BestVendor` gets a sources table, never an id; ForeverDB unloaded → nil, no load).
     - "prices: the sell price is nil for an uncached item".
-  - `test_probe.lua`: "probe: reports the recipe-info field names, the profession skill read, GetItemSpell, GetSpellDescription and Auctionator.API.v1".
+  - `test_probe.lua`: "probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1".
+  - `test_surface_parity.lua`: `Bar` and `BarStyle` join the `reached` list; the degraded-load case selects a recipe row in `NS2.RecipeTree` and the pane paints without a bar.
 - [ ] Step 2: run. Expect FAIL.
 - [ ] Step 3: implement.
   - The pane draws, top to bottom:
@@ -401,14 +458,15 @@ NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings } 
     5. the source lines;
     6. the cost rows: "N× <item> · <unit> (<vendor|auction>) · <total>", or `L["no price"]` for an unpriced reagent;
     7. the total (marked partial when unpriced > 0);
-    8. the sell and auction lines with profit per skill-up.
+    8. the sell and auction lines with profit per skill-up, or the "N reagents have no price" line while partial.
+  - The bar is built only when `NS.Widgets.Bar` answers a frame, styled `NS.Widgets.BarStyle("row", { showMarkers = true })`.
   - The reagent card reuses the source-line buttons (waypoint click) and adds a link button `L["Open in Mats tree"]`.
   - Pure functions stay in `RecipeCard.lua`, so each painter function stays under CCN 15.
 - [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
 - [ ] Step 5: docs and smoke.
-  - `scope.md` lifts the v0.1 auction non-goal (read only, nothing stored), and `README.md` FAQ (prices; why the skill bar may be missing).
+  - `scope.md` lifts the v0.1 auction non-goal (read only, nothing stored), and `README.md` FAQ (prices; why the skill bar may be missing, including a recipe of a profession that is not open). `DEPENDENCIES.md` gains the Auctionator entry, and `performance.md` the card's place in the `tree` bracket.
   - `ARCHITECTURE.md` Known Limitations: thresholds hidden until the probe reports; Auctionator optional.
-  - `forever-quirks.md` (thresholds, `skillLevel`, `GetItemSpell` unverified), `compat-layer.md` (seven shims; the count is re-measured), `module-map.md`.
+  - `forever-quirks.md` (thresholds, `skillLevel`, `GetItemSpell` unverified), `compat-layer.md` (eight new shims; the count is re-measured), `module-map.md`.
   - `smoke-tests.md` new theme **CARD-1..7**:
     1. `/tc probe` on a selected recipe lists the recipe-info fields; record whether thresholds exist;
     2. the bar and threshold line, if thresholds exist; the owner judges the look;
@@ -449,7 +507,7 @@ Copy the look of ConsumableMaster's `modules/MacroBarButton.lua`, `MacroBarFlyou
 
 **Files:**
 - Create: `modules/MatsBarSlot.lua`. `NewButton`, `PaintButton` and the slot tooltip move here from `MatsBar.lua`.
-- Modify: `modules/MatsBar.lua` (the backdrop in `bar.bg` / `bar.border`; the `DragHandle` label becomes `C.BRAND`), `modules/MatsBarBar.lua` (the flyout: a column, biggest nearest the bar, rows of four past six, no header and no hint), `modules/MatsBarGrid.lua` (the same slot), `core/Constants.lua` (`C.MATS_BAR.FLY_COLS = 4`, `FLY_COLUMN_MAX = 6`; delete `FLY_HEADER_H`), `locales/enUS.lua` (the flyout header and hint keys go; tooltip keys added), `TradeCraft.toc`.
+- Modify: `modules/MatsBar.lua` (the backdrop in `bar.bg` / `bar.border`; the `DragHandle` label becomes `C.BRAND`), `modules/MatsBarBar.lua` (the flyout: a column, biggest nearest the bar, rows of four past six, no header and no hint), `modules/MatsBarGrid.lua` (the same slot), `core/Constants.lua` (`C.MATS_BAR.FLY_COLS = 4`, `FLY_COLUMN_MAX = 6`; delete `FLY_HEADER_H` and `FLY_HINT_H`, and update the `C.MATS_BAR` comment to the headerless, hintless flyout), `locales/enUS.lua` (the flyout header and hint keys go; tooltip keys added), `TradeCraft.toc`.
 - Test: `tests/test_matsbar.lua`.
 
 **Interfaces:**
@@ -486,27 +544,31 @@ Flyout order (the one rule the layout function does not fix): sort the category'
     - add **BAR-14** (slot look against ConsumableMaster's bar in two skins), **BAR-15** (a category of seven or more mats becomes rows of four, biggest by the bar), **BAR-16** (the slot tooltip's lines with the brand last) and **BAR-17** (the drag strip reads Ka0s TradeCraft while unlocked).
 - [ ] Step 6: regenerate test-cases and the badge, then commit `feat(bar): the mats bar in the macro-bar look, a column flyout and slot tooltips`.
 
-## M8: Release prep for 0.2.0, with no merge (versioning-git, documentation, automated-tests)
+## M8: Release prep for 0.2.0, with no bump and no merge (versioning-git, documentation, automated-tests)
 
 - [ ] Step 1: mark the M7 ledger row. Run the full gate on a clean tree.
 - [ ] Step 2: run the docs sync (`/dev-copilot:sync-docs`, then a de-AI pass on the changed prose).
   - Check that `ARCHITECTURE.md`'s Overview, Message Bus, Taint Notes, Known Limitations, Documentation map and the deviation register (TC-06 renamed, TC-07 gone) match the code.
-  - Check `module-map.md` (every new file: `RecipeTree`, `MatsTree`, `TreeChrome`, `TreeRows`, `TreeNav`, `Prices`, `RecipeCard`, `TreeCard`, `MatsBarSlot`; `TreePanel` and `TreeWindow` gone), `schema.md` (`tree.open`, `tree.matsPoint`), `compat-layer.md` count, `settings-panel.md`, `data-flow.md`, `scope.md`, `forever-quirks.md` and README Usage, FAQ and Screenshots.
-- [ ] Step 3: check the smoke rows. Every behavior M1–M7 added has a row: TREE-13..20, MATS-1..4, NAV-1..6, CARD-1..7, SHOP-9..10, BAR-14..17. Also:
+  - Check `module-map.md` (every new file: `RecipeTree`, `MatsTree`, `TreeChrome`, `TreeRows`, `TreeNav`, `Prices`, `RecipeCard`, `TreeCard`, `MatsBarSlot`; `TreePanel` and `TreeWindow` gone), `schema.md` (`tree.open` as a `skipRender` row, `tree.matsPoint`), `compat-layer.md` count, `settings-panel.md`, `data-flow.md`, `scope.md`, `performance.md` (the `tree` bracket), `forever-quirks.md` (the rewritten "Open recipe" bullet), `DEPENDENCIES.md` (the Auctionator entry), and README Usage (the shipped classification order), FAQ and Screenshots.
+- [ ] Step 3: check the smoke rows. Every behavior M0–M7 added has a row: BADGES-6, TREE-13..21, MATS-1..5, NAV-1..6, CARD-1..7, SHOP-9..10, BAR-14..17. Also:
   - the Index ranges name each theme;
   - TREE-5 is marked retired;
-  - *Pending sign-off* gains the row `| Every v0.2.0 check | v0.2.0 (the plan's M1 to M7) | no client run has been recorded yet; the owner runs them on WoW Forever before the merge |`.
+  - *Pending sign-off* gains the row `| Every v0.2.0 check | v0.2.0 (the plan's M0 to M7) | no client run has been recorded yet; the owner runs them on WoW Forever before the merge |`.
 - [ ] Step 4: regenerate `docs/test-cases.md` (`KA0S_KIT_CLIENT=forever lua tests/run.lua --list`) and the README badge.
-- [ ] Step 5: run `/dev-copilot:wow-standards-audit`, then fix each deviation it reports test-first, or flag it to the owner as a register-row question. Never add a row silently. Then run `/dev-copilot:review` and fix the confirmed findings test-first.
-- [ ] Step 6: run `/dev-copilot:bump-version 0.2.0`, the repo's bump procedure (gated on the battery). It bumps `## Version:`, `NS.version` in `core/Namespace.lua`, the test mock's version and the README `## Version History` row for 0.2.0. That row is the player-facing change list. **No root `CHANGELOG.md`** (D2).
-- [ ] Step 7: run `/dev-copilot:wow-automated-tests` with `--release 0.2.0`. Expect all four suites green, CCN ≤ 15, `blindFiles` 0. Its ANALYSIS.md records the release-time look at test mode's samples, now including the Mats Tree's and the card's (versioning-git, preview-mode).
-- [ ] Step 8: commit `Release v0.2.0` with the record bundle, plus the ledger row.
-- [ ] Step 9: **no merge, no tag, no push.** Hand the owner:
-  - the smoke checklist (the v0.2.0 rows);
-  - the deviations below;
+- [ ] Step 5: run `/dev-copilot:wow-standards-audit`, then fix each deviation it reports test-first, or flag it to the owner as a register-row question. Never add a row silently. Then run `/dev-copilot:review` and fix the confirmed findings test-first. Commit `docs(release): v0.2.0 docs sync, audit and review fixes` (more than one commit if the fixes need them), then a `docs(plan)` commit marking the *M8 Release prep* row.
+- [ ] Step 6: **hold point. Stop here.** CLAUDE.md says "never bump the version without an explicit instruction", and the owner's "0.2.0" answer picked the release, not a bump. Hand the owner:
+  - the audit and review results;
+  - the smoke checklist (the v0.2.0 rows, BADGES-6 included);
+  - the deviations below and the *Plan review dispositions*;
   - the roster-row proposal for WowAddonStandards `standards/ADDONS.md` (D5);
   - the open questions;
-  - the merge go-ahead request.
+  - the request: "bump to 0.2.0 and record the release?"
+
+  Steps 7 to 10 run only after the owner's explicit go-ahead to bump. They are the *M8 Bump and release record* ledger row.
+- [ ] Step 7: run `/dev-copilot:bump-version 0.2.0`, the repo's bump procedure (gated on the battery). It bumps `## Version:`, `NS.version` in `core/Namespace.lua`, the test mock's version and the README `## Version History` row for 0.2.0. That row is the player-facing change list. **No root `CHANGELOG.md`** (D2).
+- [ ] Step 8: run `/dev-copilot:wow-automated-tests` with `--release 0.2.0`. Expect all four suites green, CCN ≤ 15, `blindFiles` 0. Its ANALYSIS.md records the release-time look at test mode's samples, now including the Mats Tree's and the card's (versioning-git, preview-mode).
+- [ ] Step 9: commit `Release v0.2.0` with the bump and the record bundle. Then a separate `docs(plan)` commit marks the *M8 Bump and release record* row with the release commit's hash (a commit cannot record its own hash).
+- [ ] Step 10: **no merge, no tag, no push.** Hand the owner the release commit's hash and the merge go-ahead request.
 
 **Cleanup (only after the owner's go-ahead merge of `feat/v0.2.0`):**
 
@@ -526,15 +588,50 @@ Flyout order (the one rule the layout function does not fix): sort the category'
 - **D3 (standalone-windows, *Which marks a window owes*):** the TC-06 waiver (no lock mark) carries over to the Recipe Tree, the renamed primary window. The register row is renamed in M2, and its re-check trigger is unchanged.
 - **D4 (standalone-windows, *The footer*):** TC-07 is retired in M3, if the pixel-watch test holds. If it fails, the row stays and the owner rules.
 - **D5 (ADDONS.md roster):** the launcher column reads "Show window (the Mats tree)", and after the rename it should read "(the Recipe tree)". That is a WowAddonStandards change; M8 proposes it and does not make it.
-- **D6 (library-stack-§7, the icon subset):** M2 and M4 add `external-link`, `chevron-left` and `transfer` to the `LibKa0s icons:` line and restore those three files byte for byte from the v1.127.0 tag into `libs/LibKa0s/media/icons/`. This follows the declared-subset flow and is not a hand edit, and `tests/test_vendor_sync.lua` pins it. Flagged because CLAUDE.md says never edit `libs/`.
+- **D6 (library-stack-§7, the icon subset):** M2, M3 and M4 add `external-link` (M2), `transfer` (M3, for the swap mark the chrome draws) and `chevron-left` (M4) to the `LibKa0s icons:` line and restore those three files byte for byte from the v1.127.0 tag into `libs/LibKa0s/media/icons/`. This follows the declared-subset flow and is not a hand edit, and `tests/test_vendor_sync.lua` pins it. Flagged because CLAUDE.md says never edit `libs/`.
 - **D7 (standalone-windows, *Window chrome geometry*):** `C.TREE_WINDOW.TITLE_H` and `C.SHOP_WINDOW.TITLE_H` copy `title.height`. These are existing drift, removed in M3 and M6.
-- **D8 (spec 5, not the standard):** the skill bar shows its four colors on a threshold line under a single-fill `W.Bar` (the library Bar has no multi-color bands). If the owner wants true bands, that is a LibKa0s issue, not host art.
+- **D8 (spec 5, not the standard):** the skill bar shows its four colors on a threshold line under a single-fill `W.Bar` with markers on (`showMarkers = true`; marker labels are never drawn). The Bar's `segmented`/`segments` exist, but they shade a single hue (`BAR.SHADE`), so they cannot carry four threshold colors. If the owner wants true colored bands, that is a LibKa0s issue, not host art.
 - **D9 (v0.1.0 Global Constraints):** "Show in Professions" now shows when `C_TradeSkillUI.OpenRecipe` exists, where v0.1.0 kept "Open recipe" hidden. Spec 7 asks for it, and `C.NAV.SHOW_IN_PROFESSIONS` turns it off if smoke row NAV-6 sees taint.
+- **D10 (v0.1.0 layering, not the standard):** the docked Recipe Tree takes ProfessionsFrame's strata, read through `Compat.FrameStrata`, and only the floating placement is HIGH (`LAYERS.STRATA.WINDOW`). This keeps v0.1.0's docked layering. It does not cover panels pushed beside ProfessionsFrame, such as the character pane. Smoke TREE-15 checks it.
+
+## Plan review dispositions (2026-12-04, review of ab1a7c0)
+
+Settled the conforming way, so no register row and no owner ruling is needed (the owner can still overrule either):
+
+- **`tree.open` is a preference (review item 4).** It becomes a `bool` schema row, default true, `skipRender = true`, written through `NS.SetByPath` by `modules/RecipeTree.lua`, with no panel control (architecture-§5). It is not drag-only state. If `skipRender` is not honored on a `bool` row, stop and flag it (M2).
+- **The version bump (review item 7).** M8 stops at a hold point (Step 6). The bump, the release record and the `Release v0.2.0` commit run only on the owner's explicit go-ahead, under their own ledger row.
+
+Every other finding is fixed in the milestone named:
+
+| Finding | Where it is fixed |
+|---|---|
+| HeaderButtons extras and `SetArt` take art names, not `NS.Icon` paths | Builder decisions *Icon arguments*; M2 Step 3; M3, M4 tests and Step 3 |
+| Degraded `NS.Widgets` lacks `ContextMenu`, `Bar`, `BarStyle`; parity suite | Builder decisions *Degraded load*; M4 and M5 Files and tests |
+| The skill came from the open profession, not the recipe's | Builder decisions *The player's skill*; M5 `Compat.ProfessionSkill(recipeID)`, probe row, test |
+| The dock mark only docked; docking with Professions closed | Builder decisions *Drag to float, dock mark*; M2 tests |
+| M2's file list missed callers of the old modules and `performance.md` | M2 Files, Test list and done check; perf bracket decision |
+| The Mats Tree had no action bar | Builder decisions; M4 Files, tests, MATS-5 |
+| `DEPENDENCIES.md` had no Auctionator entry | M5 Files and docs; M8 Step 2 |
+| M0's doc ripple (README line 46, no herb smoke row, sign-off range) | M1 Files and Step 3 (BADGES-6); M8 Step 3 |
+| `Placement()` used the follower's shown flag; binding-then-open | Builder decisions *The placement rule*; M2 tests; TREE-16 |
+| Escape while docked | Builder decisions *Escape while docked*; M2 test; TREE-21 |
+| The button hid the tree while it showed another root | Builder decisions *The button's toggle*; M2 interface and test |
+| `NS.Tip` does not exist | Builder decisions *The tooltip handle*; M3 Interfaces and test |
+| `Classify:BestVendor` takes a sources table; TreeModel's `vendorPrice` copy | Builder decisions *Prices*; M5 Files, interface and test |
+| The Bar's `row` preset hides markers; D8's reason | Builder decisions *The skill bar*; M5 tests; D8 reworded |
+| No repaint on late item or spell data; profit on a partial total | Builder decisions *Late item and spell data* and *Profit*; M5 tests |
+| The `OpenRecipe` probe row already exists; the forever-quirks bullet | M4 Files (keep the row) and docs (rewrite the bullet) |
+| `FLY_HINT_H` left behind | M7 Files |
+| The M8 ledger row could not record its own hash | Run ledger rule; M8 Steps 5 and 9 |
+| The layering risk was aimed at the wrong thing | Builder decisions *Docked* (pf's strata); D10; TREE-15; *Open questions* |
+
+Skipped: none.
 
 ## Open questions and risks
 
 - **Thresholds:** WoW Forever's recipe info likely carries no skill thresholds, so the bar and the chance will be hidden at release. LibKa0s-Recipes-1.0 already carries `min`/`yellow`/`gray` from the wago `wowf` DB2 (SkillLineAbility, MIT-clean, our own generated data). The spec says client recipe info only, so this plan does not use it. The owner may rule that the DB2 table counts as the client's data.
-- **APIs unverified on WoW Forever:** `C_TradeSkillUI.OpenRecipe`, `C_Item.GetItemSpell` + `C_Spell.GetSpellDescription`, `GetChildProfessionInfo().skillLevel` and Auctionator's API. Each is guarded, has a probe row, and degrades to a hidden line.
-- **Layering:** the docked window is HIGH while ProfessionsFrame is a UI panel. A Blizzard dropdown that opens rightward could sit under it (smoke TREE-15).
+- **APIs unverified on WoW Forever:** `C_TradeSkillUI.OpenRecipe`, `C_TradeSkillUI.GetProfessionInfoByRecipeID`, `C_Item.GetItemSpell` + `C_Spell.GetSpellDescription`, `Spell:ContinueOnSpellLoad`, `GetChildProfessionInfo().skillLevel` and Auctionator's API. Each is guarded, has a probe row, and degrades to a hidden line.
+- **Layering:** Blizzard menus open at FULLSCREEN_DIALOG (frame-layering-§1), so they do not sit under our windows. The real risk was a HIGH docked tree covering UI panels pushed beside ProfessionsFrame (the character pane) and other addons' MEDIUM windows on that edge. The docked placement therefore takes ProfessionsFrame's strata (D10). Smoke TREE-15 opens the character pane with Professions and checks the side tabs.
+- **Escape order on Forever:** whether `CloseWindows` hides ProfessionsFrame before `CloseSpecialWindows` reaches the tree is unverified. The same-frame guard covers both orders. Smoke TREE-21 confirms it.
 - **Kit mocks:** the kit may not mock `W.ContextMenu`, `W.Bar` or `SortHeaderBar` in full. The suites spy on `NS.Widgets` and `NS.Skin` members, and a missing mock shape is a kit follow-up in LibKa0s, never a `tests/_kit/` edit.
 - **Size:** M3 is the largest milestone (chrome plus rows plus the Footer move). If its review finds too much, split the row work (`TreeRows.lua`) into its own commit within M3.
