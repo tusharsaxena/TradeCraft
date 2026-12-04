@@ -21,7 +21,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M0c Standards text + roster row | [x] pushed | WowAddonStandards `feat/2026-12-04-add-tradecraft` | 30e9b26, 81bb9b3 (v2.126.0) |
 | M1 Scaffold + repo + issues | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | 3095787, 979ebcd, 03b1785, d64be62; issues TradeCraft#1, ItemSearch#8 |
 | M2 Data core | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047, 8c9ed37, review fix 623dd7b (229 pass; matcats 1.60.1.71139, 412 trade goods) |
-| M3 Recipe-list pips + filter | [ ] | TradeCraft | — |
+| M3 Recipe-list pips + filter | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343, 779acb7 (246 pass; luacheck 0/0; lizard clean) |
 | M4 Reagent badges | [ ] | TradeCraft | — |
 | M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
 | M6 Mats bar | [ ] | TradeCraft | — |
@@ -269,7 +269,7 @@ else
 - Produces: `NS.RecipeList:Attach()` (via `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")`), `:Repaint()`, `:SetFilter(on:boolean)`, `:IsFilterOn()`.
 - Pip colours (bg/fg): full `#1f4d23/#9ff0a6` text `×N`; partial `#4d3a0d/#ffd36a` text `s/t`; sub `#13314d/#9fd0ff` text `+N`; none hidden. Anchored LEFT of `row.Label`. State lives in a weak-keyed table.
 
-- [ ] Step 1: failing tests:
+- [x] Step 1: failing tests:
   - "pip text per state";
   - "header rows (no recipeInfo) untouched";
   - "no field written to row";
@@ -277,10 +277,23 @@ else
   - "repaint on BAGS_CHANGED";
   - "filter dims rows with no pip (default mode)";
   - "disabled → callback no-ops (latch)".
-- [ ] Step 2: run. Expect FAIL.
-- [ ] Step 3: implement. The filter chip is our own Button anchored beside `RecipeList.FilterDropdown` (or the search box if that's missing). Dim mode sets the row's alpha through our own overlay texture, not by writing to the row.
-- [ ] Step 4: gate. Expect PASS.
-- [ ] Step 5: commit `feat: recipe-list mats pips and Have mats filter`.
+- [x] Step 2: run. Expect FAIL.
+- [x] Step 3: implement. The filter chip is our own Button anchored beside `RecipeList.FilterDropdown` (or the search box if that's missing). Dim mode sets the row's alpha through our own overlay texture, not by writing to the row.
+- [x] Step 4: gate. Expect PASS.
+- [x] Step 5: commit `feat: recipe-list mats pips and Have mats filter`.
+
+**M3 decisions (builder's calls, recorded here).**
+
+- Attach: `RecipeList:Attach()` runs on every stand-up and hands its hook to `EventUtil.ContinueOnAddOnLoaded` once. The client reads (`ProfessionsFrame…RecipeList`, `ScrollUtil.AddInitializedFrameCallback`, `EventUtil`) sit in `NS.Compat` (`RecipeListFrame`, `AddRowInitializer`, `ContinueOnAddOnLoaded`). A missing piece leaves the list bare, with a `[List]` debug line. The list's `OnShow` is a `HookScript` (non-writing) that restarts the filter's pass.
+- Pips (carry-over 2): evaluated only in the ScrollBox's init callback and on `ForEachFrame` repaints, so only rows on screen are evaluated, and `NS.Craft`'s memo absorbs repeats. Repaints run on `BAGS_CHANGED`, `KNOWN_CHANGED`, a `list.*` change (row `onChange`), a profile switch (`reloadProfile`) and the stand-up. Each is one `rows` perf bracket.
+- Placement (carry-over 3): the pip's RIGHT sits at the Label's LEFT minus 3 px, height 14, so nothing is drawn on the right edge where SkillUpForever puts its text. The dim is our own texture running from the row's left edge to the Label's right end, so the right edge (SkillUpForever's numbers, Blizzard's skill-up mark) stays undimmed and the row's alpha is never touched. Each row's decoration (holder frame at the row's level + `LAYERS.LEVEL.OVERLAY`, pip, fill, text, dim) is kept in a weak-keyed table. Our frames are parented to the row, and no field is written to it. The offsets are in `C.RECIPE_LIST`, and smoke ROWS-1/ROWS-4 check the fit on Forever.
+- Colors: the plan's hex pairs became skin owner tokens: `tc.pipFull`/`tc.pipFullBg`, `tc.pipPartial`/`tc.pipPartialBg`, `tc.pipSub`/`tc.pipSubBg`, plus `tc.dim` following `cover.dim`. The fg tokens follow `sem.good`/`sem.statusWarn`/`sem.info`, and the fills follow `card.bg`, so every skin draws them in its own palette. The scaffold's "pip colors with class-color companions" deferred rows are dropped: no color row is stored (schema.md *Deferred rows*). The pip texts are locale keys `×%d`, `%d/%d`, `+%d`.
+- Have mats filter state: session only (`NS.State.listFilter`), with no schema row, because it is a view toggle on Blizzard's list as its own filters are. It is off at login and forced off by the stand-down. `SetFilter` refuses (stays off) while stood down.
+- Hide mode: `list.filterMode = "hide"` dims too, so nothing reaches into the list's data provider until `/tc probe` (new fact `RecipeList.ScrollBox.GetDataProvider`) and the owner's smoke run confirm a safe path. The setting's tooltip now says so. This follows the plan's conservative default.
+- The full pass (carry-over 2): the chip's count (`Have mats (N)`, learned recipes with a pip) comes from a pass over `GetAllRecipeIDs` filtered by `GetRecipeInfo().learned`. It runs as AceTimer slices of at most `C.RECIPE_LIST.SLICE_MS` = 2 ms (`debugprofilestop`), each a `filter` perf bracket, and starts 0.25 s after its trigger (past the data core's 0.2 s debounces). Triggers are the filter turning on, the list shown, `TRADE_SKILL_DATA_SOURCE_CHANGED`, `BAGS_CHANGED` and `KNOWN_CHANGED`. Each trigger cancels the running pass, so passes never stack. The dim itself needs no pass, because rows are dimmed as they paint. The pass also warms the memo.
+- Chip: our own Button parented to the RecipeList, LEFT at the `FilterDropdown`'s RIGHT + 4 (`FilterButton`, then `SearchBox`, as fallbacks; with none, above the list's top-right). It is painted with `S.Button`, and its label uses `S.StateButtonLabel` (accent while on). The tooltip goes through LibKa0s-Tooltip-1.0 `ShowLines(…, "chrome")` / `HideFor`. The chip hides on a linked view and while stood down.
+- Diagnostics: `integrations` gains `recipe list: attached= filter= passCount=`. The probe gains `ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoaded`, `RecipeList.FilterDropdown` and `RecipeList.ScrollBox.GetDataProvider`.
+- Tests: the kit has no ScrollBox mock, so `tests/test_recipe_list.lua` builds a fake Professions window with a recorded `GetPoint` (the kit's frames answer GetPoint with themselves). `tests/datacore_env.lua` passes `opts.mock` through. Review Focus 4's "linked view untouched" is in it and checks three things: no pip, no evaluation, no known-cache write.
 
 ## M4: Reagent source badges
 
@@ -291,7 +304,7 @@ else
 - Produces: `NS.ReagentBadges:Attach()` (hooks `SchematicForm:Init` plus `AllocationsModified`), `:Refresh(recipeID)`.
 - Badge text: `Gathered · <Sub>` (Herb, Mining, Skinning, Fishing, Mob drop, Container), `Vendor · <price>`, `Crafted`.
 - Detail line: best source (nearest vendor name and zone; top drop with chance; node name).
-- Colours: Gathered `#6fd37a`, Vendor `#f2c14e`, Crafted `#7fbfff`.
+- Colors: Gathered `#6fd37a`, Vendor `#f2c14e`, Crafted `#7fbfff`.
 - First use triggers the base ForeverDB load (the window is open, so this is an allowed "first use", never in combat). It defers to `PLAYER_REGEN_ENABLED` if needed.
 - Also adds the "Mats tree ▸" and "+ Shopping list" buttons, which consume M5/M7 via Bus messages `TREE_OPEN(recipeID)` and `SHOP_ADD(recipeID, qty)` (add both to `core/Bus.lua`).
 
