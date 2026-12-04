@@ -524,7 +524,9 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
 - **SHOP-5. Uncached items and skins.** On a fresh login the first rows may read "Loading item <id>" →
   they turn into names a moment later. Switch skins → the window follows. Result:
 - **SHOP-6. A shared held stack.** Hold 3 of a vendor mat, add a recipe needing 3 (chat: the bags
-  already hold them) and then one needing 1 more → the list asks for 1, not 0. Result:
+  already hold them) and then one needing 1 more → the list asks for 1, not 0. At a vendor with a
+  limited stock below what the list needs → the Need cell still reads the list's need, the row's
+  tooltip adds "N in stock", and the Price cell and the total price only what is in stock. Result:
 - **SHOP-7. Bundles and short gold.** At a vendor selling a mat in bundles (a stack count above 1, a
   limited one if you can find it), list fewer than a bundle and Buy → one whole bundle is bought, and
   the bags gain exactly the bundle (this confirms `BuyMerchantItem`'s quantity counts items on
@@ -538,8 +540,11 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
   "TradeCraft - Shopping List" (no "Ka0s") with the close mark alone (no settings mark); the column
   header band reads Item / Need / Price over the cells (no label over the boxes); the rows stripe
   every other row and wash on hover (the box's hover too); each row's tooltip opens beside the
-  window and names the item, its need, its price each and in all (or "not sold here") and every
-  recipe it is for. Check two skins. Result:
+  window and never over the merchant window, and names the item, its need, its price each and in all
+  (or "not sold here") and the recipes it is for (eight at most, then "+N more"). Hover a row and
+  press Escape, then reopen with `/tc shop` → no row is washed and no tooltip shows until you hover
+  one. A row priced at 10g or more reads in full (gold, silver and copper, no "…"). Switch skins with
+  the window open → the last row still clears the action bar. Check two skins. Result:
 - **SHOP-10. The Footer and the action bar.** The footer's left line is the total of the ticked rows
   (untick one: it follows) and its right line `v<version>`; above its rule the action bar reads "Buy
   missing mats" on the left, then Later and "Buy N items" on the right, none of them over the rule or

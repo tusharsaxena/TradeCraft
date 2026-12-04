@@ -7,8 +7,9 @@ local addonName, NS = ...
 --
 -- THE CHROME is NS.TreeChrome's, as a companion: the title `TradeCraft - Shopping List` with the close
 -- mark alone (no settings mark: a companion of the merchant window), the column header (an unlabeled
--- check column, Item, Need, Price), striped rows with a hover wash (S.ListRow) and a tooltip each (the
--- item, its need, its price each and in all, every recipe it is for), the action bar (the hint "Buy
+-- check column, Item, Need, Price), striped rows with a hover wash (S.ListRow, read from the pointer at
+-- paint time) and a tooltip each (the item, its need, the vendor's stock when that is less, its price
+-- each and in all, the recipes it is for), the action bar (the hint "Buy
 -- missing mats" left, Later and Buy right) and the library Footer (the total left, `v<version>`
 -- right). The title bar takes the skin's title.height through the chrome (D7 retired).
 --
@@ -39,7 +40,7 @@ local Tip = LibStub("LibKa0s-Tooltip-1.0", true)
 
 local frame, chrome
 local rows                                            -- the row pool
-local rowInfo = setmetatable({}, { __mode = "k" })    -- row -> { itemID, n, sold, checked, index, price, for }
+local rowInfo = setmetatable({}, { __mode = "k" })    -- row -> { itemID, n, need, sold, checked, index, price, for }
 local rowOf = setmetatable({}, { __mode = "k" })      -- a row's checkbox -> the row
 local unticked = {}                                   -- itemID -> true: rows the player unticked this visit
 local busy = false                                    -- a Buy click's purchases are on their way
@@ -53,10 +54,9 @@ end
 
 local function recipeNames(list)
     list = type(list) == "table" and list or {}
-    local name = recipeName
     if #list == 0 then return "" end
-    local text = name(list[1])
-    if list[2] then text = L["%s, %s"]:format(text, name(list[2])) end
+    local text = recipeName(list[1])
+    if list[2] then text = L["%s, %s"]:format(text, recipeName(list[2])) end
     if #list > 2 then text = L["%s +%d"]:format(text, #list - 2) end
     return text
 end
@@ -105,18 +105,30 @@ end
 
 local function moneyText(copper) return NS.Format.Money(math.floor((copper or 0) + 0.5)) end
 
--- A row's tooltip lines: its need, its price each and in all (or "not sold here"), every recipe it is for.
+-- What the row still needs (the list's own count), which a limited vendor's stock never lowers.
+local function needOf(info) return info.need or info.n end
+
+-- The recipes a row is for, one line each, TIP_FOR_MAX at most and then "+N more".
+local function forLines(lines, list)
+    list = type(list) == "table" and list or {}
+    for i = 1, math.min(#list, WIN.TIP_FOR_MAX) do
+        lines[#lines + 1] = L["For %s"]:format(recipeName(list[i]))
+    end
+    if #list > WIN.TIP_FOR_MAX then lines[#lines + 1] = L["+%d more"]:format(#list - WIN.TIP_FOR_MAX) end
+end
+
+-- A row's tooltip lines: its need, the vendor's stock when that is less, its price each and in all
+-- (what Buy takes; or "not sold here"), the recipes it is for.
 local function tipLines(info)
-    local lines = { { left = L["Need"], right = tostring(info.n) } }
+    local lines = { { left = L["Need"], right = tostring(needOf(info)) } }
     if info.sold then
+        if info.n < needOf(info) then lines[#lines + 1] = L["%d in stock"]:format(info.n) end
         lines[#lines + 1] = { left = L["Each"], right = moneyText(info.price) }
         lines[#lines + 1] = { left = L["Price"], right = moneyText((info.price or 0) * info.n) }
     else
         lines[#lines + 1] = L["not sold here"]
     end
-    for _, recipeID in ipairs(type(info["for"]) == "table" and info["for"] or {}) do
-        lines[#lines + 1] = L["For %s"]:format(recipeName(recipeID))
-    end
+    forLines(lines, info["for"])
     return lines
 end
 
@@ -126,10 +138,18 @@ local function wash(r)
     NS.Skin.ListRow(r, { stripe = (r.pos or 0) % 2 == 0, hover = r.hover == true })
 end
 
+-- What a row's tooltip opens beside: the window, and the merchant window with it while it is open,
+-- so a tooltip never covers MerchantFrame (nothing is written onto it).
+local function tipGroup()
+    local mf = Compat.MerchantOpen() and MerchantFrame
+    if mf then return { main = frame, panels = { mf } } end
+    return frame
+end
+
 local function showTip(r)
     local info = rowInfo[r]
     if not (info and Tip and type(Tip.ShowLines) == "function") then return end
-    Tip.ShowLines(r, itemName(info.itemID), tipLines(info), "body", { skin = addonName, group = frame })
+    Tip.ShowLines(r, itemName(info.itemID), tipLines(info), "body", { skin = addonName, group = tipGroup })
 end
 
 local function enterRow(r)
@@ -144,10 +164,25 @@ local function leaveRow(r)
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, r) end
 end
 
+-- Whether the pointer is on the row now (the box is inside it): the hover is read from the pointer at
+-- paint time, never from a flag a hidden row kept.
+local function overRow(r)
+    return type(r.IsMouseOver) == "function" and r:IsMouseOver() == true
+end
+
+-- A row leaving the screen (a relayout, the window closing) drops its hover and its tooltip.
+local function releaseRow(r)
+    if r.hover then leaveRow(r) end
+end
+
+local function releaseRows()
+    for _, r in ipairs(rows and rows.active or {}) do releaseRow(r) end
+end
+
 local function paintRow(r, info)
     r.name:SetText(itemName(info.itemID))
     r.icon:SetTexture(Compat.ItemIcon(info.itemID) or NS.TreeModel.PLACEHOLDER_ICON)
-    r.need:SetText(tostring(info.n))
+    r.need:SetText(tostring(needOf(info)))
     if info.sold then
         r.note:SetText(recipeNames(info["for"]))
         r.price:SetText(moneyText((info.price or 0) * info.n))
@@ -159,8 +194,12 @@ local function paintRow(r, info)
     NS.Skin.Text(r.need, info.sold and "body" or "muted")
     r.check:SetEnabled(info.sold)
     r.check:SetChecked(info.checked)
-    wash(r)
-    if r.hover then showTip(r) end   -- a repaint under a still pointer refreshes its tooltip
+    if overRow(r) then
+        enterRow(r)   -- a repaint under a still pointer refreshes its tooltip
+    else
+        r.hover = false
+        wash(r)
+    end
 end
 
 local function onCheck(self)
@@ -225,10 +264,11 @@ local function entries(matches)
     for _, e in ipairs(NS.Shopping:List()) do
         local m = byItem[e.itemID]
         if m then
-            sold[#sold + 1] = { itemID = e.itemID, n = m.n, sold = true, checked = not unticked[e.itemID],
+            sold[#sold + 1] = { itemID = e.itemID, n = m.n, need = e.n, sold = true, checked = not unticked[e.itemID],
                                 index = m.index, price = m.price, ["for"] = e["for"] }
         else
-            unsold[#unsold + 1] = { itemID = e.itemID, n = e.n, sold = false, checked = false, ["for"] = e["for"] }
+            unsold[#unsold + 1] = { itemID = e.itemID, n = e.n, need = e.n, sold = false, checked = false,
+                                    ["for"] = e["for"] }
         end
     end
     for _, u in ipairs(unsold) do sold[#sold + 1] = u end
@@ -348,6 +388,11 @@ local function buildActions(f)
     NS.Skin.Text(f.hint, "muted")
 end
 
+-- The window's height for `n` rows: the chrome's own layout around a body of the rows.
+local function height(n)
+    return chrome:HeightFor(math.max(1, n) * WIN.ROW_H + WIN.GAP)
+end
+
 local function build()
     local f = CreateFrame("Frame", WIN.NAME, UIParent, "BackdropTemplate")
     f:SetFrameStrata(LAYERS.STRATA.WINDOW)
@@ -369,16 +414,11 @@ local function build()
     NS.Skin.Text(f.empty, "muted")
     buildActions(f)
     rows = Pool.New()
+    f:SetScript("OnHide", releaseRows)   -- Escape, MERCHANT_CLOSED, Later: no hover outlives the window
+    -- A skin switch replays the title bar's title.height after this window was sized: size it again.
+    NS.SkinPaint(f, function() if SW.IsShown() then f:SetHeight(height(#SW.Rows())) end end)
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     return f
-end
-
--- The window's height for `n` rows: the title bar (the skin's title.height, read back from the
--- chrome), the column header, the rows and, under the body, the action bar and the Footer.
-local function height(n)
-    local title = tonumber(chrome.titleBar:GetHeight()) or 0
-    return 1 + title + TREE.HEADER_H + 2 + math.max(1, n) * WIN.ROW_H + WIN.GAP
-        + TREE.ACTION_H + NS.Widgets.FOOTER.HEIGHT + TREE.GAP
 end
 
 -- Beside the merchant when it is open, else the screen's center.
@@ -393,6 +433,7 @@ local function place()
 end
 
 local function lay(list)
+    releaseRows()
     Pool.ReleaseAll(rows)
     pending = {}
     for i, info in ipairs(list) do
@@ -431,6 +472,7 @@ end
 --- Close the window; the next visit ticks every sold row again.
 function SW.Hide()
     unticked, busy = {}, false
+    releaseRows()
     if frame then frame:Hide() end
 end
 
@@ -443,7 +485,7 @@ function SW.Rows()
     return out
 end
 
---- What a row shows: { itemID, n, sold, checked, index, price, for }.
+--- What a row shows: { itemID, n (what Buy takes), need (what the list asks), sold, checked, index, price, for }.
 function SW.Info(row) return rowInfo[row] end
 
 function SW.Frame() return frame end

@@ -330,8 +330,13 @@ and unregistered by the stand-down.
   takes), n capped at a limited slot's stock; with any match and `shop.autoOpen`, the window opens
   beside MerchantFrame once a visit (`MERCHANT_UPDATE` retries it while the visit has not opened it;
   `/tc shop` opens it any time). The window lists every entry, the sold ones first: a sold one ticked
-  with its recipes, its need and its price (the Need and Price columns; the row's tooltip adds the
-  price each and every recipe it is for), an unsold one grayed "not sold here"; the total (the
+  with its recipes, its need and its price (the Need column is the list's own need, never capped at a
+  limited slot's stock; the Price column and the total are what Buy takes, n capped at that stock; the
+  row's tooltip adds "N in stock" when the stock is less, the price each and the recipes it is for,
+  eight at most then "+N more", opened beside the window and MerchantFrame), an unsold one grayed
+  "not sold here"; a row's hover is read from the pointer whenever it is painted, and a row leaving
+  the screen (a relayout, the window closing) drops its hover and its tooltip. The window's height is
+  the chrome's (`chrome:HeightFor`), sized again after a skin switch; the total (the
   Footer's left line) and "Buy N items" (the action bar) follow the ticks. Buy (its OnClick alone): refused in combat and with no merchant; per ticked row
   (a snapshot), the merchant slot read again (the item found again by id if the list moved, skipped
   if gone), `BuyMerchantItem(index, qty)` with qty n in whole bundles, capped at one purchase, the

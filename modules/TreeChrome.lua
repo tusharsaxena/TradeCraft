@@ -36,6 +36,8 @@ local TREE, LAYERS = C.TREE, C.LAYERS
 
 -- What a centered title keeps clear of at each edge, the table S.TitleBar's `place` is given.
 local TITLE_PLACE = { left = 8, right = 8 }
+-- The title bar's inset from the window's top edge, and the body's gap under the column header.
+local TITLE_INSET, BODY_GAP = 1, 2
 
 local Chrome = {}
 Chrome.__index = Chrome
@@ -77,6 +79,7 @@ end
 
 local function placeTop(chrome, top)
     local t = chrome.top
+    chrome.topOffset = top or 0
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", chrome.titleBar, "BOTTOMLEFT", 0, -(top or 0))
     t:SetPoint("TOPRIGHT", chrome.titleBar, "BOTTOMRIGHT", 0, -(top or 0))
@@ -103,8 +106,8 @@ end
 
 local function buildTitle(chrome, f, spec)
     local bar = CreateFrame("Frame", nil, f)
-    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
-    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", TITLE_INSET, -TITLE_INSET)
+    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -TITLE_INSET, -TITLE_INSET)
     bar:EnableMouse(true)
     bar:RegisterForDrag("LeftButton")
     if spec.onDragStart then bar:SetScript("OnDragStart", spec.onDragStart) end
@@ -234,7 +237,7 @@ end
 local function placeBody(chrome)
     local b, f = chrome.body, chrome.frame
     b:ClearAllPoints()
-    b:SetPoint("TOPLEFT", chrome.header, "BOTTOMLEFT", 0, -2)
+    b:SetPoint("TOPLEFT", chrome.header, "BOTTOMLEFT", 0, -BODY_GAP)
     b:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, bottomInset(chrome))
 end
 
@@ -258,6 +261,19 @@ function Chrome:SetActionsShown(shown)
     if not self.actionBar then return end
     self.actionBar:SetShown(shown == true)
     placeBody(self)
+end
+
+--- The window height that leaves the body `bodyH` pixels, read from the chrome's own layout: the title
+--- bar's inset and height (the skin's title.height), the test strip's offset, the spacer under them,
+--- the column header and the body's gap under it, and below the body the action bar (when shown) and
+--- the Footer. A host sizing its window to its content asks this instead of copying the geometry.
+--- @param bodyH number
+--- @return number
+function Chrome:HeightFor(bodyH)
+    local title = tonumber(self.titleBar:GetHeight()) or 0
+    local spacer = tonumber(self.top:GetHeight()) or 0
+    return TITLE_INSET + title + (self.topOffset or 0) + spacer + TREE.HEADER_H + BODY_GAP
+        + (tonumber(bodyH) or 0) + bottomInset(self)
 end
 
 function Chrome:SetTitle(text) self.title:SetText(text or "") end

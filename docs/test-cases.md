@@ -443,7 +443,7 @@ Total.
 - tooltip: library-absent fallback skips comparison tooltips
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (33)
+### test_shopping.lua (42)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -478,6 +478,15 @@ Total.
 - shopping: the column header reads Item / Need / Price
 - shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
 - shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>
+- shopping: a hovered row the window closed on reopens with no hover and no tooltip
+- shopping: a hovered row its item left hides its tooltip
+- shopping: the leave hides the row's tooltip, and a repaint under a still pointer shows it again
+- shopping: an unsold row's tooltip reads not sold here and the recipes it is for
+- shopping: the Need column reads what the list needs, not the vendor's stock
+- shopping: a row's tooltip lists at most TIP_FOR_MAX recipes, then +N more
+- shopping: a row's tooltip opens beside the window and the merchant
+- shopping: the window's height follows the chrome's layout and a skin's title height
+- shopping: the Price cell is wide enough for gold, silver and copper
 
 ### test_tracker.lua (16)
 
@@ -730,7 +739,7 @@ Total.
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
-| test_shopping.lua | 33 |
+| test_shopping.lua | 42 |
 | test_tracker.lua | 16 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 11 |
@@ -752,4 +761,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **554** |
+| **Total** | **563** |
