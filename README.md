@@ -90,6 +90,7 @@ Ideas and problems go on the GitHub issues page, https://github.com/tusharsaxena
 
 | Version | Date | Highlights |
 |---|---|---|
+| 0.2.0 | 2026-12-04 | - One Recipe tree window in the Ka0s window look, docked beside the Professions window or floating, with a lock mark, and it remembers whether you left it open<br>- The new Mats tree lists the recipes that use a mat; Ctrl+click, the swap mark or the right-click menu moves a row between the two trees<br>- A recipe card with a skill bar, the skill-up chance, the item's Use text, mat costs (Auctionator prices if you have it) and profit per skill-up<br>- The mats bar takes Consumable Master's macro-bar look, and its mats and the trees' reagent rows show the game's own item tooltip<br>- Gathered mats rank above vendor mats, and a vendor with limited stock no longer makes a mat a vendor mat<br>- Known gap: until their icons are restored, the dock, swap and back marks show the letters D, ‹› and ‹ |
 | 0.1.0 | 2026-12-04 | - Craft marks on every recipe and a Have mats filter<br>- A source tag on each reagent, with the best source on hover<br>- The Mats tree, docked on the Professions window or in its own window, with sources and waypoints<br>- The mats bar of the trade goods in your bags<br>- Item tooltip lines, a shopping list that buys at the vendor, and a craft tracker<br>- Test mode, skins, the probe, diagnostics and the minimap button |
 
 ## Credits
