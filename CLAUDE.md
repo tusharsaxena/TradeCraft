@@ -26,7 +26,8 @@ When in doubt, treat standard conformance as a hard requirement and ask.
 Start here, then read the docs:
 
 - **`docs/ARCHITECTURE.md`** — module map, settings schema, message bus, slash surface, event
-  wiring, taint notes, known limitations, documented deviations. What this addon actually is.
+  wiring, documented deviations, with pointers to `docs/taint.md` (taint notes) and
+  `docs/known-limitations.md`. What this addon actually is.
 - **`docs/testing.md`** — how to verify: the headless harness, lint, and the green commit gate.
 - Topic detail in `docs/` as needed (`scope.md`, `module-map.md`, `schema.md`, `settings-panel.md`,
   `data-flow.md`, `common-tasks.md`, `debug.md`, `forever-quirks.md`, `smoke-tests.md`, …),

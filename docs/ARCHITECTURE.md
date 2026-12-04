@@ -128,159 +128,15 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 
 ## Taint Notes
 
-- Every frame is a plain insecure frame; the binding button is a plain `Button`, not a secure
-  template, so no protected call is reachable from it.
-- Nothing writes a field onto a Blizzard frame. The recipe-list pips (the plan's M3) keep each row's
-  decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
-  texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
-  (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
-  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. The Recipe tree
-  (v0.2.0's M2) is one window of ours, always parented to UIParent; docked, it is only anchored to
-  ProfessionsFrame's right edge (past other addons' side tabs, read on every host show through
-  pcall-guarded geometry reads). A 1x1 follower frame of ours, parented to ProfessionsFrame, drives
-  the docked window through its own OnShow / OnHide; nothing is hooked on ProfessionsFrame and
-  nothing is written to it. The window's library Footer runs LibKa0s-Core's pixel watch, which
-  post-hooks `SetScale` on the window and each ancestor; the window is UIParent's in both
-  placements, so the walk is window → UIParent and never reaches ProfessionsFrame (v0.2.0's M3,
-  pinned by `tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)`;
-  the one Blizzard frame it touches is UIParent, whose `SetScale` it post-hooks with
-  `hooksecurefunc` and whose `OnSizeChanged` it `HookScript`s, once for every Ka0s window, the
-  library-made secure post-hook the standard allows and the only exception to "no field on a
-  Blizzard frame";
-  [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) stays open as a library issue
-  and gates nothing here). The selection comes from an EventRegistry callback owned by
-  `NS.RecipeTree`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`
-  post-hook on the global `HandleModifiedItemClick` (never a replacement), made once; its body runs
-  under pcall, returns at once while stood down, and opens the window only for Alt alone, so a
-  Shift-click's chat insert is never touched. The reagent badges (M4) post-hook the
-  SchematicForm's `Init` with `hooksecurefunc` and register for its `AllocationsModified` callback
-  under `NS.ReagentBadges` as owner (the form's own CallbackRegistry, Auctionator's path), keep each
-  slot's badge in a weak-keyed side table, parent it to the slot, and walk the slot pool through a
-  pcall-guarded `EnumerateActive` (every field read off the form or a slot is pcall-guarded too,
-  and a forbidden form or slot is skipped); their two buttons are our own, parented to the form.
-  Both hook bodies run under pcall, so an error reaches the debug console, never Blizzard's `Init`
-  path. The callback sits in the form's CallbackRegistry, so its isolation rests on that registry:
-  Retail's `TriggerEvent` runs callbacks through `secureexecuterange`; WoW Forever's is confirmed by
-  `/tc probe`'s `secureexecuterange` fact and smoke row BADGES-4 (craft after changing an
-  allocation, no taint). The lead ratified the route at the start of M5 (the plan's M4 decisions).
-- Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
-  panel.
-- Numeric API reads go through `NS.Compat` with `IsSecret`. The item tooltip's hook (the plan's M7)
-  is LibKa0s-TooltipBlock-1.0's TooltipDataProcessor post call (or a GameTooltip
-  `OnTooltipSetItem` HookScript): it skips a forbidden or comparison tooltip and a secret item id,
-  only appends lines (never SetOwner, never Show), runs under the block's guard, and never loads
-  ForeverDB.
-- The item tooltip our own surfaces show (a mats-bar slot, a reagent or mat row; v0.2.0's M7, owner
-  ruling 8) owns GameTooltip for our own element only (LibKa0s-Tooltip-1.0 `Own`), fills it through
-  `SetItemByID` and `AddLine` under pcall, skips a forbidden tooltip and hides it only while our
-  element still owns it (`HideFor`). TradeCraft writes no field onto GameTooltip (what a surface adds
-  is kept in a weak-keyed table keyed by our own element); LibKa0s-Tooltip-1.0's placer keeps its
-  own private `__ka0sTip` record on the tooltip it places (library-owned, read by its `Replace`), as
-  v0.1.0's `ShowLines` path already did. That covers every `PlaceOr` / `PlaceBeside` call (the item
-  tooltip of the mats-bar slots and the tree rows) and `ShowLines` (`libs/LibKa0s/Tooltip.lua`,
-  Tooltip API version 2). The write is the vendored library's, not TradeCraft's: the library
-  publishes no placer that keeps the record in a side table, and TradeCraft never edits `libs/`.
-  The field is a plain table the client never reads. This is the plan's own Global Constraint (no
-  field on a Blizzard frame), not a rule of the standard, so it is a note here rather than a
-  register row (decided 2026-12-04 at the v0.2.0 M7 review; moved out of the register by the
-  v0.2.0 audit, TC-13). Re-check at every re-vendor of LibKa0s: a placer that keeps its record in a
-  weak-keyed table retires this note (to be raised with LibKa0s by the owner). GameTooltip is not
-  protected, so it opens in combat; the block keeps its own combat rule. The mats bar's flyout opens on a hover out
-  of combat only, and its slots, like the bar's, are plain buttons.
-- `BuyMerchantItem` (the shopping window, M7) runs only inside its Buy button's OnClick, never in
-  combat, once per ticked row of a snapshot (never more calls than ticked rows), each after the
-  merchant slot is read again, for min(n, stock, the most one purchase takes). Nothing else buys.
-- `/tc probe` reads presence by type and calls nothing it reports on; its recipe rows read the
-  selected recipe's `GetRecipeInfo` fields and skill through `NS.Compat`.
-- The recipe card (v0.2.0's M5) only reads: `GetRecipeInfo`'s fields, the profession's `skillLevel`,
-  `C_Item.GetItemSpell` / `C_Spell.GetSpellDescription`, `C_Item.GetItemInfo`'s sell price and
-  Auctionator's `GetAuctionPriceByItemID`, each through `NS.Compat`, secret-guarded and (the API and
-  spell reads) under pcall; its skill bar and lines are our own frames. Nothing is stored.
-- "Show in Professions" (the tree row menu, v0.2.0's M4) calls `C_TradeSkillUI.OpenRecipe` alone,
-  through `NS.Compat.OpenRecipe` under pcall: a documented C call whose answer Blizzard's own event
-  handler acts on, so nothing of ours touches the Professions window. It is offered only for a
-  learned recipe, with the API present, out of combat and with no linked or guild profession open,
-  refused in combat and while stood down, and `C.NAV.SHOW_IN_PROFESSIONS` turns it off if smoke row
-  NAV-6 sees taint. The row menu itself is LibKa0s-Widgets' shared `ContextMenu` (our own frames),
-  closed through its `CloseMenu` when the window that opened it hides or the addon stands down, and
-  the Mats tree is a plain window of ours.
+Every frame is a plain insecure frame, nothing writes a field onto a Blizzard frame, and every
+hook is a secure post-hook or an owned callback. The full notes, frame by frame, are in
+[taint.md](taint.md).
 
 ## Known Limitations
 
-- The mats bar scans bags 0..4, and the reagent bag only where the client defines one (unconfirmed
-  on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
-  nothing to show hides. Its flyout opens up or down by the screen half the button sits in (sideways
-  on a vertical bar), not by measured room; that rule is v0.1.0's, unchanged. Its shape is v0.2.0's:
-  one column up to six mats, rows of four past that, the biggest stack next to the button, clamped
-  to the screen (a long category near a screen edge is pushed back on screen rather than reopened
-  the other way).
-- Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
-- A profession the character drops stays in the learned-recipe cache, so its recipes still count as
-  known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines
-  `GetProfessions` lists on WoW Forever (a `/tc probe` fact; [forever-quirks.md](forever-quirks.md)).
-- The trade-skill reads (`C_TradeSkillUI`'s parent line, learned list, schematic and linked/guild
-  flags) are Retail's shapes, assumed on WoW Forever until `/tc probe` reads them
-  ([forever-quirks.md](forever-quirks.md)).
-- The kit's AceDB fake has no `char` table, so the data core suites seed `NS.db.char` themselves
-  (`tests/datacore_env.lua`); the real AceDB provides it.
-- The docked Recipe tree moves past other addons' side tabs only when they are children of
-  ProfessionsFrame starting at its right edge, read when the Professions window shows (and once more
-  on the next frame); a tab parented elsewhere, or one that appears while the window is already
-  shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
-  `Recipe tree ›` button opens and closes the tree.
-- Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
-  ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
-  `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).
-- The design's "≈" on a rate read from the base ForeverDB is drawn as "~" (U+2248 fails the kit's
-  glyph guard, which a skin face cannot draw), and it marks every rate while ForeverDB_Full is not
-  loaded: ForeverDB carries no per-row "predicted" flag to tell an Era-sourced rate apart.
-- A source line's waypoint needs ForeverDB loaded (its
-  spots) and points at the nearest spot on the player's continent; a container has no spot, and a
-  source only on another continent gets the first spot with no distance.
-- The pip colors are skin owner tokens, not rows.
-- The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with
-  `list.filterMode = "hide"`, until a safe path into the recipe list's data provider is measured on
-  WoW Forever ([forever-quirks.md](forever-quirks.md)). Its on/off is for the session.
-- The recipe-list pip and the Have mats chip are anchored by the Retail layout, checked against
-  wow-ui-source@7e99107 ([forever-quirks.md](forever-quirks.md)): the pip left of the row's label,
-  the chip above the Filter dropdown. On Retail's layout the space left of the label is the row's
-  skill-up difficulty icon (`SkillUps`), so the pip may cover it; the plan anchors the pip there to
-  keep the right edge free for SkillUpForever, and the owner rules on moving it once smoke row
-  ROWS-1 records what WoW Forever draws there. Their fit, beside SkillUpForever, is smoke rows
-  ROWS-1 and ROWS-4.
-- The reagent badges and their buttons are placed by Retail's layout (wow-ui-source@7e99107): each
-  badge across its slot's bottom 1..13 px, overlapping the bottom 6 px of the reagent name's box (a
-  three-line name can touch it), the buttons under Auctionator's frame
-  when it shows, else under the optional reagents or the Reagents block. Their fit on WoW Forever,
-  beside Auctionator and ItemTree, is smoke rows BADGES-1 and BADGES-3.
-- The first recipe selected in a session loads the base ForeverDB addon (some 12 MB, a short hitch),
-  out of combat; in combat it waits for the fight to end. A badge's best source is its tooltip, not
-  a line of text, because the slot has no room for one.
-- The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
-  closed repaints nothing and starts no pass; reopening it repaints and passes again.
-- The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
-- The `LibKa0s icons:` line in `CLAUDE.md` keeps `volume-high` although TradeCraft has no sound row:
-  it is one of the kit's library-drawn marks (`VendorSync.LIBRARY_MARKS`, the skinned sound picker's
-  play button in `OptionsMedia.lua`) every host with a settings list declares, and the vendor gate
-  goes red without it. Do not prune it at a re-vendor.
-- The recipe card's skill thresholds come from LibKa0s-Recipes-1.0 (`min`, `yellow`, `gray`; green
-  their midpoint) until `/tc probe` names WoW Forever's recipe-info fields for them and
-  `C.SKILL_THRESHOLD_FIELDS` is filled (smoke row CARD-1); the bar and the chance hide only for a
-  recipe neither knows. The player's skill is read for the recipe's own profession: without
-  `C_TradeSkillUI.GetProfessionInfoByRecipeID` (unverified on WoW Forever) a recipe of a profession
-  that is not open shows no bar or chance, and its profit reads per craft. The bands are drawn on a
-  threshold line under a one-fill bar (plan D8).
-- Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
-  without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
-  or auction price marks the total partial and withholds the profit.
-- The card's lines never wrap (one line of text per pane line). The Use text is word-wrapped onto
-  as many lines as it needs at `C.CARD.WRAP` characters, about what the docked pane holds; any other
-  long line (a cost row with a long item name, a profit line) is cut at the pane's width.
-- The auction line nets out the auction house's 5% cut (`C.PRICES.AUCTION_CUT`) but not the deposit.
-- In a linked or guild view the card shows no skill, bar or chance: whether
-  `GetProfessionInfoByRecipeID` follows the viewed player there is unverified, so neither skill read
-  is trusted.
-- Nothing has been run in the client: every smoke check is pending ([smoke-tests.md](smoke-tests.md)).
+The bank and alts are not counted, several WoW Forever API shapes are assumed until `/tc probe`
+or a smoke row confirms them, and nothing has been run in the client yet. The full list is in
+[known-limitations.md](known-limitations.md).
 
 ## Documentation map
 
@@ -288,7 +144,7 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 
 | Doc | Covers |
 |---|---|
-| `ARCHITECTURE.md` | This file — the hub: overview, module map summary, schema, bus, slash, events, taint, limitations, this map, deviations |
+| `ARCHITECTURE.md` | This file — the hub: overview, module map summary, schema, bus, slash, events, pointers to taint and limitations, this map, deviations |
 | `scope.md` | What TradeCraft answers, and what it deliberately leaves alone |
 | `module-map.md` | Every non-vendored file, its responsibility and the TOC's load order |
 | `schema.md` | The SavedVariables shape, every default and the migration path |
@@ -306,10 +162,10 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
 | `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (59 counted by the standard's grep, 2026-12-04, v0.2.0's M5) |
+| `known-limitations.md` | Present | Known Limitations passed 60 lines (74 at v0.2.0); the hub keeps a pointer |
+| `taint.md` | Present | Taint Notes passed 60 lines (76 at v0.2.0); the hub keeps a pointer |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
 | `message-bus.md` | Not applicable | Ten messages, not more than ten |
-| `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
-| `taint.md` | Not applicable | Taint Notes is under 60 lines |
 
 ### Verification and record (documentation-§3)
 

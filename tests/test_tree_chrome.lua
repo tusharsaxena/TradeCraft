@@ -355,7 +355,7 @@ test("tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-0
     assertTrue(rawget(RT.Frame(), "SetScale") ~= nil, "the watch ran: it post-hooked our window")
     assertTrue(rawget(P.pf, "SetScale") == nil, "and never ProfessionsFrame")
     assertTrue(rawget(c.m.UIParent, "SetScale") ~= nil,
-        "UIParent carries the library's documented secure post-hook (ARCHITECTURE Taint Notes)")
+        "UIParent carries the library's documented secure post-hook (docs/taint.md)")
     assertEqual(Env.keys(P.pf), before, "ProfessionsFrame's own keys are unchanged")
     c.done()
 end)

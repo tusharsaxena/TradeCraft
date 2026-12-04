@@ -23,7 +23,7 @@ local addonName, NS = ...
 --                     each ancestor; every tree window is UIParent's, so it never reaches
 --                     ProfessionsFrame (TC-07 retired, tests/test_tree_chrome.lua). It does post-hook
 --                     SetScale on UIParent: a hooksecurefunc the library makes once for every Ka0s
---                     window, which the standard allows (docs/ARCHITECTURE.md, Taint Notes).
+--                     window, which the standard allows (docs/taint.md).
 -- The shell and the title band are painted by S.Shell and S.Header, as every Ka0s window is.
 --
 -- The fields the hosts and suites read are mirrored onto the host's own frame (`f.titleBar`, `f.title`,
