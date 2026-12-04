@@ -372,7 +372,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (49)
+### test_matsbar.lua (50)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -423,6 +423,7 @@ Total.
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
 - mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
 - mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
+- layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
 
 ### test_waypoint.lua (12)
 
@@ -754,7 +755,7 @@ Total.
 | test_tree_nav.lua | 13 |
 | test_recipe_card.lua | 22 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 49 |
+| test_matsbar.lua | 50 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 19 |
 | test_shopping.lua | 42 |
@@ -779,4 +780,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **581** |
+| **Total** | **582** |

@@ -1101,3 +1101,25 @@ test("mats bar page: the Hidden mats list shows each hidden mat and Remove bring
     assertEqual(B.NS.GetSetting("bar.hidden")[HERB_B], nil, "Remove unhid it through the seam")
     assertEqual(B.cat("Herb").total, 45, "and the bar lists it again")
 end)
+
+-- A SetFrameLevel whose offset is a bare digit (`+ 2`), not a LAYERS.LEVEL member (frame-layering-§5).
+local function literalLevel(line) return line:find("SetFrameLevel%(.-%+%s*%d") ~= nil end
+
+test("layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member", function()
+    -- red under: a bare literal level such as MatsBarSlot's `+ 2` (TC-15, F-006), left behind when a
+    -- band is re-tuned in core/Constants.lua
+    assertTrue(literalLevel("    overlay:SetFrameLevel((tonumber(b:GetFrameLevel()) or 0) + 2)"),
+        "the scan catches a planted literal")
+    assertFalse(literalLevel("    f:SetFrameLevel(f:GetFrameLevel() + LAYERS.LEVEL.OVERLAY)"), "and passes a named one")
+    local list, scanned = io.popen("find core modules settings -name '*.lua' | sort"), 0
+    for path in list:lines() do
+        local n = 0
+        for line in io.lines(path) do
+            n = n + 1
+            if line:find("SetFrameLevel", 1, true) then scanned = scanned + 1 end
+            assertFalse(literalLevel(line), ("%s:%d sets a literal frame level"):format(path, n))
+        end
+    end
+    list:close()
+    assertTrue(scanned >= 8, "the scan reads the addon's SetFrameLevel calls")
+end)

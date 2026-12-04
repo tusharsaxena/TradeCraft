@@ -30,7 +30,9 @@ C.MINIMAP_PATH = "global.minimap.shown"
 
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
---   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE
+--   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE;
+--              a slot's count and label overlay (modules/MatsBarSlot.lua) at its slot's level
+--              + SLOT_TEXT, over the icon edge's holder at + 1
 --   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
 --   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
 --              opens from, set once at build; a child of the bar at its level + OVERLAY
@@ -52,7 +54,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- LibKa0s-Toast-1.0) and the waypoint arrow MEDIUM (LibKa0s-WaypointArrow-1.0).
 C.LAYERS = {
     STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH" },
-    LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
+    LEVEL  = { CONTENT = 2, SLOT_TEXT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
 -- The Mats bar page's category order (settings/Pages.lua), a LibKa0s-Widgets-1.0 ReorderList: a row's
