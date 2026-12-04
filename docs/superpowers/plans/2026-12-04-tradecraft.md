@@ -26,7 +26,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M5 Mats tree (docked + window) | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 5abc3a3 (M4 ledger, lead ruling), 945c351 (refactor: shared bracket, format, vendor ranking), efa1055, 419fa19 (ledger), review fix 2625170, 2f38798 (ledger) (315 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M6 Mats bar | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 82eea18 (M5 ledger), 3d19cad (tree "used in" mode), 81247ed, de4d334 (ledger), review fix fd52ef3, this ledger commit (345 pass; luacheck 0/0; lizard clean) |
 | M7 Tooltips, shopping, tracker, waypoints | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 41aaf36 (M6 ledger), 254c533, 97c72e7 (ledger), review fix 61ba487, this ledger commit (414 pass; luacheck 0/0; lizard clean) |
-| M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | baef7f8 (M7 ledger, settings audit, waypoint row), 603b099 (test-mode samples), 7d70556 (diagnostics, probe), 4418ffd (perf), 1bd6c8c (disabled, help), this ledger commit (430 pass; luacheck 0/0; lizard clean) |
+| M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | baef7f8 (M7 ledger, settings audit, waypoint row), 603b099 (test-mode samples), 7d70556 (diagnostics, probe), 4418ffd (perf), 1bd6c8c (disabled, help), 3ef028e (ledger), review fix 5d9bd53, this ledger commit (434 pass; luacheck 0/0; lizard clean) |
 | M9 Docs, smoke, automated-test bundle, review | [ ] | TradeCraft | — |
 | M10 Owner go-ahead → merge LibKa0s, tag, re-vendor, merge TradeCraft + standards, tag v0.1.0, cleanup | [ ] | all | — |
 
@@ -607,7 +607,7 @@ Shift shows every source.
 - `/tc help`: every verb was already there; a slash case now pins the M8 list (tree, bar, shop, track, probe, perf, diagnostics, skin, config, test, enable, disable) and checks each description is printed.
 - Not done here: in-game smoke for WAY-3, TEST-1, COMBAT-1 and the new probe and diagnostics lines (M9's smoke pass), and a full-length perf run recorded into an automated-test bundle (M9).
 
-**M8 review fixes (recorded with the fix commit).** Two reviews, both gate-green on 3ef028e, no blockers. Both majors and every minor are fixed:
+**M8 review fixes (5d9bd53).** Two reviews, both gate-green on 3ef028e, no blockers. Both majors and every minor are fixed:
 
 - Perf (major, review 1): `both()` makes one untimed call in each capture state before it times that state, and alternates which state goes first scenario by scenario, so the one-time costs (frames, pools, item caches, the first bag scan) no longer land in the Off row. At default iterations the Off and On bytes now match within a few bytes. The chain fixture is a root plus four levels (990900..990904) as its comment says. New `recipeIndexBuild` row: the real WoW Forever table's lazy index build, with `__built` cleared and the data file's builder put back before each build. The library drops the builder after its one build, so clearing `__built` alone counts 0 recipes. docs/performance.md lists it.
 - Tooltip test marker (major, review 2, preview-mode anti-pattern #97): the sample block's second row reads "Test mode: sample data" (`gtip.muted`), right under the brand. The test-mode case checks the marker is there and gone afterwards. Smoke TEST-1 names it.
