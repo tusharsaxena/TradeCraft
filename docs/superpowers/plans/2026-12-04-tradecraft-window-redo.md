@@ -21,7 +21,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | R1 Recipe Tree: one width, header bands, the go column, shopping mark | [x] done (unpushed) | 26d954a, 2604948, 5b02fa6 |
 | R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141, 101908c, a176c1b, 3047ea9, 0ad674a |
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535, 0942fea, 61893f0 |
-| R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750 |
+| R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750, 902a924, 9c123bb |
 | R5 Mats bar settings: Layout and Look tabs | [ ] todo | |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
 | R7 Docs sync, smoke rows, automated-test record (no bump) | [ ] todo | |
