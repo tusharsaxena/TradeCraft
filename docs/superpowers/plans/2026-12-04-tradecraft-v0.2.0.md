@@ -31,7 +31,7 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 | M0 Classification fix (spec decision 1) | [x] done before this plan | aa633ce, merged 772de85 |
 | M1 Rename: Recipe Tree / Mats Tree | [x] done (unpushed) | 58cc033, b0d40d6 (ledger), fcdf5e9 (review test), aa63d1b (review fix) |
 | M2 One Recipe Tree window: two placements and its ingress | [x] done (unpushed), dock art blocked on D6 (the mark draws its `D` glyph until the owner restores `external-link`) | 67c2c17, 81a7071 (ledger), 9bce316 (review fix) |
-| M3 Ka0s window chrome on the tree view (TC-07 retired) | [x] done (unpushed), swap art blocked on D6 (the swap mark draws its `‹›` glyph until the owner restores `transfer`) | `feat(chrome): Ka0s window chrome on the Recipe Tree; the library Footer replaces the host footer (TC-07 retired)` |
+| M3 Ka0s window chrome on the tree view (TC-07 retired) | [x] done (unpushed), swap art blocked on D6 (the swap mark draws its `‹›` glyph until the owner restores `transfer`) | 364c1d6, `docs(plan): mark M3 done in the run ledger` (ledger) |
 | M4 Mats Tree window and cross-tree navigation | [ ] todo | |
 | M5 Recipe card and reagent card (prices, skill, Use text) | [ ] todo | |
 | M6 Shopping list on the chrome | [ ] todo | |
