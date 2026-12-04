@@ -1,6 +1,6 @@
 local _, NS = ...
 -- core/Format.lua — NS.Format, the two figures more than one surface prints: money and a drop
--- chance, and a gathered subtype's label. The reagent badges' detail line (modules/ReagentBadges.lua) and the Mats tree's source
+-- chance, and a gathered subtype's label. The reagent badges' detail line (modules/ReagentBadges.lua) and the Recipe tree's source
 -- list (modules/TreeView.lua) both read them, so they live once here (the plan's M5 carry-over: no
 -- third copy).
 --

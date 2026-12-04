@@ -83,6 +83,25 @@ test("probe output lists all facts", function()
     end
 end)
 
+test("probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1", function()
+    -- red under: a card read (v0.2.0's M5) the probe cannot tell present from absent in game
+    local NS, _, m = T.enableAddon()
+    local text = table.concat(NS.Probe.Lines(), "\n")
+    for _, want in ipairs({ "C_TradeSkillUI.GetProfessionInfoByRecipeID:", "C_Item.GetItemSpell:",
+        "C_Spell.GetSpellDescription:", "ContinueOnSpellLoad:", "Auctionator.API.v1:",
+        NS.L["Recipe info fields"] .. ": " .. NS.L["no recipe selected yet"],
+        NS.L["Profession skill"] .. ": " .. NS.L["no recipe selected yet"] }) do
+        assertTrue(text:find(want, 1, true) ~= nil, "lists " .. want .. " in:\n" .. text)
+    end
+    -- a selected recipe: every field of its info, and the skill read for it
+    m.C_TradeSkillUI = { GetRecipeInfo = function() return { learned = true, name = "Fixture", skillLineAbilityID = 7 } end,
+        GetChildProfessionInfo = function() return { parentProfessionID = 164, skillLevel = 42 } end }
+    NS.RecipeTree.Current = function() return 990304 end
+    text = table.concat(NS.Probe.Lines(), "\n")
+    assertTrue(text:find(NS.L["Recipe info fields"] .. ": learned=boolean, name=string, skillLineAbilityID=number", 1, true) ~= nil, text)
+    assertTrue(text:find(NS.L["Profession skill"] .. ": ", 1, true) ~= nil, text)
+end)
+
 test("probe: the dispatcher counts every feature event, whichever module handles it", function()
     -- red under: events counted only by the handlers that remember to call NS.Probe.Seen (the
     -- merchant's, the zone's and the tracker's item-data handlers did not)

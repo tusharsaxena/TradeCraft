@@ -1,0 +1,80 @@
+# Known limitations — Ka0s TradeCraft
+
+What TradeCraft does not do yet, or does only on an assumption the client has not confirmed. This
+page holds the hub's Known Limitations section, spilled here once it passed 60 lines
+(documentation-§3); [ARCHITECTURE.md](ARCHITECTURE.md) keeps a pointer.
+
+- The mats bar scans bags 0..4, and the reagent bag only where the client defines one (unconfirmed
+  on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
+  nothing to show hides. Its flyout opens up or down by the screen half the button sits in (sideways
+  on a vertical bar), not by measured room; that rule is v0.1.0's, unchanged. Its shape is v0.2.0's:
+  one column up to six mats, rows of four past that, the biggest stack next to the button, clamped
+  to the screen (a long category near a screen edge is pushed back on screen rather than reopened
+  the other way).
+- Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
+- A profession the character drops stays in the learned-recipe cache, so its recipes still count as
+  known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines
+  `GetProfessions` lists on WoW Forever (a `/tc probe` fact; [forever-quirks.md](forever-quirks.md)).
+- The trade-skill reads (`C_TradeSkillUI`'s parent line, learned list, schematic and linked/guild
+  flags) are Retail's shapes, assumed on WoW Forever until `/tc probe` reads them
+  ([forever-quirks.md](forever-quirks.md)).
+- The kit's AceDB fake has no `char` table, so the data core suites seed `NS.db.char` themselves
+  (`tests/datacore_env.lua`); the real AceDB provides it.
+- The docked Recipe tree moves past other addons' side tabs only when they are children of
+  ProfessionsFrame starting at its right edge, read when the Professions window shows (and once more
+  on the next frame); a tab parented elsewhere, or one that appears while the window is already
+  shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
+  `Recipe tree ›` button opens and closes the tree.
+- Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
+  ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
+  `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).
+- The design's "≈" on a rate read from the base ForeverDB is drawn as "~" (U+2248 fails the kit's
+  glyph guard, which a skin face cannot draw), and it marks every rate while ForeverDB_Full is not
+  loaded: ForeverDB carries no per-row "predicted" flag to tell an Era-sourced rate apart.
+- A source line's waypoint needs ForeverDB loaded (its
+  spots) and points at the nearest spot on the player's continent; a container has no spot, and a
+  source only on another continent gets the first spot with no distance.
+- The pip colors are skin owner tokens, not rows.
+- The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with
+  `list.filterMode = "hide"`, until a safe path into the recipe list's data provider is measured on
+  WoW Forever ([forever-quirks.md](forever-quirks.md)). Its on/off is for the session.
+- The recipe-list pip and the Have mats chip are anchored by the Retail layout, checked against
+  wow-ui-source@7e99107 ([forever-quirks.md](forever-quirks.md)): the pip left of the row's label,
+  the chip above the Filter dropdown. On Retail's layout the space left of the label is the row's
+  skill-up difficulty icon (`SkillUps`), so the pip may cover it; the plan anchors the pip there to
+  keep the right edge free for SkillUpForever, and the owner rules on moving it once smoke row
+  ROWS-1 records what WoW Forever draws there. Their fit, beside SkillUpForever, is smoke rows
+  ROWS-1 and ROWS-4.
+- The reagent badges and their buttons are placed by Retail's layout (wow-ui-source@7e99107): each
+  badge across its slot's bottom 1..13 px, overlapping the bottom 6 px of the reagent name's box (a
+  three-line name can touch it), the buttons under Auctionator's frame
+  when it shows, else under the optional reagents or the Reagents block. Their fit on WoW Forever,
+  beside Auctionator and ItemTree, is smoke rows BADGES-1 and BADGES-3.
+- The first recipe selected in a session loads the base ForeverDB addon (some 12 MB, a short hitch),
+  out of combat; in combat it waits for the fight to end. A badge's best source is its tooltip, not
+  a line of text, because the slot has no room for one.
+- The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
+  closed repaints nothing and starts no pass; reopening it repaints and passes again.
+- The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
+- The `LibKa0s icons:` line in `CLAUDE.md` keeps `volume-high` although TradeCraft has no sound row:
+  it is one of the kit's library-drawn marks (`VendorSync.LIBRARY_MARKS`, the skinned sound picker's
+  play button in `OptionsMedia.lua`) every host with a settings list declares, and the vendor gate
+  goes red without it. Do not prune it at a re-vendor.
+- The recipe card's skill thresholds come from LibKa0s-Recipes-1.0 (`min`, `yellow`, `gray`; green
+  their midpoint) until `/tc probe` names WoW Forever's recipe-info fields for them and
+  `C.SKILL_THRESHOLD_FIELDS` is filled (smoke row CARD-1); the bar and the chance hide only for a
+  recipe neither knows. The player's skill is read for the recipe's own profession: without
+  `C_TradeSkillUI.GetProfessionInfoByRecipeID` (unverified on WoW Forever) a recipe of a profession
+  that is not open shows no bar or chance, and its profit reads per craft. The bands are drawn on a
+  threshold line under a one-fill bar (plan D8).
+- Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
+  without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
+  or auction price marks the total partial and withholds the profit.
+- The card's lines never wrap (one line of text per pane line). The Use text is word-wrapped onto
+  as many lines as it needs at `C.CARD.WRAP` characters, about what the docked pane holds; any other
+  long line (a cost row with a long item name, a profit line) is cut at the pane's width.
+- The auction line nets out the auction house's 5% cut (`C.PRICES.AUCTION_CUT`) but not the deposit.
+- In a linked or guild view the card shows no skill, bar or chance: whether
+  `GetProfessionInfoByRecipeID` follows the viewed player there is unverified, so neither skill read
+  is trusted.
+- Nothing has been run in the client: every smoke check is pending ([smoke-tests.md](smoke-tests.md)).

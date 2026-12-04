@@ -1,4 +1,4 @@
 <Bindings>
-	<!-- Show window (launcher-§6): clicks the plain, hidden TradeCraftToggleTree button that modules/TreeWindow.lua creates at load, whose click runs NS.TreeWindow.Toggle, the handler the launcher's Show window entry and /tc toggle run. Its label and NS.BINDINGS are set in modules/TreeWindow.lua. No default attribute: the player picks a key under Options, Keybindings, Ka0s TradeCraft, or on the General page's Keybindings tab. The button name is permanent once shipped. -->
+	<!-- Show window (launcher-§6): clicks the plain, hidden TradeCraftToggleTree button that modules/RecipeTree.lua creates at load, whose click runs NS.RecipeTree.Toggle, the handler the launcher's Show window entry and /tc toggle run. Its label (Toggle Recipe tree, the Recipe tree being the window it opens) and NS.BINDINGS are set in modules/RecipeTree.lua. No default attribute: the player picks a key under Options, Keybindings, Ka0s TradeCraft, or on the General page's Keybindings tab. The button name is permanent once shipped. -->
 	<Binding name="CLICK TradeCraftToggleTree:LeftButton" category="BINDING_HEADER_TRADECRAFT"/>
 </Bindings>

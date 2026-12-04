@@ -23,14 +23,19 @@ marked as such rather than listed as a requirement.
 - **Optional: ForeverDB.** The WoW Forever data addon TradeCraft reads drop sources and vendors
   from, through LibKa0s-ForeverDB-1.0 (`core/ForeverDBSetup.lua`). Never loaded at login, at file
   load or from a tooltip (clients-§11): the first recipe selected in a session loads it for the
-  reagent badges, or the Mats tree's first open, out of combat either way. Without it the badges fall
-  back to the recipe table and the item class, the tree shows recipes and counts with "Source needs
-  ForeverDB", and nothing errors.
+  reagent badges, or the Recipe tree's first open, out of combat either way. Without it the badges
+  fall back to the recipe table and the item class, the tree shows recipes and counts with "Source
+  needs ForeverDB", and nothing errors.
 - **Optional: ForeverDB_Full.** ForeverDB's uncapped companion: drop rates and map spots. Loaded
-  only on the Mats tree's first open, out of combat, unless the Load ForeverDB_Full setting says
+  only on the Recipe tree's first open, out of combat, unless the Load ForeverDB_Full setting says
   Never (`tree.fullDB`).
+- **Optional: Auctionator.** A third-party addon, not required and not vendored. The recipe card
+  (v0.2.0) reads its auction prices only through its public API, `Auctionator.API.v1`
+  (`GetAuctionPriceByItemID`, `core/Compat.lua`), when the card paints, and stores nothing. Without
+  it, or with no scan of an item, the card says "No auction data" and prices reagents from vendors
+  alone.
 
-Both are `## OptionalDeps:` lines (load order only); neither is a `## Dependencies` line, and each
+All three are `## OptionalDeps:` lines (load order only); none is a `## Dependencies` line, and each
 is read only behind a presence check. The recipe data itself is LibKa0s-Recipes-1.0's, vendored.
 
 The addon is not published on CurseForge yet: the TOC carries no `X-Curse-Project-ID` (a commented

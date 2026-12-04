@@ -92,7 +92,11 @@ end
 NS.DebugLog = lib:New({
     name      = addonName,   -- seeds the frame globals and the UISpecialFrames entries
     addonName = addonName,   -- the FOLDER the console's close / copy / clear marks are drawn from
-    title     = NS.Constants.BRAND,
+    -- The console's title is TradeCraft's own in-game window title, "TradeCraft - Debug" (owner
+    -- ruling 7): the short brand and the window name through the windows' "%s - %s" key, with the
+    -- library's own " — Debug" suffix set empty (L.TITLE_SUFFIX below). The diagnostics markers
+    -- (brandName) and chat keep the full brand.
+    title     = NS.L["%s - %s"]:format(NS.Constants.BRAND_SHORT, NS.L["Debug"]),
     font      = NS.Constants.FONT_MONO,
     slash     = NS.SLASH,
 
@@ -127,6 +131,7 @@ NS.DebugLog = lib:New({
         DIAG_WRITTEN = NS.L["Diagnostic report written to the debug console: %d lines. Use Copy to share it."],
         -- D:Report's one chat pointer (DebugLog minor 23), for a report verb this addon adds later.
         REPORT_WRITTEN = NS.L["%s: %d lines written to the debug console. Use Copy to share it."],
+        TITLE_SUFFIX = "",   -- the title above already names the window (owner ruling 7)
     },
 })
 

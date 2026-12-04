@@ -9,8 +9,8 @@
 | `help` | the library's help | answers |
 | `config` | `NS.OpenOptionsPanel` | answers |
 | `skin` | `NS.RunSkinVerb` → `O.SkinVerb` | refused (one line) |
-| `show` / `hide` / `toggle` | `NS.TreeWindow.Show` / `Hide` / `Toggle` | refused |
-| `tree` | `NS.TreeWindow.ShowItem` (the rest of the line is the item id) | refused |
+| `show` / `hide` / `toggle` | `NS.RecipeTree.Show` / `Hide` / `Toggle`, the Recipe tree window in its placement (`show` remembers it open, `hide` closed: `tree.open`) (the launcher's Show window and the key binding share `Toggle`) | refused |
+| `tree` | `NS.RecipeTree.ShowItem`, the Recipe tree on an item, pinned (it stops following the selection) (the rest of the line is the item id) | refused |
 | `bar` | `NS.MatsBar.Toggle` (`bar.enabled` through the seam; the launcher's Mats bar row) | refused |
 | `shop` | `NS.Shopping.Verb`: the shopping window, beside the merchant with its matches when one is open, else the list alone (Buy stays a click) | refused |
 | `track` | `NS.Tracker.Toggle`: the recipe tracker shown or hidden | refused |

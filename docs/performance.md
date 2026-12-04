@@ -1,12 +1,15 @@
 # Performance — Ka0s TradeCraft
 
-The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeCraftPerfDB`.
+The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeCraftPerfDB`. Its
+panel is titled `TradeCraft - Perf` (owner ruling 7: the short brand and `L["Perf"]` through the
+windows' `"%s - %s"` key, with the library's `" — Perf Run"` suffix set empty through the
+descriptor's `L.PANEL_TITLE_SUFFIX`).
 
 ## Buckets
 
 | Bucket | Bracketed in | `within` | Measures |
 |---|---|---|---|
-| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for both hosts: the docked panel and the window | — | one rebuild of a Mats tree's model and roll-up and its repaint |
+| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for both tree windows: the Recipe tree in either placement, docked or floating (`modules/RecipeTree.lua`), and the Mats tree (`modules/MatsTree.lua`, v0.2.0's M4; no key of its own) | — | one rebuild of a tree's model and roll-up and its repaint, the recipe card's paint included (v0.2.0's M5: `NS.TreeCard.Paint` runs inside the Recipe tree's refresh, no key of its own) |
 | `bar` | `modules/MatsBar.lua` `MB.Refresh` | — | one rebuild of the mats bar |
 | `bags` | `modules/Counts.lua`, the debounce timer's callback | — | one bag-generation bump: the cache cleared and `BAGS_CHANGED` sent, so every subscriber's recompute is inside it |
 | `known` | `modules/Known.lua`, the debounce timer's callback | — | one known-recipe refresh: the open profession's learned list read and compared, and `KNOWN_CHANGED` sent when it changed |
@@ -51,7 +54,7 @@ observed parent, and the report says "observed inside bags and at top level". Do
 its subscribers.
 
 **Hot paths covered (the M8 audit).** The data core (`bags`, `known`), the recipe list (`rows`,
-`filter`), the reagent badges (`badges`), the Mats tree in both hosts (`tree`, through
+`filter`), the reagent badges (`badges`), the Recipe tree in either placement (`tree`, through
 `NS.TreeView`), the mats bar (`bar`), the tooltip (`tooltip`), the tracker (`tracker`) and the
 shopping list (`shop`). Not bracketed, by design: the classification, craftability, recipe facts and
 tree model (they run inside the brackets above), the flyout's open (a hover), the shopping window's
@@ -64,9 +67,9 @@ the first bag scan), and the order alternates scenario by scenario:
 
 | Scenario | One iteration |
 |---|---|
-| `treeRefresh`, `barRefresh` | one repaint of the Mats tree window and of the mats bar, on test mode's sample |
+| `treeRefresh`, `barRefresh` | one repaint of the Recipe tree window (`NS.RecipeTree.Refresh`) and of the mats bar, on test mode's sample |
 | `bagStorm` | 20 `BAG_UPDATE_DELAYED`, then the one debounced bump and every `BAGS_CHANGED` subscriber (the bar over 200 held mats, a tracked recipe, the shopping list) |
-| `treeBuild4` | one rebuild of a Mats tree four sub-recipe levels deep (the depth cap) |
+| `treeBuild4` | one rebuild of a Recipe tree four sub-recipe levels deep (the depth cap) |
 | `barRefresh200` | one rebuild of the mats bar's grid over 200 held items in fourteen categories |
 | `tooltipRefill` | five refills of one item tooltip: the memo hit, the mark and the rows |
 | `haveMatsPass` | one Have mats full pass over 200 learned recipes, run to its end |
@@ -85,8 +88,8 @@ combat, through `LibKa0s-ForeverDB-1.0`.
 
 | Addon | Size on disk | When it loads | Memory added |
 |---|---|---|---|
-| ForeverDB | about 12 MB (clients-§11) | the first recipe selected (the reagent badges) or the first Mats tree opened, through the adapter's `Available()` | unmeasured until an in-game capture records it |
-| ForeverDB_Full | about 20 MB of Lua in 7 files (Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH_ROUND3/03_SPEC.md` §1.4) | the first Mats tree opened in a session, through the adapter's `LoadFull()` alone; `tree.fullDB = "never"` keeps it unloaded for good | unmeasured until an in-game capture records it |
+| ForeverDB | about 12 MB (clients-§11) | the first recipe selected (the reagent badges) or the first Recipe tree opened, through the adapter's `Available()` | unmeasured until an in-game capture records it |
+| ForeverDB_Full | about 20 MB of Lua in 7 files (Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH_ROUND3/03_SPEC.md` §1.4) | the first Recipe tree opened in a session, through the adapter's `LoadFull()` alone; `tree.fullDB = "never"` keeps it unloaded for good | unmeasured until an in-game capture records it |
 
 Neither size was measured on an install from this repo; both are the figures the collection
 recorded. Every lookup answers from the base rows while Full is not loaded, so no feature needs it.

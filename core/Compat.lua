@@ -7,7 +7,8 @@ local _, NS = ...
 -- Professions window's recipe list and its row initializer (the plan's M3), and its SchematicForm,
 -- the hooks the reagent badges hang on, Auctionator's frame under the reagents and the map reads of
 -- the badges' detail line (the plan's M4), the mats bar's bag scan and links (M6), and the extras'
--- world positions and merchant (M7).
+-- world positions and merchant (M7), and the recipe card's reads (v0.2.0's M5): the skill thresholds,
+-- the player's skill, an item's Use text and sell price, and Auctionator's auction price.
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret
 -- first, a missing API answers its documented absent value and never raises.
@@ -348,7 +349,32 @@ function Compat.ProfessionsFrame()
     return pf
 end
 
-local EDGE_SLACK = 8   -- a side tab may start this far inside the window's right edge and still count
+--- The current frame's time (GetTime(), the same for every call within one frame), or nil when it
+--- cannot be read (no GetTime, a raise, a secret). The Recipe tree's Escape rule compares two hides
+--- by it, and only when both were read.
+--- @return number|nil
+function Compat.FrameTime()
+    local fn = GetTime
+    if type(fn) ~= "function" then return nil end
+    local ok, t = pcall(fn)
+    if not ok then return nil end
+    return plainNumber(t)
+end
+
+local STRATA_NAMES = { BACKGROUND = true, LOW = true, MEDIUM = true, HIGH = true, DIALOG = true,
+    FULLSCREEN = true, FULLSCREEN_DIALOG = true, TOOLTIP = true }
+
+--- A frame's strata (GetFrameStrata, pcall-guarded and secret-guarded), or "MEDIUM" when it cannot
+--- be read or is not one of the client's eight names. The docked Recipe tree takes ProfessionsFrame's.
+--- @param frame table|nil
+--- @return string
+function Compat.FrameStrata(frame)
+    local s = Compat.Call(frame, "GetFrameStrata")
+    if Compat.IsSecret(s) or type(s) ~= "string" or not STRATA_NAMES[s] then return "MEDIUM" end
+    return s
+end
+
+local EDGE_SLACK = 8  -- a side tab may start this far inside the window's right edge and still count
 
 --- How far past `pf`'s right edge other addons' side tabs reach (ForeverCore, WhatsTraining): the
 --- widest shown child of `pf` that ends past that edge and starts within EDGE_SLACK px of it (or
@@ -451,6 +477,23 @@ function Compat.ItemLink(itemID)
     local _, link = C_Item.GetItemInfo(itemID)
     if Compat.IsSecret(link) or type(link) ~= "string" then return nil end
     return link
+end
+
+--- Whether the client has C_TradeSkillUI.OpenRecipe (the row menu's Show in Professions offers it only
+--- then; `/tc probe` reports it).
+--- @return boolean
+function Compat.CanOpenRecipe()
+    return type(C_TradeSkillUI) == "table" and type(C_TradeSkillUI.OpenRecipe) == "function"
+end
+
+--- Select `recipeID` in the Professions window through C_TradeSkillUI.OpenRecipe, the documented C
+--- call whose answer Blizzard's own event handler acts on (nothing of ours touches the window), under
+--- pcall. False without the API, in combat, or when the call raised.
+--- @param recipeID number
+--- @return boolean
+function Compat.OpenRecipe(recipeID)
+    if type(recipeID) ~= "number" or not Compat.CanOpenRecipe() or Compat.InCombatLockdown() then return false end
+    return (pcall(C_TradeSkillUI.OpenRecipe, recipeID)) == true
 end
 
 --- Put `link` into the open chat edit box, as a Shift+click on a bag item does (ChatEdit_InsertLink,
@@ -561,4 +604,189 @@ function Compat.BuyMerchantItem(index, qty)
     if type(BuyMerchantItem) ~= "function" or type(index) ~= "number" or type(qty) ~= "number" then return false end
     BuyMerchantItem(index, qty)
     return true
+end
+
+-- ── the recipe card's reads (v0.2.0's M5) ──────────────────────────────────────────────────
+
+local BANDS = { "orange", "yellow", "green", "gray" }
+
+-- The client's thresholds: the four C.SKILL_THRESHOLD_FIELDS read off GetRecipeInfo, all plain
+-- numbers, or nil (a field unnamed, absent or secret: a partial answer counts as absent).
+local function clientThresholds(recipeID)
+    local fields = NS.Constants.SKILL_THRESHOLD_FIELDS
+    if type(fields) ~= "table" then return nil end
+    local info = tradeSkillCall("GetRecipeInfo", recipeID)
+    if Compat.IsSecret(info) or type(info) ~= "table" then return nil end
+    local out = { source = "client" }
+    for _, band in ipairs(BANDS) do
+        local key = fields[band]
+        local v = type(key) == "string" and plainNumber(info[key])
+        if not v then return nil end
+        out[band] = v
+    end
+    return out
+end
+
+-- LibKa0s-Recipes-1.0's thresholds: min (orange), yellow and gray, green the record's own or the
+-- standard midpoint; nil unless min, yellow and gray are numbers. A degenerate record is no record:
+-- yellow or gray at 0 or below (the data carries a few with yellow = gray = 0) answers nil, so the bar
+-- and the chance hide; an orange above yellow (min past yellow in the data) is clamped to yellow, so
+-- the bands stay in order.
+local function recipesThresholds(recipeID)
+    local R = NS.Recipes
+    local rec = R and type(R.Get) == "function" and R.Get(recipeID)
+    if type(rec) ~= "table" then return nil end
+    local o, y, g = rec.min, rec.yellow, rec.gray
+    if type(o) ~= "number" or type(y) ~= "number" or type(g) ~= "number" then return nil end
+    if y <= 0 or g <= 0 then return nil end
+    local green = type(rec.green) == "number" and rec.green or math.floor((y + g) / 2)
+    return { orange = math.min(o, y), yellow = y, green = green, gray = g, source = "recipes" }
+end
+
+--- A recipe's skill thresholds, { orange, yellow, green, gray, source }: the client's recipe info
+--- first (the fields C.SKILL_THRESHOLD_FIELDS names, source "client"), else LibKa0s-Recipes-1.0's
+--- min / yellow / gray with green their midpoint unless the record carries one (source "recipes"),
+--- else nil.
+--- @param recipeID number
+--- @return table|nil
+function Compat.RecipeSkillThresholds(recipeID)
+    if type(recipeID) ~= "number" then return nil end
+    return clientThresholds(recipeID) or recipesThresholds(recipeID)
+end
+
+--- Every field of a recipe's info (C_TradeSkillUI.GetRecipeInfo), as sorted "name=type" strings:
+--- `/tc probe`'s row, so the threshold field names can be read in game. {} without an answer.
+--- @param recipeID number
+--- @return table
+function Compat.RecipeInfoFields(recipeID)
+    local info = type(recipeID) == "number" and tradeSkillCall("GetRecipeInfo", recipeID)
+    local out = {}
+    if Compat.IsSecret(info) or type(info) ~= "table" then return out end
+    for k, v in pairs(info) do out[#out + 1] = ("%s=%s"):format(tostring(k), Compat.IsSecret(v) and "secret" or type(v)) end
+    table.sort(out)
+    return out
+end
+
+-- Whether `recipeID` belongs to the open profession: its LibKa0s-Recipes-1.0 skill line (or one of
+-- the shared lines) is the open profession's parent line.
+local function ofOpenProfession(recipeID)
+    local open = Compat.OpenProfessionParent()
+    local R = NS.Recipes
+    local rec = open and R and type(R.Get) == "function" and R.Get(recipeID)
+    if type(rec) ~= "table" then return false end
+    if rec.skillLine == open then return true end
+    for _, line in ipairs(type(rec.skillLines) == "table" and rec.skillLines or {}) do
+        if line == open then return true end
+    end
+    return false
+end
+
+-- A skillLevel read off a profession-info answer: a plain number above 0, else nil (a profession
+-- the player lacks answers 0).
+local function skillOf(info)
+    if Compat.IsSecret(info) or type(info) ~= "table" then return nil end
+    local v = plainNumber(info.skillLevel)
+    return v and v > 0 and v or nil
+end
+
+-- The open profession's skill: the child profession's skillLevel, else the base's; nil unreadable.
+local function openSkill()
+    for _, name in ipairs({ "GetChildProfessionInfo", "GetBaseProfessionInfo" }) do
+        local v = skillOf(tradeSkillCall(name))
+        if v then return v end
+    end
+    return nil
+end
+
+--- The player's skill in `recipeID`'s profession: C_TradeSkillUI.GetProfessionInfoByRecipeID's
+--- skillLevel where the client has it; else the open profession's skill, only when the recipe
+--- belongs to it; nil otherwise (another profession's recipe, nothing open, a secret, a skill of 0:
+--- a profession the player lacks). Nil in a linked or guild view (Compat.TradeSkillForeign): the
+--- open profession is another player's, and whether GetProfessionInfoByRecipeID follows the viewed
+--- player there is unverified, so neither read is trusted (docs/forever-quirks.md).
+--- @param recipeID number
+--- @return number|nil
+function Compat.ProfessionSkill(recipeID)
+    if type(recipeID) ~= "number" or Compat.TradeSkillForeign() then return nil end
+    local api = C_TradeSkillUI
+    if type(api) == "table" and type(api.GetProfessionInfoByRecipeID) == "function" then
+        local ok, info = pcall(api.GetProfessionInfoByRecipeID, recipeID)
+        return ok and skillOf(info) or nil
+    end
+    if not ofOpenProfession(recipeID) then return nil end
+    return openSkill()
+end
+
+--- An item's Use text: C_Item.GetItemSpell's spell, then C_Spell.GetSpellDescription, a non-empty
+--- plain string; nil without. The spell id comes second, so a caller can wait on a description
+--- the client has not loaded yet (Compat.OnSpellLoad); without C_Spell.GetSpellDescription there is
+--- nothing to wait for, so neither answers.
+--- @param itemID number
+--- @return string|nil, number|nil spellID
+function Compat.ItemUseText(itemID)
+    if type(itemID) ~= "number" or not (C_Item and type(C_Item.GetItemSpell) == "function") then return nil end
+    local ok, _, spellID = pcall(C_Item.GetItemSpell, itemID)
+    spellID = ok and plainNumber(spellID) or nil
+    if not spellID then return nil end
+    local api = C_Spell
+    if type(api) ~= "table" or type(api.GetSpellDescription) ~= "function" then return nil end
+    local ok2, text = pcall(api.GetSpellDescription, spellID)
+    if not ok2 or Compat.IsSecret(text) or type(text) ~= "string" or text == "" then return nil, spellID end
+    return text, spellID
+end
+
+--- Run `fn` once `spellID`'s data has loaded (Spell:CreateFromSpellID(id):ContinueOnSpellLoad(fn));
+--- a no-op without the API. CreateFromSpellID is a colon method (the Spell table is its self), and
+--- the client runs `fn` at once for a spell already cached: a caller must not re-enter itself from
+--- `fn` (modules/TreeCard.lua waits once a session and repaints on the next frame).
+--- @param spellID number
+--- @param fn function
+function Compat.OnSpellLoad(spellID, fn)
+    local S = Spell
+    if type(spellID) ~= "number" or type(fn) ~= "function" or type(S) ~= "table"
+        or type(S.CreateFromSpellID) ~= "function" then return end
+    local ok, spell = pcall(S.CreateFromSpellID, S, spellID)
+    if ok and type(spell) == "table" and type(spell.ContinueOnSpellLoad) == "function" then
+        pcall(spell.ContinueOnSpellLoad, spell, fn)
+    end
+end
+
+--- What a vendor pays for one of the item (C_Item.GetItemInfo's 11th answer), in copper; 0 for an
+--- item no vendor buys, nil while the item is uncached (or the API is missing, or a secret).
+--- @param itemID number
+--- @return number|nil
+function Compat.ItemSellPrice(itemID)
+    if type(itemID) ~= "number" or not (C_Item and type(C_Item.GetItemInfo) == "function") then return nil end
+    local ok, sell = pcall(function() return select(11, C_Item.GetItemInfo(itemID)) end)
+    return ok and plainNumber(sell) or nil
+end
+
+-- Auctionator's public API table (Auctionator.API.v1), or nil while the addon is not loaded. Optional
+-- (`## OptionalDeps`); nothing else of Auctionator is read.
+local function auctionatorAPI()
+    local a = Auctionator
+    if Compat.IsSecret(a) or type(a) ~= "table" then return nil end
+    local api = type(a.API) == "table" and a.API.v1 or nil
+    return type(api) == "table" and api or nil
+end
+
+--- Whether Auctionator is loaded with the price read the card asks (its public API v1's
+--- GetAuctionPriceByItemID).
+--- @return boolean
+function Compat.AuctionatorLoaded()
+    local api = auctionatorAPI()
+    return api ~= nil and type(api.GetAuctionPriceByItemID) == "function"
+end
+
+--- The price a unit of the item last sold for as Auctionator scanned it, in copper:
+--- Auctionator.API.v1.GetAuctionPriceByItemID(C.PRICES.AUCTION_CALLER, itemID) under pcall, a positive
+--- plain number only. Nil without Auctionator, with no scan of the item, or on an error. Read only.
+--- @param itemID number
+--- @return number|nil
+function Compat.AuctionPrice(itemID)
+    local api = auctionatorAPI()
+    if type(itemID) ~= "number" or not api or type(api.GetAuctionPriceByItemID) ~= "function" then return nil end
+    local ok, v = pcall(api.GetAuctionPriceByItemID, NS.Constants.PRICES.AUCTION_CALLER, itemID)
+    v = ok and plainNumber(v) or nil
+    return v and v > 0 and v or nil
 end

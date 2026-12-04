@@ -8,6 +8,10 @@ local C = NS.Constants
 -- parent title, the key binding's section and the diagnostics markers. Never the TOC ## Title,
 -- never the folder name.
 C.BRAND = "Ka0s TradeCraft"
+-- The short brand (owner ruling 1 and 6 in the v0.2.0 plan): in-game HUD text, never settings. The
+-- item-tooltip block's first line and test mode's sample of it carry it now; the window titles and
+-- the mats bar's strip join in M2, M3 and M7 ("TradeCraft - <Window Name>").
+C.BRAND_SHORT = "TradeCraft"
 
 -- A real client font as the last rung, never nil (debug-logging-§2).
 C.FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
@@ -26,25 +30,31 @@ C.MINIMAP_PATH = "global.minimap.shown"
 
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
---   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE
+--   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE;
+--              a slot's count and label overlay (modules/MatsBarSlot.lua) at its slot's level
+--              + SLOT_TEXT, over the icon edge's holder at + 1
 --   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
 --   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
 --              opens from, set once at build; a child of the bar at its level + OVERLAY
---   T4 window  the Mats tree window (modules/TreeWindow.lua), HIGH (opened on demand: the owner's
---              ruling, 2026-12-04), toplevel, clamped; its title-bar marks at + CHROME and its test
---              strip at + OVERLAY over the window's level
+--   T4 window  the Recipe tree (modules/RecipeTree.lua), a child of UIParent: floating, HIGH (opened
+--              on demand: the owner's ruling, 2026-12-04); docked beside ProfessionsFrame, the
+--              host's own strata (Compat.FrameStrata, MEDIUM when unreadable: v0.2.0 plan D10);
+--              toplevel, clamped; its title-bar marks at + CHROME and its test strip at + OVERLAY
+--   T4 window  the Mats tree (modules/MatsTree.lua), a child of UIParent, HIGH, toplevel, clamped;
+--              its title-bar marks at + CHROME and its test strip at + OVERLAY; a row's hover mark
+--              (modules/TreeRows.lua) at its row's level + CHROME
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
 --              clamped, beside MerchantFrame; its close mark at + CHROME
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
---   docked     the Mats tree panel and its collapse tab (modules/TreePanel.lua), parented to
---              ProfessionsFrame, so they take its strata; their level is its level + CONTENT
+--   follower   the Recipe tree's 1x1 follower (modules/RecipeTree.lua), parented to ProfessionsFrame
+--              so its OnShow / OnHide track the host; it draws nothing
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
 -- LibKa0s-Toast-1.0) and the waypoint arrow MEDIUM (LibKa0s-WaypointArrow-1.0).
 C.LAYERS = {
     STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH" },
-    LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
+    LEVEL  = { CONTENT = 2, SLOT_TEXT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
 -- The Mats bar page's category order (settings/Pages.lua), a LibKa0s-Widgets-1.0 ReorderList: a row's
@@ -52,43 +62,83 @@ C.LAYERS = {
 -- the handle's gutter and the label, and that gutter's width when the library is absent.
 C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 
--- The Mats tree window (modules/TreeWindow.lua): its global name (the UISpecialFrames entry), its
--- default size (two panes: the node rows and the selected node's sources), its title bar's height,
--- the body's side margin and the gap between body lines.
-C.TREE_WINDOW = { NAME = "TradeCraftTreeWindow", WIDTH = 640, HEIGHT = 480, TITLE_H = 30, INSET = 8, GAP = 6 }
+-- The Recipe tree (modules/RecipeTree.lua), one window in two placements: its global name (the
+-- UISpecialFrames entry), its width while docked beside ProfessionsFrame (its height is the host's),
+-- its size while floating (two panes: the node rows and the selected node's sources), its gap past
+-- ProfessionsFrame's right edge (and past any side tab another addon hangs there). The title bar's
+-- height is the skin's title.height, read by S.TitleBar's `place` (modules/TreeChrome.lua).
+C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2 }
 
--- The Mats tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
+-- The Mats tree (modules/MatsTree.lua), a floating window of one pane (a mat and the recipes that use
+-- it): its global name (the UISpecialFrames entry) and its size.
+C.MATS_TREE = { NAME = "TradeCraftMatsTree", WIDTH = 520, HEIGHT = 420 }
+
+-- Moving between the trees (modules/TreeNav.lua): how many roots the Mats tree's history keeps (‹ ›),
+-- and the kill switch for the row menu's Show in Professions (C_TradeSkillUI.OpenRecipe; set false if
+-- smoke row NAV-6 sees taint, v0.2.0 plan D9).
+C.NAV = { HISTORY_MAX = 20, SHOW_IN_PROFESSIONS = true }
+
+-- The Mats tree's columns (modules/TreeRows.lua MatsColumns): Uses, Status and Can (Used in flexes).
+C.MATS_COLS = { USES = 44, STATUS = 80, CAN = 44 }
+
+-- Catalog art names the code asks for whose files are not yet under libs/LibKa0s/media/icons/. While a
+-- name is here its mark draws its glyph, since LibKa0s-Media resolves a name with no file to a blank
+-- texture. Empty since the v0.2.0 plan's D6 restore (external-link, transfer and chevron-left, byte for
+-- byte from the vendored tag, declared on CLAUDE.md's `LibKa0s icons:` line); a future icon waiting on
+-- a re-vendor goes here. tests/test_recipe_tree.lua's icon case holds the table and the line together.
+C.ICONS_PENDING = {}
+
+-- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
 -- 0 still lays this many), the tree pane's share of the width, the source pane's line height, the
--- footer's height and its buttons, the stepper's range, and the margin and gap inside the view.
+-- action bar's buttons, the stepper's range, and the margin and gap inside the view; and the chrome's
+-- (modules/TreeChrome.lua): the Source and Have columns' widths, the action bar's and the column
+-- header band's heights; and a row's hover mark width (modules/TreeRows.lua, v0.2.0's M4).
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14, TREE_SHARE = 0.56,
-    LINE_H = 16, LINES_MIN = 18, FOOT_H = 52, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
+    LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
     QTY_MAX = 99, PAD = 6, GAP = 4,
+    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, MARK_W = 72,
 }
 
--- The docked panel (modules/TreePanel.lua): its width, its gap past ProfessionsFrame's right edge
--- (and past any side tab another addon hangs there), and the collapse tab's size and drop from the
--- window's top.
-C.TREE_PANEL = { WIDTH = 520, GAP = 2, TAB_W = 20, TAB_H = 64, TAB_Y = -60 }
+-- The recipe card (modules/TreeCard.lua, v0.2.0's M5): the skill bar's height inside its line, the
+-- indent of a line under a heading (a source, a cost row), and the most characters of the Use text on
+-- one line (the pane's lines never wrap; about what the docked pane's width holds).
+C.CARD = { BAR_H = 12, INDENT = "  ", WRAP = 38 }
+
+-- The client's recipe-info fields that carry a recipe's skill thresholds, by band: { orange = "<field>",
+-- yellow = ..., green = ..., gray = ... } (core/Compat.lua RecipeSkillThresholds). EMPTY until `/tc probe`
+-- (its "Recipe info fields" row, smoke CARD-1) names them on WoW Forever; until then the thresholds come
+-- from LibKa0s-Recipes-1.0 (v0.2.0 plan, owner ruling 2). All four must be named and read as plain numbers.
+C.SKILL_THRESHOLD_FIELDS = {}
+
+-- Prices (modules/Prices.lua): the caller id Auctionator's public API is asked under, and the share
+-- of a sale the auction house keeps (the recipe card's auction line nets it out, modules/RecipeCard.lua).
+C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
 
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
 -- (modules/MatsBarBar.lua, modules/MatsBarGrid.lua): a category label's height under its button,
--- the flyout's columns, side padding, header and hint heights and its gap to the button it opens
--- from, the hover grace before a flyout closes (seconds), and the grid's label column.
+-- the slot's count and label sizes in the HUD face (modules/MatsBarSlot.lua, scaled by the skin's HUD
+-- size), the flyout (headerless and hintless since v0.2.0's M7): the most mats it shows as one column,
+-- its columns past that (rows of four), its padding and its gap to the button it opens from, the
+-- hover grace before a flyout closes (seconds), and the grid's label column.
 C.MATS_BAR = {
-    NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_H = 12,
-    FLY_COLS = 5, FLY_PAD = 6, FLY_HEADER_H = 16, FLY_HINT_H = 26, FLY_GAP = 4, FLY_GRACE = 0.3,
+    NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_H = 12, COUNT_SIZE = 12, LABEL_SIZE = 10,
+    FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72,
 }
 
--- The shopping window (modules/ShoppingWindow.lua): its global name, its width, its title bar's
--- height, a row's height, the checkbox's square, the body's side margin, the footer's height and its
--- two buttons' widths, the gap beside MerchantFrame, the most rows it lists, and how long Buy stays
--- off after a click when no bag change or list change lands first (a refused purchase), in seconds.
+-- The shopping window (modules/ShoppingWindow.lua, on NS.TreeChrome since v0.2.0's M6; its title bar
+-- takes the skin's title.height through the chrome): its global name, its width, a row's height, the
+-- checkbox's square, the column widths (the check column, Need (3 digits) and Price (wide enough for
+-- "12g 34s 56c"); Item takes the rest), the most "For <recipe>" lines a row's tooltip lists before
+-- "+N more", the action bar's two buttons' widths and height, the gap beside MerchantFrame, the most
+-- rows it lists, and how long Buy stays off after a click when no bag change or list change lands
+-- first (a refused purchase), in seconds.
 C.SHOP_WINDOW = {
-    NAME = "TradeCraftShoppingWindow", WIDTH = 300, TITLE_H = 26, ROW_H = 34, CHECK = 18, INSET = 8,
+    NAME = "TradeCraftShoppingWindow", WIDTH = 300, ROW_H = 34, CHECK = 18,
+    COL_CHECK = 20, COL_NEED = 36, COL_PRICE = 80, TIP_FOR_MAX = 8,
     LATER_W = 70, BUY_W = 110, BTN_H = 22, GAP = 4, ROWS_MAX = 12, BUY_SETTLE = 1.5,
 }
 

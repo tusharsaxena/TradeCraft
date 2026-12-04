@@ -17,13 +17,84 @@ local CLASSES = {
 }
 local NAMES = { [HERB_A] = "Bitterleaf", [HERB_B] = "Amberweed", [CLOTH] = "Coarse Cloth", [STONE] = "Grit",
                 [SWORD] = "Blade" }
+-- Thirty more invented herbs (990600..990629) for the flyout's shapes.
+local HERBS = {}
+for i = 0, 29 do
+    HERBS[i + 1] = 990600 + i
+    CLASSES[990600 + i], NAMES[990600 + i] = { 7, 9 }, "Herb " .. i
+end
+
+-- The game tooltip as the client fills it (owner ruling 8): SetItemByID clears the lines, writes the
+-- item's name and runs every Item post call (TradeCraft's block among them), as TooltipDataProcessor
+-- does; AddLine / AddDoubleLine / SetText record into `tip.lines`; Hide fires OnHide (the block's mark
+-- clears). `tip.items` keeps every SetItemByID.
+local ITEM_TYPE = 0
+local function itemTooltip(m, B)
+    B.posts = {}
+    m.Enum = m.Enum or {}
+    m.Enum.TooltipDataType = { Item = ITEM_TYPE, Currency = 5 }
+    m.TooltipDataProcessor = {
+        AddTooltipPostCall = function(kind, fn)
+            B.posts[kind] = B.posts[kind] or {}
+            table.insert(B.posts[kind], fn)
+        end,
+    }
+    local tip = m.GameTooltip
+    tip.lines, tip.items = {}, {}
+    local function add(self, text) self.lines[#self.lines + 1] = tostring(text) end
+    rawset(tip, "AddLine", add)
+    rawset(tip, "AddDoubleLine", function(self, l, r) add(self, tostring(l) .. " | " .. tostring(r)) end)
+    rawset(tip, "SetText", function(self, text)
+        self.lines = {}
+        add(self, text)
+    end)
+    rawset(tip, "NumLines", function(self) return #self.lines end)
+    rawset(tip, "IsForbidden", function() return false end)
+    rawset(tip, "GetName", function() return "GameTooltip" end)
+    rawset(tip, "SetOwner", function(self, owner) self.__owner = owner end)
+    rawset(tip, "GetOwner", function(self) return self.__owner end)
+    rawset(tip, "IsOwned", function(self, owner) return self.__owner == owner end)
+    rawset(tip, "ClearLines", function(self)
+        self.lines = {}
+        self:__fire("OnTooltipCleared")
+    end)
+    rawset(tip, "Hide", function(self)
+        self.__shown = false
+        self:__fire("OnHide")
+        return self
+    end)
+    rawset(tip, "SetItemByID", function(self, id)
+        self:ClearLines()
+        self.items[#self.items + 1] = id
+        add(self, B.names[id] or "?")
+        for _, fn in ipairs(B.posts[ITEM_TYPE] or {}) do fn(self, { id = id }) end
+    end)
+end
+
+-- Every frame made, with its template (B.made), and a clamp flag the kit's frames do not keep.
+local function recordFrames(m, B)
+    B.made = {}
+    local create = m.CreateFrame
+    m.CreateFrame = function(kind, name, parent, template, ...)
+        local f = create(kind, name, parent, template, ...)
+        B.made[#B.made + 1] = { frame = f, template = template }
+        rawset(f, "SetClampedToScreen", function(self, on) self.__clamped = on == true end)
+        rawset(f, "IsClampedToScreen", function(self) return self.__clamped == true end)
+        return f
+    end
+end
 
 -- A fresh enabled addon over a fake bag. `B.slots` is bag 0's slots ({ itemID, stackCount } each),
 -- `B.names` / `B.icons` what the client has cached, `B.requested` every item load asked for.
+-- `opts.spy(NS, B)` runs before the bags fill (the slots' first build).
 local function bags(slots, opts)
     opts = opts or {}
-    local NS, _, m = T.enableAddon{ inCombat = opts.inCombat }
-    local B = { NS = NS, m = m, slots = slots or {}, names = {}, icons = {}, requested = {}, links = {} }
+    local B = { names = {}, requested = {}, links = {} }
+    local NS, _, m = T.enableAddon{ inCombat = opts.inCombat, mock = function(m)
+        itemTooltip(m, B)
+        recordFrames(m, B)
+    end }
+    B.NS, B.m, B.slots, B.icons = NS, m, slots or {}, {}
     for id, name in pairs(NAMES) do B.names[id] = name end
     for id in pairs(CLASSES) do B.icons[id] = 5000 + (id % 1000) end
     m.C_Container = {
@@ -59,6 +130,26 @@ local function bags(slots, opts)
     function B.cat(key)
         for _, c in ipairs(B.model()) do if c.key == key then return c end end
     end
+    -- A slot of the item `itemID` on screen (the grid's, else the open flyout's).
+    function B.slotFor(itemID)
+        local list = NS.MatsBar.Slots()
+        for _, s in ipairs(NS.MatsBarBar.FlyoutSlots()) do list[#list + 1] = s end
+        for _, s in ipairs(list) do
+            local info = NS.MatsBarSlot.Info(s)
+            if info and info.itemID == itemID then return s end
+        end
+    end
+    function B.tipHas(text)
+        for _, l in ipairs(m.GameTooltip.lines) do if l == text then return true end end
+        return false
+    end
+    function B.tipCount(prefix)
+        local n = 0
+        for _, l in ipairs(m.GameTooltip.lines) do if l:sub(1, #prefix) == prefix then n = n + 1 end end
+        return n
+    end
+    -- Spies a case wants on the slots' first build go in before the bags fill.
+    if opts.spy then opts.spy(NS, B) end
     -- The bags were filled after login: the client's BAG_UPDATE_DELAYED says so.
     B.bump()
     return B
@@ -287,21 +378,435 @@ test("mats bar: grid layout, one row per category, sorted by count or by name", 
     assertEqual(rows[1].items[1], HERB_A, "by name: Bitterleaf before Zestroot")
 end)
 
-test("mats bar: the flyout lists the category's items under its header and hint", function()
+test("mats bar: the flyout has no header and no hint line", function()
+    -- red under: v0.1.0's flyout, "Herb · 2 items · 45 total" over the slots and the hint under them
     local B = bags(HELD)
-    B.NS.MatsBar.Refresh()
     local herb = B.NS.MatsBar.Icons()[1]
     herb:__fire("OnEnter")
     local fly = B.NS.MatsBarBar.Flyout()
     assertTrue(fly ~= nil and fly:IsShown(), "hover opens the flyout")
-    assertEqual(fly.header:GetText(), "Herb · 2 items · 45 total")
-    assertEqual(fly.hint:GetText(), "Click: mats tree \"used in\" · Shift-click: link · Alt-click: hide")
-    assertEqual(#B.NS.MatsBarBar.FlyoutSlots(), 2)
+    assertEqual(fly.header, nil, "no header")
+    assertEqual(fly.hint, nil, "no hint line")
+    assertEqual(#B.NS.MatsBarBar.FlyoutSlots(), 2, "the category's items")
     herb:__fire("OnLeave")
     B.m.__fireTimers()
     assertFalse(fly:IsShown(), "leaving closes it after the grace delay")
 end)
 
+-- Review Focus 5.
+test("mats bar: six mats are one column, seven are rows of four, thirty clamp to the screen; the biggest stack is nearest the bar", function()
+    -- red under: v0.1.0's five-to-a-row grid, a flyout in bag order, or one that can run off the screen
+    local B = bags({ { HERBS[1], 5 }, { HERBS[2], 20 }, { HERBS[3], 10 } })
+    local BL = B.NS.MatsBarBar
+    local function shape(n)
+        local s = BL.FlyoutLayout(n)
+        return s.cols .. "x" .. s.rows
+    end
+    assertEqual(shape(6), "1x6", "six: one column")
+    assertEqual(shape(7), "4x2", "seven: rows of four")
+    assertEqual(shape(30), "4x8", "thirty: eight rows of four")
+    assertEqual(shape(1), "1x1")
+    local herb = B.NS.MatsBar.Icons()[1]
+    rawset(herb, "GetCenter", function() return 400, 100 end)
+    rawset(B.m.UIParent, "GetHeight", function() return 768 end)
+    herb:__fire("OnEnter")
+    assertEqual(BL.Direction(), "up", "low on the screen it opens upward")
+    local nearest, best
+    for _, s in ipairs(BL.FlyoutSlots()) do
+        local off = BL.SlotOffset(s)
+        if best == nil or off < best then nearest, best = s, off end
+    end
+    assertEqual(B.NS.MatsBarSlot.Info(nearest).itemID, HERBS[2], "the stack of 20 sits next to the button")
+    assertEqual(best, 0, "with no offset from it")
+    local fly = BL.Flyout()
+    assertTrue(fly:IsClampedToScreen(), "the flyout is clamped to the screen")
+    -- thirty held herbs: eight rows of four, every one laid, still clamped
+    BL.Close()
+    local thirty = {}
+    for i, id in ipairs(HERBS) do thirty[i] = { id, i } end
+    B.slots = thirty
+    B.bump()
+    herb = B.NS.MatsBar.Icons()[1]
+    rawset(herb, "GetCenter", function() return 400, 100 end)
+    herb:__fire("OnEnter")
+    assertEqual(#BL.FlyoutSlots(), 30)
+    nearest, best = nil, nil
+    for _, s in ipairs(BL.FlyoutSlots()) do
+        local off = BL.SlotOffset(s)
+        if best == nil or off < best then nearest, best = s, off end
+    end
+    assertEqual(B.NS.MatsBarSlot.Info(nearest).n, 30, "the biggest of thirty is in the row by the button")
+    assertTrue(BL.Flyout():IsClampedToScreen())
+    rawset(B.m.UIParent, "GetHeight", nil)
+end)
+
+test("mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it", function()
+    -- red under: v0.1.0's bare icon (no edge), NumberFontNormal and the body text role, or a window
+    -- outline (IconBorder without hud, icon.outline) in place of the HUD's black edge
+    local borders, fonts = {}, {}
+    local B = bags(HELD, { spy = function(NS)
+        local S = NS.Skin
+        local realBorder, realFont = S.IconBorder, S.HudFont
+        S.IconBorder = function(frame, opts, ...)
+            borders[#borders + 1] = { frame = frame, opts = opts or {} }
+            return realBorder(frame, opts, ...)
+        end
+        S.HudFont = function(fs, opts, ...)
+            fonts[fs] = opts or {}
+            return realFont(fs, opts, ...)
+        end
+    end })
+    local b = B.NS.MatsBar.Icons()[1]
+    local edged
+    for _, e in ipairs(borders) do if e.frame == b.icon then edged = e end end
+    assertTrue(edged ~= nil, "the icon is edged through S.IconBorder")
+    assertTrue(edged.opts.hud == true, "as a HUD icon (icon.border: black under Ka0s Default)")
+    assertTrue(fonts[b.count] ~= nil, "the count wears the HUD face (S.HudFont)")
+    assertTrue(fonts[b.label] ~= nil, "the label wears the HUD face")
+    local point, rel, relPoint = b.count:GetPoint(1)
+    assertEqual(point, "BOTTOMRIGHT", "the count at the bottom right")
+    assertTrue(rel == b and relPoint == "BOTTOMRIGHT", "of the slot")
+    point, rel, relPoint = b.label:GetPoint(1)
+    assertTrue(point == "TOP" and rel == b and relPoint == "BOTTOM", "the label under the slot")
+    -- the count and the label sit on an overlay over the icon's edge (ConsumableMaster's
+    -- MacroBarButton), so the edge never cuts the count's outline
+    local over = b.count:GetParent()
+    assertTrue(over ~= b and over:GetParent() == b, "the count sits on an overlay child of the slot")
+    assertTrue(b.label:GetParent() == over, "the label too")
+    local others = 0
+    for _, child in ipairs({ b:GetChildren() }) do
+        if child ~= over then
+            others = others + 1
+            assertTrue(over:GetFrameLevel() > child:GetFrameLevel(), "the overlay over the icon's edge")
+        end
+    end
+    assertTrue(others >= 1, "the edge's holder is a child of the slot")
+    local tr, tg, tb = B.NS.Skin.HudTextColor()
+    local cr, cg, cb = b.count:GetTextColor()
+    assertEqual(table.concat({ cr, cg, cb }, ","), table.concat({ tr, tg, tb }, ","), "the count in hud.text")
+    local lr, lg, lb = B.NS.Skin.HudLabelColor()
+    local gr, gg, gb = b.label:GetTextColor()
+    assertEqual(table.concat({ gr, gg, gb }, ","), table.concat({ lr, lg, lb }, ","), "the label in hud.label")
+    local w, h
+    rawset(b, "SetSize", function(_, fw, fh) w, h = fw, fh end)
+    B.NS.MatsBar.Refresh()
+    rawset(b, "SetSize", nil)
+    assertTrue(w ~= nil and w == h, "square: " .. tostring(w) .. " x " .. tostring(h))
+end)
+
+test("mats bar: the bar's backdrop paints bar.bg and bar.border", function()
+    -- red under: v0.1.0's window panel (S.Panel) on the HUD bar
+    local B = bags(HELD)
+    local f = B.NS.MatsBar.Frame()
+    local function same(a, b, what)
+        assertEqual(table.concat(a, ","), table.concat(b, ","), what)
+    end
+    local r, g, b, a = B.NS.Skin.Color("bar.bg")
+    assertTrue(r ~= nil, "bar.bg resolves")
+    local br, bg, bb, ba = f:GetBackdropColor()
+    same({ br, bg, bb, ba }, { r, g, b, a or 1 }, "the backdrop in bar.bg")
+    r, g, b, a = B.NS.Skin.Color("bar.border")
+    br, bg, bb, ba = f:GetBackdropBorderColor()
+    same({ br, bg, bb, ba }, { r, g, b, a or 1 }, "the edge in bar.border")
+    B.NS.MatsBar.Icons()[1]:__fire("OnEnter")
+    local fly = B.NS.MatsBarBar.Flyout()
+    br, bg, bb, ba = fly:GetBackdropBorderColor()
+    same({ br, bg, bb, ba }, { r, g, b, a or 1 }, "the flyout wears the bar's edge too")
+end)
+
+test("mats bar: the grid layout draws the same slot", function()
+    -- red under: a grid slot built apart from the bar's (no edge, the old fonts)
+    local edged = {}
+    local B = bags(HELD, { spy = function(NS)
+        local real = NS.Skin.IconBorder
+        NS.Skin.IconBorder = function(frame, opts, ...)
+            if (opts or {}).hud == true then edged[frame] = true end
+            return real(frame, opts, ...)
+        end
+    end })
+    B.NS.SetByPath("bar.layout", "grid")
+    local slots = B.NS.MatsBar.Slots()
+    assertEqual(#slots, 3)
+    for i, s in ipairs(slots) do
+        assertTrue(edged[s.icon] == true, "grid slot " .. i .. " has the HUD edge")
+        assertTrue(s.count ~= nil and s.label ~= nil, "and the count and the label")
+        local point = s.count:GetPoint(1)
+        assertEqual(point, "BOTTOMRIGHT")
+    end
+end)
+
+test("mats bar: the drag strip reads TradeCraft - Mats bar while unlocked", function()
+    -- red under: v0.1.0's bare "Mats bar" strip, or "Ka0s TradeCraft" over it (owner ruling 1)
+    local B = bags(HELD)
+    B.NS.SetByPath("locked", false)
+    local h = B.NS.MatsBar.Frame().handle
+    assertTrue(h ~= nil and h:IsShown(), "the strip shows while unlocked")
+    assertEqual(h.label:GetText(), "TradeCraft - Mats bar")
+    assertTrue(h.label:GetText():find("Ka0s", 1, true) == nil, "no Ka0s on a HUD strip")
+    B.NS.SetByPath("locked", true)
+    assertFalse(h:IsShown(), "and goes with the lock")
+end)
+
+test("mats bar: the flyout opens on hover out of combat only and builds no secure frame", function()
+    -- red under: a hover opening the flyout in combat, or any secure template on the bar
+    local B = bags(HELD)
+    local herb = B.NS.MatsBar.Icons()[1]
+    B.m.inCombat = true
+    herb:__fire("OnEnter")
+    local fly = B.NS.MatsBarBar.Flyout()
+    assertTrue(fly == nil or not fly:IsShown(), "no flyout on a hover in combat")
+    herb:__fire("OnLeave")
+    B.m.inCombat = false
+    herb:__fire("OnEnter")
+    fly = B.NS.MatsBarBar.Flyout()
+    assertTrue(fly:IsShown(), "out of combat it opens")
+    B.NS.SetByPath("bar.layout", "grid")
+    assertTrue(#B.made > 0, "frames were recorded")
+    for _, e in ipairs(B.made) do
+        assertTrue(not tostring(e.template or ""):find("Secure", 1, true), "no secure template: " .. tostring(e.template))
+    end
+end)
+
+-- ── owner ruling 8: the slot tooltip is the game's item tooltip ─────────────────────────────
+
+test("mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with the shopping-list need and the click hints after the TradeCraft block, and no duplicate lines", function()
+    -- red under: the v0.1.0 Ka0s line tooltip, the slot's own Held line written under the block's, the
+    -- need missing, the hints anywhere but last, or a placement over the neighboring slots
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    local Tip = B.m.LibStub("LibKa0s-Tooltip-1.0")
+    local placed, real = nil, Tip.PlaceOr
+    Tip.PlaceOr = function(tip, el, kind, group, ...)
+        placed = { tip = tip, el = el, kind = kind, group = group }
+        return real(tip, el, kind, group, ...)
+    end
+    NS.Shopping.List = function() return { { itemID = HERB_B, n = 4, need = 4, ["for"] = {} } } end
+    NS.SetByPath("bar.layout", "grid")
+    local slot = B.slotFor(HERB_B)
+    slot:__fire("OnEnter")
+    local tip = B.m.GameTooltip
+    assertEqual(tip.items[#tip.items], HERB_B, "SetItemByID on GameTooltip")
+    assertTrue(tip:GetOwner() == slot, "owned by the slot")
+    assertTrue(placed and placed.tip == tip and placed.el == slot, "placed through the library")
+    assertEqual(placed.group, NS.MatsBar.Frame(), "beside the whole bar")
+    assertTrue(B.tipHas(NS.Constants.BRAND_SHORT), "the TradeCraft block is on it")
+    assertTrue(B.tipHas(L["Shopping list: need %d more"]:format(4)), "the shopping-list need")
+    assertEqual(B.tipCount("Held:"), 1, "one Held line: the block's, not the slot's again")
+    assertEqual(B.tipCount("Used in"), 0, "no used-in line of the slot's own while the block is on")
+    local n = #tip.lines
+    assertEqual(tip.lines[n - 2], L["Click: Mats tree"], "the click hints last")
+    assertEqual(tip.lines[n - 1], L["Shift-click: link"])
+    assertEqual(tip.lines[n], L["Alt-click: hide"])
+    slot:__fire("OnLeave")
+    assertFalse(tip:IsShown(), "the leave hides it")
+    -- a flyout slot: beside the bar and its open flyout
+    NS.SetByPath("bar.layout", "bar")
+    NS.MatsBar.Icons()[1]:__fire("OnEnter")
+    local fslot = B.slotFor(HERB_B)
+    fslot:__fire("OnEnter")
+    Tip.PlaceOr = real
+    local g = placed.group
+    assertTrue(type(g) == "table" and g[1] == NS.MatsBar.Frame() and g[2] == NS.MatsBarBar.Flyout(),
+        "beside the bar and its open flyout, the bar first")
+end)
+
+test("mats bar: with the TradeCraft block off the slot still adds used in and held", function()
+    -- red under: a slot tooltip that loses the held count and the recipes with the block turned off
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    NS.SetByPath("tooltip.enabled", false)
+    NS.Recipes.ByReagent = function(id) return id == HERB_B and { 990901, 990902 } or {} end
+    NS.Known.IsKnown = function(_, spell) return spell == 990901 end
+    NS.SetByPath("bar.layout", "grid")
+    B.slotFor(HERB_B):__fire("OnEnter")
+    assertFalse(B.tipHas(NS.Constants.BRAND_SHORT), "no block")
+    assertTrue(B.tipHas(L["Used in %d recipes, %d known"]:format(2, 1)), "used in, with the known count")
+    assertTrue(B.tipHas(L["Held: %d"]:format(30)), "held")
+    local tip = B.m.GameTooltip
+    assertEqual(tip.lines[#tip.lines], L["Alt-click: hide"], "the hints still last")
+end)
+
+test("mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while hovered", function()
+    -- red under: a slot tooltip stuck on "Loading item N", or one that refills after the pointer left
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    NS.SetByPath("bar.layout", "grid")
+    local slot = B.slotFor(HERB_B)
+    B.names[HERB_B] = nil
+    slot:__fire("OnEnter")
+    local tip = B.m.GameTooltip
+    assertEqual(tip.lines[1], L["Loading item %d"]:format(HERB_B), "loading")
+    local items = #tip.items
+    B.names[HERB_B] = "Amberweed"
+    B.m.__fireEvent("GET_ITEM_INFO_RECEIVED", HERB_B, true)
+    assertEqual(#tip.items, items + 1, "refilled through SetItemByID")
+    assertEqual(tip.lines[1], "Amberweed")
+    assertEqual(tip.lines[#tip.lines], L["Alt-click: hide"], "with its extras")
+    slot:__fire("OnLeave")
+    B.m.__fireEvent("GET_ITEM_INFO_RECEIVED", HERB_B, true)
+    assertEqual(#tip.items, items + 1, "no refill once the pointer left")
+end)
+
+test("mats bar: a client refresh of a slot's item tooltip keeps its extras, the hints still last", function()
+    -- red under: extras added only after ShowItem's own SetItemByID, so the client's refresh (its
+    -- TOOLTIP_DATA_UPDATE re-running the item fill and the post calls, never our AddLines) drops them
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    NS.Shopping.List = function() return { { itemID = HERB_B, n = 4, need = 4, ["for"] = {} } } end
+    NS.SetByPath("bar.layout", "grid")
+    local slot = B.slotFor(HERB_B)
+    slot:__fire("OnEnter")
+    local tip = B.m.GameTooltip
+    local before = #tip.lines
+    tip:SetItemByID(HERB_B)   -- the client's own refill, no ShowItem
+    assertEqual(#tip.lines, before, "the same lines after the refresh: " .. table.concat(tip.lines, " / "))
+    assertTrue(B.tipHas(NS.Constants.BRAND_SHORT), "the block again")
+    assertTrue(B.tipHas(L["Shopping list: need %d more"]:format(4)), "the need again")
+    assertEqual(B.tipCount(L["Click: Mats tree"]), 1, "the hints once")
+    assertEqual(tip.lines[#tip.lines], L["Alt-click: hide"], "and still last")
+    slot:__fire("OnLeave")
+    tip:SetItemByID(HERB_B)
+    assertEqual(B.tipCount(L["Click: Mats tree"]), 0, "no extras once the slot let the tooltip go")
+end)
+
+test("mats bar: the slot's extra lines wrap, its click hints stay one line", function()
+    -- red under: AddLine without the wrap flag, so a long extra line stretches the item tooltip
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    NS.SetByPath("tooltip.enabled", false)
+    NS.SetByPath("bar.layout", "grid")
+    local tip = B.m.GameTooltip
+    local wraps, add = {}, tip.AddLine
+    rawset(tip, "AddLine", function(self, text, r, g, b, wrap)
+        wraps[tostring(text)] = wrap
+        return add(self, text, r, g, b, wrap)
+    end)
+    B.slotFor(HERB_B):__fire("OnEnter")
+    assertEqual(wraps[L["Held: %d"]:format(30)], true, "an extra line wraps")
+    assertEqual(wraps[L["Click: Mats tree"]], false, "a click hint stays one line")
+end)
+
+test("mats bar: an uncached slot item is asked for once however often its slot is hovered", function()
+    -- red under: Compat.RequestItem on every show of an uncached item
+    local B = bags(HELD)
+    B.NS.SetByPath("bar.layout", "grid")
+    local slot = B.slotFor(HERB_B)
+    B.names[HERB_B] = nil
+    local before = #B.requested
+    for _ = 1, 3 do
+        slot:__fire("OnEnter")
+        slot:__fire("OnLeave")
+    end
+    local asked = 0
+    for i = before + 1, #B.requested do if B.requested[i] == HERB_B then asked = asked + 1 end end
+    assertEqual(asked, 1, "one request for three hovers")
+end)
+
+test("mats bar: in combat a hover on another category lets the open flyout close after its grace", function()
+    -- red under: the other category's hover canceling the close, so the first category's flyout
+    -- stays up under a button it does not belong to
+    local B = bags(HELD)
+    local icons = B.NS.MatsBar.Icons()
+    local herb, cloth = icons[1], icons[2]
+    assertTrue(B.NS.MatsBarSlot.Info(herb).cat.key ~= B.NS.MatsBarSlot.Info(cloth).cat.key, "two categories")
+    herb:__fire("OnEnter")
+    local fly = B.NS.MatsBarBar.Flyout()
+    assertTrue(fly:IsShown(), "open out of combat")
+    B.m.inCombat = true
+    herb:__fire("OnLeave")
+    herb:__fire("OnEnter")
+    B.m.__fireTimers()
+    assertTrue(fly:IsShown(), "back on its own category it stays")
+    herb:__fire("OnLeave")
+    cloth:__fire("OnEnter")
+    B.m.__fireTimers()
+    assertFalse(fly:IsShown(), "on another category it closes after the grace")
+    B.m.inCombat = false
+end)
+
+test("mats bar: the flyout lays its slots from the corner by the button in all four directions, sideways on a vertical bar", function()
+    -- red under: a wrong corner or sign in placeSlot (the biggest stack on the far side, slots laid
+    -- outside the flyout), or a vertical flyout's width and height left unswapped
+    local held = {}
+    for i = 1, 7 do held[i] = { HERBS[i], i == 2 and 50 or i } end
+    local B = bags(held)
+    local NS = B.NS
+    local BL = NS.MatsBarBar
+    rawset(B.m.UIParent, "GetHeight", function() return 768 end)
+    rawset(B.m.UIParent, "GetWidth", function() return 1024 end)
+    local function openAt(x, y)
+        BL.Close()
+        local herb = NS.MatsBar.Icons()[1]
+        rawset(herb, "GetCenter", function() return x, y end)
+        herb:__fire("OnEnter")
+        local fly, w, h = BL.Flyout(), nil, nil
+        rawset(fly, "SetSize", function(_, fw, fh) w, h = fw, fh end)
+        BL.Close()
+        herb:__fire("OnEnter")
+        rawset(fly, "SetSize", nil)
+        local biggest
+        for _, s in ipairs(BL.FlyoutSlots()) do
+            if NS.MatsBarSlot.Info(s).n == 50 then biggest = s end
+        end
+        return BL.Direction(), biggest, w, h
+    end
+    local cases = {
+        { "horizontal", 400, 100, "up", "BOTTOMLEFT", 1, 1 },
+        { "horizontal", 400, 700, "down", "TOPLEFT", 1, -1 },
+        { "vertical", 100, 400, "right", "TOPLEFT", 1, -1 },
+        { "vertical", 900, 400, "left", "TOPRIGHT", -1, -1 },
+    }
+    for _, c in ipairs(cases) do
+        NS.SetByPath("bar.orientation", c[1])
+        local dir, biggest, w, h = openAt(c[2], c[3])
+        assertEqual(dir, c[4], c[1] .. " at " .. c[2] .. "," .. c[3])
+        assertTrue(biggest ~= nil, dir .. ": the stack of 50 is laid")
+        local corner, x, y = BL.SlotPlace(biggest)
+        assertEqual(corner, c[5], dir .. ": laid from the flyout's corner by the button")
+        assertEqual(BL.SlotOffset(biggest), 0, dir .. ": the stack of 50 next to the button")
+        assertTrue(x * c[6] > 0 and y * c[7] > 0, dir .. ": inside the flyout, x " .. x .. " y " .. y)
+        if dir == "up" or dir == "down" then
+            assertTrue(w > h, dir .. ": rows of four run along the bar, " .. w .. " x " .. h)
+        else
+            assertTrue(h > w, dir .. ": turned sideways, four along the bar and two out, " .. w .. " x " .. h)
+        end
+    end
+    -- six on a vertical bar: one row of six running away from the button
+    local six = {}
+    for i = 1, 6 do six[i] = { HERBS[i], i } end
+    B.slots = six
+    B.bump()
+    local look = NS.MatsBar.Look()
+    local step, pad = look.size + look.gap, NS.Constants.MATS_BAR.FLY_PAD
+    local dir, _, w, h = openAt(100, 400)
+    assertEqual(dir, "right")
+    assertEqual(w, 6 * step - look.gap + 2 * pad, "six steps out")
+    assertEqual(h, step - look.gap + 2 * pad, "one step along the bar")
+    rawset(B.m.UIParent, "GetHeight", nil)
+    rawset(B.m.UIParent, "GetWidth", nil)
+end)
+
+test("mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None", function()
+    -- red under: a fixed WHITE8X8 1 px edge whatever bar.borderStyle and bar.borderSize state
+    local B = bags(HELD)
+    local NS = B.NS
+    local f = NS.MatsBar.Frame()
+    NS.SetByPath("skin.skin", "ka0s")
+    local bd = f:GetBackdrop()
+    assertEqual(bd.edgeFile, "Interface\\Buttons\\WHITE8X8", "Ka0s Default's None: the flat edge")
+    assertEqual(bd.edgeSize, 1)
+    -- LibSharedMedia as the client has it: the border names it registers (the suite loads none)
+    local LSM = B.m.LibStub("LibSharedMedia-3.0", true) or B.m.LibStub:NewLibrary("LibSharedMedia-3.0", 1)
+    local TOOLTIP_EDGE = "Interface\\Tooltips\\UI-Tooltip-Border"
+    rawset(LSM, "Fetch", function(_, kind, key) return kind == "border" and key == "Blizzard Tooltip" and TOOLTIP_EDGE or nil end)
+    NS.SetByPath("skin.skin", "wow")
+    bd = f:GetBackdrop()
+    assertEqual(bd.edgeFile, TOOLTIP_EDGE, "WoW Default's style through LibSharedMedia")
+    assertEqual(bd.edgeSize, 2, "at the skin's size")
+    NS.MatsBar.Icons()[1]:__fire("OnEnter")
+    assertEqual(NS.MatsBarBar.Flyout():GetBackdrop().edgeFile, bd.edgeFile, "the flyout wears it too")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
 test("mats bar: the flyout opens upward low on the screen and downward high on it", function()
     local B = bags(HELD)
     B.NS.MatsBar.Refresh()
@@ -370,55 +875,6 @@ test("mats bar: in click mode a press outside the flyout closes it, a press on i
     assertFalse(fly:IsEventRegistered("GLOBAL_MOUSE_DOWN"), "and stops listening")
 end)
 
-test("mats bar: a slot's tooltip opens beside the whole bar, a flyout slot's beside bar and flyout", function()
-    -- red under: the chrome placement (attached above the slot, over its neighbors; standalone-
-    -- windows Tooltip placement, anti-pattern #119), or a group of the slot alone
-    local B = bags(HELD)
-    local Tip = B.m.LibStub("LibKa0s-Tooltip-1.0")
-    local real, seen = Tip.ShowLines, nil
-    Tip.ShowLines = function(el, _, _, kind, opts) seen = { el = el, kind = kind, opts = opts or {} } end
-    local MB = B.NS.MatsBar
-    MB.SetLayout("grid")
-    local slot = MB.Slots()[1]
-    slot:__fire("OnEnter")
-    assertTrue(seen ~= nil and seen.el == slot, "shown for the slot")
-    assertEqual(seen.kind, "body", "a bar slot is a body element")
-    assertEqual(seen.opts.group, MB.Frame(), "beside the whole bar")
-    slot:__fire("OnLeave")
-    MB.SetLayout("bar")
-    MB.Icons()[1]:__fire("OnEnter")
-    seen = nil
-    local fslot = B.NS.MatsBarBar.FlyoutSlots()[1]
-    fslot:__fire("OnEnter")
-    Tip.ShowLines = real
-    assertTrue(seen ~= nil and seen.el == fslot, "shown for the flyout slot")
-    assertEqual(seen.kind, "body")
-    local g = seen.opts.group
-    assertTrue(type(g) == "table" and g[1] == MB.Frame() and g[2] == B.NS.MatsBarBar.Flyout(),
-        "beside the bar and its open flyout, the bar first")
-end)
-
-test("mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons", function()
-    -- red under: the flyout sized from the slot grid alone, the header past its edge
-    local B = bags(HELD)
-    B.NS.SetByPath("bar.iconSize", 24)
-    B.NS.SetByPath("bar.spacing", 0)
-    local herb = B.NS.MatsBar.Icons()[1]
-    herb:__fire("OnEnter")
-    local fly = B.NS.MatsBarBar.Flyout()
-    local C = B.NS.Constants.MATS_BAR
-    rawset(fly.header, "GetStringWidth", function() return 200 end)
-    rawset(fly.hint, "GetStringHeight", function() return 36 end)
-    local w, h
-    rawset(fly, "SetSize", function(_, fw, fh) w, h = fw, fh end)
-    B.NS.MatsBarBar.Close()
-    herb:__fire("OnEnter")
-    assertTrue(w >= 200 + 2 * C.FLY_PAD, "as wide as the header: " .. tostring(w))
-    local slots = 24   -- one row of 24-px slots, no spacing
-    assertTrue(h >= 2 * C.FLY_PAD + C.FLY_HEADER_H + slots + 36 + 4, "tall enough for the hint: " .. tostring(h))
-    assertEqual(fly.hint:GetWidth(), 200, "the hint wraps at the header's width")
-end)
-
 test("mats bar: a category label is one step wide and one line", function()
     local B = bags(HELD)
     local b = B.NS.MatsBar.Icons()[1]
@@ -429,14 +885,16 @@ end)
 
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
 
-test("mats bar: a click opens the Mats tree on the item in used-in mode", function()
+test("mats bar: a slot click opens the Mats Tree in used-in mode", function()
+    -- red under: the slot opening the Recipe tree (v0.1.0's one window, until v0.2.0's M4)
     local B = bags(HELD)
     B.NS.SetByPath("bar.layout", "grid")
     local slot = B.NS.MatsBar.Slots()[1]
     slot:__fire("OnClick", "LeftButton")
-    assertTrue(B.NS.TreeWindow.IsShown(), "the window opened")
-    assertEqual(B.NS.TreeWindow.ShownItem(), HERB_B)
-    local root = B.NS.TreeWindow.View():Root()
+    assertTrue(B.NS.MatsTree.IsShown(), "the Mats tree opened")
+    assertFalse(B.NS.RecipeTree.IsShown(), "not the Recipe tree")
+    local root = B.NS.MatsTree.View():Root()
+    assertEqual(root.itemID, HERB_B)
     assertTrue(root.usedIn == true, "in used-in mode")
 end)
 
@@ -448,7 +906,7 @@ test("mats bar: Shift+click links the item, Alt+click hides it", function()
     B.shift = false
     assertEqual(#B.links, 1)
     assertTrue(B.links[1]:find("|Hitem:" .. HERB_B, 1, true) ~= nil, "the item's link")
-    assertFalse(B.NS.TreeWindow.IsShown(), "a link opens nothing")
+    assertFalse(B.NS.MatsTree.IsShown(), "a link opens nothing")
     B.alt = true
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
     B.alt = false
@@ -462,7 +920,7 @@ test("mats bar: a right or middle click does nothing", function()
     B.NS.SetByPath("bar.layout", "grid")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "RightButton")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "MiddleButton")
-    assertFalse(B.NS.TreeWindow.IsShown(), "no tree opened")
+    assertFalse(B.NS.MatsTree.IsShown(), "no tree opened")
     B.NS.SetByPath("bar.layout", "bar")
     B.NS.SetByPath("bar.flyout", "click")
     B.NS.MatsBar.Icons()[1]:__fire("OnClick", "RightButton")
@@ -496,7 +954,7 @@ test("mats bar: a click in combat still works (no secure template, nothing prote
     B.NS.SetByPath("bar.layout", "grid")
     B.m.inCombat = true
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
-    assertTrue(B.NS.TreeWindow.IsShown())
+    assertTrue(B.NS.MatsTree.IsShown())
     B.m.inCombat = false
 end)
 
@@ -642,4 +1100,26 @@ test("mats bar page: the Hidden mats list shows each hidden mat and Remove bring
     remove:__fire("OnClick")
     assertEqual(B.NS.GetSetting("bar.hidden")[HERB_B], nil, "Remove unhid it through the seam")
     assertEqual(B.cat("Herb").total, 45, "and the bar lists it again")
+end)
+
+-- A SetFrameLevel whose offset is a bare digit (`+ 2`), not a LAYERS.LEVEL member (frame-layering-§5).
+local function literalLevel(line) return line:find("SetFrameLevel%(.-%+%s*%d") ~= nil end
+
+test("layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member", function()
+    -- red under: a bare literal level such as MatsBarSlot's `+ 2` (TC-15, F-006), left behind when a
+    -- band is re-tuned in core/Constants.lua
+    assertTrue(literalLevel("    overlay:SetFrameLevel((tonumber(b:GetFrameLevel()) or 0) + 2)"),
+        "the scan catches a planted literal")
+    assertFalse(literalLevel("    f:SetFrameLevel(f:GetFrameLevel() + LAYERS.LEVEL.OVERLAY)"), "and passes a named one")
+    local list, scanned = io.popen("find core modules settings -name '*.lua' | sort"), 0
+    for path in list:lines() do
+        local n = 0
+        for line in io.lines(path) do
+            n = n + 1
+            if line:find("SetFrameLevel", 1, true) then scanned = scanned + 1 end
+            assertFalse(literalLevel(line), ("%s:%d sets a literal frame level"):format(path, n))
+        end
+    end
+    list:close()
+    assertTrue(scanned >= 8, "the scan reads the addon's SetFrameLevel calls")
 end)

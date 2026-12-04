@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- core/WaypointSetup.lua — NS.Waypoint, the LibKa0s-WaypointArrow-1.0 seam (the plan's M7, the
--- design's §6.4 and §8): a source line the Mats tree lists (a creature, an object, a vendor) becomes
+-- design's §6.4 and §8): a source line the Recipe tree lists (a creature, an object, a vendor) becomes
 -- an arrow to the nearest of its ForeverDB spots on the player's continent.
 --
 -- THE PICK reads LibKa0s-ForeverDB-1.0's Spots only while ForeverDB is already loaded (the tree or

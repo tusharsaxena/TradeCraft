@@ -2,7 +2,11 @@
 
 ## The console
 
-LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/tc debug` toggles the window;
+LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`), titled `TradeCraft - Debug` (owner
+ruling 7: TradeCraft's own windows read `TradeCraft - <Window>`; the short brand and `L["Debug"]`
+through the windows' `"%s - %s"` key, with the library's `" — Debug"` suffix set empty through the
+descriptor's `L.TITLE_SUFFIX`; the diagnostics markers and chat keep `Ka0s TradeCraft`). `/tc debug`
+toggles the window;
 `/tc debug on` and `/tc debug off` turn logging on and off. The flag is session-only
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window, so a
 bug can be reproduced with the console closed and read afterwards. Lines are tag-first: `[Set]` (the
@@ -34,7 +38,7 @@ per section. This addon writes the sections, in `modules/Diagnostics.lua`:
 |---|---|
 | `identity` | stored and code schema version, the profile, `enabled` and stood-down, the latch's holds |
 | `settings` | every setting that differs from its default, plus `enabled`, `skin.source`, `skin.skin` always |
-| `state` | the Mats tree window shown and the item it was asked for; the mats bar shown, wanted and locked, test mode, its layout and how many categories, buttons and grid slots it drew; or "stood down: runtime state released" |
+| `state` | the Recipe tree window shown and the item it was asked for; the mats bar shown, wanted and locked, test mode, its layout and how many categories, buttons and grid slots it drew; or "stood down: runtime state released" |
 | `data` | ForeverDB present and loaded (never a load: `Available()` is the call that loads it, so the report reads `Status` and `IsLoaded`), ForeverDB_Full's status and the `tree.fullDB` policy, LibKa0s-Recipes-1.0's presence, the build its table was generated from, `tooltipWarm` (the tooltip's warm flag, the one built state the addon can see: the library keeps its own private, and the badges, the tree and the recipe list build the index through their first lookup too) and, only once warm, the recipe count, else `count=unknown` (the report never builds the index to find out) |
 | `caches` | the learned-recipe cache's size (recipes and skill lines, this character), the tooltip memo's entries, the shopping list's and the tracker's entries |
 | `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); the reagent badges' hook (attached, the recipe shown, a ForeverDB load waiting for combat to end); the tooltip hook's mode, the waypoint library and its target; every `/tc probe` fact by presence |

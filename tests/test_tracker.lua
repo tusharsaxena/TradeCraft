@@ -1,6 +1,6 @@
 -- tests/test_tracker.lua — the recipe tracker (the plan's M7): NS.Tracker (modules/Tracker.lua), the
 -- per-character list of tracked recipes xN fed by TRACK_ADD, each recipe's leaf progress (have/need
--- per gathered, vendor or capped leaf of its Mats tree), the movable, lockable list and the one toast
+-- per gathered, vendor or capped leaf of its Recipe tree), the movable, lockable list and the one toast
 -- (LibKa0s-Toast-1.0) when a tracked recipe becomes craftable.
 --
 -- Built on the data core's fixture (tests/datacore_env.lua) and, where a case reads kinds, the

@@ -4,7 +4,7 @@ local addonName, NS = ...
 -- the panel's close control from addonName.
 --
 -- LOAD-BEARING: before every module that takes `local bracket = NS.PerfBracket` as a load-time
--- upvalue (the data core, the Professions window's surfaces, the Mats tree and the mats bar).
+-- upvalue (the data core, the Professions window's surfaces, the Recipe tree and the mats bar).
 
 -- OBSERVED PARENTS (performance-§3): the open bracket's key, set only while a bracket took a stamp
 -- and put back to the one it found on the same exit, so a nested note can name the bracket it ran
@@ -50,15 +50,19 @@ end
 NS.Perf = lib:New({
     name      = addonName,
     addonName = addonName,
-    title     = NS.Constants.BRAND,
+    -- The panel's title is TradeCraft's own in-game window title, "TradeCraft - Perf" (owner ruling
+    -- 7): the short brand and the window name through the windows' "%s - %s" key, with the library's
+    -- own " — Perf Run" suffix set empty (L.PANEL_TITLE_SUFFIX below).
+    title     = NS.L["%s - %s"]:format(NS.Constants.BRAND_SHORT, NS.L["Perf"]),
     slash     = NS.SLASH,
     version   = NS.version,
+    L         = { PANEL_TITLE_SUFFIX = "" },
     sv        = addonName .. "PerfDB",
     -- Declared in report order. Each is reached by a real bracket (tests/test_perf.lua,
     -- tests/test_counts.lua, tests/test_known.lua, tests/test_recipe_list.lua, tests/test_tooltip.lua,
     -- tests/test_tracker.lua, tests/test_perf.lua for `shop`).
     buckets = {
-        { key = "tree" },   -- modules/TreeWindow.lua Refresh, one repaint of the Mats tree window
+        { key = "tree" },   -- modules/RecipeTree.lua Refresh, one repaint of the Recipe tree, either placement
         { key = "bar" },    -- modules/MatsBar.lua Refresh, one rebuild of the mats bar
         { key = "bags" },   -- modules/Counts.lua, one debounced bag-generation bump and its message
         { key = "known" },  -- modules/Known.lua, one debounced known-recipe refresh

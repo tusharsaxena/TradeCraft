@@ -1,4 +1,4 @@
--- tests/test_tree_model.lua — NS.TreeModel (modules/TreeModel.lua): the Mats tree's model, a recipe
+-- tests/test_tree_model.lua — NS.TreeModel (modules/TreeModel.lua): the Recipe tree's model, a recipe
 -- or an item expanded into its reagents and their sub-recipes, and its roll-up (the plan's M5; Review
 -- Focus 1's tree half and Review Focus 2's "uncached item").
 --
@@ -146,9 +146,9 @@ test("tree model: uncached item placeholder then refresh on ITEM_DATA_LOAD_RESUL
     for _, id in ipairs(m.__itemRequests) do if id == I.herb then asked = true end end
     assertTrue(asked, "the item's data was requested")
     -- the window shows the placeholder, then the name once the client has it
-    NS.TreeWindow.ShowRecipe(I.dagger)
+    NS.RecipeTree.ShowRecipe(I.dagger)
     local function herbRowText()
-        for _, row in ipairs(NS.TreeWindow.View():Rows()) do
+        for _, row in ipairs(NS.RecipeTree.View():Rows()) do
             if row.node and row.node.itemID == I.herb then return row.name:GetText() end
         end
     end
@@ -164,7 +164,7 @@ test("tree model: an unrelated item's data loading repaints nothing", function()
     -- red under: every ITEM_DATA_LOAD_RESULT in the session rebuilding the tree
     local c = setup()
     local NS, m = c.NS, c.m
-    NS.TreeWindow.ShowRecipe(I.dagger)
+    NS.RecipeTree.ShowRecipe(I.dagger)
     local seen, realNote = 0, NS.Perf.Note
     NS.Perf.Note = function(key) if key == "tree" then seen = seen + 1 end end
     NS.Perf.on = true
@@ -195,6 +195,32 @@ test("tree model: rollup gather/buy totals", function()
     assertEqual(r.gather[1].itemID, I.herb)
     assertEqual(r.gather[1].n, 4)
     assertEqual(r.craftNow, 0)
+    c.done()
+end)
+
+test("tree model: vendor prices read the same through NS.Prices.Vendor", function()
+    -- red under: the model pricing a vendor through a copy of its own (v0.2.0's M5 moved it to
+    -- modules/Prices.lua), or the vendor note and the buy cost reading different prices
+    local recipes = {
+        [990950] = { skillLine = 164, made = 990960, madeMin = 1, madeMax = 1, name = "Fixture Kit",
+            reagents = { [F.ore] = 3 } },
+    }
+    local c = setup({ recipes = recipes, preset = "present" })
+    local NS = c.NS
+    NS.Classify:LoadSources()
+    local asked = {}
+    local vendor = NS.Prices.Vendor
+    NS.Prices.Vendor = function(id)
+        asked[#asked + 1] = id
+        return vendor(id)
+    end
+    local root = NS.TreeModel:Build({ recipeID = 990950 }, 2)
+    local ore = child(root, F.ore)
+    assertEqual(ore.note, NS.L["Vendor · %s"]:format(NS.Format.Money(60)), "the note at the best vendor's price")
+    assertEqual(NS.TreeModel:Rollup(root).buy[1].cost, 6 * 60, "the roll-up at the same price")
+    assertTrue(#asked >= 2, "both through NS.Prices.Vendor")
+    for _, id in ipairs(asked) do assertEqual(id, F.ore) end
+    assertEqual(vendor(F.ore), 60, "the moved function answers the old figure")
     c.done()
 end)
 
@@ -303,7 +329,7 @@ test("tree model: an uncached item is requested once a session, and a failed loa
     local n = 0
     for _, id in ipairs(m.__itemRequests) do if id == I.herb then n = n + 1 end end
     assertEqual(n, 1, "asked once")
-    NS.TreeWindow.ShowRecipe(I.dagger)
+    NS.RecipeTree.ShowRecipe(I.dagger)
     local seen, realNote = 0, NS.Perf.Note
     NS.Perf.Note = function(key) if key == "tree" then seen = seen + 1 end end
     NS.Perf.on = true

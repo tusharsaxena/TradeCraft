@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/TestMode.lua — what test mode shows (preview-mode; the plan's M8): the design mockup's
 -- sample values (https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd, its Mats bar, Docked mats tree
--- and Extras boards) for the mats bar, the Mats tree window, the tracker and one item tooltip, so
+-- and Extras boards) for the mats bar, the Recipe tree window, the tracker and one item tooltip, so
 -- every surface can be seen, placed and skinned on a character with no profession, no mats and no
 -- ForeverDB.
 --
@@ -66,7 +66,7 @@ function TMODE.BarModel()
     return out
 end
 
--- ── the Mats tree ────────────────────────────────────────────────────────────────────────────
+-- ── the Recipe tree ────────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Docked mats tree: Bronze Tube (recipe 3938) x3, in NS.TreeModel:Build's node shape
 -- (modules/TreeModel.lua). Bronze Bar 2/6 from Smelt Bronze (Copper Bar, held, and Tin Bar from Tin
@@ -110,10 +110,97 @@ local function dress(node)
     return node
 end
 
---- The Mats tree's sample root (a fresh copy each call).
+--- The Recipe tree's sample root (a fresh copy each call).
 --- @return table
 function TMODE.TreeRoot()
     return dress(treeSample())
+end
+
+--- The sample's status line, as the Footer shows a roll-up: Tin Ore short by 1 to gather, Weak Flux
+--- 3 to buy at 2c each.
+--- @return string
+function TMODE.TreeStatus()
+    return L["%s · %s"]:format(L["To gather: %d"]:format(1), L["To buy: %d (%s)"]:format(3, NS.Format.Money(6)))
+end
+
+-- ── the recipe card ──────────────────────────────────────────────────────────────────────────
+
+-- The recipe card's sample (v0.2.0's M5), in NS.RecipeCard.Recipe's shape: one Bronze Tube (recipe
+-- 3938) from two Bronze Bars at an auction price and one Weak Flux from a vendor, sold to a vendor and
+-- on the auction house. The recipe and the items are game content; every threshold, skill and price is
+-- INVENTED, never LibKa0s-Recipes-1.0's, ForeverDB's or Auctionator's.
+local CARD = {
+    recipeID = 3938, english = "Bronze Tube", made = 4371, madeMin = 1, craftNow = 0, afterSub = 1,
+    thresholds = { orange = 105, yellow = 125, green = 145, gray = 165, source = "recipes" }, skill = 130,
+    sources = {},
+    costs = { rows = { { itemID = 2841, english = "Bronze Bar", count = 2, unit = 60, source = "auction", total = 120 },
+                       { itemID = 2880, english = "Weak Flux", count = 1, unit = 2, source = "vendor", total = 2 } },
+              total = 122, unpriced = 0, partial = false, auctionData = true },
+}
+
+local TIN_ORE = "Tin Ore"   -- the source line's English stand-in until item 2771 is cached
+
+--- The recipe card's sample (a fresh copy each call), its name read off the client (English until the
+--- item is cached), its chance and profits worked out.
+--- @return table
+function TMODE.CardSample()
+    local card = copy(CARD)
+    local RC = NS.RecipeCard
+    local t = card.thresholds
+    card.name = NS.Compat.ItemName(card.made) or card.english   -- the recipe is named for its item
+    card.chance = RC.SkillUpChance(card.skill, t.yellow, t.gray)
+    card.sources[1] = { itemID = 2771, text = L["%s: %s"]:format(NS.Compat.ItemName(2771) or TIN_ORE, L["Mining"]) }
+    local k = card.costs
+    for _, row in ipairs(k.rows) do row.name = NS.Compat.ItemName(row.itemID) or row.english end
+    for key, unit in pairs({ sell = 30, auction = 150 }) do
+        local value = key == "auction" and unit * (1 - NS.Constants.PRICES.AUCTION_CUT) or unit
+        local profit = value - k.total
+        k[key] = { unit = unit, value = value, profit = profit, perSkillUp = RC.ProfitPerSkillUp(profit, card.chance) }
+    end
+    return card
+end
+
+-- ── the Mats tree ────────────────────────────────────────────────────────────────────────────
+
+-- The Mats tree's sample (v0.2.0's M4): Copper Bar (2840, 5 held, as the tree sample's) and four
+-- recipes using it, in NS.TreeModel's used-in node shape: Smelt Bronze (2659, Bronze Bar 2841) and
+-- Copper Tube (3924, item 4361) known, Rough Copper Bomb (3923, item 4360) and Copper Chain Pants
+-- (2662, item 2852) not learned. The recipes are game content; every count is invented. The English
+-- names stand in for the recipes (a recipe's name is no item read) and for the bar until it is cached.
+local MATS = {
+    { 2659, 2841, "Smelt Bronze", 1, true, 5 },
+    { 3924, 4361, "Copper Tube", 2, true, 2 },
+    { 3923, 4360, "Rough Copper Bomb", 1, false },
+    { 2662, 2852, "Copper Chain Pants", 4, false },
+}
+
+local function matsRow(root, r)
+    local per, known = r[4], r[5]
+    local node = { key = root.key .. "/r" .. r[1], depth = 0, recipeID = r[1], itemID = r[2], name = r[3],
+                   need = per, have = math.min(root.have, per), satisfied = root.have >= per, kind = "crafted",
+                   known = known, can = r[6], cached = true, children = {} }
+    node.icon = NS.Compat.ItemIcon(r[2]) or NS.TreeModel.PLACEHOLDER_ICON
+    node.note = L["Uses %d"]:format(per)
+    if not known then node.note = L["%s · not learned"]:format(node.note) end
+    return node
+end
+
+--- The Mats tree's sample root (a fresh copy each call).
+--- @return table
+function TMODE.MatsRoot()
+    local root = { key = "u2840", root = true, usedIn = true, itemID = 2840, depth = -1, need = 0, have = 5,
+                   kind = "crafted", cached = true, children = {} }
+    root.name = NS.Compat.ItemName(2840) or "Copper Bar"
+    root.icon = NS.Compat.ItemIcon(2840) or NS.TreeModel.PLACEHOLDER_ICON
+    for _, r in ipairs(MATS) do root.children[#root.children + 1] = matsRow(root, r) end
+    root.note = L["Used in %d recipes"]:format(#root.children)
+    return root
+end
+
+--- The Mats tree sample's status line, as the Footer shows a used-in count.
+--- @return string
+function TMODE.MatsStatus()
+    return L["Used in %d recipes · %d known"]:format(#MATS, 2)
 end
 
 -- ── the tracker ──────────────────────────────────────────────────────────────────────────────
@@ -160,7 +247,7 @@ function TMODE.TooltipLines(itemID)
     local names = L["%s +%d"]:format(L["%s, %s"]:format(madeName(s.made[1]), madeName(s.made[2])),
         s.usedIn - #s.made)
     return {
-        { text = NS.Constants.BRAND, token = "gtip.title" },
+        { text = NS.Constants.BRAND_SHORT, token = "gtip.title" },   -- as the live block (owner ruling 6)
         { text = L["Test mode: sample data"], token = "gtip.muted" },   -- preview-mode: the block says so
         { text = L["• %s"]:format(badge), token = "tc.badgeVendor", kind = "vendor" },
         { text = L["Nearest: %s, %s"]:format(s.vendor, s.zone), token = "gtip.body" },

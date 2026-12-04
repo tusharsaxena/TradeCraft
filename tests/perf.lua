@@ -6,10 +6,10 @@
 -- tests/wow_mock.lua, the data core's fixture from tests/datacore_env.lua where it reads recipes), so
 -- no scenario's state leaks into the next. Every id a scenario invents is in 990000..990999.
 --
---   treeRefresh / barRefresh  one repaint of the Mats tree window and of the mats bar on test mode's sample
+--   treeRefresh / barRefresh  one repaint of the Recipe tree window and of the mats bar on test mode's sample
 --   bagStorm                  20 BAG_UPDATE_DELAYED, then the one debounced bump and every BAGS_CHANGED
 --                             subscriber (the bar, the recipe list, the tracker, the shopping list)
---   treeBuild4                one rebuild of a Mats tree four sub-recipe levels deep (the depth cap)
+--   treeBuild4                one rebuild of a Recipe tree four sub-recipe levels deep (the depth cap)
 --   barRefresh200             one rebuild of the mats bar's grid over 200 held items in 14 categories
 --   tooltipRefill             five refills of one item tooltip (the client refills a hovered tooltip about
 --                             five times a second): the block's memo, its mark and its rows
@@ -175,13 +175,13 @@ end
 
 -- ── the scenarios ───────────────────────────────────────────────────────────────────────────
 
--- The scaffold's two: the Mats tree window and the mats bar on test mode's sample.
+-- The scaffold's two: the Recipe tree window and the mats bar on test mode's sample.
 do
     local NS, _, m = enableAddon()
     NS.SetByPath("locked", false)   -- an unlocked bar stays on screen with its drag strip
     NS.ToggleTestMode()
     countApi(m)
-    both(NS, "treeRefresh", 1000, function() NS.TreeWindow.Refresh() end)
+    both(NS, "treeRefresh", 1000, function() NS.RecipeTree.Refresh() end)
     both(NS, "barRefresh", 1000, function() NS.MatsBar.Refresh() end)
     rows[#rows + 1] = measure("settingsRead", 10000, function() return NS.GetSetting("scale") end)
     NS.ToggleTestMode()
@@ -205,14 +205,14 @@ do
     c.fake.restore()
 end
 
--- A Mats tree four sub-recipe levels deep, rebuilt by the window's repaint.
+-- A Recipe tree four sub-recipe levels deep, rebuilt by the window's repaint.
 do
     local c = Core.new(T, { recipes = chainRecipes() })
     local NS, m = c.NS, c.m
     for i = 0, 4 do c.learn(990900 + i) end
-    NS.TreeWindow.ShowRecipe(990900)
+    NS.RecipeTree.ShowRecipe(990900)
     countApi(m)
-    both(NS, "treeBuild4", 500, function() NS.TreeWindow.Refresh() end)
+    both(NS, "treeBuild4", 500, function() NS.RecipeTree.Refresh() end)
     c.fake.restore()
 end
 

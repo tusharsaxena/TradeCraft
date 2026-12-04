@@ -1,0 +1,417 @@
+-- tests/test_tree_chrome.lua — the Ka0s window chrome on the Recipe tree (v0.2.0's M3): the shared
+-- builder (modules/TreeChrome.lua: the title band, the header marks, the test strip, the column
+-- header band, the action bar and the library Footer) and the rows it frames (modules/TreeRows.lua:
+-- the ListRow washes, the Source and Have cells, the row tooltip). TC-07 retires here: the Footer's
+-- pixel watch walks our window up to UIParent and never reaches ProfessionsFrame.
+--
+-- The fixture is tests/tree_env.lua's (a fake ProfessionsFrame and the frame fidelity). Every id is
+-- invented (990000+).
+local T = _G.TC_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Core = dofile("tests/datacore_env.lua")
+local Env = dofile("tests/tree_env.lua")
+local I = Core.IDS
+
+local function setup(opts) return Env.setup(T, opts) end
+local rowFor = Env.rowFor
+
+-- Open the Professions window: the follower's OnShow docks the tree (tree.open defaults true).
+local function openHost(c, P)
+    P.pf:Show()
+    c.m.__fireTimers()
+end
+
+-- The last ListRow state each row frame was painted with, recorded while the real paint still runs.
+local function spyWashes(NS)
+    local last, real = setmetatable({}, { __mode = "k" }), NS.Skin.ListRow
+    NS.Skin.ListRow = function(row, state, ...)
+        last[row] = state
+        return real(row, state, ...)
+    end
+    return last, function() NS.Skin.ListRow = real end
+end
+
+local function on(state, key)
+    if type(state) == "table" then return state[key] == true end
+    return state == key
+end
+
+test("tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike", function()
+    -- red under: v0.1.0's bare "Recipe tree" title, a docked variant, or "Ka0s" in a window title
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    assertEqual(NS.TreeChrome.Title("Recipe Tree"), "TradeCraft - Recipe Tree")
+    openHost(c, P)
+    assertEqual(RT.Placement(), "docked")
+    local title = RT.Chrome().title
+    assertEqual(title:GetText(), "TradeCraft - Recipe Tree", "docked")
+    RT.Float()
+    assertEqual(RT.Placement(), "floating")
+    assertEqual(title:GetText(), "TradeCraft - Recipe Tree", "floating: the same title")
+    assertTrue(title:GetText():find("Ka0s", 1, true) == nil, "no Ka0s in a window title")
+    c.done()
+end)
+
+test("tree chrome: the header marks are extras, then settings, then close", function()
+    -- red under: marks in another order, the swap mark missing, or live with nothing to swap to
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT = NS.RecipeTree
+    openHost(c, P)
+    local hb = RT.Chrome().hb
+    assertEqual(table.concat(hb.order, ","), "swap,dock,lock,settings,close")
+    local swap = hb.extras.swap
+    assertEqual(NS.Constants.ICONS_PENDING["transfer"], nil, "transfer is restored (D6)")
+    assertEqual(swap:GetArt(), "transfer", "the swap mark draws its icon")
+    assertFalse(swap:IsEnabled(), "disabled with no recipe shown (M4 wires it)")
+    assertEqual(swap:GetTint(), "icon.dim", "and dimmed")
+    assertEqual(swap.__tip, L["Open in the other tree"], "its tooltip")
+    assertTrue(pcall(swap.__fire, swap, "OnClick", "LeftButton"), "a click does nothing and never errors")
+    c.done()
+end)
+
+test("tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar", function()
+    -- red under: no header band, a hand-painted one, or the v0.1.0 rows with no columns
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT = NS.RecipeTree
+    local painted, real = {}, NS.Skin.SortHeaderBar
+    NS.Skin.SortHeaderBar = function(bar, ...)
+        painted[#painted + 1] = bar
+        return real(bar, ...)
+    end
+    openHost(c, P)
+    local chrome = RT.Chrome()
+    local hit = false
+    for _, bar in ipairs(painted) do hit = hit or bar == chrome.header end
+    assertTrue(hit, "SortHeaderBar painted the chrome's header")
+    assertEqual(chrome.headerTexts.name:GetText(), L["Reagent"])
+    assertEqual(chrome.headerTexts.source:GetText(), L["Source"])
+    assertEqual(chrome.headerTexts.have:GetText(), L["Have"])
+    local TREE = NS.Constants.TREE
+    assertEqual(select(4, chrome.headerTexts.name:GetPoint(1)), TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP,
+        "the Reagent label sits over the depth-0 names, not the icons")
+    RT.ShowRecipe(I.dagger)
+    local herb = rowFor(RT.View(), I.herb)
+    assertEqual(herb.cells.source:GetText(), L["Gathered"], "the Source cell is the kind word")
+    assertEqual(herb.cells.have:GetText(), L["%d/%d"]:format(0, herb.node.need), "the Have cell is the count")
+    NS.Skin.SortHeaderBar = real
+    c.done()
+end)
+
+test("tree chrome: rows stripe every other row, and hover and selection go through ListRow", function()
+    -- red under: the v0.1.0 tc.pipSubBg selection mark, no stripe, or no hover wash
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    local last, restore = spyWashes(NS)
+    RT.ShowRecipe(I.dagger)
+    local rows = RT.View():Rows()
+    assertTrue(#rows >= 3, "the root and its reagents")
+    assertFalse(on(last[rows[1].frame], "stripe"), "row 1 plain")
+    assertTrue(on(last[rows[2].frame], "stripe"), "row 2 striped")
+    assertFalse(on(last[rows[3].frame], "stripe"), "row 3 plain")
+    rows[2].select:__fire("OnClick")
+    rows = RT.View():Rows()
+    assertTrue(on(last[rows[2].frame], "selected"), "the selected row")
+    assertFalse(on(last[rows[3].frame], "selected"), "only that one")
+    rows[3].select:__fire("OnEnter")
+    assertTrue(on(last[rows[3].frame], "hover"), "hover")
+    rows[3].select:__fire("OnLeave")
+    assertFalse(on(last[rows[3].frame], "hover"), "the leave restores it")
+    assertFalse(on(last[rows[3].frame], "stripe"), "to its own state")
+    restore()
+    c.done()
+end)
+
+-- Records the game tooltip's item fills and lines (owner ruling 8) on the case's GameTooltip; answers
+-- the tooltip and a restore.
+local function recordItemTip(m)
+    local gt = m.GameTooltip
+    local saved = {}
+    for _, k in ipairs({ "SetItemByID", "AddLine", "SetText", "SetOwner", "GetOwner" }) do saved[k] = rawget(gt, k) end
+    gt.items, gt.lines = {}, {}
+    rawset(gt, "SetItemByID", function(self, id)
+        self.lines = {}
+        self.items[#self.items + 1] = id
+    end)
+    rawset(gt, "AddLine", function(self, text) self.lines[#self.lines + 1] = tostring(text) end)
+    rawset(gt, "SetText", function(self, text) self.lines = { tostring(text) } end)
+    rawset(gt, "SetOwner", function(self, owner) self.__owner = owner end)
+    rawset(gt, "GetOwner", function(self) return self.__owner end)
+    return gt, function() for k, v in pairs(saved) do rawset(gt, k, v) end end
+end
+
+test("tree chrome: every row has a tooltip", function()
+    -- red under: a row with no OnEnter tooltip, one with no title or no line, or one passed a skin
+    -- the library cannot resolve (NS.Skin, a facade table: every color nil, the badge color lost).
+    -- Since owner ruling 8 the recipe root keeps the Ka0s line tooltip and a reagent row is the game's
+    -- item tooltip; with no TradeCraft block on it (none here) the row adds its Source in the badge color.
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local shown, real = {}, Tip.ShowLines
+    Tip.ShowLines = function(el, title, lines, ...)
+        shown[#shown + 1] = { el = el, title = title, lines = lines }
+        return real(el, title, lines, ...)
+    end
+    local gt, restoreTip = recordItemTip(c.m)
+    local pairsSeen, realDouble = {}, gt.AddDoubleLine
+    gt.AddDoubleLine = function(self, left, right, lr, lg, lb, rr, rg, rb, ...)
+        pairsSeen[#pairsSeen + 1] = { left = left, right = right, rgb = { rr, rg, rb } }
+        return realDouble(self, left, right, lr, lg, lb, rr, rg, rb, ...)
+    end
+    RT.ShowRecipe(I.dagger)
+    local rows = RT.View():Rows()
+    assertTrue(#rows >= 3)
+    for i, row in ipairs(rows) do
+        local before, items = #shown, #gt.items
+        row.select:__fire("OnEnter")
+        if i == 1 then
+            assertEqual(#shown, before + 1, "the recipe root opens the Ka0s tooltip")
+            local got = shown[#shown]
+            assertEqual(got.title, row.node.name, "titled by the recipe's name")
+            assertTrue(type(got.lines) == "table" and #got.lines >= 1, "at least one line")
+        else
+            assertEqual(#gt.items, items + 1, "row " .. i .. " opens the game's item tooltip")
+            assertEqual(gt.items[#gt.items], row.node.itemID, "row " .. i .. ": for its item")
+            assertEqual(#shown, before, "row " .. i .. ": not the Ka0s tooltip")
+        end
+        row.select:__fire("OnLeave")
+    end
+    local herb = rowFor(RT.View(), I.herb)
+    pairsSeen = {}
+    herb.select:__fire("OnEnter")
+    local source
+    for _, p in ipairs(pairsSeen) do if p.left == NS.L["Source"] then source = p end end
+    assertTrue(source ~= nil, "the herb's Source line")
+    assertEqual(source.right, NS.L["Gathered"])
+    local r, g, b = NS.SkinColor("tc.badgeGathered")
+    assertTrue(r ~= nil, "the badge token resolves")
+    assertEqual(table.concat(source.rgb, ","), table.concat({ r, g, b }, ","), "in the Gathered badge color")
+    herb.select:__fire("OnLeave")
+    gt.AddDoubleLine = realDouble
+    restoreTip()
+    Tip.ShowLines = real
+    c.done()
+end)
+
+test("tree rows: a reagent row's tooltip is the game item tooltip with Need and Have and the click hints; a recipe row keeps the Ka0s tooltip", function()
+    -- red under: a reagent row's Ka0s line tooltip (owner ruling 8), its need and count missing, the
+    -- hints not last, or a Mats tree recipe row switched to the item tooltip
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local shown, real = 0, Tip.ShowLines
+    Tip.ShowLines = function(...)
+        shown = shown + 1
+        return real(...)
+    end
+    local gt, restoreTip = recordItemTip(c.m)
+    RT.ShowRecipe(I.dagger)
+    local herb = rowFor(RT.View(), I.herb)
+    herb.select:__fire("OnEnter")
+    assertEqual(gt.items[#gt.items], I.herb, "the herb's item tooltip")
+    assertTrue(gt:GetOwner() == herb.select, "owned by the row")
+    local need = L["Need %d · Have %d"]:format(herb.node.need or 0, herb.node.have or 0)
+    local found = false
+    for _, l in ipairs(gt.lines) do if l == need then found = true end end
+    assertTrue(found, "Need and Have: " .. need)
+    assertEqual(gt.lines[#gt.lines], L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"],
+        "the click hints last")
+    herb.select:__fire("OnLeave")
+    assertEqual(shown, 0, "no Ka0s tooltip on a reagent row")
+    -- the Mats tree: its root (the mat) is an item; a recipe row keeps the Ka0s tooltip
+    MT.ShowItem(I.herb)
+    local rows = MT.View():Rows()
+    local items = #gt.items
+    rows[1].select:__fire("OnEnter")
+    assertEqual(#gt.items, items + 1, "the mat root's item tooltip")
+    assertEqual(gt.items[#gt.items], I.herb)
+    rows[1].select:__fire("OnLeave")
+    assertTrue(#rows >= 2, "a recipe row under the mat")
+    rows[2].select:__fire("OnEnter")
+    assertEqual(shown, 1, "a recipe row keeps the Ka0s tooltip")
+    assertEqual(#gt.items, items + 1, "and opens no item tooltip")
+    rows[2].select:__fire("OnLeave")
+    restoreTip()
+    Tip.ShowLines = real
+    c.done()
+end)
+
+test("tree chrome: a repaint under a still pointer re-shows the hovered row's tooltip", function()
+    -- red under: a tooltip filled only on OnEnter (a rebuild leaves the old count or node up)
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    local shown, real = {}, NS.Tooltip.ShowItem
+    NS.Tooltip.ShowItem = function(el, itemID, ...)
+        shown[#shown + 1] = { el = el, itemID = itemID }
+        return real(el, itemID, ...)
+    end
+    RT.ShowRecipe(I.dagger)
+    local row = RT.View():Rows()[2]
+    row.select:__fire("OnEnter")
+    local before = #shown
+    RT.View():Refresh()
+    assertEqual(#shown, before + 1, "the rebuild re-showed it")
+    assertEqual(shown[#shown].itemID, RT.View():Rows()[2].node.itemID, "for the node now under the pointer")
+    row.select:__fire("OnLeave")
+    before = #shown
+    RT.View():Refresh()
+    assertEqual(#shown, before, "not once the pointer left")
+    row.toggle:__fire("OnEnter")
+    RT.View():Refresh()
+    assertEqual(#shown, before, "nor for the toggle's hover, which opens none")
+    row.toggle:__fire("OnLeave")
+    NS.Tooltip.ShowItem = real
+    c.done()
+end)
+
+test("tree chrome: docked, a row's tooltip groups the Professions window with ours", function()
+    -- red under: the window alone as the group docked (a no-room fallback lands over ProfessionsFrame)
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local group, real = nil, Tip.ShowLines
+    Tip.ShowLines = function(el, title, lines, kind, opts, ...)
+        group = opts and opts.group
+        return real(el, title, lines, kind, opts, ...)
+    end
+    openHost(c, P)
+    RT.ShowRecipe(I.dagger)
+    assertEqual(RT.Placement(), "docked")
+    local row = RT.View():Rows()[1]
+    row.select:__fire("OnEnter")
+    local g = type(group) == "function" and group() or group
+    assertTrue(type(g) == "table" and g.main == RT.Frame(), "docked: our window leads the group")
+    assertTrue(g.panels and g.panels[1] == P.pf, "with ProfessionsFrame beside it")
+    row.select:__fire("OnLeave")
+    RT.Float()
+    row = RT.View():Rows()[1]
+    row.select:__fire("OnEnter")
+    g = type(group) == "function" and group() or group
+    assertTrue(g == RT.Frame(), "floating: the window alone")
+    row.select:__fire("OnLeave")
+    Tip.ShowLines = real
+    c.done()
+end)
+
+test("tree chrome: a row's name never runs under the Source and Have cells", function()
+    -- red under: a name anchored LEFT only, unbounded and wrapping (a long name over the cells)
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    local TREE = NS.Constants.TREE
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    view:Layout(NS.Constants.RECIPE_TREE.DOCK_W)
+    local paneW = view.treeWidth
+    assertTrue(type(paneW) == "number" and paneW > 0, "the view knows its tree pane's width")
+    local fixed = TREE.COL_SOURCE + TREE.COL_HAVE
+    for i, row in ipairs(view:Rows()) do
+        local depth = (tonumber(row.node.depth) or -1) + 1
+        local avail = paneW - depth * TREE.INDENT - TREE.TOGGLE - 2 - TREE.ICON - TREE.GAP - fixed - TREE.GAP
+        local w = row.name:GetWidth()
+        assertTrue(w > 0 and w <= avail, ("row %d: name width %s within %s"):format(i, tostring(w), avail))
+        assertFalse(row.name:CanWordWrap(), "row " .. i .. ": one line, cut with an ellipsis")
+    end
+    c.done()
+end)
+
+test("tree chrome: the footer is the library Footer, the roll-up left and v<version> right", function()
+    -- red under: the host-built two-line footer (TC-07), no version, or a roll-up left stale
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT = NS.RecipeTree
+    RT.ShowRecipe(I.dagger)
+    local chrome = RT.Chrome()
+    assertTrue(chrome.footer.line ~= nil, "the library Footer (its hairline)")
+    assertEqual(chrome.footer.right:GetText(), "v" .. NS.Version())
+    assertEqual(NS.TreeChrome.VersionText(), "v" .. NS.Version())
+    local status = RT.View():Status()
+    assertTrue(status:find(L["To gather: %d"]:format(0):sub(1, 10), 1, true) ~= nil, status)
+    assertTrue(status:find("\n", 1, true) == nil, "one line")
+    assertEqual(chrome.footer.left:GetText(), status, "the left line is the roll-up")
+    RT.ShowItem(I.herb)
+    assertEqual(chrome.footer.left:GetText(), RT.View():Status(), "and follows the root")
+    c.done()
+end)
+
+test("tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)", function()
+    -- red under: a window or footer parented under ProfessionsFrame (the watch post-hooks SetScale
+    -- on every ancestor, a key written onto the Blizzard frame)
+    local c, P = setup({ noLoad = true })
+    local RT = c.NS.RecipeTree
+    local before = Env.keys(P.pf)
+    P.load()
+    openHost(c, P)
+    assertEqual(RT.Placement(), "docked")
+    assertTrue(RT.Chrome().footer.line ~= nil, "the library Footer is built")
+    assertTrue(rawget(RT.Frame(), "SetScale") ~= nil, "the watch ran: it post-hooked our window")
+    assertTrue(rawget(P.pf, "SetScale") == nil, "and never ProfessionsFrame")
+    assertTrue(rawget(c.m.UIParent, "SetScale") ~= nil,
+        "UIParent carries the library's documented secure post-hook (docs/taint.md)")
+    assertEqual(Env.keys(P.pf), before, "ProfessionsFrame's own keys are unchanged")
+    c.done()
+end)
+
+test("tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD", function()
+    -- red under: a stepper that rebuilds nothing, messages without the qty, or the buttons left in
+    -- a host-built footer
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    local bar = RT.Chrome().actionBar
+    local act = view:Actions()
+    for _, k in ipairs({ "minus", "plus", "track", "shop" }) do
+        assertTrue(act[k]:GetParent() == bar, k .. " sits in the chrome's action bar")
+    end
+    act.plus:__fire("OnClick")
+    act.plus:__fire("OnClick")
+    assertEqual(view:Qty(), 3)
+    assertEqual(act.qty:GetText(), "3")
+    assertEqual(rowFor(view, I.bar).node.need, 6, "scaled")
+    assertEqual(act.track.Text:GetText(), NS.L["Track ×%d"]:format(3))
+    act.track:__fire("OnClick")
+    act.shop:__fire("OnClick")
+    assertEqual(c.got.TRACK_ADD[1][1], I.dagger, "TRACK_ADD(recipeID, qty)")
+    assertEqual(c.got.TRACK_ADD[1][2], 3)
+    assertEqual(c.got.SHOP_ADD[1][1], I.dagger, "SHOP_ADD(recipeID, qty)")
+    assertEqual(c.got.SHOP_ADD[1][2], 3)
+    act.minus:__fire("OnClick")
+    assertEqual(view:Qty(), 2)
+    view:SetQty(0)
+    assertEqual(view:Qty(), 1, "never below one")
+    c.done()
+end)
+
+test("tree chrome: the test strip docks under the title bar and pushes the column header down", function()
+    -- red under: a header anchored to the title bar (the strip drawn over it), or a strip left up
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    RT.Show()
+    local chrome = RT.Chrome()
+    local _, rel = chrome.header:GetPoint(1)
+    assertTrue(rel == chrome.top, "the header hangs from the body's top")
+    assertEqual(select(5, chrome.top:GetPoint(1)), 0, "directly under the title bar")
+    chrome.strip:__setGeom(400, 18)   -- the kit answers geometry only where a case arms it
+    NS.ToggleTestMode()
+    assertTrue(chrome.strip:IsShown(), "the strip shows")
+    local _, under = chrome.top:GetPoint(1)
+    assertTrue(under == chrome.titleBar, "the body's top still hangs from the title bar")
+    assertTrue(select(5, chrome.top:GetPoint(1)) < 0, "pushed down by the strip")
+    _, rel = chrome.header:GetPoint(1)
+    assertTrue(rel == chrome.top, "and the header with it")
+    NS.ToggleTestMode()
+    assertFalse(chrome.strip:IsShown(), "test mode off: the strip goes")
+    assertEqual(select(5, chrome.top:GetPoint(1)), 0, "and the header comes back up")
+    c.done()
+end)

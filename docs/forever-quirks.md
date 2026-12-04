@@ -247,25 +247,52 @@ the plan's conservative defaults hold:
   pool, `Init`, `RegisterCallback`, the event, `hooksecurefunc`, `secureexecuterange`, Auctionator's frame and the two `C_Map` reads, and records the first slot's
   fields (`Reagent slot fields`). A missing piece leaves the details bare with a `[Badges]` debug
   line (smoke rows BADGES-1 to BADGES-4, PROBE-1). *Measured:* not yet.
-- **The Mats tree's hooks** (the plan's M5, `modules/TreePanel.lua`, `modules/TreeWindow.lua`). The
-  docked panel takes the selection from Retail's EventRegistry event
+- **The Recipe tree's hooks** (the plan's M5, `modules/RecipeTree.lua` since v0.2.0's M2). The
+  Recipe tree takes the selection from Retail's EventRegistry event
   `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (read in both callback shapes, `(owner,
   recipeInfo, list)` and `(recipeInfo, list)`), and the item link's Alt+click post-hooks the global
   `HandleModifiedItemClick`; uncached names come from `C_Item.GetItemNameByID` with
   `C_Item.RequestLoadItemDataByID` and `ITEM_DATA_LOAD_RESULT`. None of these has been checked
   against a Forever source tree; `/tc probe` lists each (`EventRegistry`, `OnRecipeSelected`,
-  `HandleModifiedItemClick`, the two `C_Item` reads). A missing event leaves the panel on its empty
-  line (the "Mats tree" button still opens it on the recipe); a missing hook target leaves Alt+click
+  `HandleModifiedItemClick`, the two `C_Item` reads). A missing event leaves the tree on its empty
+  line (the "Recipe tree ›" button still opens it on the recipe); a missing hook target leaves Alt+click
   off. Other addons' side tabs (ForeverCore, WhatsTraining) are found by reading ProfessionsFrame's
   shown children at its right edge (a child that ends past the edge and starts within 8 px of it),
-  re-read on every show of the panel and of the collapse tab and once more on the next frame, an
+  re-read on every show of the Professions window (the follower's OnShow) and once more on the next
+  frame, an
   assumption smoke row TREE-6 checks. `HandleModifiedItemClick` also runs for a merchant's own item
   buttons, where Alt+click buys a stack: while the merchant window is open, a click that carries no
   item location (not a bag item) opens no tree (smoke row TREE-10). An `ITEM_DATA_LOAD_RESULT` with
   success false marks the item failed for the session ("Unknown item <id>", never requested again).
   *Measured:* not yet.
-- **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no
-  "Open recipe" action is drawn. *Measured:* not yet.
+- **Opening a recipe (v0.2.0).** The tree row menu's "Show in Professions" is offered only when
+  `C_TradeSkillUI.OpenRecipe` is present (`NS.Compat.CanOpenRecipe`; `/tc probe` lists it), for a
+  learned recipe, out of combat, not while the Professions window shows a linked or guild profession
+  (`NS.Compat.TradeSkillForeign`: OpenRecipe would switch it away from that view), and behind the
+  kill switch `C.NAV.SHOW_IN_PROFESSIONS` (set false if smoke row NAV-6 sees taint or a blocked
+  action). Without the API the row is absent.
+  *Measured:* not yet.
+- **The recipe card's reads (v0.2.0's M5, `core/Compat.lua`).** Whether WoW Forever's
+  `C_TradeSkillUI.GetRecipeInfo` carries a recipe's skill thresholds is unknown, so
+  `C.SKILL_THRESHOLD_FIELDS` ships empty and the thresholds come from LibKa0s-Recipes-1.0 (`min`,
+  `yellow`, `gray`; green their midpoint); `/tc probe` lists every field of the selected recipe's info
+  (its "Recipe info fields" row, smoke row CARD-1), and naming the four fields there makes the client's
+  numbers win. The player's skill is `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel`
+  where present (Retail's), else `GetChildProfessionInfo().skillLevel` (then the base's) only for a
+  recipe of the open profession; neither `skillLevel` read is confirmed here. A `skillLevel` of 0
+  (Retail answers a profession the player lacks that way) reads as no skill, and in a linked or guild
+  view (`IsTradeSkillLinked` / `IsTradeSkillGuild`) no skill is read at all: `GetChildProfessionInfo`
+  then answers the viewed player's profession, and whether `GetProfessionInfoByRecipeID` does too is
+  unverified. LibKa0s-Recipes-1.0 carries a few records with yellow = gray = 0 (read as no
+  thresholds) and a few with `min` above yellow (orange clamped to yellow). The Use text is
+  `C_Item.GetItemSpell` then `C_Spell.GetSpellDescription`, waiting on
+  `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` when the description is empty
+  (`CreateFromSpellID` is a colon method, called with `Spell` as its self; the client runs the
+  callback at once for a spell already cached, so the card waits once a session per spell and
+  repaints on the next frame); all three are
+  Retail's and unverified on WoW Forever, each guarded (an absent one hides its line). The sell price
+  is `C_Item.GetItemInfo`'s 11th answer, nil while the item is uncached. `/tc probe` lists each path and
+  `Auctionator.API.v1` (smoke rows CARD-1 to CARD-6). *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the
   tooltip lines (the plan's M7, `modules/Tooltip.lua`) fall back to a GameTooltip
   `OnTooltipSetItem` HookScript when it is (only after `HasScript` answers true), reading the item

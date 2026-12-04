@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/TreeModel.lua — NS.TreeModel, the Mats tree's model (the plan's M5, the design's §6.4): a
+-- modules/TreeModel.lua — NS.TreeModel, the Recipe tree's model (the plan's M5, the design's §6.4): a
 -- recipe (or an item) expanded into its reagents, each crafted reagent into its own recipe's
 -- reagents, and the roll-up of what is left to gather and to buy.
 --
@@ -33,7 +33,8 @@ local _, NS = ...
 -- `unknownNeed`, is never satisfied and reads "?".
 --
 -- Nothing here loads ForeverDB: Primary and Sources read it only while it is loaded, and without it
--- a node that is not crafted reads "Source needs ForeverDB" (Review Focus 5).
+-- a node that is not crafted reads "Source needs ForeverDB" (Review Focus 5). A vendor's price is
+-- NS.Prices.Vendor's (modules/Prices.lua, v0.2.0's M5), read at call time.
 
 NS.TreeModel = NS.TreeModel or {}
 local TM = NS.TreeModel
@@ -55,6 +56,15 @@ end
 --- @return boolean
 function TM:IsFailed(itemID)
     return failed[itemID] == true
+end
+
+--- Ask the client for `itemID`'s data once a session (the model's own set: the recipe card's late sell
+--- price shares it, so no item is asked for twice). A failed item is not asked again.
+--- @param itemID number
+function TM:Request(itemID)
+    if type(itemID) ~= "number" or requested[itemID] or failed[itemID] then return end
+    requested[itemID] = true
+    Compat.RequestItem(itemID)
 end
 
 --- Forget the session's requests and failures (the stand-down).
@@ -95,19 +105,12 @@ local function craftedNote(node, facts)
     return note
 end
 
--- The best vendor's price among `src` (Sources' answer, read for `itemID` when not given), or nil.
-local function vendorPrice(itemID, src)
-    src = src or NS.Classify:Sources(itemID)
-    local v = src and NS.Classify:BestVendor(src)
-    return v and type(v.price) == "number" and v.price or nil
-end
-
 -- The note of a node that is not crafted: its source kind, or why there is none.
 local function sourceNote(node)
     local src = NS.Classify:Sources(node.itemID)
     if not src then return L["Source needs ForeverDB"] end
     if node.kind == "vendor" then
-        local price = vendorPrice(node.itemID, src)
+        local price = NS.Prices.Vendor(node.itemID, src)
         return price and L["Vendor · %s"]:format(NS.Format.Money(price)) or L["Vendor"]
     end
     if node.kind == "gathered" then return L["Gathered · %s"]:format(NS.Format.SubLabel(node.sub)) end
@@ -127,10 +130,7 @@ local function describe(node, ctx)
     end
     node.name = L["Loading item %d"]:format(id)
     ctx.pending[id] = true
-    if not requested[id] then
-        requested[id] = true
-        Compat.RequestItem(id)
-    end
+    TM:Request(id)
 end
 
 -- How much of `item` the pool has left, seeded from the bags on first sight.
@@ -369,7 +369,7 @@ function TM:Rollup(node)
     local from = node.depth == -1 and node.children or { node }
     for _, ch in ipairs(from) do walk(ch, acc) end
     for _, e in ipairs(acc.buy) do
-        local price = vendorPrice(e.itemID)
+        local price = NS.Prices.Vendor(e.itemID)
         e.cost = price and price * e.n or nil
     end
     local now, extra = crafts(node)

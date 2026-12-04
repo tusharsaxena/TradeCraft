@@ -1,5 +1,5 @@
 -- tests/test_reagent_badges.lua — NS.ReagentBadges (modules/ReagentBadges.lua): the source badge on
--- each reagent slot of the Professions window's SchematicForm, its detail line, the "Mats tree" and
+-- each reagent slot of the Professions window's SchematicForm, its detail line, the "Recipe tree ›" and
 -- "+ Shopping list" buttons, and the first-use ForeverDB load (the plan's M4; Review Focus 5's badge
 -- half; carry-overs 3, 4 and 5 of the M4 run).
 --
@@ -234,6 +234,10 @@ test("reagent badges: re-anchors below Auctionator frame when present", function
     P.select(I.dagger)
     local tree, shop = RB.Buttons()
     assertTrue(tree:IsShown() and shop:IsShown(), "both buttons show with a recipe selected")
+    -- red under: the reagents' button pointing at another key, or v0.1.0's chevron texture back after
+    -- the label (the plan's M1: the face is the text "Recipe tree \226\128\186" alone)
+    assertEqual(tree.Text:GetText(), "Recipe tree \226\128\186")
+    assertTrue(not tree.Text:GetText():find("|T", 1, true), "no texture escape on the face")
     local point, rel, relPoint = tree:GetPoint(1)
     assertEqual(point, "TOPLEFT")
     assertTrue(rel == P.form.Reagents, "under the Reagents block without Auctionator")
@@ -350,20 +354,20 @@ test("reagent badges: the vendor named is the nearest one on the player's map", 
     c.done()
 end)
 
-test("reagent badges: the buttons send TREE_OPEN and SHOP_ADD for the selected recipe", function()
+test("reagent badges: the buttons send TREE_TOGGLE and SHOP_ADD for the selected recipe", function()
     -- red under: buttons wired to nothing, or a message that names no recipe
     local c, P = setup()
     local NS = c.NS
     local got = {}
     local target = NS.NewBusTarget()
-    target:RegisterMessage(NS.MSG.TREE_OPEN, function(_, id) got.tree = id end)
+    target:RegisterMessage(NS.MSG.TREE_TOGGLE, function(_, id) got.tree = id end)
     target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, id, qty) got.shop, got.qty = id, qty end)
     P.slot(I.bar)
     P.select(I.dagger)
     local tree, shop = NS.ReagentBadges.Buttons()
     tree:__fire("OnClick")
     shop:__fire("OnClick")
-    assertEqual(got.tree, I.dagger, "TREE_OPEN(recipeID)")
+    assertEqual(got.tree, I.dagger, "TREE_TOGGLE(recipeID)")
     assertEqual(got.shop, I.dagger, "SHOP_ADD(recipeID, qty)")
     assertEqual(got.qty, 1)
     c.done()

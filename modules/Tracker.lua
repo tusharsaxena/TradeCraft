@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- modules/Tracker.lua — NS.Tracker, the recipe tracker (the plan's M7, the design's §6.6): recipes
--- tracked ×N per character (db.char.tracked), each with a progress bar per leaf of its Mats tree
+-- tracked ×N per character (db.char.tracked), each with a progress bar per leaf of its Recipe tree
 -- (NS.TreeModel:Leaves: what is gathered, bought, or a crafted reagent already held) colored by
 -- kind, in a small list that moves by its header and locks (the `tracker.locked` row, written
 -- through NS.SetByPath from the header's lock mark), and one toast (LibKa0s-Toast-1.0) when a
@@ -13,7 +13,7 @@ local addonName, NS = ...
 -- THE TRACKER IS A HUD ELEMENT (frame-layering-§1, like the mats bar), not a standalone window: HUD
 -- strata, no Escape close, no toplevel; its drop point persists per character.
 --
--- TRACK_ADD (the Mats tree footer's "Track ×N", recipeID and qty) tracks a recipe, or sets the count
+-- TRACK_ADD (the Recipe tree footer's "Track ×N", recipeID and qty) tracks a recipe, or sets the count
 -- of one already tracked. CRAFTABLE is NS.Craft:Possible's answer: the crafts possible with known
 -- sub-recipes included reach N. The toast fires once on the edge into craftable (`done`, kept
 -- with the entry so a reload does not repeat it) and is armed again when the recipe falls short.
@@ -192,7 +192,7 @@ end
 local pending = {}     -- item ids the painted list waits on
 local queued = false  -- a repaint waits for the next frame
 
--- An item's name, "Loading item <id>" while the client has not cached it (the Mats tree's model
+-- An item's name, "Loading item <id>" while the client has not cached it (the Recipe tree's model
 -- asked for its data once a session when it built the progress; ITEM_DATA_LOAD_RESULT repaints the
 -- list once: Review Focus 2), "Unknown item <id>" once its load failed.
 local function itemName(itemID)
@@ -367,7 +367,7 @@ function TR.Toggle(on)
     if NS.IsTestMode() then return end
     if on == nil then on = hiddenByPlayer or not TR.IsShown() end
     hiddenByPlayer = not on
-    if on and #store() == 0 then NS.Print(L["Nothing is tracked. Track a recipe from the Mats tree's footer."]) end
+    if on and #store() == 0 then NS.Print(L["Nothing is tracked. Track a recipe from the Recipe tree's footer."]) end
     TR.Refresh()
 end
 

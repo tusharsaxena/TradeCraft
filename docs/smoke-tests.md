@@ -12,26 +12,30 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..12 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata |
-| BAR-1..13 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens |
+| TREE-1..22 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22) |
+| MATS-1..5 | Mats tree | A bar slot opens it with its four columns, back and forward, the drop point and the lock, its strata over the Professions window, the action bar on the selected recipe row |
+| NAV-1..6 | Moving between the trees | The hover mark, Ctrl-click, Shift-click links, the row menu, the swap mark both ways, Show in Professions then a craft with no taint |
+| CARD-1..7 | Recipe card | The probe's recipe-info fields, the skill bar and threshold line, the skill-up chance, a potion's Use text, a gathered reagent's source line, the cost table with and without Auctionator, the reagent card's waypoint and Mats tree link |
+| BAR-1..17 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
-| BADGES-1..5 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable |
+| BADGES-1..6 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock |
 | PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
 | TEST-1 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip |
-| DIAG-1..2 | Diagnostics | The report, the perf workflow |
+| DIAG-1..2 | Diagnostics | The report and the console's title, the perf workflow and the panel's title |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's lines, Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
-| SHOP-1..8 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata |
+| SHOP-1..10 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar |
 | TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
-The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
+The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
+plan's M4, and CARD with its M5.
 
 ## Before you start
 
@@ -47,7 +51,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   **not listed** (the `ExcludeLoadGameType: standard` gate, clients-§9). Failure: it is listed.
   Result:
 - **INSTALL-3. First-run skin picker.** On a fresh profile the skin picker opens once, the mats bar
-  and the Mats tree in test mode behind it; Apply keeps the pick, and it does not open again after a
+  and the Recipe tree in test mode behind it; Apply keeps the pick, and it does not open again after a
   `/reload`. Result:
 
 ## Slash
@@ -56,39 +60,38 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   `[TC]` tag. Result:
 - **SLASH-2. Bare command.** `/tc` → the settings panel opens on the landing page. Result:
 
-## Mats tree
+## Recipe tree
 
-- **TREE-1. Toggle.** `/tc toggle`, then the minimap menu's Show window → the window opens and closes;
-  Escape closes it; it can be dragged by its title bar and opens where it was left after a `/reload`.
+- **TREE-1. Toggle.** With the Professions window closed, `/tc toggle`, then the minimap menu's Show
+  window → the window opens floating and closes; Escape closes it; it can be dragged by its title bar
+  and opens where it was left after a `/reload`. With the Professions window open and Dock beside the
+  Professions window on, the same toggles open and close it docked.
   Result:
-- **TREE-2. Key binding.** Bind Toggle Mats tree under Options → Keybindings → Ka0s TradeCraft, and
+- **TREE-2. Key binding.** Bind Toggle Recipe tree under Options → Keybindings → Ka0s TradeCraft, and
   again on General → Keybindings → one press opens it, the next closes it. Result:
 - **TREE-3. Item opener.** `/tc tree 2589` → the window opens. Result:
 - **TREE-4. Title-bar marks.** Hover the settings and close marks → each tooltip opens above the
   mark; the settings mark opens the panel, the close mark closes the window. Result:
-- **TREE-5. Docked panel and collapse tab.** Open a profession and select a recipe → a panel titled
-  Mats tree hangs on the window's right edge with a narrow tab beside it; the recipe and its
-  reagents are listed, a held reagent folded and a short crafted one open. Click the tab → the panel
-  folds away and the tab stays; click again → it comes back on the selected recipe. Select other
-  recipes → the panel follows. Turn Dock beside the Professions window off on the Mats tree page → panel and
-  tab go; Mats tree under the reagents now opens the standalone window. Result:
+- **TREE-5.** Retired in v0.2.0 (the docked panel's collapse tab is gone; TREE-13 covers opening and
+  closing the docked tree). The number is never reused.
 - **TREE-6. Beside other addons' side tabs.** With ForeverCore and WhatsTraining enabled, open a
-  profession → the tab and the panel sit past their right-edge side tabs and cover none of them;
-  close and reopen the window → still past them. After a fresh login, collapse the panel, `/reload`
-  and open a profession first thing → the collapsed tab also sits past their tabs. Record the
-  offset `/tc diagnostics` reports (`tree panel ... offset=`) and whether any side tab is
-  overlapped. Result:
+  profession → the docked Recipe tree sits past their right-edge side tabs and covers none of them;
+  close and reopen the window → still past them. After a fresh login, `/reload` and open a
+  profession first thing → still past their tabs. Record the offset `/tc diagnostics` reports
+  (`tree attached=... offset=`) and whether any side tab is overlapped. Result:
 - **TREE-7. Nodes and sources.** Each row has a chevron (folds and unfolds it) and, beside it, the
   row's name area (selects it); clicking one never triggers the other. Select a reagent → the right
   pane lists its makers, then Vendors (unlimited and nearest first), Drops, Nodes, Skinning and
   Containers, each by chance with the best first; without ForeverDB_Full loaded the rates carry `~`.
   A sub-recipe you have not learned says "not learned". Result:
-- **TREE-8. Footer.** Click + twice → the counts scale to three crafts and the button reads Track ×3;
-  click - down to 1 → it stops at 1. Click Track ×N → the tracker opens on the recipe (TRACK-1);
-  + Shopping list → one chat line and the vendor mats on the list (SHOP-1). The roll-up line reads what is left
-  to gather and to buy (with the vendor cost) and the crafts now and after sub-crafts. Result:
+- **TREE-8. Action bar and roll-up.** In the action bar above the Footer, click + twice → the counts
+  scale to three crafts and the button reads Track ×3; click - down to 1 → it stops at 1. Click Track
+  ×N → the tracker opens on the recipe (TRACK-1); + Shopping list → one chat line and the vendor mats
+  on the list (SHOP-1). The Footer's left line reads what is left to gather and to buy (with the
+  vendor cost); the crafts now and after sub-crafts lead the right pane while no reagent is selected.
+  Result:
 - **TREE-9. First open, ForeverDB_Full and combat.** With ForeverDB_Full installed and Load
-  ForeverDB_Full set to When the tree first opens, `/reload`, open a profession and select a recipe → one
+  ForeverDB_Full set to When the Recipe tree first opens, `/reload`, open a profession and select a recipe → one
   hitch, then `/tc diagnostics` reads `foreverDB: ... full=loaded`. `/reload`, start a fight, open the
   tree → no hitch and `loadPending=true`; end the fight → the load runs and the tree repaints. Set it
   to Never → the full data never loads. Result:
@@ -97,16 +100,83 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   opens; Shift+Alt+click → the same; Ctrl+click → the dressing room only. At a merchant, Alt+click
   one of the merchant's items → it buys as usual and no tree opens; Alt+click a bag item there → the
   tree opens. `/tc tree` with an item link → the window opens on it; `/tc tree linen` → a usage line
-  and the window is unchanged. Turn Alt+click opens the tree off → nothing opens. Result:
+  and the window is unchanged. Turn Alt+click opens the Recipe tree off → nothing opens. Result:
 - **TREE-11. Uncached items and disable.** After a fresh login, open the tree on a recipe with rare
   reagents → any reagent the client has not cached reads "Loading item <id>" with a question mark,
-  then its name within a moment. `/tc disable` → the docked panel, its tab and the window go;
+  then its name within a moment. `/tc disable` → the Recipe tree goes, docked or floating;
   selecting a recipe or Alt+clicking a link opens nothing; `/tc enable` → they come back. Result:
 - **TREE-12. Strata.** Open the standalone window (`/tc tree 2589`) with the Professions window,
   your bags and the Blizzard Settings panel open → the tree window draws over the Professions window
   and the bags; clicking the Settings panel or the tree window brings that one to the front (both
-  are HIGH). The docked panel keeps the Professions window's strata: it never draws over a window
-  the Professions window sits under. Result:
+  are HIGH). Float it with its title bar first if it opened docked. Docked, the Recipe tree keeps the
+  Professions window's strata: it never draws over a window the Professions window sits under.
+  Result:
+- **TREE-13. The button and the remembered open state.** Open a profession and select a recipe →
+  the Recipe tree is docked on the window's right edge on that recipe. Click `Recipe tree ›` under the
+  reagents → the tree closes; click it again → it opens on the selected recipe. Close it, close the
+  Professions window and open it again → the tree stays closed; `/reload` and open a profession →
+  still closed. Click the button → it opens; close and reopen the Professions window, then `/reload`
+  → it comes back with the window each time. Pin it on an item (`/tc tree 2589`), then click the
+  button → it shows the selected recipe instead of closing. Result:
+- **TREE-14. Drag to float, the dock mark.** With the tree docked, drag its title bar → it tears off
+  and floats where you drop it; Dock beside the Professions window is now off on the Recipe tree page.
+  Click the dock mark (the `external-link` icon, turned over while floating) → it docks again beside the window; click it again → it floats where it
+  was. Hover the mark → its tooltip says Undock while docked and Dock beside the Professions window
+  while floating; floating with Dock beside the Professions window off, close and open the
+  Professions window → the tooltip reads Docks beside the Professions window when it opens, then Dock
+  beside the Professions window. `/reload` with it floating, then docked → the placement survives each
+  time. On a narrow screen (or with the Professions window moved right) the docked tree runs off the
+  edge rather than sliding over the window. Float it and press Alt+Z twice, then close and reopen the
+  Professions window with the dock on → it still comes back. Result:
+- **TREE-15. Docked clear of side tabs and pushed panels.** With ForeverCore and WhatsTraining
+  enabled, open a profession → the docked tree sits past their side tabs and there is no ‹ tab. Open
+  the character pane (C) with the Professions window open → the pushed panel and the side tabs are
+  not covered by the docked tree. Result:
+- **TREE-16. The binding with Professions closed, and the lock mark.** With the Professions window
+  closed and Dock beside the Professions window on, press the Toggle Recipe tree binding → the tree
+  opens floating; open a profession → it docks beside it. Click the lock mark → its face shows the
+  closed lock; drag the docked title bar → nothing moves; float it with the dock mark, then drag →
+  it does not move; the dock mark still docks and undocks it. `/reload` → still locked; click the
+  lock mark again → both drags work. Result:
+- **TREE-17. The title band and its marks.** Docked and floating, the title band reads
+  `TradeCraft - Recipe Tree` (never "Ka0s", no other title in either placement), centered, in the
+  skin's title font. Its marks, left to right: swap (the `transfer` icon; dimmed with no recipe shown or on an enchant, live otherwise: NAV-5), dock,
+  lock, settings and close. Hover each → its tooltip opens above it (Open in the other tree, Undock
+  or Dock beside the Professions window, Lock or unlock the window, Open the settings panel, Close).
+  Result:
+- **TREE-18. The column header and the rows, in two skins.** Under Ka0s Default, then a second skin
+  (WoW Forever), open the tree on a recipe → a darker header band reads Reagent / Source / Have over
+  the left pane, the Source and Have labels over their cells; every other row is striped; the
+  pointer over a row washes it; the selected row carries the selection wash and outline; the Source
+  cell reads Crafted, Gathered, Vendor or Unknown in its badge color and Have reads have/need.
+  Switching the skin repaints the band, the stripes and the washes with no `/reload`. Result:
+- **TREE-19. Row tooltips.** Hover each row of a recipe's tree, docked and floating → a tooltip opens
+  beside the window (right when it fits, else left), never over the rows; the recipe row's is titled
+  with the recipe's name (white-gold title) and lists its note, Source (the kind word in its badge
+  color, the same color as the row's Source cell), Have and the click hint, and a reagent row's is
+  the game's item tooltip (TREE-22); it closes when the pointer leaves.
+  Docked with no room on the right (a narrow UI scale, or the window dragged near the right edge
+  before docking), the tooltip opens left of the Professions window, never over it. With the
+  pointer still on a row, scroll the wheel → the tooltip follows the node now under the pointer.
+  A long name (Elixir of Greater Agility) docked, at depth 3 → it ends in an ellipsis before the
+  Source column, never under it; the Reagent label sits over the names, not the icons. Result:
+- **TREE-20. The Footer.** Docked and floating, along the window's bottom: a one-pixel hairline, the
+  roll-up on the left, `v<version>` on the right (`v0.2.0` in this release), no fill under it; the
+  action bar sits above it and the rows end above the action bar. Docked, `/tc diagnostics` and
+  `/fstack` show nothing of ours on ProfessionsFrame (TC-07 retired: the Footer's pixel watch
+  stops at UIParent). Result:
+
+- **TREE-21. Escape with both windows open.** Open a profession with the tree docked and press
+  Escape → both the Professions window and the tree close. Open the profession again → the tree
+  comes back docked. Repeat, pressing Escape twice quickly → the same. Result:
+- **TREE-22. A reagent row is the game's item tooltip** (v0.2.0's M7, owner ruling 8). Hover a
+  reagent row in the Recipe tree, then the mat row at the top of the Mats tree → the game's own item
+  tooltip opens beside the window: the item's name, quality color and stats, TradeCraft's block
+  (`TradeCraft`, the source badge, used in, held), Auctionator's price when it is loaded, then
+  `Need N · Have N` (the mat row: `Held: N`) and the click hints last, nothing said twice. Turn off
+  Add TradeCraft to item tooltips → the row adds its note and Source (in the badge color) instead of
+  the block. A recipe row in either tree keeps the TradeCraft tooltip (name, note, Source or Status,
+  click hints). Result:
 
 ## Mats bar
 
@@ -126,21 +196,23 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   weapon or for a category you hold nothing of. At the smallest Icon size each label stays on one line
   and never runs into its neighbor's. Loot or sell a mat → the bar follows within a moment.
   Check whether the reagent bag's mats count (`/tc probe` → `Enum.BagIndex.ReagentBag`). Result:
-- **BAR-6. Flyout.** Point at a category → the flyout opens over it with "Herb · N items · T total",
-  every herb you hold five to a row and the hint line; it opens upward with the bar low on the screen
-  and downward with the bar dragged to the top; leaving it closes it a moment later, moving into it
-  keeps it open. At the smallest Icon size and Spacing 0 the header stays inside the flyout and the
-  hint line never covers a slot. Set Mats bar → Open a category to On click → pointing opens
+- **BAR-6. Flyout.** Point at a category → the flyout opens over it, with no header and no hint
+  line: every herb you hold in one column (rows of four past six, BAR-15), the biggest stack next to
+  the button; it opens upward with the bar low on the screen and downward with the bar dragged to
+  the top; leaving it closes it a moment later, moving into it keeps it open. In combat pointing
+  opens nothing (a flyout already open stays while the pointer is on it or on its own category;
+  pointing at another category lets it close a moment later). Set Mats bar → Open a category to On click → pointing opens
   nothing, a click opens it, and a second click on it, a click on the bar's body, a plain click on
   a mat or a click anywhere else on screen closes it (moving away and Escape leave it open). A click
-  inside the flyout's empty space keeps it open. With the Mats tree window or the Settings panel open
+  inside the flyout's empty space keeps it open. With the Recipe tree window or the Settings panel open
   over the bar, the flyout draws above the bar, not under the window's edge. A right-click on a
   category or a mat does nothing. Result:
 - **BAR-7. Grid.** Set Layout to Grid → one row per category, its name on the left, its items after
   it, most held first; Sort the grid → By name reorders each row. Orientation Vertical turns the
   rows into columns, each name clipped to its column. Switch back and forth a few times → no stray button is left on screen. Result:
-- **BAR-8. Clicks.** Click a mat → the Mats tree window opens on it in "used in" mode (the item, then
-  the recipes using it, the ones you know first; one recipe reads "Used in 1 recipe"). Shift+click
+- **BAR-8. Clicks.** Click a mat → the Mats tree window (`TradeCraft - Mats Tree`, MATS-1) opens on it
+  (the item, then the recipes using it, the ones you know first; one recipe reads "Used in 1
+  recipe"); the Recipe tree does not open. Shift+click
   with the chat box open → the mat's link is inserted; with it closed → chat says to open it. Alt+click → the mat leaves the bar and chat says where to bring it back. Result:
 - **BAR-9. Category order.** Mats bar → Order and hidden mats → each category is a boxed row with the
   move handle at its left; pointing at the handle says "Drag to reorder". Drag Cloth above Herb → a
@@ -151,14 +223,148 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   back on the bar. Add a mat by id or link → it leaves the bar. Result:
 - **BAR-11. Uncached items.** After clearing the cache (log in fresh), the bar's first draw may show a
   question mark on a mat → it turns into the mat's icon a moment later with no error. Result:
-- **BAR-12. Combat and skins.** In combat, point at a category and click a mat → the flyout and the
-  tree open, no taint or blocked-action message. Switch skins → the bar and its flyout follow. Test
+- **BAR-12. Combat and skins.** Open a category's flyout, start a fight and click a mat in it (or in
+  the grid) → the Mats tree opens, no taint or blocked-action message; pointing at another category
+  in combat opens no flyout (BAR-6). Switch skins → the bar and its flyout follow. Test
   mode → the bar shows its sample mats under its strip. Result:
-- **BAR-13. Tooltip placement.** In the grid layout, point at a mat → its tooltip opens beside the
-  whole bar (right of it when there is room, else left), level with the mat, covering no slot of the
-  bar. In the bar layout, open a category's flyout and point at a mat in it → the tooltip opens beside
+- **BAR-13. Tooltip placement.** In the grid layout, point at a mat → its tooltip (the game's item
+  tooltip, BAR-16) opens beside the whole bar (right of it when there is room, else left), level with
+  the mat, covering no slot of the bar. In the bar layout, open a category's flyout and point at a mat in it → the tooltip opens beside
   the bar and the flyout together, covering neither. Drag the bar to the screen's right edge → the
   tooltip flips to the left. Result:
+- **BAR-14. The macro-bar look, in two skins** (v0.2.0's M7). Put ConsumableMaster's macro bar next to
+  the mats bar under Ka0s Default, then under a second skin (Obsidian) → the mats bar reads as the
+  same family: square icons with a thin black edge (the second skin's own icon edge), the count at
+  each slot's bottom right in the HUD face and color, the category name under each slot in the HUD
+  label color (gold under Ka0s Default), the count never cut by the icon's edge even at the smallest
+  Icon size, on the bar's dark backdrop with a thin edge; the flyout wears the same backdrop. Under
+  WoW Default the bar's and the flyout's edge is the skin's own bar border (the tooltip-style edge),
+  as ConsumableMaster's bar draws it, and one crisp pixel under Ka0s Default. Switch skins with the bar up → every slot, label and the backdrop follow
+  without a `/reload`. Result:
+- **BAR-15. A long category becomes rows of four.** Carry seven or more kinds of herb → the Herb flyout lays rows of four, the biggest stack
+  in the row next to the button (the bottom row opening upward, the top row opening downward); with
+  six it is one column. Drag the bar near the screen's top with a long category → the flyout opens
+  downward and stays on screen. Set Orientation Vertical, with the bar at the screen's left and then
+  its right → the flyout opens to the right, then the left, turned sideways: six mats are one row
+  running away from the bar, seven or more columns of four, the biggest stack next to the button.
+  Result:
+- **BAR-16. The slot tooltip is the game's item tooltip** (owner ruling 8). Point at a mat in the
+  flyout and in the grid → the game's own item tooltip: the name in its quality color, TradeCraft's
+  block (`TradeCraft`, the source badge and best source, used in N recipes with the first names,
+  held and category), Auctionator's price when it is loaded, then, when the mat is on the shopping
+  list with more to buy, `Shopping list: need N more`, and last `Click: Mats tree`, `Shift-click:
+  link`, `Alt-click: hide` in gray, nothing said twice. Turn off Add TradeCraft to item tooltips →
+  the slot adds `Used in N recipes, K known` and `Held: N` instead of the block. In combat the
+  tooltip still opens. With a fresh cache, the first hover may read `Loading item N` → it fills in a
+  moment while the pointer stays. Keep the pointer on a mat while you loot or sell something (or
+  while Auctionator or the client refreshes the tooltip) → the need line and the click hints stay,
+  still last. A long extra line (the shopping-list need, or a reagent row's note with the block off)
+  wraps rather than stretching the tooltip across the screen. Result:
+- **BAR-17. The drag strip's title.** `/tc unlock` → the bar's drag strip reads `TradeCraft - Mats
+  bar` (no "Ka0s"), and pointing at the strip shows the same title over "Drag to move the mats bar.";
+  `/tc lock` hides it. Result:
+
+## Mats tree
+
+The Mats tree window arrived with the v0.2.0 plan's M4: a mat and the recipes that use it.
+
+- **MATS-1. A bar slot opens it.** Click a mat on the mats bar (Copper Bar on a miner or a smith) → a
+  floating window titled `TradeCraft - Mats Tree` opens on it: a header band reading Used in / Uses /
+  Status / Can, the mat's row, then one row per recipe using it (known first). Uses is a craft's
+  count of the mat, Status reads Known (green) or Not learned (muted), Can is how many you can craft
+  for a known recipe and `-` otherwise. The Footer reads "Used in N recipes · K known" left and the
+  version right. Hover a row → its tooltip beside the window lists Uses, Status and Can. Result:
+- **MATS-2. Back and forward.** Open three mats from the bar in turn → the back mark (the `chevron-left` icon) steps to the previous mat, then the one before; at the
+  first it is dimmed and does nothing. Forward (`chevron-right`) steps back up and dims at the newest. Step back
+  once and open another mat → forward is dimmed (the steps ahead are dropped). Result:
+- **MATS-3. The drop point and the lock.** Drag the title bar → the window moves; `/reload` and open
+  a mat → it opens where it was dropped. Click the lock mark → its face turns to the closed lock, the
+  title bar no longer drags, and the Recipe tree's lock mark shows locked too (one shared lock);
+  click it again → both drag again. Result:
+- **MATS-4. Strata.** Open a profession, then click a mat on the bar → the Mats tree sits over the
+  Professions window (HIGH), never under it; Escape closes it. Result:
+- **MATS-5. The action bar.** In the Mats tree, select nothing, the mat's row, then a recipe you have
+  not learned → Track and + Shopping list stay disabled. Select a learned recipe → both enable; Track
+  adds it to the tracker ×1, + Shopping list adds its vendor mats to the shopping list. Result:
+
+## Moving between the trees
+
+The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan's M4.
+
+- **NAV-1. The hover mark.** Point at a reagent row in the Recipe tree → only that row shows a
+  `Mats tree` mark at its right, in the link color; leave it → the mark goes. In the Mats tree a
+  recipe row shows `Recipe tree`. An enchant's root and an herb no recipe makes (the Mats tree's
+  root) show no mark. The mark sits after the name, which is cut before it (dock the Recipe tree to
+  check on its narrow pane), never over it, and the row keeps its hover wash and tooltip with the
+  pointer on the mark. Click a mark → the other tree opens on that row; right-click it → the row
+  menu; Shift-click it → the link. In test mode no row shows a mark. Result:
+- **NAV-2. Ctrl-click.** Ctrl-click a reagent in the Recipe tree → the Mats tree opens on it;
+  Ctrl-click a recipe in the Mats tree → the Recipe tree shows that recipe and stops following the
+  Professions window's selection until you click `Recipe tree ›` or pick another recipe there.
+  Result:
+- **NAV-3. Shift-click links.** With the chat box open, Shift-click a row in either tree → the item's
+  link is inserted and no window opens or changes. Result:
+- **NAV-4. The row menu.** Right-click a row → a skinned menu at the pointer: Open in the Mats tree
+  (or Recipe tree; disabled with a tooltip when there is nothing to open), Show in Professions (only on
+  a recipe you know), Link to chat, and on a recipe row + Shopping list and Track (also on a Recipe
+  tree item root, `/tc tree <item>`, live only while its maker is learned). Each does what it says;
+  the menu closes on a pick or a click outside. With the menu open, press Escape (or `/tc hide`, or
+  close the Professions window under the docked tree) → the menu closes with the window. In test
+  mode a right-click opens no menu. Result:
+- **NAV-5. The swap mark both ways.** In the Recipe tree select a reagent and click the swap mark
+  (the `transfer` icon) → the Mats tree opens on it. In the Mats tree select a
+  recipe and click its swap mark → the Recipe tree shows it. With nothing to open (an enchant, an
+  herb no one crafts) the mark is dimmed and does nothing. Result:
+- **NAV-6. Show in Professions, then craft.** With the profession open, right-click a known recipe's
+  row → Show in Professions → the Professions window selects that recipe. Craft it at once → it
+  crafts with no "blocked action" or taint error (`/console taintLog 1`, then check the log). In
+  combat the menu has no such row, and a pick made just before combat says it waits. If the client
+  lacks `C_TradeSkillUI.OpenRecipe` (`/tc probe`), the row never appears, nor while the Professions
+  window shows another player's linked or the guild's profession. Record what the client did in
+  docs/forever-quirks.md. Result:
+
+## Recipe card
+
+The Recipe tree's right pane, the recipe card and the reagent card, arrived with the v0.2.0 plan's M5.
+
+- **CARD-1. The recipe-info fields.** Open a profession, select a recipe, then `/tc probe` → the
+  `Recipe info fields` row lists every field of that recipe's info as `name=type`, and `Profession
+  skill` reads your skill (or `unreadable`). Record whether any field carries the skill thresholds
+  (the orange, yellow, green and gray levels); if so, note the four names here and in
+  docs/forever-quirks.md (filling `C.SKILL_THRESHOLD_FIELDS` is the follow-up). Also record whether
+  `C_TradeSkillUI.GetProfessionInfoByRecipeID`, `C_Item.GetItemSpell`, `C_Spell.GetSpellDescription`,
+  `Spell.CreateFromSpellID`, `ContinueOnSpellLoad` and `Auctionator.API.v1` read as present. Result:
+- **CARD-2. The skill bar and its threshold line.** Select a recipe of the open profession → under
+  its name and craft counts, a bar whose fill reaches your skill, with marks at yellow and green, its
+  fill in the color of the band you are in, and under it `Skill N:` with the four levels, each in its
+  color (orange, yellow, green, gray). The levels come from the client's fields or, failing them,
+  from LibKa0s-Recipes. The owner judges the look (plan D8: the bands are on the line, not the bar).
+  Result:
+- **CARD-3. The skill-up chance.** For a recipe between yellow and gray, check `Skill-up chance: N%`
+  against (gray - skill) / (gray - yellow); orange up to yellow reads 100%, gray or above reads 0%
+  and the profit lines say `no skill-ups`; a recipe you cannot learn yet (skill below orange) shows
+  the bar but no chance. A recipe of another profession (open it from the Mats tree)
+  shows no bar or chance and its profit reads per craft. Result:
+- **CARD-4. The Use text.** Select a potion recipe (Minor Healing Potion) → `Use:` and the potion's
+  effect. If it arrives a moment late it fills in by itself. A recipe whose item has no Use shows no
+  such line. Dock the Recipe tree and pick a food with a long Use text (one that says you must
+  remain seated) → the text reads in full over several indented lines, and no line overlaps
+  another. Open a guild or linked profession view and select one of its recipes → no `Skill`
+  line, bar or chance. Result:
+- **CARD-5. A gathered reagent's source line.** With ForeverDB loaded, select a recipe that takes a
+  herb or an ore → under `Gathered`, one line per gathered mat naming where it comes from; click it
+  → the waypoint arrow points at it. Vendor and crafted mats have no line here. Result:
+- **CARD-6. The cost table, with and without Auctionator.** With Auctionator loaded and the auction
+  house scanned, select a recipe → each mat's row reads `N× <item> · <price> (vendor|auction) ·
+  <total>`, then `Total:`, `Vendor sell:` and `Auction (after cut):` (the auction price less 5%) with
+  the profit per skill-up. A mat with no
+  price reads `no price`, the total says `(partial)` and the profit lines say how many mats have no
+  price. Disable Auctionator and `/reload` → `No auction data`, and mats only a vendor sells still
+  priced. Nothing new appears in the SavedVariables. Result:
+- **CARD-7. The reagent card.** Click a reagent row → its card: held and needed, its sources (click
+  one → the waypoint), its price, `Used in N recipes, K known`, and `Open in the Mats tree` (in the
+  skin's link color; switch skins and it and the threshold numbers take the new colors) → the
+  Mats tree opens on it. Click the recipe's own row → the recipe card returns. Result:
 
 ## Probe
 
@@ -235,10 +441,10 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   the report; the tags show without vendor prices. End the fight → the load runs and the tags
   repaint. Hover tags before any recipe has loaded it → nothing loads. Result:
 - **BADGES-3. Beside Auctionator and ItemTree.** With Auctionator enabled, select a recipe → its To
-  Craft / Profit lines sit under the reagents and the Mats tree and + Shopping list buttons sit
+  Craft / Profit lines sit under the reagents and the Recipe tree › and + Shopping list buttons sit
   under them, overlapping nothing; with ItemTree enabled its View in ItemTree button is untouched.
   Without Auctionator the buttons sit right under the reagents. Record where each sits. Result:
-- **BADGES-4. Buttons and taint.** Click Mats tree → the docked tree uncollapses on the recipe (the
+- **BADGES-4. Buttons and taint.** Click Recipe tree › → the docked tree uncollapses on the recipe (the
   window with Dock off); + Shopping list → one chat line and the recipe's vendor mats on the list. No
   Lua error, and `/tc debug on` shows no `[Badges]` error. Turn on taint logging (`/console taintLog 1`), change a reagent allocation
   (quality or optional reagent), then craft the recipe → the Create button works as before, no
@@ -246,11 +452,16 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   `secureexecuterange` line. Result:
 - **BADGES-5. Disable.** `/tc disable` with a recipe selected → the tags and the two buttons go;
   select another recipe → nothing is drawn; `/tc enable` → they come back. Result:
+- **BADGES-6. A herb sold in limited stock.** With ForeverDB installed, open Alchemy and select a
+  recipe taking Peacebloom or Earthroot (Minor Healing Potion, Elixir of Lion's Strength) → the herb's
+  tag reads green `Gathered · Herb`, not `Vendor`, although a vendor sells it in limited stock.
+  Select a recipe taking an unlimited vendor mat (Empty Vial, or Weak Flux in Blacksmithing) → that
+  mat still reads gold `Vendor · <price>`. Result:
 
 ## Panel
 
 - **PANEL-1. Pages.** Open the panel → the landing page with the logo and the slash list, then
-  General, Recipe list, Mats tree, Mats bar, Tooltips, Shopping and tracker, Profiles, in that order;
+  General, Recipe list, Recipe tree, Mats bar, Tooltips, Shopping and tracker, Profiles, in that order;
   General's tabs end Skin, Keybindings. Result:
 - **PANEL-2. Minimap button row.** Untick Minimap button → the button goes; Reset all settings → it
   stays gone; tick it → it comes back. Result:
@@ -274,8 +485,9 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 ## Test mode
 
 - **TEST-1. The samples.** On a character with nothing tracked, `/tc test` → the bar shows thirteen
-  categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Mats tree window opens on
-  Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c); the
+  categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Recipe tree window opens on
+  Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c), its
+  Footer reading To gather: 1 · To buy: 3 (6c) left and the version right; the
   tracker appears with Bronze Tube ×3 (Tin Ore 1/2, Weak Flux 0/3, Copper Ore done) under an amber
   band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at the
   Spice icon → the tooltip's TradeCraft block reads "Test mode: sample data" right under the brand,
@@ -285,13 +497,15 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 ## Diagnostics
 
-- **DIAG-1. Report.** `/tc debug on`, `/tc diagnostics`, `/tc debug` → the report sits after the
-  trace, with the identity, settings, state, data, caches, integrations, coexisting, skin and rejected
+- **DIAG-1. Report.** `/tc debug on`, `/tc diagnostics`, `/tc debug` → the console's title reads
+  `TradeCraft - Debug` (no "Ka0s", no second "Debug"); the report sits after the trace, its markers
+  naming `Ka0s TradeCraft`, with the identity, settings, state, data, caches, integrations, coexisting, skin and rejected
   sections; the data line names the recipe table's build and count, the coexisting line marks TomTom,
   Auctionator and the ForeverDB addons true where they are installed, and ForeverDB is not loaded by
   it. Result:
-- **DIAG-2. Perf workflow.** `/tc perf` → the workflow text; a short capture with the bar and window
-  open names the `tree` and `bar` buckets. Result:
+- **DIAG-2. Perf workflow.** `/tc perf` → the workflow text; the perf panel's title reads
+  `TradeCraft - Perf` (no "Ka0s", no "Perf Run"); a short capture with the bar and window open names
+  the `tree` and `bar` buckets. Result:
 
 ## Degraded
 
@@ -311,8 +525,8 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 ## Item tooltip
 
-- **TOOLTIP-1. Lines.** Point at a mat you hold in the bags (Copper Ore) after opening the Mats tree
-  once → under the item's own lines: "Ka0s TradeCraft" in gold, the source badge ("• Gathered ·
+- **TOOLTIP-1. Lines.** Point at a mat you hold in the bags (Copper Ore) after opening the Recipe tree
+  once → under the item's own lines: "TradeCraft" in gold, the source badge ("• Gathered ·
   Mining" or "• Vendor · <price> · N sellers") in its kind's color, the best source ("Nearest: <npc>,
   <zone>" for a vendor mat), "Hold Shift for every source", "Used in N of your recipes" with up to two
   names and "+K", and "Held: n · Bar category: Ore". Point at a non-mat (a weapon) → no block.
@@ -321,7 +535,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   nearest first, then drops and nodes by chance, "+N more" past twelve). Turn Shift detail off on the
   page → Shift changes nothing. Result:
 - **TOOLTIP-3. Before ForeverDB and in combat.** After `/reload`, without opening the tree or a
-  recipe, point at a mat → "Sources: open the mats tree" and no hitch (ForeverDB is not loaded:
+  recipe, point at a mat → "Sources: open the Recipe tree" and no hitch (ForeverDB is not loaded:
   `/tc diag` shows it unloaded). In combat → only "Crafted" (if crafted), used-in and held; no error.
   Result:
 - **TOOLTIP-4. Beside other addons and disable.** With Auctionator or another tooltip addon on,
@@ -331,14 +545,14 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 ## Shopping list
 
 - **SHOP-1. Adding.** On a recipe needing a vendor mat you lack (a vial, a thread), click "+ Shopping
-  list" in the recipe details, then "+ Shopping list" in the Mats tree footer at ×3 → chat says
+  list" in the recipe details, then "+ Shopping list" in the Recipe tree footer at ×3 → chat says
   "Shopping list: +n for <recipe>." each time; the counts add up; a recipe with no vendor mats says
   "Nothing to buy from a vendor"; in combat the add says it waits until combat ends. Result:
-- **SHOP-2. The window.** Visit a vendor selling a listed mat → "Buy missing mats" opens beside the
-  merchant window: one ticked row per sold item ("<item> ×n", the recipes it is for, the price), the
-  rest grayed "not sold here", Later and "Buy N items" in a row above the footer, and the total on the
-  footer's status line: muted text under a one-pixel rule, no filled band, no row or button under the
-  rule, in every skin. Untick a row → the total and the button follow. Result:
+- **SHOP-2. The window.** Visit a vendor selling a listed mat → "TradeCraft - Shopping List" opens
+  beside the merchant window: one ticked row per sold item (the item and the recipes it is for, its
+  Need and its Price), the rest grayed "not sold here", Later and "Buy N items" in the action bar above
+  the footer, and the total on the footer's status line: muted text under a one-pixel rule, no filled
+  band, no row or button under the rule, in every skin. Untick a row → the total and the button follow. Result:
 - **SHOP-3. Buy.** Click Buy → each ticked row is bought once (gold drops by the total, bags gain the
   items), the bought rows leave the list once the bags show them, a limited-stock row buys only what
   the vendor has and stays listed for the rest. Buy is off for a moment after the click. No taint or
@@ -350,20 +564,35 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 - **SHOP-5. Uncached items and skins.** On a fresh login the first rows may read "Loading item <id>" →
   they turn into names a moment later. Switch skins → the window follows. Result:
 - **SHOP-6. A shared held stack.** Hold 3 of a vendor mat, add a recipe needing 3 (chat: the bags
-  already hold them) and then one needing 1 more → the list asks for 1, not 0. Result:
+  already hold them) and then one needing 1 more → the list asks for 1, not 0. At a vendor with a
+  limited stock below what the list needs → the Need cell still reads the list's need, the row's
+  tooltip adds "N in stock", and the Price cell and the total price only what is in stock. Result:
 - **SHOP-7. Bundles and short gold.** At a vendor selling a mat in bundles (a stack count above 1, a
   limited one if you can find it), list fewer than a bundle and Buy → one whole bundle is bought, and
   the bags gain exactly the bundle (this confirms `BuyMerchantItem`'s quantity counts items on
   Forever; note what arrived in docs/forever-quirks.md). With less gold than the ticked total, Buy
   buys what the gold covers, one chat line says the rest stays listed, and nothing else leaves the
   list. Result:
-- **SHOP-8. Strata.** With "Buy missing mats" open beside a merchant, open your bags and drag a bag
+- **SHOP-8. Strata.** With the shopping list open beside a merchant, open your bags and drag a bag
   over it → the shopping window stays on top (HIGH); open the Settings panel over it → clicking
   either brings it to the front. Result:
+- **SHOP-9. The chrome.** With the shopping list open beside a merchant → the title band reads
+  "TradeCraft - Shopping List" (no "Ka0s") with the close mark alone (no settings mark); the column
+  header band reads Item / Need / Price over the cells (no label over the boxes); the rows stripe
+  every other row and wash on hover (the box's hover too); each row's tooltip opens beside the
+  window and never over the merchant window, and names the item, its need, its price each and in all
+  (or "not sold here") and the recipes it is for (eight at most, then "+N more"). Hover a row and
+  press Escape, then reopen with `/tc shop` → no row is washed and no tooltip shows until you hover
+  one. A row priced at 10g or more reads in full (gold, silver and copper, no "…"). Switch skins with
+  the window open → the last row still clears the action bar. Check two skins. Result:
+- **SHOP-10. The Footer and the action bar.** The footer's left line is the total of the ticked rows
+  (untick one: it follows) and its right line `v<version>`; above its rule the action bar reads "Buy
+  missing mats" on the left, then Later and "Buy N items" on the right, none of them over the rule or
+  cut off. Result:
 
 ## Tracker
 
-- **TRACK-1. Track xN.** In the Mats tree footer set ×2 and click "Track ×2" → the tracker opens:
+- **TRACK-1. Track xN.** In the Recipe tree footer set ×2 and click "Track ×2" → the tracker opens:
   "<recipe> ×2" and one line per leaf mat ("<item> have/need") with a bar in its kind's color.
   Track it again at ×3 → the count becomes 3, no second entry. Result:
 - **TRACK-2. Progress.** Loot or buy a missing mat → its bar and count move; a covered leaf reads
@@ -377,7 +606,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 ## Waypoints
 
-- **WAY-1. A source's arrow.** In the Mats tree select a vendor mat and click a vendor line → the
+- **WAY-1. A source's arrow.** In the Recipe tree select a vendor mat and click a vendor line → the
   arrow appears and points at the nearest of its spots on this continent, its distance falling as you
   walk; arriving says "You have reached <npc>." Result:
 - **WAY-2. Far and nowhere.** Click a source only on another continent → chat says it is not on this
@@ -392,3 +621,8 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 | ID | Origin | Why it is owed |
 |---|---|---|
 | Every check above | v0.1.0 (the plan's M1 to M8) | no client run has been recorded yet; the owner runs the suite on WoW Forever before the merge |
+| Every v0.2.0 check | v0.2.0 (the plan's M0 to M7) | no client run has been recorded yet; the owner runs them on WoW Forever before the merge |
+| MATS-1..5, NAV-1..6 | v0.2.0 (the plan's M4) | the Mats tree and the moves between the trees have only the headless suite behind them; NAV-6's `OpenRecipe` is unverified on WoW Forever |
+| CARD-1..7 | v0.2.0 (the plan's M5) | the recipe card has only the headless suite behind it; the threshold fields, `skillLevel`, `GetItemSpell` and Auctionator's API are unverified on WoW Forever |
+| BAR-14..17, TREE-22 | v0.2.0 (the plan's M7) | the macro-bar look, the flyout's shape and the game item tooltip on the slots and the reagent rows have only the headless suite behind them; `GET_ITEM_INFO_RECEIVED` and `SetItemByID` on WoW Forever are unverified |
+| BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |

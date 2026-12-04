@@ -35,7 +35,7 @@ local function confirmResetAll() StaticPopup_Show("TRADECRAFT_RESET_ALL") end
 
 -- ---------------------------------------------------------------------------------------------
 -- Master controls: one declaration, composed by the library (options-ui-§15). The mats bar is the
--- HUD the block's visibility, scale, opacity, lock and reset position act on; the Mats tree window
+-- HUD the block's visibility, scale, opacity, lock and reset position act on; the Recipe tree window
 -- is opened by the player and keeps its own place. No Sim mode row: TradeCraft ships no simulator.
 -- ---------------------------------------------------------------------------------------------
 local DEBUG_CONSOLE_PATH = "state.debugConsole"
@@ -114,7 +114,7 @@ NS.RegisterSchemaRows({
     { path = "skin.skin", page = "general", group = SKIN, skipRender = true,
       type = "string", widget = "Dropdown", values = NS.SKIN_OPTIONS, default = SD.skin,
       label = L["Skin"],
-      desc = L["The Ka0s skin this addon wears. Changes the mats bar, the Mats tree window and the settings pages right away."],
+      desc = L["The Ka0s skin this addon wears. Changes the mats bar, the Recipe tree window and the settings pages right away."],
       onChange = function(v) NS.ApplySkinChoice(nil, v) end },
     { path = "skin.ignorePanel", page = "general", group = SKIN, skipRender = true,
       type = "bool", default = SD.ignorePanel, label = L["Ignore settings panel"],

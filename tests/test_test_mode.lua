@@ -1,5 +1,5 @@
 -- tests/test_test_mode.lua — test mode (preview-mode; modules/TestMode.lua, core/TradeCraft.lua):
--- session-only, on until turned off, refused in combat, ended by combat. On, the Mats tree window
+-- session-only, on until turned off, refused in combat, ended by combat. On, the Recipe tree window
 -- opens on its sample recipe under its test strip and the mats bar shows its sample mats under its
 -- own; off, the window goes back to how the player left it. Nothing is stored.
 local T = _G.TC_TEST
@@ -8,12 +8,15 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 test("test mode: on opens the tree window and the bar on the samples, each with its strip", function()
     local NS = T.enableAddon()
     assertTrue(NS.ToggleTestMode(), "on")
-    local W, B = NS.TreeWindow.Frame(), NS.MatsBar.Frame()
-    assertTrue(NS.TreeWindow.IsShown(), "the window opened")
+    local W, B = NS.RecipeTree.Frame(), NS.MatsBar.Frame()
+    assertTrue(NS.RecipeTree.IsShown(), "the window opened")
     assertTrue(W.strip == nil or W.strip:IsShown(), "the window's strip shows")
-    local first = NS.TreeWindow.View():Rows()[1]
+    local first = NS.RecipeTree.View():Rows()[1]
     assertTrue(first and first.name:GetText():find("Bronze Tube", 1, true) ~= nil, "the sample recipe")
-    assertTrue(#NS.TreeWindow.View():Rows() > 1, "and its reagents under it")
+    assertTrue(#NS.RecipeTree.View():Rows() > 1, "and its reagents under it")
+    local left = NS.RecipeTree.Chrome().footer.left:GetText()
+    assertTrue(type(left) == "string" and left ~= "", "the Footer previews a sample status line")
+    assertEqual(left, NS.TestMode.TreeStatus())
     assertTrue(NS.MatsBar.IsShown(), "the bar shows")
     assertTrue(B.strip == nil or B.strip:IsShown(), "the bar's strip shows")
     assertEqual(#NS.MatsBar.Icons(), #NS.TestMode.BarModel(), "one icon per sample category")
@@ -23,11 +26,11 @@ test("test mode: off takes down the window it opened and leaves one the player o
     local NS = T.enableAddon()
     NS.ToggleTestMode()
     assertFalse(NS.ToggleTestMode(), "off")
-    assertFalse(NS.TreeWindow.IsShown(), "the window test mode opened is down")
-    NS.TreeWindow.Show()
+    assertFalse(NS.RecipeTree.IsShown(), "the window test mode opened is down")
+    NS.RecipeTree.Show()
     NS.ToggleTestMode()
     NS.ToggleTestMode()
-    assertTrue(NS.TreeWindow.IsShown(), "the player's window stays")
+    assertTrue(NS.RecipeTree.IsShown(), "the player's window stays")
 end)
 
 test("test mode: refused in combat, and combat ends it", function()
@@ -41,7 +44,7 @@ test("test mode: refused in combat, and combat ends it", function()
     m.inCombat = true
     NS.addon:OnEnterCombat()
     assertFalse(NS.IsTestMode(), "combat ended it")
-    assertFalse(NS.TreeWindow.IsShown(), "and took the window it opened down")
+    assertFalse(NS.RecipeTree.IsShown(), "and took the window it opened down")
     assertFalse(NS.Tracker.IsShown(), "and the tracker's sample")
     assertFalse(NS.MatsBar.IsShown() and NS.MatsBar.Model()[1] and NS.MatsBar.Model()[1].key == "Herb"
         and #NS.MatsBar.Model() == #NS.TestMode.BarModel(), "and the bar's sample")
@@ -120,6 +123,28 @@ test("test mode: the tree sample is the mockup's Bronze Tube x3", function()
     end
 end)
 
+test("test mode: the recipe card shows the sample card, with its bar", function()
+    -- red under: the card reading live data (prices, skill, ForeverDB) in test mode, or no card
+    local NS = T.enableAddon()
+    local s = NS.TestMode.CardSample()
+    assertEqual(s.recipeID, 3938, "the tree sample's recipe")
+    assertTrue(s.thresholds and s.skill and s.chance, "thresholds, a skill and its chance")
+    assertTrue(#s.costs.rows >= 2 and s.costs.total > 0, "a cost table")
+    local itemName = NS.Compat.ItemName
+    NS.Compat.ItemName = function(id) if id == 4371 then return "Fixture Localized Tube" end return itemName(id) end
+    assertEqual(NS.TestMode.CardSample().name, "Fixture Localized Tube", "the header is the client's item name")
+    NS.Compat.ItemName = function() return nil end
+    assertEqual(NS.TestMode.CardSample().name, "Bronze Tube", "English until the item is cached")
+    NS.Compat.ItemName = itemName
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    local lines = NS.TreeCard.Lines(view)
+    assertEqual(lines[1], s.name, "the sample card's name")
+    local bar = NS.TreeCard.Bar(view)
+    assertTrue(bar ~= nil and bar:IsShown(), "the sample's bar")
+    NS.ToggleTestMode()
+end)
+
 test("test mode: the tracker shows the mockup's sample under its strip, and off takes it down", function()
     -- red under: a tracker with nothing tracked staying hidden in test mode (preview-mode: every
     -- positionable display), no strip, or the sample left up after test mode ends
@@ -187,7 +212,7 @@ test("test mode: a sample item's tooltip block reads the mockup's lines", functi
                             "Herb Baked Egg, Goretusk Liver Pie +5", "Held: 4 · Bar category: Spice" }) do
         assertTrue(all:find(want, 1, true) ~= nil, "lists '" .. want .. "' in:\n" .. all)
     end
-    assertEqual(text[1], NS.Constants.BRAND, "the brand first")
+    assertEqual(text[1], "TradeCraft", "the short brand first, as the windows (owner ruling 6)")
     assertEqual(text[2], NS.L["Test mode: sample data"], "the test marker right under the brand (preview-mode)")
     NS.ToggleTestMode()
     local after = NS.Tooltip.Lines(2678, {})

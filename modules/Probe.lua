@@ -47,7 +47,7 @@ PR.PATHS = {
     { "AuctionatorCraftingInfoProfessionsFrame", "AuctionatorCraftingInfoProfessionsFrame" },
     { "C_Map.GetBestMapForUnit",          "C_Map.GetBestMapForUnit" },
     { "C_Map.GetMapInfo",                 "C_Map.GetMapInfo" },
-    -- The Mats tree (the plan's M5): the recipe list's selection event, the Alt+click post-hook's
+    -- The Recipe tree (the plan's M5): the recipe list's selection event, the Alt+click post-hook's
     -- target, and the item-name reads behind the uncached placeholder.
     { "EventRegistry",                    "EventRegistry" },
     { "OnRecipeSelected",                 "ProfessionsRecipeListMixin.Event.OnRecipeSelected" },
@@ -83,6 +83,15 @@ PR.PATHS = {
     { "C_TradeSkillUI.GetRecipeInfo",     "C_TradeSkillUI.GetRecipeInfo" },
     { "C_TradeSkillUI.GetBaseProfessionInfo", "C_TradeSkillUI.GetBaseProfessionInfo" },
     { "C_Item.GetItemInfoInstant",        "C_Item.GetItemInfoInstant" },
+    -- The recipe card (v0.2.0's M5): the player's skill in a recipe's own profession, the Use text and
+    -- its late load, and Auctionator's price read. The recipe-info field names (where the client's skill
+    -- thresholds would be) and the skill read for the selected recipe follow as their own rows.
+    { "C_TradeSkillUI.GetProfessionInfoByRecipeID", "C_TradeSkillUI.GetProfessionInfoByRecipeID" },
+    { "C_Item.GetItemSpell",              "C_Item.GetItemSpell" },
+    { "C_Spell.GetSpellDescription",      "C_Spell.GetSpellDescription" },
+    { "Spell.CreateFromSpellID",          "Spell.CreateFromSpellID" },
+    { "ContinueOnSpellLoad",              "SpellMixin.ContinueOnSpellLoad" },
+    { "Auctionator.API.v1",               "Auctionator.API.v1" },
     -- Not read yet: whether a dropped profession can be pruned from the known cache rests on it
     -- (which lines it lists on WoW Forever, First Aid included).
     { "GetProfessions",                   "GetProfessions" },
@@ -110,6 +119,21 @@ function PR.NoteSlot(names)
     if type(names) == "table" then slotFields = names end
 end
 
+--- The selected recipe's rows (v0.2.0's M5): every field of its recipe info (smoke CARD-1 reads where
+--- the client's skill thresholds would be) and the player's skill as Compat.ProfessionSkill reads it.
+--- @return table
+function PR.RecipeRows()
+    local id = NS.RecipeTree and NS.RecipeTree.Current and NS.RecipeTree.Current()
+    if type(id) ~= "number" then
+        return { ("  %s: %s"):format(L["Recipe info fields"], L["no recipe selected yet"]),
+                 ("  %s: %s"):format(L["Profession skill"], L["no recipe selected yet"]) }
+    end
+    local fields = NS.Compat.RecipeInfoFields(id)
+    local skill = NS.Compat.ProfessionSkill(id)
+    return { ("  %s: %s"):format(L["Recipe info fields"], #fields > 0 and table.concat(fields, ", ") or L["none"]),
+             ("  %s: %s"):format(L["Profession skill"], skill and tostring(skill) or L["unreadable"]) }
+end
+
 --- The report's lines, in order (the suite reads them).
 --- @return table
 function PR.Lines()
@@ -121,6 +145,7 @@ function PR.Lines()
     out[#out + 1] = ("  %s: %s"):format(L["Schematic fields"], fields)
     local slot = slotFields and table.concat(slotFields, ", ") or L["no recipe selected yet"]
     out[#out + 1] = ("  %s: %s"):format(L["Reagent slot fields"], slot)
+    for _, row in ipairs(PR.RecipeRows()) do out[#out + 1] = row end
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

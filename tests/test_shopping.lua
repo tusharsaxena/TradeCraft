@@ -73,7 +73,9 @@ local function setup(opts)
     end })
     c.M = M
     M.bags = c.bags
-    c.fdb = FDBK.install(c.m, { preset = "present", client = "forever" })
+    local data = FDBK.fixture()
+    if opts.edit then opts.edit(data) end
+    c.fdb = FDBK.install(c.m, { preset = "present", client = "forever", data = data })
     if opts.load ~= false then c.NS.Classify:LoadSources() end
     c.NS.MAT_CATEGORIES[I.herb] = "Herb"
     c.changed = 0
@@ -108,6 +110,19 @@ test("shopping only vendor leaves", function()
     assertEqual(list[1].n, 4, "6 needed, 2 held")
     assertEqual(list[1]["for"][1], KIT, "the recipe it is for")
     assertEqual(c.changed, 1, "SHOP_CHANGED once")
+    c.done()
+end)
+
+test("shopping: a gathered herb some vendor also sells is not to buy", function()
+    -- red under: any vendor listing (limited or not) outranking the Herb category, so the herb lands
+    -- on the list (the in-game Earthroot / Peacebloom / Silverleaf report)
+    local c = setup({ edit = function(d)
+        d.vend[I.herb] = { F.vendor, F.trainer }
+        d.vendx[F.vendor][I.herb] = { p = 20, s = 4 }
+    end })
+    c.NS.Shopping:Add(KIT, 1)
+    assertTrue(c.entry(F.ore) ~= nil, "the ore is still to buy")
+    assertTrue(c.entry(I.herb) == nil, "the herb is gathered, not bought")
     c.done()
 end)
 
@@ -489,5 +504,342 @@ test("shopping: an unlearned sub-recipe's vendor mats are not listed", function(
     c.learn(CASING)
     c.NS.Shopping:Add(SHELL, 1)
     assertEqual(c.entry(F.ore).n, 2, "once the casing is learned, its ore")
+    c.done()
+end)
+
+-- ── v0.2.0's M6: the shopping list on the shared Ka0s window chrome (NS.TreeChrome) ─────────
+
+-- The last ListRow state each row frame was painted with, recorded while the real paint still runs.
+local function spyWashes(NS)
+    local last, real = setmetatable({}, { __mode = "k" }), NS.Skin.ListRow
+    NS.Skin.ListRow = function(row, state, ...)
+        last[row] = state
+        return real(row, state, ...)
+    end
+    return last, function() NS.Skin.ListRow = real end
+end
+
+local function on(state, key)
+    if type(state) == "table" then return state[key] == true end
+    return state == key
+end
+
+test("shopping: titled TradeCraft - Shopping List; a companion with the close alone", function()
+    -- red under: the v0.1.0 "Buy missing mats" title, a settings mark on a companion, or a title bar
+    -- whose height is a copy of title.height (C.SHOP_WINDOW.TITLE_H, D7)
+    local c = setup({ items = { { id = F.ore } } })
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local SW = c.NS.ShoppingWindow
+    local chrome = SW.Chrome()
+    assertTrue(chrome ~= nil, "built through NS.TreeChrome")
+    assertEqual(chrome.title:GetText(), "TradeCraft - Shopping List")
+    assertEqual(chrome.title:GetText(), c.NS.TreeChrome.Title(c.NS.L["Shopping List"]))
+    local hb = chrome.hb
+    assertEqual(hb.settings, nil, "no settings mark on a companion")
+    assertEqual(hb.companion, true, "a companion window")
+    assertTrue(hb.close ~= nil, "the close mark")
+    assertEqual(table.concat(hb.order, ","), "close", "the close alone")
+    hb.close:__fire("OnClick", "LeftButton")
+    assertFalse(SW.IsShown(), "the close mark closes it")
+    assertEqual(c.NS.Constants.SHOP_WINDOW.TITLE_H, nil, "no copy of title.height (D7 retired)")
+    c.done()
+end)
+
+test("shopping: the column header reads Item / Need / Price", function()
+    -- red under: no header band, a hand-painted one, or the check column laid right of the Item label
+    local c = setup({ items = { { id = F.ore } } })
+    local NS, L = c.NS, c.NS.L
+    local painted, real = {}, NS.Skin.SortHeaderBar
+    NS.Skin.SortHeaderBar = function(bar, ...)
+        painted[#painted + 1] = bar
+        return real(bar, ...)
+    end
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local chrome = NS.ShoppingWindow.Chrome()
+    local hit = false
+    for _, bar in ipairs(painted) do hit = hit or bar == chrome.header end
+    assertTrue(hit, "SortHeaderBar painted the chrome's header")
+    local texts = chrome.headerTexts
+    assertEqual(texts.item:GetText(), L["Item"])
+    assertEqual(texts.need:GetText(), L["Need"])
+    assertEqual(texts.price:GetText(), L["Price"])
+    assertEqual(texts.check:GetText(), "", "the check column carries no label")
+    local p1, _, rp1 = texts.check:GetPoint(1)
+    assertEqual(p1 .. ">" .. rp1, "LEFT>LEFT", "the check column leads, from the region's left")
+    local W = NS.Constants.SHOP_WINDOW
+    assertEqual(select(4, texts.item:GetPoint(1)), W.CHECK + W.GAP + W.CHECK + W.GAP,
+        "the Item label sits over the names, past the box and the icon")
+    NS.Skin.SortHeaderBar = real
+    c.done()
+end)
+
+test("shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price", function()
+    -- red under: plain rows, no hover wash, no tooltip, or the need folded into the name ("×n")
+    local c = setup({ items = { { id = F.ore }, { id = F.blade, price = 500 } } })
+    local NS, L = c.NS, c.NS.L
+    local last, restore = spyWashes(NS)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local shown, realShow = {}, Tip.ShowLines
+    Tip.ShowLines = function(el, title, lines, ...)
+        shown[#shown + 1] = { el = el, title = title, lines = lines }
+        return realShow(el, title, lines, ...)
+    end
+    NS.Shopping:Add(KIT, 1)
+    NS.Shopping:Add(BLADE_KIT, 1)
+    c.M.open()
+    local rows = c.rows()
+    assertEqual(#rows, 2)
+    assertFalse(on(last[rows[1]], "stripe"), "row 1 plain")
+    assertTrue(on(last[rows[2]], "stripe"), "row 2 striped")
+    local ore = c.row(F.ore)
+    assertEqual(ore.name:GetText(), "Fixture " .. F.ore, "the name alone")
+    assertEqual(ore.need:GetText(), "4", "the Need cell")
+    assertEqual(ore.price:GetText(), NS.Format.Money(240), "the Price cell: 4 at 60c")
+    ore:__fire("OnEnter")
+    assertTrue(on(last[ore], "hover"), "hover")
+    local got = shown[#shown]
+    assertTrue(got ~= nil and got.el == ore, "a tooltip on the row")
+    assertEqual(got.title, "Fixture " .. F.ore, "titled by the item")
+    local text = {}
+    for _, line in ipairs(got.lines) do
+        text[#text + 1] = type(line) == "table" and ((line.left or "") .. "=" .. (line.right or "")) or line
+    end
+    local flat = table.concat(text, "|")
+    assertTrue(flat:find(L["For %s"]:format("Fixture Kit"), 1, true) ~= nil, flat)
+    assertTrue(flat:find(L["For %s"]:format("Fixture Blade Kit"), 1, true) ~= nil, flat)
+    assertTrue(flat:find(L["Price"] .. "=" .. NS.Format.Money(240), 1, true) ~= nil, flat)
+    assertTrue(flat:find(L["Each"] .. "=" .. NS.Format.Money(60), 1, true) ~= nil, flat)
+    ore:__fire("OnLeave")
+    assertFalse(on(last[ore], "hover"), "the leave restores it")
+    ore.check:__fire("OnEnter")
+    assertTrue(on(last[ore], "hover"), "the box's hover is the row's")
+    ore.check:__fire("OnLeave")
+    Tip.ShowLines = realShow
+    restore()
+    c.done()
+end)
+
+test("shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>", function()
+    -- red under: the buttons parented to the window over the Footer's rule, no hint, or no version
+    local c = setup({ items = { { id = F.ore } } })
+    local NS, L = c.NS, c.NS.L
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local SW = NS.ShoppingWindow
+    local chrome = SW.Chrome()
+    assertTrue(chrome.actionBar ~= nil, "an action bar")
+    assertEqual(SW.BuyButton():GetParent(), chrome.actionBar, "Buy in the action bar")
+    assertEqual(SW.LaterButton():GetParent(), chrome.actionBar, "Later in the action bar")
+    assertEqual(SW.Hint():GetText(), L["Buy missing mats"], "the hint on its left")
+    assertEqual(select(2, SW.Hint():GetPoint(1)), chrome.actionBar, "the hint sits in the action bar")
+    assertTrue(chrome.actionBar:GetParent() == SW.Frame() and chrome.footer ~= nil,
+        "the chrome's action bar, which it lays on the Footer (FOOTER.HEIGHT up)")
+    assertEqual(chrome.footer, SW.Frame().footer, "the chrome's Footer")
+    assertEqual(chrome.footer.left:GetText(), L["Total: %s"]:format(NS.Format.Money(SW.Total())))
+    assertEqual(chrome.footer.right:GetText(), "v" .. NS.Version())
+    c.row(F.ore).check:__fire("OnClick", "LeftButton")
+    assertEqual(chrome.footer.left:GetText(), L["Total: %s"]:format(NS.Format.Money(0)), "the total follows")
+    c.done()
+end)
+
+-- ── the M6 review: the hover read from the pointer, the list's own need, the tooltip's group ──
+
+-- Records every Tip.ShowLines and Tip.HideFor call; answers the two logs and a restore.
+local function spyTip(c)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local shown, hidden = {}, {}
+    local realShow, realHide = Tip.ShowLines, Tip.HideFor
+    Tip.ShowLines = function(el, title, lines, kind, opts, ...)
+        shown[#shown + 1] = { el = el, title = title, lines = lines, opts = opts }
+        return realShow(el, title, lines, kind, opts, ...)
+    end
+    Tip.HideFor = function(a, owner, ...)
+        hidden[#hidden + 1] = owner
+        return realHide(a, owner, ...)
+    end
+    return shown, hidden, function() Tip.ShowLines, Tip.HideFor = realShow, realHide end
+end
+
+local function flatLines(lines)
+    local text = {}
+    for _, line in ipairs(lines or {}) do
+        text[#text + 1] = type(line) == "table" and ((line.left or "") .. "=" .. (line.right or "")) or line
+    end
+    return table.concat(text, "|")
+end
+
+local function holds(list, x)
+    for _, v in ipairs(list) do if v == x then return true end end
+    return false
+end
+
+test("shopping: a hovered row the window closed on reopens with no hover and no tooltip", function()
+    -- red under: the hover flag outliving the hidden row, so the reopen paints a wash and a tooltip
+    -- with no pointer on the row (the M6 review)
+    local c = setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    local last, restoreWash = spyWashes(NS)
+    local shown, hidden, restoreTip = spyTip(c)
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local ore = c.row(F.ore)
+    ore:__fire("OnEnter")
+    assertEqual(#shown, 1, "the hover's tooltip")
+    c.M.close()
+    assertTrue(holds(hidden, ore), "closing the window hides the row's tooltip")
+    c.M.open()
+    assertEqual(#shown, 1, "no tooltip on the reopen")
+    local again = c.row(F.ore)
+    assertFalse(on(last[again], "hover"), "no hover wash on the reopen")
+    restoreTip()
+    restoreWash()
+    c.done()
+end)
+
+test("shopping: a hovered row its item left hides its tooltip", function()
+    -- red under: the released row keeping its tooltip open (Tip.HideFor never called)
+    local c = setup({ items = { { id = F.ore }, { id = F.blade } } })
+    local NS = c.NS
+    local _, hidden, restoreTip = spyTip(c)
+    NS.Shopping:Add(BLADE_KIT, 1)
+    c.M.open()
+    local rows = c.rows()
+    local lastRow = rows[#rows]
+    local itemID = NS.ShoppingWindow.Info(lastRow).itemID
+    lastRow:__fire("OnEnter")
+    NS.Shopping:Remove(itemID)
+    assertTrue(holds(hidden, lastRow), "the row's tooltip hid when its item left")
+    assertEqual(#c.rows(), #rows - 1, "one row fewer")
+    restoreTip()
+    c.done()
+end)
+
+test("shopping: the leave hides the row's tooltip, and a repaint under a still pointer shows it again", function()
+    local c = setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    local shown, hidden, restoreTip = spyTip(c)
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local ore = c.row(F.ore)
+    ore:__fire("OnEnter")
+    ore:__fire("OnLeave")
+    assertTrue(holds(hidden, ore), "OnLeave: Tip.HideFor with the row")
+    ore:__fire("OnEnter")
+    rawset(ore, "IsMouseOver", function() return true end)
+    local before = #shown
+    NS.ShoppingWindow.Refresh()
+    assertEqual(#shown, before + 1, "the repaint showed the tooltip again")
+    assertEqual(shown[#shown].el, ore, "on the same row")
+    rawset(ore, "IsMouseOver", nil)
+    restoreTip()
+    c.done()
+end)
+
+test("shopping: an unsold row's tooltip reads not sold here and the recipes it is for", function()
+    local c = setup({ items = { { id = F.blade } } })
+    local NS, L = c.NS, c.NS.L
+    local shown, _, restoreTip = spyTip(c)
+    NS.Shopping:Add(KIT, 1)
+    NS.Shopping:Add(BLADE_KIT, 1)
+    c.M.open()
+    local ore = c.row(F.ore)
+    assertFalse(NS.ShoppingWindow.Info(ore).sold, "the ore is not sold here")
+    ore:__fire("OnEnter")
+    local flat = flatLines(shown[#shown].lines)
+    assertTrue(flat:find(L["not sold here"], 1, true) ~= nil, flat)
+    assertTrue(flat:find(L["For %s"]:format("Fixture Kit"), 1, true) ~= nil, flat)
+    restoreTip()
+    c.done()
+end)
+
+test("shopping: the Need column reads what the list needs, not the vendor's stock", function()
+    -- red under: the Need cell taking the match's n, capped at a limited slot's stock
+    local c = setup({ items = { { id = F.ore, avail = 2 } } })
+    local NS, L = c.NS, c.NS.L
+    local shown, _, restoreTip = spyTip(c)
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local ore = c.row(F.ore)
+    assertEqual(ore.need:GetText(), "3", "Need: the list's 3")
+    assertEqual(ore.price:GetText(), NS.Format.Money(120), "Price: the 2 Buy takes, at 60c")
+    assertEqual(NS.ShoppingWindow.Total(), 120, "the total: what Buy takes")
+    ore:__fire("OnEnter")
+    local flat = flatLines(shown[#shown].lines)
+    assertTrue(flat:find(L["Need"] .. "=3", 1, true) ~= nil, flat)
+    assertTrue(flat:find(L["%d in stock"]:format(2), 1, true) ~= nil, flat)
+    restoreTip()
+    c.done()
+end)
+
+test("shopping: a row's tooltip lists at most TIP_FOR_MAX recipes, then +N more", function()
+    local c = setup({ items = { { id = F.ore } } })
+    local NS, L = c.NS, c.NS.L
+    local shown, _, restoreTip = spyTip(c)
+    NS.Shopping:Add(KIT, 1)
+    local many = {}
+    for i = 1, NS.Constants.SHOP_WINDOW.TIP_FOR_MAX + 3 do many[i] = 991000 + i end
+    c.entry(F.ore)["for"] = many
+    c.M.open()
+    c.row(F.ore):__fire("OnEnter")
+    local fors, more = 0, false
+    for _, line in ipairs(shown[#shown].lines) do
+        if type(line) == "string" and line:find(L["For %s"]:format(""), 1, true) == 1 then fors = fors + 1 end
+        if line == L["+%d more"]:format(3) then more = true end
+    end
+    assertEqual(fors, NS.Constants.SHOP_WINDOW.TIP_FOR_MAX)
+    assertTrue(more, "+3 more")
+    restoreTip()
+    c.done()
+end)
+
+test("shopping: a row's tooltip opens beside the window and the merchant", function()
+    -- red under: the group being the window alone, so a tooltip may cover MerchantFrame
+    local c = setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    local shown, _, restoreTip = spyTip(c)
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    c.row(F.ore):__fire("OnEnter")
+    local group = shown[#shown].opts.group
+    if type(group) == "function" then group = group() end
+    assertEqual(type(group), "table")
+    assertEqual(group.main, NS.ShoppingWindow.Frame(), "the window first")
+    assertEqual(group.panels and group.panels[1], c.m.MerchantFrame, "the merchant beside it")
+    restoreTip()
+    c.done()
+end)
+
+test("shopping: the window's height follows the chrome's layout and a skin's title height", function()
+    -- red under: a height copied from the chrome's geometry, or sized only on a Refresh
+    local c = setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local SW, W = NS.ShoppingWindow, NS.Constants.SHOP_WINDOW
+    local chrome, f = SW.Chrome(), SW.Frame()
+    chrome.titleBar:__setGeom(W.WIDTH, 30)   -- the kit answers geometry only where a case arms it
+    chrome.top:__setGeom(W.WIDTH, 1)
+    local got
+    rawset(f, "SetHeight", function(_, h) got = h end)
+    NS.SkinRepaint()
+    local T0 = NS.Constants.TREE
+    local expect = 1 + 30 + 1 + T0.HEADER_H + 2 + W.ROW_H + W.GAP
+        + T0.ACTION_H + NS.Widgets.FOOTER.HEIGHT + T0.GAP
+    assertEqual(got, chrome:HeightFor(W.ROW_H + W.GAP), "one row, through the chrome")
+    assertEqual(got, expect, "the title bar's inset and height, the spacer, the header, the row, the action bar and the Footer")
+    chrome.titleBar:__setGeom(W.WIDTH, 40)
+    NS.SkinRepaint()
+    assertEqual(got, expect + 10, "a taller title bar after a skin switch")
+    rawset(f, "SetHeight", nil)
+    c.done()
+end)
+
+test("shopping: the Price cell is wide enough for gold, silver and copper", function()
+    -- red under: a 60px cell that cuts "12g 34s 56c" off
+    local c = setup()
+    local C = c.NS.Constants
+    assertTrue(C.SHOP_WINDOW.COL_PRICE - C.TREE.GAP >= 76, "the Price cell's width")
     c.done()
 end)

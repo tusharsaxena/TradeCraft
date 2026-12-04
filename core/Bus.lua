@@ -60,7 +60,7 @@ NS.MSG = Bus.Catalog(addonName, {
     BAGS_CHANGED      = "Ka0s_TradeCraft_BagsChanged",
     -- modules/Known.lua, when a refresh changed a profession's learned set. Payload: parentSkillLineID.
     KNOWN_CHANGED     = "Ka0s_TradeCraft_KnownChanged",
-    -- modules/TreePanel.lua, when the Professions window's recipe list selects a recipe
+    -- modules/RecipeTree.lua, when the Professions window's recipe list selects a recipe
     -- (EventRegistry's ProfessionsRecipeListMixin.Event.OnRecipeSelected). Payload: recipeID.
     RECIPE_SELECTED   = "Ka0s_TradeCraft_RecipeSelected",
     -- modules/Tracker.lua (the plan's M7), when a tracked recipe or its count changes. No payload.
@@ -68,16 +68,17 @@ NS.MSG = Bus.Catalog(addonName, {
     -- modules/Shopping.lua (the plan's M7), when an entry is added or removed, or the bags lowered
     -- what is left to buy; the shopping window repaints on it. No payload.
     SHOP_CHANGED      = "Ka0s_TradeCraft_ShopChanged",
-    -- modules/TreeView.lua, after the Mats tree's LoadFull() answered. Payload: ok (boolean), reason.
+    -- modules/TreeView.lua, after the Recipe tree's LoadFull() answered. Payload: ok (boolean), reason.
     FDB_LOADED        = "Ka0s_TradeCraft_ForeverDBLoaded",
-    -- modules/ReagentBadges.lua, the schematic's "Mats tree" button (the plan's M4); the Mats tree
-    -- (modules/TreePanel.lua) opens on it. Payload: recipeID.
-    TREE_OPEN         = "Ka0s_TradeCraft_TreeOpen",
+    -- modules/ReagentBadges.lua, the schematic's "Recipe tree ›" button (the plan's M4); the Recipe tree
+    -- (modules/RecipeTree.lua RT.ToggleFromButton) shows that recipe, or hides when it already
+    -- follows it (v0.2.0's M2). Payload: recipeID.
+    TREE_TOGGLE       = "Ka0s_TradeCraft_TreeToggle",
     -- modules/ReagentBadges.lua, the schematic's "+ Shopping list" button (the plan's M4), and the
-    -- Mats tree's footer (M5); modules/Shopping.lua (M7) adds the recipe's vendor mats.
+    -- Recipe tree's footer (M5); modules/Shopping.lua (M7) adds the recipe's vendor mats.
     -- Payload: recipeID, qty (integer).
     SHOP_ADD          = "Ka0s_TradeCraft_ShopAdd",
-    -- modules/TreeView.lua, the Mats tree footer's "Track xN" (the plan's M5); modules/Tracker.lua
+    -- modules/TreeView.lua, the Recipe tree footer's "Track xN" (the plan's M5); modules/Tracker.lua
     -- (M7) tracks the recipe. Payload: recipeID, qty (integer).
     TRACK_ADD         = "Ka0s_TradeCraft_TrackAdd",
 })

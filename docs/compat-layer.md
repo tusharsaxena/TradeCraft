@@ -66,11 +66,25 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `MerchantItem(index)` | `C_MerchantFrame.GetItemInfo` with `GetMerchantItemMaxStack`: `{ itemID, price (per item), stack (bundle size), available (items; -1 unlimited), maxStack, purchasable }` | `nil` |
 | `Money()` | `GetMoney`, secret-guarded | `nil` |
 | `BuyMerchantItem(index, qty)` | `BuyMerchantItem`; the shopping window's Buy click is its one caller | `false` |
+| `FrameTime()` | `GetTime`, pcall- and secret-guarded (the Recipe tree's Escape rule, v0.2.0's M2) | `nil` |
+| `FrameStrata(frame)` | `frame:GetFrameStrata()` through `Call`, secret-guarded, one of the eight names (the docked Recipe tree takes ProfessionsFrame's, v0.2.0's M2) | `"MEDIUM"` |
+| `CanOpenRecipe()` | whether `C_TradeSkillUI.OpenRecipe` is a function (the row menu's Show in Professions, v0.2.0's M4) | `false` |
+| `OpenRecipe(recipeID)` | `C_TradeSkillUI.OpenRecipe(id)` under pcall, never in combat; the row menu's Show in Professions is its one caller | `false` |
+| `RecipeSkillThresholds(recipeID)` | `C_TradeSkillUI.GetRecipeInfo`'s four fields named in `C.SKILL_THRESHOLD_FIELDS` (all plain numbers, source `"client"`; the table ships empty until the probe names them), else LibKa0s-Recipes-1.0's `min` / `yellow` / `gray` with green the record's own or `floor((yellow + gray) / 2)` (source `"recipes"`; yellow or gray at 0 or below is no record, and orange is clamped to yellow); a partial or secret client answer counts as absent | `nil` |
+| `RecipeInfoFields(recipeID)` | every field of `C_TradeSkillUI.GetRecipeInfo(id)` as sorted `name=type` strings (a secret value reads `secret`); `/tc probe`'s row | `{}` |
+| `ProfessionSkill(recipeID)` | `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel` under pcall where present; else the open profession's `skillLevel` (`GetChildProfessionInfo`, then `GetBaseProfessionInfo`) only when the recipe's LibKa0s-Recipes-1.0 skill line is the open one (`OpenProfessionParent`); secret-guarded; a skill of 0 is none, and a linked or guild view (`TradeSkillForeign`) reads none | `nil` |
+| `ItemUseText(itemID)` | `C_Item.GetItemSpell(id)`'s spell id, then `C_Spell.GetSpellDescription(spellID)`, both under pcall: a non-empty plain string, then the spell id (so the card can wait on a description still loading) | `nil` (and the spell id when only the text is missing; nothing without `GetSpellDescription`) |
+| `OnSpellLoad(spellID, fn)` | `Spell:CreateFromSpellID(id):ContinueOnSpellLoad(fn)` under pcall (a colon call: `Spell` is its self); the client may run `fn` at once | a no-op |
+| `ItemSellPrice(itemID)` | `C_Item.GetItemInfo(id)`'s 11th answer under pcall (copper; 0 for an item no vendor buys), secret-guarded | `nil` (uncached too) |
+| `AuctionatorLoaded()` | whether `Auctionator.API.v1.GetAuctionPriceByItemID` is a function (Item Search's `core/CompatSearch.lua` shape) | `false` |
+| `AuctionPrice(itemID)` | `Auctionator.API.v1.GetAuctionPriceByItemID(C.PRICES.AUCTION_CALLER, id)` under pcall, a positive plain number only; read, never stored | `nil` |
 
 The table runs in the order the reads arrived: the data core's (the plan's M2) from `PlainNumber`
 to `BasicReagentType`, the recipe list's (M3), the reagent badges' and their pcall-guarded field
-reads (M4), the Mats tree's (M5, from `ItemName` to `MerchantOpen`), the map reads, the mats bar's
-(M6, `BagItems` to `InsertLink`) and the extras' (M7: world positions, the merchant, the money).
+reads (M4), the Recipe tree's (M5, from `ItemName` to `MerchantOpen`), the map reads, the mats bar's
+(M6, `BagItems` to `InsertLink`), the extras' (M7: world positions, the merchant, the money) and
+v0.2.0's (the Recipe tree's frame time and strata, M2; Show in Professions, M4; the recipe card's
+thresholds, skill, Use text, sell price and Auctionator price, M5).
 `MapWorldPos` and `PlayerWorldPos` repeat LibKa0s-WaypointArrow-1.0's own reads so the waypoint stub
 (library absent) still picks a spot. The trade-skill and merchant reads are Retail's shapes, assumed
 on WoW Forever until `/tc probe` reads them ([forever-quirks.md](forever-quirks.md)); each answers its

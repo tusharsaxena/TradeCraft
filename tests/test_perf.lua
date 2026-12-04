@@ -27,7 +27,7 @@ test("perf: tree and bar are noted while a capture is on, and nothing is noted w
     -- red under: a Refresh with no bracket, or a bracket that notes with capture off
     NS.ToggleTestMode()
     local function both()
-        NS.TreeWindow.Refresh()
+        NS.RecipeTree.Refresh()
         NS.MatsBar.Refresh()
     end
     local off = notes(false, both)
@@ -41,20 +41,20 @@ end)
 test("perf: a bracket puts back the parent it found, and on an error", function()
     -- red under: a bracket that sets its key to false on exit, or a Refresh with no pcall
     local PP = NS.PerfParent
-    NS.TreeWindow.Show()
+    NS.RecipeTree.Show()
     PP.key = "outer"
-    notes(true, function() NS.TreeWindow.Refresh() end)
+    notes(true, function() NS.RecipeTree.Refresh() end)
     local nested = PP.key
     PP.key = false
     local realSample = NS.TestMode.TreeRoot
     NS.State.testMode = true
     NS.TestMode.TreeRoot = function() error("paint failed", 0) end
     local ok, err
-    notes(true, function() ok, err = pcall(NS.TreeWindow.Refresh) end)
+    notes(true, function() ok, err = pcall(NS.RecipeTree.Refresh) end)
     NS.TestMode.TreeRoot = realSample
     NS.State.testMode = false
     local after = PP.key
-    NS.TreeWindow.Hide()
+    NS.RecipeTree.Hide()
     assertEqual(nested, "outer", "the bracket put back the outer key")
     assertTrue(not ok and err == "paint failed", "the paint's error is raised again: " .. tostring(err))
     assertTrue(after == false, "a paint that raised left no key behind: " .. tostring(after))
@@ -114,4 +114,13 @@ test("perf: tests/perf.lua runs the plan's scenarios", function()
                             "haveMatsPassOn", "bracketOff", "bracketAbsent" }) do
         assertTrue(json:find('"scenario":"' .. name .. '"', 1, true) ~= nil, "scenario " .. name .. " in:\n" .. text)
     end
+end)
+
+test("perf: the perf window reads TradeCraft - Perf (owner ruling 7)", function()
+    -- red under: the panel titled "Ka0s TradeCraft — Perf Run" (C.BRAND and the library's own suffix)
+    NS.Perf.ShowPanel()
+    local panel = NS.Perf.__panel()
+    assertTrue(panel ~= nil, "the panel was built")
+    assertEqual(panel.title:GetText(), "TradeCraft - Perf")
+    NS.Perf.HidePanel()
 end)

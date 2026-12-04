@@ -4,10 +4,10 @@
 ## Title: Ka0s TradeCraft
 ## Notes: Recipe mats, sources and a mats bar for WoW Forever's Professions window
 ## Author: add1kted2ka0s
-## Version: 0.1.0
+## Version: 0.2.0
 ## IconTexture: Interface\AddOns\TradeCraft\media\logos\tradecraft.logo.128.tga
 ## SavedVariables: TradeCraftDB, TradeCraftPerfDB
-## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI, ForeverDB, ForeverDB_Full
+## OptionalDeps: Ace3, LibStub, CallbackHandler-1.0, LibSharedMedia-3.0, LibDataBroker-1.1, LibDBIcon-1.0, EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator
 ## DefaultState: enabled
 ## Category-enUS: Professions
 ## X-License: MIT
@@ -78,7 +78,7 @@ core\ForeverDBSetup.lua
 # inside functions only; the library builds its indexes on the first lookup.
 core\RecipesSetup.lua
 # Conventional: NS.Waypoint (LibKa0s-WaypointArrow-1.0, the arrow to a source's nearest spot, or its
-# stub), called by the Mats tree's source lines at call time; appends a stand-down and a stand-up step.
+# stub), called by the Recipe tree's source lines at call time; appends a stand-down and a stand-up step.
 core\WaypointSetup.lua
 
 # Defaults (the only place a default is written -- savedvariables-§2)
@@ -109,26 +109,46 @@ modules\RecipeList.lua
 modules\ReagentBadges.lua
 # Conventional: NS.TestMode, test mode's sample mats and recipe, read at call time.
 modules\TestMode.lua
-# The Mats tree (the plan's M5). Conventional: NS.TreeModel, read at call time.
+# Conventional: NS.Prices (vendor, auction and sell prices; v0.2.0's M5), read by the Recipe tree's
+# model and the recipe card at call time.
+modules\Prices.lua
+# The Recipe tree (the plan's M5). Conventional: NS.TreeModel, read at call time.
 modules\TreeModel.lua
+# Conventional: NS.TreeRows (a tree view's node rows, their washes and tooltip) and NS.TreeChrome (the
+# Ka0s window chrome the tree windows share), read by the view and the windows at call time.
+modules\TreeRows.lua
+modules\TreeChrome.lua
+# Conventional: NS.TreeNav (moving between the trees: targets, the history, the row menu, Show in
+# Professions), read by the rows and both tree windows at call time.
+modules\TreeNav.lua
+# Conventional: NS.RecipeCard (the recipe and reagent cards' model) and NS.TreeCard (the Recipe tree's
+# right pane, painting them; v0.2.0's M5), read by the Recipe tree at call time.
+modules\RecipeCard.lua
+modules\TreeCard.lua
 # LOAD-BEARING: NS.TreeView appends NS.FEATURE_EVENTS rows, a stand-down step and handlers on NS.addon
 # and takes a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\TreeView.lua
-# LOAD-BEARING: NS.TreeWindow and NS.BINDINGS (the Show window binding's button and label, made at
-# FILE SCOPE), read by settings\General.lua at FILE SCOPE; appends a stand-up step (the Alt+click hook).
-modules\TreeWindow.lua
-# LOAD-BEARING: the docked panel takes a bus target and appends stand-down and stand-up steps at FILE
-# SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua; it reads NS.TreeWindow at call time.
-modules\TreePanel.lua
+# LOAD-BEARING: NS.RecipeTree (one window, docked or floating) and NS.BINDINGS (the Show window
+# binding's button and label, made at FILE SCOPE), read by settings\General.lua at FILE SCOPE; takes a
+# bus target and appends stand-down and stand-up steps at FILE SCOPE, so it follows core\Bus.lua and
+# core\TradeCraft.lua.
+modules\RecipeTree.lua
+# Conventional: NS.MatsTree (a mat and the recipes that use it, a floating window built on first open),
+# read by the mats bar, NS.TreeNav, test mode and the lifecycle at call time.
+modules\MatsTree.lua
 # The mats bar (the plan's M6). LOAD-BEARING: appends NS.FEATURE_EVENTS rows, handlers on NS.addon,
 # a stand-down step and a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\MatsBar.lua
+# LOAD-BEARING: NS.MatsBarSlot (a slot in the macro-bar look, its tooltip and the bar's backdrop;
+# v0.2.0's M7) appends an NS.FEATURE_EVENTS row, a handler on NS.addon and a stand-down step at FILE
+# SCOPE, so it follows core\TradeCraft.lua; the bar and its layouts call it at call time.
+modules\MatsBarSlot.lua
 # Conventional: the bar layout and its flyout, and the grid layout; NS.MatsBar calls them at call time.
 modules\MatsBarBar.lua
 modules\MatsBarGrid.lua
 # The extras (the plan's M7). Conventional: each appends stand-down and stand-up steps, NS.FEATURE_EVENTS
 # rows and handlers on NS.addon, or a bus target, at FILE SCOPE (after core\Bus.lua and
-# core\TradeCraft.lua, as every module here is), and reads the data core and the Mats tree's model at
+# core\TradeCraft.lua, as every module here is), and reads the data core and the Recipe tree's model at
 # call time. The item tooltip's block; the shopping list and its window beside the merchant; the tracker.
 modules\Tooltip.lua
 modules\Shopping.lua

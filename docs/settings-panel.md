@@ -8,7 +8,7 @@ login; each page body builds on its first show.
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | The mats pips and the Have mats filter |
-| Mats tree | The docked panel, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
+| Recipe tree | Docking beside the Professions window, the tree windows' lock, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
 | Mats bar | The bar's switch, layout, direction, flyout, the grid's sort, icon size, spacing, labels and counts; the category order and the hidden mats |
 | Tooltips | The TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
@@ -29,7 +29,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   button, Reset position (the mats bar back to the center), Reset all settings. No Sim mode row.
 - **Skin** (tab; key `Appearance`): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
   ignore fonts, font, texture, outline.
-- **Keybindings** (tab, last): the Show window binding, Toggle Mats tree (`NS.BINDINGS`), beside the
+- **Keybindings** (tab, last): the Show window binding, Toggle Recipe tree (`NS.BINDINGS`), beside the
   launcher's Show window entry; also under Options → Keybindings → Ka0s TradeCraft (launcher-§6).
 
 ## Recipe list
@@ -40,11 +40,16 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
   the session.
 
-## Mats tree
+## Recipe tree
 
-- **Mats tree** (tab): Dock beside the Professions window (`tree.dock`), Sub-recipe depth
-  (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the tree first opens or Never),
-  Show predicted yield (`tree.showPredicted`), Alt+click opens the tree (`tree.altClick`).
+- **Recipe tree** (tab): Dock beside the Professions window (`tree.dock`; the dock mark and dragging
+  the docked title bar also set it), Lock the tree windows (`tree.locked`; the lock mark also sets
+  it), Sub-recipe depth
+  (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
+  Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
+  `tree.open` (whether the docked tree comes back with the Professions window) is a schema row drawn
+  by no control (`skipRender`): the `Recipe tree ›` button, the close mark and Escape write it, and
+  `/tc set` and the resets reach it like any row.
 
 ## Mats bar
 
@@ -52,7 +57,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   (`bar.layout`), Orientation (`bar.orientation`), Open a category (`bar.flyout`), Sort the grid
   (`bar.gridSort`: most held first, or by name).
 - **Look** (tab): Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16), Show
-  category names (`bar.labels`), Show counts (`bar.counts`).
+  category names (`bar.labels`: each category's name under its slot, in the HUD face and the skin's
+  `hud.label`), Show counts (`bar.counts`: the count at a slot's bottom right, in the HUD face and
+  `hud.text`). Every slot is the macro-bar look (v0.2.0's M7): a square icon with the HUD's black
+  edge on the bar's `bar.bg` backdrop with a `bar.border` edge.
 - **Order and hidden mats** (tab, the page's own render: `opts.tabs` keyed by the group of the two
   `map` rows): Category order, a drag list with one row per category (`bar.order`, shared by both
   layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row box and the drag, options-ui-§18,
@@ -80,5 +88,5 @@ AceDBOptions drawn by AceConfigDialog into a canvas page, untabbed ([profiles.md
 ## The launcher
 
 The minimap button and broker object (launcher): left-click opens this panel, right-click the menu
-Enabled · Locked (the mats bar) · Test mode · Show window (the Mats tree) · Mats bar, each entry onto
+Enabled · Locked (the mats bar) · Test mode · Show window (the Recipe tree) · Mats bar, each entry onto
 its verb's own handler. The Show window entry, `/tc toggle` and the key binding share one handler.

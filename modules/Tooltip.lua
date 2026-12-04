@@ -12,7 +12,7 @@ local addonName, NS = ...
 -- conservative fallback; `/tc probe` reports which the client offers).
 --
 -- A HOVER NEVER LOADS ForeverDB (the plan's Global Constraints): sources are read through
--- NS.Classify, which reads ForeverDB only once the Mats tree or the reagent badges loaded it; until
+-- NS.Classify, which reads ForeverDB only once the Recipe tree or the reagent badges loaded it; until
 -- then the block says where to look. In combat it writes only the cheap lines (the recipe table's
 -- Crafted, used-in, held): no source, vendor or spot read. A forbidden tooltip is never written and
 -- a secret item id never read (TooltipBlock's Writable and ItemID). An item that is no mat and no
@@ -28,12 +28,28 @@ local addonName, NS = ...
 -- as test data under the brand. One build ranks the vendors once (Classify:RankVendors) for the
 -- badge, the "Nearest" line and the Shift list alike. Each fill sits in the `tooltip` perf bucket
 -- (the block's Guard brackets itself).
+--
+-- THE ITEM TOOLTIP OF OUR OWN SURFACES (v0.2.0's M7, owner ruling 8): a mats-bar slot and a reagent or
+-- mat row of either tree show the game's own item tooltip (TT.ShowItem): GameTooltip owned and placed
+-- through LibKa0s-Tooltip-1.0 (Own, then SetItemByID, then the surface's extra lines, Show, and the
+-- body placement beside its window group), so the block above and other addons' lines (Auctionator's
+-- price) come with it. The extras are told whether the block wrote this fill (TT.WroteBlock, the
+-- block's mark; without TooltipBlock, the fallback's own record of its last write), so nothing is said
+-- twice. The extras wrap unless a line opts out (the slot's short click hints). The surface's extras
+-- are kept per owning element (a weak-keyed table, set by ShowItem and dropped by HideItem), and a
+-- refill the client runs on its own (a TOOLTIP_DATA_UPDATE refresh re-runs the item fill and the post
+-- calls, never our AddLines) appends them again from the same post call, after the block, so they do
+-- not vanish under a still pointer. ShowItem's own fill appends them itself, after every post call.
+-- An item the client has not cached reads "Loading item N" and is asked for once a session
+-- (NS.TreeModel:Request, which also skips a load that failed); the surface refills on its arrival.
+-- GameTooltip is not protected, so this works in combat; the block keeps its own combat rule.
 
 NS.Tooltip = NS.Tooltip or {}
 local TT = NS.Tooltip
 local L, C = NS.L, NS.Constants
 local Compat = NS.Compat
 local TB = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
+local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 local block = TB and TB.NewBlock({ name = "TradeCraft.Item", owner = addonName, perf = NS.Perf,
                                    perfKey = "tooltip" })
 
@@ -133,7 +149,7 @@ local function sourceRows(rows, itemID, opts)
     local src = NS.Classify:Sources(itemID)
     if not src then
         if crafted then badgeRow(rows, "crafted", L["Crafted"]) end
-        add(rows, L["Sources: open the mats tree"], "gtip.muted")
+        add(rows, L["Sources: open the Recipe tree"], "gtip.muted")
         return
     end
     local kind, sub = NS.Classify:Primary(itemID)
@@ -191,7 +207,7 @@ function TT.Lines(itemID, opts)
     if not opts.combat then indexed = true end
     if not cat and #users == 0 then return nil end
     local rows = {}
-    add(rows, C.BRAND, "gtip.title")
+    add(rows, C.BRAND_SHORT, "gtip.title")   -- in-game HUD text: the short brand (owner ruling 6)
     sourceRows(rows, itemID, opts)
     usedInRows(rows, users)
     heldRow(rows, itemID, cat)
@@ -229,9 +245,14 @@ local function writable(tip)
         and not comparison(tip)
 end
 
--- Without TooltipBlock (a library-absent load): plain AddLine, every line in the body color.
-local function plainWrite(tip, lines)
+-- Without TooltipBlock (a library-absent load): plain AddLine, every line in the body color. What it
+-- last wrote on a tooltip (the item) stands in for the block's mark; the fallback hook drops it at
+-- the start of every fill.
+local plainWrote = setmetatable({}, { __mode = "k" })   -- tooltip -> the item the fallback wrote
+
+local function plainWrite(tip, lines, itemID)
     for _, line in ipairs(lines) do pcall(tip.AddLine, tip, line.text) end
+    plainWrote[tip] = itemID
 end
 
 local function wanted()
@@ -274,13 +295,69 @@ local function write(tip, itemID)
         block:AppendRows(tip, rows, nil, n)
         block:Mark(tip, itemID)
     else
-        plainWrite(tip, lines)
+        plainWrite(tip, lines, itemID)
     end
     return true
 end
 
+-- ── the extras of our own surfaces (owner ruling 8) ────────────────────────────────────────
+
+local extrasFor = setmetatable({}, { __mode = "k" })   -- our element -> { itemID, extras }
+local filling = false   -- inside ShowItem's own SetItemByID: ShowItem appends the extras itself
+
+--- Whether TradeCraft's block is on `tip` for `itemID` in this fill (the block's mark; without
+--- TooltipBlock, the fallback's record of its last write).
+--- @return boolean
+function TT.WroteBlock(tip, itemID)
+    if type(itemID) ~= "number" then return false end
+    if block then return block:Marked(tip, itemID) == true end
+    return plainWrote[tip] == itemID
+end
+
+-- One extra line: a string (body color), or { left, right, token, rightToken, wrap } (a pair when
+-- `right`). A single line wraps unless `wrap` is false.
+local function addExtra(tip, line)
+    if type(line) == "string" then line = { left = line } end
+    local r, g, b = NS.SkinColor(line.token or "gtip.body")
+    if line.right ~= nil then
+        local rr, rg, rb = NS.SkinColor(line.rightToken or "gtip.value")
+        pcall(tip.AddDoubleLine, tip, line.left, line.right, r, g, b, rr, rg, rb)
+    else
+        pcall(tip.AddLine, tip, line.left, r, g, b, line.wrap ~= false)
+    end
+end
+
+local function appendExtras(tip, entry, wrote)
+    for _, line in ipairs(entry.extras(wrote) or {}) do addExtra(tip, line) end
+end
+
+-- The element that owns `tip`, read under pcall and the secret guard; nil when unreadable.
+local function ownerOf(tip)
+    local getOwner = Compat.Field(tip, "GetOwner")
+    if type(getOwner) ~= "function" then return nil end
+    local ok, owner = pcall(getOwner, tip)
+    if not ok or Compat.IsSecret(owner) then return nil end
+    return owner
+end
+
+-- A fill of `itemID` the client ran on its own (a refresh), on a tooltip one of our elements owns for
+-- that item: its extras again, after the block. Nothing during ShowItem's own fill, nothing on a
+-- forbidden tooltip. The hooks cannot be removed, so this runs on every game item tooltip: the
+-- cheapest exits come first (stood down, then nothing of ours pending; `next` allocates nothing),
+-- and only then the forbidden check and the owner read (F-003).
+local function refillExtras(tip, itemID)
+    if filling or NS.IsStoodDown() or next(extrasFor) == nil then return end
+    if type(itemID) ~= "number" or Compat.Forbidden(tip) then return end
+    local owner = ownerOf(tip)
+    local entry = owner ~= nil and extrasFor[owner]
+    if entry and entry.itemID == itemID then appendExtras(tip, entry, TT.WroteBlock(tip, itemID)) end
+end
+
 local function onPostCall(tip, data)
-    if block then return block:Guard(write, tip, TB.ItemID(data)) end
+    if not block then return end
+    local id = TB.ItemID(data)
+    block:Guard(write, tip, id)
+    refillExtras(tip, id)
 end
 
 -- Without TooltipBlock the fill is bracketed here.
@@ -291,12 +368,16 @@ end
 
 -- The fallback: the item a tooltip shows, read from its own GetItem (pcall-guarded, secret-guarded).
 local function onSetItem(tip)
-    if not wanted() or type(tip) ~= "table" or Compat.Forbidden(tip) then return end
+    if type(tip) ~= "table" or Compat.Forbidden(tip) then return end
+    plainWrote[tip] = nil   -- a new fill: the last one's write no longer stands
     local getItem = Compat.Field(tip, "GetItem")
     if type(getItem) ~= "function" then return end
     local ok, _, link = pcall(getItem, tip)
     local id = ok and Compat.ItemFromLink(link) or nil
-    if block then block:Guard(write, tip, id) else bracketed(tip, id) end
+    if wanted() then
+        if block then block:Guard(write, tip, id) else bracketed(tip, id) end
+    end
+    refillExtras(tip, id)
 end
 
 local function hookScript()
@@ -334,6 +415,67 @@ function TT.MemoSize() return memoCount end
 --- counts the recipes only then, and never builds the index itself).
 function TT.Indexed() return indexed end
 
+-- ── the item tooltip of our own surfaces (owner ruling 8) ──────────────────────────────────
+
+local function own(tip, el)
+    if Tip and type(Tip.Own) == "function" then return Tip.Own(tip, el) end
+    pcall(tip.SetOwner, tip, el, "ANCHOR_RIGHT")   -- no library: the client's own anchor
+end
+
+-- An uncached item asked for once a session (the tree model's set, which also skips a failed load).
+local function request(itemID)
+    if NS.TreeModel and type(NS.TreeModel.Request) == "function" then return NS.TreeModel:Request(itemID) end
+    Compat.RequestItem(itemID)
+end
+
+local function place(tip, el, group)
+    if not Tip then return end
+    if type(Tip.PlaceOr) == "function" then return Tip.PlaceOr(tip, el, "body", group) end
+    if type(Tip.PlaceBeside) == "function" then return Tip.PlaceBeside(tip, el, group) end
+end
+
+--- The game's item tooltip for `itemID` on our element `el` (see the header): owned by `el`, the item
+--- through SetItemByID (or "Loading item N" while uncached, the item asked for), then `extras(wrote)`'s
+--- lines, `wrote` telling whether the TradeCraft block is on it, then shown beside `group` (the body
+--- placement). Answers whether it showed: never on a forbidden tooltip.
+--- @param el table
+--- @param itemID number
+--- @param extras function|nil
+--- @param group any
+--- @return boolean
+function TT.ShowItem(el, itemID, extras, group)
+    local tip = GameTooltip
+    if type(tip) ~= "table" or type(itemID) ~= "number" or Compat.Forbidden(tip) then return false end
+    local entry = type(extras) == "function" and { itemID = itemID, extras = extras } or nil
+    extrasFor[el] = entry
+    own(tip, el)
+    local cached = Compat.ItemName(itemID) ~= nil
+    if cached then
+        plainWrote[tip] = nil
+        filling = true
+        pcall(tip.SetItemByID, tip, itemID)
+        filling = false
+    else
+        pcall(tip.SetText, tip, L["Loading item %d"]:format(itemID))
+        request(itemID)
+    end
+    if entry then appendExtras(tip, entry, cached and TT.WroteBlock(tip, itemID)) end
+    pcall(tip.Show, tip)
+    place(tip, el, group)
+    return true
+end
+
+--- Hide the item tooltip only while `el` still owns it, and forget `el`'s extras.
+function TT.HideItem(el)
+    if el ~= nil then extrasFor[el] = nil end
+    if Tip and type(Tip.HideFor) == "function" then return Tip.HideFor(nil, el) end
+    local tip = GameTooltip
+    if type(tip) ~= "table" or Compat.Forbidden(tip) then return false end
+    local ok, owned = pcall(tip.IsOwned, tip, el)
+    if ok and owned == true then pcall(tip.Hide, tip) end
+    return ok and owned == true
+end
+
 -- Build the recipe index out of combat, so a first hover in combat finds it built.
 local function warm()
     if indexed or NS.IsStoodDown() or Compat.InCombatLockdown() then return end
@@ -361,5 +503,6 @@ end
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     forget()
+    extrasFor = setmetatable({}, { __mode = "k" })
     if block then block:ReleaseAll() end
 end

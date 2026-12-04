@@ -1,0 +1,304 @@
+local addonName, NS = ...
+-- modules/TreeChrome.lua — NS.TreeChrome, the Ka0s window chrome the tree windows share (v0.2.0's M3,
+-- its spec 3 and 4): the Recipe tree, the Mats tree (M4) and the shopping list (M6). The name is the
+-- trees' (they brought it in); the shopping list's chrome is this module too.
+--
+-- WHAT IT BUILDS on a host's window frame, top to bottom (ItemSearch's window is the pattern):
+--   the title bar     the title (`TradeCraft - <Window Name>`, NS.TreeChrome.Title, one title in every
+--                     placement, owner ruling 1) through S.TitleBar with `place`, so the bar takes the
+--                     skin's title.height (D7 retired here); the drag scripts are the host's.
+--   the header marks  the library's HeaderButtons: the host's extras in its order, then settings
+--                     (none on a companion), then close. Art is a catalog NAME (NS.TreeChrome.Art,
+--                     nil while its file waits on the owner's restore, C.ICONS_PENDING, so the mark
+--                     draws its glyph). With no library, a plain close through NS.MakeCloseButton.
+--   the test strip    LibKa0s-Widgets' TestStrip, docked under the title bar (`dock = "title"`); its
+--                     offset moves `chrome.top`, the anchor everything below hangs from.
+--   the column header the skin's list header band (S.SortHeaderBar) with one label per column; the
+--                     fixed columns sit right to left inside a region the host sizes
+--                     (chrome:SetColumnsWidth, the view's tree pane), the flex column at its left
+--                     (any fixed column before the flex one, the shopping list's box, leads it).
+--   the body          the host's content, from under the header to above the action bar.
+--   the action bar    optional (`spec.actions`): ACTION_H high, above the Footer, for the host's buttons.
+--   the Footer        LibKa0s-Widgets' Footer (NS.MakeFooter): the status line left (chrome:SetStatus)
+--                     and `v<version>` right. Its pixel watch post-hooks SetScale on the window and
+--                     each ancestor; every tree window is UIParent's, so it never reaches
+--                     ProfessionsFrame (TC-07 retired, tests/test_tree_chrome.lua). It does post-hook
+--                     SetScale on UIParent: a hooksecurefunc the library makes once for every Ka0s
+--                     window, which the standard allows (docs/taint.md).
+-- The shell and the title band are painted by S.Shell and S.Header, as every Ka0s window is.
+--
+-- The fields the hosts and suites read are mirrored onto the host's own frame (`f.titleBar`, `f.title`,
+-- `f.headerButtons`, `f.strip`, `f.top`, `f.closeButton`, `f.settingsButton`): it is our frame.
+
+NS.TreeChrome = NS.TreeChrome or {}
+local TC = NS.TreeChrome
+local L, C = NS.L, NS.Constants
+local TREE, LAYERS = C.TREE, C.LAYERS
+
+-- What a centered title keeps clear of at each edge, the table S.TitleBar's `place` is given.
+local TITLE_PLACE = { left = 8, right = 8 }
+-- The title bar's inset from the window's top edge, and the body's gap under the column header.
+local TITLE_INSET, BODY_GAP = 1, 2
+
+local Chrome = {}
+Chrome.__index = Chrome
+
+--- A window title: `TradeCraft - <name>` (C.BRAND_SHORT), the same in every placement.
+--- @param name string
+--- @return string
+function TC.Title(name)
+    return L["%s - %s"]:format(C.BRAND_SHORT, name)
+end
+
+--- The Footer's right line: `v<version>`.
+--- @return string
+function TC.VersionText()
+    return L["v%s"]:format(NS.Version())
+end
+
+--- A catalog art name, or nil while its file waits on the owner's restore under libs/ (plan D6,
+--- C.ICONS_PENDING): LibKa0s-Media resolves a name with no file to a blank texture, so the mark draws
+--- its glyph instead.
+--- @param name string
+--- @return string|nil
+function TC.Art(name)
+    if type(C.ICONS_PENDING) == "table" and C.ICONS_PENDING[name] then return nil end
+    return name
+end
+
+--- A header mark on or off: off is disabled and rests in `icon.dim`, on takes the tint off (the
+--- back, forward and swap marks). Nil-safe (no library, no marks).
+--- @param btn table|nil
+--- @param on boolean
+function TC.SetMarkEnabled(btn, on)
+    if not btn then return end
+    btn:SetEnabled(on == true)
+    if type(btn.SetTint) == "function" then btn:SetTint((not on) and "icon.dim" or nil) end
+end
+
+-- ── the title bar ───────────────────────────────────────────────────────────────────────────
+
+local function placeTop(chrome, top)
+    local t = chrome.top
+    chrome.topOffset = top or 0
+    t:ClearAllPoints()
+    t:SetPoint("TOPLEFT", chrome.titleBar, "BOTTOMLEFT", 0, -(top or 0))
+    t:SetPoint("TOPRIGHT", chrome.titleBar, "BOTTOMRIGHT", 0, -(top or 0))
+end
+
+local function buildMarks(chrome, f, spec)
+    local bar = chrome.titleBar
+    local hb = NS.Widgets.HeaderButtons(bar, {
+        owner = addonName, frame = f, point = "RIGHT", y = 0,
+        makeClose = NS.MakeCloseButton, close = spec.close, companion = spec.companion,
+        settingsTip = L["Open the settings panel"],
+        extras = spec.extras or {},
+    })
+    if not hb then
+        local close = NS.MakeCloseButton(bar, spec.close)
+        if close then close:SetPoint("RIGHT", bar, "RIGHT", -6, 0) end
+        hb = { close = close, extras = {}, right = {}, order = { "close" } }
+    end
+    chrome.hb = hb
+    f.headerButtons, f.closeButton, f.settingsButton = hb, hb.close, hb.settings
+    local level = f:GetFrameLevel() + LAYERS.LEVEL.CHROME
+    for _, e in ipairs(hb.right or {}) do e.frame:SetFrameLevel(level) end
+end
+
+local function buildTitle(chrome, f, spec)
+    local bar = CreateFrame("Frame", nil, f)
+    bar:SetPoint("TOPLEFT", f, "TOPLEFT", TITLE_INSET, -TITLE_INSET)
+    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -TITLE_INSET, -TITLE_INSET)
+    bar:EnableMouse(true)
+    bar:RegisterForDrag("LeftButton")
+    if spec.onDragStart then bar:SetScript("OnDragStart", spec.onDragStart) end
+    if spec.onDragStop then bar:SetScript("OnDragStop", spec.onDragStop) end
+    chrome.titleBar = bar
+    chrome.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    chrome.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
+    chrome.title:SetText(spec.title or "")
+    -- `place` gives the bar the skin's title.height; with no library the header marks' own metrics.
+    NS.Skin.TitleBar(bar, { text = chrome.title, place = TITLE_PLACE })
+    if (tonumber(bar:GetHeight()) or 0) <= 0 then
+        local H = NS.Widgets.HEADER
+        bar:SetHeight(H.SIZE + 2 * H.PAD)
+    end
+    buildMarks(chrome, f, spec)
+    chrome.top = CreateFrame("Frame", nil, f)
+    chrome.top:SetHeight(1)
+    placeTop(chrome, 0)
+end
+
+local function buildStrip(chrome, f, spec)
+    -- The test-mode marker (preview-mode): docked by the library directly under the title bar.
+    chrome.strip = NS.Widgets.TestStrip(f, {
+        text  = spec.testText or "",
+        owner = addonName, icon = NS.Icon("info"),
+        onEnd = function() NS.ToggleTestMode() end,
+        dock = "title", titleBar = chrome.titleBar, window = f,
+        onOffset = function(top) placeTop(chrome, top) end,
+    })
+    if chrome.strip then
+        chrome.strip:SetFrameLevel(f:GetFrameLevel() + LAYERS.LEVEL.OVERLAY)
+        chrome.strip:Hide()
+    end
+end
+
+-- ── the column header ───────────────────────────────────────────────────────────────────────
+
+local function buildHeader(chrome, f)
+    local h = CreateFrame("Frame", nil, f)
+    h:SetPoint("TOPLEFT", chrome.top, "BOTTOMLEFT", 0, 0)
+    h:SetPoint("TOPRIGHT", chrome.top, "BOTTOMRIGHT", 0, 0)
+    h:SetHeight(TREE.HEADER_H)
+    chrome.header = h
+    -- The columns' region: the view's tree pane, PAD in from the left, sized by SetColumnsWidth.
+    chrome.columns = CreateFrame("Frame", nil, h)
+    chrome.columns:SetPoint("TOPLEFT", h, "TOPLEFT", TREE.PAD, 0)
+    chrome.columns:SetPoint("BOTTOMLEFT", h, "BOTTOMLEFT", TREE.PAD, 0)
+    chrome.columns:SetWidth(1)
+    chrome.headerTexts = {}
+end
+
+local function headerText(chrome, key)
+    local fs = chrome.headerTexts[key]
+    if not fs then
+        fs = chrome.header:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        chrome.headerTexts[key] = fs
+    end
+    return fs
+end
+
+-- The flex column's index (the first with no width), or nil when every column is fixed.
+local function flexIndex(columns)
+    for i, col in ipairs(columns) do if not col.width then return i end end
+    return nil
+end
+
+local function placeLabel(self, col)
+    local fs = headerText(self, col.key)
+    fs:ClearAllPoints()
+    fs:SetText(col.title or "")
+    fs:SetJustifyH(col.justify or "LEFT")
+    fs:Show()
+    return fs
+end
+
+-- The depth-0 name's offset in a tree row: where a flex label sits unless its column says (`inset`).
+local DEPTH0 = TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP
+
+--- Lay the column labels: the fixed columns after the flex column (width nil) right to left from the
+--- region's right edge, any fixed columns before it left to right from its left edge (the shopping
+--- list's check column), and the flex column between them, from its `inset` (default: a tree row's
+--- depth-0 name) up to the right-hand ones. Repaints the band with every label.
+--- @param columns table { { key, title, width = px|nil, justify, inset = px|nil } }
+function Chrome:SetColumns(columns)
+    self.columnSpec = columns or {}
+    for _, fs in pairs(self.headerTexts) do fs:Hide() end
+    local spec = self.columnSpec
+    local flexAt = flexIndex(spec)
+    local right, left = 0, 0
+    for i = #spec, (flexAt or 0) + 1, -1 do
+        local fs = placeLabel(self, spec[i])
+        fs:SetPoint("RIGHT", self.columns, "RIGHT", -right - TREE.GAP, 0)
+        fs:SetWidth(spec[i].width - TREE.GAP)
+        right = right + spec[i].width
+    end
+    for i = 1, (flexAt or 1) - 1 do
+        local fs = placeLabel(self, spec[i])
+        fs:SetPoint("LEFT", self.columns, "LEFT", left, 0)
+        fs:SetWidth(spec[i].width)
+        left = left + spec[i].width
+    end
+    if flexAt then
+        local fs = placeLabel(self, spec[flexAt])
+        fs:SetPoint("LEFT", self.columns, "LEFT", tonumber(spec[flexAt].inset) or math.max(left, DEPTH0), 0)
+        fs:SetPoint("RIGHT", self.columns, "RIGHT", -right - TREE.GAP, 0)
+    end
+    local texts = {}
+    for _, col in ipairs(spec) do texts[#texts + 1] = self.headerTexts[col.key] end
+    NS.Skin.SortHeaderBar(self.header, { texts = texts })
+end
+
+--- The columns' region width (the view's tree pane), so the labels sit over the row cells.
+--- @param width number
+function Chrome:SetColumnsWidth(width)
+    width = tonumber(width)
+    if width and width > 0 then self.columns:SetWidth(width) end
+end
+
+-- ── the body, the action bar and the Footer ─────────────────────────────────────────────────
+
+local function bottomInset(chrome)
+    local inset = NS.Widgets.FOOTER.HEIGHT + TREE.GAP
+    if chrome.actionBar and chrome.actionBar:IsShown() then inset = inset + TREE.ACTION_H end
+    return inset
+end
+
+local function placeBody(chrome)
+    local b, f = chrome.body, chrome.frame
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", chrome.header, "BOTTOMLEFT", 0, -BODY_GAP)
+    b:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, bottomInset(chrome))
+end
+
+local function buildBottom(chrome, f, spec)
+    chrome.footer = NS.MakeFooter(f)
+    chrome.footer:SetRight(TC.VersionText())
+    if spec.actions then
+        local a = CreateFrame("Frame", nil, f)
+        a:SetHeight(TREE.ACTION_H)
+        a:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", TREE.PAD, NS.Widgets.FOOTER.HEIGHT)
+        a:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -TREE.PAD, NS.Widgets.FOOTER.HEIGHT)
+        chrome.actionBar = a
+    end
+    chrome.body = CreateFrame("Frame", nil, f)
+    placeBody(chrome)
+end
+
+--- Show or hide the action bar; the body takes its height back while it is hidden.
+--- @param shown boolean
+function Chrome:SetActionsShown(shown)
+    if not self.actionBar then return end
+    self.actionBar:SetShown(shown == true)
+    placeBody(self)
+end
+
+--- The window height that leaves the body `bodyH` pixels, read from the chrome's own layout: the title
+--- bar's inset and height (the skin's title.height), the test strip's offset, the spacer under them,
+--- the column header and the body's gap under it, and below the body the action bar (when shown) and
+--- the Footer. A host sizing its window to its content asks this instead of copying the geometry.
+--- @param bodyH number
+--- @return number
+function Chrome:HeightFor(bodyH)
+    local title = tonumber(self.titleBar:GetHeight()) or 0
+    local spacer = tonumber(self.top:GetHeight()) or 0
+    return TITLE_INSET + title + (self.topOffset or 0) + spacer + TREE.HEADER_H + BODY_GAP
+        + (tonumber(bodyH) or 0) + bottomInset(self)
+end
+
+function Chrome:SetTitle(text) self.title:SetText(text or "") end
+
+--- The Footer's left line (the host's status: a roll-up, a count, a total).
+function Chrome:SetStatus(text) self.footer:SetLeft(text or "") end
+
+-- ── building ────────────────────────────────────────────────────────────────────────────────
+
+--- Build the chrome on `f`, a host window frame (BackdropTemplate), and paint its shell.
+--- @param f table
+--- @param spec table { title, close, companion, extras, columns, actions, testText, onDragStart, onDragStop }
+--- @return table chrome
+function TC.Build(f, spec)
+    spec = spec or {}
+    local chrome = setmetatable({ frame = f }, Chrome)
+    buildTitle(chrome, f, spec)
+    buildStrip(chrome, f, spec)
+    buildHeader(chrome, f)
+    buildBottom(chrome, f, spec)
+    chrome:SetColumns(spec.columns)
+    f.titleBar, f.title, f.strip, f.top = chrome.titleBar, chrome.title, chrome.strip, chrome.top
+    NS.ApplySkin(f)
+    NS.Skin.Shell(f, { noTopBar = true })
+    NS.Skin.Header(f, { bars = { chrome.titleBar } })
+    return chrome
+end

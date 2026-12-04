@@ -19,10 +19,10 @@ end)
 test("loadorder: the binding's button and NS.BINDINGS load before the General page that reads them", function()
     local at = {}
     for i, path in ipairs(Loader.tocFiles("TradeCraft.toc")) do at[path] = i end
-    local tree, general = at["modules/TreeWindow.lua"], at["settings/General.lua"]
+    local tree, general = at["modules/RecipeTree.lua"], at["settings/General.lua"]
     assertTrue(tree ~= nil and general ~= nil, "both in the TOC")
     -- red under: General first, its Keybindings tab handed a nil NS.BINDINGS
-    assertTrue(tree < general, "modules/TreeWindow.lua before settings/General.lua")
+    assertTrue(tree < general, "modules/RecipeTree.lua before settings/General.lua")
     assertTrue(at["core/TradeCraft.lua"] < at["modules/MatsBar.lua"], "and NS.addon before the bar's handler")
 end)
 
@@ -47,6 +47,19 @@ test("toc: the Forever-only shape (clients-§9): one 16001 number and both gatin
     assertTrue(toc:find("## IconTexture: Interface\\AddOns\\TradeCraft\\media\\logos\\tradecraft.logo.128.tga\n",
         1, true) ~= nil, "IconTexture is the addon's own 128 px logo")
     assertTrue(toc:find("\n## X%-Curse%-Project%-ID") == nil, "no CurseForge id until the project exists (toc-file-§1)")
+end)
+
+test("toc: one version everywhere: the TOC, NS.version, the suite's metadata and the README's newest Version History row", function()
+    -- red under: a bump that moves the TOC but leaves the fallback, the mock or the README's history behind
+    local toc = read("TradeCraft.toc"):match("\n## Version: ([%d%.]+)\n")
+    assertTrue(toc ~= nil, "the TOC carries ## Version")
+    assertEqual(NS.version, toc, "core/Namespace.lua's fallback")
+    assertEqual(NS.Meta("Version"), toc, "tests/wow_mock.lua's metadata, read through NS.Meta")
+    local readme = read("README.md")
+    local history = readme:find("\n## Version History\n", 1, true)
+    assertTrue(history ~= nil, "the README has a Version History")
+    local top = readme:match("\n| (%d+%.%d+%.%d+) |", history)
+    assertEqual(top, toc, "the README's newest Version History row")
 end)
 
 test("clients-§9: no Retail branch, no client read and no retail declaration in the addon's source", function()

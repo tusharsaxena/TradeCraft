@@ -3,8 +3,8 @@ local _, NS = ...
 -- the per-character list (db.char.shopping) the "+ Shopping list" buttons feed, and the match
 -- against the open merchant that NS.ShoppingWindow shows.
 --
--- ADD (SHOP_ADD from the reagent badges' button and the Mats tree's footer, recipeID and qty): the
--- recipe's Mats tree at qty crafts (NS.TreeModel) and the GROSS need of its vendor-kind leaves,
+-- ADD (SHOP_ADD from the reagent badges' button and the Recipe tree's footer, recipeID and qty): the
+-- recipe's Recipe tree at qty crafts (NS.TreeModel) and the GROSS need of its vendor-kind leaves,
 -- sub-recipes expanded, a held crafted reagent not looked through, and an unlearned sub-recipe not
 -- expanded (its mats are no use to a player who cannot make it). An entry keeps the summed need of
 -- every add (`need`); what is left to buy (`n`) is that need less what the bags hold, read again

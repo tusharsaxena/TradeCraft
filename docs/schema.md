@@ -34,7 +34,14 @@ TradeCraftDB
     locked     = true            -- the mats bar's lock; /tc lock, /tc unlock
     list    = { pips = true, filterMode = "dim" }
     tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
-                -- drag-only, no default: point }
+                open = true,     -- whether the docked tree comes back with the Professions window:
+                                 --   a bool row with skipRender (no panel control), written through
+                                 --   NS.SetByPath by its one writer, modules/RecipeTree.lua
+                locked = false,  -- the tree windows' lock: a drawn bool row on the Recipe tree page,
+                                 --   shared by the Recipe tree and (v0.2.0's M4) the Mats tree;
+                                 --   the lock mark and the row write it
+                -- drag-only, no default: point (the floating placement's drop point) and
+                --   matsPoint (the Mats tree's drop point, v0.2.0's M4) }
     bar     = { enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46,
                 spacing = 4, labels = true, counts = true, flyout = "hover", gridSort = "count",
                 order = { "Herb", "Ore", "Bar", "Stone", "Cloth", "Leather", "Meat", "Fish",
@@ -51,9 +58,10 @@ TradeCraftDB
 
 Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The Have mats filter's
 on/off (`NS.State.listFilter`, the chip on the Professions window) is session state too, and no row:
-a view toggle on Blizzard's list, off at every login and while stood down. The docked Mats tree's
-collapse (its tab, `modules/TreePanel.lua`) and each tree's qty stepper and folds are session state
-too, and no rows: open and at 1 at every login (the plan's M5). So are the tree's item requests
+a view toggle on Blizzard's list, off at every login and while stood down. Each tree's qty stepper
+and folds, and whether the Recipe tree follows the selection or is pinned on an item, are session
+state too, and no rows: at 1 and following at every login (the plan's M5; v0.2.0 retired the
+collapse tab). So are the tree's item requests
 (`modules/TreeModel.lua`: the ids asked for and the ids whose load failed, cleared on stand-down).
 The shopping window's unticked rows (cleared when it closes), the tracker's "put away" (the close
 mark and `/tc track`) and the waypoint arrow's target and drag (LibKa0s-WaypointArrow-1.0 holds them
@@ -65,7 +73,10 @@ reset (launcher-§3).
 ## Writers
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
-control sets, each with one named writer: `tree.point` (modules/TreeWindow.lua's title-bar drag) and
+control sets, each written by one module: `tree.point` (modules/RecipeTree.lua alone: its title-bar
+drag stop while floating, and `RT.Float`, which floats the docked window where it is),
+`tree.matsPoint` (modules/MatsTree.lua alone: its title-bar drag stop, never while `tree.locked`
+holds; no default, so the window starts at the screen's center; it needs no migration, v0.2.0's M4) and
 `bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
 per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
@@ -88,7 +99,12 @@ its settings row, profile-scoped like the mats bar's `locked`. The tooltip, shop
 plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived with the plan's M8
 (Shopping and tracker page, Waypoints tab): off, `NS.Waypoint:To` builds no arrow and names the spot
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
-reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`).
+reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). `tree.open` (v0.2.0's M2) is a
+`bool` row drawn by no control (`skipRender`): its one writer is modules/RecipeTree.lua, through
+`NS.SetByPath` (true on a show the player asked for, false on a close the host did not cause; the
+host's own hide, the stand-down and test mode write nothing), and `/tc set` and the resets reach it
+as rows. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and
+the Recipe tree page's row.
 
 ## Deferred rows
 
@@ -109,4 +125,5 @@ default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never
 shipped, so the review's move of the lock from `char.trackerLocked` to the row needs none either).
-`waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step.
+`waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step. `tree.open` and
+`tree.locked` (v0.2.0's M2) are new keys with defaults: no step.

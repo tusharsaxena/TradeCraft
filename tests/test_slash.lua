@@ -75,3 +75,19 @@ test("slash: /tc help lists every verb the plan's M8 names, each with its descri
             "help lists " .. verb .. " and its description:\n" .. out)
     end
 end)
+
+test("slash: help names the Recipe tree", function()
+    -- red under: show, hide, toggle or tree still describing the v0.1.0 "Mats tree" (spec 2: those
+    -- verbs open the recipe-down tree, the Recipe tree; the plan's M1)
+    M.__resetPrinted()
+    NS.Slash:OnSlash("help")
+    local out = table.concat(M.__printed(), "\n")
+    for _, verb in ipairs({ "show", "hide", "toggle", "tree" }) do
+        local e = NS.COMMANDS[indexOf(verb) or 0]
+        assertTrue(e ~= nil, "no verb " .. verb)
+        assertTrue(e[2]:find("Recipe tree", 1, true) ~= nil, verb .. ": " .. e[2])
+        assertTrue(e[2]:find("[Mm]ats tree") == nil, verb .. ": " .. e[2])
+        assertTrue(out:find(e[2], 1, true) ~= nil, "help prints " .. verb .. "'s line:\n" .. out)
+    end
+    assertTrue(out:find("[Mm]ats tree") == nil, "help never names the Mats tree:\n" .. out)
+end)

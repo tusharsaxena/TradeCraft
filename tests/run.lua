@@ -104,23 +104,36 @@ Kit.skinSwitch = {
     owner = "TradeCraft",
     skin  = function() return mocks.LibStub("LibKa0s-Skin-1.0") end,
     surfaces = {
-        { name = "the Mats tree window", build = function()
-            NS.TreeWindow.Show()
-            return NS.TreeWindow.Frame()
-        end, reset = function() NS.TreeWindow.Hide() end },
-        { name = "the Mats tree window in test mode", build = function()
+        { name = "the Recipe tree window", build = function()
+            NS.RecipeTree.Show()
+            return NS.RecipeTree.Frame()
+        end, reset = function() NS.RecipeTree.Hide() end },
+        { name = "the Recipe tree window in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
-            return NS.TreeWindow.Frame()
+            return NS.RecipeTree.Frame()
         end, reset = function()
             if NS.IsTestMode() then NS.ToggleTestMode() end
-            NS.TreeWindow.Hide()
+            NS.RecipeTree.Hide()
+        end },
+        { name = "the Mats tree window", build = function()
+            NS.MatsTree.Show()
+            return NS.MatsTree.Frame()
+        end, reset = function() NS.MatsTree.Hide() end },
+        { name = "the Mats tree window in test mode", build = function()
+            NS.MatsTree.Show()
+            if not NS.IsTestMode() then NS.ToggleTestMode() end
+            return NS.MatsTree.Frame()
+        end, reset = function()
+            if NS.IsTestMode() then NS.ToggleTestMode() end
+            NS.MatsTree.Hide()
+            NS.RecipeTree.Hide()
         end },
         { name = "the mats bar in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
             return NS.MatsBar.Frame()
         end, reset = function()
             if NS.IsTestMode() then NS.ToggleTestMode() end
-            NS.TreeWindow.Hide()
+            NS.RecipeTree.Hide()
         end },
         { name = "the shopping window", build = function()
             NS.ShoppingWindow.Show({})
@@ -158,11 +171,19 @@ Kit.run{
         "test_recipe_list",
         -- the reagent source badges and the schematic's two buttons (the plan's M4)
         "test_reagent_badges",
-        -- the Mats tree: its model, its view and its two hosts (the plan's M5)
+        -- the Recipe tree: its model, its view (the plan's M5) and its one window, docked or floating
+        -- (v0.2.0's M2)
         "test_tree_model",
         "test_tree_view",
         "test_slash",
-        "test_tree_window",
+        "test_recipe_tree",
+        "test_tree_chrome",
+        -- the Mats tree window and moving between the trees (v0.2.0's M4)
+        "test_mats_tree",
+        "test_tree_nav",
+        -- the recipe card and its prices (v0.2.0's M5)
+        "test_recipe_card",
+        "test_prices",
         "test_matsbar",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
         "test_waypoint",

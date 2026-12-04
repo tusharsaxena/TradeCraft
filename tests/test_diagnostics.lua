@@ -83,3 +83,17 @@ test("diagnostics: an index another module built reads count=unknown, never 'not
     assertTrue(text:find("not built", 1, true) == nil, "no claim the index is not built: " .. text)
     fake.restore()
 end)
+
+test("debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand", function()
+    -- red under: the console titled "Ka0s TradeCraft — Debug" (C.BRAND and the library's own suffix)
+    NS.DebugLog:Show()
+    local f = NS.DebugLog._frameForTest
+    assertTrue(f ~= nil, "the console was built")
+    assertEqual(f.titleText, "TradeCraft - Debug")
+    assertEqual(f.title:GetText(), "TradeCraft - Debug")
+    NS.DebugLog:Hide()
+    local text = flat(NS.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("Ka0s TradeCraft", 1, true) ~= nil,
+        "the diagnostics markers are settings/system text: they keep C.BRAND:\n" .. text)
+    assertTrue(text:find("TradeCraft - Debug", 1, true) == nil, "and never the window title")
+end)
