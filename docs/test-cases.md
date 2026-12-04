@@ -43,12 +43,13 @@ Total.
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 
-### test_bus.lua (4)
+### test_bus.lua (5)
 
 - bus: the message is declared once, PascalCase on the wire
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 - bus: the data core's six messages are declared, PascalCase on the wire (the plan's M2)
+- bus: the reagent badges' two buttons send TREE_OPEN and SHOP_ADD (the plan's M4)
 
 ### test_counts.lua (7)
 
@@ -161,6 +162,28 @@ Total.
 - recipe list: a timer left over a stand-down does not start a second pass
 - recipe list: a hook that failed is tried again on the next data-source change
 
+### test_reagent_badges.lua (19)
+
+- reagent badges: attach once Blizzard_Professions loads, hooking Init and AllocationsModified
+- reagent badges: badge per kind
+- reagent badges: the badge sits inside its slot, under the reagent's name
+- reagent badges: only Basic slots carry a badge
+- reagent badges: pool enumerate guarded by pcall
+- reagent badges: re-anchors below Auctionator frame when present
+- reagent badges: no load in combat; deferred
+- reagent badges: the first selected recipe loads ForeverDB, a hover never does
+- reagent badges: detail line names the best source
+- reagent badges: the buttons send TREE_OPEN and SHOP_ADD for the selected recipe
+- reagent badges: AllocationsModified repaints, in either callback shape
+- reagent badges: no field written to a Blizzard frame
+- reagent badges: ForeverDB missing: badges fall back to the recipe table and the category
+- reagent badges: ForeverDB loadfails: badges fall back to the recipe table and the category
+- reagent badges: ForeverDB reshaped: badges fall back to the recipe table and the category
+- reagent badges: disabled hides everything, the hook no-ops (latch), enable repaints
+- reagent badges: a hook that failed is tried again on the next data-source change
+- reagent badges: a refresh is one badges bracket
+- reagent badges: the probe records the first slot's fields
+
 ### test_slash.lua (6)
 
 - slash: every entry is a positional triple
@@ -229,7 +252,7 @@ Total.
 
 ### test_perf.lua (3)
 
-- perf: the declared buckets are tree, bar, bags, known, rows and filter
+- perf: the declared buckets are tree, bar, bags, known, rows, filter and badges
 - perf: tree and bar are noted while a capture is on, and nothing is noted while off
 - perf: a bracket puts back the parent it found, and on an error
 
@@ -373,7 +396,7 @@ Total.
 | test_schema.lua | 6 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
-| test_bus.lua | 4 |
+| test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
@@ -381,6 +404,7 @@ Total.
 | test_classify.lua | 15 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
+| test_reagent_badges.lua | 19 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 6 |
 | test_mats_bar.lua | 7 |
@@ -404,4 +428,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **254** |
+| **Total** | **274** |

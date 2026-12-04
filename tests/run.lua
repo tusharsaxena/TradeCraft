@@ -146,6 +146,8 @@ Kit.run{
         "test_matcats",
         -- the recipe-list pips and the Have mats filter (the plan's M3), on the data core's fixture
         "test_recipe_list",
+        -- the reagent source badges and the schematic's two buttons (the plan's M4)
+        "test_reagent_badges",
         "test_slash",
         "test_tree_window",
         "test_mats_bar",

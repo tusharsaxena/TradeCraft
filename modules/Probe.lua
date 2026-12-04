@@ -27,6 +27,20 @@ PR.PATHS = {
     { "EventUtil.ContinueOnAddOnLoaded",  "EventUtil.ContinueOnAddOnLoaded" },
     { "RecipeList.FilterDropdown",        "ProfessionsFrame.CraftingPage.RecipeList.FilterDropdown" },
     { "RecipeList.ScrollBox.GetDataProvider", "ProfessionsFrame.CraftingPage.RecipeList.ScrollBox.GetDataProvider" },
+    -- The reagent badges (the plan's M4, modules/ReagentBadges.lua): the form and the block the
+    -- buttons hang under, the slot pool the badges walk, the two hooks, Auctionator's frame the
+    -- buttons move below, and the detail line's map reads. A slot's own fields are not globals; the
+    -- first slot the badges paint records them (`Reagent slot fields` below).
+    { "SchematicForm",                    "ProfessionsFrame.CraftingPage.SchematicForm" },
+    { "SchematicForm.Reagents",           "ProfessionsFrame.CraftingPage.SchematicForm.Reagents" },
+    { "SchematicForm.reagentSlotPool",    "ProfessionsFrame.CraftingPage.SchematicForm.reagentSlotPool" },
+    { "SchematicForm.Init",               "ProfessionsFrame.CraftingPage.SchematicForm.Init" },
+    { "SchematicForm.RegisterCallback",   "ProfessionsFrame.CraftingPage.SchematicForm.RegisterCallback" },
+    { "AllocationsModified",              "ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified" },
+    { "hooksecurefunc",                   "hooksecurefunc" },
+    { "AuctionatorCraftingInfoProfessionsFrame", "AuctionatorCraftingInfoProfessionsFrame" },
+    { "C_Map.GetBestMapForUnit",          "C_Map.GetBestMapForUnit" },
+    { "C_Map.GetMapInfo",                 "C_Map.GetMapInfo" },
     -- The data core's reads (the plan's M2, core/Compat.lua).
     { "C_Item.GetItemCount",              "C_Item.GetItemCount" },
     { "C_TradeSkillUI.GetChildProfessionInfo", "C_TradeSkillUI.GetChildProfessionInfo" },
@@ -44,6 +58,7 @@ PR.PATHS = {
 
 local seen = {}         -- [event] = count this session
 local schematic         -- the selected recipe's schematic field names (the plan's M2)
+local slotFields        -- a reagent slot's fields the badges read, by type (the plan's M4)
 
 --- Count one event seen this session (each feature's handler calls it).
 --- @param event string
@@ -57,6 +72,12 @@ function PR.Note(names)
     if type(names) == "table" then schematic = names end
 end
 
+--- Record what a reagent slot offers the badges, as "name=type" strings (the plan's M4).
+--- @param names table a list of strings
+function PR.NoteSlot(names)
+    if type(names) == "table" then slotFields = names end
+end
+
 --- The report's lines, in order (the suite reads them).
 --- @return table
 function PR.Lines()
@@ -66,6 +87,8 @@ function PR.Lines()
     end
     local fields = schematic and table.concat(schematic, ", ") or L["no recipe selected yet"]
     out[#out + 1] = ("  %s: %s"):format(L["Schematic fields"], fields)
+    local slot = slotFields and table.concat(slotFields, ", ") or L["no recipe selected yet"]
+    out[#out + 1] = ("  %s: %s"):format(L["Reagent slot fields"], slot)
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

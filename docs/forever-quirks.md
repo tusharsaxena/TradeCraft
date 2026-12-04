@@ -226,6 +226,24 @@ the plan's conservative defaults hold:
   until it is measured the filter dims under both `list.filterMode` values, which needs no hook into
   the list's data. `/tc probe` reads each path (smoke rows DATA-1, ROWS-1 to ROWS-4). *Measured:* not
   yet.
+- **The SchematicForm's reagent slots** (the plan's M4, `modules/ReagentBadges.lua`). The badges
+  hang on Retail's shapes: `ProfessionsFrame.CraftingPage.SchematicForm` with a `hooksecurefunc`
+  on `Init(recipeInfo)` and its `AllocationsModified` callback
+  (`ProfessionsRecipeSchematicFormMixin.Event`, through the form's `RegisterCallback`), its
+  `reagentSlotPool:EnumerateActive()`, and each slot's `GetReagentSlotSchematic()` (`reagentType`,
+  `reagents[1].itemID`) and `Name`. Checked against wow-ui-source@7e99107:
+  `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua:72-76`
+  (the callback events), `:97` (the slot pool), `:361` (`Init`), `:872-882` (each slot acquired and
+  `Init` with its schematic), `:1530-1545` (`GetRecipeInfo`, `EnumerateActive`);
+  `Blizzard_ProfessionsRecipeSchematicForm.xml:66,75` (`Reagents`, `OptionalReagents` under it);
+  `Blizzard_ProfessionsRecipeReagentSlotBase.xml` (a slot 180 x 50, its `Name` 108 x 36 at LEFT +
+  46, its `Button` at LEFT); `Blizzard_ProfessionsRecipeReagentSlot.lua:402`
+  (`GetReagentSlotSchematic`). Auctionator treats Forever as mainline and parents
+  `AuctionatorCraftingInfoProfessionsFrame` to the form under `Reagents`, so the buttons move below
+  it while it shows. `/tc probe` lists the form, its pool, `Init`, `RegisterCallback`, the event,
+  `hooksecurefunc`, Auctionator's frame and the two `C_Map` reads, and records the first slot's
+  fields (`Reagent slot fields`). A missing piece leaves the details bare with a `[Badges]` debug
+  line (smoke rows BADGES-1 to BADGES-4, PROBE-1). *Measured:* not yet.
 - **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no
   "Open recipe" action is drawn. *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the

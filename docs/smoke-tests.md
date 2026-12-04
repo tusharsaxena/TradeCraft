@@ -17,6 +17,7 @@ free number in its theme, and a retired number is never reused.
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
+| BADGES-1..5 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable |
 | PANEL-1..2 | Panel | The landing page and the six pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
@@ -25,8 +26,7 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 
-The plan's later milestones add the BADGES, TOOLTIP, SHOP and TRACK themes with the features they
-check.
+The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the features they check.
 
 ## Before you start
 
@@ -131,6 +131,30 @@ check.
 - **ROWS-6. Disable.** `/tc disable` with the window open → every pip, dim and the chip go; scroll
   the list → nothing is drawn; `/tc enable` → they come back. Result:
 
+## Reagent badges
+
+- **BADGES-1. Badge per kind.** With ForeverDB installed, open Blacksmithing (or any profession) and
+  select a recipe → under each reagent's name a small tag reads green `Gathered · <kind>` (Herb,
+  Mining, Skinning, Fishing, Mob drop or Container), gold `Vendor · <price>` or blue `Crafted`; a
+  reagent nothing places carries none. The tag stays inside the reagent's box, under a two-line name
+  too, and covers neither the icon nor the count. Hover a tag → its tooltip names the best source
+  (a vendor and zone, a drop with its chance, a node, a skinned creature, a container, or the recipe
+  that makes it). Change the allocation (or the recipe) → the tags follow. Result:
+- **BADGES-2. First-use load and combat.** `/reload`, open a profession, then `/tc diagnostics` →
+  `foreverDB: loaded=false` until you select a recipe, `true` after. `/reload` again, start a fight,
+  open the profession and select a recipe → no hitch and `reagent badges: ... loadPending=true` in
+  the report; the tags show without vendor prices. End the fight → the load runs and the tags
+  repaint. Hover tags before any recipe has loaded it → nothing loads. Result:
+- **BADGES-3. Beside Auctionator and ItemTree.** With Auctionator enabled, select a recipe → its To
+  Craft / Profit lines sit under the reagents and the Mats tree and + Shopping list buttons sit
+  under them, overlapping nothing; with ItemTree enabled its View in ItemTree button is untouched.
+  Without Auctionator the buttons sit right under the reagents. Record where each sits. Result:
+- **BADGES-4. Buttons.** Click Mats tree and + Shopping list → no Lua error (they do nothing visible
+  until the Mats tree and the shopping list arrive; `/tc debug on` shows no `[Init]` error). Craft
+  the recipe → the Create button works as before. Result:
+- **BADGES-5. Disable.** `/tc disable` with a recipe selected → the tags and the two buttons go;
+  select another recipe → nothing is drawn; `/tc enable` → they come back. Result:
+
 ## Panel
 
 - **PANEL-1. Pages.** Open the panel → the landing page with the logo and the slash list, then
@@ -182,3 +206,4 @@ check.
 |---|---|---|
 | INSTALL-1 .. LOC-1 | the v0.1.0 scaffold | no client run has been recorded yet |
 | ROWS-1 .. ROWS-6 | the plan's M3 (recipe-list pips and the Have mats filter) | no client run has been recorded yet |
+| BADGES-1 .. BADGES-5 | the plan's M4 (reagent source badges) | no client run has been recorded yet |

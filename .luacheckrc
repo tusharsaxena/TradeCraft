@@ -24,6 +24,9 @@ read_globals = {
   -- TradeCraft's reads (core/Compat.lua)
   "STANDARD_TEXT_FONT", "issecretvalue", "C_Item", "C_TradeSkillUI", "Enum",
   "ProfessionsFrame", "ScrollUtil", "EventUtil",
+  -- the reagent badges (the plan's M4): the post-hook, the form's callback event, Auctionator's
+  -- frame under the reagents (read, never written) and the detail line's map reads
+  "hooksecurefunc", "ProfessionsRecipeSchematicFormMixin", "AuctionatorCraftingInfoProfessionsFrame", "C_Map",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).

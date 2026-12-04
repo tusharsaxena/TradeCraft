@@ -10,7 +10,9 @@ test("probe: the report lists every fact the plan names", function()
     for _, want in ipairs({ "ProfessionsFrame", "C_TradeSkillUI.OpenRecipe", "TooltipDataProcessor",
         "Enum.CraftingReagentType.Basic", "RecipeList", "ScrollUtil.AddInitializedFrameCallback",
         "EventUtil.ContinueOnAddOnLoaded", "RecipeList.FilterDropdown", "RecipeList.ScrollBox.GetDataProvider",
-        NS.L["Schematic fields"], NS.L["Events seen"] }) do
+        "SchematicForm", "SchematicForm.reagentSlotPool", "AllocationsModified", "hooksecurefunc",
+        "AuctionatorCraftingInfoProfessionsFrame", "C_Map.GetMapInfo",
+        NS.L["Schematic fields"], NS.L["Reagent slot fields"], NS.L["Events seen"] }) do
         assertTrue(text:find(want, 1, true) ~= nil, "lists " .. want)
     end
 end)

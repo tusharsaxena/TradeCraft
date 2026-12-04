@@ -25,7 +25,9 @@ per debounced generation (`NS.Counts`), the learned-recipe cache (`NS.Known`), r
 (`NS.RecipeFacts`), craftability with the "+N" sub-recipe simulation (`NS.Craft`), source
 classification (`NS.Classify`) and the generated mat-category seed. The plan's M3 draws the first
 of them on the Professions window: a mats pip on each recipe row and the Have mats filter
-(`NS.RecipeList`). The other features arrive in the plan's M4 to M8.
+(`NS.RecipeList`). The plan's M4 adds a source badge on each reagent of the selected recipe, with its
+best source on hover, and the "Mats tree" and "+ Shopping list" buttons under them
+(`NS.ReagentBadges`). The other features arrive in the plan's M5 to M8.
 
 ## Module Map
 
@@ -35,7 +37,7 @@ Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipe
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), the recipe list's pips and Have mats filter, test mode's samples, the Mats tree window, the mats bar, the probe and the
+classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Mats tree window, the mats bar, the probe and the
 diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
@@ -56,6 +58,8 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | the tracker (M7; declared, no sender yet) | none |
 | `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | the shopping list (M7; declared, no sender yet) | none |
 | `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | the Mats tree after its `LoadFull()` (M5; declared, no sender yet) | `ok` (boolean), `reason` |
+| `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Mats tree" button (M4; the Mats tree subscribes at M5) | `recipeID` |
+| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4; the shopping list subscribes at M7) | `recipeID`, `qty` |
 
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
 same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
@@ -69,11 +73,13 @@ becomes readable.
 ## Event Subscriptions
 
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
-the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder), `BAG_UPDATE_DELAYED` (the bag
+the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
+ForeverDB load deferred from combat), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
-view, retries a recipe-list hook that failed, and restarts the Have mats pass). The recipe list
-hangs on Blizzard_Professions through `EventUtil.ContinueOnAddOnLoaded`, not an event row. Registered on enable and on every stand-up, all taken down by the stand-down
+view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The
+recipe list and the reagent badges hang on Blizzard_Professions through
+`EventUtil.ContinueOnAddOnLoaded`, not an event row. Registered on enable and on every stand-up, all taken down by the stand-down
 ([data-flow.md](data-flow.md)).
 
 ## Taint Notes
@@ -85,7 +91,11 @@ hangs on Blizzard_Professions through `EventUtil.ContinueOnAddOnLoaded`, not an 
   texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
   (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
   its owner, so it could be removed) and a `HookScript("OnShow")` on the list; the
-  docked tree (the plan's M5) will do the same.
+  docked tree (the plan's M5) will do the same. The reagent badges (M4) post-hook the
+  SchematicForm's `Init` with `hooksecurefunc` and register for its `AllocationsModified` callback
+  under `NS.ReagentBadges` as owner (the form's own CallbackRegistry, Auctionator's path), keep each
+  slot's badge in a weak-keyed side table, parent it to the slot, and walk the slot pool through a
+  pcall-guarded `EnumerateActive`; their two buttons are our own, parented to the form.
 - Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
   panel.
 - Numeric API reads go through `NS.Compat` with `IsSecret`; tooltip hooks (the plan's M7) check
@@ -118,6 +128,13 @@ hangs on Blizzard_Professions through `EventUtil.ContinueOnAddOnLoaded`, not an 
   keep the right edge free for SkillUpForever, and the owner rules on moving it once smoke row
   ROWS-1 records what WoW Forever draws there. Their fit, beside SkillUpForever, is smoke rows
   ROWS-1 and ROWS-4.
+- The reagent badges and their buttons are placed by Retail's layout (wow-ui-source@7e99107): each
+  badge in its slot's bottom 7 px under the reagent's name, the buttons under Auctionator's frame
+  when it shows, else under the optional reagents or the Reagents block. Their fit on WoW Forever,
+  beside Auctionator and ItemTree, is smoke rows BADGES-1 and BADGES-3.
+- The first recipe selected in a session loads the base ForeverDB addon (some 12 MB, a short hitch),
+  out of combat; in combat it waits for the fight to end. A badge's best source is its tooltip, not
+  a line of text, because the slot has no room for one.
 - The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
   closed repaints nothing and starts no pass; reopening it repaints and passes again.
 - The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
@@ -155,7 +172,7 @@ hangs on Blizzard_Professions through `EventUtil.ContinueOnAddOnLoaded`, not an 
 | `compat-layer.md` | Present | `core/Compat.lua` holds the client calls made outside LibKa0s's majors |
 | `validate-seeds.md` | Present | A generated seed ships (`defaults/MatCategories_Forever.lua`, flavor `forever-matcats`) |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
-| `message-bus.md` | Not applicable | Seven messages, not more than ten |
+| `message-bus.md` | Not applicable | Nine messages, not more than ten |
 | `known-limitations.md` | Not applicable | Known Limitations is under 60 lines |
 | `taint.md` | Not applicable | Taint Notes is under 60 lines |
 

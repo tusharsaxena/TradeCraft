@@ -98,6 +98,10 @@ modules\Classify.lua
 # append an NS.FEATURE_EVENTS row, NS.STAND_DOWN / NS.STAND_UP steps and a handler on NS.addon at
 # FILE SCOPE, so they follow core\Bus.lua and core\TradeCraft.lua; they read the data core at call time.
 modules\RecipeList.lua
+# LOAD-BEARING: the reagent source badges (the plan's M4) append NS.FEATURE_EVENTS
+# rows, NS.STAND_DOWN / NS.STAND_UP steps and handlers on NS.addon at FILE SCOPE, so they follow
+# core\Bus.lua and core\TradeCraft.lua; they read the data core at call time.
+modules\ReagentBadges.lua
 # Conventional: NS.TestMode, test mode's sample mats and recipe, read at call time.
 modules\TestMode.lua
 # LOAD-BEARING: NS.TreeWindow and NS.BINDINGS (the Show window binding's button and label, made at

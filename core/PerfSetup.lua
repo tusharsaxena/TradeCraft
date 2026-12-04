@@ -40,6 +40,7 @@ NS.Perf = lib:New({
         { key = "known" },  -- modules/Known.lua, one debounced known-recipe refresh
         { key = "rows" },   -- modules/RecipeList.lua Repaint, one pass over the recipe rows on screen
         { key = "filter" }, -- modules/RecipeList.lua, one slice of the Have mats filter's full pass
+        { key = "badges" }, -- modules/ReagentBadges.lua Refresh, one pass over the schematic's reagent slots
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

@@ -19,10 +19,10 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 | Event | Handler | Module |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
-| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder) | `modules/MatsBar.lua` |
+| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
-| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass) | `modules/Known.lua`, `modules/RecipeList.lua` |
+| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
 
 The item-data event (`ITEM_DATA_LOAD_RESULT`) arrives with the first surface that draws a name or an
 icon (the plan's M5 and M6).
@@ -52,7 +52,7 @@ icon (the plan's M5 and M6).
   `KNOWN_CHANGED`.
 - **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded, and loads it
   only from `LoadSources()` (out of combat), which the Mats tree and the reagent badges call where the
-  player asked for sources. Otherwise the badge falls back to the recipe table and the item's mat
+  player asked for sources (the badges: the first recipe selected in a session). Otherwise the badge falls back to the recipe table and the item's mat
   category, and `Sources` answers nil. A tooltip hover never loads it.
 
 ## The recipe list (the plan's M3)
@@ -86,11 +86,40 @@ icon (the plan's M5 and M6).
   most 2 ms (`filter` brackets). A new trigger cancels the running pass rather than stacking a
   second, and each pass carries a generation, so a timer from an older pass returns at once.
 
+## The reagent badges (the plan's M4)
+
+- **Attaching.** Every stand-up runs `NS.ReagentBadges:Attach()`, which hands its hook to
+  `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")` once. The hook post-hooks
+  `ProfessionsFrame.CraftingPage.SchematicForm`'s `Init` (`hooksecurefunc`), registers for its
+  `AllocationsModified` callback under `NS.ReagentBadges` as owner, and builds the two buttons. A
+  hook that fails is tried again on the next stand-up and the next `TRADE_SKILL_DATA_SOURCE_CHANGED`.
+- **Refresh.** `Init` (called `(form, recipeInfo)`) and `AllocationsModified` (called `(owner, ...)`
+  or `(...)`; either is read, and the recipe comes from the form) run `Refresh(recipeID)`, one
+  `badges` bracket. While stood down both return at once. The refresh hides every badge, walks the
+  slot pool (`EnumerateActive`, pcall-guarded, as is each slot's `GetReagentSlotSchematic`), and on
+  each Basic slot sets the badge from `NS.Classify:Primary(item)`: `Gathered · <sub>`,
+  `Vendor · <price>` (the best vendor's price) or `Crafted`; an unknown item gets none. The badges
+  sit in a weak-keyed side table, never on the slot. The buttons are re-anchored under Auctionator's
+  frame (while it shows), the optional reagents (while they show) or the Reagents block, and once
+  more on the next frame, since Auctionator builds its frame in its own `Init` hook.
+- **ForeverDB.** The first refresh with a recipe (the player selected it, with the window open)
+  calls `NS.Classify:LoadSources()` once a session. In combat it is refused and marked pending;
+  `PLAYER_REGEN_ENABLED` runs it and repaints if the recipe details still show. Until then the badges
+  fall back to the recipe table and the category.
+- **Detail line.** Hovering a badge shows its best source through LibKa0s-Tooltip-1.0: the vendor on
+  the player's map, else the cheapest (name and zone, from `Spots` and `C_Map`); the top drop with
+  its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
+  It reads `Classify:Sources`, which never loads anything, so a hover never loads ForeverDB; with
+  no sources it says "Source needs ForeverDB".
+- **Buttons.** "Mats tree" sends `TREE_OPEN(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
+  the Mats tree (M5) and the shopping list (M7) receive them.
+
 ## The stand-down
 
 `disabled` (the Enabled setting) and `perf` (a capture) are holds on one latch
 (`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
-off, its pass dropped, every recipe-row decoration and the chip hidden), the Mats tree window and the
+off, its pass dropped, every recipe-row decoration and the chip hidden, every reagent badge and the
+two schematic buttons hidden), the Mats tree window and the
 mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
 every bus target stood down. Up: the bus targets back, the events re-registered from current state,
 every `NS.STAND_UP` step, then the window and the bar re-applied from current settings.

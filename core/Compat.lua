@@ -4,8 +4,10 @@ local _, NS = ...
 -- left is here: the secret guard, the combat lockdown, an item's icon (the mats bar's sample), the
 -- probe's presence check, the data core's reads (the plan's M2): the bag count, an item's class,
 -- and the trade-skill API (the open profession, its recipes and a recipe's schematic), and the
--- Professions window's recipe list and its row initializer (the plan's M3). Each later milestone
--- adds its own reads here (links, the merchant).
+-- Professions window's recipe list and its row initializer (the plan's M3), and its SchematicForm,
+-- the hooks the reagent badges hang on, Auctionator's frame under the reagents and the map reads of
+-- the badges' detail line (the plan's M4). Each later milestone adds its own reads here (links, the
+-- merchant).
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret
 -- first, a missing API answers its documented absent value and never raises.
@@ -186,4 +188,66 @@ end
 function Compat.BasicReagentType()
     local e = Enum and Enum.CraftingReagentType
     return e and plainNumber(e.Basic) or 1
+end
+
+-- ── the SchematicForm (the plan's M4) ────────────────────────────────────────────────────────
+
+--- ProfessionsFrame.CraftingPage.SchematicForm, read field by field, or nil while
+--- Blizzard_Professions has not loaded. Read only.
+--- @return table|nil
+function Compat.SchematicForm()
+    local pf = ProfessionsFrame
+    local page = type(pf) == "table" and pf.CraftingPage
+    local form = type(page) == "table" and page.SchematicForm
+    return type(form) == "table" and form or nil
+end
+
+--- Run `fn` after every call of `obj[method]` (hooksecurefunc: a secure post-hook, so the method
+--- stays Blizzard's and nothing is tainted). False without the API or the method.
+--- @return boolean
+function Compat.PostHook(obj, method, fn)
+    if type(hooksecurefunc) ~= "function" or type(obj) ~= "table" or type(obj[method]) ~= "function" then
+        return false
+    end
+    hooksecurefunc(obj, method, fn)
+    return true
+end
+
+--- Register `fn` for the SchematicForm's AllocationsModified callback under `owner`
+--- (ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified through the form's own
+--- RegisterCallback, its CallbackRegistry). `fn` may be called (owner, ...) or (...). False without
+--- the event or the registry, or when the registry refuses.
+--- @return boolean
+function Compat.OnAllocationsModified(form, fn, owner)
+    local mixin = ProfessionsRecipeSchematicFormMixin
+    local events = type(mixin) == "table" and mixin.Event
+    local event = type(events) == "table" and events.AllocationsModified
+    if event == nil or type(form) ~= "table" or type(form.RegisterCallback) ~= "function" then return false end
+    return (pcall(form.RegisterCallback, form, event, fn, owner))
+end
+
+--- Auctionator's To Craft / Profit frame (AuctionatorCraftingInfoProfessionsFrame, drawn under the
+--- SchematicForm's Reagents block), or nil when Auctionator has not built it.
+--- @return table|nil
+function Compat.AuctionatorCraftFrame()
+    local f = AuctionatorCraftingInfoProfessionsFrame
+    return type(f) == "table" and f or nil
+end
+
+--- The map the player stands on (C_Map.GetBestMapForUnit("player")), or nil.
+--- @return number|nil
+function Compat.PlayerMap()
+    if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
+    return plainNumber(C_Map.GetBestMapForUnit("player"))
+end
+
+--- A map's name (C_Map.GetMapInfo(uiMapID).name), or nil.
+--- @param uiMapID number
+--- @return string|nil
+function Compat.MapName(uiMapID)
+    if type(uiMapID) ~= "number" or not (C_Map and C_Map.GetMapInfo) then return nil end
+    local info = C_Map.GetMapInfo(uiMapID)
+    local name = type(info) == "table" and info.name
+    if Compat.IsSecret(name) or type(name) ~= "string" then return nil end
+    return name
 end

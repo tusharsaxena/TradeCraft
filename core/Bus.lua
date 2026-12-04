@@ -69,6 +69,12 @@ NS.MSG = Bus.Catalog(addonName, {
     SHOP_CHANGED      = "Ka0s_TradeCraft_ShopChanged",
     -- The Mats tree (the plan's M5), after its LoadFull() answered. Payload: ok (boolean), reason.
     FDB_LOADED        = "Ka0s_TradeCraft_ForeverDBLoaded",
+    -- modules/ReagentBadges.lua, the schematic's "Mats tree" button (the plan's M4); the Mats tree
+    -- (M5) opens on it. Payload: recipeID.
+    TREE_OPEN         = "Ka0s_TradeCraft_TreeOpen",
+    -- modules/ReagentBadges.lua, the schematic's "+ Shopping list" button (the plan's M4); the
+    -- shopping list (M7) adds the recipe's vendor mats. Payload: recipeID, qty (integer).
+    SHOP_ADD          = "Ka0s_TradeCraft_ShopAdd",
 })
 
 -- The plan's spelling (its M2 interfaces read `NS.Bus.<NAME>`): the same catalog, one table.

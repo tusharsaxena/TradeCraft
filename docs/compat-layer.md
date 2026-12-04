@@ -32,7 +32,17 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `RecipeLearned(recipeID)` | `C_TradeSkillUI.GetRecipeInfo(id).learned` | `false` |
 | `RecipeSchematic(recipeID)` | `C_TradeSkillUI.GetRecipeSchematic(id, false)` | `nil` |
 | `BasicReagentType()` | `Enum.CraftingReagentType.Basic` | `1` |
+| `RecipeListFrame()` | `ProfessionsFrame.CraftingPage.RecipeList`, field by field | `nil` |
+| `AddRowInitializer(box, fn, owner)` | `ScrollUtil.AddInitializedFrameCallback` | `false` |
+| `ContinueOnAddOnLoaded(addon, fn)` | `EventUtil.ContinueOnAddOnLoaded` | `false` |
+| `SchematicForm()` | `ProfessionsFrame.CraftingPage.SchematicForm`, field by field | `nil` |
+| `PostHook(obj, method, fn)` | `hooksecurefunc(obj, method, fn)` | `false` |
+| `OnAllocationsModified(form, fn, owner)` | `form:RegisterCallback(ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified, fn, owner)`, pcall-guarded | `false` |
+| `AuctionatorCraftFrame()` | `AuctionatorCraftingInfoProfessionsFrame` (read, never written) | `nil` |
+| `PlayerMap()` | `C_Map.GetBestMapForUnit("player")`, secret-guarded | `nil` |
+| `MapName(uiMapID)` | `C_Map.GetMapInfo(id).name`, secret-guarded | `nil` |
 
-The data core's reads (the plan's M2) are the rows from `PlainNumber` down. The trade-skill reads
+The data core's reads (the plan's M2) are the rows from `PlainNumber` to `BasicReagentType`; the
+recipe list's (M3) the next three; the reagent badges' (M4) the rest. The trade-skill reads
 are Retail's `C_TradeSkillUI` shapes, assumed on WoW Forever until `/tc probe` reads them
 ([forever-quirks.md](forever-quirks.md)); each answers its absent value when the API is missing.

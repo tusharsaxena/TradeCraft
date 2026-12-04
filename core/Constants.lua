@@ -58,6 +58,16 @@ C.RECIPE_LIST = {
     PASS_DELAY = 0.25, READY_TRIES = 8, SLICE_MS = 2,
 }
 
+-- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the
+-- slot's Name (the Name is 36 px high and centered in the 50 px slot, so -6 puts the badge in the
+-- slot's bottom 7 px, inside the slot and under a two-line name); the fallback offsets from the
+-- slot's bottom-left when it has no Name (the Name sits 46 px in); the two buttons' size, their gap
+-- below the block they hang under (the Reagents block or Auctionator's frame) and between them.
+C.BADGES = {
+    H = 12, PAD = 2, DROP = -6, X = 46, Y = 1,
+    TREE_W = 92, SHOP_W = 112, BTN_H = 20, BTN_GAP = 6, BTN_SPACING = 6,
+}
+
 -- The category order (the design spec's §6.2, the plan's Global Constraints): the mats bar's
 -- default order and the key set every later classification answers from.
 C.CATEGORIES = {

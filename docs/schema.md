@@ -61,7 +61,9 @@ The plan names two rows the scaffold leaves to the milestone that draws their ed
 migration step if it changes a stored shape. The pip colors, once a third, were ruled at M3 to be
 skin owner tokens (`tc.pipFull` / `tc.pipFullBg`, `tc.pipPartial` / `tc.pipPartialBg`, `tc.pipSub` /
 `tc.pipSubBg`, `tc.dim`; `core/SkinSetup.lua`), so each skin draws them in its own palette and no
-color row or class-color companion is stored.
+color row or class-color companion is stored. The reagent badges' colors (the plan's M4) follow the
+same ruling: `tc.badgeGathered`, `tc.badgeVendor` and `tc.badgeCrafted` are skin owner tokens, and
+the badges add no row.
 
 ## Migrations
 
