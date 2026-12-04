@@ -143,7 +143,7 @@ plan's M4, and CARD with its M5.
 - **TREE-17. The title band and its marks.** Docked and floating, the title band reads
   `TradeCraft - Recipe Tree` (never "Ka0s", no other title in either placement), centered, in the
   skin's title font. Its marks, left to right: swap (the `transfer` icon; dimmed with no recipe shown or on an enchant, live otherwise: NAV-5), shop
-  (a `$` glyph while its `cart` icon is pending: TREE-25), dock, lock, settings and close. Hover each →
+  (the `cart` icon: TREE-25), dock, lock, settings and close. Hover each →
   its tooltip opens above it (Open in the other tree, Show or hide the shopping list, Undock or Dock
   beside the Professions window, Lock or unlock the window, Open the settings panel, Close).
   Result:
@@ -205,7 +205,7 @@ plan's M4, and CARD with its M5.
   leaves; the ↗ never sits on the name or the Source text. Switch the skin with the tree open → the
   bands repaint with no `/reload`. Result:
 - **TREE-25. The shop mark** (the window redo's decision 10). Click the Recipe tree's shop mark (the
-  `$` glyph between swap and dock) with no vendor open → the shopping list opens; click it again →
+  cart icon between swap and dock) with no vendor open → the shopping list opens; click it again →
   it closes. Open a vendor that sells something on the list → the list opens beside the vendor; the
   shop mark then closes it and opens it again beside the vendor. Result:
 

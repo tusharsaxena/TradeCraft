@@ -81,9 +81,8 @@ test("tree chrome: the title marks are swap, shop, dock, lock, settings, close; 
     local hb = RT.Chrome().hb
     assertEqual(table.concat(hb.order, ","), "swap,shop,dock,lock,settings,close")
     local shop = hb.extras.shop
-    assertTrue(NS.Constants.ICONS_PENDING.cart == true, "cart waits on the owner's restore")
-    assertEqual(shop:GetArt(), nil, "so no art is asked for")
-    assertEqual(shop.label:GetText(), L["$"], "the glyph")
+    assertEqual(NS.Constants.ICONS_PENDING.cart, nil, "cart is restored (owner ruling, window redo)")
+    assertEqual(shop:GetArt(), "cart", "the shop mark draws its cart art")
     assertEqual(shop.__tip, L["Show or hide the shopping list"], "its tooltip")
     assertFalse(SW.IsShown(), "closed to start")
     shop:__fire("OnClick", "LeftButton")

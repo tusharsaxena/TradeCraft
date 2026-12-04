@@ -45,7 +45,7 @@ local _, NS = ...
 -- selected row (the root when none) in the Mats tree (NS.TreeNav.Swap); with no target there (no
 -- recipe, an enchant) it is disabled and dimmed, repainted after every paint of the view. The shop mark
 -- (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle); its
--- catalog art, `cart`, waits on the owner's ruling (C.ICONS_PENDING), so it draws its glyph.
+-- art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
 --
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while

@@ -85,10 +85,10 @@ C.MATS_COLS = { USES = 44, STATUS = 80, CAN = 44 }
 -- Catalog art names the code asks for whose files are not yet under libs/LibKa0s/media/icons/. While a
 -- name is here its mark draws its glyph, since LibKa0s-Media resolves a name with no file to a blank
 -- texture. The v0.2.0 plan's D6 restored external-link, transfer and chevron-left (byte for byte from
--- the vendored tag, declared on CLAUDE.md's `LibKa0s icons:` line). `cart` (the Recipe tree's shopping
--- list mark, the window redo's R1) waits on the owner's ruling, the D6 precedent: until then the mark
--- draws its glyph. tests/test_recipe_tree.lua's icon case holds the table and the line together.
-C.ICONS_PENDING = { cart = true }
+-- the vendored tag, declared on CLAUDE.md's `LibKa0s icons:` line), and the window redo restored `cart`
+-- (the Recipe tree's shopping list mark) the same way, on the owner's ruling. Nothing waits now.
+-- tests/test_recipe_tree.lua's icon case holds the table and the line together.
+C.ICONS_PENDING = {}
 
 -- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
