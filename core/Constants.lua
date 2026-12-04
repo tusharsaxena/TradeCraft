@@ -104,10 +104,13 @@ C.TREE = {
     COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, GO_W = 22,
 }
 
--- The recipe card (modules/TreeCard.lua, v0.2.0's M5): the skill bar's height inside its line, the
--- indent of a line under a heading (a source, a cost row), and the most characters of the Use text on
--- one line (the pane's lines never wrap; about what the docked pane's width holds).
-C.CARD = { BAR_H = 12, INDENT = "  ", WRAP = 38 }
+-- The recipe card (modules/TreeCard.lua and modules/TreeCardBar.lua, the window redo's R2): the gap
+-- above each section's head, the skill bar's height, the height of the bar's line (the bar, then its
+-- threshold row and its "You: N" row under it), the title's line height, how far the gray tail runs
+-- past gray (a share of orange..gray, at least one point), the half width the "You: N" label is kept
+-- inside the bar by, and the most characters of the Use text on one line (the pane's lines never
+-- wrap; about what the 390 px card pane holds in the body font).
+C.CARD = { SECTION_GAP = 12, BAR_H = 14, BAR_LINE_H = 44, TITLE_H = 22, TAIL = 0.1, YOU_HALF = 24, WRAP = 52 }
 
 -- The client's recipe-info fields that carry a recipe's skill thresholds, by band: { orange = "<field>",
 -- yellow = ..., green = ..., gray = ... } (core/Compat.lua RecipeSkillThresholds). EMPTY until `/tc probe`

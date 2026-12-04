@@ -348,7 +348,7 @@ Total.
 - tree nav: Show in Professions is absent while a linked or guild profession is open
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
 
-### test_recipe_card.lua (23)
+### test_recipe_card.lua (29)
 
 - recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
 - recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
@@ -360,7 +360,6 @@ Total.
 - recipe card: the cost table prices vendor first, then auction; the total sums the priced; profit per skill-up = profit / chance
 - recipe card: an unpriced reagent marks the total partial and withholds profit
 - recipe card: a recipe of another profession reads no skill
-- recipe card: the skill bar is a W.Bar with markers on
 - recipe card: late item and spell data repaint the pane
 - recipe card: at gray the profit lines read no skill-ups
 - recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree
@@ -371,8 +370,15 @@ Total.
 - recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
 - recipe card: a linked or guild view reads no skill, and a skill of 0 is none
 - recipe card: a degenerate LibKa0s-Recipes record is none, an orange past yellow is clamped, and below orange the chance hides
-- recipe card: a skin switch recolors the threshold numbers, and the Mats tree link reads as a link
+- recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
+- recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
+- recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
+- recipe card: Skill range starts at N
+- recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)
+- recipe card: a gathered line names where the herb comes from, never the item twice
+- recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger
+- reagent card: the same section style
 
 ### test_prices.lua (5)
 
@@ -763,7 +769,7 @@ Total.
 | test_tree_chrome.lua | 16 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 17 |
-| test_recipe_card.lua | 23 |
+| test_recipe_card.lua | 29 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 50 |
 | test_waypoint.lua | 12 |
@@ -790,4 +796,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **592** |
+| **Total** | **598** |

@@ -149,7 +149,9 @@ function TMODE.CardSample()
     local t = card.thresholds
     card.name = NS.Compat.ItemName(card.made) or card.english   -- the recipe is named for its item
     card.chance = RC.SkillUpChance(card.skill, t.yellow, t.gray)
-    card.sources[1] = { itemID = 2771, text = L["%s: %s"]:format(NS.Compat.ItemName(2771) or TIN_ORE, L["Mining"]) }
+    -- Tin Ore from a Tin Vein: Mining 65, the game's own figure (LibKa0s-Recipes-1.0's GatherNodes)
+    card.sources[1] = { itemID = 2771, name = NS.Compat.ItemName(2771) or TIN_ORE,
+                        where = L["%s · %s"]:format(L["Mining node"], L["%s %d"]:format(L["Mining"], 65)) }
     local k = card.costs
     for _, row in ipairs(k.rows) do row.name = NS.Compat.ItemName(row.itemID) or row.english end
     for key, unit in pairs({ sell = 30, auction = 150 }) do

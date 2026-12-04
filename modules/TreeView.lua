@@ -241,29 +241,90 @@ local function lineClick(self)
     if self.src and W and type(W.To) == "function" then W:To(self.src) end
 end
 
-local function buildLine(view, i)
+-- A line's strings by font name: "small" (the source list's, and a line's note), "normal" (the
+-- card's body), "head" (a card section's head) and "title" (a card's title). Each part (left, note,
+-- right) keeps one string per font it has used: a skin keeps a string's stock size, so a size is
+-- never changed on a string in place.
+local LINE_FONT = { small = "GameFontHighlightSmall", normal = "GameFontHighlight", head = "GameFontNormal",
+                    title = "GameFontNormalLarge" }
+local LINE_GAP = 6   -- px between a line's name, its note and its right-hand text
+
+-- The text role last given to each of the line list's strings (NS.Skin.Text keeps a role across skin
+-- switches; it is set again only when it changes).
+local roleOf = setmetatable({}, { __mode = "k" })
+
+local function buildLine(view)
     local b = CreateFrame("Button", nil, view.srcPane)
-    b:SetHeight(TREE.LINE_H)
-    b:SetPoint("TOPLEFT", view.srcPane, "TOPLEFT", 0, -(i - 1) * TREE.LINE_H)
-    b:SetPoint("TOPRIGHT", view.srcPane, "TOPRIGHT", 0, -(i - 1) * TREE.LINE_H)
-    b.Text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.Text:SetPoint("LEFT", b, "LEFT", 0, 0)
-    b.Text:SetPoint("RIGHT", b, "RIGHT", 0, 0)
-    b.Text:SetJustifyH("LEFT")
-    b.Text:SetWordWrap(false)   -- one line per button: a long line is cut at the pane's width, never drawn over the next
-    b.Text:SetMaxLines(1)
+    b.strings = {}
     b:SetScript("OnClick", lineClick)
     return b
 end
 
--- A line's text role: "link" for a line with its own action (the card's Mats tree link), else "body".
--- NS.Skin.Text keeps the role across skin switches; it is set again only when it changes.
-local function lineRole(b, line)
-    local role = line.onClick and "link" or "body"
-    if b.role ~= role then
-        b.role = role
-        NS.Skin.Text(b.Text, role)
+local function lineString(b, part, font)
+    local key = part .. ":" .. font
+    local fs = b.strings[key]
+    if not fs then
+        fs = b:CreateFontString(nil, "OVERLAY", LINE_FONT[font] or LINE_FONT.small)
+        fs:SetJustifyH(part == "left" and "LEFT" or "RIGHT")
+        fs:SetWordWrap(false)   -- one line per button: a long line is cut, never drawn over the next
+        fs:SetMaxLines(1)
+        b.strings[key] = fs
     end
+    return fs
+end
+
+-- Show `text` in `part`'s string of `font` with `role`, hiding the part's other strings; answers the
+-- string shown, or nil (no text, and `keep` unset: the part is hidden).
+local function usePart(b, part, text, font, role, keep)
+    local want = (keep or (text and text ~= "")) and lineString(b, part, LINE_FONT[font] and font or "small") or nil
+    local prefix = part .. ":"
+    for key, fs in pairs(b.strings) do
+        if fs ~= want and key:sub(1, #prefix) == prefix then fs:Hide() end
+    end
+    if not want then return nil end
+    if roleOf[want] ~= role then
+        roleOf[want] = role
+        NS.Skin.Text(want, role)
+    end
+    want:SetText(text or "")
+    want:Show()
+    return want
+end
+
+-- The right-hand text at the line's right edge, the note just before it, the name from the left edge
+-- up to whichever of them is there (so a long name is cut before them, never under them).
+local function anchorLine(b, left, note, right)
+    local edge, point, gap = b, "RIGHT", 0
+    for _, fs in ipairs({ right or false, note or false }) do
+        if fs then
+            fs:ClearAllPoints()
+            fs:SetPoint("RIGHT", edge, point, -gap, 0)
+            edge, point, gap = fs, "LEFT", LINE_GAP
+        end
+    end
+    left:ClearAllPoints()
+    left:SetPoint("LEFT", b, "LEFT", 0, 0)
+    left:SetPoint("RIGHT", edge, point, -gap, 0)
+end
+
+-- A line's height and the gap above it (C.TREE.LINE_H and none unless the line says).
+local function lineH(line) return line.h or TREE.LINE_H end
+local function lineSpan(line) return (line.gap or 0) + lineH(line) end
+
+local function paintLine(view, b, line, y)
+    b.entry, b.src, b.onClick = line, line.src, line.onClick
+    local top = -(y + (line.gap or 0))
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", view.srcPane, "TOPLEFT", 0, top)
+    b:SetPoint("TOPRIGHT", view.srcPane, "TOPRIGHT", 0, top)
+    b:SetHeight(lineH(line))
+    local role = line.role or (line.onClick and "link") or "body"
+    b.Text = usePart(b, "left", line.text, line.font, role, true)
+    local right = usePart(b, "right", line.right, line.rightFont or line.font, line.rightRole or "body")
+    local note = usePart(b, "note", line.note, "small", "muted")
+    anchorLine(b, b.Text, note, right)
+    b:Show()
+    view.sourceText[#view.sourceText + 1] = line.text
 end
 
 -- The selected node's source lines, built once per rebuild and selection (Refresh and Select drop them).
@@ -275,33 +336,46 @@ local function sourceLines(view)
     return view.srcCache
 end
 
-local function linesFit(view)
-    return math.max(TREE.LINES_MIN, math.floor((tonumber(view.srcPane:GetHeight()) or 0) / TREE.LINE_H))
+-- The pane's height to paint into (at least C.TREE.LINES_MIN plain lines' worth), and the furthest
+-- offset that still fills it from there to the last line.
+local function room(view)
+    return math.max(TREE.LINES_MIN * TREE.LINE_H, tonumber(view.srcPane:GetHeight()) or 0)
 end
 
---- Paint `lines` ({ { text, src, onClick } }) into the detail pane's pooled line list, from the pane's
---- scroll offset: a line with `src` is a waypoint to it, one with `onClick` runs that (and reads in the
---- skin's link color). Each line is one line of text, cut at the pane's width. The source list
---- and the recipe card (modules/TreeCard.lua) both paint through it; each painted line button carries
---- its entry as `b.entry`.
+local function maxOffset(lines, space)
+    local used = 0
+    for i = #lines, 1, -1 do
+        used = used + lineSpan(lines[i])
+        if used > space then return i end
+    end
+    return 0
+end
+
+--- Paint `lines` into the detail pane's pooled line list, from the pane's scroll offset (in lines).
+--- A line is { text, src, onClick, role, font, gap, h, right, rightRole, rightFont, note }: `src` makes
+--- it a waypoint, `onClick` runs that (and reads in the skin's link color); `role` is its text role
+--- (default "body", "link" with onClick), `font` its size (LINE_FONT; "small" by default), `gap` the
+--- px above it and `h` its height (C.TREE.LINE_H by default); `right` is right-aligned text (in
+--- `rightRole`, `rightFont`) and `note` small muted text just before it. Each part is one line of text,
+--- cut at the pane's width. The source list and the cards (modules/TreeCard.lua) both paint through
+--- it; each painted line button carries its entry as `b.entry`.
 function TV.PaintLines(view, lines)
     view.sourceText = {}
-    local fit = linesFit(view)
-    view.srcOffset = math.max(0, math.min(view.srcOffset, #lines - fit))
-    for i = 1, math.max(fit, #view.lines) do
-        local line, b = i <= fit and lines[view.srcOffset + i], view.lines[i]
-        if line then
-            b = b or buildLine(view, i)
-            view.lines[i] = b
-            b.entry, b.src, b.onClick = line, line.src, line.onClick
-            lineRole(b, line)
-            b.Text:SetText(line.text)
-            b:Show()
-            view.sourceText[#view.sourceText + 1] = line.text
-        elseif b then
-            b.entry, b.src, b.onClick = nil, nil, nil
-            b:Hide()
-        end
+    local space = room(view)
+    view.srcOffset = math.max(0, math.min(view.srcOffset, maxOffset(lines, space)))
+    local y, n = 0, 0
+    for i = view.srcOffset + 1, #lines do
+        local line = lines[i]
+        if y + lineSpan(line) > space then break end
+        n = n + 1
+        view.lines[n] = view.lines[n] or buildLine(view)
+        paintLine(view, view.lines[n], line, y)
+        y = y + lineSpan(line)
+    end
+    for i = n + 1, #view.lines do
+        local b = view.lines[i]
+        b.entry, b.src, b.onClick = nil, nil, nil
+        b:Hide()
     end
 end
 

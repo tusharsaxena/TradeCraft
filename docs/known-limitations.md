@@ -73,8 +73,12 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   `C.SKILL_THRESHOLD_FIELDS` is filled (smoke row CARD-1); the bar and the chance hide only for a
   recipe neither knows. The player's skill is read for the recipe's own profession: without
   `C_TradeSkillUI.GetProfessionInfoByRecipeID` (unverified on WoW Forever) a recipe of a profession
-  that is not open shows no bar or chance, and its profit reads per craft. The bands are drawn on a
-  threshold line under a one-fill bar (plan D8).
+  that is not open shows no bar or chance, and its profit reads per craft. The bar's four bands
+  (the window redo's R2) are plain textures, not LibKa0s's W.Bar (its segments shade one hue). Two
+  thresholds close together put their numbers over each other under the bar.
+- A gathered reagent's line names its node's required skill only for the nodes LibKa0s-Recipes-1.0's
+  hand-curated GatherNodes lists (fishing has none), and its zone is that of the nearest spot on the
+  player's continent, else the source's first spot.
 - Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
   without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
   or auction price marks the total partial and withholds the profit.

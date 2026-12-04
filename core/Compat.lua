@@ -597,6 +597,19 @@ function Compat.Money()
     return plainNumber(GetMoney())
 end
 
+--- `copper` (a whole number of copper, 0 or more) as the game draws money, with its gold, silver and
+--- copper coin icons (C_CurrencyInfo.GetCoinTextureString, else the older global of the same name);
+--- nil without either, for a non-string answer or a secret (the caller writes the plain text).
+--- @param copper number
+--- @return string|nil
+function Compat.CoinText(copper)
+    local api = C_CurrencyInfo and C_CurrencyInfo.GetCoinTextureString or GetCoinTextureString
+    if type(api) ~= "function" or type(copper) ~= "number" then return nil end
+    local ok, text = pcall(api, copper)
+    if not ok or Compat.IsSecret(text) or type(text) ~= "string" or text == "" then return nil end
+    return text
+end
+
 --- Buy `qty` of merchant slot `index` (BuyMerchantItem). The shopping window's Buy click is the
 --- one caller (modules/ShoppingWindow.lua). False without the API.
 --- @return boolean

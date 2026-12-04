@@ -15,7 +15,7 @@ free number in its theme, and a retired number is never reused.
 | TREE-1..25 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25) |
 | MATS-1..5 | Mats tree | A bar slot opens it with its four columns, back and forward, the drop point and the lock, its strata over the Professions window, the action bar on the selected recipe row |
 | NAV-1..6 | Moving between the trees | The go mark, Ctrl-click, Shift-click links, the row menu, the swap mark both ways, Show in Professions then a craft with no taint |
-| CARD-1..7 | Recipe card | The probe's recipe-info fields, the skill bar and threshold line, the skill-up chance, a potion's Use text, a gathered reagent's source line, the cost table with and without Auctionator, the reagent card's waypoint and Mats tree link |
+| CARD-1..8 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, a potion's Use text, a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's sections, waypoint and Mats tree link, the bar against ItemTree's |
 | BAR-1..17 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
@@ -356,7 +356,9 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
 
 ## Recipe card
 
-The Recipe tree's right pane, the recipe card and the reagent card, arrived with the v0.2.0 plan's M5.
+The Recipe tree's right pane, the recipe card and the reagent card, arrived with the v0.2.0 plan's M5;
+the window redo's R2 lays both out as ItemTree's tooltip: a gold title, gold section heads 12 px
+apart, values right-aligned.
 
 - **CARD-1. The recipe-info fields.** Open a profession, select a recipe, then `/tc probe` → the
   `Recipe info fields` row lists every field of that recipe's info as `name=type`, and `Profession
@@ -365,37 +367,47 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
   docs/forever-quirks.md (filling `C.SKILL_THRESHOLD_FIELDS` is the follow-up). Also record whether
   `C_TradeSkillUI.GetProfessionInfoByRecipeID`, `C_Item.GetItemSpell`, `C_Spell.GetSpellDescription`,
   `Spell.CreateFromSpellID`, `ContinueOnSpellLoad` and `Auctionator.API.v1` read as present. Result:
-- **CARD-2. The skill bar and its threshold line.** Select a recipe of the open profession → under
-  its name and craft counts, a bar whose fill reaches your skill, with marks at yellow and green, its
-  fill in the color of the band you are in, and under it `Skill N:` with the four levels, each in its
-  color (orange, yellow, green, gray). The levels come from the client's fields or, failing them,
-  from LibKa0s-Recipes. The owner judges the look (plan D8: the bands are on the line, not the bar).
-  Result:
-- **CARD-3. The skill-up chance.** For a recipe between yellow and gray, check `Skill-up chance: N%`
-  against (gray - skill) / (gray - yellow); orange up to yellow reads 100%, gray or above reads 0%
-  and the profit lines say `no skill-ups`; a recipe you cannot learn yet (skill below orange) shows
-  the bar but no chance. A recipe of another profession (open it from the Mats tree)
-  shows no bar or chance and its profit reads per craft. Result:
-- **CARD-4. The Use text.** Select a potion recipe (Minor Healing Potion) → `Use:` and the potion's
-  effect. If it arrives a moment late it fills in by itself. A recipe whose item has no Use shows no
-  such line. Dock the Recipe tree and pick a food with a long Use text (one that says you must
-  remain seated) → the text reads in full over several indented lines, and no line overlaps
-  another. Open a guild or linked profession view and select one of its recipes → no `Skill`
-  line, bar or chance. Result:
-- **CARD-5. A gathered reagent's source line.** With ForeverDB loaded, select a recipe that takes a
-  herb or an ore → under `Gathered`, one line per gathered mat naming where it comes from; click it
-  → the waypoint arrow points at it. Vendor and crafted mats have no line here. Result:
+- **CARD-2. The sections and the skill bar.** Select a recipe of the open profession → the recipe's
+  name in gold, a size up, then the craft counts muted; then the sections `Skill`, `Skill-up chance`,
+  `Use`, `Gathered` and `Cost`, each head in gold with a clear gap above it. Under `Skill`: `Skill
+  range starts at N` (muted), then a bar of four bands, orange, yellow, green and gray, each as wide
+  as its range, with a light vertical mark at your skill; under the bar the four levels at their
+  places and `You: N` under the mark. No text sits inside the bar. The levels come from the client's
+  fields or, failing them, from LibKa0s-Recipes. Result:
+- **CARD-3. The skill-up chance.** For a recipe between yellow and gray, check the value at the right
+  of `Skill-up chance` against (gray - skill) / (gray - yellow), in the color of the band you are in:
+  orange up to yellow reads 100% in orange, yellow and green read in their colors, gray or above
+  reads 0% in gray and the caption under the cost table says `no skill-ups`; a recipe you cannot learn
+  yet (skill below orange) shows the bar but no chance. A recipe of another profession (open it from
+  the Mats tree) shows no bar or chance and its profit reads per craft. Result:
+- **CARD-4. The Use text.** Select a potion recipe (Minor Healing Potion) → `Use` and the potion's
+  effect under it. If it arrives a moment late it fills in by itself. A recipe whose item has no Use
+  shows no such section. Dock the Recipe tree and pick a food with a long Use text (one that says you
+  must remain seated) → the text reads in full over several lines, and no line overlaps another. Open
+  a guild or linked profession view and select one of its recipes → no `Skill` section, bar or
+  chance. Result:
+- **CARD-5. A gathered reagent's line.** With ForeverDB loaded, select Minor Rejuvenation Potion (or
+  any recipe that takes a herb or an ore) → under `Gathered`, one line per gathered mat: its name,
+  then at the right where it comes from (`Herb node · Herbalism 50 · <zone>`), never the mat's name
+  twice (v0.2.0 read `Mageroyal: Mageroyal`). Click it → the waypoint arrow points at it. Vendor and
+  crafted mats have no line here. Result:
 - **CARD-6. The cost table, with and without Auctionator.** With Auctionator loaded and the auction
-  house scanned, select a recipe → each mat's row reads `N× <item> · <price> (vendor|auction) ·
-  <total>`, then `Total:`, `Vendor sell:` and `Auction (after cut):` (the auction price less 5%) with
-  the profit per skill-up. A mat with no
-  price reads `no price`, the total says `(partial)` and the profit lines say how many mats have no
-  price. Disable Auctionator and `/reload` → `No auction data`, and mats only a vendor sells still
-  priced. Nothing new appears in the SavedVariables. Result:
-- **CARD-7. The reagent card.** Click a reagent row → its card: held and needed, its sources (click
-  one → the waypoint), its price, `Used in N recipes, K known`, and `Open in the Mats tree` (in the
-  skin's link color; switch skins and it and the threshold numbers take the new colors) → the
-  Mats tree opens on it. Click the recipe's own row → the recipe card returns. Result:
+  house scanned, select a recipe → each mat reads `<item> ×N`, its price source small and gray
+  before the price, and the price right-aligned with the game's gold, silver and copper coin icons.
+  Under them `Reagents` (the total), `Vendor sell price` and `Auction price` (the auction price less
+  5%) in gold, each sale with its profit after the price, a loss in red, and a gray caption under
+  them (`profit per skill-up`). A mat with no price reads `no price`, the total says `(partial)` and
+  the caption says how many mats have no price. Disable Auctionator and `/reload` → `No auction
+  data`, and mats only a vendor sells still priced. Nothing new appears in the SavedVariables.
+  Result:
+- **CARD-7. The reagent card.** Click a reagent row → its card in the same style: the name in gold,
+  held and needed muted, then `Sources` (click one → the waypoint), `Price` (the price at the right),
+  and `Recipes` with `Used in N recipes, K known` and `Open in the Mats tree` (in the skin's link
+  color) → the Mats tree opens on it. Switch skins with the card open → the heads, the bar's bands
+  and a loss take the new colors. Click the recipe's own row → the recipe card returns. Result:
+- **CARD-8. The bar against ItemTree's.** With ItemTree's tooltip for the same recipe beside it,
+  compare the skill bars: the same four bands in the same proportions, the mark at the same place,
+  the levels and `You: N` under the bar. Note any difference for the owner. Result:
 
 ## Probe
 
@@ -655,5 +667,6 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
 | Every v0.2.0 check | v0.2.0 (the plan's M0 to M7) | no client run has been recorded yet; the owner runs them on WoW Forever before the merge |
 | MATS-1..5, NAV-1..6 | v0.2.0 (the plan's M4) | the Mats tree and the moves between the trees have only the headless suite behind them; NAV-6's `OpenRecipe` is unverified on WoW Forever |
 | CARD-1..7 | v0.2.0 (the plan's M5) | the recipe card has only the headless suite behind it; the threshold fields, `skillLevel`, `GetItemSpell` and Auctionator's API are unverified on WoW Forever |
+| CARD-2..8 | the window redo (R2) | the card's sections, the four-band bar, the coin icons (`C_CurrencyInfo.GetCoinTextureString`) and the gathered lines' node skills and zones have only the headless suite behind them |
 | BAR-14..17, TREE-22 | v0.2.0 (the plan's M7) | the macro-bar look, the flyout's shape and the game item tooltip on the slots and the reagent rows have only the headless suite behind them; `GET_ITEM_INFO_RECEIVED` and `SetItemByID` on WoW Forever are unverified |
 | BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |

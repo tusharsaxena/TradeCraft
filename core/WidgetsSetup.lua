@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- TestStrip (the Recipe tree's `dock = "title"` strip and the mats bar's `dock = "anchor"`
 -- strip), HeaderButtons with HEADER (the window's title-bar marks), DragHandle (the unlocked mats
 -- bar's strip), ContextMenu and CloseMenu (a tree row's right-click menu and its close,
--- modules/TreeNav.lua), Bar and BarStyle (the recipe card's skill bar, modules/TreeCard.lua) and Footer with FOOTER (the shopping window's footer and the Footer of
+-- modules/TreeNav.lua) and Footer with FOOTER (the shopping window's footer and the Footer of
 -- NS.TreeChrome's windows, through NS.MakeFooter), with honest degraded answers when the library is
 -- absent.
 
@@ -19,8 +19,6 @@ NS.Widgets = W or {
     Footer        = function() return nil end,
     ContextMenu   = function() return nil end,   -- every caller checks the answer (a right-click does nothing)
     CloseMenu     = function() end,              -- no menu ever opened
-    Bar           = function() return nil end,   -- the recipe card draws no skill bar (modules/TreeCard.lua)
-    BarStyle      = function() return nil end,
     HEADER        = { PAD = 6, GAP = 6, SIZE = 18 },
     FOOTER        = { HEIGHT = 24, PAD = 8 },
 }

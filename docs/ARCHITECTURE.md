@@ -44,8 +44,11 @@ Every surface the two designs name ships, in five layers:
   settings and close), the column header, Character Ledger-style header bands for the recipe and its
   crafted reagents, striped rows with tooltips and a go column (`NS.TreeRows`), an
   action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
-  `NS.TreeCard` over the pure `NS.RecipeCard`): the recipe row shows the recipe card (craft counts,
-  the skill bar and thresholds, the skill-up chance, the Use text, the gathered reagents' sources,
+  `NS.TreeCard` over the pure `NS.RecipeCard`, laid out as ItemTree's tooltip by the window redo's R2:
+  a gold title, gold section heads 12 px apart, right-aligned values in coins): the recipe row shows
+  the recipe card (craft counts, the four-band skill bar with its thresholds under it,
+  `NS.TreeCardBar`, the skill-up chance in its band's color, the Use text, where each gathered
+  reagent comes from,
   the cost table priced vendor first then by Auctionator (`NS.Prices`, read only) and the sell and
   auction lines with profit per skill-up); a reagent row shows the reagent card (held and needed,
   its sources with waypoints, its price, the recipes using it and a link to the Mats tree).

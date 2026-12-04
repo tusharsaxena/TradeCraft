@@ -184,30 +184,41 @@ and unregistered by the stand-down.
   `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild every open view; a successful
   `ITEM_DATA_LOAD_RESULT` for an item a view waits on rebuilds it on the next frame, and one the
   card waits on (`TV.WaitForItems`) repaints only its pane on the next frame.
-- **The recipe card** (v0.2.0's M5). The Recipe tree hands its view `detail = NS.TreeCard.Paint`,
-  which follows the selected row (the root when none). The recipe row (the root) draws
-  `NS.RecipeCard.Recipe(recipeID)`: its name and "Craft now: N · after sub-crafts: +N"; the
-  thresholds (`Compat.RecipeSkillThresholds`: the client's recipe-info fields named in
+- **The recipe card** (v0.2.0's M5, laid out as ItemTree's tooltip by the window redo's R2). The
+  Recipe tree hands its view `detail = NS.TreeCard.Paint`, which follows the selected row (the root
+  when none). The recipe row (the root) draws `NS.RecipeCard.Recipe(recipeID)` as a title (the name,
+  gold, a size up) and the craft counts muted, then sections, each a gold head (`heading`)
+  `C.CARD.SECTION_GAP` px under the line above. **Skill**, with the thresholds
+  (`Compat.RecipeSkillThresholds`: the client's recipe-info fields named in
   `C.SKILL_THRESHOLD_FIELDS`, else LibKa0s-Recipes-1.0's `min` / `yellow` / `gray`, green the
-  midpoint) and the player's skill in the recipe's own profession (`Compat.ProfessionSkill`), and with
-  both a `W.Bar` (`BarStyle("row", { showMarkers = true })`, value the skill, max gray, markers at
-  yellow and green, its fill the band's `tc.diff*` token) over a line of the four numbers in their
-  band colors; "Skill-up chance: N%" (`SkillUpChance`: 1 at or below yellow, 0 at gray, else
-  (gray - skill) / (gray - yellow), hidden while the skill is below orange); the made item's Use text
-  (`Compat.ItemUseText`, word-wrapped onto lines of `C.CARD.WRAP` characters: a pane line never
-  wraps); one line per
-  gathered reagent (its best ForeverDB node, skin or drop, only while ForeverDB is loaded); the cost
-  rows (`NS.Prices.Unit`: the best vendor's price from ForeverDB through `Classify:BestVendor`, else
-  Auctionator's `GetAuctionPriceByItemID` under the caller id `TradeCraft`), the priced total (marked
-  partial while a reagent is unpriced) and the vendor sell (`Compat.ItemSellPrice` x madeMin) and
-  auction lines (the auction value net of the house's `C.PRICES.AUCTION_CUT`), each with profit per skill-up (profit / chance), per craft without a chance, "no
-  skill-ups" at gray, and withheld ("N reagents have no price") while partial; "No auction data"
-  without Auctionator or a scan. Any other row draws `NS.RecipeCard.Reagent(node)`: the row's note
-  under its name in `text.muted` (not learned, the yield, a cycle, the depth cap), held and needed,
-  `TV.SourcesFor(node)` (each a waypoint), its unit price, "Used in N recipes, K known" and "Open in
-  the Mats tree" (`NS.TreeNav.Open`). The lines paint through the view's pooled line list
-  (`TV.PaintLines`) and are built once per rebuild and selection, and again on a skin switch (the
-  pane is under `NS.SkinPaint`; the threshold numbers carry their band colors as escapes). A made
+  midpoint) and the player's skill in the recipe's own profession (`Compat.ProfessionSkill`): "Skill
+  range starts at N" and the bar (`NS.RecipeCard.SkillBar` drawn by `NS.TreeCardBar`: four segments in
+  the `tc.diff*` tokens sized by orange..yellow..green..gray and a gray tail, a marker at the skill,
+  the four thresholds and "You: N" under it). **Skill-up chance** (`SkillUpChance`: 1 at or below
+  yellow, 0 at gray, else (gray - skill) / (gray - yellow), hidden while the skill is below orange),
+  its value at the right in the token of the band the skill sits in (`BandOf`). **Use**: the made
+  item's Use text (`Compat.ItemUseText`, word-wrapped onto lines of `C.CARD.WRAP` characters: a pane
+  line never wraps). **Gathered**: each gathered reagent's name, and at the right
+  `NS.RecipeCard.Gathered`: its best ForeverDB node, skin or drop (only while ForeverDB is loaded),
+  as the node's kind and skill (`NS.Recipes.GatherNode`) or the creature, and the zone of its nearest
+  spot (`NS.Waypoint:Pick`), never the item's own name. **Cost**: each reagent as "name ×n" with its
+  price source as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`:
+  `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
+  ForeverDB through `Classify:BestVendor`, else Auctionator's `GetAuctionPriceByItemID` under the
+  caller id `TradeCraft`); then Reagents (the total, marked partial while a reagent is unpriced),
+  Vendor sell price (`Compat.ItemSellPrice` x madeMin) and Auction price (net of the house's
+  `C.PRICES.AUCTION_CUT`), each sale with its profit after its value (per skill-up, profit / chance;
+  per craft without a chance or at gray), a loss in `sem.danger`, and a muted caption naming the
+  figure ("no skill-ups" at gray, "N reagents have no price" while partial, when the profit is
+  withheld); "No auction data" without Auctionator or a scan. Any other row draws
+  `NS.RecipeCard.Reagent(node)` in the same style: the name as the title, the row's note under it in
+  `text.muted` (not learned, the yield, a cycle, the depth cap), held and needed; Sources
+  (`TV.SourcesFor(node)`, each a waypoint), Price (its unit price at the right), and Recipes ("Used
+  in N recipes, K known" and "Open in the Mats tree", `NS.TreeNav.Open`). The lines paint through the
+  view's pooled line list (`TV.PaintLines`: per line a text role, a size, a gap and a height, a
+  right-aligned value and a note) and are built once per rebuild and selection, and again on a skin
+  switch (the pane is under `NS.SkinPaint`; a loss carries its color as an escape, the bar repaints
+  under its own `NS.SkinPaint`). A made
   item whose sell price is uncached is requested once a session (`NS.TreeModel:Request`) and waited
   on (a Select of another row or a rebuild drops the wait); a Use spell still loading is waited on
   through `Compat.OnSpellLoad` once a session per spell, and its callback queues one repaint for the

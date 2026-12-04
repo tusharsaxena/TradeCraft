@@ -50,7 +50,10 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- Default (orange, yellow, green, gray: the bar's fill and the threshold line), and the meaning colors
 -- danger, warn, good and unknown elsewhere. The Recipe tree's header bands (the window redo's R1) fill
 -- in `tc.headerBg`, Character Ledger's `cl.headerBg`: black at 0.35 under Ka0s Default, the skin's
--- list header band elsewhere.
+-- list header band elsewhere. The recipe card's skill bar (the window redo's R2) draws its four bands
+-- in the skill band tokens, inside a 1 px edge in `tc.barEdge` (black under Ka0s Default, the skin's
+-- bar border elsewhere), with the player's skill marked in `tc.barMarker` (the mockup's #f1efe6, the
+-- skin's body text elsewhere).
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -68,6 +71,8 @@ NS.SKIN_TOKENS = {
     ["tc.diffGreen"]    = { default = { 0.25, 0.75, 0.25, 1 }, follow = "sem.good" },
     ["tc.diffGray"]     = { default = { 0.50, 0.50, 0.50, 1 }, follow = "sem.unknown" },
     ["tc.headerBg"]     = { default = { 0, 0, 0, 0.35 }, follow = "list.header.bg" },
+    ["tc.barEdge"]      = { default = { 0, 0, 0, 1 }, follow = "bar.border" },
+    ["tc.barMarker"]    = { default = { 0.945, 0.937, 0.902, 1 }, follow = "text.body" },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

@@ -6,7 +6,8 @@ local _, NS = ...
 -- (NS.Craft's now and what sub-crafts add), the skill thresholds (Compat.RecipeSkillThresholds: the
 -- client's recipe info first, else LibKa0s-Recipes-1.0), the player's skill in the recipe's own
 -- profession (Compat.ProfessionSkill, nil for another profession's recipe), the skill-up chance, the
--- crafted item's Use text, one source line per gathered reagent (ForeverDB, only while it is loaded)
+-- crafted item's Use text, one line per gathered reagent (ForeverDB, only while it is loaded: the
+-- reagent's name and where it comes from, RC.Gathered, never the name twice)
 -- and the cost table: each reagent priced vendor first, then auction (NS.Prices.Unit), the total of the
 -- priced ones, and the sell and auction lines with their profit per craft and per skill-up.
 --
@@ -50,6 +51,42 @@ function RC.ProfitPerSkillUp(profit, chance)
     return profit / chance
 end
 
+--- The band `skill` sits in against thresholds `th`: "orange" below yellow, "yellow" below green,
+--- "green" below gray, else "gray" (the chance's color, and the side of the bar the marker is on).
+--- @param skill number
+--- @param th table { orange, yellow, green, gray }
+--- @return string
+function RC.BandOf(skill, th)
+    if skill < th.yellow then return "orange" end
+    if skill < th.green then return "yellow" end
+    if skill < th.gray then return "green" end
+    return "gray"
+end
+
+--- Each band's owner token (core/SkinSetup.lua): the bar's segments and the chance's color.
+RC.BAND_TOKEN = { orange = "tc.diffOrange", yellow = "tc.diffYellow", green = "tc.diffGreen", gray = "tc.diffGray" }
+
+--- The skill bar's model for thresholds `t` and `skill`, or nil without both: the scale `lo`
+--- (orange) .. `hi` (gray plus a tail, C.CARD.TAIL of orange..gray and at least one point), the four
+--- segments { from, to, token } (orange..yellow, yellow..green, green..gray, gray..hi), the four
+--- threshold `ticks`, the `skill` and where its marker sits (`you`, the skill kept on the scale).
+--- @return table|nil
+function RC.SkillBar(t, skill)
+    if type(t) ~= "table" or type(skill) ~= "number" then return nil end
+    local tail = math.max(1, math.floor((t.gray - t.orange) * NS.Constants.CARD.TAIL + 0.5))
+    local lo, hi = t.orange, t.gray + tail
+    return {
+        lo = lo, hi = hi, skill = skill, you = math.max(lo, math.min(hi, skill)),
+        ticks = { t.orange, t.yellow, t.green, t.gray },
+        segments = {
+            { from = t.orange, to = t.yellow, token = RC.BAND_TOKEN.orange },
+            { from = t.yellow, to = t.green, token = RC.BAND_TOKEN.yellow },
+            { from = t.green, to = t.gray, token = RC.BAND_TOKEN.green },
+            { from = t.gray, to = hi, token = RC.BAND_TOKEN.gray },
+        },
+    }
+end
+
 -- The best gathering row among `src` (a node, a skin or a drop, by chance), or nil.
 local GATHER_KINDS = { object = true, skinning = true, drop = true }
 local function bestGather(src)
@@ -60,17 +97,62 @@ local function bestGather(src)
     return best
 end
 
--- One source line per gathered reagent: "<item>: <its best gathering source>", else its subtype.
+local NODE_LABEL = { herb = L["Herb node"], mining = L["Mining node"] }
+local PROF_LABEL = { herbalism = L["Herbalism"], mining = L["Mining"] }
+
+-- The kind of the best gathering row: a node (an herb or a mining node by the item's subtype), a
+-- skinning or a drop; with no row, the item's subtype.
+local function kindLabel(best, sub)
+    if not best then return NS.Format.SubLabel(sub) end
+    if best.kind == "object" then return NODE_LABEL[sub] or L["Node"] end
+    return best.kind == "skinning" and L["Skinning"] or L["Drop"]
+end
+
+-- What the row says beside its kind: a node's required skill (LibKa0s-Recipes-1.0's GatherNode: a
+-- node's own name is often the item's, so it is never written), or the creature a drop or a skin
+-- comes from (left out when it shares the item's name).
+local function detail(best, itemName)
+    if best.kind ~= "object" then return best.name ~= itemName and best.name or nil end
+    local node = NS.Recipes.GatherNode(best.name)
+    local prof = type(node) == "table" and type(node.skill) == "number" and PROF_LABEL[node.prof]
+    return prof and L["%s %d"]:format(prof, node.skill) or nil
+end
+
+-- The zone of the row's nearest spot (NS.Waypoint:Pick: the nearest on the player's continent, else
+-- its first), nil when it has none.
+local function zone(best)
+    local spot = NS.Waypoint and NS.Waypoint.Pick and NS.Waypoint:Pick(best)
+    return spot and Compat.MapName(spot.mapID) or nil
+end
+
+--- Where a gathered reagent comes from: its best gathering row's kind, then the node's skill or the
+--- creature, then the nearest zone, each when known ("Herb node · Herbalism 50 · Ashenvale"). Never
+--- the item's own name (v0.2.0 printed "Mageroyal: Mageroyal"). Nil for an item that is not gathered,
+--- or before ForeverDB is loaded (nothing here loads it). The best row comes second (the line's
+--- waypoint).
+--- @param itemID number
+--- @return string|nil, table|nil
+function RC.Gathered(itemID)
+    local kind, sub = NS.Classify:Primary(itemID)
+    local src = kind == "gathered" and NS.Classify:Sources(itemID)
+    if not src then return nil end
+    local best = bestGather(src)
+    local text = kindLabel(best, sub)
+    if not best then return text end
+    for _, part in ipairs({ detail(best, Compat.ItemName(itemID)) or false, zone(best) or false }) do
+        if part then text = L["%s · %s"]:format(text, part) end
+    end
+    return text, best
+end
+
+-- One line per gathered reagent: { itemID, name, where (RC.Gathered), src (its best row, a waypoint) }.
 local function gatheredSources(facts)
     local out = {}
     for _, r in ipairs(facts and facts.reagents or {}) do
-        local kind, sub = NS.Classify:Primary(r.item)
-        local src = kind == "gathered" and NS.Classify:Sources(r.item)
-        if src then
-            local best = bestGather(src)
+        local where, best = RC.Gathered(r.item)
+        if where then
             local name = Compat.ItemName(r.item) or L["Loading item %d"]:format(r.item)
-            local where = best and best.name or NS.Format.SubLabel(sub)
-            out[#out + 1] = { itemID = r.item, text = L["%s: %s"]:format(name, where), src = best }
+            out[#out + 1] = { itemID = r.item, name = name, where = where, src = best }
         end
     end
     return out
