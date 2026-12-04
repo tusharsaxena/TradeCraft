@@ -186,8 +186,6 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 - The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
   closed repaints nothing and starts no pass; reopening it repaints and passes again.
 - The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
-- `libs/LibKa0s/` and `tests/_kit/` are vendored from a pre-release commit (46b24638, ahead of
-  v1.125.0); re-vendor from the release tag before v0.1.0 ships (the plan's M10).
 - The `LibKa0s icons:` line in `CLAUDE.md` keeps `volume-high` although TradeCraft has no sound row:
   it is one of the kit's library-drawn marks (`VendorSync.LIBRARY_MARKS`, the skinned sound picker's
   play button in `OptionsMedia.lua`) every host with a settings list declares, and the vendor gate

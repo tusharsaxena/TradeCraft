@@ -12,8 +12,8 @@ gate included, is the Forever profile. `tests/client_pin.lua` pins it in-repo, s
 `lua tests/run.lua` runs as Forever too, and `KA0S_KIT_CLIENT=retail` raises rather than test a client
 the addon does not ship on.
 
-The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.125.0 + 46b24638,
-pre-release; never edited; a kit problem is fixed upstream and re-vendored). `tests/run.lua` loads
+The harness is the vendored LibKa0s testkit in `tests/_kit/` (from LibKa0s v1.127.0; never
+edited; a kit problem is fixed upstream and re-vendored). `tests/run.lua` loads
 `libs/LibKa0s/LibKa0s.xml`'s files and the TOC's files into one shared mocked environment (over
 `tests/wow_mock.lua`, a thin extender of the kit's base mock), runs `OnInitialize`, and declares every
 suite: the addon's own under `tests/` and the kit's (`test_diagnostics_contract`, `test_eol`,
@@ -53,8 +53,8 @@ fills, the kit's invented recipe table, a known-recipe helper). The seed generat
 
 Three suites are named by the rules that mandate them: `test_surface_parity` (testing-§8, every
 degradation stub against a real library-absent load from `tests/degraded_env.lua`),
-`test_vendor_sync` (testing-§11, delegating to the kit; see its header for the pre-release
-provenance pattern) and `test_disabled` (slash-commands-§7's ten steps, and an eleventh on a fake Professions window: every
+`test_vendor_sync` (testing-§11, delegating to the kit with its default provenance
+pattern) and `test_disabled` (slash-commands-§7's ten steps, and an eleventh on a fake Professions window: every
 surface M3 to M8 added, the recipe list, badges, docked panel, tree window, bar, tooltip block,
 shopping window, tracker and waypoint arrow, stood down with none of their entry points firing). The counts live in
 [test-cases.md](test-cases.md) alone.
