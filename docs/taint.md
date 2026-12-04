@@ -50,7 +50,9 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   ruling 8) owns GameTooltip for our own element only (LibKa0s-Tooltip-1.0 `Own`), fills it through
   `SetItemByID` and `AddLine` under pcall, skips a forbidden tooltip and hides it only while our
   element still owns it (`HideFor`). TradeCraft writes no field onto GameTooltip (what a surface adds
-  is kept in a weak-keyed table keyed by our own element); LibKa0s-Tooltip-1.0's placer keeps its
+  is kept in a weak-keyed table keyed by our own element; the post call reads GameTooltip's owner,
+  pcall- and secret-guarded, against that table to leave our own tooltips without the block, and
+  only while one of our tooltips is up); LibKa0s-Tooltip-1.0's placer keeps its
   own private `__ka0sTip` record on the tooltip it places (library-owned, read by its `Replace`), as
   v0.1.0's `ShowLines` path already did. That covers every `PlaceOr` / `PlaceBeside` call (the item
   tooltip of the mats-bar slots and the tree rows) and `ShowLines` (`libs/LibKa0s/Tooltip.lua`,

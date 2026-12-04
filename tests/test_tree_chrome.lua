@@ -255,7 +255,7 @@ test("tree chrome: every row has a tooltip", function()
     -- red under: a row with no OnEnter tooltip, one with no title or no line, or one passed a skin
     -- the library cannot resolve (NS.Skin, a facade table: every color nil, the badge color lost).
     -- Since owner ruling 8 the recipe root keeps the Ka0s line tooltip and a reagent row is the game's
-    -- item tooltip; with no TradeCraft block on it (none here) the row adds its Source in the badge color.
+    -- item tooltip; since the window redo's R3 the row adds no Source line (its Source column says it).
     local c = setup()
     local NS = c.NS
     local RT = NS.RecipeTree
@@ -292,13 +292,7 @@ test("tree chrome: every row has a tooltip", function()
     local herb = rowFor(RT.View(), I.herb)
     pairsSeen = {}
     herb.select:__fire("OnEnter")
-    local source
-    for _, p in ipairs(pairsSeen) do if p.left == NS.L["Source"] then source = p end end
-    assertTrue(source ~= nil, "the herb's Source line")
-    assertEqual(source.right, NS.L["Gathered"])
-    local r, g, b = NS.SkinColor("tc.badgeGathered")
-    assertTrue(r ~= nil, "the badge token resolves")
-    assertEqual(table.concat(source.rgb, ","), table.concat({ r, g, b }, ","), "in the Gathered badge color")
+    assertEqual(#pairsSeen, 0, "no Source pair on the item tooltip (the Source column says it)")
     herb.select:__fire("OnLeave")
     gt.AddDoubleLine = realDouble
     restoreTip()
@@ -306,9 +300,11 @@ test("tree chrome: every row has a tooltip", function()
     c.done()
 end)
 
-test("tree rows: a reagent row's tooltip is the game item tooltip with Need and Have and the click hints; a recipe row keeps the Ka0s tooltip", function()
-    -- red under: a reagent row's Ka0s line tooltip (owner ruling 8), its need and count missing, the
-    -- hints not last, or a Mats tree recipe row switched to the item tooltip
+test("tree rows: a reagent row's tooltip is the game item tooltip, then Need and Have, then one hint line; a recipe row keeps the Ka0s tooltip", function()
+    -- red under: a reagent row's Ka0s line tooltip (owner ruling 8), its need and count missing, more
+    -- than the need and one hint after the item (the window redo's spec 6: the note, the Source and the
+    -- first click hint are on the card and in the columns), or a Mats tree recipe row switched to the
+    -- item tooltip
     local c = setup()
     local NS, L = c.NS, c.NS.L
     local RT, MT = NS.RecipeTree, NS.MatsTree
@@ -325,11 +321,11 @@ test("tree rows: a reagent row's tooltip is the game item tooltip with Need and 
     assertEqual(gt.items[#gt.items], I.herb, "the herb's item tooltip")
     assertTrue(gt:GetOwner() == herb.select, "owned by the row")
     local need = L["Need %d · Have %d"]:format(herb.node.need or 0, herb.node.have or 0)
-    local found = false
-    for _, l in ipairs(gt.lines) do if l == need then found = true end end
-    assertTrue(found, "Need and Have: " .. need)
-    assertEqual(gt.lines[#gt.lines], L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"],
-        "the click hints last")
+    local hint = L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"]
+    assertEqual(table.concat(gt.lines, " / "), need .. " / " .. hint, "the need, then one hint line")
+    herb.node.note = L["made from itself"]
+    assertEqual(#NS.TreeRows.ItemExtras(RT.View(), herb.node), 2, "a note stays on the card, not in the tooltip")
+    herb.node.note = nil
     herb.select:__fire("OnLeave")
     assertEqual(shown, 0, "no Ka0s tooltip on a reagent row")
     -- the Mats tree: its root (the mat) is an item; a recipe row keeps the Ka0s tooltip
@@ -339,6 +335,8 @@ test("tree rows: a reagent row's tooltip is the game item tooltip with Need and 
     rows[1].select:__fire("OnEnter")
     assertEqual(#gt.items, items + 1, "the mat root's item tooltip")
     assertEqual(gt.items[#gt.items], I.herb)
+    assertEqual(table.concat(gt.lines, " / "), L["Held: %d"]:format(rows[1].node.have or 0) .. " / " .. hint,
+        "the mat: what is held, then one hint line")
     rows[1].select:__fire("OnLeave")
     assertTrue(#rows >= 2, "a recipe row under the mat")
     rows[2].select:__fire("OnEnter")

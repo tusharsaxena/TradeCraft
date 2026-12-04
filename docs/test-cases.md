@@ -308,7 +308,7 @@ Total.
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
 - tree chrome: rows stripe every other row, and hover and selection go through ListRow
 - tree chrome: every row has a tooltip
-- tree rows: a reagent row's tooltip is the game item tooltip with Need and Have and the click hints; a recipe row keeps the Ka0s tooltip
+- tree rows: a reagent row's tooltip is the game item tooltip, then Need and Have, then one hint line; a recipe row keeps the Ka0s tooltip
 - tree chrome: a repaint under a still pointer re-shows the hovered row's tooltip
 - tree chrome: docked, a row's tooltip groups the Professions window with ours
 - tree chrome: a row's name never runs under the Source and Have cells
@@ -364,7 +364,7 @@ Total.
 - recipe card: at gray the profit lines read no skill-ups
 - recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree
 - recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
-- recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card and in its tooltip extras with the block on
+- recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card
 - recipe card: building a card never loads ForeverDB
 - recipe card: a Use spell already cached with no description is waited on once and never re-enters the painter
 - recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
@@ -423,10 +423,10 @@ Total.
 - mats bar: the grid layout draws the same slot
 - mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
 - mats bar: the flyout opens on hover out of combat only and builds no secure frame
-- mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with the shopping-list need and the click hints after the TradeCraft block, and no duplicate lines
-- mats bar: with the TradeCraft block off the slot still adds used in and held
+- mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with no TradeCraft block, then the shopping-list need, then one hint line
+- mats bar: a slot the shopping list does not need says what is held, block on or off
 - mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while hovered
-- mats bar: a client refresh of a slot's item tooltip keeps its extras, the hints still last
+- mats bar: a client refresh of a slot's item tooltip keeps its extras, the hint still last
 - mats bar: the slot's extra lines wrap, its click hints stay one line
 - mats bar: an uncached slot item is asked for once however often its slot is hovered
 - mats bar: in combat a hover on another category lets the open flyout close after its grace
@@ -465,26 +465,27 @@ Total.
 - waypoint: turning waypoint.arrow off clears an arrow already up
 - waypoint: a profile switch to one with waypoint.arrow off clears the arrow
 
-### test_tooltip.lua (19)
+### test_tooltip.lua (20)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
 - tooltip: IsForbidden skip
 - tooltip: a secret item id is skipped
-- tooltip: source line, best vendor and seller count once ForeverDB is loaded
+- tooltip: elsewhere the block is at most two lines, with no brand line, no Hold Shift line and no recipe names
 - tooltip: in combat only the cheap lines
 - tooltip: a crafted item says Crafted from the recipe table without ForeverDB
-- tooltip: used in N of your recipes, two names then +K
-- tooltip: Held and the bar category
-- tooltip: Shift shows every source
+- tooltip: used in N of your recipes, with no recipe names
+- tooltip: Shift still lists every source
 - tooltip: an item that is no mat and no reagent gets no block
-- tooltip: switched off, or stood down, writes nothing
+- tooltip: tooltip.enabled off writes nothing
 - tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor
 - tooltip: ForeverDB missing, failing or reshaped falls back and raises nothing
 - tooltip: refills of one item build its lines once, ranking the vendors once
 - tooltip: no first recipe-index build inside combat
 - tooltip: library-absent fallback skips comparison tooltips
-- tooltip: without TooltipBlock our item tooltip still knows the block is on it (no duplicate held or used-in)
+- tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft block, then the need line, then one hint line
+- tooltip: without TooltipBlock our own surfaces get no block either
+- tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
 ### test_shopping.lua (42)
@@ -783,7 +784,7 @@ Total.
 | test_prices.lua | 5 |
 | test_matsbar.lua | 50 |
 | test_waypoint.lua | 12 |
-| test_tooltip.lua | 19 |
+| test_tooltip.lua | 20 |
 | test_shopping.lua | 42 |
 | test_tracker.lua | 16 |
 | test_probe.lua | 8 |
@@ -806,4 +807,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **604** |
+| **Total** | **605** |

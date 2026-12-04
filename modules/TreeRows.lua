@@ -47,10 +47,10 @@ local addonName, NS = ...
 -- placement*). A recipe row (the Recipe tree's recipe root, a Mats tree recipe row) keeps the Ka0s line
 -- tooltip: it names the node and gives its note, its source kind, its count and the click hint. A
 -- reagent or mat row (TR.IsItemRow) is the game's item tooltip since v0.2.0's M7 (owner ruling 8,
--- NS.Tooltip.ShowItem), carrying TradeCraft's block and other addons' lines, with the row's extras
--- after it (TR.ItemExtras): `Need N · Have N` (the Mats tree's mat: what is held), the note (always:
--- "not learned", a cycle or the depth cap is said nowhere else on the row), the Source while the block
--- is off, then the click hints.
+-- NS.Tooltip.ShowItem), with other addons' lines but never TradeCraft's block (the window redo's spec
+-- 6), then the row's extras (TR.ItemExtras): one need line, `Need N · Have N` (the Mats tree's mat:
+-- what is held), then one hint line. The note ("not learned", a cycle, the depth cap) is on the card,
+-- the Source in its column.
 -- The tooltip handle is file-local and nil-safe, as the mats bar's is (there is no NS.Tip). Its
 -- `skin` is our registered skin OWNER NAME (the library resolves the facade from it), never NS.Skin.
 -- A paint under a pointer that has not moved (a wheel scroll, a rebuild) re-shows it for the node
@@ -250,27 +250,21 @@ function TR.IsItemRow(view, node)
     return not (node.depth == -1 and node.recipeID ~= nil and not node.usedIn)
 end
 
---- The lines a reagent or mat row adds after the game's item tooltip: `Need N · Have N` (the mat root:
---- `Held: N`), the row's note (whatever the block did: its "not learned", cycle and depth-cap warnings
---- are on no other surface), then, only while the TradeCraft block is not on it (`blockWrote` false),
---- its Source, then the click hints last, in the hint token.
+--- The two lines a reagent or mat row adds after the game's item tooltip (the window redo's spec 6):
+--- the need, `Need N · Have N` (the mat root: `Held: N`), in the title token, then one hint line. The
+--- row's note is on its card, its Source in its column.
 --- @return table lines
-function TR.ItemExtras(view, node, blockWrote)
-    local lines = {}
+function TR.ItemExtras(_, node)
+    local need
     if node.usedIn then
-        lines[1] = L["Held: %d"]:format(node.have or 0)
+        need = L["Held: %d"]:format(node.have or 0)
     elseif node.unknownNeed then
-        lines[1] = L["Need ? · Have %d"]:format(node.have or 0)
+        need = L["Need ? · Have %d"]:format(node.have or 0)
     else
-        lines[1] = L["Need %d · Have %d"]:format(node.need or 0, node.have or 0)
+        need = L["Need %d · Have %d"]:format(node.need or 0, node.have or 0)
     end
-    if node.note and node.note ~= "" then lines[#lines + 1] = { left = node.note, token = "gtip.muted" } end
-    if not blockWrote then
-        local word, token = TR.KindText(node)
-        lines[#lines + 1] = { left = L["Source"], right = word, rightToken = token }
-    end
-    hints(view, node, lines, hint)
-    return lines
+    return { { left = need, token = "gtip.title" },
+             hint(L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"]) }
 end
 
 -- ── the go mark and the clicks ──────────────────────────────────────────────────────────────
@@ -319,7 +313,7 @@ local function enter(view, row, tip)
     local node, group = row.node, view.tipGroup or view.frame
     if TR.IsItemRow(view, node) then
         row.tipOn = true
-        NS.Tooltip.ShowItem(row.select, node.itemID, function(wrote) return TR.ItemExtras(view, node, wrote) end, group)
+        NS.Tooltip.ShowItem(row.select, node.itemID, function() return TR.ItemExtras(view, node) end, group)
         return
     end
     if not (Tip and type(Tip.ShowLines) == "function") then return end

@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-604%2F604_passing-green)
+![Tests](https://img.shields.io/badge/Tests-605%2F605_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
@@ -27,7 +27,7 @@ The mats bar puts one button on screen per category of trade goods in your bags 
 
 `/tc bar` or the minimap menu's Mats bar entry turns it on and off. To move it, type `/tc unlock`, drag the handle that appears, then type `/tc lock`. When it shows (always, in combat, out of combat or never), its scale and its opacity are on the General page.
 
-Point at a mat or a reagent and its tooltip gets a TradeCraft block: where it comes from (the cheapest vendor and how many sell it, the nearest one by name), how many of your recipes use it, and how many you hold. Hold Shift to list every source. Until ForeverDB has loaded (select a recipe or open the Recipe tree once) the block says so instead of loading it, and in combat it keeps to the short lines.
+Point at a mat or a reagent in your bags (or anywhere outside TradeCraft) and its tooltip gets a short TradeCraft block, two lines at most: where it comes from (the cheapest vendor and how many sell it with the nearest one by name, or the node and zone), then how many of your recipes use it. Hold Shift to list every source. TradeCraft's own rows and mats bar slots show the game's item tooltip with just what you need and one hint line, since the card already says the rest. Until ForeverDB has loaded (select a recipe or open the Recipe tree once) the block says so instead of loading it, and in combat it keeps to the short lines.
 
 + Shopping list puts the vendor mats you lack on a list. Talk to a vendor who sells one and the TradeCraft - Shopping List window opens beside theirs, one row per mat with what you need and its price: tick what you want and click Buy. Items this vendor does not sell are grayed out. `/tc shop` opens it any time, and Open at a vendor on the Shopping and tracker page stops it opening on its own.
 

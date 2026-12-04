@@ -56,8 +56,8 @@ Every surface the two designs name ships, in five layers:
   per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`), every slot in ConsumableMaster's
   macro-bar look from the skin's HUD tokens (`NS.MatsBarSlot`, v0.2.0's M7) and its tooltip the
-  game's own item tooltip with the slot's extras after TradeCraft's block (owner ruling 8; a reagent
-  or mat row of either tree shows the same); a slot's click opens the Mats tree
+  game's own item tooltip with the slot's two extra lines and no TradeCraft block (owner ruling 8,
+  the window redo's R3; a reagent or mat row of either tree shows the same); a slot's click opens the Mats tree
   (`NS.MatsTree`, v0.2.0's M4), a floating window on the chrome listing the recipes that use the
   mat (Used in / Uses / Status / Can), with back and forward through what it opened. The two trees
   link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,

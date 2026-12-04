@@ -17,8 +17,8 @@ local _, NS = ...
 -- size, as ConsumableMaster's BB.BarEdge reads it; one flat physical pixel under None).
 --
 -- THE TOOLTIP (owner ruling 8): an item slot shows the game's item tooltip (NS.Tooltip.ShowItem),
--- beside the whole bar, or beside the bar and its open flyout for a flyout slot, with the lines the
--- TradeCraft block lacks after it (SL.TooltipExtras). A category button shows no tooltip: hovering it
+-- beside the whole bar, or beside the bar and its open flyout for a flyout slot, with no TradeCraft
+-- block (the window redo's spec 6) and two lines after it (SL.TooltipExtras). A category button shows no tooltip: hovering it
 -- opens its flyout, out of combat only; in combat a hover on another category than the open one does
 -- not hold that flyout, which closes after its grace as if the pointer had left. An uncached item
 -- refills its tooltip on GET_ITEM_INFO_RECEIVED while its slot is still hovered and on screen, and a
@@ -117,36 +117,16 @@ local function shoppingNeed(itemID)
     end
 end
 
--- "Used in N recipes, K known", or "Used in no recipe"; nothing in combat before the recipe index is
--- built (the item tooltip's rule: no first build inside combat).
-local function usedInLine(itemID)
-    if Compat.InCombatLockdown() and not NS.Tooltip.Indexed() then return nil end
-    local users = NS.Recipes.ByReagent(itemID)
-    if #users == 0 then return L["Used in no recipe"] end
-    local known = 0
-    for _, spell in ipairs(users) do if NS.Known:IsKnown(spell) then known = known + 1 end end
-    return (#users == 1 and L["Used in %d recipe, %d known"] or L["Used in %d recipes, %d known"]):format(#users, known)
-end
-
---- The lines an item slot adds after the game's item tooltip (owner ruling 8): the shopping list's
---- unmet need, then, only while the TradeCraft block is not on it (`blockWrote` false), the recipes it
---- is used in and what is held, then the click hints last, in the hint token.
+--- The two lines an item slot adds after the game's item tooltip (the window redo's spec 6): the
+--- shopping list's unmet need ("Shopping list: need N more"), else what is held, in the title token,
+--- then one hint line in the hint token, kept to one line (wrap = false).
 --- @param slot table { itemID, n }
---- @param blockWrote boolean
 --- @return table lines
-function SL.TooltipExtras(slot, blockWrote)
-    local lines = {}
+function SL.TooltipExtras(slot)
     local need = shoppingNeed(slot.itemID)
-    if need then lines[#lines + 1] = L["Shopping list: need %d more"]:format(need) end
-    if not blockWrote then
-        lines[#lines + 1] = usedInLine(slot.itemID)
-        lines[#lines + 1] = L["Held: %d"]:format(slot.n or 0)
-    end
-    -- the click hints: short, one line each (wrap = false)
-    lines[#lines + 1] = { left = L["Click: Mats tree"], token = "gtip.muted", wrap = false }
-    lines[#lines + 1] = { left = L["Shift-click: link"], token = "gtip.muted", wrap = false }
-    lines[#lines + 1] = { left = L["Alt-click: hide"], token = "gtip.muted", wrap = false }
-    return lines
+    local first = need and L["Shopping list: need %d more"]:format(need) or L["Held: %d"]:format(slot.n or 0)
+    return { { left = first, token = "gtip.title" },
+             { left = L["Click: Mats tree · Shift-click: link · Alt-click: hide"], token = "gtip.muted", wrap = false } }
 end
 
 -- What a slot's tooltip opens beside: the whole bar, or the bar and its open flyout (main first)
@@ -162,7 +142,7 @@ local function showTip(b)
     local i = info[b]
     if not (i and i.kind == "item") then return end
     hovered = b
-    NS.Tooltip.ShowItem(b, i.itemID, function(wrote) return SL.TooltipExtras(i, wrote) end, tipGroup(b))
+    NS.Tooltip.ShowItem(b, i.itemID, function() return SL.TooltipExtras(i) end, tipGroup(b))
 end
 
 --- Refill the hovered slot's tooltip (after a repaint, or its item's data arrived), or drop it when

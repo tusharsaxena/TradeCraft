@@ -337,28 +337,30 @@ and unregistered by the stand-down.
   TooltipDataProcessor, else a GameTooltip `OnTooltipSetItem` HookScript), attached on the first
   stand-up and never again. Per fill, gated by the stand-down and `tooltip.enabled`, skipping a
   forbidden tooltip, a comparison tooltip and a secret item id, once per fill (the block's mark):
-  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe: the short brand
-  (`C.BRAND_SHORT`, "TradeCraft"); the source badge and the best source (the nearest vendor and the
-  seller count, the likeliest drop or node, the maker) read through `NS.Classify` only while
-  ForeverDB is loaded, else "Sources: open the Recipe tree"; with Shift (`tooltip.shiftDetail`)
-  every source instead; "Used in N of your recipes" and the first two names; "Held: n · Bar
-  category: X". In combat only Crafted (the recipe table), used-in and held,
-  and those two only once the recipe index is built (warmed out of combat on the stand-up's next
-  frame). The lines are memoized per item, Shift, combat, ForeverDB-loaded, Shift-detail setting
-  and bag generation (the client refills a hovered tooltip about five times a second); the memo
-  drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the stand-down. One build
-  ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's Guard).
-  Our own surfaces show this same item tooltip (v0.2.0's M7, owner ruling 8): a mats-bar slot and a
-  reagent or mat row call `NS.Tooltip.ShowItem(el, itemID, extras, group)`, which owns GameTooltip
-  for the element (LibKa0s-Tooltip-1.0 `Own`), fills it with `SetItemByID` (so the post call above
-  writes the block, and other addons add theirs), appends the surface's extra lines, told by
-  `NS.Tooltip.WroteBlock` (the block's mark; without TooltipBlock, the fallback hook's record of its
-  last write) whether the block is on it so nothing is said twice, shows it and places it beside the
+  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe, at most two lines since the window
+  redo's R3 (no brand line, no "Hold Shift" line, no recipe names, no held line): line 1 the source
+  badge and the best spot in the kind's color ("Vendor · 60c · 2 sellers · Nearest: X, Zone", a
+  gathered item as the recipe card's `NS.RecipeCard.Gathered` places it, "Crafted · Made by X"), read
+  through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the Recipe tree"; line 2
+  "Used in N of your recipes" (the known ones; no line for none). With Shift (`tooltip.shiftDetail`)
+  the badge, then every source under it. In combat only Crafted (the recipe table) and used-in, and
+  those only once the recipe index is built (warmed out of combat on the stand-up's next frame); an
+  item with nothing to say gets no block. The lines are memoized per item, Shift, combat,
+  ForeverDB-loaded and Shift-detail setting (the client refills a hovered tooltip about five times a
+  second); the memo drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the
+  stand-down. One build ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's
+  Guard).
+  Our own surfaces show the game's item tooltip WITHOUT the block (v0.2.0's M7, owner ruling 8; the
+  window redo's spec 6): a mats-bar slot and a reagent or mat row call
+  `NS.Tooltip.ShowItem(el, itemID, extras, group)`, which owns GameTooltip for the element
+  (LibKa0s-Tooltip-1.0 `Own`), fills it with `SetItemByID` (other addons add their lines; the post
+  call above writes nothing inside that fill nor on a tooltip one of our elements owns), appends the
+  surface's two extra lines (the need, then one hint line), shows it and places it beside the
   surface's window group (`PlaceOr`, body). A single extra line wraps unless it opts out (the slot's
-  click hints). The extras are kept per owning element until `HideItem`, so a refill the client runs
+  hint line). The extras are kept per owning element until `HideItem`, so a refill the client runs
   on its own (a `TOOLTIP_DATA_UPDATE` refresh re-runs the item fill and the post calls) appends them
-  again from the same post call, after the block. An uncached item reads "Loading item N" and is asked
-  for once a session (`NS.TreeModel:Request`).
+  again from the same post call, still with no block. An uncached item reads "Loading item N" and is
+  asked for once a session (`NS.TreeModel:Request`).
 - **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
   click is where the player asked; in combat it says the add waits and queues it, replayed once on
   `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
@@ -453,8 +455,8 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   outside it and its category button closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's tooltip
   is the game's item tooltip beside the bar (beside the bar and its flyout for a flyout slot) with
-  `NS.MatsBarSlot.TooltipExtras` after it: "Shopping list: need N more" while the list needs it, used
-  in and held while the TradeCraft block is off, and the three click hints last; a repaint and the
+  `NS.MatsBarSlot.TooltipExtras` after it (no TradeCraft block): "Shopping list: need N more" while
+  the list needs it, else "Held: N", then one hint line; a repaint and the
   item's `GET_ITEM_INFO_RECEIVED` refill the hovered slot's while it is on screen. In combat a hover
   on another category than the open one does not hold the open flyout, which closes after its grace.
   A slot's click

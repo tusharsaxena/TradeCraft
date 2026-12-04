@@ -29,7 +29,7 @@ free number in its theme, and a retired number is never reused.
 | DIAG-1..2 | Diagnostics | The report and the console's title, the perf workflow and the panel's title |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
-| TOOLTIP-1..4 | Item tooltip | The block's lines, Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
+| TOOLTIP-1..4 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
 | SHOP-1..10 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar |
 | TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
@@ -174,12 +174,12 @@ plan's M4, and CARD with its M5.
   comes back docked. Repeat, pressing Escape twice quickly → the same. Result:
 - **TREE-22. A reagent row is the game's item tooltip** (v0.2.0's M7, owner ruling 8). Hover a
   reagent row in the Recipe tree, then the mat row at the top of the Mats tree → the game's own item
-  tooltip opens beside the window: the item's name, quality color and stats, TradeCraft's block
-  (`TradeCraft`, the source badge, used in, held), Auctionator's price when it is loaded, then
-  `Need N · Have N` (the mat row: `Held: N`) and the click hints last, nothing said twice. Turn off
-  Add TradeCraft to item tooltips → the row adds its note and Source (in the badge color) instead of
-  the block. A recipe row in either tree keeps the TradeCraft tooltip (name, note, Source or Status,
-  click hints). Result:
+  tooltip opens beside the window: the item's name, quality color and stats, Auctionator's price when
+  it is loaded, then `Need N · Have N` in gold (the mat row: `Held: N`) and one gray hint line
+  (`Ctrl-click: the other tree · Shift-click: link · Right-click: menu`), and no TradeCraft block
+  (the window redo's spec 6). Turning Add TradeCraft to item tooltips off or on changes nothing here.
+  A recipe row in either tree keeps the TradeCraft tooltip (name, note, Source or Status, click
+  hints). Result:
 - **TREE-23. One width in both placements** (the window redo's decision 1). Open a profession with
   the tree docked → the window is 720 px wide (about three quarters of the Professions window's
   width at the default scale) and takes the Professions window's height; the tree pane on the left
@@ -278,18 +278,16 @@ plan's M4, and CARD with its M5.
   its right → the flyout opens to the right, then the left, turned sideways: six mats are one row
   running away from the bar, seven or more columns of four, the biggest stack next to the button.
   Result:
-- **BAR-16. The slot tooltip is the game's item tooltip** (owner ruling 8). Point at a mat in the
-  flyout and in the grid → the game's own item tooltip: the name in its quality color, TradeCraft's
-  block (`TradeCraft`, the source badge and best source, used in N recipes with the first names,
-  held and category), Auctionator's price when it is loaded, then, when the mat is on the shopping
-  list with more to buy, `Shopping list: need N more`, and last `Click: Mats tree`, `Shift-click:
-  link`, `Alt-click: hide` in gray, nothing said twice. Turn off Add TradeCraft to item tooltips →
-  the slot adds `Used in N recipes, K known` and `Held: N` instead of the block. In combat the
-  tooltip still opens. With a fresh cache, the first hover may read `Loading item N` → it fills in a
-  moment while the pointer stays. Keep the pointer on a mat while you loot or sell something (or
-  while Auctionator or the client refreshes the tooltip) → the need line and the click hints stay,
-  still last. A long extra line (the shopping-list need, or a reagent row's note with the block off)
-  wraps rather than stretching the tooltip across the screen. Result:
+- **BAR-16. The slot tooltip is the game's item tooltip** (owner ruling 8, the window redo's spec 6).
+  Point at a mat in the flyout and in the grid → the game's own item tooltip: the name in its quality
+  color, Auctionator's price when it is loaded, then one gold line, `Shopping list: need N more` when
+  the mat is on the shopping list with more to buy, else `Held: N`, and last one gray hint line,
+  `Click: Mats tree · Shift-click: link · Alt-click: hide`, with no TradeCraft block. Turning Add
+  TradeCraft to item tooltips off or on changes nothing here. In combat the tooltip still opens. With
+  a fresh cache, the first hover may read `Loading item N` → it fills in a moment while the pointer
+  stays. Keep the pointer on a mat while you loot or sell something (or while Auctionator or the
+  client refreshes the tooltip) → the need line and the hint line stay, still last, and no block
+  appears. Result:
 - **BAR-17. The drag strip's title.** `/tc unlock` → the bar's drag strip reads `TradeCraft - Mats
   bar` (no "Ka0s"), and pointing at the strip shows the same title over "Drag to move the mats bar.";
   `/tc lock` hides it. Result:
@@ -540,8 +538,9 @@ apart, values right-aligned.
   Footer reading To gather: 1 · To buy: 3 (6c) left and the version right; the
   tracker appears with Bronze Tube ×3 (Tin Ore 1/2, Weak Flux 0/3, Copper Ore done) under an amber
   band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at the
-  Spice icon → the tooltip's TradeCraft block reads "Test mode: sample data" right under the brand,
-  then Vendor · 9c · 85 sellers, Nearest: Tharynn Bouden, Goldshire, Used in 7 of your recipes.
+  Spice icon → the tooltip's TradeCraft block, in a bag (the slot's own tooltip carries no block),
+  reads "Test mode: sample data", then Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden,
+  Goldshire, then Used in 7 of your recipes.
   `/tc test` again → the tracker hides and the tooltip loses the sample lines and the marker.
   Result:
 
@@ -575,18 +574,19 @@ apart, values right-aligned.
 
 ## Item tooltip
 
-- **TOOLTIP-1. Lines.** Point at a mat you hold in the bags (Copper Ore) after opening the Recipe tree
-  once → under the item's own lines: "TradeCraft" in gold, the source badge ("• Gathered ·
-  Mining" or "• Vendor · <price> · N sellers") in its kind's color, the best source ("Nearest: <npc>,
-  <zone>" for a vendor mat), "Hold Shift for every source", "Used in N of your recipes" with up to two
-  names and "+K", and "Held: n · Bar category: Ore". Point at a non-mat (a weapon) → no block.
-  Result:
-- **TOOLTIP-2. Shift.** Hold Shift over the same mat → every source is listed (vendors cheapest and
-  nearest first, then drops and nodes by chance, "+N more" past twelve). Turn Shift detail off on the
-  page → Shift changes nothing. Result:
+- **TOOLTIP-1. Lines** (the window redo's spec 6). Point at a mat you hold in the bags (Copper Ore)
+  after opening the Recipe tree once → under the item's own lines, two lines at most: the source and
+  best spot in its kind's color ("Gathered · Mining node · Mining 1 · Dun Morogh", or "Vendor ·
+  <price> · N sellers · Nearest: <npc>, <zone>"), then "Used in N of your recipes". No "TradeCraft"
+  line, no "Hold Shift" line, no recipe names, no held line. A mat no known recipe uses shows the
+  first line alone. Point at a non-mat (a weapon) → no block. Point at the same mat on a mats-bar
+  slot or a Recipe tree row → no block there (BAR-16, TREE-22). Result:
+- **TOOLTIP-2. Shift.** Hold Shift over the same mat → the badge, then every source listed under it
+  (vendors cheapest and nearest first, then drops and nodes by chance, "+N more" past twelve). Turn
+  Shift detail off on the page → Shift changes nothing. Result:
 - **TOOLTIP-3. Before ForeverDB and in combat.** After `/reload`, without opening the tree or a
   recipe, point at a mat → "Sources: open the Recipe tree" and no hitch (ForeverDB is not loaded:
-  `/tc diag` shows it unloaded). In combat → only "Crafted" (if crafted), used-in and held; no error.
+  `/tc diag` shows it unloaded). In combat → only "Crafted" (if crafted) and used-in; no error.
   Result:
 - **TOOLTIP-4. Beside other addons and disable.** With Auctionator or another tooltip addon on,
   point at a mat in bags, the AH and a chat link → one TradeCraft block each time, never doubled,
@@ -676,4 +676,5 @@ apart, values right-aligned.
 | CARD-1..7 | v0.2.0 (the plan's M5) | the recipe card has only the headless suite behind it; the threshold fields, `skillLevel`, `GetItemSpell` and Auctionator's API are unverified on WoW Forever |
 | CARD-2..8 | the window redo (R2) | the card's sections, the four-band bar, the coin icons (`C_CurrencyInfo.GetCoinTextureString`) and the gathered lines' node skills and zones have only the headless suite behind them |
 | BAR-14..17, TREE-22 | v0.2.0 (the plan's M7) | the macro-bar look, the flyout's shape and the game item tooltip on the slots and the reagent rows have only the headless suite behind them; `GET_ITEM_INFO_RECEIVED` and `SetItemByID` on WoW Forever are unverified |
+| TOOLTIP-1..3, BAR-16, TREE-22 | the window redo (R3) | the two-line block elsewhere and no block on the slots and the tree rows (the owner check in the post call) have only the headless suite behind them; a `TOOLTIP_DATA_UPDATE` refresh of our own tooltip on WoW Forever is unverified |
 | BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |

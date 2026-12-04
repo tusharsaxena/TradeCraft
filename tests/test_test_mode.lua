@@ -200,7 +200,8 @@ end)
 
 test("test mode: a sample item's tooltip block reads the mockup's lines", function()
     -- red under: a tooltip that reads the bags and recipes of a character with no profession (no
-    -- block at all), or sample lines that outlive test mode
+    -- block at all), sample lines that outlive test mode, or the v0.2.0 sample (the brand, Hold Shift,
+    -- recipe names and Held) after the window redo's R3 cut the block to two lines
     local NS = T.enableAddon()
     NS.ToggleTestMode()
     local lines = NS.Tooltip.Lines(2678, {})
@@ -208,12 +209,13 @@ test("test mode: a sample item's tooltip block reads the mockup's lines", functi
     local text = {}
     for i, l in ipairs(lines) do text[i] = l.text end
     local all = table.concat(text, "\n")
-    for _, want in ipairs({ "Vendor · 9c · 85 sellers", "Nearest: Tharynn Bouden, Goldshire", "Used in 7 of your recipes",
-                            "Herb Baked Egg, Goretusk Liver Pie +5", "Held: 4 · Bar category: Spice" }) do
-        assertTrue(all:find(want, 1, true) ~= nil, "lists '" .. want .. "' in:\n" .. all)
+    assertEqual(text[1], NS.L["Test mode: sample data"], "the test marker first (preview-mode)")
+    assertEqual(text[2], "Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden, Goldshire", "the source and best spot")
+    assertEqual(text[3], "Used in 7 of your recipes", "then the known recipes")
+    assertEqual(#text, 3, "the marker and the two lines, nothing more:\n" .. all)
+    for _, gone in ipairs({ "TradeCraft", "Herb Baked Egg", "Held:", "Hold Shift" }) do
+        assertTrue(all:find(gone, 1, true) == nil, "no '" .. gone .. "' in:\n" .. all)
     end
-    assertEqual(text[1], "TradeCraft", "the short brand first, as the windows (owner ruling 6)")
-    assertEqual(text[2], NS.L["Test mode: sample data"], "the test marker right under the brand (preview-mode)")
     NS.ToggleTestMode()
     local after = NS.Tooltip.Lines(2678, {})
     local again = after and table.concat((function() local t = {} for i, l in ipairs(after) do t[i] = l.text end return t end)(), "\n") or ""

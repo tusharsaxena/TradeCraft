@@ -397,9 +397,10 @@ test("recipe card: the pane follows the selected row: a recipe row draws the rec
     c.done()
 end)
 
-test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card and in its tooltip extras with the block on", function()
+test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card", function()
     -- red under: the window redo's decision 3 taking v0.2.0's gray row text off the row and putting it
-    -- nowhere live (the R1 review: TR.ItemExtras dropped it whenever the TradeCraft block wrote)
+    -- nowhere live (the R1 review). Since R3 (spec 6) the row's item tooltip is the need and one hint
+    -- line, so the card is the note's one home.
     local c = setup()
     local NS, L = c.NS, c.NS.L
     local TR = NS.TreeRows
@@ -417,11 +418,9 @@ test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its 
         local es = NS.TreeCard.Entries(view)
         assertEqual(es[2] and es[2].text, case.note, case.note .. ": under the card's name")
         assertEqual(es[2].role, "muted", case.note .. ": in text.muted")
-        local found = false
-        for _, l in ipairs(TR.ItemExtras(view, row.node, true)) do
-            found = found or (type(l) == "table" and l.left == case.note)
+        for _, l in ipairs(TR.ItemExtras(view, row.node)) do
+            assertFalse(type(l) == "table" and l.left == case.note, case.note .. ": not repeated in the tooltip")
         end
-        assertTrue(found, case.note .. ": in the tooltip extras while the block wrote")
     end
     c.done()
 end)

@@ -569,9 +569,10 @@ end)
 
 -- ── owner ruling 8: the slot tooltip is the game's item tooltip ─────────────────────────────
 
-test("mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with the shopping-list need and the click hints after the TradeCraft block, and no duplicate lines", function()
-    -- red under: the v0.1.0 Ka0s line tooltip, the slot's own Held line written under the block's, the
-    -- need missing, the hints anywhere but last, or a placement over the neighboring slots
+test("mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with no TradeCraft block, then the shopping-list need, then one hint line", function()
+    -- red under: the v0.1.0 Ka0s line tooltip, the TradeCraft block written on our own slot (the window
+    -- redo's spec 6), the need missing, or the three v0.2.0 hint lines; or a placement over the
+    -- neighboring slots
     local B = bags(HELD)
     local NS, L = B.NS, B.NS.L
     local Tip = B.m.LibStub("LibKa0s-Tooltip-1.0")
@@ -589,14 +590,10 @@ test("mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTool
     assertTrue(tip:GetOwner() == slot, "owned by the slot")
     assertTrue(placed and placed.tip == tip and placed.el == slot, "placed through the library")
     assertEqual(placed.group, NS.MatsBar.Frame(), "beside the whole bar")
-    assertTrue(B.tipHas(NS.Constants.BRAND_SHORT), "the TradeCraft block is on it")
-    assertTrue(B.tipHas(L["Shopping list: need %d more"]:format(4)), "the shopping-list need")
-    assertEqual(B.tipCount("Held:"), 1, "one Held line: the block's, not the slot's again")
-    assertEqual(B.tipCount("Used in"), 0, "no used-in line of the slot's own while the block is on")
-    local n = #tip.lines
-    assertEqual(tip.lines[n - 2], L["Click: Mats tree"], "the click hints last")
-    assertEqual(tip.lines[n - 1], L["Shift-click: link"])
-    assertEqual(tip.lines[n], L["Alt-click: hide"])
+    assertTrue(NS.db.profile.tooltip.enabled, "the block is on for the rest of the game")
+    local want = { "Amberweed", L["Shopping list: need %d more"]:format(4),
+                   L["Click: Mats tree · Shift-click: link · Alt-click: hide"] }
+    assertEqual(table.concat(tip.lines, " / "), table.concat(want, " / "), "the item, the need, one hint")
     slot:__fire("OnLeave")
     assertFalse(tip:IsShown(), "the leave hides it")
     -- a flyout slot: beside the bar and its open flyout
@@ -610,20 +607,18 @@ test("mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTool
         "beside the bar and its open flyout, the bar first")
 end)
 
-test("mats bar: with the TradeCraft block off the slot still adds used in and held", function()
-    -- red under: a slot tooltip that loses the held count and the recipes with the block turned off
-    local B = bags(HELD)
-    local NS, L = B.NS, B.NS.L
-    NS.SetByPath("tooltip.enabled", false)
-    NS.Recipes.ByReagent = function(id) return id == HERB_B and { 990901, 990902 } or {} end
-    NS.Known.IsKnown = function(_, spell) return spell == 990901 end
-    NS.SetByPath("bar.layout", "grid")
-    B.slotFor(HERB_B):__fire("OnEnter")
-    assertFalse(B.tipHas(NS.Constants.BRAND_SHORT), "no block")
-    assertTrue(B.tipHas(L["Used in %d recipes, %d known"]:format(2, 1)), "used in, with the known count")
-    assertTrue(B.tipHas(L["Held: %d"]:format(30)), "held")
-    local tip = B.m.GameTooltip
-    assertEqual(tip.lines[#tip.lines], L["Alt-click: hide"], "the hints still last")
+test("mats bar: a slot the shopping list does not need says what is held, block on or off", function()
+    -- red under: a slot tooltip with no need line when nothing is on the shopping list, or one whose
+    -- lines change with the tooltip.enabled switch (the block is never on our own slots)
+    for _, enabled in ipairs({ true, false }) do
+        local B = bags(HELD)
+        local NS, L = B.NS, B.NS.L
+        NS.SetByPath("tooltip.enabled", enabled)
+        NS.SetByPath("bar.layout", "grid")
+        B.slotFor(HERB_B):__fire("OnEnter")
+        local want = { "Amberweed", L["Held: %d"]:format(30), L["Click: Mats tree · Shift-click: link · Alt-click: hide"] }
+        assertEqual(table.concat(B.m.GameTooltip.lines, " / "), table.concat(want, " / "), "enabled " .. tostring(enabled))
+    end
 end)
 
 test("mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while hovered", function()
@@ -641,13 +636,13 @@ test("mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while ho
     B.m.__fireEvent("GET_ITEM_INFO_RECEIVED", HERB_B, true)
     assertEqual(#tip.items, items + 1, "refilled through SetItemByID")
     assertEqual(tip.lines[1], "Amberweed")
-    assertEqual(tip.lines[#tip.lines], L["Alt-click: hide"], "with its extras")
+    assertEqual(tip.lines[#tip.lines], L["Click: Mats tree · Shift-click: link · Alt-click: hide"], "with its extras")
     slot:__fire("OnLeave")
     B.m.__fireEvent("GET_ITEM_INFO_RECEIVED", HERB_B, true)
     assertEqual(#tip.items, items + 1, "no refill once the pointer left")
 end)
 
-test("mats bar: a client refresh of a slot's item tooltip keeps its extras, the hints still last", function()
+test("mats bar: a client refresh of a slot's item tooltip keeps its extras, the hint still last", function()
     -- red under: extras added only after ShowItem's own SetItemByID, so the client's refresh (its
     -- TOOLTIP_DATA_UPDATE re-running the item fill and the post calls, never our AddLines) drops them
     local B = bags(HELD)
@@ -660,10 +655,10 @@ test("mats bar: a client refresh of a slot's item tooltip keeps its extras, the 
     local before = #tip.lines
     tip:SetItemByID(HERB_B)   -- the client's own refill, no ShowItem
     assertEqual(#tip.lines, before, "the same lines after the refresh: " .. table.concat(tip.lines, " / "))
-    assertTrue(B.tipHas(NS.Constants.BRAND_SHORT), "the block again")
+    assertFalse(B.tipHas(NS.Constants.BRAND_SHORT), "no block on the refresh either")
     assertTrue(B.tipHas(L["Shopping list: need %d more"]:format(4)), "the need again")
-    assertEqual(B.tipCount(L["Click: Mats tree"]), 1, "the hints once")
-    assertEqual(tip.lines[#tip.lines], L["Alt-click: hide"], "and still last")
+    assertEqual(B.tipCount(L["Click: Mats tree"]), 1, "the hint once")
+    assertEqual(tip.lines[#tip.lines], L["Click: Mats tree · Shift-click: link · Alt-click: hide"], "and still last")
     slot:__fire("OnLeave")
     tip:SetItemByID(HERB_B)
     assertEqual(B.tipCount(L["Click: Mats tree"]), 0, "no extras once the slot let the tooltip go")
@@ -683,7 +678,7 @@ test("mats bar: the slot's extra lines wrap, its click hints stay one line", fun
     end)
     B.slotFor(HERB_B):__fire("OnEnter")
     assertEqual(wraps[L["Held: %d"]:format(30)], true, "an extra line wraps")
-    assertEqual(wraps[L["Click: Mats tree"]], false, "a click hint stays one line")
+    assertEqual(wraps[L["Click: Mats tree · Shift-click: link · Alt-click: hide"]], false, "the hint line stays one line")
 end)
 
 test("mats bar: an uncached slot item is asked for once however often its slot is hovered", function()

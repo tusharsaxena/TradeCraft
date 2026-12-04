@@ -265,7 +265,7 @@ end
 local function tooltipRows()
     local at = { page = "tooltip", group = L["Item tooltip"] }
     M.bool("tooltip.enabled", P.tooltip.enabled, L["Add TradeCraft to item tooltips"],
-        L["Add a TradeCraft block to item tooltips: the item's source, the recipes it is used in and how many you hold."], at)
+        L["Add a short TradeCraft block to item tooltips outside TradeCraft: where the item comes from, and how many of your recipes use it."], at)
     M.bool("tooltip.shiftDetail", P.tooltip.shiftDetail, L["Hold Shift for detail"],
         L["Hold Shift over an item to list every source: vendors first, then drops, nodes and containers."],
         M.with(at, { disabledIf = M.unless("tooltip.enabled", true) }))
