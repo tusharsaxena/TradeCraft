@@ -69,8 +69,10 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
   tab go; Mats tree under the reagents now opens the standalone window. Result:
 - **TREE-6. Beside other addons' side tabs.** With ForeverCore and WhatsTraining enabled, open a
   profession → the tab and the panel sit past their right-edge side tabs and cover none of them;
-  close and reopen the window → still past them. Record the offset `/tc diagnostics` reports
-  (`tree panel ... offset=`) and whether any side tab is overlapped. Result:
+  close and reopen the window → still past them. After a fresh login, collapse the panel, `/reload`
+  and open a profession first thing → the collapsed tab also sits past their tabs. Record the
+  offset `/tc diagnostics` reports (`tree panel ... offset=`) and whether any side tab is
+  overlapped. Result:
 - **TREE-7. Nodes and sources.** Each row has a chevron (folds and unfolds it) and, beside it, the
   row's name area (selects it); clicking one never triggers the other. Select a reagent → the right
   pane lists its makers, then Vendors (unlimited and nearest first), Drops, Nodes, Skinning and
@@ -87,8 +89,10 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
   to Never → the full data never loads. Result:
 - **TREE-10. Alt+click.** Alt+click an item link in chat or a bag item → the standalone window opens
   on that item. Shift+click the link with the chat box open → it is inserted into chat and no window
-  opens; Shift+Alt+click → the same; Ctrl+click → the dressing room only. Turn Alt+click opens the tree
-  off → nothing opens. Result:
+  opens; Shift+Alt+click → the same; Ctrl+click → the dressing room only. At a merchant, Alt+click
+  one of the merchant's items → it buys as usual and no tree opens; Alt+click a bag item there → the
+  tree opens. `/tc tree` with an item link → the window opens on it; `/tc tree linen` → a usage line
+  and the window is unchanged. Turn Alt+click opens the tree off → nothing opens. Result:
 - **TREE-11. Uncached items and disable.** After a fresh login, open the tree on a recipe with rare
   reagents → any reagent the client has not cached reads "Loading item <id>" with a question mark,
   then its name within a moment. `/tc disable` → the docked panel, its tab and the window go;

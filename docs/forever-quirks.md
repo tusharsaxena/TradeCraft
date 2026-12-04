@@ -257,7 +257,13 @@ the plan's conservative defaults hold:
   `HandleModifiedItemClick`, the two `C_Item` reads). A missing event leaves the panel on its empty
   line (the "Mats tree" button still opens it on the recipe); a missing hook target leaves Alt+click
   off. Other addons' side tabs (ForeverCore, WhatsTraining) are found by reading ProfessionsFrame's
-  shown children at its right edge, an assumption smoke row TREE-6 checks. *Measured:* not yet.
+  shown children at its right edge (a child that ends past the edge and starts within 8 px of it),
+  re-read on every show of the panel and of the collapse tab and once more on the next frame, an
+  assumption smoke row TREE-6 checks. `HandleModifiedItemClick` also runs for a merchant's own item
+  buttons, where Alt+click buys a stack: while the merchant window is open, a click that carries no
+  item location (not a bag item) opens no tree (smoke row TREE-10). An `ITEM_DATA_LOAD_RESULT` with
+  success false marks the item failed for the session ("Unknown item <id>", never requested again).
+  *Measured:* not yet.
 - **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no
   "Open recipe" action is drawn. *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the

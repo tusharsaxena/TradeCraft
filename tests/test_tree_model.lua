@@ -211,3 +211,76 @@ test("tree model: rollup counts a crafted reagent's own reagents, not the reagen
     assertEqual(got[I.herb], 1)
     c.done()
 end)
+
+test("tree model: shared reagent across two parents is counted once", function()
+    -- red under: each node comparing the whole bag count against its own need, so 4 X cover 3 + 3
+    local recipes = {
+        [990970] = { skillLine = 164, made = 990980, madeMin = 1, madeMax = 1, name = "Fixture Top",
+            reagents = { [990981] = 1, [990982] = 1 } },
+        [990971] = { skillLine = 164, made = 990981, madeMin = 1, madeMax = 1, name = "Fixture A",
+            reagents = { [990983] = 3 } },
+        [990972] = { skillLine = 164, made = 990982, madeMin = 1, madeMax = 1, name = "Fixture B",
+            reagents = { [990983] = 3 } },
+    }
+    local c = setup({ recipes = recipes })
+    c.bags[990983] = 4
+    local root = c.NS.TreeModel:Build({ recipeID = 990970 }, 1)
+    local xa = child(child(root, 990981), 990983)
+    local xb = child(child(root, 990982), 990983)
+    assertEqual(xa.have + xb.have, 4, "the four X are handed out once between the two parents")
+    assertFalse(xa.satisfied and xb.satisfied, "both cannot be covered")
+    local r = c.NS.TreeModel:Rollup(root)
+    local got = {}
+    for _, e in ipairs(r.gather) do got[e.itemID] = e.n end
+    assertEqual(got[990983], 2, "6 needed, 4 held: 2 to gather")
+    c.done()
+end)
+
+test("tree model: a held node's display-only children consume no stock", function()
+    -- red under: the sub-recipe of a held bar eating the ore a later reagent needs
+    local recipes = {
+        [990970] = { skillLine = 164, made = 990980, madeMin = 1, madeMax = 1, name = "Fixture Top",
+            reagents = { [990981] = 1, [990983] = 2 } },
+        [990971] = { skillLine = 164, made = 990981, madeMin = 1, madeMax = 1, name = "Fixture A",
+            reagents = { [990983] = 2 } },
+    }
+    local c = setup({ recipes = recipes })
+    c.bags[990981] = 1
+    c.bags[990983] = 2
+    local root = c.NS.TreeModel:Build({ recipeID = 990970 }, 1)
+    assertTrue(child(root, 990981).satisfied, "A is held")
+    local x = child(root, 990983)
+    assertEqual(x.have, 2, "the X under the held A took nothing from the pool")
+    assertTrue(x.satisfied)
+    c.done()
+end)
+
+test("tree model: an uncached item is requested once a session, and a failed load is not asked again", function()
+    -- red under: every rebuild requesting every uncached id again (a failed id loops forever)
+    local c = setup()
+    local NS, m = c.NS, c.m
+    c.names[I.herb] = nil
+    NS.TreeModel:Build({ recipeID = I.dagger }, 1)
+    NS.TreeModel:Build({ recipeID = I.dagger }, 2)
+    local n = 0
+    for _, id in ipairs(m.__itemRequests) do if id == I.herb then n = n + 1 end end
+    assertEqual(n, 1, "asked once")
+    NS.TreeWindow.ShowRecipe(I.dagger)
+    local seen, realNote = 0, NS.Perf.Note
+    NS.Perf.Note = function(key) if key == "tree" then seen = seen + 1 end end
+    NS.Perf.on = true
+    for _ = 1, 3 do
+        m.__fireEvent("ITEM_DATA_LOAD_RESULT", I.herb, false)
+        m.__fireTimers()
+    end
+    NS.Perf.on = false
+    NS.Perf.Note = realNote
+    assertEqual(seen, 0, "a failed load rebuilds nothing")
+    n = 0
+    for _, id in ipairs(m.__itemRequests) do if id == I.herb then n = n + 1 end end
+    assertEqual(n, 1, "and is not requested again")
+    local herb = child(NS.TreeModel:Build({ recipeID = I.dagger }, 1), I.herb)
+    assertEqual(herb.name, NS.L["Unknown item %d"]:format(I.herb), "a failed item reads Unknown")
+    assertTrue(NS.TreeModel:Build({ recipeID = I.dagger }, 1).pending[I.herb] == nil, "and waits on nothing")
+    c.done()
+end)

@@ -16,9 +16,15 @@ local _, NS = ...
 -- capped by NS.Craft.MAX_DEPTH); an item or a recipe already on the path from the root is listed but
 -- never expanded again (`cycle`), so a transmute pair cannot recurse.
 --
+-- STOCK is handed out once (as NS.Craft does, modules/Craftability.lua): one pool per Build, seeded
+-- from the bags on first sight, and each node takes min(need, what is left) in depth-first order, so
+-- a reagent under two parents (or both a reagent and a sub-reagent) is not counted twice. A node's
+-- `have` is its share. A held node's display-only children read a scratch copy, consuming nothing.
+--
 -- UNCACHED ITEMS (Review Focus 2): a name the client has not cached reads "Loading item <id>" with a
--- question-mark icon, the item's data is requested, and the root's `pending` set names it, so the
--- view rebuilds on its ITEM_DATA_LOAD_RESULT (modules/TreeView.lua).
+-- question-mark icon, the item's data is requested once a session, and the root's `pending` set
+-- names it, so the view rebuilds on its ITEM_DATA_LOAD_RESULT (modules/TreeView.lua). An item whose
+-- load failed (TM:MarkFailed) reads "Unknown item <id>" and is never asked for again.
 --
 -- Nothing here loads ForeverDB: Primary and Sources read it only while it is loaded, and without it
 -- a node that is not crafted reads "Source needs ForeverDB" (Review Focus 5).
@@ -29,6 +35,19 @@ local L, C = NS.L, NS.Constants
 local Compat = NS.Compat
 
 TM.PLACEHOLDER_ICON = 134400   -- INV_Misc_QuestionMark, the client's own "no icon" art
+
+local requested = {}   -- item ids asked for this session (once each)
+local failed = {}      -- item ids whose load came back unsuccessful
+
+--- An item's load failed (ITEM_DATA_LOAD_RESULT with success false): it is no longer waited on.
+function TM:MarkFailed(itemID)
+    if type(itemID) == "number" then failed[itemID] = true end
+end
+
+--- Forget the session's requests and failures (the stand-down).
+function TM:ResetRequests()
+    requested, failed = {}, {}
+end
 
 local function depthCap()
     local d = tonumber(NS.GetSetting and NS.GetSetting("tree.depth")) or NS.Craft.MAX_DEPTH
@@ -49,7 +68,7 @@ local function yieldNote(facts)
 end
 
 local function join(a, b)
-    if a and b then return a .. " · " .. b end
+    if a and b then return L["%s · %s"]:format(a, b) end
     return a or b
 end
 
@@ -63,9 +82,9 @@ local function craftedNote(node, facts)
     return note
 end
 
--- The best vendor's price for an item, or nil (no ForeverDB, no vendor, no price).
-local function vendorPrice(itemID)
-    local src = NS.Classify:Sources(itemID)
+-- The best vendor's price among `src` (Sources' answer, read for `itemID` when not given), or nil.
+local function vendorPrice(itemID, src)
+    src = src or NS.Classify:Sources(itemID)
     local v = src and NS.Classify:BestVendor(src)
     return v and type(v.price) == "number" and v.price or nil
 end
@@ -75,7 +94,7 @@ local function sourceNote(node)
     local src = NS.Classify:Sources(node.itemID)
     if not src then return L["Source needs ForeverDB"] end
     if node.kind == "vendor" then
-        local price = vendorPrice(node.itemID)
+        local price = vendorPrice(node.itemID, src)
         return price and L["Vendor · %s"]:format(NS.Format.Money(price)) or L["Vendor"]
     end
     if node.kind == "gathered" then return L["Gathered · %s"]:format(NS.Format.SubLabel(node.sub)) end
@@ -88,11 +107,33 @@ local function describe(node, ctx)
     node.name = id and Compat.ItemName(id)
     node.icon = id and Compat.ItemIcon(id) or TM.PLACEHOLDER_ICON
     node.cached = node.name ~= nil
-    if not node.cached and id then
-        node.name = L["Loading item %d"]:format(id)
-        ctx.pending[id] = true
+    if node.cached or not id then return end
+    if failed[id] then
+        node.name = L["Unknown item %d"]:format(id)
+        return
+    end
+    node.name = L["Loading item %d"]:format(id)
+    ctx.pending[id] = true
+    if not requested[id] then
+        requested[id] = true
         Compat.RequestItem(id)
     end
+end
+
+-- How much of `item` the pool has left, seeded from the bags on first sight.
+local function stock(pool, item)
+    local n = pool[item]
+    if n == nil then
+        n = NS.Counts:Have(item)
+        pool[item] = n
+    end
+    return n
+end
+
+local function copy(t)
+    local out = {}
+    for k, v in pairs(t) do out[k] = v end
+    return out
 end
 
 -- The maker to expand `itemID` through: the first known one in ByMade order, else the first one.
@@ -129,7 +170,10 @@ local function expand(node, depth, path, ctx)
         local short = node.need - node.have
         local batches = math.ceil((short > 0 and short or node.need) / math.max(1, tonumber(facts.madeMin) or 1))
         path.items[node.itemID], path.recipes[maker] = true, true
+        local pool = ctx.pool
+        if short <= 0 then ctx.pool = copy(pool) end   -- display only: a scratch pool
         addReagents(node, facts, batches, depth + 1, path, ctx)
+        ctx.pool = pool
         path.items[node.itemID], path.recipes[maker] = nil, nil
     end
     return facts
@@ -139,7 +183,9 @@ end
 itemNode = function(itemID, need, depth, path, key, ctx)
     local node = { key = key, itemID = itemID, need = need, depth = depth, children = {} }
     describe(node, ctx)
-    node.have = NS.Counts:Have(itemID)
+    local left = stock(ctx.pool, itemID)
+    node.have = math.min(need, left)
+    ctx.pool[itemID] = left - node.have
     node.satisfied = node.have >= need
     node.kind, node.sub = NS.Classify:Primary(itemID)
     if node.kind == "crafted" then
@@ -175,7 +221,7 @@ end
 function TM:Build(root, qty)
     if type(root) ~= "table" then return nil end
     qty = clampQty(qty)
-    local ctx = { maxDepth = depthCap(), pending = {} }
+    local ctx = { maxDepth = depthCap(), pending = {}, pool = {} }
     local node
     if type(root.recipeID) == "number" then
         node = recipeRoot(root.recipeID, qty, ctx)

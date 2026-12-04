@@ -20,7 +20,7 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Mats tree's deferred first-open loads, if a tree with a root is still open) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua` |
-| `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (a tree waiting on that item rebuilds once, on the next frame) | `modules/TreeView.lua` |
+| `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing) | `modules/TreeView.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
 | `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
@@ -128,8 +128,11 @@ and unregistered by the stand-down.
   (else its first maker, noted "not learned") in ceil(short / madeMin) batches (a held one in
   ceil(need / madeMin), collapsed by default). Reagents sit at depth 0 and expand below
   `tree.depth` (at most 4); an item or recipe already on the path is listed but not expanded
-  (`cycle`). An uncached item reads "Loading item <id>" with a question-mark icon, its data is
-  requested and the root's `pending` set names it. A node that is not crafted, with ForeverDB not
+  (`cycle`). Bag stock is handed out once per build from one pool (as `NS.Craft` does): each node's
+  `have` is min(need, what is left), depth first, so a reagent under two parents is not counted
+  twice, and a held node's display-only children read a scratch copy. An uncached item reads
+  "Loading item <id>" with a question-mark icon, its data is requested once a session and the
+  root's `pending` set names it; a failed load reads "Unknown item <id>" and is not asked again. A node that is not crafted, with ForeverDB not
   loaded, reads "Source needs ForeverDB". `Rollup(node)` walks what is still short: an expanded node
   passes to its children, a vendor leaf adds to `buy` (cost at the best vendor's price), every other
   leaf to `gather`; `craftNow` and `afterSub` are `NS.Craft:Evaluate`'s now and extra.
@@ -138,22 +141,33 @@ and unregistered by the stand-down.
   siblings. Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded. The footer shows the roll-up, the qty stepper (1..99), "Track
-  xN" (`TRACK_ADD(recipeID, qty)`) and "+ Shopping list" (`SHOP_ADD(recipeID, qty)`). A source
-  line's click calls `NS.Waypoint:To(source)` once the plan's M7 provides it. A rebuild is one
-  `tree` bracket; `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild every open view.
+  xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping list" (`SHOP_ADD(recipeID, crafts)`): a recipe
+  root sends the stepper's count; an item root (whose stepper counts items) sends its maker at
+  ceil(qty / madeMin) crafts, and neither button acts while that maker is not learned. A source
+  line's click calls `NS.Waypoint:To(source)` once the plan's M7 provides it; the source pane
+  scrolls by the mouse wheel. A rebuild is one `tree` bracket and works out the roll-up once; a
+  paint (scroll, toggle, select) reuses it and the selected node's source lines.
+  `BAGS_CHANGED`, `KNOWN_CHANGED` and `FDB_LOADED` rebuild every open view; a successful
+  `ITEM_DATA_LOAD_RESULT` for an item a view waits on rebuilds it on the next frame.
 - **First open.** The first time a view with a root is open: `NS.Classify:LoadSources()` and, while
   `tree.fullDB` is "tree", `NS.ForeverDB.LoadFull()`, then `FDB_LOADED(ok, reason)`; once a session.
-  In combat both wait for `PLAYER_REGEN_ENABLED`. A view with no root loads nothing.
+  With only the base loaded the open views are redrawn directly. In combat both wait for
+  `PLAYER_REGEN_ENABLED`. Every rebuild of a view on screen asks again (a no-op once loaded), so a
+  view closed before the fight ended loads when it is shown again. A view with no root loads nothing.
 - **Docked panel.** `NS.TreePanel` builds its panel and collapse tab, parented to ProfessionsFrame,
-  once Blizzard_Professions loads. On every show of the panel it reads the window's shown children
-  that start at its right edge (other addons' side tabs) and anchors past the widest. The
-  EventRegistry callback sends `RECIPE_SELECTED(recipeID)` (either callback shape), which the panel
-  follows while open. `TREE_OPEN` uncollapses the panel on that recipe, or with `tree.dock` off (or
+  once Blizzard_Professions loads. On every show of the panel or the tab (now and on the next frame)
+  it reads the window's shown children at its right edge (other addons' side tabs) and anchors past
+  the widest; the panel's show also repaints the tree. The EventRegistry callback sends
+  `RECIPE_SELECTED(recipeID)` (either callback shape), which the panel follows while open (the same
+  recipe again rebuilds in place, keeping its folds). `TREE_OPEN` uncollapses the panel on that recipe, or with `tree.dock` off (or
   the window closed) opens the standalone window. The collapse is for the session.
-- **Window.** `NS.TreeWindow.ShowRecipe(id)` and `ShowItem(id)` (`/tc tree <item>`, Alt+click); with
+- **Window.** `NS.TreeWindow.ShowRecipe(id)` and `ShowItem(id or link)` (`/tc tree [item id or
+  link]`, a word naming no item prints the usage line, no argument shows the window as it was;
+  Alt+click); with
   no root it shows its one line, and test mode shows `NS.TestMode.TreeRoot()`. The Alt+click is a
   `hooksecurefunc` post-hook on `HandleModifiedItemClick`, made once on the first stand-up: Alt alone
-  with `tree.altClick` on opens the window; any Shift or Ctrl never does.
+  with `tree.altClick` on opens the window; any Shift or Ctrl never does, nor a click with no item
+  location while the merchant window is open (the merchant's Alt+click buys a stack).
 
 ## The stand-down
 

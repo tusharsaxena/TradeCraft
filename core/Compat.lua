@@ -336,9 +336,12 @@ function Compat.ProfessionsFrame()
     return pf
 end
 
+local EDGE_SLACK = 8   -- a side tab may start this far inside the window's right edge and still count
+
 --- How far past `pf`'s right edge other addons' side tabs reach (ForeverCore, WhatsTraining): the
---- widest shown child of `pf` whose left edge sits on or past that edge, in px; 0 for none. `skip`
---- names our own frames. Every read is pcall-guarded and secret-guarded.
+--- widest shown child of `pf` that ends past that edge and starts within EDGE_SLACK px of it (or
+--- past it), in px; 0 for none. `skip` names our own frames. Every read is pcall-guarded and
+--- secret-guarded.
 --- @param pf table
 --- @param skip table|nil a set of frames to leave out
 --- @return number
@@ -352,10 +355,17 @@ function Compat.RightEdgeTabs(pf, skip)
     for _, kid in ipairs(kids) do
         if not (skip and skip[kid]) and not Compat.Forbidden(kid) and Compat.Shown(kid) then
             local l, r = plainNumber(Compat.Call(kid, "GetLeft")), plainNumber(Compat.Call(kid, "GetRight"))
-            if l and r and l >= right - 2 and r > right then reach = math.max(reach, r - right) end
+            if l and r and l >= right - EDGE_SLACK and r > right then reach = math.max(reach, r - right) end
         end
     end
     return reach
+end
+
+--- Whether the merchant window is open (MerchantFrame shown; false without it or when forbidden).
+--- @return boolean
+function Compat.MerchantOpen()
+    local f = MerchantFrame
+    return f ~= nil and not Compat.Forbidden(f) and Compat.Shown(f) == true
 end
 
 --- The map the player stands on (C_Map.GetBestMapForUnit("player")), or nil.

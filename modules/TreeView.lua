@@ -15,17 +15,22 @@ local _, NS = ...
 --
 -- ROWS are a simple pooled frame list (the vendored LibKa0s has no list widget): the rows that fit
 -- are built once and reused by index, the list scrolls by the mouse wheel, and only the rows on
--- screen are painted. The source lines are pooled the same way.
+-- screen are painted (a row past the fit, after the pane shrank, is hidden). The source lines are
+-- pooled the same way and scroll by the mouse wheel on their own offset.
 --
 -- FOREVERDB (the plan's M5 *First open*). The first time a view with a root is open, the base
 -- ForeverDB is loaded (NS.Classify:LoadSources) and, while tree.fullDB is "tree", ForeverDB_Full
 -- (NS.ForeverDB.LoadFull), once a session each. Never in combat (Review Focus 3): the load waits for
--- PLAYER_REGEN_ENABLED, then FDB_LOADED(ok, reason) is sent and every open view rebuilds. A view
--- with no root loads nothing, and nothing here runs from a tooltip.
+-- PLAYER_REGEN_ENABLED, then every open view rebuilds (through FDB_LOADED(ok, reason) when Full was
+-- loaded, directly when only the base was). A view asks on every rebuild while its host is on
+-- screen (a cheap no-op once loaded), so a view closed before the fight ended loads when it is shown
+-- again. A view with no root loads nothing, and nothing here runs from a tooltip.
 --
--- REFRESHES. BAGS_CHANGED, KNOWN_CHANGED and FDB_LOADED rebuild every open view; an
+-- REFRESHES. BAGS_CHANGED, KNOWN_CHANGED and FDB_LOADED rebuild every open view; a successful
 -- ITEM_DATA_LOAD_RESULT for an item a view is waiting on rebuilds that view once on the next frame
--- (Review Focus 2). A rebuild is one `tree` perf bracket.
+-- (Review Focus 2), and an unsuccessful one marks the item failed and rebuilds nothing. A rebuild is
+-- one `tree` perf bracket; it computes the roll-up once, and a paint (scroll, toggle, select) reuses
+-- it and the selected node's source lines.
 
 NS.TreeView = NS.TreeView or {}
 local TV = NS.TreeView
@@ -53,17 +58,23 @@ end
 
 -- ── ForeverDB, on the first open ────────────────────────────────────────────────────────────
 
+local refreshOpen   -- forward: the wiring below
+
 local function loadNow()
     data.pending = false
+    local fresh = false
     if not data.base then
-        data.base = true
+        data.base, fresh = true, true
         NS.Classify:LoadSources()
     end
-    if data.full or NS.GetSetting("tree.fullDB") ~= "tree" then return end
-    data.full = true
-    local ok, reason = NS.ForeverDB.LoadFull()
-    NS.Debug("Tree", "ForeverDB_Full: %s %s", tostring(ok), tostring(reason))
-    NS.bus:SendMessage(NS.MSG.FDB_LOADED, ok == true, reason)
+    if not data.full and NS.GetSetting("tree.fullDB") == "tree" then
+        data.full = true
+        local ok, reason = NS.ForeverDB.LoadFull()
+        NS.Debug("Tree", "ForeverDB_Full: %s %s", tostring(ok), tostring(reason))
+        NS.bus:SendMessage(NS.MSG.FDB_LOADED, ok == true, reason)   -- every open view rebuilds
+        return
+    end
+    if fresh then refreshOpen() end   -- the base alone: no FDB_LOADED, so redraw here
 end
 
 --- The first open's loads (see the header): out of combat at once, else at PLAYER_REGEN_ENABLED.
@@ -175,8 +186,8 @@ local function paintRows(view)
     local fit = rowsFit(view)
     view.offset = math.max(0, math.min(view.offset, #list - fit))
     view.active = {}
-    for i = 1, fit do
-        local node = list[view.offset + i]
+    for i = 1, math.max(fit, #view.rows) do
+        local node = i <= fit and list[view.offset + i]
         local row = view.rows[i]
         if node then
             row = row or buildRow(view, i)
@@ -217,7 +228,7 @@ local function makerLines(out, node)
     for _, spell in ipairs(makers) do
         local r = NS.RecipeFacts:Get(spell)
         local name = r and r.name or L["Recipe %d"]:format(spell)
-        if not NS.Known:IsKnown(spell) then name = name .. " · " .. L["not learned"] end
+        if not NS.Known:IsKnown(spell) then name = L["%s · not learned"]:format(name) end
         add(out, "  " .. name)
     end
 end
@@ -228,11 +239,14 @@ local function vendorLines(out, src)
     add(out, L["Vendors"])
     for _, v in ipairs(ranked) do
         local s = v.src
-        local text = "  " .. (s.name or L["Unknown"])
-        if type(s.price) == "number" then text = text .. " · " .. NS.Format.Money(s.price) end
-        if s.limited then text = text .. " · " .. L["limited stock"] end
-        if v.zone then text = text .. " (" .. v.zone .. ")" end
-        add(out, text, s)
+        local text = s.name or L["Unknown"]
+        if type(s.price) == "number" then text = L["%s · %s"]:format(text, NS.Format.Money(s.price)) end
+        if s.limited then
+            local stock = type(s.stock) == "number" and L["%d in stock"]:format(s.stock) or L["limited stock"]
+            text = L["%s · %s"]:format(text, stock)
+        end
+        if v.zone then text = L["%s (%s)"]:format(text, v.zone) end
+        add(out, "  " .. text, s)
     end
 end
 
@@ -246,7 +260,8 @@ local function groupLines(out, src, group)
     add(out, group.title)
     for _, s in ipairs(list) do
         local r = rate(s.chance)
-        add(out, "  " .. (s.name or L["Unknown"]) .. (r and (" " .. r) or ""), s)
+        local name = s.name or L["Unknown"]
+        add(out, "  " .. (r and L["%s %s"]:format(name, r) or name), s)
     end
 end
 
@@ -286,14 +301,28 @@ local function buildLine(view, i)
     return b
 end
 
+-- The selected node's source lines, built once per rebuild and selection (Refresh and Select drop them).
+local function sourceLines(view)
+    if view.static then return {} end
+    if not view.srcCache then
+        local node = view.byKey and view.byKey[view.selected or ""] or view.node
+        view.srcCache = TV.SourcesFor(node)
+    end
+    return view.srcCache
+end
+
+local function linesFit(view)
+    return math.max(TREE.LINES_MIN, math.floor((tonumber(view.srcPane:GetHeight()) or 0) / TREE.LINE_H))
+end
+
 local function paintSources(view)
-    local node = view.byKey and view.byKey[view.selected or ""] or view.node
-    local lines = view.static and {} or TV.SourcesFor(node)
+    local lines = sourceLines(view)
     view.sourceText = {}
-    local fit = math.max(TREE.LINES_MIN, math.floor((tonumber(view.srcPane:GetHeight()) or 0) / TREE.LINE_H))
+    local fit = linesFit(view)
+    view.srcOffset = math.max(0, math.min(view.srcOffset, #lines - fit))
     for i = 1, math.max(fit, #view.lines) do
-        local line, b = lines[i], view.lines[i]
-        if line and i <= fit then
+        local line, b = i <= fit and lines[view.srcOffset + i], view.lines[i]
+        if line then
             b = b or buildLine(view, i)
             view.lines[i] = b
             b.src = line.src
@@ -316,20 +345,27 @@ local function footButton(view, label, width, onClick)
     b.Text:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.Text:SetText(label)
     b:SetFontString(b.Text)
-    b.GetText = function(self) return self.Text:GetText() end
     b:SetScript("OnClick", onClick)
     NS.SkinPaint(b, NS.Skin.Button)
     return b
 end
 
--- The recipe the footer acts on: the root recipe, or an item root's maker; nil in test mode.
-local function footRecipe(view)
-    return not view.static and view.node and view.node.recipeID or nil
+-- What the footer acts on: (recipeID, crafts). A recipe root: its recipe at the stepper's count. An
+-- item root (whose stepper counts items): its maker at ceil(qty / madeMin) crafts, and only while
+-- the maker is learned. Nil in test mode and with nothing to act on.
+local function footAction(view)
+    local node = not view.static and view.node
+    if not (node and node.recipeID) then return nil end
+    if node.depth == -1 then return node.recipeID, view.qty end
+    if not node.known then return nil end
+    local facts = NS.RecipeFacts:Get(node.recipeID)
+    local per = math.max(1, tonumber(facts and facts.madeMin) or 1)
+    return node.recipeID, math.ceil(view.qty / per)
 end
 
 local function send(view, msg)
-    local id = footRecipe(view)
-    if id and running() then NS.bus:SendMessage(msg, id, view.qty) end
+    local id, n = footAction(view)
+    if id and running() then NS.bus:SendMessage(msg, id, n) end
 end
 
 local function buildFooter(view)
@@ -339,11 +375,11 @@ local function buildFooter(view)
     foot:SetPoint("BOTTOMRIGHT", view.frame, "BOTTOMRIGHT", -TREE.PAD, TREE.PAD)
     view.foot = foot
     local F = { frame = foot }
-    F.minus = footButton(view, "-", TREE.STEP_W, function() view:SetQty(view.qty - 1) end)
+    F.minus = footButton(view, L["-"], TREE.STEP_W, function() view:SetQty(view.qty - 1) end)
     F.minus:SetPoint("BOTTOMLEFT", foot, "BOTTOMLEFT", 0, 0)
     F.qty = foot:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     F.qty:SetPoint("LEFT", F.minus, "RIGHT", TREE.GAP, 0)
-    F.plus = footButton(view, "+", TREE.STEP_W, function() view:SetQty(view.qty + 1) end)
+    F.plus = footButton(view, L["+"], TREE.STEP_W, function() view:SetQty(view.qty + 1) end)
     F.plus:SetPoint("LEFT", F.qty, "RIGHT", TREE.GAP, 0)
     F.shop = footButton(view, L["+ Shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end)
     F.shop:SetPoint("BOTTOMRIGHT", foot, "BOTTOMRIGHT", 0, 0)
@@ -371,13 +407,18 @@ local function sumCost(list)
     return cost, known
 end
 
+-- The footer's roll-up text, worked out once per rebuild (View:Refresh) and reused by every paint.
 local function rollupText(view)
     if view.static or not view.node then return "" end
     local r = NS.TreeModel:Rollup(view.node)
     local cost, known = sumCost(r.buy)
-    local buy = L["To buy: %d"]:format(sumN(r.buy))
-    if #r.buy > 0 and known then buy = buy .. " (" .. NS.Format.Money(cost) .. ")" end
-    local text = L["To gather: %d"]:format(sumN(r.gather)) .. " · " .. buy
+    local buy
+    if #r.buy > 0 and known then
+        buy = L["To buy: %d (%s)"]:format(sumN(r.buy), NS.Format.Money(cost))
+    else
+        buy = L["To buy: %d"]:format(sumN(r.buy))
+    end
+    local text = L["%s · %s"]:format(L["To gather: %d"]:format(sumN(r.gather)), buy)
     if view.node.depth == -1 then
         text = text .. "\n" .. L["Craft now: %d · after sub-crafts: +%d"]:format(r.craftNow, r.afterSub)
     end
@@ -387,11 +428,11 @@ end
 local function paintFooter(view)
     local F = view.footer
     F.qty:SetText(tostring(view.qty))
-    F.track.Text:SetText(L["Track ×%d"]:format(view.qty))
-    local can = footRecipe(view) ~= nil
-    F.track:SetEnabled(can)
-    F.shop:SetEnabled(can)
-    F.rollup:SetText(rollupText(view))
+    local id, n = footAction(view)
+    F.track.Text:SetText(L["Track ×%d"]:format(n or view.qty))
+    F.track:SetEnabled(id ~= nil)
+    F.shop:SetEnabled(id ~= nil)
+    F.rollup:SetText(view.rollText or "")
 end
 
 -- ── the view ────────────────────────────────────────────────────────────────────────────────
@@ -409,6 +450,11 @@ local function buildPanes(view)
     view.srcPane = CreateFrame("Frame", nil, f)
     view.srcPane:SetPoint("TOPLEFT", view.treePane, "TOPRIGHT", TREE.PAD, 0)
     view.srcPane:SetPoint("BOTTOMRIGHT", view.foot, "TOPRIGHT", 0, TREE.GAP)
+    view.srcPane:EnableMouseWheel(true)
+    view.srcPane:SetScript("OnMouseWheel", function(_, delta)
+        view.srcOffset = math.max(0, view.srcOffset - (tonumber(delta) or 0))
+        paintSources(view)
+    end)
     view.empty = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     view.empty:SetPoint("TOPLEFT", f, "TOPLEFT", TREE.PAD, -TREE.PAD)
     view.empty:SetPoint("TOPRIGHT", f, "TOPRIGHT", -TREE.PAD, -TREE.PAD)
@@ -421,7 +467,7 @@ end
 --- @return table view
 function TV:Create(parent, opts)
     opts = opts or {}
-    local view = setmetatable({ rows = {}, lines = {}, active = {}, expanded = {}, offset = 0, qty = 1,
+    local view = setmetatable({ rows = {}, lines = {}, active = {}, expanded = {}, offset = 0, srcOffset = 0, qty = 1,
                                 isOpen = opts.isOpen, sourceText = {} }, View)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
@@ -447,36 +493,46 @@ function View:IsOpen()
 end
 
 --- Show the tree of `root` ({ recipeID = } or { itemID = }) at `qty` (kept when nil), starting the
---- first open's ForeverDB loads while the host is on screen.
+--- first open's ForeverDB loads while the host is on screen (View:Refresh asks).
 function View:SetRoot(root, qty)
     self.rootSpec, self.static = root, false
     self.qty = clampQty(qty or self.qty)
-    self.expanded, self.selected, self.offset = {}, nil, 0
-    if root and self:IsOpen() then TV.EnsureSources() end
+    self.expanded, self.selected, self.offset, self.srcOffset = {}, nil, 0, 0
     self:Refresh()
 end
 
 --- Show a ready-made node tree (test mode's sample), with no model, no footer actions and no loads.
 function View:ShowNode(node)
     self.rootSpec, self.static, self.node = nil, true, node
-    self.expanded, self.selected, self.offset = {}, nil, 0
+    self.expanded, self.selected, self.offset, self.srcOffset = {}, nil, 0, 0
     self.byKey = node and index(node, {}) or nil
-    self:Paint()
+    self.rollText, self.srcCache = nil, nil
+    bracket("tree", function() self:Paint() end)
 end
 
 --- Back to the empty state, saying `text`.
 function View:Clear(text)
     self.rootSpec, self.static, self.node, self.byKey = nil, false, nil, nil
+    self.rollText, self.srcCache = nil, nil
     self.emptyText = text
     self:Paint()
 end
 
---- Rebuild the model and repaint, in one `tree` bracket.
+--- Rebuild the model (and its roll-up) and repaint, in one `tree` bracket. While the host is on
+--- screen it first asks for the first open's loads; this view is skipped by the redraw they cause,
+--- since it rebuilds here anyway.
 function View:Refresh()
+    if self.rootSpec and not self.static and self:IsOpen() then
+        self.ensuring = true
+        TV.EnsureSources()
+        self.ensuring = false
+    end
     bracket("tree", function()
         if self.rootSpec and not self.static then
             self.node = NS.TreeModel:Build(self.rootSpec, self.qty)
             self.byKey = self.node and index(self.node, {}) or nil
+            self.srcCache = nil
+            self.rollText = rollupText(self)
         end
         self:Paint()
     end)
@@ -500,6 +556,7 @@ function View:Toggle(key)
 end
 
 function View:Select(key)
+    if key ~= self.selected then self.srcCache, self.srcOffset = nil, 0 end
     self.selected = key
     self:Paint()
 end
@@ -521,9 +578,9 @@ function View:Frame() return self.frame end
 
 -- ── wiring ──────────────────────────────────────────────────────────────────────────────────
 
-local function refreshOpen()
+refreshOpen = function()
     for _, v in ipairs(views) do
-        if v.rootSpec and v:IsOpen() then v:Refresh() end
+        if v.rootSpec and v:IsOpen() and not v.ensuring then v:Refresh() end
     end
 end
 
@@ -552,9 +609,14 @@ function NS.addon:OnTreeRegen()
     end
 end
 
--- An item's data arrived: the views waiting on it rebuild once.
-function NS.addon:OnTreeItemData(event, itemID)
+-- An item's data arrived: the views waiting on it rebuild once. A failed load is marked (never asked
+-- for again, read "Unknown item") and rebuilds nothing, so an id the client cannot load cannot loop.
+function NS.addon:OnTreeItemData(event, itemID, success)
     NS.Probe.Seen(event)
+    if success ~= true then
+        NS.TreeModel:MarkFailed(itemID)
+        return
+    end
     for _, v in ipairs(views) do
         local pending = v.node and v.node.pending
         if pending and pending[itemID] then queueRefresh(v) end
@@ -571,5 +633,6 @@ end
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     data.pending = false
+    NS.TreeModel:ResetRequests()
     for _, v in ipairs(views) do v.queued = false end
 end

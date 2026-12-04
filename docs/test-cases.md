@@ -191,7 +191,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (9)
+### test_tree_model.lua (12)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -202,8 +202,11 @@ Total.
 - tree model: an unrelated item's data loading repaints nothing
 - tree model: rollup gather/buy totals
 - tree model: rollup counts a crafted reagent's own reagents, not the reagent
+- tree model: shared reagent across two parents is counted once
+- tree model: a held node's display-only children consume no stock
+- tree model: an uncached item is requested once a session, and a failed load is not asked again
 
-### test_tree_view.lua (15)
+### test_tree_view.lua (21)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -220,6 +223,12 @@ Total.
 - tree panel: TREE_OPEN opens the docked panel, or the window when the dock is off
 - tree panel: stood down, the panel hides and the selection callback goes
 - tree window: Alt+click on an item link opens the tree on it, Shift (chat insert) never does
+- tree view: fullDB never, the base load deferred by combat redraws the tree
+- tree view: a view opened in combat and closed before it ends loads when it is shown again
+- tree view: an item root's footer sends crafts of its maker, and refuses an unlearned maker
+- tree view: a limited vendor line carries its stock
+- tree panel: the collapsed tab re-anchors past a side tab that appeared later
+- tree panel: the panel's show refreshes the tree, and a re-fired selection keeps its folds
 
 ### test_slash.lua (6)
 
@@ -230,7 +239,7 @@ Total.
 - slash: the stub's one library string is pinned to the live major
 - slash: on a library-absent load, /tc enable still lands through writeThrough
 
-### test_tree_window.lua (6)
+### test_tree_window.lua (7)
 
 - tree window: show, hide and toggle
 - tree window: the body says what to do outside test mode
@@ -238,6 +247,7 @@ Total.
 - tree window: refused while disabled, with the disabled line
 - tree window: the drop point is saved and read back
 - tree window: strata from the layers table, closed by Escape
+- tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 
 ### test_mats_bar.lua (7)
 
@@ -442,10 +452,10 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 9 |
-| test_tree_view.lua | 15 |
+| test_tree_model.lua | 12 |
+| test_tree_view.lua | 21 |
 | test_slash.lua | 6 |
-| test_tree_window.lua | 6 |
+| test_tree_window.lua | 7 |
 | test_mats_bar.lua | 7 |
 | test_probe.lua | 5 |
 | test_test_mode.lua | 5 |
@@ -467,4 +477,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **305** |
+| **Total** | **315** |

@@ -28,6 +28,8 @@ read_globals = {
   -- frame under the reagents (read, never written) and the detail line's map reads
   "hooksecurefunc", "EventRegistry", "IsAltKeyDown", "IsShiftKeyDown", "IsControlKeyDown",
   "ProfessionsRecipeSchematicFormMixin", "AuctionatorCraftingInfoProfessionsFrame", "C_Map",
+  -- the Mats tree (the plan's M5): the Alt+click hook leaves the merchant's own buttons alone
+  "MerchantFrame",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).

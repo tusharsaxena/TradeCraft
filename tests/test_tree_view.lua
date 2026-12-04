@@ -199,7 +199,7 @@ test("tree view: the stepper scales the tree and the footer sends Track xN and t
     foot.plus:__fire("OnClick")
     assertEqual(view:Qty(), 3)
     assertEqual(rowFor(view, I.bar).node.need, 6, "scaled")
-    assertEqual(foot.track:GetText(), NS.L["Track ×%d"]:format(3))
+    assertEqual(foot.track.Text:GetText(), NS.L["Track ×%d"]:format(3))
     foot.track:__fire("OnClick")
     foot.shop:__fire("OnClick")
     assertEqual(c.got.TRACK_ADD[1][1], I.dagger, "TRACK_ADD(recipeID, qty)")
@@ -404,5 +404,112 @@ test("tree window: Alt+click on an item link opens the tree on it, Shift (chat i
     m.HandleModifiedItemClick(link)
     assertFalse(NS.TreeWindow.IsShown(), "the setting off")
     assertTrue(orig ~= nil, "post-hooked, not replaced by a copy of ours")
+    c.done()
+end)
+
+-- ── review fixes (M5) ───────────────────────────────────────────────────────────────────────
+
+test("tree view: fullDB never, the base load deferred by combat redraws the tree", function()
+    -- red under: the base loaded at PLAYER_REGEN_ENABLED with nothing told to repaint
+    local c = setup({ full = "present" })
+    local NS, m, L = c.NS, c.m, c.NS.L
+    NS.SetByPath("tree.fullDB", "never")
+    m.inCombat = true
+    NS.TreeWindow.ShowRecipe(I.dagger)
+    local view = NS.TreeWindow.View()
+    assertEqual(rowFor(view, I.herb).node.note, L["Source needs ForeverDB"], "nothing loaded yet")
+    m.inCombat = false
+    m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(c.fdb.loads, 1, "the base loads once the fight ends")
+    assertTrue(rowFor(view, I.herb).node.note ~= L["Source needs ForeverDB"], "and the tree is redrawn")
+    c.done()
+end)
+
+test("tree view: a view opened in combat and closed before it ends loads when it is shown again", function()
+    -- red under: the deferred load dropped because no view was open at PLAYER_REGEN_ENABLED, and a
+    -- reopen on the same root going through Refresh without asking for the loads
+    local c = setup({ full = "present" })
+    local NS, m = c.NS, c.m
+    m.inCombat = true
+    NS.TreeWindow.ShowRecipe(I.dagger)
+    NS.TreeWindow.Hide()
+    m.inCombat = false
+    m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(c.fdb.loads + c.fdb.fullLoads, 0, "nothing open: nothing loads yet")
+    NS.TreeWindow.Show()
+    assertEqual(c.fdb.loads, 1, "the reopen loads the base")
+    assertEqual(c.fdb.fullLoads, 1, "and Full")
+    c.done()
+end)
+
+test("tree view: an item root's footer sends crafts of its maker, and refuses an unlearned maker", function()
+    -- red under: a qty of items sent as crafts (Track x10 for a recipe making two a craft)
+    local c = setup()
+    local NS = c.NS
+    NS.TreeWindow.ShowItem(I.potionItem)
+    local view = NS.TreeWindow.View()
+    local foot = view:Footer()
+    assertFalse(foot.track:IsEnabled(), "the maker is not learned: no Track")
+    assertFalse(foot.shop:IsEnabled(), "and no shopping list")
+    c.learn(I.potion)
+    view:SetQty(5)
+    assertTrue(foot.track:IsEnabled(), "learned")
+    assertEqual(foot.track.Text:GetText(), NS.L["Track ×%d"]:format(3), "5 potions at 2 a craft: 3 crafts")
+    foot.track:__fire("OnClick")
+    assertEqual(c.got.TRACK_ADD[1][1], I.potion, "the maker")
+    assertEqual(c.got.TRACK_ADD[1][2], 3, "in crafts")
+    c.done()
+end)
+
+test("tree view: a limited vendor line carries its stock", function()
+    -- red under: the design's "vendors with price and stock" drawn without the stock
+    local c = setup()
+    local NS = c.NS
+    NS.Classify.Sources = function()
+        return { { kind = "vendor", id = 990002, name = "Fixture Seller", price = 10, limited = true, stock = 3 } }
+    end
+    local text = texts((function()
+        local out = {}
+        for _, l in ipairs(NS.TreeView.SourcesFor({ itemID = I.herb, kind = "vendor" })) do out[#out + 1] = l.text end
+        return out
+    end)())
+    assertTrue(text:find(NS.L["%d in stock"]:format(3), 1, true) ~= nil, text)
+    c.done()
+end)
+
+test("tree panel: the collapsed tab re-anchors past a side tab that appeared later", function()
+    -- red under: only the hidden panel's OnShow re-reading the edge, so a collapsed tab covers ForeverCore's
+    local c, P = setup()
+    local panel = c.NS.TreePanel
+    P.pf:Show()
+    panel:SetCollapsed(true)
+    P.tab(32)
+    P.pf:Hide()
+    P.pf:Show()
+    panel:Tab():__fire("OnShow")
+    assertEqual(panel:Offset(), 32, "the tab moved past the new side tab")
+    c.done()
+end)
+
+test("tree panel: the panel's show refreshes the tree, and a re-fired selection keeps its folds", function()
+    -- red under: stale have/need after the Professions window reopens, or folds reset on every re-fire
+    local c, P = setup()
+    local NS = c.NS
+    c.learn(I.smelt)
+    P.pf:Show()
+    P.select(I.dagger)
+    local view = NS.TreePanel:View()
+    assertFalse(rowFor(view, I.herb).node.satisfied, "no herb yet")
+    local bar = rowFor(view, I.bar).node.key
+    view:Toggle(bar)
+    local folded = view:IsExpanded(bar)
+    P.select(I.dagger)
+    assertEqual(view:IsExpanded(bar), folded, "the same recipe again keeps the fold")
+    P.pf:Hide()
+    c.bags[I.herb] = 5
+    c.bump()   -- BAGS_CHANGED while the window is closed: the panel is skipped
+    P.pf:Show()
+    NS.TreePanel:Frame():__fire("OnShow")
+    assertTrue(rowFor(view, I.herb).node.satisfied, "reopened: the herb is counted")
     c.done()
 end)

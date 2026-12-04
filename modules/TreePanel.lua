@@ -12,9 +12,12 @@ local _, NS = ...
 --
 -- WHERE IT SITS. The panel and its collapse tab are our own frames, parented to ProfessionsFrame
 -- (so they show and hide with it and take its strata), anchored on its right edge. Other addons hang
--- side tabs there (ForeverCore, WhatsTraining): on every show of the panel the window's shown children
--- are read, and the panel and the tab move past the widest one that starts at that edge
--- (Compat.RightEdgeTabs). A tab parented elsewhere is not seen (smoke row TREE-6). The tab is a
+-- side tabs there (ForeverCore, WhatsTraining): on every show of the panel and of the tab (so a
+-- collapsed dock re-reads it too, each time the window opens) the window's shown children are read,
+-- once at once and once more on the next frame (a tab another addon places from its own OnShow), and
+-- the panel and the tab move past the widest one at that edge (Compat.RightEdgeTabs). A tab parented
+-- elsewhere is not seen (smoke row TREE-6). The panel's show also repaints the tree (bags may have
+-- changed while the window was closed), and a re-fired selection of the same recipe keeps its folds. The tab is a
 -- narrow button on the edge (past those tabs); the panel hangs from the tab's right. The tab's
 -- chevron points right while collapsed (open me) and left while open. Collapsing is for the session.
 --
@@ -36,6 +39,7 @@ local collapsed = false   -- the session's collapse
 local offset = 0          -- how far past the window's edge other addons' tabs reach
 local registered = false  -- the EventRegistry callback is in
 local current             -- the recipe the panel follows
+local painted = false     -- the panel's OnShow painted the tree during the current ApplySettings
 
 local function running() return not NS.IsStoodDown() end
 local function docked() return NS.GetSetting("tree.dock") == true end
@@ -68,20 +72,32 @@ local function isOpen()
     return panel ~= nil and running() and docked() and not collapsed and Compat.Shown(pf) and panel:IsShown()
 end
 
+-- The tree on the followed recipe: a rebuild when it already shows it (folds kept), else a new root.
+local function paintView()
+    if not current then return end
+    local root = view:Root()
+    if root and root.recipeID == current then
+        view:Refresh()
+    else
+        view:SetRoot({ recipeID = current })
+    end
+end
+
+-- Re-read the edge now and once more on the next frame.
+local function reanchorSoon()
+    TP:Reanchor()
+    NS.addon:ScheduleTimer(function() TP:Reanchor() end, 0)
+end
+
 --- Show or hide the panel and the tab from the dock setting, the collapse and the latch.
 function TP:ApplySettings()
     if not panel then return end
     local on = running() and docked()
+    painted = false
     tab:SetShown(on)
-    panel:SetShown(on and not collapsed)
+    panel:SetShown(on and not collapsed)   -- the client's OnShow may paint the tree here
     paintTab()
-    if on and not collapsed then
-        if current and view:Root() and view:Root().recipeID == current then
-            view:Refresh()
-        elseif current then
-            view:SetRoot({ recipeID = current })
-        end
-    end
+    if on and not collapsed and not painted then paintView() end
 end
 
 -- ── building ────────────────────────────────────────────────────────────────────────────────
@@ -94,6 +110,7 @@ local function buildTab()
     tab.chevron:SetSize(12, 12)
     tab.chevron:SetPoint("CENTER", tab, "CENTER", 0, 0)
     tab:SetScript("OnClick", function() TP:SetCollapsed(not collapsed) end)
+    tab:SetScript("OnShow", function() reanchorSoon() end)
     NS.SkinPaint(tab, NS.Skin.Button)
 end
 
@@ -110,7 +127,13 @@ local function buildPanel()
     panel.host:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
     view = NS.TreeView:Create(panel.host, { width = PANEL.WIDTH, isOpen = isOpen })
     view:Clear(L["Select a recipe to see its mats."])
-    panel:SetScript("OnShow", function() TP:Reanchor() end)
+    panel:SetScript("OnShow", function()
+        reanchorSoon()
+        if running() and docked() and not collapsed then
+            paintView()
+            painted = true
+        end
+    end)
     NS.SkinPaint(panel, function(p) NS.Skin.Shell(p, { noTopBar = true }) end)
 end
 
@@ -165,7 +188,7 @@ end
 
 local function follow(_, recipeID)
     current = recipeID
-    if panel and isOpen() then view:SetRoot({ recipeID = recipeID }) end
+    if panel and isOpen() then paintView() end
 end
 
 -- TREE_OPEN (the schematic's "Mats tree" button): the docked panel, opened, on that recipe; with the
@@ -174,8 +197,7 @@ local function open(_, recipeID)
     if not running() then return end
     if panel and docked() and Compat.Shown(pf) then
         current = recipeID
-        TP:SetCollapsed(false)
-        view:SetRoot({ recipeID = recipeID })
+        TP:SetCollapsed(false)   -- ApplySettings paints the tree on `current`, once
         return
     end
     NS.TreeWindow.ShowRecipe(recipeID)

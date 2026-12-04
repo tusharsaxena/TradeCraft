@@ -28,7 +28,6 @@ NS.TreeWindow = NS.TreeWindow or {}
 local TW = NS.TreeWindow
 local L, C = NS.L, NS.Constants
 local WIN, LAYERS = C.TREE_WINDOW, C.LAYERS
-local bracket = NS.PerfBracket   -- one `key` perf bracket (core/PerfSetup.lua)
 local Compat = NS.Compat
 
 local frame, view
@@ -173,11 +172,12 @@ local function paint()
     view:Refresh()
 end
 
---- Repaint the window from the current state (a no-op while it is closed). One `tree` bracket.
+--- Repaint the window from the current state (a no-op while it is closed). The view brackets its
+--- own rebuild (one `tree` sample each), so nothing is bracketed here.
 function TW.Refresh()
     if frame and frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
     if not (frame and frame:IsShown()) then return end
-    bracket("tree", paint)
+    paint()
 end
 
 -- ── the openers ─────────────────────────────────────────────────────────────────────────────
@@ -217,12 +217,20 @@ function TW.Toggle()
     return TW.Show()
 end
 
---- `/tc tree <item>` and an item link's Alt+click: the window on one item (no item: the empty line).
---- @param itemID number|nil
+--- `/tc tree [item]` and an item link's Alt+click: the window on one item, given by id or by item
+--- link. No item shows the window on what it had; a word that names no item prints the usage line
+--- and leaves the window as it was.
+--- @param item number|string|nil
 --- @return boolean shown
-function TW.ShowItem(itemID)
-    itemShown = tonumber(itemID)
-    root = itemShown and { itemID = itemShown } or nil
+function TW.ShowItem(item)
+    if item == nil or (type(item) == "string" and item:match("^%s*$")) then return TW.Show() end
+    local id = tonumber(item) or Compat.ItemFromLink(item)
+    if not id then
+        NS.Print(L["Usage: /tc tree <item id or item link>"])
+        return false
+    end
+    itemShown = id
+    root = { itemID = id }
     return TW.Show()
 end
 
@@ -250,11 +258,14 @@ function TW.StandDown() TW.Hide() end
 
 -- ── Alt+click on an item link ───────────────────────────────────────────────────────────────
 
--- HandleModifiedItemClick's post-hook, (link, ...): Alt alone opens the tree on the linked item.
-local function onItemClick(link)
+-- HandleModifiedItemClick's post-hook, (link, itemLocation): Alt alone opens the tree on the linked
+-- item. While a merchant is open, a click with no item location (the merchant's own buttons, where
+-- Alt+click buys a stack) is left alone; a bag item carries its location and still opens.
+local function onItemClick(link, itemLocation)
     if NS.IsStoodDown() or NS.GetSetting("tree.altClick") ~= true then return end
     local alt, shift, ctrl = Compat.Modifiers()
     if not alt or shift or ctrl then return end
+    if itemLocation == nil and Compat.MerchantOpen() then return end
     local id = Compat.ItemFromLink(link)
     if id then TW.ShowItem(id) end
 end
@@ -263,8 +274,8 @@ end
 --- @return boolean
 function TW.HookItemClicks()
     if hooked then return true end
-    hooked = Compat.PostHookGlobal("HandleModifiedItemClick", function(link)
-        local ok, err = pcall(onItemClick, link)
+    hooked = Compat.PostHookGlobal("HandleModifiedItemClick", function(link, itemLocation)
+        local ok, err = pcall(onItemClick, link, itemLocation)
         if not ok then NS.Debug("Tree", "Alt+click failed: %s", tostring(err)) end
     end)
     return hooked
