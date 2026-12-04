@@ -5,7 +5,7 @@ local T = _G.TC_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 local E = dofile("tests/matsbar_env.lua")
 local bags, HELD = E.bags, E.HELD
-local HERB_A, HERB_B, HERBS = E.HERB_A, E.HERB_B, E.HERBS
+local HERB_A, HERB_B, CLOTH, STONE, HERBS = E.HERB_A, E.HERB_B, E.CLOTH, E.STONE, E.HERBS
 
 test("mats bar: bar layout, one button per held category with its top icon, total and label", function()
     local B = bags(HELD)
@@ -192,13 +192,13 @@ test("mats bar: the flyout lays its slots from the corner by the button in all f
         return BL.Direction(), biggest, w, h
     end
     local cases = {
-        { "horizontal", 400, 100, "up", "BOTTOMLEFT", 1, 1 },
-        { "horizontal", 400, 700, "down", "TOPLEFT", 1, -1 },
-        { "vertical", 100, 400, "right", "TOPLEFT", 1, -1 },
-        { "vertical", 900, 400, "left", "TOPRIGHT", -1, -1 },
+        { "right", 400, 100, "up", "BOTTOMLEFT", 1, 1 },
+        { "right", 400, 700, "down", "TOPLEFT", 1, -1 },
+        { "down", 100, 400, "right", "TOPLEFT", 1, -1 },
+        { "down", 900, 400, "left", "TOPRIGHT", -1, -1 },
     }
     for _, c in ipairs(cases) do
-        NS.SetByPath("bar.orientation", c[1])
+        NS.SetByPath("bar.grow", c[1])
         local dir, biggest, w, h = openAt(c[2], c[3])
         assertEqual(dir, c[4], c[1] .. " at " .. c[2] .. "," .. c[3])
         assertTrue(biggest ~= nil, dir .. ": the stack of 50 is laid")
@@ -301,4 +301,125 @@ test("mats bar: a category label is one step wide and one line", function()
     local look = B.NS.MatsBar.Look()
     assertEqual(b.label:GetWidth(), look.size + look.gap)
     assertFalse(b.label:CanWordWrap())
+end)
+
+-- ── the window redo's R5: the Layout tab ────────────────────────────────────────────────────
+
+-- Three held categories: a herb, a cloth and a stone.
+local THREE = { { HERB_A, 10 }, { CLOTH, 8 }, { STONE, 3 } }
+
+test("mats bar: bar grows right, left, up or down and wraps after N in the wrap direction", function()
+    -- red under: v0.2.0's one row or one column (bar.orientation), a wrap that ignores its
+    -- direction, or a padding that is not bar.padding
+    local B = bags(THREE)
+    local NS = B.NS
+    local MB = NS.MatsBar
+    assertEqual(#B.model(), 3, "three categories")
+    local look = MB.Look()
+    local sx, sy = look.size + look.gap, look.size + look.labelH + look.gap
+    local function places()
+        local out = {}
+        for i, b in ipairs(MB.Icons()) do
+            local x, y = MB.PlaceOf(b)
+            out[i] = ("%d,%d"):format(math.floor(x / sx + 0.5), math.floor(y / sy + 0.5))
+        end
+        return table.concat(out, " ")
+    end
+    local function grow(dir, after, wrap)
+        NS.SetByPath("bar.grow", dir)
+        NS.SetByPath("bar.wrapAfter", after)
+        if wrap then NS.SetByPath("bar.wrapGrow", wrap) end
+        return places()
+    end
+    assertEqual(grow("right", 0), "0,0 1,0 2,0", "right: one row")
+    assertEqual(grow("left", 0), "2,0 1,0 0,0", "left: the first category on the right")
+    assertEqual(grow("down", 0), "0,0 0,1 0,2", "down: one column")
+    assertEqual(grow("up", 0), "0,2 0,1 0,0", "up: the first category at the bottom")
+    assertEqual(grow("right", 2, "down"), "0,0 1,0 0,1", "right, two a row, wrapping down")
+    assertEqual(grow("right", 2, "up"), "0,1 1,1 0,0", "right, two a row, wrapping up")
+    assertEqual(grow("left", 2, "down"), "1,0 0,0 1,1", "left, two a row, wrapping down")
+    assertEqual(grow("down", 2, "right"), "0,0 0,1 1,0", "down, two a column, wrapping right")
+    assertEqual(grow("down", 2, "left"), "1,0 1,1 0,0", "down, two a column, wrapping left")
+    assertEqual(grow("up", 2, "right"), "0,1 0,0 1,1", "up, two a column, wrapping right")
+    assertEqual(grow("right", 2, "left"), "0,0 1,0 0,1", "a wrap along the bar reads as the default across it")
+    local f, w, h = MB.Frame(), nil, nil
+    rawset(f, "SetSize", function(_, fw, fh) w, h = fw, fh end)
+    NS.SetByPath("bar.padding", 10)
+    grow("right", 2, "down")
+    rawset(f, "SetSize", nil)
+    assertEqual(w, 2 * sx - look.gap + 20, "two cells wide plus the padding on each side")
+    assertEqual(h, 2 * sy - look.gap + 20, "two rows high plus the padding")
+    local x, y = MB.PlaceOf(MB.Icons()[1])
+    assertEqual(x .. "," .. y, "0,0", "the first cell at the padding's corner")
+end)
+
+test("mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality", function()
+    -- red under: the fixed FLY_COLUMN_MAX and FLY_COLS, a direction that ignores bar.flyGrow, a
+    -- flyout sorted by count whatever bar.flySort says, or a fixed scale, gap and grace
+    local held = {}
+    for i = 1, 4 do held[i] = { HERBS[i], 10 * i } end   -- Herb 0 x10 .. Herb 3 x40
+    local B = bags(held)
+    local NS = B.NS
+    local BL = NS.MatsBarBar
+    B.m.C_Item.GetItemQualityByID = function(id) return id == HERBS[2] and 4 or 1 end
+    rawset(B.m.UIParent, "GetHeight", function() return 768 end)
+    rawset(B.m.UIParent, "GetWidth", function() return 1024 end)
+    local function open()
+        BL.Close()
+        local herb = NS.MatsBar.Icons()[1]
+        rawset(herb, "GetCenter", function() return 400, 100 end)
+        herb:__fire("OnEnter")
+        return herb
+    end
+    local function first() return NS.MatsBarSlot.Info(BL.FlyoutSlots()[1]).itemID end
+    local function shape(n)
+        local s = BL.FlyoutLayout(n)
+        return s.cols .. "x" .. s.rows
+    end
+    open()
+    assertEqual(BL.Direction(), "up", "auto: low on the screen it opens upward")
+    for _, dir in ipairs({ "down", "left", "right", "up" }) do
+        NS.SetByPath("bar.flyGrow", dir)
+        open()
+        assertEqual(BL.Direction(), dir, "flyGrow " .. dir)
+    end
+    NS.SetByPath("bar.flyGrow", "auto")
+    assertEqual(shape(4), "1x4", "four fit the default column of six")
+    NS.SetByPath("bar.flyColumnMax", 3)
+    NS.SetByPath("bar.flyCols", 2)
+    assertEqual(shape(3), "1x3", "a column holds up to three")
+    assertEqual(shape(4), "2x2", "then rows of two")
+    assertEqual(shape(7), "2x4")
+    open()
+    assertEqual(first(), HERBS[4], "count: the stack of 40 nearest the button")
+    NS.SetByPath("bar.flySort", "name")
+    open()
+    assertEqual(first(), HERBS[1], "name: Herb 0 first")
+    NS.SetByPath("bar.flySort", "quality")
+    open()
+    assertEqual(first(), HERBS[2], "quality: the epic herb first")
+    local scale, rel, gap
+    rawset(BL.Flyout(), "SetScale", function(_, v) scale = v end)
+    rawset(BL.Flyout(), "SetPoint", function(_, _, r, _, _, y) rel, gap = r, y end)
+    NS.SetByPath("bar.flyScale", 1.5)
+    NS.SetByPath("bar.flyGap", 9)
+    local herb = open()
+    rawset(BL.Flyout(), "SetScale", nil)
+    rawset(BL.Flyout(), "SetPoint", nil)
+    assertEqual(scale, 1.5, "the flyout's own scale")
+    assertTrue(rel == herb, "anchored on its button")
+    assertEqual(gap, 9, "the gap from the bar")
+    local delays = {}
+    local real = NS.addon.ScheduleTimer
+    NS.addon.ScheduleTimer = function(self, fn, delay)
+        delays[#delays + 1] = delay
+        return real(self, fn, delay)
+    end
+    NS.SetByPath("bar.flyCloseDelay", 1.2)
+    herb = open()
+    herb:__fire("OnLeave")
+    NS.addon.ScheduleTimer = real
+    assertEqual(delays[#delays], 1.2, "the close waits the set delay")
+    rawset(B.m.UIParent, "GetHeight", nil)
+    rawset(B.m.UIParent, "GetWidth", nil)
 end)

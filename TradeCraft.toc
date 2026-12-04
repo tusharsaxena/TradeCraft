@@ -177,6 +177,9 @@ settings\OptionsSetup.lua
 settings\RowMakers.lua
 # LOAD-BEARING: General registers FIRST and Profiles LAST; page order IS registration order.
 settings\General.lua
+# LOAD-BEARING: the Mats bar page's rows and tabs, after General (the Master controls its Scale and
+# Opacity mirror) and before Pages, which collects them.
+settings\PageMatsBar.lua
 # LOAD-BEARING: registers the five feature pages after General and before Profiles.
 settings\Pages.lua
 settings\Profiles.lua

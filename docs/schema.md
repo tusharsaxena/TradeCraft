@@ -14,7 +14,7 @@ Nothing is read from any other addon's SavedVariables (library-stack-§6).
 ```
 TradeCraftDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (1)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (2)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
   char
     known = {}                   -- the learned-recipe cache (modules/Known.lua):
@@ -42,8 +42,31 @@ TradeCraftDB
                                  --   the lock mark and the row write it
                 -- drag-only, no default: point (the floating placement's drop point) and
                 --   matsPoint (the Mats tree's drop point, v0.2.0's M4) }
-    bar     = { enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46,
-                spacing = 4, labels = true, counts = true, flyout = "hover", gridSort = "count",
+    bar     = { -- Layout tab, Bar (the window redo's R5; scale is the Master controls' `scale`)
+                enabled = true, layout = "bar",
+                grow = "right",       -- right, left, up, down (v0.2.0's orientation, migrated)
+                wrapAfter = 0,        -- buttons in a line before it wraps; 0 never wraps
+                wrapGrow = "down",    -- across grow: down or up, or right or left (one along it reads as the first across)
+                iconSize = 46, spacing = 4, padding = 4, gridSort = "count",
+                -- Layout tab, Flyout
+                flyout = "hover",     -- hover or click
+                flyGrow = "auto",     -- auto (away from the nearer screen edge), up, down, left, right
+                flyColumnMax = 6, flyCols = 4,   -- one column up to 6, then rows of 4
+                flySort = "count",    -- count (biggest stack), name, quality
+                flyScale = 1, flyGap = 4, flyCloseDelay = 0.3,   -- seconds
+                -- Look tab (opacity is the Master controls' `alpha`)
+                backdrop = true, backdropColor = "@skin",   -- "@skin" (FROM_SKIN): the skin's bar.bg;
+                border = true, borderColor = "@skin",       --   else { r, g, b, a }; bar.border
+                borderSize = 0,       -- pixels; 0 keeps the skin's bar border
+                fadeAlpha = 1,        -- alpha while not hovered; 1 does not fade
+                show = "always",      -- always, nocombat, hover (with the Master controls' visibility)
+                combatAlpha = 1,      -- alpha in combat
+                slotBorder = "skin",  -- skin (the HUD edge), quality, category
+                iconZoom = 7,         -- percent off each side
+                counts = true, countPoint = "BOTTOMRIGHT",  -- BOTTOMRIGHT, BOTTOMLEFT, TOPRIGHT, TOPLEFT, CENTER
+                labels = true, labelText = "name", labelPoint = "below", labelSize = 10,
+                accents = false,      -- category names in their category's accent
+                -- Items and Order tabs
                 order = { "Herb", "Ore", "Bar", "Stone", "Cloth", "Leather", "Meat", "Fish",
                           "Egg", "Spice", "Elemental", "Enchant", "Parts", "Other" },
                 hidden = {},          -- itemID = true
@@ -82,8 +105,13 @@ per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
 engine): `NS.MatsBar.MoveCategoryTo(from, to)` writes the whole order from the Mats bar page's drag list
 (LibKa0s-Widgets-1.0 ReorderList, options-ui-§18), and
-`NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the page's
-Hidden mats list. The order's check takes every category key once; the hidden list's takes item ids
+`NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the Items
+tab's Never show list. `bar.backdropColor` and `bar.borderColor` are `color` rows that store
+`"@skin"` (LibKa0s-Skin-1.0's FROM_SKIN) for the skin's own color, never nil: a nil default would
+keep the page's reset from reaching the row and its path from resolving against the defaults. A
+pick stores `{ r, g, b, a }`; the page's Defaults puts `"@skin"` back. The Mats bar page's Scale and
+Opacity are path-less mirrors of the Master controls' `scale` and `alpha`, written through the same
+seam, so neither has a second path. The order's check takes every category key once; the hidden list's takes item ids
 mapped to `true`. A stored order missing keys (hand-edited) still lists every category: the bar
 appends the missing ones in the default order. `char.known` is
 a cache, not a setting: modules/Known.lua's `Refresh` is its one writer, it is never reset by a
@@ -120,7 +148,13 @@ the badges add no row.
 
 ## Migrations
 
-`core/Database.lua`'s runner, one step today (0 → 1, a no-op). A step is idempotent against a fresh
+`core/Database.lua`'s runner, two steps: 0 → 1, a no-op, and 1 → 2 (the window redo's R5, every
+stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
+`"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
+stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
+default grow. Every other `bar` key, `bar.hidden` (Never show) among them, is left as it is; a
+profile copied or reset afterwards carries the new keys. The other R5 rows are new keys with
+defaults and need no step. A step is idempotent against a fresh
 default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as a new table with an
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never

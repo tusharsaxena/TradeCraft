@@ -8,8 +8,12 @@ local _, NS = ...
 -- none of its secure flyout machinery comes across): a square icon with a black edge
 -- (S.IconBorder(icon, { hud = true }): icon.border, black under Ka0s Default, recorded by the library
 -- so a skin switch repaints it), the count at the bottom right and the label under the slot in the HUD
--- face (S.HudFont, at C.MATS_BAR.COUNT_SIZE and LABEL_SIZE scaled by the skin's HUD size) in hud.text
--- and hud.label. S.HudFont is not recorded, so the faces and colors are painted through NS.SkinPaint,
+-- face (S.HudFont, at C.MATS_BAR.COUNT_SIZE and bar.labelSize scaled by the skin's HUD size) in hud.text
+-- and hud.label (a category's accent token with bar.accents). The Look tab (the window redo's R5)
+-- moves the count (bar.countPoint), the label (bar.labelPoint, bar.labelText), the zoom (bar.iconZoom:
+-- the library's edge takes no zoom of its own, so the zoom loosens too) and the edge: bar.slotBorder
+-- "quality" or "category" draws a 1 px edge of ours over the library's, in the item's quality color or
+-- the category's accent. S.HudFont is not recorded, so the faces and colors are painted through NS.SkinPaint,
 -- which repaints them after a skin switch. The count and the label sit on an overlay child frame two
 -- levels over the slot, above the icon edge's holder (one level over), as ConsumableMaster's
 -- MacroBarButton does, so the edge never cuts the count's outline. The backdrop is bar.bg with a
@@ -35,6 +39,7 @@ local Compat = NS.Compat
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local info = setmetatable({}, { __mode = "k" })   -- button -> { kind, itemID, n, cat }
+local edgeColor = setmetatable({}, { __mode = "k" })   -- button -> { r, g, b, a } of its own edge, while shown
 local hovered                                      -- the item slot whose tooltip is up, nil when none
 
 -- ── the look ────────────────────────────────────────────────────────────────────────────────
@@ -49,16 +54,44 @@ end
 local function hudText() return NS.Skin.HudTextColor() end
 local function hudLabel() return NS.Skin.HudLabelColor() end
 
--- The slot's two strings in the HUD face (re-run after a skin switch: NS.SkinPaint).
-local function paintFonts(b)
-    hudFont(b.count, BAR.COUNT_SIZE, hudText)
-    hudFont(b.label, BAR.LABEL_SIZE, hudLabel)
+local function labelSize() return tonumber(NS.GetSetting("bar.labelSize")) or BAR.LABEL_SIZE end
+
+-- The shorter names of the longer categories (bar.labelText "short"); the rest keep their name.
+local SHORT = { Elemental = L["Elem."], Enchant = L["Ench."], Leather = L["Leath."] }
+
+--- A category's label as bar.labelText asks: its name, or its short name.
+--- @param key string a C.CATEGORIES key
+--- @return string
+function SL.CategoryLabel(key)
+    if NS.GetSetting("bar.labelText") == "short" and SHORT[key] then return SHORT[key] end
+    return L[key]
 end
 
---- A label in the slot label's look (the grid's row names).
+--- The owner token of category `key`'s accent (core/Constants.lua C.CATEGORY_ACCENT).
+--- @return string
+function SL.AccentToken(key) return C.CATEGORY_ACCENT[key] or C.CATEGORY_ACCENT.Other end
+
+-- The label's color: its category's accent with Category accents on, else hud.label.
+local function labelColor(key)
+    if key and NS.GetSetting("bar.accents") == true then
+        local token = SL.AccentToken(key)
+        return function() return NS.Skin.Color(token) end
+    end
+    return hudLabel
+end
+
+-- The category key a slot belongs to (a category button carries the category, an item slot its key).
+local function catKey(i)
+    if not i then return nil end
+    return type(i.cat) == "table" and i.cat.key or i.cat
+end
+
+--- A label in the slot label's look (the grid's row names), in category `key`'s accent while the
+--- accents are on.
 --- @param fs table
-function SL.LabelLook(fs)
-    NS.SkinPaint(fs, function(s) hudFont(s, BAR.LABEL_SIZE, hudLabel) end)
+--- @param key string|nil
+function SL.LabelLook(fs, key)
+    NS.SkinPaint(fs, function(s) hudFont(s, labelSize(), labelColor(key)) end)
 end
 
 -- The edge the skin states for a bar (S.BarBorder, the documented reader): a real style through
@@ -75,7 +108,16 @@ local function styleFile(style)
     return type(file) == "string" and file or nil
 end
 
+-- A size in physical pixels (LibKa0s-Core's PixelSize), or `n` without it.
+local function pixels(f, n)
+    local Core = lib("LibKa0s-Core-1.0")
+    if Core and type(Core.PixelSize) == "function" then return Core.PixelSize(f, n) end
+    return n
+end
+
 local function barEdge(f)
+    local set = tonumber(NS.GetSetting("bar.borderSize")) or 0
+    if set > 0 then return WHITE, pixels(f, set) end   -- a set thickness: flat, in physical pixels
     local S = NS.Skin
     local style, size
     if type(S.BarBorder) == "function" then
@@ -84,25 +126,33 @@ local function barEdge(f)
     end
     local file = styleFile(style)
     if file then return file, size end
-    local px = style == "Solid" and size or 1
-    local Core = lib("LibKa0s-Core-1.0")
-    if Core and type(Core.PixelSize) == "function" then px = Core.PixelSize(f, px) end
-    return WHITE, px
+    return WHITE, pixels(f, style == "Solid" and size or 1)
+end
+
+-- A color row's color (bar.backdropColor, bar.borderColor): the stored { r, g, b, a } (or the keyed
+-- shape), else, on FROM_SKIN, the skin's `token`. Nil when `on` is not true.
+local function rowColor(on, path, token)
+    if NS.GetSetting(on) == false then return nil end
+    local v = NS.GetSetting(path)
+    if type(v) == "table" then return v[1] or v.r, v[2] or v.g, v[3] or v.b, v[4] or v.a or 1 end
+    return NS.Skin.Color(token)
 end
 
 local function paintBackdrop(f)
-    local r, g, b, a = NS.Skin.Color("bar.bg")
-    local er, eg, eb, ea = NS.Skin.Color("bar.border")
-    if r == nil and er == nil then return f:SetBackdrop(nil) end   -- no skin: no backdrop of ours
-    local edgeFile, edgeSize = barEdge(f)
-    f:SetBackdrop({ bgFile = WHITE, edgeFile = edgeFile, edgeSize = edgeSize })
+    local r, g, b, a = rowColor("bar.backdrop", "bar.backdropColor", "bar.bg")
+    local er, eg, eb, ea = rowColor("bar.border", "bar.borderColor", "bar.border")
+    if r == nil and er == nil then return f:SetBackdrop(nil) end   -- both off, or no skin: no backdrop of ours
+    local spec = { bgFile = r and WHITE or nil }
+    if er then spec.edgeFile, spec.edgeSize = barEdge(f) end
+    f:SetBackdrop(spec)
     if r then f:SetBackdropColor(r, g, b, a) end
     if er then f:SetBackdropBorderColor(er, eg, eb, ea) end
 end
 
---- The bar's backdrop on `f` (the bar and its flyout): bar.bg with a bar.border edge in the skin's bar
---- border, repainted after
---- a skin switch. `f` is a BackdropTemplate frame of ours.
+--- The bar's backdrop on `f` (the bar and its flyout), as the Look tab's rows say: the fill in
+--- bar.backdropColor (the skin's bar.bg on FROM_SKIN) while bar.backdrop, the edge in bar.borderColor
+--- (the skin's bar.border) while bar.border, at bar.borderSize (0: the skin's bar border), repainted
+--- after a skin switch, so a custom color survives it. `f` is a BackdropTemplate frame of ours.
 --- @param f table
 function SL.Backdrop(f)
     if type(f) == "table" and type(f.SetBackdrop) == "function" then NS.SkinPaint(f, paintBackdrop) end
@@ -198,6 +248,69 @@ local function onClick(self, button)
     NS.MatsBar.ClickItem(i.itemID, alt, shift)
 end
 
+-- ── the slot's look ─────────────────────────────────────────────────────────────────────────
+
+-- The color of a slot's own edge under bar.slotBorder, or nil for the skin's (the library's HUD
+-- edge alone): the item's quality color, or its category's accent.
+local function edgeOf(i)
+    local mode = NS.GetSetting("bar.slotBorder")
+    if mode == "quality" then
+        local r, g, b = Compat.QualityColor(Compat.ItemQuality(i.itemID))
+        if r then return r, g, b, 1 end
+    elseif mode == "category" and catKey(i) then
+        local r, g, b, a = NS.Skin.Color(SL.AccentToken(catKey(i)))
+        if r then return r, g, b, a or 1 end
+    end
+    return nil
+end
+
+-- The slot's own edge, one physical pixel over the library's, shown in its quality or category color.
+local function paintEdge(b)
+    local i = info[b]
+    local r, g, bl, a
+    if i then r, g, bl, a = edgeOf(i) end
+    if not r then
+        edgeColor[b] = nil
+        return b.edge:Hide()
+    end
+    b.edge:SetBackdrop({ edgeFile = WHITE, edgeSize = pixels(b.edge, 1) })
+    b.edge:SetBackdropBorderColor(r, g, bl, a)
+    b.edge:Show()
+    edgeColor[b] = { r, g, bl, a }
+end
+
+-- The slot's strings in the HUD face, the label at bar.labelSize in its color, and its edge (re-run
+-- after a skin switch: NS.SkinPaint).
+local function paintSlot(b)
+    hudFont(b.count, BAR.COUNT_SIZE, hudText)
+    hudFont(b.label, labelSize(), labelColor(catKey(info[b])))
+    paintEdge(b)
+end
+
+--- The color of slot `b`'s own edge (r, g, b, a), or nil while it wears the skin's HUD edge alone.
+function SL.EdgeColor(b)
+    local c = edgeColor[b]
+    if c then return c[1], c[2], c[3], c[4] end
+end
+
+-- Where the count sits for bar.countPoint, inset 2 px from the icon's edges.
+local COUNT_INSET = {
+    BOTTOMRIGHT = { -2, 2 }, BOTTOMLEFT = { 2, 2 }, TOPRIGHT = { -2, -2 }, TOPLEFT = { 2, -2 }, CENTER = { 0, 0 },
+}
+
+local function placeStrings(b, look)
+    local point = COUNT_INSET[look.countPoint] and look.countPoint or "BOTTOMRIGHT"
+    local inset = COUNT_INSET[point]
+    b.count:ClearAllPoints()
+    b.count:SetPoint(point, b, point, inset[1], inset[2])
+    b.label:ClearAllPoints()
+    if look.labelAbove then
+        b.label:SetPoint("BOTTOM", b, "TOP", 0, 1)
+    else
+        b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
+    end
+end
+
 -- ── the slot ────────────────────────────────────────────────────────────────────────────────
 
 --- A slot button on `parent`: the icon with its black edge, the count at its bottom right and a label
@@ -210,7 +323,8 @@ function SL.New(parent)
     b:RegisterForClicks("LeftButtonUp")
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
-    NS.Skin.IconBorder(b.icon, { hud = true })
+    -- the library's HUD edge with no zoom of its own: SL.Paint sets bar.iconZoom, which may loosen
+    NS.Skin.IconBorder(b.icon, { hud = true, zoom = false })
     -- the strings' overlay: SLOT_TEXT levels over the slot, above the edge's holder (one level over)
     local overlay = CreateFrame("Frame", nil, b)
     overlay:SetAllPoints(b)
@@ -221,22 +335,32 @@ function SL.New(parent)
     b.count:SetJustifyH("RIGHT")
     b.label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
-    NS.SkinPaint(b, paintFonts)
+    -- the slot's own edge (bar.slotBorder quality or category): a child of the overlay, so it sits
+    -- over the library's edge holder (one level over the slot) and its 1 px stays clear of the count
+    b.edge = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
+    b.edge:SetAllPoints(b)
+    b.edge:EnableMouse(false)
+    b.edge:Hide()
+    NS.SkinPaint(b, paintSlot)
     b:SetScript("OnEnter", onEnter)
     b:SetScript("OnLeave", onLeave)
     b:SetScript("OnClick", onClick)
     return b
 end
 
---- Paint one slot: `itemID`'s icon, square at look.size, `n` when look.counts, no label (the bar
---- layout writes a category's), and what a click on it acts on (`slot`: kind "cat" or "item", itemID,
---- n, cat).
+--- Paint one slot: `itemID`'s icon, square at look.size and zoomed by look.zoom, `n` when look.counts
+--- at look.countPoint, no label (the bar layout writes a category's) on its side, its edge and label
+--- color, and what a click on it acts on (`slot`: kind "cat" or "item", itemID, n, cat).
 function SL.Paint(b, itemID, n, look, slot)
     b:SetSize(look.size, look.size)
     b.icon:SetTexture((NS.MatsBar.ItemLook(itemID)))
+    local z = look.zoom or 0
+    b.icon:SetTexCoord(z, 1 - z, z, 1 - z)
     b.count:SetText(look.counts and tostring(n) or "")
     b.label:SetText("")
+    placeStrings(b, look)
     info[b] = slot
+    paintSlot(b)
 end
 
 --- What a slot shows and acts on ({ kind, itemID, n, cat }), nil for a button never painted.

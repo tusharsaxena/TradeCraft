@@ -128,15 +128,19 @@ C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
 
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
--- (modules/MatsBarBar.lua, modules/MatsBarGrid.lua): a category label's height under its button,
--- the slot's count and label sizes in the HUD face (modules/MatsBarSlot.lua, scaled by the skin's HUD
--- size), the flyout (headerless and hintless since v0.2.0's M7): the most mats it shows as one column,
--- its columns past that (rows of four), its padding and its gap to the button it opens from, the
--- hover grace before a flyout closes (seconds), and the grid's label column.
+-- (modules/MatsBarBar.lua, modules/MatsBarGrid.lua): the room a category label takes beyond its font
+-- size, the slot's count and label sizes in the HUD face (modules/MatsBarSlot.lua, scaled by the
+-- skin's HUD size), the flyout (headerless and hintless since v0.2.0's M7): the most mats it shows as
+-- one column, its columns past that (rows of four), its padding and its gap to the button it opens
+-- from, the hover grace before a flyout closes (seconds), the grid's label column, and the default
+-- icon zoom (percent off each side, the library's own 0.07). PAD, LABEL_SIZE, FLY_COLUMN_MAX,
+-- FLY_COLS, FLY_GAP, FLY_GRACE and ZOOM are the defaults of the Mats bar page's rows (the window
+-- redo's R5: bar.padding, bar.labelSize, bar.flyColumnMax, bar.flyCols, bar.flyGap,
+-- bar.flyCloseDelay, bar.iconZoom), read by defaults/Profile.lua.
 C.MATS_BAR = {
-    NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_H = 12, COUNT_SIZE = 12, LABEL_SIZE = 10,
+    NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_PAD = 2, COUNT_SIZE = 12, LABEL_SIZE = 10,
     FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
-    GRID_LABEL_W = 72,
+    GRID_LABEL_W = 72, ZOOM = 7,
 }
 
 -- The shopping window (modules/ShoppingWindow.lua, on NS.TreeChrome since v0.2.0's M6; its title bar
@@ -191,4 +195,15 @@ C.BADGES = {
 C.CATEGORIES = {
     "Herb", "Ore", "Bar", "Stone", "Cloth", "Leather", "Meat", "Fish", "Egg", "Spice",
     "Elemental", "Enchant", "Parts", "Other",
+}
+
+-- Each category's accent (the window redo's R5: the mats bar's category accents and its slot border
+-- by category), an owner token of core/SkinSetup.lua per family of categories.
+C.CATEGORY_ACCENT = {
+    Herb = "tc.catHerb",
+    Ore = "tc.catMetal", Bar = "tc.catMetal", Stone = "tc.catMetal",
+    Cloth = "tc.catHide", Leather = "tc.catHide",
+    Meat = "tc.catFood", Fish = "tc.catFood", Egg = "tc.catFood", Spice = "tc.catFood",
+    Elemental = "tc.catMagic", Enchant = "tc.catMagic",
+    Parts = "tc.catOther", Other = "tc.catOther",
 }

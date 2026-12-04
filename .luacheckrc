@@ -43,6 +43,8 @@ read_globals = {
   "C_Spell", "Spell", "Auctionator",
   -- the recipe card's coins (the window redo's R2, core/Compat.lua Compat.CoinText)
   "C_CurrencyInfo", "GetCoinTextureString",
+  -- the mats bar's quality sort and slot border (the window redo's R5, core/Compat.lua Compat.QualityColor)
+  "ITEM_QUALITY_COLORS",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).

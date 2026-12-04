@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-610%2F610_passing-green)
+![Tests](https://img.shields.io/badge/Tests-617%2F617_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
@@ -23,7 +23,7 @@ Select a recipe and each reagent gets a small colored tag under its name: green 
 
 Drag the tree's title bar and it floats as a window of its own; the dock mark on its title bar puts it back beside the Professions window, and the lock mark holds it in place. `/tc toggle`, the minimap menu's Show window entry or a key you bind opens and closes it, and `/tc tree` with an item id or link opens it on that item. Alt+click an item in your bags or a link in chat does the same. No key is bound to start with; set one under Options, Keybindings, Ka0s TradeCraft, or on the Keybindings tab of the General settings page. If you would rather keep the tree floating, turn off Dock beside the Professions window on the Recipe tree page.
 
-The mats bar puts one button on screen per category of trade goods in your bags (Herb, Ore, Cloth and so on), showing the category's total. It looks like Consumable Master's macro bar and follows your skin. Point at a button (out of combat) and a flyout lists every mat in it, biggest stack nearest the bar, in rows of four once there are more than six. Pointing at a mat shows the game's own item tooltip, with TradeCraft's lines, Auctionator's price if you use it, what the shopping list still needs and the click hints. Click a mat to open the Mats tree on the recipes that use it, Shift+click to link it in chat, or Alt+click to hide it from the bar. The Mats tree lists each recipe's count of the mat, whether you know it and how many you can craft, and steps back and forward through the mats you opened. In either tree, Ctrl+click a row (or click the mark that appears on it) to open it in the other tree, Shift+click to link it, and right-click for a menu with Show in Professions, + Shopping list and Track. Hidden mats and the category order live on the Mats bar page's Order and hidden mats tab. That page can also turn the bar into a grid, one row per category, or stand it on end, and sets the icon size, spacing and labels.
+The mats bar puts one button on screen per category of trade goods in your bags (Herb, Ore, Cloth and so on), showing the category's total. It looks like Consumable Master's macro bar and follows your skin. Point at a button (out of combat) and a flyout lists every mat in it, biggest stack nearest the bar, in rows of four once there are more than six. Pointing at a mat shows the game's own item tooltip, with TradeCraft's lines, Auctionator's price if you use it, what the shopping list still needs and the click hints. Click a mat to open the Mats tree on the recipes that use it, Shift+click to link it in chat, or Alt+click to hide it from the bar. The Mats tree lists each recipe's count of the mat, whether you know it and how many you can craft, and steps back and forward through the mats you opened. In either tree, Ctrl+click a row (or click the mark that appears on it) to open it in the other tree, Shift+click to link it, and right-click for a menu with Show in Professions, + Shopping list and Track. The Mats bar settings page has four tabs. Layout turns the bar into a grid, one row per category, sets which way the bar grows and when it wraps, the icon size, spacing and padding, and how the flyout opens, grows and sorts. Look sets the backdrop and border (their colors follow your skin until you pick one), the slot edges, icon zoom, counts and labels, and when the bar shows: always, out of combat only, or only while you point at it, with a fade. Items holds the Never show list (the mats you hid), and Order the category order.
 
 `/tc bar` or the minimap menu's Mats bar entry turns it on and off. To move it, type `/tc unlock`, drag the handle that appears, then type `/tc lock`. When it shows (always, in combat, out of combat or never), its scale and its opacity are on the General page.
 
@@ -56,7 +56,7 @@ Everything else is on the addon's page under Settings, AddOns, and `/tc help` (o
 | Does it work on Retail? | No. The game does not list it on Retail, because its recipe and source data only exist on WoW Forever. |
 | Do I need ForeverDB? | No. Without it the marks, the Recipe tree and the bar still work from the recipe data and your bags. ForeverDB adds drop sources, nodes and vendors. |
 | Why does Have mats dim recipes instead of hiding them? | Hiding rows means changing Blizzard's recipe list, and that is not yet known to be safe on WoW Forever. Until it is, both settings dim. |
-| Why is the mats bar empty? | It only shows trade goods in your bags. With none, a locked bar hides. Check the Hidden mats list too. |
+| Why is the mats bar empty? | It only shows trade goods in your bags. With none, a locked bar hides. Check the Never show list on the Mats bar page's Items tab too. |
 | Does it count my bank or my alts? | Not yet. Counts are your bags only. |
 | Can it craft or queue recipes for me? | No. It shows what you need and leaves crafting to the Professions window. |
 | Where do the prices on the recipe card come from? | A mat's price is the cheapest vendor's from ForeverDB, else its auction price from Auctionator when you have it installed and have scanned the auction house. The sell price is what a vendor pays for the crafted item, and the auction line is what a sale nets after the auction house's 5% cut. Prices are read when the card shows and never saved. Without Auctionator the card says "No auction data", and a mat with no price at all marks the total as partial and leaves the profit out. |
@@ -69,7 +69,7 @@ Everything else is on the addon's page under Settings, AddOns, and `/tc help` (o
 | The mats bar won't move | It is locked. Type `/tc unlock`. |
 | No marks on the recipe list | Turn on Show mats pips on the Recipe list page. Another player's linked profession never gets marks. |
 | A tooltip says "Sources: open the Recipe tree" | ForeverDB has not loaded yet. Select a recipe or open the Recipe tree once. |
-| A mat is missing from the bar | You hid it with Alt+click. Remove it from Hidden mats on the Mats bar page. |
+| A mat is missing from the bar | You hid it with Alt+click. Remove it from Never show on the Mats bar page's Items tab. |
 | Every command says the addon is disabled | Type `/tc enable`. |
 | The minimap button is gone | Tick Minimap button on the General page. |
 | Something looks wrong and I want to report it | Follow [Reporting a bug](#reporting-a-bug) below. |

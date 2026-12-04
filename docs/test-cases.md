@@ -42,12 +42,13 @@ Total.
 - glyphs: the guard is falsifiable, an unsafe character in a literal is found
 - locale: "Mats tree" names only the used-in tree
 
-### test_database.lua (4)
+### test_database.lua (5)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
+- migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives
 
 ### test_bus.lua (5)
 
@@ -397,7 +398,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (32)
+### test_matsbar.lua (33)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -427,12 +428,13 @@ Total.
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
+- mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
 - mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
-- mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
+- mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
 - layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
 
-### test_matsbar_layout.lua (13)
+### test_matsbar_layout.lua (15)
 
 - mats bar: bar layout, one button per held category with its top icon, total and label
 - mats bar: layout switch rebuilds without leaking frames (Pool)
@@ -447,14 +449,19 @@ Total.
 - mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
 - mats bar: in click mode a press outside the flyout closes it, a press on it does not
 - mats bar: a category label is one step wide and one line
+- mats bar: bar grows right, left, up or down and wraps after N in the wrap direction
+- mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality
 
-### test_matsbar_look.lua (5)
+### test_matsbar_look.lua (8)
 
 - mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
 - mats bar: the bar's backdrop paints bar.bg and bar.border
 - mats bar: the grid layout draws the same slot
 - mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
 - mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
+- mats bar: backdrop and border on or off, their colors default to the skin, a custom color survives a skin switch, reset returns to skin
+- mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size
+- mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
 
 ### test_waypoint.lua (12)
 
@@ -773,7 +780,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 8 |
 | test_locale.lua | 8 |
-| test_database.lua | 4 |
+| test_database.lua | 5 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
@@ -793,9 +800,9 @@ Total.
 | test_recipe_card.lua | 22 |
 | test_recipe_card_layout.lua | 13 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 32 |
-| test_matsbar_layout.lua | 13 |
-| test_matsbar_look.lua | 5 |
+| test_matsbar.lua | 33 |
+| test_matsbar_layout.lua | 15 |
+| test_matsbar_look.lua | 8 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 42 |
@@ -820,4 +827,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **610** |
+| **Total** | **617** |

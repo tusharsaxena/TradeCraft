@@ -5,6 +5,7 @@ local T = _G.TC_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 local E = dofile("tests/matsbar_env.lua")
 local bags, HELD = E.bags, E.HELD
+local HERB_B = E.HERB_B
 
 test("mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it", function()
     -- red under: v0.1.0's bare icon (no edge), NumberFontNormal and the body text role, or a window
@@ -133,4 +134,166 @@ test("mats bar: the backdrop's edge follows the skin's bar border, one flat pixe
     NS.MatsBar.Icons()[1]:__fire("OnEnter")
     assertEqual(NS.MatsBarBar.Flyout():GetBackdrop().edgeFile, bd.edgeFile, "the flyout wears it too")
     NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+-- ── the window redo's R5: the Look tab ──────────────────────────────────────────────────────
+
+-- A color's components as one string, alpha 1 when the source gives none.
+local function rgba(r, g, b, a)
+    if r == nil then return "nil" end
+    return table.concat({ r, g, b, a or 1 }, ",")
+end
+
+test("mats bar: backdrop and border on or off, their colors default to the skin, a custom color survives a skin switch, reset returns to skin", function()
+    -- red under: v0.2.0's fixed bar.bg and bar.border, a custom color lost to the next skin's
+    -- tokens, a reset that leaves the custom color, or no way to turn either off
+    local B = bags(HELD)
+    local NS = B.NS
+    local f = NS.MatsBar.Frame()
+    local function skin(token) return rgba(NS.Skin.Color(token)) end
+    local function bg() return rgba(f:GetBackdropColor()) end
+    local function edge() return rgba(f:GetBackdropBorderColor()) end
+    assertEqual(NS.GetSetting("bar.backdropColor"), NS.Skin.FROM_SKIN, "the backdrop's color starts on the skin")
+    assertEqual(NS.GetSetting("bar.borderColor"), NS.Skin.FROM_SKIN, "so does the border's")
+    assertEqual(bg(), skin("bar.bg"), "the backdrop in bar.bg")
+    assertEqual(edge(), skin("bar.border"), "the edge in bar.border")
+    local row = NS.FindSchemaRow("bar.backdropColor")
+    assertEqual(rgba(unpack(row.skinValue(row))), skin("bar.bg"), "the swatch shows the skin's color meanwhile")
+    assertTrue(NS.SetByPath("bar.backdropColor", { 1, 0, 0, 0.8 }), "a custom backdrop color")
+    assertTrue(NS.SetByPath("bar.borderColor", { 0, 1, 0, 1 }), "a custom border color")
+    assertEqual(row.skinValue(row), nil, "the swatch shows the custom color")
+    assertEqual(bg(), "1,0,0,0.8")
+    assertEqual(edge(), "0,1,0,1")
+    NS.SetByPath("skin.skin", "wow")
+    assertEqual(bg(), "1,0,0,0.8", "the custom backdrop color survives a skin switch")
+    assertEqual(edge(), "0,1,0,1", "the custom border color too")
+    NS.MatsBar.Icons()[1]:__fire("OnEnter")
+    local fly = NS.MatsBarBar.Flyout()
+    assertEqual(rgba(fly:GetBackdropColor()), "1,0,0,0.8", "the flyout wears the bar's backdrop")
+    NS.MatsBarBar.Close()
+    NS.Helpers.RestoreDefaults("bar")
+    assertEqual(NS.GetSetting("bar.backdropColor"), NS.Skin.FROM_SKIN, "the page's reset puts it back on the skin")
+    assertEqual(bg(), skin("bar.bg"), "drawn in the new skin's bar.bg")
+    assertEqual(edge(), skin("bar.border"), "and its bar.border")
+    assertFalse(NS.SetByPath("bar.backdropColor", "red"), "a color or the skin, nothing else")
+    NS.SetByPath("bar.backdrop", false)
+    local bd = f:GetBackdrop()
+    assertTrue(bd ~= nil and bd.bgFile == nil, "backdrop off: no fill")
+    assertTrue(bd.edgeFile ~= nil, "the edge stays")
+    NS.SetByPath("bar.borderSize", 3)
+    assertEqual(f:GetBackdrop().edgeSize, 3, "a set thickness")
+    NS.SetByPath("bar.border", false)
+    assertEqual(f:GetBackdrop(), nil, "neither: no backdrop at all")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size", function()
+    -- red under: the one black HUD edge whatever bar.slotBorder says, the library's fixed 0.07 zoom
+    -- (which only tightens), a count fixed at the bottom right, a label fixed under the slot at
+    -- C.MATS_BAR.LABEL_SIZE, or a category edge that keeps the old skin's color after a switch
+    local fonts = {}
+    local B = bags(HELD, { spy = function(NS)
+        local real = NS.Skin.HudFont
+        NS.Skin.HudFont = function(fs, opts, ...)
+            fonts[fs] = opts or {}
+            return real(fs, opts, ...)
+        end
+    end })
+    local NS, SL, L = B.NS, B.NS.MatsBarSlot, B.NS.L
+    B.m.C_Item.GetItemQualityByID = function(id) return id == HERB_B and 3 or 1 end
+    B.m.C_Item.GetItemQualityColor = function(q)
+        if q == 3 then return 0, 0.5, 1 end
+        return 1, 1, 1
+    end
+    local function herb() return NS.MatsBar.Icons()[1] end
+    assertEqual(NS.GetSetting("bar.slotBorder"), "skin", "the HUD's black edge by default")
+    assertEqual(SL.EdgeColor(herb()), nil, "skin: the library's edge alone")
+    NS.SetByPath("bar.slotBorder", "quality")
+    assertEqual(rgba(SL.EdgeColor(herb())), "0,0.5,1,1", "quality: the top item's quality color")
+    NS.SetByPath("bar.slotBorder", "category")
+    local token = SL.AccentToken("Herb")
+    assertEqual(rgba(SL.EdgeColor(herb())), rgba(NS.Skin.Color(token)), "category: the category's accent")
+    NS.SetByPath("skin.skin", "wow")
+    assertEqual(rgba(SL.EdgeColor(herb())), rgba(NS.Skin.Color(token)), "a skin switch repaints the category edge")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+    NS.SetByPath("bar.iconZoom", 10)
+    local l, t = herb().icon:GetTexCoord()
+    assertEqual(l .. "," .. t, "0.1,0.1", "zoom 10%: a tenth off each side")
+    NS.SetByPath("bar.iconZoom", 0)
+    l, t = herb().icon:GetTexCoord()
+    assertEqual(l .. "," .. t, "0,0", "zoom 0: the whole art (the zoom loosens too)")
+    NS.SetByPath("bar.countPoint", "TOPLEFT")
+    local point, rel, relPoint = herb().count:GetPoint(1)
+    assertTrue(point == "TOPLEFT" and rel == herb() and relPoint == "TOPLEFT", "the count at the top left")
+    NS.SetByPath("bar.labelPoint", "above")
+    point, rel, relPoint = herb().label:GetPoint(1)
+    assertTrue(point == "BOTTOM" and rel == herb() and relPoint == "TOP", "the label above the slot")
+    NS.SetByPath("bar.labelSize", 14)
+    assertEqual(fonts[herb().label].size, NS.Skin.HudFontSize(14, true), "the label at the set size")
+    assertEqual(SL.CategoryLabel("Elemental"), L["Elemental"], "the category name by default")
+    NS.SetByPath("bar.labelText", "short")
+    assertEqual(SL.CategoryLabel("Elemental"), L["Elem."], "the short name")
+    assertEqual(SL.CategoryLabel("Herb"), L["Herb"], "a short name is the name")
+    NS.SetByPath("bar.accents", true)
+    assertEqual(rgba(herb().label:GetTextColor()), rgba(NS.Skin.Color(token)), "accents: the label in its category's color")
+    NS.SetByPath("bar.accents", false)
+    local lr, lg, lb = NS.Skin.HudLabelColor()
+    assertEqual(rgba(herb().label:GetTextColor()), rgba(lr, lg, lb), "accents off: hud.label")
+end)
+
+test("mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha", function()
+    -- red under: an always-opaque bar, a fade that ignores the pointer, a hover-only bar that hides
+    -- (so nothing can be pointed at), or out of combat only read after PLAYER_REGEN_DISABLED
+    local B = bags(HELD)
+    local NS, m = B.NS, B.m
+    local MB = NS.MatsBar
+    local f = MB.Frame()
+    local over = false
+    rawset(f, "IsMouseOver", function() return over end)
+    local function point(on)
+        over = on
+        f:__fire(on and "OnEnter" or "OnLeave")
+    end
+    assertEqual(f:GetAlpha(), 1, "always, no fade: opaque")
+    NS.SetByPath("bar.fadeAlpha", 0.4)
+    assertEqual(f:GetAlpha(), 0.4, "not hovered: the fade alpha")
+    point(true)
+    assertEqual(f:GetAlpha(), 1, "hovered: full")
+    point(false)
+    assertEqual(f:GetAlpha(), 0.4, "left: faded again")
+    over = true
+    MB.Icons()[1]:__fire("OnEnter")
+    assertEqual(f:GetAlpha(), 1, "a slot under the pointer counts as the bar")
+    NS.MatsBarBar.Close()
+    point(false)
+    NS.SetByPath("alpha", 0.5)
+    assertEqual(f:GetAlpha(), 0.2, "the fade times the Master controls' opacity")
+    NS.SetByPath("alpha", 1)
+    NS.SetByPath("bar.fadeAlpha", 1)
+    NS.SetByPath("bar.show", "hover")
+    assertEqual(f:GetAlpha(), 0, "on hover: unseen until pointed at")
+    assertTrue(MB.IsShown(), "but on screen, to be pointed at")
+    point(true)
+    assertEqual(f:GetAlpha(), 1)
+    point(false)
+    NS.SetByPath("locked", false)
+    assertEqual(f:GetAlpha(), 1, "unlocked it stays seen, to be placed")
+    NS.SetByPath("locked", true)
+    NS.SetByPath("bar.show", "always")
+    NS.SetByPath("bar.combatAlpha", 0.3)
+    m.inCombat = true
+    m.__fireEvent("PLAYER_REGEN_DISABLED")
+    assertEqual(f:GetAlpha(), 0.3, "in combat: the combat alpha")
+    m.inCombat = false
+    m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(f:GetAlpha(), 1, "after combat: opaque again")
+    NS.SetByPath("bar.show", "nocombat")
+    assertTrue(MB.IsShown(), "out of combat only: shown out of combat")
+    m.__fireEvent("PLAYER_REGEN_DISABLED")
+    assertFalse(MB.IsShown(), "hidden at the combat-start edge")
+    m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertTrue(MB.IsShown(), "back after combat")
+    for _, e in ipairs(B.made) do
+        assertTrue(not tostring(e.template or ""):find("Secure", 1, true), "no secure template: " .. tostring(e.template))
+    end
 end)

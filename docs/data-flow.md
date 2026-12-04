@@ -21,7 +21,7 @@ under pcall) to every handler of a shared event.
 
 | Event | Handler | Module |
 |---|---|---|
-| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
+| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder, `bar.show` "out of combat only" and the combat alpha) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Recipe tree's deferred first-open loads, if a tree with a root is still open), then `OnShoppingRegen` (the shopping-list adds refused in combat, each replayed once) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua`, `modules/Shopping.lua` |
 | `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
@@ -448,16 +448,27 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   category's items most held first; empty categories are dropped. Test mode's sample replaces it.
   `BAGS_CHANGED` refreshes the bar. A refresh is one `bar` bracket: every pool (category buttons,
   grid slots, grid labels) is released and `bar.layout` lays the model, `NS.MatsBarBar` (one button
-  per category, its top item's icon, its total and its name) or `NS.MatsBarGrid` (one row per
-  category, sorted by `bar.gridSort`), every slot drawn by `NS.MatsBarSlot` in the macro-bar look
-  (v0.2.0's M7: the icon's HUD edge, the count and the label in the HUD face on an overlay over that
-  edge, the bar's bar.bg and bar.border backdrop with its edge in the skin's bar border style and size,
-  repainted on a skin switch). The bar's flyout (bar layout) opens on a hover
-  out of combat or on a click (`bar.flyout`) over its button, up or down by screen half (to the side
-  on a vertical bar, the shape turned so the first column is the nearest), with no
-  header and no hint: the category's items most held first, the first next to the button, one
-  column up to six and rows of four past that (`NS.MatsBarBar.FlyoutLayout`), clamped to the
-  screen; a rebuild re-opens it on the same category. It sits one strata above the bar
+  per category, its top item's icon, its total and its name, in cells `NS.MatsBarBar.Cell` places
+  from `bar.grow`, `bar.wrapAfter` and `bar.wrapGrow`, inside `bar.padding`) or `NS.MatsBarGrid` (one
+  row per category, sorted by `bar.gridSort`; columns while the bar grows up or down), every slot
+  drawn by `NS.MatsBarSlot` in the macro-bar look (v0.2.0's M7: the icon's HUD edge, the count and the
+  label in the HUD face on an overlay over that edge), as the Look tab sets it (the window redo's R5:
+  the zoom, the count's corner, the label's side, text, size and accent, and a quality or category
+  edge of ours over the library's), and the backdrop from the backdrop and border rows (the skin's
+  `bar.bg` and `bar.border` until a color is picked; the edge in the skin's bar border style and size
+  unless `bar.borderSize` sets one), all repainted on a skin switch. The bar's alpha is
+  `NS.MatsBar.Alpha()`: the Master controls' opacity, times `bar.combatAlpha` in combat and
+  `bar.fadeAlpha` while the pointer is not over the bar or its flyout (re-read on the bar's, a slot's
+  and the flyout's enter and leave), or 0 under Show the bar "on hover"; never faded unlocked or in
+  test mode. "Out of combat only" hides the bar at the combat-start edge, as the visibility ladder
+  does. The bar's flyout (bar layout) opens on a hover
+  out of combat or on a click (`bar.flyout`) over its button, in `bar.flyGrow`'s direction or, under
+  "auto", up or down by screen half (to the side on a bar growing up or down, the shape turned so the
+  first column is the nearest), with no header and no hint: the category's items in `bar.flySort`'s
+  order (`NS.MatsBar.SortItems`), the first next to the button, one column up to `bar.flyColumnMax`
+  and rows of `bar.flyCols` past that (`NS.MatsBarBar.FlyoutLayout`), at `bar.flyScale` and
+  `bar.flyGap`, clamped to the screen; a hover flyout closes `bar.flyCloseDelay` after the pointer
+  leaves; a rebuild re-opens it on the same category. It sits one strata above the bar
   (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
   outside it and its category button closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's tooltip
@@ -468,5 +479,5 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   on another category than the open one does not hold the open flyout, which closes after its grace.
   A slot's click
   opens `NS.MatsTree.ShowItem(item)` (v0.2.0's M4), Shift+click inserts its chat link, Alt+click adds it
-  to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
+  to `bar.hidden` (through the seam; the Mats bar page's Never show list removes it). A locked bar
   with nothing to show hides; the stand-down hides the bar and closes its flyout.

@@ -291,6 +291,32 @@ function Compat.ItemName(itemID)
     return name
 end
 
+--- An item's quality (C_Item.GetItemQualityByID: 0 poor .. 5 legendary), or nil while the item is
+--- not cached, for a secret or without the API. The mats bar's flyout sort and slot border read it.
+--- @param itemID number
+--- @return number|nil
+function Compat.ItemQuality(itemID)
+    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemQualityByID) then return nil end
+    local q = C_Item.GetItemQualityByID(itemID)
+    if Compat.IsSecret(q) or type(q) ~= "number" then return nil end
+    return q
+end
+
+--- The game's own color for item quality `q` (C_Item.GetItemQualityColor, else the client's
+--- ITEM_QUALITY_COLORS table) as r, g, b, or nil.
+--- @param q number
+--- @return number|nil, number|nil, number|nil
+function Compat.QualityColor(q)
+    if type(q) ~= "number" then return nil end
+    if C_Item and C_Item.GetItemQualityColor then
+        local r, g, b = C_Item.GetItemQualityColor(q)
+        if type(r) == "number" and not Compat.IsSecret(r) then return r, g, b end
+    end
+    local c = type(ITEM_QUALITY_COLORS) == "table" and ITEM_QUALITY_COLORS[q]
+    if type(c) == "table" and type(c.r) == "number" then return c.r, c.g, c.b end
+    return nil
+end
+
 --- Ask the client to load an item's data (C_Item.RequestLoadItemDataByID); ITEM_DATA_LOAD_RESULT
 --- answers. A no-op without the API.
 --- @param itemID number

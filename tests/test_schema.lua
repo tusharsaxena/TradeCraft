@@ -59,7 +59,7 @@ local PLAN_PAGES = {
     { "general", { "enabled", "visibility", "scale", "alpha", "locked", "state.testMode", "skin.source", "skin.skin" } },
     { "list",    { "list.pips", "list.filterMode" } },
     { "tree",    { "tree.dock", "tree.depth", "tree.fullDB", "tree.showPredicted", "tree.altClick" } },
-    { "bar",     { "bar.enabled", "bar.layout", "bar.orientation", "bar.iconSize", "bar.spacing", "bar.labels",
+    { "bar",     { "bar.enabled", "bar.layout", "bar.grow", "bar.iconSize", "bar.spacing", "bar.labels",
                    "bar.counts", "bar.flyout", "bar.order", "bar.hidden" } },
     { "tooltip", { "tooltip.enabled", "tooltip.shiftDetail" } },
     { "shop",    { "shop.autoOpen", "tracker.toast", "tracker.locked", "waypoint.arrow" } },

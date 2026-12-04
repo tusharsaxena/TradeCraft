@@ -418,10 +418,10 @@ test("mats bar: stand-down hides the bar and its flyout", function()
 end)
 
 
--- ── the settings page's own tab: the category order and the hidden mats ─────────────────────
+-- ── the settings page: the Layout, Look, Items and Order tabs ────────────────────────────────
 
--- Render the Mats bar page on its "Order and hidden mats" tab, recording every AceGUI widget made.
-local function renderListsTab(B)
+-- Render the Mats bar page on its tab `tab` (default Order), recording every AceGUI widget made.
+local function renderListsTab(B, tab)
     local AceGUI = B.m.LibStub("AceGUI-3.0")
     local made, create = {}, AceGUI.Create
     AceGUI.Create = function(self, kind, ...)
@@ -432,7 +432,7 @@ local function renderListsTab(B)
     local H = B.NS.Helpers
     local ctx = H.__panelFor("bar")
     ctx.panel.IsShown = function() return true end
-    ctx.activeTab = B.NS.L["Order and hidden mats"]
+    ctx.activeTab = tab or B.NS.L["Order"]
     H.RefreshPanel(ctx, true)
     AceGUI.Create = create
     local view = { made = made }
@@ -448,11 +448,78 @@ local function renderListsTab(B)
     function view.has(text)
         for _, w in ipairs(made) do
             if type(w.text) == "string" and w.text:find(text, 1, true) then return true end
+            if w.labelText == text then return true end
         end
         return false
     end
+    -- The widget labeled `text` (a slider, a checkbox, a dropdown).
+    function view.labeled(text)
+        for _, w in ipairs(made) do if w.labelText == text then return w end end
+    end
     return view
 end
+
+-- Every row the window redo's R5 adds to the Mats bar page (the plan's bar schema paths).
+local R5_ROWS = {
+    "bar.grow", "bar.wrapAfter", "bar.wrapGrow", "bar.padding",
+    "bar.flyGrow", "bar.flyColumnMax", "bar.flyCols", "bar.flySort", "bar.flyScale", "bar.flyGap",
+    "bar.flyCloseDelay",
+    "bar.backdrop", "bar.backdropColor", "bar.border", "bar.borderColor", "bar.borderSize",
+    "bar.fadeAlpha", "bar.show", "bar.combatAlpha",
+    "bar.slotBorder", "bar.iconZoom", "bar.countPoint", "bar.labelText", "bar.labelPoint", "bar.labelSize",
+    "bar.accents",
+}
+
+test("mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default", function()
+    -- red under: v0.2.0's one-group page (Mats bar, Look, Order and hidden mats), a new setting with
+    -- no row or no default, bar.orientation kept beside bar.grow, or Scale and Opacity missing from
+    -- the tabs the spec puts them on
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    local groups, seen = {}, {}
+    for _, row in ipairs(NS.SchemaForPage("bar")) do
+        if not seen[row.group] then
+            seen[row.group] = true
+            groups[#groups + 1] = row.group
+        end
+    end
+    assertEqual(table.concat(groups, ","), table.concat({ L["Layout"], L["Look"], L["Items"], L["Order"] }, ","),
+        "four tabs, in the spec's order")
+    for _, path in ipairs(R5_ROWS) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(row ~= nil and row.page == "bar", path .. " is a Mats bar row")
+        assertTrue(row.default ~= nil, path .. " has a default")
+        assertTrue(NS.__schemaLib.SameValue(NS.GetSetting(path), row.default), path .. " reads its default")
+    end
+    assertEqual(NS.FindSchemaRow("bar.orientation"), nil, "orientation is folded into bar.grow")
+    local layout = renderListsTab(B, L["Layout"])
+    for _, label in ipairs({ L["Bar grows"], L["Buttons before wrap"], L["Wrap grows"], L["Padding"],
+        L["Icons grow"], L["Column holds up to"], L["Then rows of"], L["Close after leaving"] }) do
+        assertTrue(layout.has(label), "Layout draws " .. label)
+    end
+    local scale = layout.labeled(NS.FindSchemaRow("scale").label)
+    assertTrue(scale ~= nil, "Layout draws the Master controls' Scale")
+    scale:__fire("OnValueChanged", 1.25)
+    scale:__fire("OnMouseUp", 1.25)
+    assertEqual(NS.GetSetting("scale"), 1.25, "and it writes the Master controls' path")
+    local look = renderListsTab(B, L["Look"])
+    for _, label in ipairs({ L["Bar backdrop"], L["Backdrop color"], L["Bar border"], L["Border color"],
+        L["Border thickness"], L["Slot border"], L["Icon zoom"], L["Count position"], L["Label text"],
+        L["Label position"], L["Label size"], L["Show the bar"], L["In combat"], L["Fade when not hovered"],
+        L["Category accents"] }) do
+        assertTrue(look.has(label), "Look draws " .. label)
+    end
+    assertTrue(look.labeled(NS.FindSchemaRow("alpha").label) ~= nil, "Look draws the Master controls' Opacity")
+    local wrap = NS.FindSchemaRow("bar.wrapGrow")
+    local function wraps()
+        local out = {}
+        for _, v in ipairs(type(wrap.values) == "function" and wrap.values() or wrap.values) do out[#out + 1] = v.value end
+        return table.concat(out, ",")
+    end
+    assertEqual(wraps(), "down,up", "a bar growing sideways wraps down or up")
+    NS.SetByPath("bar.grow", "down")
+    assertEqual(wraps(), "right,left", "a bar growing downward wraps right or left")
+end)
 
 test("mats bar: MoveCategoryTo moves one category to a new place and writes the whole order", function()
     -- characterization of the order list's write (the up/down buttons' result, now any distance):
@@ -501,10 +568,10 @@ test("mats bar page: the category order is a drag list (options-ui-§18), a drop
     assertEqual(#first.list.handles, 0, "and took its handles back")
 end)
 
-test("mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back", function()
+test("mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back", function()
     local B = bags(HELD)
     B.NS.MatsBar.HideItem(HERB_B)
-    local view = renderListsTab(B)
+    local view = renderListsTab(B, B.NS.L["Items"])
     assertTrue(view.has("Amberweed"), "the hidden mat is listed by name")
     local remove
     for _, w in ipairs(view.made) do

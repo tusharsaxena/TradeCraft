@@ -9,7 +9,7 @@ login; each page body builds on its first show.
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | The mats pips and the Have mats filter |
 | Recipe tree | Docking beside the Professions window, the tree windows' lock, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
-| Mats bar | The bar's switch, layout, direction, flyout, the grid's sort, icon size, spacing, labels and counts; the category order and the hidden mats |
+| Mats bar | Layout (the bar and its flyout), Look (backdrop, border, slots, when to show, accents), Items (Never show) and Order (the category order) |
 | Tooltips | The TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
@@ -53,20 +53,46 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Mats bar
 
-- **Mats bar** (tab): Show the mats bar (`bar.enabled`), then, dimmed while it is off, Layout
-  (`bar.layout`), Orientation (`bar.orientation`), Open a category (`bar.flyout`), Sort the grid
-  (`bar.gridSort`: most held first, or by name).
-- **Look** (tab): Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16), Show
-  category names (`bar.labels`: each category's name under its slot, in the HUD face and the skin's
-  `hud.label`), Show counts (`bar.counts`: the count at a slot's bottom right, in the HUD face and
-  `hud.text`). Every slot is the macro-bar look (v0.2.0's M7): a square icon with the HUD's black
-  edge on the bar's `bar.bg` backdrop with a `bar.border` edge.
-- **Order and hidden mats** (tab, the page's own render: `opts.tabs` keyed by the group of the two
-  `map` rows): Category order, a drag list with one row per category (`bar.order`, shared by both
-  layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row box and the drag, options-ui-§18,
-  and a drop writes the whole order through the seam; its controller is canceled before each render),
-  then Hidden mats (`bar.hidden`, `O.IdList`: add by id, link or the name of a mat in
-  the bags; Remove brings a mat back). The page's Defaults button resets both.
+Four tabs (the window redo's R5, spec 8), one per schema group; the rows and the two host tabs are
+`settings/PageMatsBar.lua`'s. Every row but Show the mats bar is dimmed while the bar is off.
+
+- **Layout** (tab).
+  - *Bar*: Show the mats bar (`bar.enabled`), Layout (`bar.layout`: bar or grid), Bar grows
+    (`bar.grow`: right, left, up, down), Buttons before wrap (`bar.wrapAfter`, 0 to 24; 0 never wraps),
+    Wrap grows (`bar.wrapGrow`: down or up for a bar growing sideways, right or left for one growing
+    up or down; dimmed at 0), Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16),
+    Padding (`bar.padding`, 0 to 16), Sort the grid (`bar.gridSort`: most held first, or by name), then
+    Scale, a path-less mirror of the Master controls' `scale`.
+  - *Flyout*: Opens on (`bar.flyout`: hover or click), Icons grow (`bar.flyGrow`: away from the
+    screen edge, up, down, left, right), Column holds up to (`bar.flyColumnMax`, 1 to 12), Then rows of
+    (`bar.flyCols`, 1 to 12), Sort (`bar.flySort`: biggest stack first, by name, by quality), Flyout
+    scale (`bar.flyScale`, 50% to 200%), Gap from the bar (`bar.flyGap`, 0 to 16), Close after leaving
+    (`bar.flyCloseDelay`, 0 to 2 seconds).
+- **Look** (tab).
+  - *Backdrop and border*: Bar backdrop (`bar.backdrop`), Backdrop color (`bar.backdropColor`), Bar
+    border (`bar.border`), Border color (`bar.borderColor`), Border thickness (`bar.borderSize`, 0 to
+    8; 0 keeps the skin's bar border), then Opacity, a path-less mirror of the Master controls'
+    `alpha`. Each color row starts on the skin (`"@skin"`; the swatch shows the skin's `bar.bg` or
+    `bar.border` meanwhile, so a skin switch shows), a pick is kept through a skin switch, and the
+    page's Defaults puts it back on the skin. A color is dimmed while its switch is off.
+  - *Slots*: Slot border (`bar.slotBorder`: the skin's HUD edge, item quality, or the category's
+    accent), Icon zoom (`bar.iconZoom`, 0 to 25 percent off each side), Show counts (`bar.counts`),
+    Count position (`bar.countPoint`: a corner or the center), Show category names (`bar.labels`),
+    Label text (`bar.labelText`: the name, or a short name for Elemental, Enchant and Leather), Label
+    position (`bar.labelPoint`: below or above the slot), Label size (`bar.labelSize`, 6 to 16, scaled
+    by the skin's HUD size).
+  - *When to show*: Show the bar (`bar.show`: always, out of combat only, on hover; the Master
+    controls' visibility still applies), Fade when not hovered (`bar.fadeAlpha`, 100% does not fade),
+    In combat (`bar.combatAlpha`).
+  - *Colors*: Category accents (`bar.accents`: each category's name in its family's accent token,
+    `tc.catHerb` ... `tc.catOther`).
+- **Items** (tab, the page's own render, `opts.tabs` keyed by the `bar.hidden` group): Never show
+  (`bar.hidden`, `O.IdList`: add by id, link or the name of a mat in the bags; Remove brings a mat
+  back; Alt+click on a slot adds). R6 adds the rest of this tab.
+- **Order** (tab, the page's own render): Category order, a drag list with one row per category
+  (`bar.order`, shared by both layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row
+  box and the drag, options-ui-§18, and a drop writes the whole order through the seam; its controller
+  is canceled before each render). The page's Defaults button resets every tab.
 
 ## Tooltips
 

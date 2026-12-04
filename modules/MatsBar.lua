@@ -24,9 +24,13 @@ local addonName, NS = ...
 -- tooltip. A click opens the Mats tree on the item in "used in" mode, Shift+click puts its link in
 -- chat, Alt+click hides it.
 --
--- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7): the bar's backdrop is
--- bar.bg with a bar.border edge (NS.MatsBarSlot.Backdrop), and the unlocked drag strip reads
--- "TradeCraft - Mats bar" (owner ruling 1).
+-- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7), set by the Mats bar page's
+-- Look tab (the window redo's R5): the backdrop and its edge as bar.backdrop*/bar.border* say
+-- (NS.MatsBarSlot.Backdrop: the skin's bar.bg and bar.border until a color is picked), padded by
+-- bar.padding, and the unlocked drag strip reads "TradeCraft - Mats bar" (owner ruling 1). Its alpha
+-- (MB.Alpha) is the Master controls' opacity, times bar.combatAlpha in combat and bar.fadeAlpha while
+-- the pointer is not over it, or 0 under Show the bar "on hover"; "out of combat only" hides it in
+-- combat alongside the Master controls' visibility.
 --
 -- Nothing here is protected: the bar, its buttons and its flyout are plain frames, never a secure
 -- template, and no click calls a protected API, so the bar works the same in combat.
@@ -45,6 +49,8 @@ local memo = {}                                       -- the scanned model and i
 local requested, pending = {}, {}                     -- item loads asked for; ids the painted bar waits on
 local queued = false                                  -- a repaint waits for the next frame
 local combatEdge                                      -- the last combat edge seen (nil before any)
+local pad = BAR.PAD                                   -- bar.padding, as last laid
+local placed = setmetatable({}, { __mode = "k" })     -- object -> { x, y } inside the padding, as last laid
 
 local VALID = {}
 for _, key in ipairs(C.CATEGORIES) do VALID[key] = true end
@@ -56,15 +62,19 @@ local function barStore()
     return type(p) == "table" and type(p.bar) == "table" and p.bar or nil
 end
 
--- The Master controls' visibility (options-ui-§15), read against the combat state. Inside the
--- PLAYER_REGEN_DISABLED handler InCombatLockdown() is still false (events-frames-taint-§2, the
--- combat-start edge), so the last edge the bar saw counts too.
+-- In combat now. Inside the PLAYER_REGEN_DISABLED handler InCombatLockdown() is still false
+-- (events-frames-taint-§2, the combat-start edge), so the last edge the bar saw counts too.
+local function fighting() return Compat.InCombatLockdown() or combatEdge == true end
+
+-- The Master controls' visibility (options-ui-§15), read against the combat state, then the Mats bar
+-- page's Show the bar: out of combat only hides it in combat too (both apply).
 local function visibleNow()
     local mode = NS.GetSetting("visibility")
     if mode == "never" then return false end
-    local fighting = Compat.InCombatLockdown() or combatEdge == true
-    if mode == "inCombat" then return fighting end
-    if mode == "outOfCombat" then return not fighting end
+    local inCombat = fighting()
+    if inCombat and NS.GetSetting("bar.show") == "nocombat" then return false end
+    if mode == "inCombat" then return inCombat end
+    if mode == "outOfCombat" then return not inCombat end
     return true
 end
 
@@ -97,6 +107,41 @@ end
 local function byCount(a, b)
     if a.n ~= b.n then return a.n > b.n end
     return a.itemID < b.itemID
+end
+
+-- A sort key per item for `how`: its cached name ("name"; nil while loading) or its quality.
+local function keysFor(items, how)
+    local out = {}
+    for _, it in ipairs(items) do
+        if how == "name" then out[it.itemID] = Compat.ItemName(it.itemID)
+        else out[it.itemID] = Compat.ItemQuality(it.itemID) or -1 end
+    end
+    return out
+end
+
+--- A copy of `items` ({ itemID, n } each) in order `how`: "count" (most held first), "name" (an item
+--- whose name the client has not cached sorts after the named ones, by id) or "quality" (best first,
+--- then most held). The grid's sort and the flyout's read it.
+--- @return table
+function MB.SortItems(items, how)
+    local out = {}
+    for i, it in ipairs(items) do out[i] = it end
+    if how ~= "name" and how ~= "quality" then
+        table.sort(out, byCount)
+        return out
+    end
+    local k = keysFor(out, how)
+    table.sort(out, function(a, b)
+        local ka, kb = k[a.itemID], k[b.itemID]
+        if how == "quality" then
+            if ka ~= kb then return ka > kb end
+            return byCount(a, b)
+        end
+        if (ka ~= nil) ~= (kb ~= nil) then return ka ~= nil end
+        if ka and ka ~= kb then return ka < kb end
+        return a.itemID < b.itemID
+    end)
+    return out
 end
 
 -- The held mats by category: category -> { { itemID, n } }, hidden items and non-mats left out.
@@ -206,21 +251,76 @@ function MB.Acquire(name)
     return Pool.Acquire(p, function() return NS.MatsBarSlot.New(frame) end)
 end
 
---- Put `obj` at (x, y) inside the bar's padding, from its top left.
+--- Put `obj` at (x, y) inside the bar's padding (bar.padding), from its top left.
 function MB.Place(obj, x, y)
     obj:ClearAllPoints()
-    obj:SetPoint("TOPLEFT", frame, "TOPLEFT", BAR.PAD + x, -(BAR.PAD + y))
+    obj:SetPoint("TOPLEFT", frame, "TOPLEFT", pad + x, -(pad + y))
+    placed[obj] = { x, y }
 end
 
---- The look both layouts read: icon size, spacing, direction, counts, labels and the grid's sort.
+--- Where `obj` was last placed inside the bar's padding: x, y from its top left (the suites' read).
+--- @return number|nil, number|nil
+function MB.PlaceOf(obj)
+    local p = placed[obj]
+    if p then return p[1], p[2] end
+end
+
+-- bar.wrapGrow across bar.grow: a stored wrap along the bar reads as the first across it (down for a
+-- bar growing sideways, right for one growing up or down).
+local function across(grow, wrap)
+    if grow == "up" or grow == "down" then return (wrap == "left" or wrap == "right") and wrap or "right" end
+    return (wrap == "up" or wrap == "down") and wrap or "down"
+end
+
+local function number(path, fallback) return tonumber(NS.GetSetting(path)) or fallback end
+
+--- The look both layouts and the slots read: icon size, spacing, padding, which way the bar grows
+--- (`vertical` while up or down) and wraps, the counts and where they sit, the labels (their line's
+--- height, `labelLine`, and `labelH` while shown, and whether they sit above), the icon zoom (a
+--- fraction off each side) and the grid's sort.
 --- @return table
 function MB.Look()
+    local grow = NS.GetSetting("bar.grow") or "right"
+    local labels = NS.GetSetting("bar.labels") == true
+    local line = number("bar.labelSize", BAR.LABEL_SIZE) + BAR.LABEL_PAD
     return {
         size = NS.GetSetting("bar.iconSize"), gap = NS.GetSetting("bar.spacing"),
-        vertical = NS.GetSetting("bar.orientation") == "vertical",
-        counts = NS.GetSetting("bar.counts") == true, labels = NS.GetSetting("bar.labels") == true,
+        pad = number("bar.padding", BAR.PAD),
+        grow = grow, vertical = grow == "up" or grow == "down",
+        wrapAfter = math.max(0, math.floor(number("bar.wrapAfter", 0))),
+        wrapGrow = across(grow, NS.GetSetting("bar.wrapGrow")),
+        counts = NS.GetSetting("bar.counts") == true, countPoint = NS.GetSetting("bar.countPoint"),
+        labels = labels, labelLine = line, labelH = labels and line or 0,
+        labelAbove = NS.GetSetting("bar.labelPoint") == "above",
+        zoom = number("bar.iconZoom", BAR.ZOOM) / 100,
         sort = NS.GetSetting("bar.gridSort"),
     }
+end
+
+-- Whether the pointer is over the bar or its open flyout (geometry, so a slot counts as the bar).
+local function pointerOver()
+    if frame and frame:IsMouseOver() == true then return true end
+    local fly = NS.MatsBarBar.Flyout()
+    return fly ~= nil and fly:IsShown() == true and fly:IsMouseOver() == true
+end
+
+--- The bar's alpha now: the Master controls' opacity, times bar.combatAlpha in combat, and while the
+--- pointer is not over it, times bar.fadeAlpha, or 0 under Show the bar "on hover". Unlocked or in
+--- test mode it is never faded, so it can be found and placed.
+--- @return number
+function MB.Alpha()
+    local a = number("alpha", 1)
+    if NS.IsTestMode() or not NS.GetSetting("locked") then return a end
+    if fighting() then a = a * number("bar.combatAlpha", 1) end
+    if pointerOver() then return a end
+    if NS.GetSetting("bar.show") == "hover" then return 0 end
+    return a * number("bar.fadeAlpha", 1)
+end
+
+--- Re-apply the alpha (the pointer entered or left the bar, a slot or the flyout). Plain SetAlpha on
+--- a frame of ours: safe in combat.
+function MB.UpdateFade()
+    if frame then frame:SetAlpha(MB.Alpha()) end
 end
 
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
@@ -338,6 +438,8 @@ local function build()
         self:StopMovingOrSizing()
         savePoint()
     end)
+    f:SetScript("OnEnter", function() MB.UpdateFade() end)
+    f:SetScript("OnLeave", function() MB.UpdateFade() end)
     -- bar.flyout "click": a click on the bar's body (not a button) closes the open flyout.
     f:SetScript("OnMouseDown", function()
         if NS.GetSetting("bar.flyout") == "click" then NS.MatsBarBar.Close() end
@@ -369,6 +471,7 @@ end
 local function lay(model)
     for _, p in pairs(pools) do Pool.ReleaseAll(p) end
     local look = MB.Look()
+    pad = look.pad
     local w, h
     if NS.GetSetting("bar.layout") == "grid" then
         NS.MatsBarBar.Close()
@@ -386,7 +489,8 @@ local function paint()
     lay(model)
     local unlocked = not locked()
     frame:SetScale(NS.GetSetting("scale"))
-    frame:SetAlpha(NS.GetSetting("alpha"))
+    NS.MatsBarSlot.Backdrop(frame)   -- the backdrop and border rows
+    frame:SetAlpha(MB.Alpha())
     frame:SetShown(#model > 0 or unlocked)
     if not frame:IsShown() then NS.MatsBarBar.Close() end
     if frame.handle then frame.handle:SetShown(unlocked and frame:IsShown()) end

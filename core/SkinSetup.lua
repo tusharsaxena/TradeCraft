@@ -57,7 +57,11 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- a trough in `tc.barTrough` (the mockup's #0d0c0a, the skin's bar background elsewhere) inside the
 -- `tc.barEdge` edge, filled in `tc.barFill` while short (the mockup's blue, the skin's bar fill
 -- elsewhere) and in `tc.barDone` once the need is held (the mockup's green; the library has no bar
--- done token, so the meaning color good elsewhere).
+-- done token, so the meaning color good elsewhere). The mats bar's category accents (the window redo's
+-- R5: a category's label with Category accents on, and the slot edge with Slot border by category)
+-- are one token per family of categories (core/Constants.lua C.CATEGORY_ACCENT): herbs green, metal
+-- and stone steel, cloth and leather tan, food orange, elemental and enchanting violet, the rest gray
+-- under Ka0s Default, and the nearest meaning color elsewhere.
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -80,6 +84,12 @@ NS.SKIN_TOKENS = {
     ["tc.barTrough"]    = { default = { 0.051, 0.047, 0.039, 1 }, follow = "bar.bg" },
     ["tc.barFill"]      = { default = { 0.310, 0.561, 0.847, 1 }, follow = "bar.fill" },
     ["tc.barDone"]      = { default = { 0.345, 0.761, 0.353, 1 }, follow = "sem.good" },
+    ["tc.catHerb"]      = { default = { 0.435, 0.827, 0.478, 1 }, follow = "sem.good" },
+    ["tc.catMetal"]     = { default = { 0.620, 0.659, 0.718, 1 }, follow = "sem.neutral" },
+    ["tc.catHide"]      = { default = { 0.800, 0.620, 0.400, 1 }, follow = "sem.gold" },
+    ["tc.catFood"]      = { default = { 1.000, 0.553, 0.349, 1 }, follow = "sem.warn" },
+    ["tc.catMagic"]     = { default = { 0.702, 0.553, 1.000, 1 }, follow = "sem.info" },
+    ["tc.catOther"]     = { default = { 0.620, 0.620, 0.620, 1 }, follow = "sem.unknown" },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

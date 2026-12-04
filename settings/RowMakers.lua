@@ -6,7 +6,8 @@ local _, NS = ...
 -- defaults/Profile.lua (savedvariables-§2) by the caller.
 --
 --   M.bool / M.pick / M.slider / M.map   a row of that kind, added to the list M.Collect is filling
---   M.add(row)                           a row built by hand (a color swatch)
+--   M.color(path, default, token, ...)   a color swatch that starts on the skin's `token` (FROM_SKIN)
+--   M.add(row)                           a row built by hand
 --   M.with(base, fields)                 a copy of `base` with `fields` over it (shared group fields)
 --   M.unless(path, want)                 the library's `disabledIf` predicate: dimmed while `path` is not `want`
 --   M.choices{ v1, label1, ... }         a dropdown's ordered { value, text } list
@@ -107,13 +108,32 @@ local function slider(path, default, lo, hi, step, label, tip, extra)
         label = label, tooltip = tip, validate = inRange(lo, hi) }, extra)
 end
 
+-- A color row that defaults to the skin (the window redo's R5): it stores FROM_SKIN ("@skin",
+-- LibKa0s-Skin-1.0's value for "take this from the skin"), never nil, so the page's reset reaches it
+-- and puts it back on the skin; a pick stores { r, g, b, a }. While it is on the skin the swatch shows
+-- the skin's `token` (the flow engine's `skinValue`), so a skin switch shows in the panel too.
+local FROM_SKIN = "@skin"
+
+local function colorOrSkin(v) return v == FROM_SKIN or isColor(v) end
+
+local function color(path, default, token, label, tip, extra)
+    return extend({ path = path, type = "color", default = default, label = label, tooltip = tip,
+        validate = colorOrSkin, hasAlpha = true,
+        skinValue = function()
+            if type(NS.GetSetting(path)) == "table" then return nil end
+            local r, g, b, a = NS.Skin.Color(token)
+            if r == nil then return nil end
+            return { r, g, b, a or 1 }
+        end }, extra)
+end
+
 local function map(path, default, validate, label, tip, extra)
     return extend({ path = path, type = "map", default = default, label = label, tooltip = tip,
         validate = validate, skipRender = true }, extra)
 end
 
 Settings.RowMakers = {
-    add = add, bool = bool, pick = pick, slider = slider, map = map,
+    add = add, bool = bool, pick = pick, slider = slider, map = map, color = color, FROM_SKIN = FROM_SKIN,
     with = with, unless = unless, choices = choices, wholeIn = wholeIn, isColor = isColor,
     Collect = function(fn)
         local out, saved = {}, into

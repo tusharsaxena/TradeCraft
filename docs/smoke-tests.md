@@ -16,7 +16,7 @@ free number in its theme, and a retired number is never reused.
 | MATS-1..5 | Mats tree | A bar slot opens it with its four columns, back and forward, the drop point and the lock, its strata over the Professions window, the action bar on the selected recipe row |
 | NAV-1..6 | Moving between the trees | The go mark, Ctrl-click, Shift-click links, the row menu, the swap mark both ways, Show in Professions then a craft with no taint |
 | CARD-1..8 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, a potion's Use text, a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's sections, waypoint and Mats tree link, the bar against ItemTree's |
-| BAR-1..17 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title |
+| BAR-1..22 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's four tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and when to show |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
@@ -239,18 +239,18 @@ plan's M4, and CARD with its M5.
   over the bar, the flyout draws above the bar, not under the window's edge. A right-click on a
   category or a mat does nothing. Result:
 - **BAR-7. Grid.** Set Layout to Grid → one row per category, its name on the left, its items after
-  it, most held first; Sort the grid → By name reorders each row. Orientation Vertical turns the
+  it, most held first; Sort the grid → By name reorders each row. Bar grows Down turns the
   rows into columns, each name clipped to its column. Switch back and forth a few times → no stray button is left on screen. Result:
 - **BAR-8. Clicks.** Click a mat → the Mats tree window (`TradeCraft - Mats Tree`, MATS-1) opens on it
   (the item, then the recipes using it, the ones you know first; one recipe reads "Used in 1
   recipe"); the Recipe tree does not open. Shift+click
   with the chat box open → the mat's link is inserted; with it closed → chat says to open it. Alt+click → the mat leaves the bar and chat says where to bring it back. Result:
-- **BAR-9. Category order.** Mats bar → Order and hidden mats → each category is a boxed row with the
+- **BAR-9. Category order.** Mats bar → Order → each category is a boxed row with the
   move handle at its left; pointing at the handle says "Drag to reorder". Drag Cloth above Herb → a
   line shows where it will land, and on release both the bar and the grid list Cloth first; `/reload`
   keeps it; the page's Defaults restores the default order. Switch to another tab and back a few
   times → no handle or box turns up on any other row of the panel. Result:
-- **BAR-10. Hidden mats.** On the same tab the mat Alt+clicked in BAR-8 is listed; Remove → it is
+- **BAR-10. Hidden mats.** On the Items tab the mat Alt+clicked in BAR-8 is listed under Never show; Remove → it is
   back on the bar. Add a mat by id or link → it leaves the bar. Result:
 - **BAR-11. Uncached items.** After clearing the cache (log in fresh), the bar's first draw may show a
   question mark on a mat → it turns into the mat's icon a moment later with no error. Result:
@@ -275,7 +275,7 @@ plan's M4, and CARD with its M5.
 - **BAR-15. A long category becomes rows of four.** Carry seven or more kinds of herb → the Herb flyout lays rows of four, the biggest stack
   in the row next to the button (the bottom row opening upward, the top row opening downward); with
   six it is one column. Drag the bar near the screen's top with a long category → the flyout opens
-  downward and stays on screen. Set Orientation Vertical, with the bar at the screen's left and then
+  downward and stays on screen. Set Bar grows Down, with the bar at the screen's left and then
   its right → the flyout opens to the right, then the left, turned sideways: six mats are one row
   running away from the bar, seven or more columns of four, the biggest stack next to the button.
   Result:
@@ -292,6 +292,37 @@ plan's M4, and CARD with its M5.
 - **BAR-17. The drag strip's title.** `/tc unlock` → the bar's drag strip reads `TradeCraft - Mats
   bar` (no "Ka0s"), and pointing at the strip shows the same title over "Drag to move the mats bar.";
   `/tc lock` hides it. Result:
+- **BAR-18. The Mats bar page's four tabs** (the window redo's R5). Open Mats bar → the tabs read
+  Layout, Look, Items and Order. Layout shows a Bar block (Show the mats bar, Layout, Bar grows,
+  Buttons before wrap, Wrap grows, Icon size, Spacing, Padding, Sort the grid, Scale) and a Flyout
+  block (Opens on, Icons grow, Column holds up to, Then rows of, Sort, Flyout scale, Gap from the
+  bar, Close after leaving); Look shows Backdrop and border (with Opacity), Slots, When to show and
+  Colors. Moving Scale or Opacity here moves General's Master controls slider too. Result:
+- **BAR-19. Grow and wrap.** With five or more categories held: Bar grows Left → the first category
+  is at the right end; Up and Down → one column, the first at the bottom or the top. Set Buttons
+  before wrap to 2 → the bar breaks into lines of two, the next line below (Wrap grows Down) or above
+  (Up); with Bar grows Down, Wrap grows offers Right and Left only. Padding 12 → the icons sit further
+  in from the backdrop's edge. Reopen the page with a profile last saved by v0.2.0 with Orientation
+  Vertical → Bar grows reads Down and Wrap grows Right, and the bar is still a column. Result:
+- **BAR-20. The flyout's settings.** Icons grow Left (and Up, Down, Right) → every flyout opens that
+  way wherever the bar sits; Away from the screen edge → the v0.2.0 rule. Column holds up to 3, Then
+  rows of 2 → four herbs open as two rows of two. Sort By name, then By quality → the first slot next
+  to the button follows. Flyout scale 150% → the flyout is larger than the bar; Gap from the bar 12 →
+  it stands off; Close after leaving 1.5 → a hover flyout lingers that long. Result:
+- **BAR-21. Backdrop, border and slot colors, through a skin switch.** Backdrop color and Border color
+  show the skin's colors. Pick a red backdrop and a green border → the bar and its flyout take them;
+  switch skins → both stay red and green while the icons and labels follow the new skin; the page's
+  Defaults → both go back to the skin's. Bar backdrop off → no fill, the edge stays; Bar border off →
+  no edge; Border thickness 3 → a thicker flat edge. Slot border Item quality → each slot edged in its
+  item's quality color; Category → in its category's accent (herbs green, cloth tan), and a skin
+  switch recolors it; Icon zoom 0 → the icons' dark rims show, 20 → they crop tighter. Count position
+  Top left, Label position Above the slot, Label size 14, Label text Short name (Elem., Ench., Leath.)
+  and Category accents each show at once. Result:
+- **BAR-22. When to show.** Fade when not hovered 40% → the bar dims until the pointer is over it, a
+  slot or the open flyout, and comes back on leaving. Show the bar On hover → it is unseen until
+  pointed at (still there to point at), and `/tc unlock` shows it in full to be placed. In combat 30%
+  → it dims as a fight starts and comes back after. Out of combat only → it hides the moment a fight
+  starts, with no taint or blocked-action message, and returns after. Result:
 
 ## Mats tree
 
@@ -690,5 +721,6 @@ apart, values right-aligned.
 | CARD-2..8 | the window redo (R2) | the card's sections, the four-band bar, the coin icons (`C_CurrencyInfo.GetCoinTextureString`) and the gathered lines' node skills and zones have only the headless suite behind them |
 | BAR-14..17, TREE-22 | v0.2.0 (the plan's M7) | the macro-bar look, the flyout's shape and the game item tooltip on the slots and the reagent rows have only the headless suite behind them; `GET_ITEM_INFO_RECEIVED` and `SetItemByID` on WoW Forever are unverified |
 | TRACK-1..6 | the window redo (R4) | the tracker's title band and marks, its folding bands and its bars (trough, fill, done color, centered count) and their skin repaint have only the headless suite behind them |
+| BAR-18..22 | the window redo (R5) | the Mats bar page's Layout and Look tabs, grow and wrap, the flyout's settings, the color rows through a skin switch, the quality and category edges, the fade and the combat rows, and the orientation migration have only the headless suite behind them; `C_Item.GetItemQualityByID` and `GetItemQualityColor` on WoW Forever are unverified |
 | TOOLTIP-1..3, BAR-16, TREE-22 | the window redo (R3) | the two-line block elsewhere and no block on the slots and the tree rows (the owner check in the post call) have only the headless suite behind them; a `TOOLTIP_DATA_UPDATE` refresh of our own tooltip on WoW Forever is unverified |
 | BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |
