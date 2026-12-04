@@ -73,7 +73,9 @@ local function setup(opts)
     end })
     c.M = M
     M.bags = c.bags
-    c.fdb = FDBK.install(c.m, { preset = "present", client = "forever" })
+    local data = FDBK.fixture()
+    if opts.edit then opts.edit(data) end
+    c.fdb = FDBK.install(c.m, { preset = "present", client = "forever", data = data })
     if opts.load ~= false then c.NS.Classify:LoadSources() end
     c.NS.MAT_CATEGORIES[I.herb] = "Herb"
     c.changed = 0
@@ -108,6 +110,19 @@ test("shopping only vendor leaves", function()
     assertEqual(list[1].n, 4, "6 needed, 2 held")
     assertEqual(list[1]["for"][1], KIT, "the recipe it is for")
     assertEqual(c.changed, 1, "SHOP_CHANGED once")
+    c.done()
+end)
+
+test("shopping: a gathered herb some vendor also sells is not to buy", function()
+    -- red under: any vendor listing (limited or not) outranking the Herb category, so the herb lands
+    -- on the list (the in-game Earthroot / Peacebloom / Silverleaf report)
+    local c = setup({ edit = function(d)
+        d.vend[I.herb] = { F.vendor, F.trainer }
+        d.vendx[F.vendor][I.herb] = { p = 20, s = 4 }
+    end })
+    c.NS.Shopping:Add(KIT, 1)
+    assertTrue(c.entry(F.ore) ~= nil, "the ore is still to buy")
+    assertTrue(c.entry(I.herb) == nil, "the herb is gathered, not bought")
     c.done()
 end)
 

@@ -63,7 +63,9 @@ local function setup(opts)
         if opts.load then c.NS.Classify:LoadSources() end
     end
     c.NS.MAT_CATEGORIES[I.herb] = "Herb"
-    c.NS.MAT_CATEGORIES[F.ore] = "Ore"
+    -- The ore stands for a vendor good here (Weak Flux): a gathered category (Ore) would outrank
+    -- its unlimited vendor (Classify's order), so it is filed under Parts.
+    c.NS.MAT_CATEGORIES[F.ore] = "Parts"
     -- Hover `itemID` on a fresh tooltip (or `tip`) through every item post call; the lines written.
     function c.hover(itemID, tip, data)
         tip = tip or newTip(c.m)
@@ -155,7 +157,7 @@ test("tooltip: in combat only the cheap lines", function()
     assertEqual(reads, 0, "no source read in combat")
     assertEqual(lines[1], "Ka0s TradeCraft")
     assertFalse(c.find(lines, "Vendor") ~= nil, "no source line in combat")
-    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(2, L(c, "Ore"))), table.concat(lines, "\n"))
+    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(2, L(c, "Parts"))), table.concat(lines, "\n"))
     c.done()
 end)
 
@@ -268,7 +270,7 @@ test("tooltip: refills of one item build its lines once, ranking the vendors onc
     c.bags[F.ore] = 4
     c.bump()
     local lines = c.hover(F.ore)
-    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(4, L(c, "Ore"))), "a bag change rebuilds")
+    assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(4, L(c, "Parts"))), "a bag change rebuilds")
     c.m.__fireEvent("ZONE_CHANGED_NEW_AREA")
     c.hover(F.ore)
     assertEqual(sources, 3, "a zone change rebuilds (the Nearest line)")

@@ -2,10 +2,20 @@ local _, NS = ...
 -- modules/Classify.lua — NS.Classify: an item's primary source badge, every source ForeverDB names
 -- for it, and its mat category (the plan's M2, the design's §6.2).
 --
--- PRIMARY, first match wins: an unlimited vendor ("vendor"); a recipe makes it ("crafted", from
--- LibKa0s-Recipes-1.0's ByMade); gathered, with a subtype: a herb or mining node (an object source
--- whose name is in the gathering-node list), skinning, fishing (the category seed says Fish), a mob
--- drop, a container; else "unknown".
+-- PRIMARY, first match wins (the owner's order: crafted > gathered > vendor):
+--   1. a recipe makes it: "crafted" (LibKa0s-Recipes-1.0's ByMade);
+--   2. a gathering profession: "gathered" with subtype herb or mining (an object source whose name
+--      is in the gathering-node list), skinning, fishing (the category seed says Fish), or, with no
+--      such row, the item's category (Herb, Ore, Stone, Leather, Fish);
+--   3. an UNLIMITED vendor: "vendor" (ForeverDB's vendorInfo entry with no `vendx` stock);
+--   4. a mob drop or a container: "gathered" with subtype drop / container;
+--   5. a limited vendor and nothing else: "vendor" (it is the item's one source, so buying it is
+--      still the way to get it; the shopping list caps it at the stock);
+--   6. else "unknown".
+-- Nearly every gathered mat is also sold somewhere in limited supply, and ForeverDB does not mark
+-- every such listing limited, so no vendor outranks a gathering profession (the in-game report:
+-- Earthroot, Peacebloom and Silverleaf badged "Vendor"). An unlimited vendor does outrank a mob drop
+-- or a container, so a vendor good with a stray drop row (Empty Vial, Weak Flux) stays "Vendor".
 --
 -- NOTHING HERE LOADS ForeverDB. Its sources are read only once the base addon is loaded (by
 -- Classify:LoadSources, which the Mats tree and the reagent badges call where the player asked for
@@ -65,6 +75,8 @@ function Classify:Category(itemID)
     return self:MatCategory(itemID) or "Other"
 end
 
+-- Whether `src` names a vendor without a stock limit (a pre-minor-5 shape, vendors without
+-- vendorInfo, counts every vendor as unlimited).
 local function unlimitedVendor(src)
     local info = src.vendorInfo
     if type(info) ~= "table" then return #(src.vendors or {}) > 0 end
@@ -72,6 +84,10 @@ local function unlimitedVendor(src)
         if not v.limited then return true end
     end
     return false
+end
+
+local function anyVendor(src)
+    return #(src.vendors or {}) > 0 or #(src.vendorInfo or {}) > 0
 end
 
 -- The gathering-node subtype of the item's object sources, or nil.
@@ -84,14 +100,19 @@ local function nodeSub(src)
     return nil
 end
 
--- The gathered subtype from ForeverDB's rows (src may be nil: no source rows at all).
-local function gatheredSub(itemID, src)
+-- The gathering-profession subtype from ForeverDB's rows, else the item's category (src may be
+-- nil: no source rows at all).
+local function professionSub(itemID, src)
     local sub = src and nodeSub(src)
     if sub then return sub end
     if #fdb().SkinnedFrom(itemID) > 0 then return "skinning" end
-    if Classify:Category(itemID) == "Fish" then return "fishing" end
-    if src and #(src.creatures or {}) > 0 then return "drop" end
-    if src and #(src.items or {}) > 0 then return "container" end
+    return GATHERED_BY_CATEGORY[Classify:Category(itemID)]
+end
+
+-- The drop / container subtype from ForeverDB's rows, or nil.
+local function lootSub(src)
+    if #(src.creatures or {}) > 0 then return "drop" end
+    if #(src.items or {}) > 0 then return "container" end
     return nil
 end
 
@@ -99,13 +120,17 @@ local function crafted(itemID)
     return #NS.Recipes.ByMade(itemID) > 0
 end
 
--- Primary with ForeverDB readable.
+-- Primary with ForeverDB readable, in the header's order.
 local function primaryWithSources(itemID)
-    local src = fdb().ItemSources(itemID)
-    if src and unlimitedVendor(src) then return "vendor", nil end
     if crafted(itemID) then return "crafted", nil end
-    local sub = gatheredSub(itemID, src) or GATHERED_BY_CATEGORY[Classify:Category(itemID)]
+    local src = fdb().ItemSources(itemID)
+    local sub = professionSub(itemID, src)
     if sub then return "gathered", sub end
+    if not src then return "unknown", nil end
+    if unlimitedVendor(src) then return "vendor", nil end
+    sub = lootSub(src)
+    if sub then return "gathered", sub end
+    if anyVendor(src) then return "vendor", nil end
     return "unknown", nil
 end
 
