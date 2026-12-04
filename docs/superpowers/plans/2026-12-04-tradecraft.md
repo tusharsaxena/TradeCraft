@@ -21,7 +21,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M0c Standards text + roster row | [x] pushed | WowAddonStandards `feat/2026-12-04-add-tradecraft` | 30e9b26, 81bb9b3 (v2.126.0) |
 | M1 Scaffold + repo + issues | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | 3095787, 979ebcd, 03b1785, d64be62; issues TradeCraft#1, ItemSearch#8 |
 | M2 Data core | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047, 8c9ed37, review fix 623dd7b (229 pass; matcats 1.60.1.71139, 412 trade goods) |
-| M3 Recipe-list pips + filter | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343, 779acb7 (246 pass; luacheck 0/0; lizard clean) |
+| M3 Recipe-list pips + filter | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343 (not green alone: prose, fixed by 779acb7), 779acb7, 26f2468, review fix 9cff245 (254 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M4 Reagent badges | [ ] | TradeCraft | — |
 | M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
 | M6 Mats bar | [ ] | TradeCraft | — |
@@ -295,7 +295,7 @@ else
 - Diagnostics: `integrations` gains `recipe list: attached= filter= passCount=`. The probe gains `ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoaded`, `RecipeList.FilterDropdown` and `RecipeList.ScrollBox.GetDataProvider`.
 - Tests: the kit has no ScrollBox mock, so `tests/test_recipe_list.lua` builds a fake Professions window with a recorded `GetPoint` (the kit's frames answer GetPoint with themselves). `tests/datacore_env.lua` passes `opts.mock` through. Review Focus 4's "linked view untouched" is in it and checks three things: no pip, no evaluation, no known-cache write.
 
-**M3 review fixes (sha in the ledger), recorded here.**
+**M3 review fixes (9cff245), recorded here.**
 
 - Major fixed (both reviews): the chip is repainted on every `TRADE_SKILL_DATA_SOURCE_CHANGED`, filter on or off, so it hides when the open window switches to a linked or guild view and comes back on your own. `SetFilter(true)` is refused (returns false, state unchanged) on a linked or guild view.
 - Major fixed (review 2; minor in review 1): the filter's work runs only while the list is shown. `passWanted` and the row half of `Repaint` check `list:IsVisible()` (pcall-guarded); the chip is still repainted. The list's `OnShow` repaints the rows and restarts the pass.
