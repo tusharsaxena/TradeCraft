@@ -324,9 +324,13 @@ and unregistered by the stand-down.
   reagent or mat row call `NS.Tooltip.ShowItem(el, itemID, extras, group)`, which owns GameTooltip
   for the element (LibKa0s-Tooltip-1.0 `Own`), fills it with `SetItemByID` (so the post call above
   writes the block, and other addons add theirs), appends the surface's extra lines, told by
-  `NS.Tooltip.WroteBlock` (the block's mark) whether the block is on it so nothing is said twice,
-  shows it and places it beside the surface's window group (`PlaceOr`, body). An uncached item reads
-  "Loading item N" and is asked for.
+  `NS.Tooltip.WroteBlock` (the block's mark; without TooltipBlock, the fallback hook's record of its
+  last write) whether the block is on it so nothing is said twice, shows it and places it beside the
+  surface's window group (`PlaceOr`, body). A single extra line wraps unless it opts out (the slot's
+  click hints). The extras are kept per owning element until `HideItem`, so a refill the client runs
+  on its own (a `TOOLTIP_DATA_UPDATE` refresh re-runs the item fill and the post calls) appends them
+  again from the same post call, after the block. An uncached item reads "Loading item N" and is asked
+  for once a session (`NS.TreeModel:Request`).
 - **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
   click is where the player asked; in combat it says the add waits and queues it, replayed once on
   `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
@@ -409,9 +413,11 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   grid slots, grid labels) is released and `bar.layout` lays the model, `NS.MatsBarBar` (one button
   per category, its top item's icon, its total and its name) or `NS.MatsBarGrid` (one row per
   category, sorted by `bar.gridSort`), every slot drawn by `NS.MatsBarSlot` in the macro-bar look
-  (v0.2.0's M7: the icon's HUD edge, the count and the label in the HUD face, the bar's bar.bg and
-  bar.border backdrop, repainted on a skin switch). The bar's flyout (bar layout) opens on a hover
-  out of combat or on a click (`bar.flyout`) over its button, up or down by screen half, with no
+  (v0.2.0's M7: the icon's HUD edge, the count and the label in the HUD face on an overlay over that
+  edge, the bar's bar.bg and bar.border backdrop with its edge in the skin's bar border style and size,
+  repainted on a skin switch). The bar's flyout (bar layout) opens on a hover
+  out of combat or on a click (`bar.flyout`) over its button, up or down by screen half (to the side
+  on a vertical bar, the shape turned so the first column is the nearest), with no
   header and no hint: the category's items most held first, the first next to the button, one
   column up to six and rows of four past that (`NS.MatsBarBar.FlyoutLayout`), clamped to the
   screen; a rebuild re-opens it on the same category. It sits one strata above the bar
@@ -421,7 +427,9 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   is the game's item tooltip beside the bar (beside the bar and its flyout for a flyout slot) with
   `NS.MatsBarSlot.TooltipExtras` after it: "Shopping list: need N more" while the list needs it, used
   in and held while the TradeCraft block is off, and the three click hints last; a repaint and the
-  item's `GET_ITEM_INFO_RECEIVED` refill the hovered slot's. A slot's click
+  item's `GET_ITEM_INFO_RECEIVED` refill the hovered slot's while it is on screen. In combat a hover
+  on another category than the open one does not hold the open flyout, which closes after its grace.
+  A slot's click
   opens `NS.MatsTree.ShowItem(item)` (v0.2.0's M4), Shift+click inserts its chat link, Alt+click adds it
   to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
   with nothing to show hides; the stand-down hides the bar and closes its flyout.

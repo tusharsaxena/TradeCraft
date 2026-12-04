@@ -369,7 +369,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (43)
+### test_matsbar.lua (49)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -398,6 +398,12 @@ Total.
 - mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with the shopping-list need and the click hints after the TradeCraft block, and no duplicate lines
 - mats bar: with the TradeCraft block off the slot still adds used in and held
 - mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while hovered
+- mats bar: a client refresh of a slot's item tooltip keeps its extras, the hints still last
+- mats bar: the slot's extra lines wrap, its click hints stay one line
+- mats bar: an uncached slot item is asked for once however often its slot is hovered
+- mats bar: in combat a hover on another category lets the open flyout close after its grace
+- mats bar: the flyout lays its slots from the corner by the button in all four directions, sideways on a vertical bar
+- mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
 - mats bar: the flyout opens upward low on the screen and downward high on it
 - mats bar: with bar.flyout on click, hover does nothing and a click toggles
 - mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
@@ -430,7 +436,7 @@ Total.
 - waypoint: turning waypoint.arrow off clears an arrow already up
 - waypoint: a profile switch to one with waypoint.arrow off clears the arrow
 
-### test_tooltip.lua (18)
+### test_tooltip.lua (19)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
@@ -449,6 +455,7 @@ Total.
 - tooltip: refills of one item build its lines once, ranking the vendors once
 - tooltip: no first recipe-index build inside combat
 - tooltip: library-absent fallback skips comparison tooltips
+- tooltip: without TooltipBlock our item tooltip still knows the block is on it (no duplicate held or used-in)
 - tooltip: a fill is one tooltip bracket
 
 ### test_shopping.lua (42)
@@ -744,9 +751,9 @@ Total.
 | test_tree_nav.lua | 13 |
 | test_recipe_card.lua | 22 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 43 |
+| test_matsbar.lua | 49 |
 | test_waypoint.lua | 12 |
-| test_tooltip.lua | 18 |
+| test_tooltip.lua | 19 |
 | test_shopping.lua | 42 |
 | test_tracker.lua | 16 |
 | test_probe.lua | 8 |
@@ -769,4 +776,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **571** |
+| **Total** | **578** |

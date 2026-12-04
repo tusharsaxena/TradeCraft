@@ -201,7 +201,8 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   line: every herb you hold in one column (rows of four past six, BAR-15), the biggest stack next to
   the button; it opens upward with the bar low on the screen and downward with the bar dragged to
   the top; leaving it closes it a moment later, moving into it keeps it open. In combat pointing
-  opens nothing (a flyout already open stays). Set Mats bar → Open a category to On click → pointing opens
+  opens nothing (a flyout already open stays while the pointer is on it or on its own category;
+  pointing at another category lets it close a moment later). Set Mats bar → Open a category to On click → pointing opens
   nothing, a click opens it, and a second click on it, a click on the bar's body, a plain click on
   a mat or a click anywhere else on screen closes it (moving away and Escape leave it open). A click
   inside the flyout's empty space keeps it open. With the Recipe tree window or the Settings panel open
@@ -236,13 +237,18 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   the mats bar under Ka0s Default, then under a second skin (Obsidian) → the mats bar reads as the
   same family: square icons with a thin black edge (the second skin's own icon edge), the count at
   each slot's bottom right in the HUD face and color, the category name under each slot in the HUD
-  label color (gold under Ka0s Default), on the bar's dark backdrop with a thin edge; the flyout
-  wears the same backdrop. Switch skins with the bar up → every slot, label and the backdrop follow
+  label color (gold under Ka0s Default), the count never cut by the icon's edge even at the smallest
+  Icon size, on the bar's dark backdrop with a thin edge; the flyout wears the same backdrop. Under
+  WoW Default the bar's and the flyout's edge is the skin's own bar border (the tooltip-style edge),
+  as ConsumableMaster's bar draws it, and one crisp pixel under Ka0s Default. Switch skins with the bar up → every slot, label and the backdrop follow
   without a `/reload`. Result:
 - **BAR-15. A long category becomes rows of four.** Carry seven or more kinds of herb → the Herb flyout lays rows of four, the biggest stack
   in the row next to the button (the bottom row opening upward, the top row opening downward); with
   six it is one column. Drag the bar near the screen's top with a long category → the flyout opens
-  downward and stays on screen. Result:
+  downward and stays on screen. Set Orientation Vertical, with the bar at the screen's left and then
+  its right → the flyout opens to the right, then the left, turned sideways: six mats are one row
+  running away from the bar, seven or more columns of four, the biggest stack next to the button.
+  Result:
 - **BAR-16. The slot tooltip is the game's item tooltip** (owner ruling 8). Point at a mat in the
   flyout and in the grid → the game's own item tooltip: the name in its quality color, TradeCraft's
   block (`TradeCraft`, the source badge and best source, used in N recipes with the first names,
@@ -251,7 +257,10 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   link`, `Alt-click: hide` in gray, nothing said twice. Turn off Add TradeCraft to item tooltips →
   the slot adds `Used in N recipes, K known` and `Held: N` instead of the block. In combat the
   tooltip still opens. With a fresh cache, the first hover may read `Loading item N` → it fills in a
-  moment while the pointer stays. Result:
+  moment while the pointer stays. Keep the pointer on a mat while you loot or sell something (or
+  while Auctionator or the client refreshes the tooltip) → the need line and the click hints stay,
+  still last. A long extra line (the shopping-list need, or a reagent row's note with the block off)
+  wraps rather than stretching the tooltip across the screen. Result:
 - **BAR-17. The drag strip's title.** `/tc unlock` → the bar's drag strip reads `TradeCraft - Mats
   bar` (no "Ka0s"), and pointing at the strip shows the same title over "Drag to move the mats bar.";
   `/tc lock` hides it. Result:

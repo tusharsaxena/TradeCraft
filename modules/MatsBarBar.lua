@@ -35,7 +35,7 @@ local hovered = {}       -- the frames the pointer is over (button, flyout, its 
 local closeTimer
 local MOUSE_DOWN = "GLOBAL_MOUSE_DOWN"   -- heard only while the flyout is open (frame-layering-§4)
 local laid = {}          -- category key -> { button, cat }, as last laid
-local offsets = setmetatable({}, { __mode = "k" })   -- flyout slot -> its distance from the button
+local offsets = setmetatable({}, { __mode = "k" })   -- flyout slot -> { off, corner, x, y } as laid
 
 -- ── the bar ─────────────────────────────────────────────────────────────────────────────────
 
@@ -142,7 +142,7 @@ local function placeSlot(s, dir, away, across, step)
     else x, y = -a, -b end
     s:ClearAllPoints()
     s:SetPoint(CORNER[dir], fly, CORNER[dir], x, y)
-    offsets[s] = away * step
+    offsets[s] = { off = away * step, corner = CORNER[dir], x = x, y = y }
 end
 
 local function byCount(a, b)
@@ -237,6 +237,10 @@ end
 --- The flyout frame, nil before it first opened.
 function BL.Flyout() return fly end
 
+--- The category key of the flyout on screen now, nil while it is closed.
+--- @return string|nil
+function BL.OpenKey() return (fly and fly:IsShown()) and open.key or nil end
+
 --- Which way the open flyout opened: "up", "down", "left" or "right" (nil while closed).
 function BL.Direction() return open.key and open.direction or nil end
 
@@ -250,7 +254,15 @@ end
 --- How far flyout slot `s` sits from its category button, in pixels along the opening (0 for the slots
 --- next to it); nil for a slot never laid.
 --- @return number|nil
-function BL.SlotOffset(s) return offsets[s] end
+function BL.SlotOffset(s) return offsets[s] and offsets[s].off end
+
+--- Where flyout slot `s` was laid: the flyout corner it hangs from and its x, y from that corner (the
+--- suite's read, since the kit's frames record no anchors); nil for a slot never laid.
+--- @return string|nil, number|nil, number|nil
+function BL.SlotPlace(s)
+    local o = offsets[s]
+    if o then return o.corner, o.x, o.y end
+end
 
 --- The flyout pool's size (parked plus out).
 function BL.PoolSize()

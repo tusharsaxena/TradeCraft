@@ -315,6 +315,41 @@ test("tooltip: library-absent fallback skips comparison tooltips", function()
     c.done()
 end)
 
+
+test("tooltip: without TooltipBlock our item tooltip still knows the block is on it (no duplicate held or used-in)", function()
+    -- red under: WroteBlock answering false whenever the block library is absent, while the
+    -- OnTooltipSetItem fallback still writes the block's lines, so a slot repeats used-in and held
+    local c = setup({ noProcessor = true, skip = { "libs/LibKa0s/TooltipBlock.lua" } })
+    local gt, current = c.m.GameTooltip, nil
+    gt.lines = {}
+    rawset(gt, "AddLine", function(self, text) self.lines[#self.lines + 1] = text end)
+    rawset(gt, "AddDoubleLine", function(self, l, r) self.lines[#self.lines + 1] = l .. " | " .. r end)
+    rawset(gt, "SetText", function(self, text) self.lines = { text } end)
+    rawset(gt, "NumLines", function(self) return #self.lines end)
+    rawset(gt, "IsForbidden", function() return false end)
+    rawset(gt, "GetItem", function()
+        if current then return "Fixture Herb", "|cffffffff|Hitem:" .. current .. "::::::::|h[Fixture Herb]|h|r" end
+    end)
+    rawset(gt, "SetItemByID", function(self, id)
+        self.lines, current = {}, id
+        local hook = self:GetScript("OnTooltipSetItem")
+        if hook then hook(self) end
+    end)
+    local el, seen = c.m.__stubFrame(), nil
+    local function extras(wrote)
+        seen = wrote
+        return {}
+    end
+    assertTrue(c.NS.Tooltip.ShowItem(el, I.herb, extras), "shown")
+    assertEqual(gt.lines[1], "TradeCraft", table.concat(gt.lines, "\n"))
+    assertTrue(seen == true, "the extras were told the block is on it")
+    assertTrue(c.NS.Tooltip.WroteBlock(gt, I.herb))
+    c.NS.SetByPath("tooltip.enabled", false)
+    c.NS.Tooltip.ShowItem(el, I.herb, extras)
+    assertTrue(seen == false, "a later fill without the block is not taken for one")
+    c.done()
+end)
+
 test("tooltip: a fill is one tooltip bracket", function()
     local c = setup()
     local P, seen, realNote = c.NS.Perf, {}, c.NS.Perf.Note

@@ -10,13 +10,19 @@ local _, NS = ...
 -- so a skin switch repaints it), the count at the bottom right and the label under the slot in the HUD
 -- face (S.HudFont, at C.MATS_BAR.COUNT_SIZE and LABEL_SIZE scaled by the skin's HUD size) in hud.text
 -- and hud.label. S.HudFont is not recorded, so the faces and colors are painted through NS.SkinPaint,
--- which repaints them after a skin switch. The backdrop is bar.bg with a one-pixel bar.border edge.
+-- which repaints them after a skin switch. The count and the label sit on an overlay child frame two
+-- levels over the slot, above the icon edge's holder (one level over), as ConsumableMaster's
+-- MacroBarButton does, so the edge never cuts the count's outline. The backdrop is bar.bg with a
+-- bar.border edge in the skin's bar border (S.BarBorder: its style through LibSharedMedia at its
+-- size, as ConsumableMaster's BB.BarEdge reads it; one flat physical pixel under None).
 --
 -- THE TOOLTIP (owner ruling 8): an item slot shows the game's item tooltip (NS.Tooltip.ShowItem),
 -- beside the whole bar, or beside the bar and its open flyout for a flyout slot, with the lines the
 -- TradeCraft block lacks after it (SL.TooltipExtras). A category button shows no tooltip: hovering it
--- opens its flyout, out of combat only. An uncached item refills its tooltip on GET_ITEM_INFO_RECEIVED
--- while its slot is still hovered, and a repaint of the bar refills the hovered slot's.
+-- opens its flyout, out of combat only; in combat a hover on another category than the open one does
+-- not hold that flyout, which closes after its grace as if the pointer had left. An uncached item
+-- refills its tooltip on GET_ITEM_INFO_RECEIVED while its slot is still hovered and on screen, and a
+-- repaint of the bar refills the hovered slot's.
 --
 -- What a slot shows sits in a weak-keyed side table, never on the button. Nothing here is protected:
 -- the slots are plain buttons, never a secure template.
@@ -55,16 +61,47 @@ function SL.LabelLook(fs)
     NS.SkinPaint(fs, function(s) hudFont(s, BAR.LABEL_SIZE, hudLabel) end)
 end
 
+-- The edge the skin states for a bar (S.BarBorder, the documented reader): a real style through
+-- LibSharedMedia at the skin's size, Solid flat at its size, and under None (the degraded facade's
+-- answer too) or a style LibSharedMedia does not know, one flat pixel. A flat edge is snapped to
+-- physical pixels (LibKa0s-Core's PixelSize).
+local function lib(major) return LibStub and LibStub(major, true) end
+
+-- A named border style's edge file through LibSharedMedia, nil for None, Solid or an unknown name.
+local function styleFile(style)
+    if style == nil or style == "None" or style == "Solid" then return nil end
+    local LSM = lib("LibSharedMedia-3.0")
+    local file = LSM and LSM:Fetch("border", style, true)
+    return type(file) == "string" and file or nil
+end
+
+local function barEdge(f)
+    local S = NS.Skin
+    local style, size
+    if type(S.BarBorder) == "function" then
+        local s, _, n = S.BarBorder(nil, true, 1, true)
+        style, size = s, math.max(1, tonumber(n) or 1)
+    end
+    local file = styleFile(style)
+    if file then return file, size end
+    local px = style == "Solid" and size or 1
+    local Core = lib("LibKa0s-Core-1.0")
+    if Core and type(Core.PixelSize) == "function" then px = Core.PixelSize(f, px) end
+    return WHITE, px
+end
+
 local function paintBackdrop(f)
     local r, g, b, a = NS.Skin.Color("bar.bg")
     local er, eg, eb, ea = NS.Skin.Color("bar.border")
     if r == nil and er == nil then return f:SetBackdrop(nil) end   -- no skin: no backdrop of ours
-    f:SetBackdrop({ bgFile = WHITE, edgeFile = WHITE, edgeSize = 1 })
+    local edgeFile, edgeSize = barEdge(f)
+    f:SetBackdrop({ bgFile = WHITE, edgeFile = edgeFile, edgeSize = edgeSize })
     if r then f:SetBackdropColor(r, g, b, a) end
     if er then f:SetBackdropBorderColor(er, eg, eb, ea) end
 end
 
---- The bar's backdrop on `f` (the bar and its flyout): bar.bg with a bar.border edge, repainted after
+--- The bar's backdrop on `f` (the bar and its flyout): bar.bg with a bar.border edge in the skin's bar
+--- border, repainted after
 --- a skin switch. `f` is a BackdropTemplate frame of ours.
 --- @param f table
 function SL.Backdrop(f)
@@ -91,8 +128,6 @@ local function usedInLine(itemID)
     return (#users == 1 and L["Used in %d recipe, %d known"] or L["Used in %d recipes, %d known"]):format(#users, known)
 end
 
-local HINTS = { "Click: Mats tree", "Shift-click: link", "Alt-click: hide" }
-
 --- The lines an item slot adds after the game's item tooltip (owner ruling 8): the shopping list's
 --- unmet need, then, only while the TradeCraft block is not on it (`blockWrote` false), the recipes it
 --- is used in and what is held, then the click hints last, in the hint token.
@@ -107,7 +142,10 @@ function SL.TooltipExtras(slot, blockWrote)
         lines[#lines + 1] = usedInLine(slot.itemID)
         lines[#lines + 1] = L["Held: %d"]:format(slot.n or 0)
     end
-    for _, key in ipairs(HINTS) do lines[#lines + 1] = { left = L[key], token = "gtip.muted" } end
+    -- the click hints: short, one line each (wrap = false)
+    lines[#lines + 1] = { left = L["Click: Mats tree"], token = "gtip.muted", wrap = false }
+    lines[#lines + 1] = { left = L["Shift-click: link"], token = "gtip.muted", wrap = false }
+    lines[#lines + 1] = { left = L["Alt-click: hide"], token = "gtip.muted", wrap = false }
     return lines
 end
 
@@ -133,22 +171,32 @@ function SL.Refill()
     local b = hovered
     if not b then return end
     local i = info[b]
-    if b:IsShown() and i and i.kind == "item" then return showTip(b) end
+    if b:IsVisible() and i and i.kind == "item" then return showTip(b) end
     hovered = nil
     NS.Tooltip.HideItem(b)
 end
 
 -- ── the scripts ─────────────────────────────────────────────────────────────────────────────
 
+-- A category button hovered: in hover mode its flyout opens, out of combat only. Answers whether the
+-- hover holds the flyout open; in combat a category other than the open one does not, so the open
+-- flyout closes after its grace rather than stay up under a button it does not belong to.
+local function hoverCat(self, cat)
+    if NS.GetSetting("bar.flyout") == "click" then return true end
+    if not Compat.InCombatLockdown() then
+        NS.MatsBarBar.Open(self, cat)
+        return true
+    end
+    return NS.MatsBarBar.OpenKey() == cat.key
+end
+
 local function onEnter(self)
     local i = info[self]
     if not i or NS.IsStoodDown() then return end
-    if i.kind == "cat" then
-        if NS.GetSetting("bar.flyout") ~= "click" and not Compat.InCombatLockdown() then
-            NS.MatsBarBar.Open(self, i.cat)
-        end
-    else
+    if i.kind ~= "cat" then
         showTip(self)
+    elseif not hoverCat(self, i.cat) then
+        return
     end
     NS.MatsBarBar.Hover(self, true)
 end
@@ -173,7 +221,8 @@ end
 -- ── the slot ────────────────────────────────────────────────────────────────────────────────
 
 --- A slot button on `parent`: the icon with its black edge, the count at its bottom right and a label
---- under it in the HUD face, and the three scripts. Plain, never a secure template.
+--- under it in the HUD face (both on an overlay over the edge), and the three scripts. Plain, never a
+--- secure template.
 --- @param parent table
 --- @return table button
 function SL.New(parent)
@@ -182,10 +231,15 @@ function SL.New(parent)
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
     NS.Skin.IconBorder(b.icon, { hud = true })
-    b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
+    -- the strings' overlay: two levels over the slot, above the edge's holder (one level over)
+    local overlay = CreateFrame("Frame", nil, b)
+    overlay:SetAllPoints(b)
+    overlay:SetFrameLevel((tonumber(b:GetFrameLevel()) or 0) + 2)
+    overlay:EnableMouse(false)
+    b.count = overlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
     b.count:SetJustifyH("RIGHT")
-    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    b.label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
     NS.SkinPaint(b, paintFonts)
     b:SetScript("OnEnter", onEnter)
@@ -211,7 +265,8 @@ function SL.Info(b) return info[b] end
 
 -- ── wiring ──────────────────────────────────────────────────────────────────────────────────
 
--- An item's data arrived: refill the hovered slot's tooltip when it shows that item.
+-- An item's data arrived: refill the hovered slot's tooltip when it shows that item (SL.Refill drops
+-- it when the slot is no longer on screen).
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "GET_ITEM_INFO_RECEIVED", "OnMatsBarSlotItemInfo" }
 
