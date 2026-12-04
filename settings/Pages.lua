@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
 --   Recipe list            the mats pips and the Have mats filter (the plan's M3)
---   Mats tree              the docked panel and the standalone window (M5)
+--   Recipe tree              the docked panel and the standalone window (M5)
 --   Mats bar               the HUD's switch, layout, look, category order and hidden mats (M6)
 --   Tooltips               the item tooltip's "used in" lines (M7)
 --   Shopping and tracker   the shopping list, the tracker (M7) and the waypoint arrow (M8)
@@ -21,7 +21,7 @@ local M = NS.Settings.RowMakers
 -- A mats bar change rebuilds the bar.
 local function barChanged() NS.MatsBar.ApplySettings() end
 
--- A Mats tree change re-applies the docked panel and rebuilds both hosts' trees.
+-- A Recipe tree change re-applies the docked panel and rebuilds both hosts' trees.
 local function treeChanged()
     NS.TreePanel:ApplySettings()
     NS.TreeWindow.ApplySettings()
@@ -40,19 +40,19 @@ local function listRows()
 end
 
 local function treeRows()
-    local at = { page = "tree", group = L["Mats tree"], onChange = treeChanged }
+    local at = { page = "tree", group = L["Recipe tree"], onChange = treeChanged }
     M.bool("tree.dock", P.tree.dock, L["Dock beside the Professions window"],
-        L["Show the Mats tree as a panel on the Professions window's right edge, following the selected recipe."], at)
+        L["Show the Recipe tree as a panel on the Professions window's right edge, following the selected recipe."], at)
     M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],
-        L["How many levels of sub-recipes the tree expands."], M.with(at, { validate = M.wholeIn(1, 4) }))
+        L["How many levels of sub-recipes the Recipe tree expands."], M.with(at, { validate = M.wholeIn(1, 4) }))
     M.pick("tree.fullDB", P.tree.fullDB,
-        M.choices{ "tree", L["When the tree first opens"], "never", L["Never"] },
+        M.choices{ "tree", L["When the Recipe tree first opens"], "never", L["Never"] },
         L["Load ForeverDB_Full"],
-        L["When the full ForeverDB loads for drop rates and spots: on the tree's first open, out of combat, or never. A tooltip never loads it."], at)
+        L["When the full ForeverDB loads for drop rates and spots: on the Recipe tree's first open, out of combat, or never. A tooltip never loads it."], at)
     M.bool("tree.showPredicted", P.tree.showPredicted, L["Show predicted yield"],
         L["Show how many each craft makes, from the recipe data."], at)
-    M.bool("tree.altClick", P.tree.altClick, L["Alt+click opens the tree"],
-        L["Alt+click an item link to open the Mats tree on that item."], at)
+    M.bool("tree.altClick", P.tree.altClick, L["Alt+click opens the Recipe tree"],
+        L["Alt+click an item link to open the Recipe tree on that item."], at)
 end
 
 -- ── the mats bar's category order and hidden mats (the plan's M6) ───────────────────────────
@@ -275,7 +275,7 @@ local function shopRows()
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
         L["Keep the tracker where it is. Unlock it to drag it by its header."], tracker)
     M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
-        L["Point an arrow at a source's nearest spot when you click it in the Mats tree. Off, a chat line names the map and the spot instead."],
+        L["Point an arrow at a source's nearest spot when you click it in the Recipe tree. Off, a chat line names the map and the spot instead."],
         { page = "shop", group = L["Waypoints"], onChange = function() NS.Waypoint:ApplySettings() end })
 end
 
@@ -290,8 +290,8 @@ end))
 local PAGES = {
     { key = "list", title = L["Recipe list"],
       tip = L["Reset the Recipe list page's settings (the mats pips and the Have mats filter) to their defaults."] },
-    { key = "tree", title = L["Mats tree"],
-      tip = L["Reset the Mats tree page's settings to their defaults."] },
+    { key = "tree", title = L["Recipe tree"],
+      tip = L["Reset the Recipe tree page's settings to their defaults."] },
     { key = "bar", title = L["Mats bar"],
       tip = L["Reset the Mats bar page's settings (its layout, look, category order and hidden mats) to their defaults."],
       opts = { tabs = { { key = LISTS, render = categoryTab } } } },

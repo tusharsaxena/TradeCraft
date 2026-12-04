@@ -12,7 +12,7 @@ local addonName, NS = ...
 -- conservative fallback; `/tc probe` reports which the client offers).
 --
 -- A HOVER NEVER LOADS ForeverDB (the plan's Global Constraints): sources are read through
--- NS.Classify, which reads ForeverDB only once the Mats tree or the reagent badges loaded it; until
+-- NS.Classify, which reads ForeverDB only once the Recipe tree or the reagent badges loaded it; until
 -- then the block says where to look. In combat it writes only the cheap lines (the recipe table's
 -- Crafted, used-in, held): no source, vendor or spot read. A forbidden tooltip is never written and
 -- a secret item id never read (TooltipBlock's Writable and ItemID). An item that is no mat and no
@@ -133,7 +133,7 @@ local function sourceRows(rows, itemID, opts)
     local src = NS.Classify:Sources(itemID)
     if not src then
         if crafted then badgeRow(rows, "crafted", L["Crafted"]) end
-        add(rows, L["Sources: open the mats tree"], "gtip.muted")
+        add(rows, L["Sources: open the Recipe tree"], "gtip.muted")
         return
     end
     local kind, sub = NS.Classify:Primary(itemID)
@@ -191,7 +191,7 @@ function TT.Lines(itemID, opts)
     if not opts.combat then indexed = true end
     if not cat and #users == 0 then return nil end
     local rows = {}
-    add(rows, C.BRAND, "gtip.title")
+    add(rows, C.BRAND_SHORT, "gtip.title")   -- in-game HUD text: the short brand (owner ruling 6)
     sourceRows(rows, itemID, opts)
     usedInRows(rows, users)
     heldRow(rows, itemID, cat)

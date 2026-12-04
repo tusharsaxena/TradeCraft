@@ -8,6 +8,10 @@ local C = NS.Constants
 -- parent title, the key binding's section and the diagnostics markers. Never the TOC ## Title,
 -- never the folder name.
 C.BRAND = "Ka0s TradeCraft"
+-- The short brand (owner ruling 1 and 6 in the v0.2.0 plan): in-game HUD text, never settings. The
+-- item-tooltip block's first line and test mode's sample of it carry it now; the window titles and
+-- the mats bar's strip join in M2, M3 and M7 ("TradeCraft - <Window Name>").
+C.BRAND_SHORT = "TradeCraft"
 
 -- A real client font as the last rung, never nil (debug-logging-§2).
 C.FALLBACK_FONT = "Fonts\\FRIZQT__.TTF"
@@ -30,13 +34,13 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
 --   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
 --              opens from, set once at build; a child of the bar at its level + OVERLAY
---   T4 window  the Mats tree window (modules/TreeWindow.lua), HIGH (opened on demand: the owner's
+--   T4 window  the Recipe tree window (modules/TreeWindow.lua), HIGH (opened on demand: the owner's
 --              ruling, 2026-12-04), toplevel, clamped; its title-bar marks at + CHROME and its test
 --              strip at + OVERLAY over the window's level
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
 --              clamped, beside MerchantFrame; its close mark at + CHROME
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
---   docked     the Mats tree panel and its collapse tab (modules/TreePanel.lua), parented to
+--   docked     the Recipe tree panel and its collapse tab (modules/TreePanel.lua), parented to
 --              ProfessionsFrame, so they take its strata; their level is its level + CONTENT
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
@@ -52,12 +56,12 @@ C.LAYERS = {
 -- the handle's gutter and the label, and that gutter's width when the library is absent.
 C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 
--- The Mats tree window (modules/TreeWindow.lua): its global name (the UISpecialFrames entry), its
+-- The Recipe tree window (modules/TreeWindow.lua): its global name (the UISpecialFrames entry), its
 -- default size (two panes: the node rows and the selected node's sources), its title bar's height,
 -- the body's side margin and the gap between body lines.
 C.TREE_WINDOW = { NAME = "TradeCraftTreeWindow", WIDTH = 640, HEIGHT = 480, TITLE_H = 30, INSET = 8, GAP = 6 }
 
--- The Mats tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
+-- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
 -- 0 still lays this many), the tree pane's share of the width, the source pane's line height, the
 -- footer's height and its buttons, the stepper's range, and the margin and gap inside the view.

@@ -30,7 +30,7 @@ Total.
 - schema: every page the plan lists carries its rows, the pages in the plan's order
 - schema: every schema row has defaults + enUS
 
-### test_locale.lua (7)
+### test_locale.lua (8)
 
 - locale: the TOC loads one enUS file, locales/enUS.lua
 - locale: every enUS key is written once
@@ -39,6 +39,7 @@ Total.
 - locale: every enUS key is still read by the addon's or the library's files
 - glyphs: every display string uses only characters every shipped skin face draws (localization-§7)
 - glyphs: the guard is falsifiable, an unsafe character in a literal is found
+- locale: "Mats tree" names only the used-in tree
 
 ### test_database.lua (4)
 
@@ -248,7 +249,7 @@ Total.
 - tree panel: the panel's show refreshes the tree, and a re-fired selection keeps its folds
 - tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action
 
-### test_slash.lua (7)
+### test_slash.lua (8)
 
 - slash: every entry is a positional triple
 - slash: the reserved verbs are all present, `skin` directly after `config`
@@ -257,6 +258,7 @@ Total.
 - slash: the stub's one library string is pinned to the live major
 - slash: on a library-absent load, /tc enable still lands through writeThrough
 - slash: /tc help lists every verb the plan's M8 names, each with its description
+- slash: help names the Recipe tree
 
 ### test_tree_window.lua (8)
 
@@ -425,9 +427,10 @@ Total.
 - launcher: the menu is Enabled, Locked, Test mode, Show window, Mats bar in that order (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
 
-### test_keybinds.lua (4)
+### test_keybinds.lua (5)
 
 - keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+- keybinds: the binding keeps TradeCraftToggleTree and reads Toggle Recipe tree
 - keybinds: the bound button is plain and runs the window's one toggle handler
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
@@ -565,10 +568,10 @@ Total.
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
-- skin switch: the Mats tree window changes
-- skin switch: the Mats tree window changes with the Scope ignored
-- skin switch: the Mats tree window in test mode changes
-- skin switch: the Mats tree window in test mode changes with the Scope ignored
+- skin switch: the Recipe tree window changes
+- skin switch: the Recipe tree window changes with the Scope ignored
+- skin switch: the Recipe tree window in test mode changes
+- skin switch: the Recipe tree window in test mode changes with the Scope ignored
 - skin switch: the mats bar in test mode changes
 - skin switch: the mats bar in test mode changes with the Scope ignored
 - skin switch: the shopping window changes
@@ -595,30 +598,30 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 8 |
 | test_schema.lua | 8 |
-| test_locale.lua | 7 |
+| test_locale.lua | 8 |
 | test_database.lua | 4 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
-| test_classify.lua | 15 |
+| test_classify.lua | 21 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 18 |
 | test_tree_view.lua | 22 |
-| test_slash.lua | 7 |
+| test_slash.lua | 8 |
 | test_tree_window.lua | 8 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
-| test_shopping.lua | 28 |
+| test_shopping.lua | 29 |
 | test_tracker.lua | 16 |
 | test_probe.lua | 7 |
 | test_test_mode.lua | 10 |
 | test_launcher.lua | 4 |
-| test_keybinds.lua | 4 |
+| test_keybinds.lua | 5 |
 | test_skinsetup.lua | 5 |
 | test_perf.lua | 6 |
 | test_surface_parity.lua | 13 |
@@ -635,4 +638,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **450** |
+| **Total** | **460** |

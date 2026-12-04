@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/ReagentBadges.lua — NS.ReagentBadges, the source badge on each reagent of the Professions
--- window's recipe details, and the "Mats tree" and "+ Shopping list" buttons under them (the plan's
+-- window's recipe details, and the "Recipe tree ›" and "+ Shopping list" buttons under them (the plan's
 -- M4, the design's §6.3).
 --
 -- HOW IT HANGS ON. Attach() waits for Blizzard_Professions (EventUtil.ContinueOnAddOnLoaded), then
@@ -293,9 +293,7 @@ local function makeButton(label, width, onClick)
 end
 
 local function buildButtons()
-    local chevron = NS.Icon and NS.Icon("chevron-right")
-    local label = L["Mats tree"] .. (chevron and (" |T%s:12:12|t"):format(chevron) or "")
-    treeBtn = makeButton(label, B.TREE_W, function()
+    treeBtn = makeButton(L["Recipe tree ›"], B.TREE_W, function()
         if current and running() then NS.bus:SendMessage(NS.MSG.TREE_OPEN, current) end
     end)
     shopBtn = makeButton(L["+ Shopping list"], B.SHOP_W, function()
@@ -452,7 +450,7 @@ function RB.Current() return current end
 --- Whether the first-use ForeverDB load waits for the fight to end (diagnostics).
 function RB.LoadPending() return loadPending end
 
---- The "Mats tree" and "+ Shopping list" buttons, nil until attached.
+--- The "Recipe tree" and "+ Shopping list" buttons, nil until attached.
 function RB.Buttons() return treeBtn, shopBtn end
 
 --- A slot's badge (our side table's entry), nil for a slot never badged. Read-only.
@@ -469,7 +467,7 @@ function NS.addon:OnBadgesRegen()
     if loadPending then repaintVisible() end
 end
 
--- ForeverDB widened (ForeverDB_Full loaded by the Mats tree): prices and kinds read before it are
+-- ForeverDB widened (ForeverDB_Full loaded by the Recipe tree): prices and kinds read before it are
 -- recomputed for the recipe on screen (ForeverDB's docs: a host refreshes what it read).
 local target = NS.NewBusTarget()
 if target then

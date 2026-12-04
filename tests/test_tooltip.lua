@@ -103,8 +103,8 @@ test("tooltip never triggers a load", function()
     local c = setup({ preset = "present" })
     c.bags[F.ore] = 3
     local lines = c.hover(F.ore)
-    assertEqual(lines[1], "Ka0s TradeCraft", "the header")
-    assertTrue(c.has(lines, L(c, "Sources: open the mats tree")), "the not-loaded line")
+    assertEqual(lines[1], "TradeCraft", "the header")
+    assertTrue(c.has(lines, L(c, "Sources: open the Recipe tree")), "the not-loaded line")
     c.K.shift = true
     c.hover(F.ore)
     c.hover(I.herb)
@@ -155,7 +155,7 @@ test("tooltip: in combat only the cheap lines", function()
     local lines = c.hover(F.ore)
     Cl.Sources, Cl.RankVendors = realSources, realRank
     assertEqual(reads, 0, "no source read in combat")
-    assertEqual(lines[1], "Ka0s TradeCraft")
+    assertEqual(lines[1], "TradeCraft")
     assertFalse(c.find(lines, "Vendor") ~= nil, "no source line in combat")
     assertTrue(c.has(lines, L(c, "Held: %d · Bar category: %s"):format(2, L(c, "Parts"))), table.concat(lines, "\n"))
     c.done()
@@ -234,7 +234,7 @@ test("tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor", fun
     local hook = gt:GetScript("OnTooltipSetItem")
     assertTrue(type(hook) == "function", "OnTooltipSetItem hooked")
     hook(tip)
-    assertEqual(tip.lines[1], "Ka0s TradeCraft", table.concat(tip.lines, "\n"))
+    assertEqual(tip.lines[1], "TradeCraft", table.concat(tip.lines, "\n"))
     c.NS.SetByPath("enabled", false)
     c.NS.SetByPath("enabled", true)
     local again = newTip(c.m)
@@ -249,8 +249,8 @@ test("tooltip: ForeverDB missing, failing or reshaped falls back and raises noth
     for _, preset in ipairs({ "missing", "loadfails", "reshaped" }) do
         local c = setup({ preset = preset, load = true })
         local lines = c.hover(I.herb)
-        assertEqual(lines[1], "Ka0s TradeCraft", preset)
-        assertTrue(c.has(lines, L(c, "Sources: open the mats tree")), preset .. ":\n" .. table.concat(lines, "\n"))
+        assertEqual(lines[1], "TradeCraft", preset)
+        assertTrue(c.has(lines, L(c, "Sources: open the Recipe tree")), preset .. ":\n" .. table.concat(lines, "\n"))
         c.done()
     end
 end)
@@ -287,7 +287,7 @@ test("tooltip: no first recipe-index build inside combat", function()
     R.ByMade = function(...) reads = reads + 1 return realMade(...) end
     local lines = c.hover(I.herb)
     assertEqual(reads, 0, "no index read in combat before it is built")
-    assertEqual(lines[1], "Ka0s TradeCraft", "the cheap lines still")
+    assertEqual(lines[1], "TradeCraft", "the cheap lines still")
     c.m.inCombat = false
     c.m.__fireTimers()                          -- the stand-up's warm-up, out of combat now
     c.m.inCombat = true
@@ -311,7 +311,7 @@ test("tooltip: library-absent fallback skips comparison tooltips", function()
     local tip = newTip(c.m)
     rawset(tip, "GetItem", function() return "Fixture Herb", link end)
     hook(tip)
-    assertEqual(tip.lines[1], "Ka0s TradeCraft", table.concat(tip.lines, "\n"))
+    assertEqual(tip.lines[1], "TradeCraft", table.concat(tip.lines, "\n"))
     c.done()
 end)
 

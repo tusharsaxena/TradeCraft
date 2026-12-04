@@ -1,5 +1,5 @@
 -- tests/test_waypoint.lua — NS.Waypoint (core/WaypointSetup.lua, the plan's M7): a source picked
--- from the Mats tree becomes a target for LibKa0s-WaypointArrow-1.0 at the nearest of its ForeverDB
+-- from the Recipe tree becomes a target for LibKa0s-WaypointArrow-1.0 at the nearest of its ForeverDB
 -- spots on the player's continent, and the wrapper's stub answers when the library is absent.
 --
 -- The maps are a fake C_Map: map A (the fixture's 9901) sits on instance 1 and map B (9902) on

@@ -1,5 +1,5 @@
 -- tests/test_reagent_badges.lua — NS.ReagentBadges (modules/ReagentBadges.lua): the source badge on
--- each reagent slot of the Professions window's SchematicForm, its detail line, the "Mats tree" and
+-- each reagent slot of the Professions window's SchematicForm, its detail line, the "Recipe tree ›" and
 -- "+ Shopping list" buttons, and the first-use ForeverDB load (the plan's M4; Review Focus 5's badge
 -- half; carry-overs 3, 4 and 5 of the M4 run).
 --

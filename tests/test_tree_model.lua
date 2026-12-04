@@ -1,4 +1,4 @@
--- tests/test_tree_model.lua — NS.TreeModel (modules/TreeModel.lua): the Mats tree's model, a recipe
+-- tests/test_tree_model.lua — NS.TreeModel (modules/TreeModel.lua): the Recipe tree's model, a recipe
 -- or an item expanded into its reagents and their sub-recipes, and its roll-up (the plan's M5; Review
 -- Focus 1's tree half and Review Focus 2's "uncached item").
 --

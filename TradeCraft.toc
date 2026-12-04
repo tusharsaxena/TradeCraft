@@ -78,7 +78,7 @@ core\ForeverDBSetup.lua
 # inside functions only; the library builds its indexes on the first lookup.
 core\RecipesSetup.lua
 # Conventional: NS.Waypoint (LibKa0s-WaypointArrow-1.0, the arrow to a source's nearest spot, or its
-# stub), called by the Mats tree's source lines at call time; appends a stand-down and a stand-up step.
+# stub), called by the Recipe tree's source lines at call time; appends a stand-down and a stand-up step.
 core\WaypointSetup.lua
 
 # Defaults (the only place a default is written -- savedvariables-§2)
@@ -109,7 +109,7 @@ modules\RecipeList.lua
 modules\ReagentBadges.lua
 # Conventional: NS.TestMode, test mode's sample mats and recipe, read at call time.
 modules\TestMode.lua
-# The Mats tree (the plan's M5). Conventional: NS.TreeModel, read at call time.
+# The Recipe tree (the plan's M5). Conventional: NS.TreeModel, read at call time.
 modules\TreeModel.lua
 # LOAD-BEARING: NS.TreeView appends NS.FEATURE_EVENTS rows, a stand-down step and handlers on NS.addon
 # and takes a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
@@ -128,7 +128,7 @@ modules\MatsBarBar.lua
 modules\MatsBarGrid.lua
 # The extras (the plan's M7). Conventional: each appends stand-down and stand-up steps, NS.FEATURE_EVENTS
 # rows and handlers on NS.addon, or a bus target, at FILE SCOPE (after core\Bus.lua and
-# core\TradeCraft.lua, as every module here is), and reads the data core and the Mats tree's model at
+# core\TradeCraft.lua, as every module here is), and reads the data core and the Recipe tree's model at
 # call time. The item tooltip's block; the shopping list and its window beside the merchant; the tracker.
 modules\Tooltip.lua
 modules\Shopping.lua

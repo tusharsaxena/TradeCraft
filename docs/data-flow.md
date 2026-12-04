@@ -22,7 +22,7 @@ under pcall) to every handler of a shared event.
 | Event | Handler | Module |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
-| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Mats tree's deferred first-open loads, if a tree with a root is still open), then `OnShoppingRegen` (the shopping-list adds refused in combat, each replayed once) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua`, `modules/Shopping.lua` |
+| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Recipe tree's deferred first-open loads, if a tree with a root is still open), then `OnShoppingRegen` (the shopping-list adds refused in combat, each replayed once) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua`, `modules/Shopping.lua` |
 | `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
@@ -62,9 +62,12 @@ and unregistered by the stand-down.
   more), so the tracker and the tree footer ask `NS.Craft:Possible(recipe)` instead: every craft
   possible with sub-crafts, memoized under the same key.
 - **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded, and loads it
-  only from `LoadSources()` (out of combat), which the Mats tree and the reagent badges call where the
+  only from `LoadSources()` (out of combat), which the Recipe tree and the reagent badges call where the
   player asked for sources (the badges: the first recipe selected in a session). Otherwise the badge falls back to the recipe table and the item's mat
-  category, and `Sources` answers nil. A tooltip hover never loads it.
+  category, and `Sources` answers nil. A tooltip hover never loads it. `Primary` ranks crafted first,
+  then gathered by a profession (a herb or mining node, skinning, or a Herb/Ore/Stone/Leather/Fish
+  category), then an unlimited vendor, then a mob drop or container, then a limited-stock vendor only
+  when it is the only source (spec decision 1, aa633ce).
 
 ## The recipe list (the plan's M3)
 
@@ -120,17 +123,17 @@ and unregistered by the stand-down.
   calls `NS.Classify:LoadSources()` once a session. In combat it is refused and marked pending;
   `PLAYER_REGEN_ENABLED` runs it and repaints if the recipe details still show. Until then the badges
   fall back to the recipe table and the category. `NS.MSG.FDB_LOADED` (ForeverDB_Full loaded by the
-  Mats tree) repaints the recipe on screen, so prices and kinds follow the wider data, and a skin
+  Recipe tree) repaints the recipe on screen, so prices and kinds follow the wider data, and a skin
   switch recolors every badge (`NS.SkinPaint`).
 - **Detail line.** Hovering a badge shows its best source through LibKa0s-Tooltip-1.0: the vendor on
   the player's map nearest the player (`C_Map.GetPlayerMapPosition` against the vendor's spots), else the cheapest (name and zone, from `Spots` and `C_Map`); the top drop with
   its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
   It reads `Classify:Sources`, which never loads anything, so a hover never loads ForeverDB; with
   no sources it says "Source needs ForeverDB".
-- **Buttons.** "Mats tree" sends `TREE_OPEN(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
-  the Mats tree (M5) and the shopping list (M7) receive them.
+- **Buttons.** "Recipe tree ›" sends `TREE_OPEN(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
+  the Recipe tree (M5) and the shopping list (M7) receive them.
 
-## The Mats tree (the plan's M5)
+## The Recipe tree (the plan's M5)
 
 - **Model.** `NS.TreeModel:Build({ recipeID = } | { itemID = }, qty)`: a recipe root asks for `qty`
   crafts and lists its reagents times `qty`; a crafted reagent expands through its first known maker
@@ -197,9 +200,9 @@ and unregistered by the stand-down.
   TooltipDataProcessor, else a GameTooltip `OnTooltipSetItem` HookScript), attached on the first
   stand-up and never again. Per fill, gated by the stand-down and `tooltip.enabled`, skipping a
   forbidden tooltip, a comparison tooltip and a secret item id, once per fill (the block's mark):
-  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe: the brand; the source badge and
+  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe: the short brand (`C.BRAND_SHORT`, "TradeCraft"); the source badge and
   the best source (the nearest vendor and the seller count, the likeliest drop or node, the maker)
-  read through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the mats tree"; with
+  read through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the Recipe tree"; with
   Shift (`tooltip.shiftDetail`) every source instead; "Used in N of your recipes" and the first two
   names; "Held: n · Bar category: X". In combat only Crafted (the recipe table), used-in and held,
   and those two only once the recipe index is built (warmed out of combat on the stand-up's next
@@ -255,7 +258,7 @@ every `NS.STAND_UP` step, then the window and the bar re-applied from current se
 
 ## Test mode
 
-Session-only (`NS.State.testMode`). On: the Mats tree window opens (if it was closed) on its sample
+Session-only (`NS.State.testMode`). On: the Recipe tree window opens (if it was closed) on its sample
 recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3) under its test strip, the mats bar
 shows `NS.TestMode.BarModel()` (the mockup's thirteen categories) under its own strip, the tracker
 shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper Ore) under a strip on its
@@ -267,8 +270,8 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
 
 ## What the surfaces draw
 
-- **The Mats tree** (`modules/TreeView.lua` in `modules/TreePanel.lua` and `modules/TreeWindow.lua`):
-  `NS.TreeView` over `NS.TreeModel`, the sample recipe in test mode (see *The Mats tree* above).
+- **The Recipe tree** (`modules/TreeView.lua` in `modules/TreePanel.lua` and `modules/TreeWindow.lua`):
+  `NS.TreeView` over `NS.TreeModel`, the sample recipe in test mode (see *The Recipe tree* above).
 - **The mats bar** (`modules/MatsBar.lua`, the plan's M6): `MB.Model()` scans the bags
   (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, keeps
   the items `NS.Classify:MatCategory` places, less `bar.hidden`, and groups them by category in

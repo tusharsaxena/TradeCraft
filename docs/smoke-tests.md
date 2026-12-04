@@ -12,12 +12,12 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..12 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata |
+| TREE-1..12 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata |
 | BAR-1..13 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
-| BADGES-1..5 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable |
+| BADGES-1..6 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock |
 | PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
@@ -47,7 +47,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   **not listed** (the `ExcludeLoadGameType: standard` gate, clients-§9). Failure: it is listed.
   Result:
 - **INSTALL-3. First-run skin picker.** On a fresh profile the skin picker opens once, the mats bar
-  and the Mats tree in test mode behind it; Apply keeps the pick, and it does not open again after a
+  and the Recipe tree in test mode behind it; Apply keeps the pick, and it does not open again after a
   `/reload`. Result:
 
 ## Slash
@@ -56,22 +56,22 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   `[TC]` tag. Result:
 - **SLASH-2. Bare command.** `/tc` → the settings panel opens on the landing page. Result:
 
-## Mats tree
+## Recipe tree
 
 - **TREE-1. Toggle.** `/tc toggle`, then the minimap menu's Show window → the window opens and closes;
   Escape closes it; it can be dragged by its title bar and opens where it was left after a `/reload`.
   Result:
-- **TREE-2. Key binding.** Bind Toggle Mats tree under Options → Keybindings → Ka0s TradeCraft, and
+- **TREE-2. Key binding.** Bind Toggle Recipe tree under Options → Keybindings → Ka0s TradeCraft, and
   again on General → Keybindings → one press opens it, the next closes it. Result:
 - **TREE-3. Item opener.** `/tc tree 2589` → the window opens. Result:
 - **TREE-4. Title-bar marks.** Hover the settings and close marks → each tooltip opens above the
   mark; the settings mark opens the panel, the close mark closes the window. Result:
 - **TREE-5. Docked panel and collapse tab.** Open a profession and select a recipe → a panel titled
-  Mats tree hangs on the window's right edge with a narrow tab beside it; the recipe and its
+  Recipe tree hangs on the window's right edge with a narrow tab beside it; the recipe and its
   reagents are listed, a held reagent folded and a short crafted one open. Click the tab → the panel
   folds away and the tab stays; click again → it comes back on the selected recipe. Select other
-  recipes → the panel follows. Turn Dock beside the Professions window off on the Mats tree page → panel and
-  tab go; Mats tree under the reagents now opens the standalone window. Result:
+  recipes → the panel follows. Turn Dock beside the Professions window off on the Recipe tree page → panel and
+  tab go; Recipe tree › under the reagents now opens the standalone window. Result:
 - **TREE-6. Beside other addons' side tabs.** With ForeverCore and WhatsTraining enabled, open a
   profession → the tab and the panel sit past their right-edge side tabs and cover none of them;
   close and reopen the window → still past them. After a fresh login, collapse the panel, `/reload`
@@ -88,7 +88,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   + Shopping list → one chat line and the vendor mats on the list (SHOP-1). The roll-up line reads what is left
   to gather and to buy (with the vendor cost) and the crafts now and after sub-crafts. Result:
 - **TREE-9. First open, ForeverDB_Full and combat.** With ForeverDB_Full installed and Load
-  ForeverDB_Full set to When the tree first opens, `/reload`, open a profession and select a recipe → one
+  ForeverDB_Full set to When the Recipe tree first opens, `/reload`, open a profession and select a recipe → one
   hitch, then `/tc diagnostics` reads `foreverDB: ... full=loaded`. `/reload`, start a fight, open the
   tree → no hitch and `loadPending=true`; end the fight → the load runs and the tree repaints. Set it
   to Never → the full data never loads. Result:
@@ -97,7 +97,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   opens; Shift+Alt+click → the same; Ctrl+click → the dressing room only. At a merchant, Alt+click
   one of the merchant's items → it buys as usual and no tree opens; Alt+click a bag item there → the
   tree opens. `/tc tree` with an item link → the window opens on it; `/tc tree linen` → a usage line
-  and the window is unchanged. Turn Alt+click opens the tree off → nothing opens. Result:
+  and the window is unchanged. Turn Alt+click opens the Recipe tree off → nothing opens. Result:
 - **TREE-11. Uncached items and disable.** After a fresh login, open the tree on a recipe with rare
   reagents → any reagent the client has not cached reads "Loading item <id>" with a question mark,
   then its name within a moment. `/tc disable` → the docked panel, its tab and the window go;
@@ -133,7 +133,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   hint line never covers a slot. Set Mats bar → Open a category to On click → pointing opens
   nothing, a click opens it, and a second click on it, a click on the bar's body, a plain click on
   a mat or a click anywhere else on screen closes it (moving away and Escape leave it open). A click
-  inside the flyout's empty space keeps it open. With the Mats tree window or the Settings panel open
+  inside the flyout's empty space keeps it open. With the Recipe tree window or the Settings panel open
   over the bar, the flyout draws above the bar, not under the window's edge. A right-click on a
   category or a mat does nothing. Result:
 - **BAR-7. Grid.** Set Layout to Grid → one row per category, its name on the left, its items after
@@ -235,10 +235,10 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   the report; the tags show without vendor prices. End the fight → the load runs and the tags
   repaint. Hover tags before any recipe has loaded it → nothing loads. Result:
 - **BADGES-3. Beside Auctionator and ItemTree.** With Auctionator enabled, select a recipe → its To
-  Craft / Profit lines sit under the reagents and the Mats tree and + Shopping list buttons sit
+  Craft / Profit lines sit under the reagents and the Recipe tree › and + Shopping list buttons sit
   under them, overlapping nothing; with ItemTree enabled its View in ItemTree button is untouched.
   Without Auctionator the buttons sit right under the reagents. Record where each sits. Result:
-- **BADGES-4. Buttons and taint.** Click Mats tree → the docked tree uncollapses on the recipe (the
+- **BADGES-4. Buttons and taint.** Click Recipe tree › → the docked tree uncollapses on the recipe (the
   window with Dock off); + Shopping list → one chat line and the recipe's vendor mats on the list. No
   Lua error, and `/tc debug on` shows no `[Badges]` error. Turn on taint logging (`/console taintLog 1`), change a reagent allocation
   (quality or optional reagent), then craft the recipe → the Create button works as before, no
@@ -246,11 +246,16 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   `secureexecuterange` line. Result:
 - **BADGES-5. Disable.** `/tc disable` with a recipe selected → the tags and the two buttons go;
   select another recipe → nothing is drawn; `/tc enable` → they come back. Result:
+- **BADGES-6. A herb sold in limited stock.** With ForeverDB installed, open Alchemy and select a
+  recipe taking Peacebloom or Earthroot (Minor Healing Potion, Elixir of Lion's Strength) → the herb's
+  tag reads green `Gathered · Herb`, not `Vendor`, although a vendor sells it in limited stock.
+  Select a recipe taking an unlimited vendor mat (Empty Vial, or Weak Flux in Blacksmithing) → that
+  mat still reads gold `Vendor · <price>`. Result:
 
 ## Panel
 
 - **PANEL-1. Pages.** Open the panel → the landing page with the logo and the slash list, then
-  General, Recipe list, Mats tree, Mats bar, Tooltips, Shopping and tracker, Profiles, in that order;
+  General, Recipe list, Recipe tree, Mats bar, Tooltips, Shopping and tracker, Profiles, in that order;
   General's tabs end Skin, Keybindings. Result:
 - **PANEL-2. Minimap button row.** Untick Minimap button → the button goes; Reset all settings → it
   stays gone; tick it → it comes back. Result:
@@ -274,7 +279,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 ## Test mode
 
 - **TEST-1. The samples.** On a character with nothing tracked, `/tc test` → the bar shows thirteen
-  categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Mats tree window opens on
+  categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Recipe tree window opens on
   Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c); the
   tracker appears with Bronze Tube ×3 (Tin Ore 1/2, Weak Flux 0/3, Copper Ore done) under an amber
   band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at the
@@ -311,8 +316,8 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 ## Item tooltip
 
-- **TOOLTIP-1. Lines.** Point at a mat you hold in the bags (Copper Ore) after opening the Mats tree
-  once → under the item's own lines: "Ka0s TradeCraft" in gold, the source badge ("• Gathered ·
+- **TOOLTIP-1. Lines.** Point at a mat you hold in the bags (Copper Ore) after opening the Recipe tree
+  once → under the item's own lines: "TradeCraft" in gold, the source badge ("• Gathered ·
   Mining" or "• Vendor · <price> · N sellers") in its kind's color, the best source ("Nearest: <npc>,
   <zone>" for a vendor mat), "Hold Shift for every source", "Used in N of your recipes" with up to two
   names and "+K", and "Held: n · Bar category: Ore". Point at a non-mat (a weapon) → no block.
@@ -321,7 +326,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   nearest first, then drops and nodes by chance, "+N more" past twelve). Turn Shift detail off on the
   page → Shift changes nothing. Result:
 - **TOOLTIP-3. Before ForeverDB and in combat.** After `/reload`, without opening the tree or a
-  recipe, point at a mat → "Sources: open the mats tree" and no hitch (ForeverDB is not loaded:
+  recipe, point at a mat → "Sources: open the Recipe tree" and no hitch (ForeverDB is not loaded:
   `/tc diag` shows it unloaded). In combat → only "Crafted" (if crafted), used-in and held; no error.
   Result:
 - **TOOLTIP-4. Beside other addons and disable.** With Auctionator or another tooltip addon on,
@@ -331,7 +336,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 ## Shopping list
 
 - **SHOP-1. Adding.** On a recipe needing a vendor mat you lack (a vial, a thread), click "+ Shopping
-  list" in the recipe details, then "+ Shopping list" in the Mats tree footer at ×3 → chat says
+  list" in the recipe details, then "+ Shopping list" in the Recipe tree footer at ×3 → chat says
   "Shopping list: +n for <recipe>." each time; the counts add up; a recipe with no vendor mats says
   "Nothing to buy from a vendor"; in combat the add says it waits until combat ends. Result:
 - **SHOP-2. The window.** Visit a vendor selling a listed mat → "Buy missing mats" opens beside the
@@ -363,7 +368,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 ## Tracker
 
-- **TRACK-1. Track xN.** In the Mats tree footer set ×2 and click "Track ×2" → the tracker opens:
+- **TRACK-1. Track xN.** In the Recipe tree footer set ×2 and click "Track ×2" → the tracker opens:
   "<recipe> ×2" and one line per leaf mat ("<item> have/need") with a bar in its kind's color.
   Track it again at ×3 → the count becomes 3, no second entry. Result:
 - **TRACK-2. Progress.** Loot or buy a missing mat → its bar and count move; a covered leaf reads
@@ -377,7 +382,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 ## Waypoints
 
-- **WAY-1. A source's arrow.** In the Mats tree select a vendor mat and click a vendor line → the
+- **WAY-1. A source's arrow.** In the Recipe tree select a vendor mat and click a vendor line → the
   arrow appears and points at the nearest of its spots on this continent, its distance falling as you
   walk; arriving says "You have reached <npc>." Result:
 - **WAY-2. Far and nowhere.** Click a source only on another continent → chat says it is not on this
@@ -392,3 +397,4 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 | ID | Origin | Why it is owed |
 |---|---|---|
 | Every check above | v0.1.0 (the plan's M1 to M8) | no client run has been recorded yet; the owner runs the suite on WoW Forever before the merge |
+| BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |

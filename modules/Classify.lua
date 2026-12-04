@@ -18,7 +18,7 @@ local _, NS = ...
 -- or a container, so a vendor good with a stray drop row (Empty Vial, Weak Flux) stays "Vendor".
 --
 -- NOTHING HERE LOADS ForeverDB. Its sources are read only once the base addon is loaded (by
--- Classify:LoadSources, which the Mats tree and the reagent badges call where the player asked for
+-- Classify:LoadSources, which the Recipe tree and the reagent badges call where the player asked for
 -- them, or by another addon); until then, and whenever ForeverDB is missing, fails to load or is
 -- reshaped, Primary falls back to the recipe table and the item's category (Herb, Ore, Stone,
 -- Leather and Fish count as gathered) and Sources answers nil. So a tooltip hover never loads it.
@@ -147,7 +147,7 @@ function Classify:Primary(itemID)
     return "unknown", nil
 end
 
--- ── the best vendor (the reagent badges' price and detail line, the Mats tree's source order) ──
+-- ── the best vendor (the reagent badges' price and detail line, the Recipe tree's source order) ──
 
 -- The squared distance from (px, py) to the nearest of `pts` ({ x, y } on 0..1); math.huge when the
 -- position or every point is unknown.

@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/TreeView.lua — NS.TreeView, the Mats tree's view (the plan's M5, the design's §6.4): one
+-- modules/TreeView.lua — NS.TreeView, the Recipe tree's view (the plan's M5, the design's §6.4): one
 -- component, two hosts (the panel docked on the Professions window, modules/TreePanel.lua, and the
 -- standalone window, modules/TreeWindow.lua).
 --

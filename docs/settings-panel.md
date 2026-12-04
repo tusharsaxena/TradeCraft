@@ -8,7 +8,7 @@ login; each page body builds on its first show.
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | The mats pips and the Have mats filter |
-| Mats tree | The docked panel, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
+| Recipe tree | The docked panel, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
 | Mats bar | The bar's switch, layout, direction, flyout, the grid's sort, icon size, spacing, labels and counts; the category order and the hidden mats |
 | Tooltips | The TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
@@ -29,7 +29,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   button, Reset position (the mats bar back to the center), Reset all settings. No Sim mode row.
 - **Skin** (tab; key `Appearance`): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
   ignore fonts, font, texture, outline.
-- **Keybindings** (tab, last): the Show window binding, Toggle Mats tree (`NS.BINDINGS`), beside the
+- **Keybindings** (tab, last): the Show window binding, Toggle Recipe tree (`NS.BINDINGS`), beside the
   launcher's Show window entry; also under Options → Keybindings → Ka0s TradeCraft (launcher-§6).
 
 ## Recipe list
@@ -40,11 +40,11 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
   the session.
 
-## Mats tree
+## Recipe tree
 
-- **Mats tree** (tab): Dock beside the Professions window (`tree.dock`), Sub-recipe depth
-  (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the tree first opens or Never),
-  Show predicted yield (`tree.showPredicted`), Alt+click opens the tree (`tree.altClick`).
+- **Recipe tree** (tab): Dock beside the Professions window (`tree.dock`), Sub-recipe depth
+  (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
+  Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
 
 ## Mats bar
 
@@ -80,5 +80,5 @@ AceDBOptions drawn by AceConfigDialog into a canvas page, untabbed ([profiles.md
 ## The launcher
 
 The minimap button and broker object (launcher): left-click opens this panel, right-click the menu
-Enabled · Locked (the mats bar) · Test mode · Show window (the Mats tree) · Mats bar, each entry onto
+Enabled · Locked (the mats bar) · Test mode · Show window (the Recipe tree) · Mats bar, each entry onto
 its verb's own handler. The Show window entry, `/tc toggle` and the key binding share one handler.

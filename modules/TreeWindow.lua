@@ -1,11 +1,11 @@
 local addonName, NS = ...
--- modules/TreeWindow.lua — NS.TreeWindow, the standalone Mats tree window (the plan's M5): the one
+-- modules/TreeWindow.lua — NS.TreeWindow, the standalone Recipe tree window (the plan's M5): the one
 -- surface the `show` / `hide` / `toggle` / `tree` verbs, the launcher's Show window entry, test
 -- mode and the key binding open; and the Show window binding's button and label (launcher-§6: one
 -- module owns the binding globals).
 --
 -- THE BODY is NS.TreeView (modules/TreeView.lua) over NS.TreeModel: the recipe or item the window was
--- opened on (ShowRecipe: the schematic's "Mats tree" button with the dock off; ShowItem: `/tc tree
+-- opened on (ShowRecipe: the schematic's "Recipe tree ›" button with the dock off; ShowItem: `/tc tree
 -- <item>` and an item link's Alt+click, and in "used in" mode a mats-bar slot's click), test mode's
 -- sample while test mode is on, and one line saying what to do otherwise.
 --
@@ -106,7 +106,7 @@ local function buildTitle(f)
     f.titleBar = bar
     f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
-    f.title:SetText(L["Mats tree"])
+    f.title:SetText(L["Recipe tree"])
     NS.Skin.TitleBar(bar, { text = f.title, place = TITLE_PLACE })
     buildMarks(f, bar)
     f.top = CreateFrame("Frame", nil, f)
@@ -115,7 +115,7 @@ local function buildTitle(f)
     -- The test-mode marker (preview-mode): a localized text band, readable without hovering, docked
     -- by the library directly under the title bar, full width; its menu ends test mode.
     f.strip = NS.Widgets.TestStrip(f, {
-        text  = L["Test mode: the tree shows a sample recipe, not your mats."],
+        text  = L["Test mode: the Recipe tree shows a sample recipe, not your mats."],
         owner = addonName, icon = NS.Icon("info"),
         onEnd = function() NS.ToggleTestMode() end,
         dock = "title", titleBar = bar, window = f,
@@ -236,7 +236,7 @@ function TW.ShowItem(item, mode)
     return TW.Show()
 end
 
---- The window on one recipe (the schematic's "Mats tree" button while the dock is off).
+--- The window on one recipe (the schematic's "Recipe tree ›" button while the dock is off).
 --- @param recipeID number
 --- @return boolean shown
 function TW.ShowRecipe(recipeID)
@@ -300,8 +300,8 @@ do
     BINDING_HEADER_TRADECRAFT = C.BRAND
     local toggleCommand = ("CLICK %s:LeftButton"):format(TW.TOGGLE_BUTTON)
     -- The label's global name holds a space and a colon, so no identifier can spell it: rawset.
-    rawset(_G, "BINDING_NAME_" .. toggleCommand, L["Toggle Mats tree"])
+    rawset(_G, "BINDING_NAME_" .. toggleCommand, L["Toggle Recipe tree"])
     NS.BINDINGS = {
-        { command = toggleCommand, tooltip = L["Shows or hides the Mats tree window."] },
+        { command = toggleCommand, tooltip = L["Shows or hides the Recipe tree window."] },
     }
 end

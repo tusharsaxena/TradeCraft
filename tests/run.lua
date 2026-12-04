@@ -104,11 +104,11 @@ Kit.skinSwitch = {
     owner = "TradeCraft",
     skin  = function() return mocks.LibStub("LibKa0s-Skin-1.0") end,
     surfaces = {
-        { name = "the Mats tree window", build = function()
+        { name = "the Recipe tree window", build = function()
             NS.TreeWindow.Show()
             return NS.TreeWindow.Frame()
         end, reset = function() NS.TreeWindow.Hide() end },
-        { name = "the Mats tree window in test mode", build = function()
+        { name = "the Recipe tree window in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
             return NS.TreeWindow.Frame()
         end, reset = function()
@@ -158,7 +158,7 @@ Kit.run{
         "test_recipe_list",
         -- the reagent source badges and the schematic's two buttons (the plan's M4)
         "test_reagent_badges",
-        -- the Mats tree: its model, its view and its two hosts (the plan's M5)
+        -- the Recipe tree: its model, its view and its two hosts (the plan's M5)
         "test_tree_model",
         "test_tree_view",
         "test_slash",

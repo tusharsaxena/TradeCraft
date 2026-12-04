@@ -69,7 +69,7 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- Test mode (preview-mode): session-only, on until turned off, ended by combat. Three surfaces,
 -- one handler: the `test` verb, the launcher's Test mode entry and the Master-controls checkbox.
--- On, the mats bar shows its sample mats under its test strip and the Mats tree window opens on its
+-- On, the mats bar shows its sample mats under its test strip and the Recipe tree window opens on its
 -- sample recipe; off, the window goes back to how the player left it. Nothing is stored.
 -- ---------------------------------------------------------------------------------------------
 

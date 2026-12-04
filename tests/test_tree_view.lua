@@ -1,4 +1,4 @@
--- tests/test_tree_view.lua — the Mats tree's view and its two hosts (the plan's M5): NS.TreeView
+-- tests/test_tree_view.lua — the Recipe tree's view and its two hosts (the plan's M5): NS.TreeView
 -- (modules/TreeView.lua: the node rows, the selected node's sources, the footer and the ForeverDB
 -- loads), NS.TreePanel (modules/TreePanel.lua: the panel docked on the Professions window's right
 -- edge, its collapse tab and the RECIPE_SELECTED sender) and the standalone window's openers

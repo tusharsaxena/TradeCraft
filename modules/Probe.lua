@@ -47,7 +47,7 @@ PR.PATHS = {
     { "AuctionatorCraftingInfoProfessionsFrame", "AuctionatorCraftingInfoProfessionsFrame" },
     { "C_Map.GetBestMapForUnit",          "C_Map.GetBestMapForUnit" },
     { "C_Map.GetMapInfo",                 "C_Map.GetMapInfo" },
-    -- The Mats tree (the plan's M5): the recipe list's selection event, the Alt+click post-hook's
+    -- The Recipe tree (the plan's M5): the recipe list's selection event, the Alt+click post-hook's
     -- target, and the item-name reads behind the uncached placeholder.
     { "EventRegistry",                    "EventRegistry" },
     { "OnRecipeSelected",                 "ProfessionsRecipeListMixin.Event.OnRecipeSelected" },

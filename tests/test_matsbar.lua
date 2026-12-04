@@ -295,7 +295,7 @@ test("mats bar: the flyout lists the category's items under its header and hint"
     local fly = B.NS.MatsBarBar.Flyout()
     assertTrue(fly ~= nil and fly:IsShown(), "hover opens the flyout")
     assertEqual(fly.header:GetText(), "Herb · 2 items · 45 total")
-    assertEqual(fly.hint:GetText(), "Click: mats tree \"used in\" · Shift-click: link · Alt-click: hide")
+    assertEqual(fly.hint:GetText(), "Click: Mats tree · Shift-click: link · Alt-click: hide")
     assertEqual(#B.NS.MatsBarBar.FlyoutSlots(), 2)
     herb:__fire("OnLeave")
     B.m.__fireTimers()

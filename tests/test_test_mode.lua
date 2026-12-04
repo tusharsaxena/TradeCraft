@@ -187,7 +187,7 @@ test("test mode: a sample item's tooltip block reads the mockup's lines", functi
                             "Herb Baked Egg, Goretusk Liver Pie +5", "Held: 4 · Bar category: Spice" }) do
         assertTrue(all:find(want, 1, true) ~= nil, "lists '" .. want .. "' in:\n" .. all)
     end
-    assertEqual(text[1], NS.Constants.BRAND, "the brand first")
+    assertEqual(text[1], "TradeCraft", "the short brand first, as the windows (owner ruling 6)")
     assertEqual(text[2], NS.L["Test mode: sample data"], "the test marker right under the brand (preview-mode)")
     NS.ToggleTestMode()
     local after = NS.Tooltip.Lines(2678, {})

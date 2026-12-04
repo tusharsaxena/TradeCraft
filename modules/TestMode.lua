@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/TestMode.lua — what test mode shows (preview-mode; the plan's M8): the design mockup's
 -- sample values (https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd, its Mats bar, Docked mats tree
--- and Extras boards) for the mats bar, the Mats tree window, the tracker and one item tooltip, so
+-- and Extras boards) for the mats bar, the Recipe tree window, the tracker and one item tooltip, so
 -- every surface can be seen, placed and skinned on a character with no profession, no mats and no
 -- ForeverDB.
 --
@@ -66,7 +66,7 @@ function TMODE.BarModel()
     return out
 end
 
--- ── the Mats tree ────────────────────────────────────────────────────────────────────────────
+-- ── the Recipe tree ────────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Docked mats tree: Bronze Tube (recipe 3938) x3, in NS.TreeModel:Build's node shape
 -- (modules/TreeModel.lua). Bronze Bar 2/6 from Smelt Bronze (Copper Bar, held, and Tin Bar from Tin
@@ -110,7 +110,7 @@ local function dress(node)
     return node
 end
 
---- The Mats tree's sample root (a fresh copy each call).
+--- The Recipe tree's sample root (a fresh copy each call).
 --- @return table
 function TMODE.TreeRoot()
     return dress(treeSample())
@@ -160,7 +160,7 @@ function TMODE.TooltipLines(itemID)
     local names = L["%s +%d"]:format(L["%s, %s"]:format(madeName(s.made[1]), madeName(s.made[2])),
         s.usedIn - #s.made)
     return {
-        { text = NS.Constants.BRAND, token = "gtip.title" },
+        { text = NS.Constants.BRAND_SHORT, token = "gtip.title" },   -- as the live block (owner ruling 6)
         { text = L["Test mode: sample data"], token = "gtip.muted" },   -- preview-mode: the block says so
         { text = L["• %s"]:format(badge), token = "tc.badgeVendor", kind = "vendor" },
         { text = L["Nearest: %s, %s"]:format(s.vendor, s.zone), token = "gtip.body" },

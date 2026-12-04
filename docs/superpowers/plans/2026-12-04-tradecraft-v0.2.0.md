@@ -18,6 +18,7 @@
 3. **Lock mark:** the floating Recipe Tree and the Mats Tree carry the standard Ka0s lock mark (`HeaderButtons` lock, as on ItemSearch's window); TC-06 is retired (its register row goes in M2's docs step).
 4. **Branch:** renamed to `feat/2026-12-04-v0.2.0-feedback` (standard form); D1 resolved.
 5. **Version bump:** "0.2.0" is the instruction to release v0.2.0; M8's hold point is removed. M8 bumps, records, commits `Release v0.2.0` and pushes the branch; no merge, no tag (tagging happens at merge time, after the owner's merge go-ahead).
+6. **Leftover brand uses (relayed with M1, 2026-12-04):** the item-tooltip block's first line (`modules/Tooltip.lua`) reads `TradeCraft` (`C.BRAND_SHORT`), because it is in-game HUD text, not settings. The key-binding category `BINDING_HEADER_TRADECRAFT` keeps `Ka0s TradeCraft` (`C.BRAND`), because it sits in the game's settings, like the addon list. Test mode's samples follow the windows: the sample tooltip block reads `TradeCraft`. Applied in M1.
 
 **Plan review (2026-12-04, against ab1a7c0):** every major and every minor is addressed in the milestones below. The two items the review left to the owner are listed under *Plan review dispositions*: `tree.open` becomes a schema row, and the bump runs in M8 on the owner's "0.2.0" instruction.
 
@@ -119,6 +120,14 @@ These are the five inputs most likely to bite a player, each pinned by a test in
   - Each footer's right line is `v<NS.Version()>`.
 - **History (spec 7, ‹ ›).** The Mats Tree keeps one history of the roots it opened, capped at `C.NAV.HISTORY_MAX = 20`; a new open drops the forward entries. Back and forward are disabled at the ends (`SetEnabled(false)` + `SetTint("icon.dim")`).
 - **New icons.** `chevron-left`, `external-link` and `transfer` join the `LibKa0s icons:` line in CLAUDE.md. Their files are restored byte for byte from the v1.127.0 tag into `libs/LibKa0s/media/icons/`, and `tests/test_vendor_sync.lua` holds the result (see deviation D6).
+- **M1 decisions (2026-12-04).**
+  - `C.BRAND_SHORT = "TradeCraft"` lands in M1, not M2, because ruling 6 needs it for the tooltip block and test mode's sample; M2's Constants step finds it there and only adds `C.RECIPE_TREE`. The window titles still read `L["Recipe tree"]` until M3's `NS.TreeChrome.Title`.
+  - The button under the reagents is the text `L["Recipe tree ›"]` alone; v0.1.0's `chevron-right` texture after the label goes (`chevron-right` stays in the icon line for the tree rows and the panel tab).
+  - The mats bar's click hint becomes `Click: Mats tree · Shift-click: link · Alt-click: hide` (the click opens the item in "used in" mode, the Mats tree's direction, though still in the one window until M4). The README's mats-bar paragraph, `docs/ARCHITECTURE.md`'s slot-click line and smoke BAR-8 also say "Mats tree"; every other surface says "Recipe tree".
+  - Strings that said only "the tree" and name the recipe-down tree also say "Recipe tree" (`Alt+click opens the Recipe tree`, `When the Recipe tree first opens`, the depth, Full-load and test-mode lines). Code comments and test names follow (no behavior moves), except the mockup board's own name ("Docked mats tree").
+  - The 0.1.0 row of the README Version History keeps "The Mats tree": it records what shipped. The launcher, debug-console, perf and skin-owner labels keep `C.BRAND` (not covered by ruling 6; settings-side or library chrome), as does the mats bar's drag-handle tooltip title until M7.
+  - `docs/data-flow.md` gains the shipped classification order under *Classification*, beside the README fix.
+  - Test-first beyond the three named tests: the tooltip (`TradeCraft` first line), test-mode (sample brand), keybinds (`BINDING_HEADER_TRADECRAFT` still `Ka0s TradeCraft`) and mats-bar (hint) expectations moved first, and Step 2 ran 11 red.
 - **File splits:**
   - rows leave `TreeView.lua` for `TreeRows.lua`;
   - slots leave `MatsBar.lua` for `MatsBarSlot.lua`;
@@ -159,21 +168,21 @@ Strings, docs and the binding label change. No behavior, file name, module name 
 
 **Interfaces:** none new. Consumers read the same keys under their new text.
 
-- [ ] Step 1: write the failing tests.
+- [x] Step 1: write the failing tests.
   - `test_locale.lua` "locale: \"Mats tree\" names only the used-in tree": walk the raw locale table; every key matching `[Mm]ats tree` is in the test's allow-list `{ "Click: Mats tree · Shift-click: link · Alt-click: hide", "Used in %d recipe · %d known", "Used in %d recipes · %d known" }` (adjust the list only to the used-in direction), and `L["Recipe tree ›"]` exists.
   - `test_keybinds.lua` "keybinds: the binding keeps TradeCraftToggleTree and reads Toggle Recipe tree": `_G["BINDING_NAME_CLICK TradeCraftToggleTree:LeftButton"] == NS.L["Toggle Recipe tree"]`.
   - `test_slash.lua` "slash: help names the Recipe tree": the help lines contain "Recipe tree" and no "Mats tree" for `show`/`hide`/`toggle`/`tree`.
-- [ ] Step 2: run the gate. Expect these three to FAIL.
-- [ ] Step 3: make the string and doc edits. In the docs, rename the theme and describe each surface by its new name. The roster row is left alone (D5). Fix the README classification line and add BADGES-6 (M0's ripple), then `grep -n "Vendor when" README.md docs/*.md` finds no vendor-first wording.
-- [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean. Regenerate `docs/test-cases.md` and the badge.
-- [ ] Step 5: commit `refactor(rename): Recipe Tree and Mats Tree in every string, binding label and doc`.
+- [x] Step 2: run the gate. Expect these three to FAIL.
+- [x] Step 3: make the string and doc edits. In the docs, rename the theme and describe each surface by its new name. The roster row is left alone (D5). Fix the README classification line and add BADGES-6 (M0's ripple), then `grep -n "Vendor when" README.md docs/*.md` finds no vendor-first wording.
+- [x] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean. Regenerate `docs/test-cases.md` and the badge.
+- [x] Step 5: commit `refactor(rename): Recipe Tree and Mats Tree in every string, binding label and doc`.
 
 ## M2: One Recipe Tree window, two placements, and its ingress (spec 6)
 
 **Files:**
 - Create: `modules/RecipeTree.lua` (`git mv modules/TreeWindow.lua modules/RecipeTree.lua`, then fold in `modules/TreePanel.lua`'s selection callback and edge anchoring). Delete `modules/TreePanel.lua`. It keeps the binding button and `NS.BINDINGS` at file scope, so its TOC line stays in `# Modules`, before `# Settings`.
 - Modify: `TradeCraft.toc` (drop TreePanel, rename TreeWindow).
-- Modify: `core/Constants.lua`. `C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2 }` replaces `C.TREE_WINDOW` and `C.TREE_PANEL`, and `C.BRAND_SHORT = "TradeCraft"` is added (the brand in every window and HUD title, owner ruling 1; `C.BRAND` stays "Ka0s TradeCraft" for the settings page).
+- Modify: `core/Constants.lua`. `C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2 }` replaces `C.TREE_WINDOW` and `C.TREE_PANEL`, and `C.BRAND_SHORT = "TradeCraft"` is used (added in M1 for ruling 6; the brand in every window and HUD title, owner ruling 1; `C.BRAND` stays "Ka0s TradeCraft" for the settings page).
 - Modify: `core/Compat.lua` (`Compat.FrameStrata(frame)`: `GetFrameStrata` under the guard, `"MEDIUM"` when it cannot be read), `locales/enUS.lua` (the dock mark's three tooltips, the lock mark's `L["Lock or unlock the window"]`, and the `tree.locked` row's label and description).
 - Modify: `core/Bus.lua` (`TREE_OPEN` → `TREE_TOGGLE`), `modules/ReagentBadges.lua` (sends `TREE_TOGGLE`), `core/LauncherSetup.lua`, `settings/Slash.lua`, `core/TradeCraft.lua`, `modules/Diagnostics.lua`, `modules/TestMode.lua` callers (`NS.TreeWindow`/`NS.TreePanel` → `NS.RecipeTree`), `settings/Pages.lua` (`tree.dock` label "Dock beside the Professions window", description says the dock mark and dragging the title bar also set it; the new `tree.open` bool row with `skipRender = true`; the new drawn `tree.locked` bool row, "Lock the tree windows"), `defaults/Profile.lua` (`tree.open = true` and `tree.locked = false` in the `tree` defaults).
 - Modify (every other caller of the old modules, found by `grep -rlE "TreeWindow|TreePanel|TREE_OPEN|TREE_WINDOW|TREE_PANEL"` outside `libs/`, `tests/_kit/` and the frozen bundles): `modules/MatsBar.lua` (`ClickItem` calls `NS.RecipeTree.ShowItem(id, "usedIn")` until M4 moves it), `modules/TreeView.lua` (references and comments), `core/PerfSetup.lua` (the `tree` bracket comment names `modules/RecipeTree.lua`), `core/WidgetsSetup.lua` (comments), `Bindings.xml` (comment).

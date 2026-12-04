@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/TreePanel.lua — NS.TreePanel, the Mats tree docked on the Professions window (the plan's
+-- modules/TreePanel.lua — NS.TreePanel, the Recipe tree docked on the Professions window (the plan's
 -- M5, the design's §6.3 and §6.4, the mockup's 2A), and the RECIPE_SELECTED sender.
 --
 -- HOW IT HANGS ON. Every stand-up registers one callback on the client's EventRegistry for
@@ -22,7 +22,7 @@ local _, NS = ...
 -- chevron points right while collapsed (open me) and left while open. Collapsing is for the session.
 --
 -- NOTHING IS WRITTEN TO A BLIZZARD FRAME: the offset, the collapse and the view live here. tree.dock
--- off hides the panel and the tab; the schematic's "Mats tree" button (TREE_OPEN) then opens the
+-- off hides the panel and the tab; the schematic's "Recipe tree ›" button (TREE_OPEN) then opens the
 -- standalone window instead.
 
 NS.TreePanel = NS.TreePanel or {}
@@ -121,7 +121,7 @@ local function buildPanel()
     panel:EnableMouse(true)
     panel.title = panel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     panel.title:SetPoint("TOPLEFT", panel, "TOPLEFT", C.TREE.PAD, -C.TREE.PAD)
-    panel.title:SetText(L["Mats tree"])
+    panel.title:SetText(L["Recipe tree"])
     panel.host = CreateFrame("Frame", nil, panel)
     panel.host:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, -(C.TREE.PAD + 14))
     panel.host:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", 0, 0)
@@ -191,7 +191,7 @@ local function follow(_, recipeID)
     if panel and isOpen() then paintView() end
 end
 
--- TREE_OPEN (the schematic's "Mats tree" button): the docked panel, opened, on that recipe; with the
+-- TREE_OPEN (the schematic's "Recipe tree ›" button): the docked panel, opened, on that recipe; with the
 -- dock off or the window closed, the standalone window.
 local function open(_, recipeID)
     if not running() then return end

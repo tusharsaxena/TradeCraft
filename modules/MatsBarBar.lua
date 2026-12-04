@@ -166,7 +166,7 @@ function BL.Open(btn, cat)
     open.key, open.button = cat.key, btn
     local gridW, gridH = laySlots(cat, NS.MatsBar.Look())
     fly.header:SetText(header(cat))
-    fly.hint:SetText(L["Click: mats tree \"used in\" · Shift-click: link · Alt-click: hide"])
+    fly.hint:SetText(L["Click: Mats tree · Shift-click: link · Alt-click: hide"])
     fly:SetSize(fit(gridW, gridH))
     place(btn)
     fly:Show()

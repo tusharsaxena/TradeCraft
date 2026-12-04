@@ -45,7 +45,7 @@ local function newShows(before, after)
     end
     return out
 end
---- Every addon surface that can be on screen while enabled: the Mats tree window, and the mats bar
+--- Every addon surface that can be on screen while enabled: the Recipe tree window, and the mats bar
 --- (unlocked, so it stays up with nothing to show).
 local function showEverything()
     NS.TreeWindow.Show()
@@ -447,9 +447,9 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
         { "the recipe list's pip", TC.RecipeList.Deco(r1) and TC.RecipeList.Deco(r1).holder },
         { "the Have mats chip", TC.RecipeList.Chip() },
         { "the reagent badge", TC.ReagentBadges.Deco(s1) and TC.ReagentBadges.Deco(s1).holder },
-        { "the Mats tree button", treeBtn }, { "the + Shopping list button", shopBtn },
+        { "the Recipe tree button", treeBtn }, { "the + Shopping list button", shopBtn },
         { "the docked panel", TC.TreePanel:Frame() }, { "its tab", TC.TreePanel:Tab() },
-        { "the Mats tree window", TC.TreeWindow.Frame() }, { "the mats bar", TC.MatsBar.Frame() },
+        { "the Recipe tree window", TC.TreeWindow.Frame() }, { "the mats bar", TC.MatsBar.Frame() },
         { "the shopping window", TC.ShoppingWindow.Frame() }, { "the tracker", TC.Tracker.Frame() },
         { "the waypoint arrow", TC.Waypoint:Arrow():Frame() },
     }

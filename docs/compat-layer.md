@@ -69,7 +69,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 
 The table runs in the order the reads arrived: the data core's (the plan's M2) from `PlainNumber`
 to `BasicReagentType`, the recipe list's (M3), the reagent badges' and their pcall-guarded field
-reads (M4), the Mats tree's (M5, from `ItemName` to `MerchantOpen`), the map reads, the mats bar's
+reads (M4), the Recipe tree's (M5, from `ItemName` to `MerchantOpen`), the map reads, the mats bar's
 (M6, `BagItems` to `InsertLink`) and the extras' (M7: world positions, the merchant, the money).
 `MapWorldPos` and `PlayerWorldPos` repeat LibKa0s-WaypointArrow-1.0's own reads so the waypoint stub
 (library absent) still picks a spot. The trade-skill and merchant reads are Retail's shapes, assumed

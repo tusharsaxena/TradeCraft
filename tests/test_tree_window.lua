@@ -1,4 +1,4 @@
--- tests/test_tree_window.lua — the Mats tree window's scaffold (modules/TreeWindow.lua): the openers,
+-- tests/test_tree_window.lua — the Recipe tree window's scaffold (modules/TreeWindow.lua): the openers,
 -- the stand-down refusal, the item opener, the remembered position and the layers.
 local T = _G.TC_TEST
 local test, assertTrue, assertFalse = T.test, T.assertTrue, T.assertFalse

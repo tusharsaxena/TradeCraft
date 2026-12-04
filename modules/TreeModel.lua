@@ -1,5 +1,5 @@
 local _, NS = ...
--- modules/TreeModel.lua — NS.TreeModel, the Mats tree's model (the plan's M5, the design's §6.4): a
+-- modules/TreeModel.lua — NS.TreeModel, the Recipe tree's model (the plan's M5, the design's §6.4): a
 -- recipe (or an item) expanded into its reagents, each crafted reagent into its own recipe's
 -- reagents, and the roll-up of what is left to gather and to buy.
 --

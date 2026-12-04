@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- core/WidgetsSetup.lua — NS.Widgets from LibKa0s-Widgets-1.0: the widgets the surfaces use,
--- TestStrip (the Mats tree window's `dock = "title"` strip and the mats bar's `dock = "anchor"`
+-- TestStrip (the Recipe tree window's `dock = "title"` strip and the mats bar's `dock = "anchor"`
 -- strip), HeaderButtons with HEADER (the window's title-bar marks), DragHandle (the unlocked mats
 -- bar's strip) and Footer with FOOTER (the shopping window's footer, through
 -- NS.MakeFooter), with honest degraded answers when the library is absent.

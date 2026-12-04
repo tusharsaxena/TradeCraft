@@ -247,7 +247,7 @@ the plan's conservative defaults hold:
   pool, `Init`, `RegisterCallback`, the event, `hooksecurefunc`, `secureexecuterange`, Auctionator's frame and the two `C_Map` reads, and records the first slot's
   fields (`Reagent slot fields`). A missing piece leaves the details bare with a `[Badges]` debug
   line (smoke rows BADGES-1 to BADGES-4, PROBE-1). *Measured:* not yet.
-- **The Mats tree's hooks** (the plan's M5, `modules/TreePanel.lua`, `modules/TreeWindow.lua`). The
+- **The Recipe tree's hooks** (the plan's M5, `modules/TreePanel.lua`, `modules/TreeWindow.lua`). The
   docked panel takes the selection from Retail's EventRegistry event
   `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (read in both callback shapes, `(owner,
   recipeInfo, list)` and `(recipeInfo, list)`), and the item link's Alt+click post-hooks the global
@@ -255,7 +255,7 @@ the plan's conservative defaults hold:
   `C_Item.RequestLoadItemDataByID` and `ITEM_DATA_LOAD_RESULT`. None of these has been checked
   against a Forever source tree; `/tc probe` lists each (`EventRegistry`, `OnRecipeSelected`,
   `HandleModifiedItemClick`, the two `C_Item` reads). A missing event leaves the panel on its empty
-  line (the "Mats tree" button still opens it on the recipe); a missing hook target leaves Alt+click
+  line (the "Recipe tree ›" button still opens it on the recipe); a missing hook target leaves Alt+click
   off. Other addons' side tabs (ForeverCore, WhatsTraining) are found by reading ProfessionsFrame's
   shown children at its right edge (a child that ends past the edge and starts within 8 px of it),
   re-read on every show of the panel and of the collapse tab and once more on the next frame, an

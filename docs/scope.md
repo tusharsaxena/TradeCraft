@@ -7,7 +7,7 @@ where do I get it, and what mats am I holding?
 
 - the recipe list's mats pips and a Have mats filter;
 - a source badge on each reagent in the schematic, with its best source on hover;
-- the Mats tree: a recipe's reagents, sub-recipes down to four levels, and each item's sources
+- the Recipe tree: a recipe's reagents, sub-recipes down to four levels, and each item's sources
   (vendor, crafted, gathered, dropped) from LibKa0s-Recipes-1.0 and, when installed, ForeverDB,
   docked beside the Professions window or in its own window, with a waypoint arrow to a source;
 - the mats bar: one icon per category of trade goods in your bags, with a flyout of each category's
@@ -29,7 +29,7 @@ All of it ships in v0.1.0. What was built in which milestone is the plan's ledge
   window as its own frame.
 - **Ship ForeverDB.** Sources beyond the recipe data come from the separate ForeverDB addon, an
   optional dependency read through LibKa0s-ForeverDB-1.0. It is never loaded at login or from a
-  tooltip; ForeverDB_Full loads only when the Mats tree first opens, out of combat.
+  tooltip; ForeverDB_Full loads only when the Recipe tree first opens, out of combat.
 - **Carry GPL or ARR data.** No ForeverDB row, SkillUpForever, ItemTree or FarmingBar data is copied
   into this repository; test fixtures use invented ids (990000 and up), and the mat categories are
   generated from wago.tools' `wowf` DB2 extract (`tools/seeds/matcats.py`, [validate-seeds.md](validate-seeds.md)).

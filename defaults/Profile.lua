@@ -24,7 +24,7 @@ NS.defaults = {
         -- The filter dims by default, and "hide" dims too for now: hiding rows is unverified on WoW
         -- Forever (the plan's conservative defaults). Its on/off is session state (NS.State).
         list = { pips = true, filterMode = "dim" },
-        -- The Mats tree (the plan's M5): docked beside the Professions window, how deep sub-recipes
+        -- The Recipe tree (the plan's M5): docked beside the Professions window, how deep sub-recipes
         -- expand, when ForeverDB_Full loads ("tree": on the tree's first open, out of combat; or
         -- "never"), the predicted yield, and Alt+click on an item link opening it.
         tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true },

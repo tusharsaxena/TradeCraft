@@ -204,7 +204,7 @@ local function showTip(self, info)
     if not (Tip and type(Tip.ShowLines) == "function") then return end
     local name = MB.ItemName(info.itemID) or L["Loading item %d"]:format(info.itemID)
     local lines = { L["Held: %d"]:format(info.n or 0), L[info.cat or "Other"],
-                    L["Click: mats tree \"used in\" · Shift-click: link · Alt-click: hide"] }
+                    L["Click: Mats tree · Shift-click: link · Alt-click: hide"] }
     Tip.ShowLines(self, name, lines, "body", { skin = NS.Skin, group = tipGroup(self) })
 end
 
