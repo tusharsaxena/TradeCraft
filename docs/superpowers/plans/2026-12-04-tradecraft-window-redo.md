@@ -20,7 +20,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 |---|---|---|
 | R1 Recipe Tree: one width, header bands, the go column, shopping mark | [x] done (unpushed) | 26d954a, 2604948, 5b02fa6 |
 | R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141, 101908c, a176c1b, 3047ea9, 0ad674a |
-| R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535 |
+| R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535, 0942fea, 61893f0 |
 | R4 Tracker as a Ka0s HUD | [ ] todo | |
 | R5 Mats bar settings: Layout and Look tabs | [ ] todo | |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
@@ -87,7 +87,7 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - **The root band's plain click only selects it** (the recipe card comes back, the tree stays open); its chevron folds it. A nested band's plain click still folds and selects. Reason: the root band is the only way back to the recipe card, and folding it emptied the tree every time. This narrows spec decision 2 ("a click anywhere on the band folds") for the root alone, the smallest change that fixes it. **Pending the owner's ruling**; the review's other option (every band: the first plain click selects, a click on the selected band folds) is the alternative.
   - **A selected band shows the list's selection** (S.ListRow `selected`: the wash and the `list.selOutline` edge); bands still take no stripe or hover. Character Ledger's headers are never selectable, so its no-wash rule did not cover a band that can be.
   - **The band's name is a size up:** its own GameFontNormal string (`row.bandName`, `heading`) beside the plain row's GameFontHighlightSmall one (`row.plainName`, `body`); `row.name` is the one in use. `ROW_H` stays.
-  - **The row's note is on the reagent card** (muted, under the name) and **always in `TR.ItemExtras`**, whatever the TradeCraft block wrote: "not learned", a cycle and the depth cap were shown nowhere live after decision 3 took the row's sub-text off. R3's own-surface tooltip rework must keep the note on the card.
+  - **The row's note is on the reagent card** (muted, under the name) and **always in `TR.ItemExtras`**, whatever the TradeCraft block wrote: "not learned", a cycle and the depth cap were shown nowhere live after decision 3 took the row's sub-text off. R3's own-surface tooltip rework must keep the note on the card. (Replaced by R3's decision below: the note stays on the card only and leaves `TR.ItemExtras`.)
   - **The select button spans to the row's right edge** (under the go column), so a pointer entering from the card pane's side gets the hover, tooltip and mark at once; the mark (a frame level above) takes its own clicks while shown.
   - **The go mark's click goes through HeaderButton's `onClick` spec** (no SetScript over the widget's handler); `m.goW` is gone (the test records the laid-out SetSize); `TR.PaintBand` returns nothing.
   - **Docked overflow:** 720 px docked and unclamped is recorded in docs/known-limitations.md; TREE-14 and TREE-23 ask the tester to note the cut at the default scale. A fallback (float, or dock on the host's left) waits on the owner after that in-game check, since decision 1 fixes the width.
@@ -123,6 +123,7 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - **Before ForeverDB loads** a crafted item reads `Crafted` alone (it no longer adds "Sources: open the Recipe tree" under it); anything else reads the pointer line. In combat only `Crafted` and used-in; an item with nothing to say gets no block (nil, not an empty block).
   - **Shift** writes the badge, then every source under it, then used-in: more than two lines by design (spec 6: "Shift still lists every source").
   - **The memo key drops the bag generation:** no line reads the bags since the held line went.
+  - **Review fixes (61893f0):** a tree row's hint line is kept to one line (wrap = false), as the slot's is, and a view that is not live (test mode, a static view) gets no hint line at all, because its Ctrl, Shift and Right-click (`TN.OpenMenu` too) do nothing there. The existing hint key is kept rather than the mockup's shorter `Ctrl-click: other tree` wording: the recipe row's Ka0s tooltip shares the key.
   - **The test-mode sample** keeps its `Test mode: sample data` marker as its first line (preview-mode: the block says it is sample data), then the live block's two lines; three lines in test mode only. The recipe names, held count and category left the sample.
   - **The tooltip setting's description** now says the block is for item tooltips outside TradeCraft (source, and how many of your recipes use it).
   - **Locale keys retired:** `• %s`, `Hold Shift for every source`, `Held: %d · Bar category: %s`, `Click: Mats tree`, `Shift-click: link`, `Alt-click: hide`. The setting label `Hold Shift for detail` stays.
