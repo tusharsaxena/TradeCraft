@@ -22,6 +22,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
+| TEST-1 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip |
 | DIAG-1..2 | Diagnostics | The report, the perf workflow |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -253,7 +254,17 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 ## Combat
 
 - **COMBAT-1. Test mode ends.** `/tc test`, then start a fight → test mode ends and the window it
-  opened closes. `/tc test` in combat → refused with one line. Result:
+  opened closes, and the tracker's sample goes. `/tc test` in combat → refused with one line. Result:
+
+## Test mode
+
+- **TEST-1. The samples.** On a character with nothing tracked, `/tc test` → the bar shows thirteen
+  categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Mats tree window opens on
+  Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c); the
+  tracker appears with Bronze Tube ×3 (Tin Ore 1/2, Weak Flux 0/3, Copper Ore done) under an amber
+  band on its top edge; point at the Spice icon → the tooltip's TradeCraft block reads Vendor · 9c ·
+  85 sellers, Nearest: Tharynn Bouden, Goldshire, Used in 7 of your recipes. `/tc test` again → the
+  tracker hides and the tooltip loses the sample lines. Result:
 
 ## Diagnostics
 
@@ -359,4 +370,4 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 | BADGES-1 .. BADGES-5 | the plan's M4 (reagent source badges) | no client run has been recorded yet |
 | TREE-5 .. TREE-11 | the plan's M5 (the Mats tree, docked and standalone) | no client run has been recorded yet |
 | TOOLTIP-1 .. WAY-2 | the plan's M7 (tooltip, shopping list, tracker, waypoints) | no client run has been recorded yet |
-| WAY-3 | the plan's M8 (the waypoint arrow row) | no client run has been recorded yet |
+| WAY-3, TEST-1 | the plan's M8 (the waypoint arrow row, test mode's samples) | no client run has been recorded yet |

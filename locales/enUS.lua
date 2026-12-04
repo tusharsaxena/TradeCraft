@@ -237,6 +237,7 @@ L["Sub-recipe depth"] = true
 L["Talk to a vendor to buy from the shopping list."] = true
 L["Test mode cannot start in combat."] = true
 L["Test mode: the bar shows sample mats."] = true
+L["Test mode: the tracker shows a sample recipe."] = true
 L["Test mode: the tree shows a sample recipe, not your mats."] = true
 L["Texture"] = true
 L["The Ka0s skin this addon wears. Changes the mats bar, the Mats tree window and the settings pages right away."] = true

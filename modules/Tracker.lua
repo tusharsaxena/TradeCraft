@@ -20,6 +20,11 @@ local addonName, NS = ...
 -- The bags (BAGS_CHANGED) and the known recipes (KNOWN_CHANGED) re-check and repaint it, inside
 -- one `tracker` perf bracket.
 --
+-- TEST MODE (preview-mode, the plan's M8): the list shows test mode's sample (modules/TestMode.lua,
+-- the mockup's Bronze Tube x3) in place of the tracked recipes, under LibKa0s-Widgets' test strip
+-- docked on its top edge (`dock = "hud"`), and goes back to the real list when test mode ends. The
+-- sample is never stored, never re-checked and never toasts.
+--
 -- Nothing here is protected: the list and its toast are plain frames and work the same in combat.
 -- The stand-down hides the list and clears the toast; the stand-up paints it again.
 
@@ -58,9 +63,15 @@ local function find(recipeID)
     return nil
 end
 
-local function recipeName(recipeID)
+local function recipeName(recipeID, english)
     local f = NS.RecipeFacts:Get(recipeID)
-    return f and f.name or L["Recipe %d"]:format(recipeID)
+    return f and f.name or english or L["Recipe %d"]:format(recipeID)
+end
+
+-- What the list draws: test mode's sample, else the tracked recipes.
+local function entries()
+    if NS.IsTestMode() then return NS.TestMode.Tracked() end
+    return store()
 end
 
 -- ── the toast ───────────────────────────────────────────────────────────────────────────────
@@ -209,7 +220,7 @@ end
 
 local function paintHeader(ln, entry)
     ln:SetHeight(TRK.LINE_H)
-    local text = L["%s ×%d"]:format(recipeName(entry.recipeID), entry.qty)
+    local text = L["%s ×%d"]:format(recipeName(entry.recipeID, entry.name), entry.qty)
     ln.label:SetText(entry.done and L["%s · %s"]:format(text, L["ready"]) or text)
     NS.Skin.Text(ln.label, "heading")
     ln.bar:Hide()
@@ -226,12 +237,12 @@ local function lay()
     Pool.ReleaseAll(lines)
     pending = {}
     local y = TRK.HEADER_H
-    for _, entry in ipairs(store()) do
+    for _, entry in ipairs(entries()) do
         local head = Pool.Acquire(lines, newLine)
         paintHeader(head, entry)
         place(head, y)
         y = y + TRK.LINE_H
-        for _, leaf in ipairs(TR:Progress(entry.recipeID)) do
+        for _, leaf in ipairs(entry.leaves or TR:Progress(entry.recipeID)) do
             local ln = Pool.Acquire(lines, newLine)
             paintLeaf(ln, leaf)
             place(ln, y)
@@ -279,13 +290,24 @@ local function build()
     lines = Pool.New()
     NS.Skin.Panel(f)
     buildHeader(f)
+    -- The test-mode marker (preview-mode): on the list's top edge, outside it, flipped under it
+    -- near the screen's top; born hidden, shown while test mode draws the sample.
+    f.strip = NS.Widgets.TestStrip(f, {
+        text = L["Test mode: the tracker shows a sample recipe."], owner = addonName, icon = NS.Icon("info"),
+        dock = "hud", target = f,
+    })
+    if f.strip then f.strip:Hide() end
     applyPoint()
     paintLock()
     return f
 end
 
+-- On screen: standing up, and test mode (its sample), or something tracked the player has not put
+-- away.
 local function wanted()
-    return not NS.IsStoodDown() and not hiddenByPlayer and #store() > 0
+    if NS.IsStoodDown() then return false end
+    if NS.IsTestMode() then return true end
+    return not hiddenByPlayer and #store() > 0
 end
 
 --- Repaint the list from the tracked recipes, or hide it (nothing tracked, put away, stood down).
@@ -298,6 +320,7 @@ function TR.Refresh()
     paintLock()
     lay()
     frame:Show()
+    if frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
 end
 
 -- ── the surface ─────────────────────────────────────────────────────────────────────────────
@@ -384,6 +407,7 @@ if target then
     target:RegisterMessage(NS.MSG.TRACK_ADD, function(_, recipeID, qty) TR:Add(recipeID, qty) end)
     target:RegisterMessage(NS.MSG.BAGS_CHANGED, recheck)
     target:RegisterMessage(NS.MSG.KNOWN_CHANGED, recheck)
+    target:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, function() TR.Refresh() end)
 end
 
 -- An item the painted list waits on loaded: one repaint next frame (a failed load repaints nothing).

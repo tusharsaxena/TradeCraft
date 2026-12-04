@@ -12,7 +12,7 @@ test("test mode: on opens the tree window and the bar on the samples, each with 
     assertTrue(NS.TreeWindow.IsShown(), "the window opened")
     assertTrue(W.strip == nil or W.strip:IsShown(), "the window's strip shows")
     local first = NS.TreeWindow.View():Rows()[1]
-    assertTrue(first and first.name:GetText():find("Heavy Linen Bandage", 1, true) ~= nil, "the sample recipe")
+    assertTrue(first and first.name:GetText():find("Bronze Tube", 1, true) ~= nil, "the sample recipe")
     assertTrue(#NS.TreeWindow.View():Rows() > 1, "and its reagents under it")
     assertTrue(NS.MatsBar.IsShown(), "the bar shows")
     assertTrue(B.strip == nil or B.strip:IsShown(), "the bar's strip shows")
@@ -37,10 +37,14 @@ test("test mode: refused in combat, and combat ends it", function()
     assertFalse(NS.IsTestMode())
     m.inCombat = false
     NS.ToggleTestMode()
+    assertTrue(NS.Tracker.IsShown(), "precondition: the tracker shows its sample")
     m.inCombat = true
     NS.addon:OnEnterCombat()
     assertFalse(NS.IsTestMode(), "combat ended it")
     assertFalse(NS.TreeWindow.IsShown(), "and took the window it opened down")
+    assertFalse(NS.Tracker.IsShown(), "and the tracker's sample")
+    assertFalse(NS.MatsBar.IsShown() and NS.MatsBar.Model()[1] and NS.MatsBar.Model()[1].key == "Herb"
+        and #NS.MatsBar.Model() == #NS.TestMode.BarModel(), "and the bar's sample")
 end)
 
 test("test mode: the bar sample is real ids with invented counts, its totals and tops worked out", function()
@@ -61,4 +65,104 @@ test("test mode: nothing is stored", function()
     NS.ToggleTestMode()
     assertEqual(NS.db.profile.testMode, nil)
     assertEqual(NS.db.global.testMode, nil)
+end)
+
+-- The mockup (the design's boards: Mats bar, Docked mats tree, Extras), its sample values.
+test("test mode: the bar sample is the mockup's mats, in the default category order", function()
+    -- red under: the scaffold's six-category sample, or categories out of C.CATEGORIES' order
+    local NS = T.newAddon()
+    local model, keys, totals = NS.TestMode.BarModel(), {}, {}
+    for i, cat in ipairs(model) do
+        keys[i] = cat.key
+        totals[cat.key] = cat.total
+    end
+    assertEqual(table.concat(keys, ","),
+        "Herb,Ore,Bar,Stone,Cloth,Leather,Meat,Fish,Egg,Spice,Elemental,Enchant,Parts")
+    assertEqual(totals.Herb, 34, "Peacebloom 14, Silverleaf 11, Earthroot 6, Mageroyal 3")
+    assertEqual(totals.Cloth, 40, "Linen 32, Wool 8")
+    assertEqual(totals.Meat, 10)
+    assertEqual(model[1].top.itemID, 2447, "Peacebloom tops Herb")
+    -- every sample item is a mat the seed files under the category it is shown in
+    for _, cat in ipairs(model) do
+        for _, it in ipairs(cat.items) do
+            assertEqual(NS.MAT_CATEGORIES[it.itemID], cat.key, "item " .. it.itemID .. " in " .. cat.key)
+        end
+    end
+end)
+
+-- Every node of a tree, by item id.
+local function nodes(root, out)
+    out = out or {}
+    out[root.itemID] = root
+    for _, ch in ipairs(root.children or {}) do nodes(ch, out) end
+    return out
+end
+
+test("test mode: the tree sample is the mockup's Bronze Tube x3", function()
+    -- red under: the scaffold's one-reagent bandage, or a sample missing the mockup's sub-crafts
+    local NS = T.newAddon()
+    local root = NS.TestMode.TreeRoot()
+    assertEqual(root.itemID, 4371, "Bronze Tube")
+    assertEqual(root.need, 3, "x3")
+    local n = nodes(root)
+    assertEqual(n[2841].have .. "/" .. n[2841].need, "2/6", "Bronze Bar")
+    assertEqual(n[2841].kind, "crafted")
+    assertEqual(n[2880].have .. "/" .. n[2880].need, "0/3", "Weak Flux")
+    assertEqual(n[2880].kind, "vendor")
+    assertTrue(n[2840].satisfied, "Copper Bar is covered by the bags")
+    assertEqual(n[3576].have .. "/" .. n[3576].need, "0/2", "Tin Bar")
+    assertEqual(n[2771].have .. "/" .. n[2771].need, "1/2", "Tin Ore")
+    assertEqual(n[2771].sub, "mining")
+    assertEqual(n[2770].kind, "gathered", "Copper Ore")
+    for id, node in pairs(n) do
+        assertTrue(type(node.note) == "string" and node.note ~= "", "item " .. id .. " carries a note")
+        assertTrue(node.icon ~= nil, "item " .. id .. " carries an icon")
+    end
+end)
+
+test("test mode: the tracker shows the mockup's sample under its strip, and off takes it down", function()
+    -- red under: a tracker with nothing tracked staying hidden in test mode (preview-mode: every
+    -- positionable display), no strip, or the sample left up after test mode ends
+    local NS = T.enableAddon()
+    assertFalse(NS.Tracker.IsShown(), "nothing tracked: no tracker")
+    NS.ToggleTestMode()
+    assertTrue(NS.Tracker.IsShown(), "the sample tracker")
+    local F = NS.Tracker.Frame()
+    assertTrue(F.strip == nil or F.strip:IsShown(), "its test strip shows")
+    local heads, leaves = {}, {}
+    for _, ln in ipairs(NS.Tracker.Rows()) do
+        local info = NS.Tracker.Info(ln)
+        if info.kind == "header" then heads[#heads + 1] = info.recipeID
+        else leaves[info.itemID] = info end
+    end
+    assertEqual(table.concat(heads, ","), "3938", "Bronze Tube")
+    assertEqual(leaves[2771].have .. "/" .. leaves[2771].need, "1/2", "Tin Ore")
+    assertEqual(leaves[2771].leafKind, "gathered")
+    assertEqual(leaves[2880].have .. "/" .. leaves[2880].need, "0/3", "Weak Flux")
+    assertEqual(leaves[2880].leafKind, "vendor")
+    assertTrue(leaves[2770].have >= leaves[2770].need, "Copper Ore done")
+    assertEqual(#NS.Tracker:List(), 0, "nothing is tracked for real")
+    NS.ToggleTestMode()
+    assertFalse(NS.Tracker.IsShown(), "test mode off: the sample is gone")
+end)
+
+test("test mode: a sample item's tooltip block reads the mockup's lines", function()
+    -- red under: a tooltip that reads the bags and recipes of a character with no profession (no
+    -- block at all), or sample lines that outlive test mode
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local lines = NS.Tooltip.Lines(2678, {})
+    assertTrue(lines ~= nil, "Mild Spices gets a block")
+    local text = {}
+    for i, l in ipairs(lines) do text[i] = l.text end
+    local all = table.concat(text, "\n")
+    for _, want in ipairs({ "Vendor · 9c · 85 sellers", "Nearest: Tharynn Bouden, Goldshire", "Used in 7 of your recipes",
+                            "Herb Baked Egg, Goretusk Liver Pie +5", "Held: 4 · Bar category: Spice" }) do
+        assertTrue(all:find(want, 1, true) ~= nil, "lists '" .. want .. "' in:\n" .. all)
+    end
+    assertEqual(text[1], NS.Constants.BRAND, "the brand first")
+    NS.ToggleTestMode()
+    local after = NS.Tooltip.Lines(2678, {})
+    local again = after and table.concat((function() local t = {} for i, l in ipairs(after) do t[i] = l.text end return t end)(), "\n") or ""
+    assertTrue(again:find("Tharynn", 1, true) == nil, "the sample is gone once test mode ends")
 end)

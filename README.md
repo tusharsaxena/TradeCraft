@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-417%2F417_passing-green)
+![Tests](https://img.shields.io/badge/Tests-421%2F421_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
@@ -27,7 +27,7 @@ Point at a mat or a reagent and its tooltip gets a Ka0s TradeCraft block: where 
 
 Track ×N in the Mats tree footer adds the recipe to the tracker, a small list you can drag (and lock) with a bar per mat showing how much you hold. When you can craft it, a toast says so once. `/tc track` shows and hides it. Clicking a creature, node or vendor in the Mats tree's source list points an arrow at the nearest place it is found on your continent.
 
-Test mode lets you see both before you have anything to show. `/tc test`, the Test mode box on the General page or the minimap menu puts sample mats on the bar and a sample recipe in the Mats tree, each under an amber band that says so. Turn it off the same way. Entering combat ends it too.
+Test mode lets you see both before you have anything to show. `/tc test`, the Test mode box on the General page or the minimap menu puts sample mats on the bar, a sample recipe in the Mats tree and in the tracker, and sample lines on the Mild Spices tooltip, each surface under an amber band that says so. Turn it off the same way. Entering combat ends it too.
 
 `/tc skin` opens the skin picker. The same picker is on the Appearance tab of the General settings page.
 

@@ -247,9 +247,14 @@ every `NS.STAND_UP` step, then the window and the bar re-applied from current se
 ## Test mode
 
 Session-only (`NS.State.testMode`). On: the Mats tree window opens (if it was closed) on its sample
-recipe under its test strip, and the mats bar shows `NS.TestMode.BarModel()` under its own strip.
-Off, or combat: the window test mode opened closes, the bar goes back to its real model.
-`TEST_MODE_CHANGED` is sent on every edge.
+recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3) under its test strip, the mats bar
+shows `NS.TestMode.BarModel()` (the mockup's thirteen categories) under its own strip, the tracker
+shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper Ore) under a strip on its
+top edge whether or not anything is tracked, and the item tooltip block on Mild Spices reads
+`NS.TestMode.TooltipLines` (the mockup's vendor, used-in and held lines). Off, or combat: the window
+test mode opened closes, the bar goes back to its real model, the tracker to the tracked recipes (or
+hides), and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent on every edge; the tracker and
+the tooltip subscribe to it. Each sample goes through its surface's own render path.
 
 ## What the surfaces draw
 

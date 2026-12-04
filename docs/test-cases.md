@@ -377,13 +377,17 @@ Total.
 - probe: `/tc probe` writes the report to the debug console with one chat pointer
 - probe: on a library-absent load the report streams to chat with no pointer
 
-### test_test_mode.lua (5)
+### test_test_mode.lua (9)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
 - test mode: refused in combat, and combat ends it
 - test mode: the bar sample is real ids with invented counts, its totals and tops worked out
 - test mode: nothing is stored
+- test mode: the bar sample is the mockup's mats, in the default category order
+- test mode: the tree sample is the mockup's Bronze Tube x3
+- test mode: the tracker shows the mockup's sample under its strip, and off takes it down
+- test mode: a sample item's tooltip block reads the mockup's lines
 
 ### test_launcher.lua (4)
 
@@ -576,7 +580,7 @@ Total.
 | test_shopping.lua | 24 |
 | test_tracker.lua | 14 |
 | test_probe.lua | 5 |
-| test_test_mode.lua | 5 |
+| test_test_mode.lua | 9 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
@@ -595,4 +599,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **417** |
+| **Total** | **421** |

@@ -22,8 +22,9 @@ local addonName, NS = ...
 --
 -- THE MEMO: the client refills a hovered tooltip about five times a second (TooltipBlock's docs),
 -- so the lines are kept per item, Shift, combat, ForeverDB-loaded, Shift-detail setting and bag
--- generation, and the whole memo is dropped on KNOWN_CHANGED, FDB_LOADED, ZONE_CHANGED_NEW_AREA
--- (the "Nearest" line), the stand-down and past MEMO_MAX items. One build ranks the vendors once
+-- generation and test mode, and the whole memo is dropped on KNOWN_CHANGED, FDB_LOADED,
+-- TEST_MODE_CHANGED, ZONE_CHANGED_NEW_AREA (the "Nearest" line), the stand-down and past MEMO_MAX
+-- items. In test mode a sample item (modules/TestMode.lua) shows the mockup's block instead. One build ranks the vendors once
 -- (Classify:RankVendors) for the badge, the "Nearest" line and the Shift list alike. Each fill sits
 -- in the `tooltip` perf bucket (the block's Guard brackets itself).
 
@@ -179,6 +180,9 @@ end
 --- @return table|nil
 function TT.Lines(itemID, opts)
     if type(itemID) ~= "number" then return nil end
+    -- test mode: the mockup's sample block for a sample item (modules/TestMode.lua)
+    local sample = NS.IsTestMode() and NS.TestMode.TooltipLines(itemID)
+    if sample then return sample end
     opts = opts or {}
     local cat = NS.Classify:MatCategory(itemID)
     -- in combat, the recipe index only once it is built (never a first build inside combat)
@@ -248,7 +252,7 @@ end
 local function memoLines(itemID, shift, combat)
     local key = table.concat({ itemID, shift and 1 or 0, combat and 1 or 0,
         NS.ForeverDB.IsLoaded() and 1 or 0, NS.GetSetting("tooltip.shiftDetail") == true and 1 or 0,
-        NS.Counts:Generation() }, ":")
+        NS.Counts:Generation(), NS.IsTestMode() and 1 or 0 }, ":")
     local hit = memo[key]
     if hit ~= nil then return hit or nil end
     local lines = TT.Lines(itemID, { shift = shift, combat = combat })
@@ -333,6 +337,7 @@ local target = NS.NewBusTarget()
 if target then
     target:RegisterMessage(NS.MSG.KNOWN_CHANGED, forget)
     target:RegisterMessage(NS.MSG.FDB_LOADED, forget)
+    target:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, forget)
 end
 
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
