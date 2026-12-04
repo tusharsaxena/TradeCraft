@@ -99,9 +99,13 @@ local function vendorNeeds(node, acc)
     end
 end
 
--- Why an add found nothing to list: combat (it waits), or no ForeverDB (no vendor is known).
-local function refused()
+local deferred = {}   -- adds refused in combat, { recipeID, qty }, replayed when the fight ends
+
+-- Why an add found nothing to list: combat (it waits, queued for PLAYER_REGEN_ENABLED), or no
+-- ForeverDB (no vendor is known).
+local function refused(recipeID, qty)
     if Compat.InCombatLockdown() then
+        deferred[#deferred + 1] = { recipeID = recipeID, qty = qty }
         NS.Print(L["Adding to the shopping list waits until combat ends."])
     else
         NS.Print(L["The shopping list needs ForeverDB."])
@@ -130,7 +134,7 @@ end
 --- @return integer
 function SH:Add(recipeID, qty)
     if type(recipeID) ~= "number" or NS.IsStoodDown() then return 0 end
-    if not NS.Classify:LoadSources() then return refused() end
+    if not NS.Classify:LoadSources() then return refused(recipeID, qty) end
     local root = NS.TreeModel:Build({ recipeID = recipeID }, qty)
     local needs = { order = {} }
     for _, ch in ipairs(root and root.children or {}) do vendorNeeds(ch, needs) end
@@ -208,6 +212,16 @@ NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_SHOW", "OnShoppingMerchantShow" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_UPDATE", "OnShoppingMerchantUpdate" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_CLOSED", "OnShoppingMerchantClosed" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnShoppingRegen" }
+
+-- The fight ended: the adds it refused land now, each once (taken off the queue first, so one that
+-- is refused again queues itself afresh).
+function NS.addon:OnShoppingRegen()
+    if #deferred == 0 then return end
+    local waiting = deferred
+    deferred = {}
+    for _, add in ipairs(waiting) do SH:Add(add.recipeID, add.qty) end
+end
 
 local autoOpened = false    -- the window auto-opened (or was dismissed) this merchant visit
 local updateQueued = false  -- a MERCHANT_UPDATE pass waits for the next frame
@@ -261,4 +275,5 @@ end
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     autoOpened, updateQueued = false, false
+    deferred = {}
 end

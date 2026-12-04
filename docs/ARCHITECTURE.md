@@ -88,7 +88,8 @@ becomes readable.
 
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
 the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
-ForeverDB load deferred from combat; the Mats tree's deferred first-open loads),
+ForeverDB load deferred from combat; the Mats tree's deferred first-open loads; the shopping-list
+adds refused in combat),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
 `MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo drops), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the

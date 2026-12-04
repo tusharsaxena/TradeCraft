@@ -331,12 +331,14 @@ Total.
 - tooltip: library-absent fallback skips comparison tooltips
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (24)
+### test_shopping.lua (26)
 
 - shopping only vendor leaves
 - shopping: adds merge, each recipe named once
 - shopping: SHOP_ADD from the tree footer or a badge button adds through the bus
 - shopping: an add is where the player asked, so it may load ForeverDB, never in combat
+- shopping: an add refused in combat lands when combat ends
+- shopping: an add waiting on combat is dropped by the stand-down
 - shopping: Remove and Clear
 - merchant match caps at available
 - BuyMerchantItem never called without click
@@ -594,7 +596,7 @@ Total.
 | test_matsbar.lua | 32 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
-| test_shopping.lua | 24 |
+| test_shopping.lua | 26 |
 | test_tracker.lua | 15 |
 | test_probe.lua | 7 |
 | test_test_mode.lua | 10 |
@@ -616,4 +618,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **438** |
+| **Total** | **440** |

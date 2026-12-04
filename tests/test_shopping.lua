@@ -142,6 +142,33 @@ test("shopping: an add is where the player asked, so it may load ForeverDB, neve
     c.done()
 end)
 
+test("shopping: an add refused in combat lands when combat ends", function()
+    -- red under: the refused add dropped (the chat line promises it waits), or replayed twice
+    local c = setup()
+    c.m.inCombat = true
+    c.NS.Shopping:Add(KIT, 1)
+    assertEqual(#c.NS.Shopping:List(), 0, "nothing added in combat")
+    c.m.inCombat = false
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(c.entry(F.ore).n, 3, "the waiting add lands once the fight ends")
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(c.entry(F.ore).n, 3, "and only once")
+    c.done()
+end)
+
+test("shopping: an add waiting on combat is dropped by the stand-down", function()
+    -- red under: the queue surviving a disable and landing after the addon comes back
+    local c = setup()
+    c.m.inCombat = true
+    c.NS.Shopping:Add(KIT, 1)
+    c.NS.SetByPath("enabled", false)
+    c.m.inCombat = false
+    c.NS.SetByPath("enabled", true)
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(#c.NS.Shopping:List(), 0, "the stand-down cleared the waiting add")
+    c.done()
+end)
+
 test("shopping: Remove and Clear", function()
     local c = setup()
     c.NS.Shopping:Add(BLADE_KIT, 1)
