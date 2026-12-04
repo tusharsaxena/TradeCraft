@@ -27,7 +27,7 @@ under pcall) to every handler of a shared event.
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
 | `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes; the visit's auto-open mark clears) | `modules/Shopping.lua` |
-| `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/Tooltip.lua` |
+| `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again), then `OnCardZoneChanged` (the recipe card's kept gathered zones drop, `NS.RecipeCard.ForgetZones`) | `modules/Tooltip.lua`, `modules/RecipeCard.lua` |
 | `GET_ITEM_INFO_RECEIVED` | `OnMatsBarSlotItemInfo` (the hovered mats-bar slot's item tooltip, showing "Loading item N", refills when that item arrives; nothing once the pointer left) | `modules/MatsBarSlot.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
@@ -194,15 +194,22 @@ and unregistered by the stand-down.
   midpoint) and the player's skill in the recipe's own profession (`Compat.ProfessionSkill`): "Skill
   range starts at N" and the bar (`NS.RecipeCard.SkillBar` drawn by `NS.TreeCardBar`: four segments in
   the `tc.diff*` tokens sized by orange..yellow..green..gray and a gray tail, a marker at the skill,
-  the four thresholds and "You: N" under it). **Skill-up chance** (`SkillUpChance`: 1 at or below
+  the four thresholds and "You: N" under it). LibKa0s-Recipes' `min` is the recipe's
+  MinSkillLineRank, 1 for nearly every recipe, so the orange band is drawn no wider than
+  yellow..gray: the scale starts at max(orange, yellow - (gray - yellow)), and when that cuts orange
+  short the band is open (the first number reads `<N` and the range line is left out). Thresholds out
+  of order draw no Skill section. A threshold number that would overlap one already placed hides
+  (the gray one and the first are placed first). **Skill-up chance** (`SkillUpChance`: 1 at or below
   yellow, 0 at gray, else (gray - skill) / (gray - yellow), hidden while the skill is below orange),
   its value at the right in the token of the band the skill sits in (`BandOf`). **Use**: the made
   item's Use text (`Compat.ItemUseText`, word-wrapped onto lines of `C.CARD.WRAP` characters: a pane
   line never wraps). **Gathered**: each gathered reagent's name, and at the right
   `NS.RecipeCard.Gathered`: its best ForeverDB node, skin or drop (only while ForeverDB is loaded),
   as the node's kind and skill (`NS.Recipes.GatherNode`) or the creature, and the zone of its nearest
-  spot (`NS.Waypoint:Pick`), never the item's own name. **Cost**: each reagent as "name ×n" with its
-  price source as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`:
+  spot on the player's continent (`NS.Waypoint:Pick`; none for its `far` answer), small and muted,
+  never the item's own name. The zone is kept per gathering row until `ZONE_CHANGED_NEW_AREA` or
+  `FDB_LOADED` (`RecipeCard.ForgetZones`), so a rebuild scans no spots. **Cost**: each reagent as "name ×n" (the name alone for
+  one) with its price source (vendor, or Auctionator) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`:
   `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
   ForeverDB through `Classify:BestVendor`, else Auctionator's `GetAuctionPriceByItemID` under the
   caller id `TradeCraft`); then Reagents (the total, marked partial while a reagent is unpriced),

@@ -291,12 +291,35 @@ local function usePart(b, part, text, font, role, keep)
     return want
 end
 
+-- A string's natural width (the client's measure; 0 while it has none).
+local function naturalW(fs)
+    local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+    return tonumber(w) or 0
+end
+
+-- Size the right-hand or note string `fs` to its text, cut to `room` px when wider (at least 1: a
+-- string 0 wide sizes to its text). Answers the width it takes.
+local function fit(fs, room)
+    fs:SetWidth(0)
+    local w = naturalW(fs)
+    if room and w > room then
+        w = math.max(1, room)
+        fs:SetWidth(w)
+    end
+    return w
+end
+
 -- The right-hand text at the line's right edge, the note just before it, the name from the left edge
--- up to whichever of them is there (so a long name is cut before them, never under them).
-local function anchorLine(b, left, note, right)
+-- up to whichever of them is there (so a long name is cut before them, never under them). The right
+-- text and the note are cut first, so the name keeps C.TREE.NAME_MIN_W of the pane's `lineW` (no
+-- cut while the pane has no width yet).
+local function anchorLine(b, left, note, right, lineW)
     local edge, point, gap = b, "RIGHT", 0
+    local room = lineW > 0 and lineW - TREE.NAME_MIN_W or nil
     for _, fs in ipairs({ right or false, note or false }) do
         if fs then
+            local w = fit(fs, room and math.max(1, room - gap))
+            if room then room = room - gap - w end
             fs:ClearAllPoints()
             fs:SetPoint("RIGHT", edge, point, -gap, 0)
             edge, point, gap = fs, "LEFT", LINE_GAP
@@ -322,7 +345,7 @@ local function paintLine(view, b, line, y)
     b.Text = usePart(b, "left", line.text, line.font, role, true)
     local right = usePart(b, "right", line.right, line.rightFont or line.font, line.rightRole or "body")
     local note = usePart(b, "note", line.note, "small", "muted")
-    anchorLine(b, b.Text, note, right)
+    anchorLine(b, b.Text, note, right, tonumber(view.srcPane:GetWidth()) or 0)
     b:Show()
     view.sourceText[#view.sourceText + 1] = line.text
 end

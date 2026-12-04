@@ -26,7 +26,8 @@ local _, NS = ...
 --
 -- THE REAGENT CARD (RC.Reagent) answers held and needed, the node's sources (NS.TreeView.SourcesFor,
 -- with their waypoints), its unit price and the recipes that use it. Nothing here loads ForeverDB,
--- and nothing is stored.
+-- and nothing is stored but the gathered lines' zones (a session cache, dropped on
+-- ZONE_CHANGED_NEW_AREA and FDB_LOADED: RC.ForgetZones).
 
 NS.RecipeCard = NS.RecipeCard or {}
 local RC = NS.RecipeCard
@@ -66,20 +67,39 @@ end
 --- Each band's owner token (core/SkinSetup.lua): the bar's segments and the chance's color.
 RC.BAND_TOKEN = { orange = "tc.diffOrange", yellow = "tc.diffYellow", green = "tc.diffGreen", gray = "tc.diffGray" }
 
---- The skill bar's model for thresholds `t` and `skill`, or nil without both: the scale `lo`
---- (orange) .. `hi` (gray plus a tail, C.CARD.TAIL of orange..gray and at least one point), the four
---- segments { from, to, token } (orange..yellow, yellow..green, green..gray, gray..hi), the four
---- threshold `ticks`, the `skill` and where its marker sits (`you`, the skill kept on the scale).
+-- Whether `t` holds four numbers in order (orange <= yellow <= green <= gray): the client's fields are
+-- read as given (Compat's clientThresholds clamps nothing), and a scale out of order has no width.
+local function ordered(t)
+    local o, y, g, r = t.orange, t.yellow, t.green, t.gray
+    if type(o) ~= "number" or type(y) ~= "number" or type(g) ~= "number" or type(r) ~= "number" then
+        return false
+    end
+    return o <= y and y <= g and g <= r
+end
+
+--- The skill bar's model for thresholds `t` and `skill`, or nil without both or with thresholds out of
+--- order: the scale `lo` .. `hi` (gray plus a tail, C.CARD.TAIL of lo..gray and at least one point),
+--- the four segments { from, to, token } (lo..yellow, yellow..green, green..gray, gray..hi), the four
+--- threshold `ticks` (lo first), the `skill` and where its marker sits (`you`, the skill kept on the
+--- scale).
+---
+--- THE SCALE'S START: LibKa0s-Recipes-1.0's `min` is the recipe's MinSkillLineRank, 1 for nearly
+--- every recipe, not the rank its orange band starts at. Taken as given, orange would fill the bar
+--- and squeeze the other three bands into its right end. So the orange band is drawn at most as wide
+--- as yellow..gray: `lo` is max(orange, yellow - (gray - yellow)), and when that cuts it short the
+--- band is `open` (its start is no real learn rank: the first number reads open-ended and the card
+--- prints no "Skill range starts at").
 --- @return table|nil
 function RC.SkillBar(t, skill)
-    if type(t) ~= "table" or type(skill) ~= "number" then return nil end
-    local tail = math.max(1, math.floor((t.gray - t.orange) * NS.Constants.CARD.TAIL + 0.5))
-    local lo, hi = t.orange, t.gray + tail
+    if type(t) ~= "table" or type(skill) ~= "number" or not ordered(t) then return nil end
+    local lo = math.max(t.orange, t.yellow - (t.gray - t.yellow))
+    local tail = math.max(1, math.floor((t.gray - lo) * NS.Constants.CARD.TAIL + 0.5))
+    local hi = t.gray + tail
     return {
-        lo = lo, hi = hi, skill = skill, you = math.max(lo, math.min(hi, skill)),
-        ticks = { t.orange, t.yellow, t.green, t.gray },
+        lo = lo, hi = hi, open = lo > t.orange, skill = skill, you = math.max(lo, math.min(hi, skill)),
+        ticks = { lo, t.yellow, t.green, t.gray },
         segments = {
-            { from = t.orange, to = t.yellow, token = RC.BAND_TOKEN.orange },
+            { from = lo, to = t.yellow, token = RC.BAND_TOKEN.orange },
             { from = t.yellow, to = t.green, token = RC.BAND_TOKEN.yellow },
             { from = t.green, to = t.gray, token = RC.BAND_TOKEN.green },
             { from = t.gray, to = hi, token = RC.BAND_TOKEN.gray },
@@ -118,11 +138,26 @@ local function detail(best, itemName)
     return prof and L["%s %d"]:format(prof, node.skill) or nil
 end
 
--- The zone of the row's nearest spot (NS.Waypoint:Pick: the nearest on the player's continent, else
--- its first), nil when it has none.
+-- The zone of each gathering row's nearest spot, by "kind:id" (false: none near): NS.Waypoint:Pick
+-- scans every spot of the row (a common node has hundreds), and the card is rebuilt on every selection
+-- and tree rebuild, so the answer is kept until the player changes zone (ZONE_CHANGED_NEW_AREA) or
+-- ForeverDB loads (before it, Pick answers nothing). Only the zone name is kept.
+local zones = {}
+
+--- Drop the kept zones (a zone change, ForeverDB loading, the suites).
+function RC.ForgetZones() zones = {} end
+
+-- The zone of the row's nearest spot on the player's continent (NS.Waypoint:Pick), nil when it has
+-- none there: Pick's `far` answer (the first spot on the lowest map id) is no nearest zone.
 local function zone(best)
-    local spot = NS.Waypoint and NS.Waypoint.Pick and NS.Waypoint:Pick(best)
-    return spot and Compat.MapName(spot.mapID) or nil
+    local key = tostring(best.kind) .. ":" .. tostring(best.id)
+    local kept = zones[key]
+    if kept == nil then
+        local spot = NS.Waypoint and NS.Waypoint.Pick and NS.Waypoint:Pick(best)
+        kept = spot and not spot.far and Compat.MapName(spot.mapID) or false
+        zones[key] = kept
+    end
+    return kept or nil
 end
 
 --- Where a gathered reagent comes from: its best gathering row's kind, then the node's skill or the
@@ -239,3 +274,11 @@ function RC.Reagent(node)
     card.usedIn, card.known = usedIn(node.itemID)
     return card
 end
+
+local target = NS.NewBusTarget()
+if target then target:RegisterMessage(NS.MSG.FDB_LOADED, RC.ForgetZones) end
+
+NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ZONE_CHANGED_NEW_AREA", "OnCardZoneChanged" }
+
+function NS.addon:OnCardZoneChanged() RC.ForgetZones() end

@@ -74,11 +74,18 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   recipe neither knows. The player's skill is read for the recipe's own profession: without
   `C_TradeSkillUI.GetProfessionInfoByRecipeID` (unverified on WoW Forever) a recipe of a profession
   that is not open shows no bar or chance, and its profit reads per craft. The bar's four bands
-  (the window redo's R2) are plain textures, not LibKa0s's W.Bar (its segments shade one hue). Two
-  thresholds close together put their numbers over each other under the bar.
+  (the window redo's R2) are plain textures, not LibKa0s's W.Bar (its segments shade one hue).
+- LibKa0s-Recipes-1.0's `min` is the recipe's MinSkillLineRank, not the rank its orange band starts
+  at: it is 1 for 2,475 of the 2,491 recipes with thresholds. So for nearly every recipe the bar's
+  orange band is an estimate, drawn as wide as yellow..gray and open-ended (its first number reads
+  `<N`), and the card prints no "Skill range starts at" line; the chance is unaffected (it reads
+  yellow and gray only). Two thresholds close together (or equal: 3 recipes have yellow = orange)
+  hide the later number rather than draw it over its neighbor; the gray number and the first stay.
 - A gathered reagent's line names its node's required skill only for the nodes LibKa0s-Recipes-1.0's
   hand-curated GatherNodes lists (fishing has none), and its zone is that of the nearest spot on the
-  player's continent, else the source's first spot.
+  player's continent, none when every spot is on another one. The zone is read once per gathering
+  row and kept until the player changes zone (ZONE_CHANGED_NEW_AREA), so walking across one zone
+  toward another source does not move it.
 - Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
   without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
   or auction price marks the total partial and withholds the profit.

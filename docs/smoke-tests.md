@@ -370,10 +370,14 @@ apart, values right-aligned.
 - **CARD-2. The sections and the skill bar.** Select a recipe of the open profession → the recipe's
   name in gold, a size up, then the craft counts muted; then the sections `Skill`, `Skill-up chance`,
   `Use`, `Gathered` and `Cost`, each head in gold with a clear gap above it. Under `Skill`: `Skill
-  range starts at N` (muted), then a bar of four bands, orange, yellow, green and gray, each as wide
-  as its range, with a light vertical mark at your skill; under the bar the four levels at their
-  places and `You: N` under the mark. No text sits inside the bar. The levels come from the client's
-  fields or, failing them, from LibKa0s-Recipes. Result:
+  range starts at N` (muted) only when the recipe's orange level is a real learn rank, then a bar of
+  four bands, orange, yellow, green and gray, each as wide as its range, with a light vertical mark at
+  your skill; under the bar the four levels at their places and `You: N` under the mark. No text sits
+  inside the bar. The levels come from the client's fields or, failing them, from LibKa0s-Recipes,
+  whose orange level is 1 for nearly every recipe: then the orange band is about as wide as
+  yellow..gray, its first number reads `<N`, and there is no range line. Pick a high recipe (yellow
+  around 275) → the four numbers sit apart and none is drawn over another; where two levels are close
+  one of them is left out, never overlapped. Result:
 - **CARD-3. The skill-up chance.** For a recipe between yellow and gray, check the value at the right
   of `Skill-up chance` against (gray - skill) / (gray - yellow), in the color of the band you are in:
   orange up to yellow reads 100% in orange, yellow and green read in their colors, gray or above
@@ -388,15 +392,18 @@ apart, values right-aligned.
   chance. Result:
 - **CARD-5. A gathered reagent's line.** With ForeverDB loaded, select Minor Rejuvenation Potion (or
   any recipe that takes a herb or an ore) → under `Gathered`, one line per gathered mat: its name,
-  then at the right where it comes from (`Herb node · Herbalism 50 · <zone>`), never the mat's name
-  twice (v0.2.0 read `Mageroyal: Mageroyal`). Click it → the waypoint arrow points at it. Vendor and
-  crafted mats have no line here. Result:
+  then at the right, small and gray, where it comes from (`Herb node · Herbalism 50 · <zone>`), never
+  the mat's name twice (v0.2.0 read `Mageroyal: Mageroyal`); a long one is cut before the mat's name
+  is. The zone is one on your continent; a mat found only on another continent shows no zone. Click
+  it → the waypoint arrow points at it. Vendor and crafted mats have no line here. Result:
 - **CARD-6. The cost table, with and without Auctionator.** With Auctionator loaded and the auction
-  house scanned, select a recipe → each mat reads `<item> ×N`, its price source small and gray
+  house scanned, select a recipe → each mat reads `<item> ×N` (just `<item>` for one), its price
+  source (`vendor` or `Auctionator`) small and gray
   before the price, and the price right-aligned with the game's gold, silver and copper coin icons.
   Under them `Reagents` (the total), `Vendor sell price` and `Auction price` (the auction price less
   5%) in gold, each sale with its profit after the price, a loss in red, and a gray caption under
-  them (`profit per skill-up`). A mat with no price reads `no price`, the total says `(partial)` and
+  them (`profit per skill-up`). A mat with no price reads `no price` in gray (and so does a missing
+  vendor sell price), the total says `(partial)` and
   the caption says how many mats have no price. Disable Auctionator and `/reload` → `No auction
   data`, and mats only a vendor sells still priced. Nothing new appears in the SavedVariables.
   Result:

@@ -121,9 +121,11 @@ modules\TreeChrome.lua
 # Conventional: NS.TreeNav (moving between the trees: targets, the history, the row menu, Show in
 # Professions), read by the rows and both tree windows at call time.
 modules\TreeNav.lua
-# Conventional: NS.RecipeCard (the recipe and reagent cards' model), NS.TreeCardBar (the recipe card's
-# skill bar) and NS.TreeCard (the Recipe tree's right pane, painting them; v0.2.0's M5, the window
-# redo's R2), read by the Recipe tree at call time.
+# LOAD-BEARING: NS.RecipeCard (the recipe and reagent cards' model) appends an NS.FEATURE_EVENTS row
+# and its handler on NS.addon and takes a bus target at FILE SCOPE (its kept zones drop on a zone
+# change and on FDB_LOADED), so it follows core\Bus.lua and core\TradeCraft.lua. NS.TreeCardBar (the
+# recipe card's skill bar) and NS.TreeCard (the Recipe tree's right pane, painting them; v0.2.0's M5,
+# the window redo's R2) are conventional, read by the Recipe tree at call time.
 modules\RecipeCard.lua
 modules\TreeCardBar.lua
 modules\TreeCard.lua

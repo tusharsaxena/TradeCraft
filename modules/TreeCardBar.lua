@@ -3,10 +3,12 @@ local _, NS = ...
 -- spec decision 5), drawn as the owner's reference image shows it:
 --
 --   * four segments, orange, yellow, green and gray, each as wide as its real range on a scale from
---     orange to a gray tail past gray (NS.RecipeCard.SkillBar's model), inside a 1 px edge;
+--     orange (no further below yellow than gray is above it) to a gray tail past gray (NS.RecipeCard.SkillBar's model), inside a 1 px edge;
 --   * a light vertical marker at the player's skill;
 --   * the four threshold numbers under the bar at their positions, the first from the bar's left
---     edge, and "You: N" under the marker on a second row;
+--     edge (open-ended, "<N", when NS.RecipeCard.SkillBar cut a learn rank of 1 short), measured so
+--     none overlaps another: one that would hides, the gray number and the first kept; and "You: N"
+--     under the marker on a second row;
 --   * no text inside the bar.
 --
 -- WHY NOT LibKa0s's W.Bar: its segments are shades of one fill color up to a value, and its marker
@@ -35,9 +37,10 @@ local function label(bar, role)
     return fs
 end
 
+-- `token`'s color on texture `t`, its alpha kept (a translucent bar.border stays translucent).
 local function color(t, token)
-    local r, g, b = NS.SkinColor(token)
-    if r then t:SetColorTexture(r, g, b, 1) end
+    local r, g, b, a = NS.SkinColor(token)
+    if r then t:SetColorTexture(r, g, b, a or 1) end
 end
 
 --- Paint the bar's textures from the owner's tokens (NS.SkinPaint runs it again on a skin switch).
@@ -52,8 +55,11 @@ function CB.Paint(bar)
     end
 end
 
--- x of `v` on the bar's scale, for a bar `w` wide.
-local function xOf(m, v, w) return (v - m.lo) / (m.hi - m.lo) * w end
+-- x of `v` on the bar's scale, for a bar `w` wide (0 on a scale with no span: never a division by 0).
+local function xOf(m, v, w)
+    if m.hi <= m.lo then return 0 end
+    return (v - m.lo) / (m.hi - m.lo) * w
+end
 
 local function layoutSegments(bar, m, w)
     for i, seg in ipairs(bar.segs) do
@@ -67,17 +73,52 @@ local function layoutSegments(bar, m, w)
     end
 end
 
-local function layoutLabels(bar, m, w)
-    local row = C.CARD.BAR_H - 2   -- the second row's drop under the first
-    for i, fs in ipairs(bar.ticks) do
-        fs:SetText(tostring(m.ticks[i]))
-        fs:ClearAllPoints()
-        if i == 1 then
-            fs:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", 0, -2)
-        else
-            fs:SetPoint("TOP", bar, "BOTTOMLEFT", xOf(m, m.ticks[i], w), -2)
-        end
+-- A label's width: the client's measure, else C.CARD.CHAR_W a character (a string not measured yet).
+local function textW(fs)
+    local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
+    w = tonumber(w) or 0
+    if w <= 0 then w = #(fs:GetText() or "") * C.CARD.CHAR_W end
+    return w
+end
+
+-- Tick `i`'s text: the threshold, the first open-ended ("<N") when the orange band is cut short.
+local function tickText(m, i)
+    if i == 1 and m.open then return L["<%d"]:format(m.ticks[1]) end
+    return tostring(m.ticks[i])
+end
+
+-- Whether [x0, x1] keeps C.CARD.TICK_GAP px clear of every span in `taken`.
+local function clear(taken, x0, x1)
+    local gap = C.CARD.TICK_GAP
+    for _, s in ipairs(taken) do
+        if x0 < s[2] + gap and s[1] < x1 + gap then return false end
     end
+    return true
+end
+
+-- The ticks are placed gray first, then the first, then yellow and green: a number that would overlap
+-- one already placed hides (two close thresholds), so the gray number and the scale's start stay.
+local TICK_ORDER = { 4, 1, 2, 3 }
+
+local function layoutTicks(bar, m, w)
+    local taken = {}
+    for _, i in ipairs(TICK_ORDER) do
+        local fs = bar.ticks[i]
+        fs:SetText(tickText(m, i))
+        local fw = textW(fs)
+        local x0 = 0   -- the first number from the bar's left edge, the others centered on their threshold
+        if i > 1 then x0 = math.max(0, math.min(w - fw, xOf(m, m.ticks[i], w) - fw / 2)) end
+        fs:ClearAllPoints()
+        fs:SetPoint("TOPLEFT", bar, "BOTTOMLEFT", x0, -2)
+        local ok = clear(taken, x0, x0 + fw)
+        fs:SetShown(ok)
+        if ok then taken[#taken + 1] = { x0, x0 + fw } end
+    end
+end
+
+local function layoutLabels(bar, m, w)
+    layoutTicks(bar, m, w)
+    local row = C.CARD.BAR_H - 2   -- the second row's drop under the first
     local half = math.min(C.CARD.YOU_HALF, w / 2)
     bar.you:SetText(L["You: %d"]:format(m.skill))
     bar.you:ClearAllPoints()

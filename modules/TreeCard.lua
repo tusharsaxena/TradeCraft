@@ -11,11 +11,13 @@ local _, NS = ...
 -- muted note just before it, so a long name is cut before either.
 --
 -- THE RECIPE CARD: the name; "Craft now: N · after sub-crafts: +N"; Skill ("Skill range starts at
--- N", muted, then the skill bar, modules/TreeCardBar.lua), both only with thresholds and a skill;
+-- N", muted, left out when the orange start is no real learn rank, NS.RecipeCard.SkillBar's `open`;
+-- then the skill bar, modules/TreeCardBar.lua), only with thresholds in order and a skill;
 -- Skill-up chance (the head with the value at the right in its band's token, NS.RecipeCard.BandOf);
 -- Use (the Use text, word-wrapped onto as many lines as it needs, C.CARD.WRAP characters each: the
 -- pane's lines never wrap); Gathered (each gathered reagent's name, and where it comes from at the
--- right, NS.RecipeCard.Gathered); Cost (each reagent as "name ×n", its price source as the note and
+-- right, small and muted, NS.RecipeCard.Gathered); Cost (each reagent as "name ×n", or the name alone
+-- for one, its price source as the note (vendor, or Auctionator) and
 -- its price at the right in coins, NS.TreeCard.Coins; then Reagents, the total, marked partial while
 -- a reagent is unpriced, Vendor sell price and Auction price (the value net of the house's cut),
 -- those three in `heading`, each sale with its profit after the value, a loss in `sem.danger`, and a
@@ -105,19 +107,21 @@ local function wrap(text, width)
     return lines
 end
 
-local function sourceWord(source) return source == "auction" and L["auction"] or L["vendor"] end
+-- The price source's word: Auctionator for an auction price (the only auction source, modules/Prices.lua).
+local function sourceWord(source) return source == "auction" and L["Auctionator"] or L["vendor"] end
 
 -- ── the recipe card ─────────────────────────────────────────────────────────────────────────
 
 local function skillLines(out, card)
     local t, skill = card.thresholds, card.skill
-    if t and skill then
+    local bar = t and skill and RC.SkillBar(t, skill)
+    if bar then
         head(out, L["Skill"])
-        add(out, L["Skill range starts at %d"]:format(t.orange), { role = "muted" })
-        add(out, "", { bar = RC.SkillBar(t, skill), h = C.CARD.BAR_LINE_H })
+        if not bar.open then add(out, L["Skill range starts at %d"]:format(t.orange), { role = "muted" }) end
+        add(out, "", { bar = bar, h = C.CARD.BAR_LINE_H })
     end
     if card.chance then
-        head(out, L["Skill-up chance"], { right = ("%d%%"):format(math.floor(card.chance * 100 + 0.5)),
+        head(out, L["Skill-up chance"], { right = L["%d%%"]:format(math.floor(card.chance * 100 + 0.5)),
                                           rightRole = RC.BAND_TOKEN[RC.BandOf(skill, t)] })
     end
 end
@@ -130,11 +134,12 @@ end
 local function gatheredLines(out, sources)
     if #sources == 0 then return end
     head(out, L["Gathered"])
-    for _, s in ipairs(sources) do add(out, s.name, { right = s.where, rightRole = "muted", src = s.src }) end
+    for _, s in ipairs(sources) do add(out, s.name, { right = s.where, rightRole = "muted", rightFont = "small", src = s.src }) end
 end
 
 local function costRow(out, row)
-    local name = L["%s ×%d"]:format(row.name or itemName(row.itemID), row.count)   -- name: test mode's sample
+    local name = row.name or itemName(row.itemID)   -- row.name: test mode's sample
+    if row.count ~= 1 then name = L["%s ×%d"]:format(name, row.count) end
     if not row.unit then return add(out, name, { right = L["no price"], rightRole = "muted" }) end
     add(out, name, { note = sourceWord(row.source), right = Card.Coins(row.total) })
 end
@@ -174,9 +179,11 @@ local function costLines(out, card)
     local total = Card.Coins(k.total)
     add(out, L["Reagents"], { role = "heading", right = k.partial and L["%s (partial)"]:format(total) or total })
     if not card.made then return end
-    add(out, L["Vendor sell price"], { role = "heading", right = k.sell and saleText(card, k.sell) or L["no price"] })
+    add(out, L["Vendor sell price"], { role = "heading", right = k.sell and saleText(card, k.sell) or L["no price"],
+                                       rightRole = not k.sell and "muted" or nil })
     add(out, L["Auction price"], { role = "heading",
-                                   right = k.auction and saleText(card, k.auction) or L["No auction data"] })
+                                   right = k.auction and saleText(card, k.auction) or L["No auction data"],
+                                   rightRole = not k.auction and "muted" or nil })
     if k.sell or k.auction then add(out, "", { right = caption(card), rightRole = "muted", rightFont = "small" }) end
 end
 
@@ -222,8 +229,8 @@ end
 local function sampleReagentLines(node)
     local out = {}
     title(out, node.name or L["Unknown"])
+    if node.note then add(out, node.note, { role = "muted" }) end   -- the live card's order (reagentLines)
     add(out, L["Held %d · needed %d"]:format(node.have or 0, node.need or 0), { role = "muted" })
-    if node.note then add(out, node.note, { role = "muted" }) end
     return out
 end
 

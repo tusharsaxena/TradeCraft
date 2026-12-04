@@ -96,21 +96,25 @@ C.ICONS_PENDING = { cart = true }
 -- range, and the margin and gap inside the view; and the chrome's (modules/TreeChrome.lua): the Source
 -- and Have columns' widths, the action bar's and the column header band's heights; and the go column's
 -- width at every row's far right, the "open in the other tree" mark's (modules/TreeRows.lua, the
--- window redo's decision 4).
+-- window redo's decision 4); and the least width a detail line keeps for its name, so a long
+-- right-hand value and note are cut before the name is (modules/TreeView.lua).
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14,
     LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
     QTY_MAX = 99, PAD = 6, GAP = 4,
-    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, GO_W = 22,
+    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, GO_W = 22, NAME_MIN_W = 120,
 }
 
 -- The recipe card (modules/TreeCard.lua and modules/TreeCardBar.lua, the window redo's R2): the gap
 -- above each section's head, the skill bar's height, the height of the bar's line (the bar, then its
 -- threshold row and its "You: N" row under it), the title's line height, how far the gray tail runs
--- past gray (a share of orange..gray, at least one point), the half width the "You: N" label is kept
--- inside the bar by, and the most characters of the Use text on one line (the pane's lines never
--- wrap; about what the 390 px card pane holds in the body font).
-C.CARD = { SECTION_GAP = 12, BAR_H = 14, BAR_LINE_H = 44, TITLE_H = 22, TAIL = 0.1, YOU_HALF = 24, WRAP = 52 }
+-- past gray (a share of the scale's start..gray, at least one point), the half width the "You: N"
+-- label is kept inside the bar by, the most characters of the Use text on one line (the pane's lines
+-- never wrap; about what the 390 px card pane holds in the body font), the least gap between two
+-- threshold numbers under the bar (closer, the later one hides), and the width a number is taken to
+-- have a character before the client has measured it.
+C.CARD = { SECTION_GAP = 12, BAR_H = 14, BAR_LINE_H = 44, TITLE_H = 22, TAIL = 0.1, YOU_HALF = 24, WRAP = 52,
+           TICK_GAP = 4, CHAR_W = 6 }
 
 -- The client's recipe-info fields that carry a recipe's skill thresholds, by band: { orange = "<field>",
 -- yellow = ..., green = ..., gray = ... } (core/Compat.lua RecipeSkillThresholds). EMPTY until `/tc probe`

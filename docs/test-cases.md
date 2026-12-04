@@ -373,7 +373,7 @@ Total.
 - recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
 
-### test_recipe_card_layout.lua (7)
+### test_recipe_card_layout.lua (13)
 
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
 - recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
@@ -382,6 +382,12 @@ Total.
 - recipe card: a gathered line names where the herb comes from, never the item twice
 - recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger
 - reagent card: the same section style
+- recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1
+- recipe card: thresholds out of order draw no bar and the bar's scale is never empty
+- recipe card: the bar's edge keeps its token's alpha
+- recipe card: a long right-hand value is cut before the name is lost, and a gathered line's where is small and muted
+- recipe card: a gathered reagent found only far away names no zone, and the zone is looked up once per zone change
+- recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted
 
 ### test_prices.lua (5)
 
@@ -773,7 +779,7 @@ Total.
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 17 |
 | test_recipe_card.lua | 22 |
-| test_recipe_card_layout.lua | 7 |
+| test_recipe_card_layout.lua | 13 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 50 |
 | test_waypoint.lua | 12 |
@@ -800,4 +806,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **598** |
+| **Total** | **604** |

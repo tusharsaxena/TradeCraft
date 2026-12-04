@@ -187,6 +187,7 @@ test("recipe card: a gathered line names where the herb comes from, never the it
     -- no gathering row: the subtype alone; no GatherNode answer: no skill
     NS.Recipes.GatherNode = function() return nil end
     NS.Waypoint.Pick = function() return nil end
+    RC.ForgetZones()   -- the zone is kept until the player changes zone
     assertEqual(RC.Gathered(I.herb), L["Herb node"], "the kind alone")
     c.done()
 end)
@@ -266,5 +267,193 @@ test("reagent card: the same section style", function()
     local card = NS.RecipeCard.Reagent(view:SelectedNode())
     assertEqual(price.right, NS.TreeCard.Coins(card.unit), "the price at the right")
     assertEqual(price.note, L["vendor"], "its source")
+    c.done()
+end)
+
+-- ── the R2 review fixes ─────────────────────────────────────────────────────────────────────
+
+-- Measured text for the kit (which measures every string as 0): 7 px a character.
+local function measure(fs)
+    rawset(fs, "GetUnboundedStringWidth", function(self) return #(self:GetText() or "") * 7 end)
+    rawset(fs, "GetStringWidth", function(self) return #(self:GetText() or "") * 7 end)
+end
+
+-- The shown tick labels' spans { left, right, text } on a laid-out bar.
+local function tickSpans(bar)
+    local out = {}
+    for _, fs in ipairs(bar.ticks) do
+        if fs:IsShown() then
+            local _, _, _, x = fs:GetPoint(1)
+            out[#out + 1] = { x, x + fs:GetUnboundedStringWidth(), fs:GetText() }
+        end
+    end
+    return out
+end
+
+local function overlapping(spans)
+    for i = 1, #spans do
+        for j = i + 1, #spans do
+            if spans[i][1] < spans[j][2] and spans[j][1] < spans[i][2] then return spans[i][3], spans[j][3] end
+        end
+    end
+    return nil
+end
+
+test("recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1", function()
+    -- red under: LibKa0s-Recipes' min (MinSkillLineRank, 1 for nearly every recipe) taken as the
+    -- orange threshold, so the orange band fills the bar and the other numbers pile up at its right
+    -- end over each other, and the card reads "Skill range starts at 1"
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local t = { orange = 1, yellow = 275, green = 295, gray = 315, source = "recipes" }
+    local model = NS.RecipeCard.SkillBar(t, 280)
+    assertTrue(model.open, "an orange of 1 is no learn rank: the orange band is open-ended")
+    assertEqual(model.lo, 235, "the scale starts yellow - (gray - yellow) below yellow")
+    stubSkill(NS, t, 280)
+    NS.RecipeTree.ShowRecipe(PRICED)
+    assertFalse(has(lines(NS), (L["Skill range starts at %d"]:match("^(.-)%%"))), "no range line:\n" .. lines(NS))
+    local bar = NS.TreeCard.Bar(NS.RecipeTree.View())
+    for _, fs in ipairs(bar.ticks) do measure(fs) end
+    bar:__setGeom(360, NS.Constants.CARD.BAR_H)
+    NS.TreeCardBar.Layout(bar)
+    local spans = tickSpans(bar)
+    assertEqual(#spans, 4, "four numbers on a 360 px bar")
+    assertEqual(spans[1][3], L["<%d"]:format(235), "the first number reads open-ended")
+    assertTrue(overlapping(spans) == nil, "no two numbers overlap")
+    -- squeezed thresholds: the gray number and the first stay, a middle one that would collide hides
+    NS.TreeCardBar.Set(bar, NS.RecipeCard.SkillBar({ orange = 40, yellow = 40, green = 42, gray = 110 }, 41))
+    spans = tickSpans(bar)
+    assertTrue(overlapping(spans) == nil, "no overlap when two thresholds are equal")
+    assertEqual(bar.ticks[4]:IsShown(), true, "the gray number kept")
+    assertEqual(bar.ticks[1]:IsShown(), true, "the first number kept")
+    assertTrue(not (bar.ticks[2]:IsShown() and bar.ticks[3]:IsShown()), "a colliding middle number hides")
+    -- a real orange (the mockup's 40/70/90/110) keeps its range line and a plain first number
+    stubSkill(NS, { orange = 40, yellow = 70, green = 90, gray = 110 }, 66)
+    NS.RecipeTree.View():Refresh()
+    assertTrue(has(lines(NS), L["Skill range starts at %d"]:format(40)), "the range line for a real orange")
+    assertEqual(bar.ticks[1]:GetText(), "40")
+    c.done()
+end)
+
+test("recipe card: thresholds out of order draw no bar and the bar's scale is never empty", function()
+    -- red under: the client's thresholds trusted as given, so gray below orange makes the scale's
+    -- span 0 and the layout divides by it (NaN offsets to SetPoint)
+    local c = setup()
+    local NS = c.NS
+    local RC = NS.RecipeCard
+    assertTrue(RC.SkillBar({ orange = 120, yellow = 100, green = 125, gray = 150 }, 110) == nil, "orange past yellow")
+    assertTrue(RC.SkillBar({ orange = 100, yellow = 100, green = 100, gray = 99 }, 110) == nil, "gray under green")
+    assertTrue(RC.SkillBar({ orange = 100, yellow = "x", green = 100, gray = 99 }, 110) == nil, "a non-number")
+    local m = RC.SkillBar({ orange = 100, yellow = 100, green = 100, gray = 100 }, 100)
+    assertTrue(m ~= nil and m.hi > m.lo, "four equal thresholds still span a scale")
+    stubSkill(NS, { orange = 100, yellow = 100, green = 100, gray = 99 }, 110)
+    NS.RecipeTree.ShowRecipe(PRICED)
+    local bar = NS.TreeCard.Bar(NS.RecipeTree.View())
+    assertTrue(bar == nil or not bar:IsShown(), "no bar")
+    assertTrue(entryOf(entries(NS), NS.L["Skill"]) == nil, "no Skill section")
+    c.done()
+end)
+
+test("recipe card: the bar's edge keeps its token's alpha", function()
+    -- red under: every bar texture painted fully opaque whatever the skin's border alpha
+    local c = setup()
+    local NS, m = c.NS, c.m
+    local skinColor = NS.SkinColor
+    NS.SkinColor = function(token)
+        if token == "tc.barEdge" then return 0.1, 0.2, 0.3, 0.5 end
+        return skinColor(token)
+    end
+    stubSkill(NS, { orange = 40, yellow = 70, green = 90, gray = 110 }, 66)
+    NS.RecipeTree.ShowRecipe(PRICED)
+    local bar = NS.TreeCard.Bar(NS.RecipeTree.View())
+    assertEqual(m.__paint(bar.edge).color[4], 0.5, "the edge's alpha")
+    c.done()
+end)
+
+test("recipe card: a long right-hand value is cut before the name is lost, and a gathered line's where is small and muted", function()
+    -- red under: the right-hand string with no width bound, so a long gathered "where" runs past the
+    -- pane's left edge and the name, bounded by it, gets no room at all (Review Focus 2)
+    local c = setup()
+    local NS = c.NS
+    local long = ("Herb node · Herbalism 285 · Western Plaguelands, the far side "):rep(2)
+    NS.RecipeCard.Gathered = function(id) if id == I.herb then return long, nil end end
+    stubSkill(NS, T100, 110)
+    NS.RecipeTree.ShowRecipe(TAILOR)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(390, 2000)
+    view:PaintDetail()
+    local e = entryOf(entries(NS), NS.Compat.ItemName(I.herb))
+    assertTrue(e ~= nil and e.right == long, "the gathered line:\n" .. lines(NS))
+    assertEqual(e.rightRole, "muted", "where in muted")
+    assertEqual(e.rightFont, "small", "where in the small font, as the mockup's second column")
+    local b = buttonOf(view, e)
+    for _, fs in ipairs({ b:GetRegions() }) do if fs:GetObjectType() == "FontString" then measure(fs) end end
+    view:PaintDetail()
+    b = buttonOf(view, e)
+    local right
+    for _, fs in ipairs({ b:GetRegions() }) do
+        if fs:GetObjectType() == "FontString" and fs:IsShown() and fs:GetText() == long then right = fs end
+    end
+    assertTrue(right ~= nil, "the where painted")
+    local room = 390 - NS.Constants.TREE.NAME_MIN_W
+    assertTrue(right:GetWidth() > 0 and right:GetWidth() <= room,
+        "the where is cut to leave the name its room: " .. tostring(right:GetWidth()))
+    c.done()
+end)
+
+test("recipe card: a gathered reagent found only far away names no zone, and the zone is looked up once per zone change", function()
+    -- red under: Waypoint:Pick's far fallback (the first spot on the lowest map id) printed as the
+    -- nearest zone, or the spot scan run again on every card build
+    local c = setup()
+    local NS, m = c.NS, c.m
+    local RC = NS.RecipeCard
+    NS.Classify.Primary = function(_, id) if id == I.herb then return "gathered", "herb" end return "vendor" end
+    NS.Classify.Sources = function(_, id)
+        if id == I.herb then return { { kind = "object", id = 990801, name = "Fixture herb", chance = 1 } } end
+        return {}
+    end
+    NS.Recipes.GatherNode = function() return nil end
+    local picks, far = 0, true
+    NS.Waypoint.Pick = function()
+        picks = picks + 1
+        return { mapID = 990901, far = far }
+    end
+    NS.Compat.MapName = function(id) return id == 990901 and "Fixture Vale" or nil end
+    RC.ForgetZones()
+    assertEqual(RC.Gathered(I.herb), NS.L["Herb node"], "no zone for a far spot")
+    far = false
+    m.__fireEvent("ZONE_CHANGED_NEW_AREA")
+    assertTrue(has(RC.Gathered(I.herb), "Fixture Vale"), "the zone once a spot is near")
+    local before = picks
+    RC.Gathered(I.herb)
+    RC.Gathered(I.herb)
+    assertEqual(picks, before, "no new spot scan while the zone holds")
+    m.__fireEvent("ZONE_CHANGED_NEW_AREA")
+    RC.Gathered(I.herb)
+    assertEqual(picks, before + 1, "a zone change looks again")
+    c.done()
+end)
+
+test("recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted", function()
+    -- red under: "Peacebloom ×1", the source read as "auction", a raw "%d%%" format, or the vendor
+    -- sell "no price" in body text while every other missing price is muted
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    stubPrices(NS, UNITS, nil, nil)
+    NS.Prices.Sell = function() return nil end
+    stubSkill(NS, T100, 110)
+    NS.RecipeTree.ShowRecipe(PRICED)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(390, 2000)
+    view:PaintDetail()
+    local es = entries(NS)
+    local vial = entryOf(es, NS.Compat.ItemName(I.vial))
+    assertTrue(vial ~= nil, "one vial reads its name alone:\n" .. lines(NS))
+    assertEqual(vial.note, L["Auctionator"], "the auction source")
+    assertTrue(entryOf(es, L["%s ×%d"]:format(NS.Compat.ItemName(I.ore), 2)) ~= nil, "two ore keep ×2")
+    local sell = entryOf(es, L["Vendor sell price"])
+    assertEqual(sell.right, L["no price"])
+    assertEqual(sell.rightRole, "muted", "no price muted")
+    assertEqual(entryOf(es, L["Skill-up chance"]).right, L["%d%%"]:format(80), "the chance through its key")
     c.done()
 end)
