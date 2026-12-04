@@ -11,6 +11,23 @@ local addonName, NS = ...
 -- inside. A table field rather than an upvalue, so every reader shares one table read.
 NS.PerfParent = { key = false }
 
+-- NS.PerfBracket(key, fn): `fn` inside one `key` bracket, the key put back on exit and on an error
+-- (performance-§3), the error raised again. Built once NS.Perf exists, over load-time upvalues
+-- (performance-§2), so every module shares one bracket instead of copying it.
+local function defineBracket()
+    local Perf, PerfParent = NS.Perf, NS.PerfParent
+    function NS.PerfBracket(key, fn)
+        local t0 = Perf.on and debugprofilestop()
+        if not t0 then return fn() end
+        local prev = PerfParent.key
+        PerfParent.key = key
+        local ok, err = pcall(fn)
+        PerfParent.key = prev
+        Perf.Note(key, debugprofilestop() - t0)
+        if not ok then error(err, 0) end
+    end
+end
+
 local lib = LibStub and LibStub("LibKa0s-Perf-1.0", true)
 if not lib then
     NS.Perf = {
@@ -21,6 +38,7 @@ if not lib then
             return { NS.L["%s, so performance measurement is unavailable."]:format(NS.LIBKA0S_MISSING) }
         end,
     }
+    defineBracket()
     return
 end
 
@@ -52,3 +70,4 @@ NS.Perf = lib:New({
         if NS.DebugLog and NS.DebugLog.Show and not NS.DebugLog:IsShown() then NS.DebugLog:Show() end
     end,
 })
+defineBracket()

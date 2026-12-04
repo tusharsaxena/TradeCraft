@@ -274,15 +274,18 @@ test("reagent badges: no load in combat; deferred", function()
 end)
 
 test("reagent badges: the first selected recipe loads ForeverDB, a hover never does", function()
-    -- red under: a load from the badge's tooltip, or from a stand-up with no recipe chosen
+    -- red under: a load from the badge's tooltip (in combat or out of it), or from a stand-up with no
+    -- recipe chosen
     local c, P = setup({ inCombat = true })
     local slot = P.slot(I.bar)
     P.select(I.dagger)
     detail(c, slot)
-    assertEqual(c.fdb.loads, 0, "the hover did not load it")
+    assertEqual(c.fdb.loads, 0, "the hover in combat did not load it")
     c.m.InCombatLockdown = function() return false end
+    detail(c, slot)
+    assertEqual(c.fdb.loads, 0, "nor a hover out of combat, ForeverDB still unloaded")
     P.select(I.dagger)
-    assertEqual(c.fdb.loads, 1, "the next selection out of combat does")
+    assertEqual(c.fdb.loads, 1, "the next selection out of combat does, once")
     c.done()
 end)
 
@@ -310,6 +313,43 @@ test("reagent badges: detail line names the best source", function()
     c.done()
 end)
 
+test("reagent badges: a rare drop reads <0.1%, never 0%", function()
+    -- red under: a 0.04% chance rounded down to "0%", which reads as never dropping
+    local c, P = setup({ edit = function(d)
+        d.vend[F.blade] = { F.vendor }   -- its one vendor limited: the drop is the badge's kind
+        d.drop[F.blade] = { F.gnoll, 4 }
+    end })
+    local L = c.NS.L
+    local blade = P.slot(F.blade)
+    P.select(I.dagger)
+    assertEqual(detail(c, blade).lines[1], L["Drops from %s (%s)"]:format("Fixture Gnoll", "<0.1%"))
+    c.done()
+end)
+
+test("reagent badges: the vendor named is the nearest one on the player's map", function()
+    -- red under: any vendor on the map, or the cheapest, named over the nearest
+    local c, P = setup({ edit = function(d)
+        d.vend[F.ore] = { F.vendor, F.trainer }
+        d.vp[F.trainer][F.ore] = { 40, 1 }
+        d.spm["c" .. F.vendor] = { [F.mapA] = { 100, 100 } }
+        d.spm["c" .. F.trainer] = { [F.mapA] = { 900, 900 } }
+    end })
+    local m, L = c.m, c.NS.L
+    local px, py = 0.12, 0.1
+    m.C_Map = {
+        GetBestMapForUnit = function() return F.mapA end,
+        GetMapInfo = function(id) return id == F.mapA and { name = "Fixture Vale" } or nil end,
+        GetPlayerMapPosition = function() return { GetXY = function() return px, py end } end,
+    }
+    local ore = P.slot(F.ore)
+    P.select(I.dagger)
+    assertEqual(detail(c, ore).lines[1], L["Sold by %s (%s)"]:format("Fixture Vendor", "Fixture Vale"), "near the vendor")
+    assertEqual(badge(c, ore), L["Vendor · %s"]:format("60c"), "its price, though the trainer is cheaper")
+    px, py = 0.85, 0.9
+    assertEqual(detail(c, ore).lines[1], L["Sold by %s (%s)"]:format("Fixture Trainer", "Fixture Vale"), "near the trainer")
+    c.done()
+end)
+
 test("reagent badges: the buttons send TREE_OPEN and SHOP_ADD for the selected recipe", function()
     -- red under: buttons wired to nothing, or a message that names no recipe
     local c, P = setup()
@@ -329,17 +369,115 @@ test("reagent badges: the buttons send TREE_OPEN and SHOP_ADD for the selected r
     c.done()
 end)
 
-test("reagent badges: AllocationsModified repaints, in either callback shape", function()
+test("reagent badges: AllocationsModified repaints a changed recipe, in either callback shape", function()
     -- red under: badges drawn only on Init, or a callback that reads one call shape
     local c, P = setup()
     P.select(I.dagger)
     local late = P.slot(I.bar)
     assertTrue(c.NS.ReagentBadges.Deco(late) == nil, "not drawn yet")
+    P.current = { recipeID = I.smelt }
     P.alloc()
+    c.m.__fireTimers()
     assertEqual(badge(c, late), c.NS.L["Crafted"], "(owner, ...)")
+    assertEqual(c.NS.ReagentBadges.Current(), I.smelt, "the form's new recipe")
     local later = P.slot(I.herb)
+    P.current = { recipeID = I.potion }
     P.alloc("bare")
+    c.m.__fireTimers()
     assertTrue(badge(c, later) ~= nil, "(...)")
+    c.done()
+end)
+
+test("reagent badges: an AllocationsModified burst repaints at most once", function()
+    -- red under: a full repaint (pool walk, ForeverDB reads) on every allocation change
+    local c, P = setup()
+    local NS = c.NS
+    local seen, realNote = 0, NS.Perf.Note
+    NS.Perf.Note = function(key) if key == "badges" then seen = seen + 1 end end
+    NS.Perf.on = true
+    P.slot(I.bar)
+    P.select(I.dagger)
+    seen = 0
+    for _ = 1, 5 do P.alloc() end
+    c.m.__fireTimers()
+    assertEqual(seen, 0, "the same recipe: the buttons re-anchor, nothing repaints")
+    P.current = { recipeID = I.smelt }
+    for _ = 1, 5 do P.alloc() end
+    assertEqual(seen, 0, "a changed recipe waits for the next frame")
+    c.m.__fireTimers()
+    assertEqual(seen, 1, "and then repaints once")
+    NS.Perf.on = false
+    NS.Perf.Note = realNote
+    c.done()
+end)
+
+test("reagent badges: an error inside a refresh never escapes the hooks", function()
+    -- red under: a raise from paint surfacing inside Blizzard's Init path or the form's TriggerEvent
+    local c, P = setup()
+    local NS = c.NS
+    local slot = P.slot(I.bar)
+    local real = NS.Classify.Primary
+    NS.Classify.Primary = function() error("reshaped beyond the presets") end
+    assertTrue(pcall(P.select, I.dagger), "Init completes")
+    P.current = { recipeID = I.smelt }
+    assertTrue(pcall(P.alloc), "the callback completes")
+    assertTrue(pcall(c.m.__fireTimers), "the coalesced repaint completes")
+    NS.Classify.Primary = real
+    P.select(I.dagger)
+    assertEqual(badge(c, slot), NS.L["Crafted"], "the next refresh still works")
+    c.done()
+end)
+
+test("reagent badges: a skin switch recolors the visible badges", function()
+    -- red under: the color applied once at paint time and never again
+    local c, P = setup()
+    local NS = c.NS
+    local slot = P.slot(I.bar)
+    P.select(I.dagger)
+    local real = NS.Skin.Color
+    NS.Skin.Color = function(name)
+        if name == "tc.badgeCrafted" then return 0.1, 0.2, 0.3, 1 end
+        return real(name)
+    end
+    NS.SkinRepaint()
+    local r = NS.ReagentBadges.Deco(slot).text:GetTextColor()
+    NS.Skin.Color = real
+    assertEqual(r, 0.1, "the new skin's crafted color")
+    c.done()
+end)
+
+test("reagent badges: FDB_LOADED repaints the recipe on screen", function()
+    -- red under: prices and kinds read before ForeverDB widened kept until the next selection
+    local c, P = setup()
+    local NS = c.NS
+    local ore = P.slot(F.ore)
+    P.select(I.dagger)
+    local calls, real = 0, NS.Classify.Primary
+    NS.Classify.Primary = function(self, ...) calls = calls + 1 return real(self, ...) end
+    P.form.IsVisible = function() return true end
+    NS.bus:SendMessage(NS.MSG.FDB_LOADED, true)
+    NS.Classify.Primary = real
+    assertTrue(calls >= 1, "the badges were recomputed")
+    assertEqual(badge(c, ore), NS.L["Vendor · %s"]:format("60c"))
+    c.done()
+end)
+
+test("reagent badges: a forbidden form or slot is left alone", function()
+    -- red under: a forbidden frame inspected or decorated (client-quirks §4)
+    local c, P = setup({ noForm = true })
+    local NS = c.NS
+    P.form.IsForbidden = function() return true end
+    P.build()
+    c.m.__fireEvent("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assertFalse(NS.ReagentBadges:IsAttached(), "a forbidden form is not hooked")
+    P.form.IsForbidden = function() return false end
+    c.m.__fireEvent("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assertTrue(NS.ReagentBadges:IsAttached(), "attached once it is not")
+    local ok, bad = P.slot(I.bar), P.slot(I.herb)
+    bad.IsForbidden = function() return true end
+    P.select(I.dagger)
+    assertTrue(badge(c, ok) ~= nil, "the readable slot is badged")
+    assertTrue(NS.ReagentBadges.Deco(bad) == nil, "the forbidden one is skipped")
     c.done()
 end)
 

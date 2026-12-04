@@ -240,8 +240,11 @@ the plan's conservative defaults hold:
   46, its `Button` at LEFT); `Blizzard_ProfessionsRecipeReagentSlot.lua:402`
   (`GetReagentSlotSchematic`). Auctionator treats Forever as mainline and parents
   `AuctionatorCraftingInfoProfessionsFrame` to the form under `Reagents`, so the buttons move below
-  it while it shows. `/tc probe` lists the form, its pool, `Init`, `RegisterCallback`, the event,
-  `hooksecurefunc`, Auctionator's frame and the two `C_Map` reads, and records the first slot's
+  it while it shows. The `AllocationsModified` callback sits in the form's own CallbackRegistry:
+  Retail's `TriggerEvent` isolates callbacks through `secureexecuterange`, and whether WoW Forever's
+  does is read by `/tc probe` (`secureexecuterange`) together with smoke row BADGES-4 (change an
+  allocation, then craft: no `ADDON_ACTION_BLOCKED`, no taint log). `/tc probe` lists the form, its
+  pool, `Init`, `RegisterCallback`, the event, `hooksecurefunc`, `secureexecuterange`, Auctionator's frame and the two `C_Map` reads, and records the first slot's
   fields (`Reagent slot fields`). A missing piece leaves the details bare with a `[Badges]` debug
   line (smoke rows BADGES-1 to BADGES-4, PROBE-1). *Measured:* not yet.
 - **Opening a recipe.** `C_TradeSkillUI.OpenRecipe` is not known to exist on WoW Forever, so no

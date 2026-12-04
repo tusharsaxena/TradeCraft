@@ -48,7 +48,6 @@ NS.RecipeList = NS.RecipeList or {}
 local RL = NS.RecipeList
 local L, C = NS.L, NS.Constants
 local LIST, LAYERS = C.RECIPE_LIST, C.LAYERS
-local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2)
 
 -- The pip's text and fill tokens by Craft state; "none" draws no pip.
 local PIP = {
@@ -69,17 +68,7 @@ local count               -- the last finished pass's count, nil while none is c
 
 -- ── brackets and reads ──────────────────────────────────────────────────────────────────────
 
--- `fn` inside one `key` perf bracket (the key put back on exit and on an error, performance-§3).
-local function bracket(key, fn)
-    local t0 = Perf.on and debugprofilestop()
-    if not t0 then return fn() end
-    local prev = PerfParent.key
-    PerfParent.key = key
-    local ok, err = pcall(fn)
-    PerfParent.key = prev
-    Perf.Note(key, debugprofilestop() - t0)
-    if not ok then error(err, 0) end
-end
+local bracket = NS.PerfBracket   -- one `key` perf bracket (core/PerfSetup.lua)
 
 local function running() return not NS.IsStoodDown() end
 

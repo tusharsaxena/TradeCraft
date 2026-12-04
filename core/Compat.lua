@@ -192,14 +192,32 @@ end
 
 -- ── the SchematicForm (the plan's M4) ────────────────────────────────────────────────────────
 
+--- `frame[key]`, read under pcall (client-quirks §4: a read that raises is treated as forbidden),
+--- or nil.
+--- @return any
+function Compat.Field(frame, key)
+    if type(frame) ~= "table" then return nil end
+    local ok, v = pcall(function() return frame[key] end)
+    return ok and v or nil
+end
+
+--- Whether a frame is forbidden: IsForbidden answering true, or the probe itself raising.
+--- @return boolean
+function Compat.Forbidden(frame)
+    local fn = Compat.Field(frame, "IsForbidden")
+    if type(fn) ~= "function" then return false end
+    local ok, v = pcall(fn, frame)
+    return not ok or v == true
+end
+
 --- ProfessionsFrame.CraftingPage.SchematicForm, read field by field, or nil while
---- Blizzard_Professions has not loaded. Read only.
+--- Blizzard_Professions has not loaded or while the form is forbidden. Read only.
 --- @return table|nil
 function Compat.SchematicForm()
-    local pf = ProfessionsFrame
-    local page = type(pf) == "table" and pf.CraftingPage
-    local form = type(page) == "table" and page.SchematicForm
-    return type(form) == "table" and form or nil
+    local page = Compat.Field(ProfessionsFrame, "CraftingPage")
+    local form = Compat.Field(page, "SchematicForm")
+    if type(form) ~= "table" or Compat.Forbidden(form) then return nil end
+    return form
 end
 
 --- Run `fn` after every call of `obj[method]` (hooksecurefunc: a secure post-hook, so the method
@@ -239,6 +257,19 @@ end
 function Compat.PlayerMap()
     if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
     return plainNumber(C_Map.GetBestMapForUnit("player"))
+end
+
+--- The player's position on `uiMapID` (C_Map.GetPlayerMapPosition(uiMapID, "player"):GetXY()),
+--- 0..1 each, or nil (no API, no position on that map, or a secret value).
+--- @return number|nil, number|nil
+function Compat.PlayerMapPosition(uiMapID)
+    if type(uiMapID) ~= "number" or not (C_Map and C_Map.GetPlayerMapPosition) then return nil end
+    local ok, pos = pcall(C_Map.GetPlayerMapPosition, uiMapID, "player")
+    if not ok or type(pos) ~= "table" or type(pos.GetXY) ~= "function" then return nil end
+    local ok2, x, y = pcall(pos.GetXY, pos)
+    x, y = ok2 and plainNumber(x) or nil, ok2 and plainNumber(y) or nil
+    if not (x and y) then return nil end
+    return x, y
 end
 
 --- A map's name (C_Map.GetMapInfo(uiMapID).name), or nil.

@@ -136,10 +136,12 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
 - **BADGES-1. Badge per kind.** With ForeverDB installed, open Blacksmithing (or any profession) and
   select a recipe → under each reagent's name a small tag reads green `Gathered · <kind>` (Herb,
   Mining, Skinning, Fishing, Mob drop or Container), gold `Vendor · <price>` or blue `Crafted`; a
-  reagent nothing places carries none. The tag stays inside the reagent's box, under a two-line name
-  too, and covers neither the icon nor the count. Hover a tag → its tooltip names the best source
+  reagent nothing places carries none. The tag stays inside the reagent's box and covers neither the
+  icon nor the count; it overlaps the bottom of the name's box, so check a two-line and a three-line
+  reagent name and record whether the text touches the tag. Hover a tag → its tooltip names the best source
   (a vendor and zone, a drop with its chance, a node, a skinned creature, a container, or the recipe
-  that makes it). Change the allocation (or the recipe) → the tags follow. Result:
+  that makes it). Change the recipe → the tags follow; change the allocation → they stay put
+  and the buttons keep their place. Switch the skin → the tags recolor at once. Result:
 - **BADGES-2. First-use load and combat.** `/reload`, open a profession, then `/tc diagnostics` →
   `foreverDB: loaded=false` until you select a recipe, `true` after. `/reload` again, start a fight,
   open the profession and select a recipe → no hitch and `reagent badges: ... loadPending=true` in
@@ -149,9 +151,12 @@ The plan's later milestones add the TOOLTIP, SHOP and TRACK themes with the feat
   Craft / Profit lines sit under the reagents and the Mats tree and + Shopping list buttons sit
   under them, overlapping nothing; with ItemTree enabled its View in ItemTree button is untouched.
   Without Auctionator the buttons sit right under the reagents. Record where each sits. Result:
-- **BADGES-4. Buttons.** Click Mats tree and + Shopping list → no Lua error (they do nothing visible
-  until the Mats tree and the shopping list arrive; `/tc debug on` shows no `[Init]` error). Craft
-  the recipe → the Create button works as before. Result:
+- **BADGES-4. Buttons and taint.** Click Mats tree and + Shopping list → no Lua error (they do
+  nothing visible until the Mats tree and the shopping list arrive; `/tc debug on` shows no
+  `[Badges]` error). Turn on taint logging (`/console taintLog 1`), change a reagent allocation
+  (quality or optional reagent), then craft the recipe → the Create button works as before, no
+  `ADDON_ACTION_BLOCKED`, and `Logs/taint.log` names no TradeCraft entry. Record `/tc probe`'s
+  `secureexecuterange` line. Result:
 - **BADGES-5. Disable.** `/tc disable` with a recipe selected → the tags and the two buttons go;
   select another recipe → nothing is drawn; `/tc enable` → they come back. Result:
 

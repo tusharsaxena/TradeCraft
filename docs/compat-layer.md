@@ -35,11 +35,14 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `RecipeListFrame()` | `ProfessionsFrame.CraftingPage.RecipeList`, field by field | `nil` |
 | `AddRowInitializer(box, fn, owner)` | `ScrollUtil.AddInitializedFrameCallback` | `false` |
 | `ContinueOnAddOnLoaded(addon, fn)` | `EventUtil.ContinueOnAddOnLoaded` | `false` |
-| `SchematicForm()` | `ProfessionsFrame.CraftingPage.SchematicForm`, field by field | `nil` |
+| `Field(frame, key)` | `frame[key]`, pcall-guarded (a raising read is treated as forbidden) | `nil` |
+| `Forbidden(frame)` | `frame:IsForbidden()`, pcall-guarded; a raise counts as forbidden | `false` |
+| `SchematicForm()` | `ProfessionsFrame.CraftingPage.SchematicForm`, field by field; nil while forbidden | `nil` |
 | `PostHook(obj, method, fn)` | `hooksecurefunc(obj, method, fn)` | `false` |
 | `OnAllocationsModified(form, fn, owner)` | `form:RegisterCallback(ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified, fn, owner)`, pcall-guarded | `false` |
 | `AuctionatorCraftFrame()` | `AuctionatorCraftingInfoProfessionsFrame` (read, never written) | `nil` |
 | `PlayerMap()` | `C_Map.GetBestMapForUnit("player")`, secret-guarded | `nil` |
+| `PlayerMapPosition(uiMapID)` | `C_Map.GetPlayerMapPosition(id, "player"):GetXY()`, pcall- and secret-guarded | `nil` |
 | `MapName(uiMapID)` | `C_Map.GetMapInfo(id).name`, secret-guarded | `nil` |
 
 The data core's reads (the plan's M2) are the rows from `PlainNumber` to `BasicReagentType`; the

@@ -57,7 +57,7 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | the Professions window hooks (M3 / M5; declared, no sender yet) | `recipeID` |
 | `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | the tracker (M7; declared, no sender yet) | none |
 | `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | the shopping list (M7; declared, no sender yet) | none |
-| `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | the Mats tree after its `LoadFull()` (M5; declared, no sender yet) | `ok` (boolean), `reason` |
+| `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | the Mats tree after its `LoadFull()` (M5; declared, no sender yet); `modules/ReagentBadges.lua` repaints the recipe on screen on it | `ok` (boolean), `reason` |
 | `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Mats tree" button (M4; the Mats tree subscribes at M5) | `recipeID` |
 | `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4; the shopping list subscribes at M7) | `recipeID`, `qty` |
 
@@ -95,7 +95,13 @@ recipe list and the reagent badges hang on Blizzard_Professions through
   SchematicForm's `Init` with `hooksecurefunc` and register for its `AllocationsModified` callback
   under `NS.ReagentBadges` as owner (the form's own CallbackRegistry, Auctionator's path), keep each
   slot's badge in a weak-keyed side table, parent it to the slot, and walk the slot pool through a
-  pcall-guarded `EnumerateActive`; their two buttons are our own, parented to the form.
+  pcall-guarded `EnumerateActive` (every field read off the form or a slot is pcall-guarded too,
+  and a forbidden form or slot is skipped); their two buttons are our own, parented to the form.
+  Both hook bodies run under pcall, so an error reaches the debug console, never Blizzard's `Init`
+  path. The callback sits in the form's CallbackRegistry, so its isolation rests on that registry:
+  Retail's `TriggerEvent` runs callbacks through `secureexecuterange`; WoW Forever's is confirmed by
+  `/tc probe`'s `secureexecuterange` fact and smoke row BADGES-4 (craft after changing an
+  allocation, no taint). The route awaits the lead's ratification (the plan's M4 decisions).
 - Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
   panel.
 - Numeric API reads go through `NS.Compat` with `IsSecret`; tooltip hooks (the plan's M7) check
@@ -129,7 +135,8 @@ recipe list and the reagent badges hang on Blizzard_Professions through
   ROWS-1 records what WoW Forever draws there. Their fit, beside SkillUpForever, is smoke rows
   ROWS-1 and ROWS-4.
 - The reagent badges and their buttons are placed by Retail's layout (wow-ui-source@7e99107): each
-  badge in its slot's bottom 7 px under the reagent's name, the buttons under Auctionator's frame
+  badge across its slot's bottom 1..13 px, overlapping the bottom 6 px of the reagent name's box (a
+  three-line name can touch it), the buttons under Auctionator's frame
   when it shows, else under the optional reagents or the Reagents block. Their fit on WoW Forever,
   beside Auctionator and ItemTree, is smoke rows BADGES-1 and BADGES-3.
 - The first recipe selected in a session loads the base ForeverDB addon (some 12 MB, a short hitch),

@@ -162,7 +162,7 @@ Total.
 - recipe list: a timer left over a stand-down does not start a second pass
 - recipe list: a hook that failed is tried again on the next data-source change
 
-### test_reagent_badges.lua (19)
+### test_reagent_badges.lua (26)
 
 - reagent badges: attach once Blizzard_Professions loads, hooking Init and AllocationsModified
 - reagent badges: badge per kind
@@ -173,8 +173,15 @@ Total.
 - reagent badges: no load in combat; deferred
 - reagent badges: the first selected recipe loads ForeverDB, a hover never does
 - reagent badges: detail line names the best source
+- reagent badges: a rare drop reads <0.1%, never 0%
+- reagent badges: the vendor named is the nearest one on the player's map
 - reagent badges: the buttons send TREE_OPEN and SHOP_ADD for the selected recipe
-- reagent badges: AllocationsModified repaints, in either callback shape
+- reagent badges: AllocationsModified repaints a changed recipe, in either callback shape
+- reagent badges: an AllocationsModified burst repaints at most once
+- reagent badges: an error inside a refresh never escapes the hooks
+- reagent badges: a skin switch recolors the visible badges
+- reagent badges: FDB_LOADED repaints the recipe on screen
+- reagent badges: a forbidden form or slot is left alone
 - reagent badges: no field written to a Blizzard frame
 - reagent badges: ForeverDB missing: badges fall back to the recipe table and the category
 - reagent badges: ForeverDB loadfails: badges fall back to the recipe table and the category
@@ -404,7 +411,7 @@ Total.
 | test_classify.lua | 15 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
-| test_reagent_badges.lua | 19 |
+| test_reagent_badges.lua | 26 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 6 |
 | test_mats_bar.lua | 7 |
@@ -428,4 +435,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **274** |
+| **Total** | **281** |

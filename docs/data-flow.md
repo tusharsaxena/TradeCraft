@@ -93,9 +93,12 @@ icon (the plan's M5 and M6).
   `ProfessionsFrame.CraftingPage.SchematicForm`'s `Init` (`hooksecurefunc`), registers for its
   `AllocationsModified` callback under `NS.ReagentBadges` as owner, and builds the two buttons. A
   hook that fails is tried again on the next stand-up and the next `TRADE_SKILL_DATA_SOURCE_CHANGED`.
-- **Refresh.** `Init` (called `(form, recipeInfo)`) and `AllocationsModified` (called `(owner, ...)`
-  or `(...)`; either is read, and the recipe comes from the form) run `Refresh(recipeID)`, one
-  `badges` bracket. While stood down both return at once. The refresh hides every badge, walks the
+- **Refresh.** `Init` (called `(form, recipeInfo)`) runs `Refresh(recipeID)`, one `badges`
+  bracket. `AllocationsModified` (called `(owner, ...)` or `(...)`; either is read, and the recipe
+  comes from the form) only re-anchors the buttons while the form's recipe is the one painted; a
+  changed recipe is repainted once on the next frame, however many callbacks arrived. Both hook
+  bodies run under pcall (an error goes to the `[Badges]` debug line). While stood down both return
+  at once. The refresh hides every badge, walks the
   slot pool (`EnumerateActive`, pcall-guarded, as is each slot's `GetReagentSlotSchematic`), and on
   each Basic slot sets the badge from `NS.Classify:Primary(item)`: `Gathered · <sub>`,
   `Vendor · <price>` (the best vendor's price) or `Crafted`; an unknown item gets none. The badges
@@ -105,9 +108,11 @@ icon (the plan's M5 and M6).
 - **ForeverDB.** The first refresh with a recipe (the player selected it, with the window open)
   calls `NS.Classify:LoadSources()` once a session. In combat it is refused and marked pending;
   `PLAYER_REGEN_ENABLED` runs it and repaints if the recipe details still show. Until then the badges
-  fall back to the recipe table and the category.
+  fall back to the recipe table and the category. `NS.MSG.FDB_LOADED` (ForeverDB_Full loaded by the
+  Mats tree) repaints the recipe on screen, so prices and kinds follow the wider data, and a skin
+  switch recolors every badge (`NS.SkinPaint`).
 - **Detail line.** Hovering a badge shows its best source through LibKa0s-Tooltip-1.0: the vendor on
-  the player's map, else the cheapest (name and zone, from `Spots` and `C_Map`); the top drop with
+  the player's map nearest the player (`C_Map.GetPlayerMapPosition` against the vendor's spots), else the cheapest (name and zone, from `Spots` and `C_Map`); the top drop with
   its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
   It reads `Classify:Sources`, which never loads anything, so a hover never loads ForeverDB; with
   no sources it says "Source needs ForeverDB".

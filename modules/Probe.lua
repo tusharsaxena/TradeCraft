@@ -38,6 +38,10 @@ PR.PATHS = {
     { "SchematicForm.RegisterCallback",   "ProfessionsFrame.CraftingPage.SchematicForm.RegisterCallback" },
     { "AllocationsModified",              "ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified" },
     { "hooksecurefunc",                   "hooksecurefunc" },
+    -- Whether the form's CallbackRegistry can isolate our AllocationsModified callback the way
+    -- Retail's does (its TriggerEvent runs callbacks through secureexecuterange); smoke row BADGES-4
+    -- confirms no taint follows an allocation change and a craft.
+    { "secureexecuterange",               "secureexecuterange" },
     { "AuctionatorCraftingInfoProfessionsFrame", "AuctionatorCraftingInfoProfessionsFrame" },
     { "C_Map.GetBestMapForUnit",          "C_Map.GetBestMapForUnit" },
     { "C_Map.GetMapInfo",                 "C_Map.GetMapInfo" },

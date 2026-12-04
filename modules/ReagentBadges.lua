@@ -6,9 +6,15 @@ local _, NS = ...
 -- HOW IT HANGS ON. Attach() waits for Blizzard_Professions (EventUtil.ContinueOnAddOnLoaded), then
 -- post-hooks CraftingPage.SchematicForm's Init (hooksecurefunc) and registers for its
 -- AllocationsModified callback under NS.ReagentBadges as owner. Both run Refresh for the form's
--- recipe. Both stay registered by choice: while the addon is stood down they return at once (the
--- Lifecycle latch). A failed hook is retried on the next stand-up and the next data-source change.
--- Nothing hooks CraftRecipe, CraftingPage:Init or ShowUIPanel, and nothing protected is called.
+-- recipe: Init repaints at once; AllocationsModified only re-anchors the buttons while the recipe is
+-- the one painted (badges do not depend on allocations), and a changed recipe is repainted once on
+-- the next frame however many callbacks arrived. Both hook bodies run under pcall and send an error
+-- to the debug console, never into Blizzard's Init path. Both stay registered by choice: while the
+-- addon is stood down they return at once (the Lifecycle latch). A failed hook is retried on the next
+-- stand-up and the next data-source change. Nothing hooks CraftRecipe, CraftingPage:Init or
+-- ShowUIPanel, and nothing protected is called. The AllocationsModified callback sits in the form's
+-- own CallbackRegistry; whether WoW Forever's registry isolates callbacks (Retail's runs them through
+-- secureexecuterange) is `/tc probe`'s secureexecuterange fact and smoke row BADGES-4.
 --
 -- BLIZZARD SOURCE (checked against Retail, wow-ui-source@7e99107; WoW Forever's own layout is smoke
 -- rows BADGES-1 and BADGES-3):
@@ -25,21 +31,25 @@ local _, NS = ...
 --     parents AuctionatorCraftingInfoProfessionsFrame to the SchematicForm, under Reagents.
 --
 -- WHERE THINGS SIT. A badge is our own frame, parented to its slot, anchored at the bottom-left of
--- the slot's Name and dropped into the slot's bottom 7 px: inside the slot, so it never reaches
--- Auctionator's frame under the Reagents block or ItemTree's "View in ItemTree" button on the
--- window's header. The two buttons hang under the lowest block of the reagent area: Auctionator's
+-- the slot's Name and dropped 6 px: it spans the slot's bottom 1..13 px, overlapping the bottom 6 px
+-- of Name's 36 px box (a three-line name can touch it: smoke row BADGES-1). It stays inside the slot,
+-- so it never reaches Auctionator's frame under the Reagents block or ItemTree's "View in ItemTree"
+-- button on the window's header. The two buttons hang under the lowest block of the reagent area: Auctionator's
 -- frame while it shows, else the optional reagents while they show, else the Reagents block. They
 -- are re-anchored on every refresh and once more on the next frame, because Auctionator builds its
 -- frame in its own Init hook, which may run after ours.
 --
 -- NOTHING IS WRITTEN TO A BLIZZARD FRAME. Each slot's badge lives in `deco`, a weak-keyed side table.
 -- Only Basic slots (Enum.CraftingReagentType.Basic) carry one; an item no source places carries
--- none. The pool walk and every slot read are pcall-guarded.
+-- none. The pool walk, every slot method and every field read off a Blizzard frame are
+-- pcall-guarded, and a forbidden form or slot is left alone (client-quirks §4).
 --
 -- FOREVERDB. The first recipe the player selects (an explicit action, with the window open) loads
 -- the base ForeverDB addon through NS.Classify:LoadSources(), once a session. In combat the load is
 -- refused and deferred to PLAYER_REGEN_ENABLED, and meanwhile the badges fall back to the recipe
--- table and the item's category. A badge's tooltip (its detail line) never loads anything.
+-- table and the item's category. A badge's tooltip (its detail line) never loads anything. When
+-- ForeverDB widens later (NS.MSG.FDB_LOADED) the recipe on screen is repainted, and a skin switch
+-- recolors the badges (NS.SkinPaint).
 --
 -- Perf: a refresh is one `badges` bracket.
 
@@ -47,7 +57,9 @@ NS.ReagentBadges = NS.ReagentBadges or {}
 local RB = NS.ReagentBadges
 local L, C = NS.L, NS.Constants
 local B, LAYERS = C.BADGES, C.LAYERS
-local Perf, PerfParent = NS.Perf, NS.PerfParent   -- load-time upvalues (performance-§2)
+local bracket = NS.PerfBracket   -- one `key` perf bracket (core/PerfSetup.lua)
+local Compat = NS.Compat
+local field = Compat.Field         -- a pcall-guarded field read off a Blizzard frame
 
 -- A badge's color token by kind; "unknown" draws no badge.
 local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted" }
@@ -71,27 +83,17 @@ local current             -- the recipe the badges show
 local loadTried = false   -- the first-use ForeverDB load ran this session
 local loadPending = false -- it was refused in combat and waits for PLAYER_REGEN_ENABLED
 local slotNoted = false   -- the probe has a slot's fields
+local repaintQueued = false -- a coalesced AllocationsModified repaint waits for the next frame
 
 -- ── brackets and reads ──────────────────────────────────────────────────────────────────────
 
 local function running() return not NS.IsStoodDown() end
 
--- `fn` inside one `key` perf bracket (the key put back on exit and on an error, performance-§3).
-local function bracket(key, fn)
-    local t0 = Perf.on and debugprofilestop()
-    if not t0 then return fn() end
-    local prev = PerfParent.key
-    PerfParent.key = key
-    local ok, err = pcall(fn)
-    PerfParent.key = prev
-    Perf.Note(key, debugprofilestop() - t0)
-    if not ok then error(err, 0) end
-end
-
 -- `frame:method()`, pcall-guarded: its first answer, or nil.
 local function call(frame, method)
-    if type(frame) ~= "table" or type(frame[method]) ~= "function" then return nil end
-    local ok, v = pcall(frame[method], frame)
+    local fn = field(frame, method)
+    if type(fn) ~= "function" then return nil end
+    local ok, v = pcall(fn, frame)
     return ok and v or nil
 end
 
@@ -100,8 +102,8 @@ local function shown(frame) return call(frame, "IsShown") == true end
 -- The form's active reagent slots. The pool walk is pcall-guarded: a pool that is gone, or that
 -- changes under the walk, yields nothing rather than an error inside Blizzard's Init path.
 local function activeSlots()
-    local pool = form and form.reagentSlotPool
-    if type(pool) ~= "table" or type(pool.EnumerateActive) ~= "function" then return {} end
+    local pool = field(form, "reagentSlotPool")
+    if type(pool) ~= "table" or type(field(pool, "EnumerateActive")) ~= "function" then return {} end
     local out = {}
     local ok = pcall(function()
         for slot in pool:EnumerateActive() do out[#out + 1] = slot end
@@ -118,26 +120,26 @@ local function noteSlot(slot)
     if slotNoted then return end
     slotNoted = true
     local names = {}
-    for _, k in ipairs(SLOT_FIELDS) do names[#names + 1] = ("%s=%s"):format(k, type(slot[k])) end
+    for _, k in ipairs(SLOT_FIELDS) do names[#names + 1] = ("%s=%s"):format(k, type(field(slot, k))) end
     NS.Probe.NoteSlot(names)
 end
 
--- The item a Basic slot holds, or nil (another reagent type, or an unreadable slot).
+-- The item a Basic slot holds, or nil (another reagent type, or an unreadable or forbidden slot).
 local function basicItem(slot)
-    if type(slot) ~= "table" then return nil end
+    if type(slot) ~= "table" or Compat.Forbidden(slot) then return nil end
     noteSlot(slot)
     local s = call(slot, "GetReagentSlotSchematic")
     if type(s) ~= "table" then return nil end
-    if NS.Compat.PlainNumber(s.reagentType) ~= NS.Compat.BasicReagentType() then return nil end
+    if Compat.PlainNumber(s.reagentType) ~= Compat.BasicReagentType() then return nil end
     local first = type(s.reagents) == "table" and s.reagents[1]
-    return type(first) == "table" and NS.Compat.PlainNumber(first.itemID) or nil
+    return type(first) == "table" and Compat.PlainNumber(first.itemID) or nil
 end
 
 -- The recipe a hook call names: Init hands (form, recipeInfo); anything else reads the form.
 local function recipeOf(a, b)
     local info = (a == form) and b or nil
     if type(info) ~= "table" then info = call(form, "GetRecipeInfo") end
-    return type(info) == "table" and NS.Compat.PlainNumber(info.recipeID) or nil
+    return type(info) == "table" and Compat.PlainNumber(info.recipeID) or nil
 end
 
 -- ── the detail line ─────────────────────────────────────────────────────────────────────────
@@ -153,51 +155,73 @@ local function money(copper)
     return table.concat(parts, " ")
 end
 
--- A 0..1 chance (LibKa0s-ForeverDB-1.0's scale) as a percent, "25%" or "2.5%"; nil for an unknown
--- rate (the library answers nil where the database says 0).
+-- A 0..1 chance (LibKa0s-ForeverDB-1.0's scale) as a percent, "25%", "2.5%", or "<0.1%" for a rate
+-- that rounds to nothing (the database's step is 0.01%); nil for an unknown rate (the library
+-- answers nil where the database says 0).
 local function percent(chance)
     if type(chance) ~= "number" or chance <= 0 then return nil end
+    if chance * 100 < 0.05 then return "<0.1%" end
     local p = math.floor(chance * 1000 + 0.5) / 10
     if p == math.floor(p) then return ("%d%%"):format(p) end
     return ("%.1f%%"):format(p)
 end
 
--- The maps a vendor stands on (ForeverDB's Spots, read only while it is loaded), lowest id first.
-local function vendorMaps(id)
-    local spots = NS.ForeverDB.Spots("npc", id)
-    local maps = {}
-    if type(spots) == "table" then
-        for map in pairs(spots) do if type(map) == "number" then maps[#maps + 1] = map end end
+-- The squared distance from (px, py) to the nearest of `pts` ({ x, y } on 0..1); math.huge when the
+-- position or every point is unknown.
+local function nearest(pts, px, py)
+    local best = math.huge
+    if not px then return best end
+    for _, p in ipairs(pts) do
+        if type(p) == "table" and type(p.x) == "number" and type(p.y) == "number" then
+            local dx, dy = p.x - px, p.y - py
+            best = math.min(best, dx * dx + dy * dy)
+        end
     end
-    table.sort(maps)
-    return maps
+    return best
 end
 
--- Whether `v` beats `best`: one on the player's map first, then the cheaper.
+-- A vendor's spots (ForeverDB's Spots, read only while it is loaded): its maps, lowest id first, and
+-- its squared distance to the player on map `here` (nil when it has no spot there).
+local function vendorPlace(id, here, px, py)
+    local spots = NS.ForeverDB.Spots("npc", id)
+    local maps, dist = {}, nil
+    if type(spots) ~= "table" then return maps, nil end
+    for map, pts in pairs(spots) do
+        if type(map) == "number" then maps[#maps + 1] = map end
+        if map == here and type(pts) == "table" then dist = nearest(pts, px, py) end
+    end
+    table.sort(maps)
+    return maps, dist
+end
+
+-- Whether `v` beats `best`: one on the player's map first, then the nearer, then the cheaper.
 local function better(v, best)
     if not best then return true end
-    if (v.here == true) ~= (best.here == true) then return v.here == true end
+    if (v.dist ~= nil) ~= (best.dist ~= nil) then return v.dist ~= nil end
+    if v.dist and v.dist ~= best.dist then return v.dist < best.dist end
     return (v.price or math.huge) < (best.price or math.huge)
 end
 
--- The best vendor among the sources: unlimited ones only (any if none is), the one on the player's
--- map first, then the cheapest. Answers the source and its zone name (nil when unplaced).
+-- The best vendor among the sources: unlimited ones only (any if none is), the one nearest the
+-- player on the player's map first (any on that map when the position is unknown), then the
+-- cheapest. Answers the source and its zone name (nil when unplaced).
 local function bestVendor(src)
-    local here, best, unlimited = NS.Compat.PlayerMap(), nil, false
+    local here = Compat.PlayerMap()
+    local px, py = Compat.PlayerMapPosition(here)
+    local best, unlimited = nil, false
     for _, s in ipairs(src) do
         if s.kind == "vendor" and not s.limited then unlimited = true end
     end
     for _, s in ipairs(src) do
         if s.kind == "vendor" and (not unlimited or not s.limited) then
-            local maps = vendorMaps(s.id)
-            local v = { src = s, price = s.price, maps = maps }
-            for _, map in ipairs(maps) do if map == here then v.here = true end end
+            local maps, dist = vendorPlace(s.id, here, px, py)
+            local v = { src = s, price = s.price, maps = maps, dist = dist }
             if better(v, best) then best = v end
         end
     end
     if not best then return nil end
-    local zone = best.here and here or best.maps[1]
-    return best.src, zone and NS.Compat.MapName(zone)
+    local zone = best.dist and here or best.maps[1]
+    return best.src, zone and Compat.MapName(zone)
 end
 
 -- The source of `kind` with the highest chance, or nil.
@@ -269,8 +293,9 @@ local function decorate(slot)
     local holder = CreateFrame("Frame", nil, slot)
     holder:SetHeight(B.H)
     holder:SetFrameLevel((tonumber(call(slot, "GetFrameLevel")) or 0) + LAYERS.LEVEL.OVERLAY)
-    if type(slot.Name) == "table" then
-        holder:SetPoint("BOTTOMLEFT", slot.Name, "BOTTOMLEFT", 0, B.DROP)
+    local name = field(slot, "Name")
+    if type(name) == "table" then
+        holder:SetPoint("BOTTOMLEFT", name, "BOTTOMLEFT", 0, B.DROP)
     else
         holder:SetPoint("BOTTOMLEFT", slot, "BOTTOMLEFT", B.X, B.Y)
     end
@@ -294,6 +319,18 @@ local function badgeText(kind, sub, itemID)
     return L["Vendor"]
 end
 
+-- The badge's text in its kind's skin token (again after every skin switch, through recolor).
+local function color(d)
+    local token = TOKEN[d.kind]
+    local r, g, b, a
+    if token then r, g, b, a = NS.SkinColor(token) end
+    if r then d.text:SetTextColor(r, g, b, a) end
+end
+
+local function recolor()
+    for _, d in pairs(deco) do color(d) end
+end
+
 local function paintSlot(slot, itemID)
     local kind, sub = NS.Classify:Primary(itemID)
     local token = TOKEN[kind]
@@ -305,8 +342,7 @@ local function paintSlot(slot, itemID)
     d = d or decorate(slot)
     d.item, d.kind, d.sub = itemID, kind, sub
     d.text:SetText(badgeText(kind, sub, itemID))
-    local r, g, b, a = NS.SkinColor(token)
-    if r then d.text:SetTextColor(r, g, b, a) end
+    color(d)
     d.holder:SetWidth((tonumber(d.text:GetStringWidth()) or 0) + 2 * B.PAD)
     d.holder:Show()
 end
@@ -320,20 +356,17 @@ end
 -- The block the buttons hang under: Auctionator's frame while it shows, else the optional reagents
 -- while they show, else the Reagents block (else the form itself).
 local function anchorBlock()
-    local au = NS.Compat.AuctionatorCraftFrame()
+    local au = Compat.AuctionatorCraftFrame()
     if au and shown(au) then return au end
-    if shown(form.OptionalReagents) then return form.OptionalReagents end
-    return type(form.Reagents) == "table" and form.Reagents or form
+    local optional, reagents = field(form, "OptionalReagents"), field(form, "Reagents")
+    if shown(optional) then return optional end
+    return type(reagents) == "table" and reagents or form
 end
 
 local function anchorButtons()
     if not treeBtn then return end
     treeBtn:ClearAllPoints()
     treeBtn:SetPoint("TOPLEFT", anchorBlock(), "BOTTOMLEFT", 0, -B.BTN_GAP)
-end
-
-local function skinButton(b)
-    NS.Skin.Button(b)
 end
 
 local function makeButton(label, width, onClick)
@@ -345,7 +378,7 @@ local function makeButton(label, width, onClick)
     b:SetFontString(b.Text)
     b:SetScript("OnClick", onClick)
     b:Hide()
-    NS.SkinPaint(b, skinButton)
+    NS.SkinPaint(b, NS.Skin.Button)
     return b
 end
 
@@ -373,7 +406,7 @@ end
 -- (deferred to PLAYER_REGEN_ENABLED instead).
 local function ensureSources()
     if loadTried then return end
-    if NS.Compat.InCombatLockdown() then
+    if Compat.InCombatLockdown() then
         loadPending = true
         return
     end
@@ -415,17 +448,52 @@ local function reanchorSoon()
     end, 0)
 end
 
+-- `fn(...)` under pcall: an error goes to the debug console, never into Blizzard's Init path or the
+-- form's TriggerEvent (and never stops a hook added after ours).
+local function guarded(where, fn, ...)
+    local ok, err = pcall(fn, ...)
+    if not ok then NS.Debug("Badges", "%s failed: %s", where, tostring(err)) end
+end
+
 -- The Init post-hook: (form, recipeInfo). The latch: a no-op while stood down.
 local function onInit(a, b)
     if not running() then return end
-    RB:Refresh(recipeOf(a, b))
-    reanchorSoon()
+    guarded("Init", function()
+        repaintQueued = false
+        RB:Refresh(recipeOf(a, b))
+        reanchorSoon()
+    end)
 end
 
--- The AllocationsModified callback, (owner, ...) or (...): the form's recipe again.
+-- One repaint on the next frame for a burst of AllocationsModified callbacks.
+local function queueRepaint()
+    if repaintQueued then return end
+    repaintQueued = true
+    NS.addon:ScheduleTimer(function()
+        if not repaintQueued then return end
+        repaintQueued = false
+        if form and running() then guarded("AllocationsModified", function() RB:Refresh(recipeOf()) end) end
+    end, 0)
+end
+
+-- The AllocationsModified callback, (owner, ...) or (...). The badges depend on the recipe, not the
+-- allocations: the recipe painted only re-anchors the buttons; another one repaints, coalesced.
 local function onAllocations()
     if not running() then return end
-    RB:Refresh(recipeOf())
+    guarded("AllocationsModified", function()
+        local id = recipeOf()
+        if id ~= nil and id == current then
+            anchorButtons()
+        else
+            queueRepaint()
+        end
+    end)
+end
+
+-- The recipe on screen again, once ForeverDB widened (FDB_LOADED) or the fight ended.
+local function repaintVisible()
+    if not (running() and form and current) or call(form, "IsVisible") ~= true then return end
+    guarded("repaint", function() RB:Refresh(current) end)
 end
 
 -- ── attaching ───────────────────────────────────────────────────────────────────────────────
@@ -435,16 +503,17 @@ end
 --- @return boolean
 function RB:Hook()
     if form then return true end
-    local f = NS.Compat.SchematicForm()
-    if not f or not NS.Compat.PostHook(f, "Init", onInit) then
+    local f = Compat.SchematicForm()
+    if not f or not Compat.PostHook(f, "Init", onInit) then
         NS.Debug("Badges", "schematic form not found: badges not attached")
         return false
     end
     form = f
-    if not NS.Compat.OnAllocationsModified(f, onAllocations, RB) then
+    if not Compat.OnAllocationsModified(f, onAllocations, RB) then
         NS.Debug("Badges", "AllocationsModified unavailable: badges follow Init only")
     end
     buildButtons()
+    NS.SkinPaint(RB, recolor)
     NS.Debug("Badges", "schematic form attached")
     return true
 end
@@ -454,7 +523,7 @@ end
 function RB:Attach()
     if form or requested then return end
     requested = true
-    local queued = NS.Compat.ContinueOnAddOnLoaded("Blizzard_Professions", function()
+    local queued = Compat.ContinueOnAddOnLoaded("Blizzard_Professions", function()
         if not RB:Hook() then requested = false end
     end)
     if not queued then
@@ -487,9 +556,14 @@ NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_DATA_SOURCE_CHANGED",
 
 -- The fight ended: the deferred first-use load, if the recipe details are still on screen.
 function NS.addon:OnBadgesRegen()
-    if not (loadPending and running() and form and current) then return end
-    if call(form, "IsVisible") ~= true then return end
-    RB:Refresh(current)
+    if loadPending then repaintVisible() end
+end
+
+-- ForeverDB widened (ForeverDB_Full loaded by the Mats tree): prices and kinds read before it are
+-- recomputed for the recipe on screen (ForeverDB's docs: a host refreshes what it read).
+local target = NS.NewBusTarget()
+if target then
+    target:RegisterMessage(NS.MSG.FDB_LOADED, repaintVisible)
 end
 
 -- A profession switch: attach if a hook failed.

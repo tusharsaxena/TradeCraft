@@ -59,8 +59,9 @@ C.RECIPE_LIST = {
 }
 
 -- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the
--- slot's Name (the Name is 36 px high and centered in the 50 px slot, so -6 puts the badge in the
--- slot's bottom 7 px, inside the slot and under a two-line name); the fallback offsets from the
+-- slot's Name (the Name is 36 px high and centered in the 50 px slot, so -6 puts the badge across
+-- the slot's bottom 1..13 px: inside the slot, overlapping the bottom 6 px of Name's box, which a
+-- three-line name can reach; smoke row BADGES-1); the fallback offsets from the
 -- slot's bottom-left when it has no Name (the Name sits 46 px in); the two buttons' size, their gap
 -- below the block they hang under (the Reagents block or Auctionator's frame) and between them.
 C.BADGES = {
