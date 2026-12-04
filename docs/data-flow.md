@@ -181,8 +181,10 @@ and unregistered by the stand-down.
   `MapWorldPos`, `NS.Compat.MapWorldPos` in the stub; one probe per map, a map on another instance
   skipped whole) and takes the nearest on the player's instance (`PlayerWorldPos`); with none there, the first spot
   of the lowest map, flagged `far`. `To(source)` hands it to LibKa0s-WaypointArrow-1.0's arrow (built
-  on the first target) and says in one chat line why when there is no spot or no library. The
-  stand-down suspends the arrow, the stand-up resumes it.
+  on the first target) and says in one chat line why when there is no spot or no library. With the
+  `waypoint.arrow` row off (the plan's M8) it builds no arrow and writes one chat line instead: the
+  label, the map's name and the spot in map percent. The stand-down suspends the arrow, the stand-up
+  resumes it.
 - **Item tooltip.** One Item post call (LibKa0s-TooltipBlock-1.0's `HookType` through
   TooltipDataProcessor, else a GameTooltip `OnTooltipSetItem` HookScript), attached on the first
   stand-up and never again. Per fill, gated by the stand-down and `tooltip.enabled`, skipping a

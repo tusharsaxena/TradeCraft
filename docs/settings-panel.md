@@ -69,6 +69,8 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Shopping list** (tab): Open at a vendor (`shop.autoOpen`).
 - **Tracker** (tab): Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
   (`tracker.locked`).
+- **Waypoints** (tab): Show the waypoint arrow (`waypoint.arrow`; off, a source click names the
+  spot's map and position in one chat line instead).
 
 ## Profiles
 

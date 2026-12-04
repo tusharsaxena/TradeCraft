@@ -28,7 +28,7 @@ free number in its theme, and a retired number is never reused.
 | TOOLTIP-1..4 | Item tooltip | The block's lines, Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
 | SHOP-1..7 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold |
 | TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
-| WAY-1..2 | Waypoints | A source line's arrow, another continent and no spot |
+| WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
@@ -346,6 +346,9 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 - **WAY-2. Far and nowhere.** Click a source only on another continent → chat says it is not on this
   continent and the arrow shows no distance; click a container line → chat says no map position is
   recorded. `/tc disable` hides the arrow. Result:
+- **WAY-3. Arrow off.** Untick Shopping and tracker → Waypoints → Show the waypoint arrow → the arrow
+  shown hides; click a vendor line → no arrow, one chat line "<npc>: <zone> (x, y)" whose numbers
+  match the map's cursor coordinates at that npc. Tick it again → a click draws the arrow. Result:
 
 ## Pending sign-off
 
@@ -356,3 +359,4 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 | BADGES-1 .. BADGES-5 | the plan's M4 (reagent source badges) | no client run has been recorded yet |
 | TREE-5 .. TREE-11 | the plan's M5 (the Mats tree, docked and standalone) | no client run has been recorded yet |
 | TOOLTIP-1 .. WAY-2 | the plan's M7 (tooltip, shopping list, tracker, waypoints) | no client run has been recorded yet |
+| WAY-3 | the plan's M8 (the waypoint arrow row) | no client run has been recorded yet |

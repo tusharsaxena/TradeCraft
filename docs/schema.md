@@ -44,6 +44,7 @@ TradeCraftDB
     tooltip = { enabled = true, shiftDetail = true }
     shop    = { autoOpen = true }
     tracker = { toast = true, locked = false }   -- locked: the tracker header's lock mark
+    waypoint = { arrow = true }                   -- off: one chat line names the spot instead
     skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
 ```
@@ -56,7 +57,8 @@ too, and no rows: open and at 1 at every login (the plan's M5). So are the tree'
 (`modules/TreeModel.lua`: the ids asked for and the ids whose load failed, cleared on stand-down).
 The shopping window's unticked rows (cleared when it closes), the tracker's "put away" (the close
 mark and `/tc track`) and the waypoint arrow's target and drag (LibKa0s-WaypointArrow-1.0 holds them
-for the session; it stores nothing here) are session state too, and no rows. The minimap row's path is
+for the session; it stores nothing here) are session state too, and no rows. Whether a source click
+draws the arrow at all is the `waypoint.arrow` row (the plan's M8). The minimap row's path is
 `global.minimap.shown`, stored inverted onto LibDBIcon's `global.minimap.hide` and exempt from every
 reset (launcher-§3).
 
@@ -82,7 +84,9 @@ writers each, and a profile reset leaves them. `tracker.locked` is a row (archit
 sets it), written through `NS.SetByPath` by the tracker's lock mark (`NS.Tracker.SetLocked`) and by
 its settings row, profile-scoped like the mats bar's `locked`. The tooltip, shopping and tracker rows
 (`tooltip.*`, `shop.autoOpen`, `tracker.toast`) were declared by the scaffold and are read from the
-plan's M7; `tracker.locked` arrived with the M7 review.
+plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived with the plan's M8
+(Shopping and tracker page, Waypoints tab): off, `NS.Waypoint:To` builds no arrow and names the spot
+(map name, x and y in map percent) in one chat line; turning it off clears a shown arrow.
 
 ## Deferred rows
 
@@ -103,3 +107,4 @@ default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never
 shipped, so the review's move of the lock from `char.trackerLocked` to the row needs none either).
+`waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step.

@@ -6,7 +6,7 @@ local addonName, NS = ...
 --   Mats tree              the docked panel and the standalone window (M5)
 --   Mats bar               the HUD's switch, layout, look, category order and hidden mats (M6)
 --   Tooltips               the item tooltip's "used in" lines (M7)
---   Shopping and tracker   the shopping list and the tracker (M7)
+--   Shopping and tracker   the shopping list, the tracker (M7) and the waypoint arrow (M8)
 --
 -- Every row's path, type, default and words are declared here now, so the CLI, the reset and the
 -- schema check see the whole surface from the first version; each feature reads its rows when its
@@ -201,6 +201,9 @@ local function shopRows()
         L["Show a message when your bags hold the mats for a tracked craft."], tracker)
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
         L["Keep the tracker where it is. Unlock it to drag it by its header."], tracker)
+    M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
+        L["Point an arrow at a source's nearest spot when you click it in the Mats tree. Off, a chat line names the map and the spot instead."],
+        { page = "shop", group = L["Waypoints"], onChange = function(on) if not on then NS.Waypoint:Clear() end end })
 end
 
 NS.RegisterSchemaRows(M.Collect(function()

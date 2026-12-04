@@ -19,7 +19,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
 
-### test_schema.lua (6)
+### test_schema.lua (8)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -27,6 +27,8 @@ Total.
 - schema: a write through the seam lands in the profile and reaches its reaction
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+- schema: every page the plan lists carries its rows, the pages in the plan's order
+- schema: every schema row has defaults + enUS
 
 ### test_locale.lua (5)
 
@@ -289,7 +291,7 @@ Total.
 - mats bar page: the order list moves a category up through the seam, both layouts follow
 - mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
 
-### test_waypoint.lua (9)
+### test_waypoint.lua (10)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
@@ -300,6 +302,7 @@ Total.
 - waypoint: To on a source with no spot says so and sets nothing
 - waypoint: the stand-down suspends the arrow and the stand-up resumes it
 - waypoint: stub when library missing
+- waypoint: with waypoint.arrow off, To says where in one chat line and builds no arrow
 
 ### test_tooltip.lua (18)
 
@@ -551,7 +554,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 8 |
-| test_schema.lua | 6 |
+| test_schema.lua | 8 |
 | test_locale.lua | 5 |
 | test_database.lua | 4 |
 | test_bus.lua | 5 |
@@ -568,7 +571,7 @@ Total.
 | test_slash.lua | 6 |
 | test_tree_window.lua | 7 |
 | test_matsbar.lua | 32 |
-| test_waypoint.lua | 9 |
+| test_waypoint.lua | 10 |
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 24 |
 | test_tracker.lua | 14 |
@@ -592,4 +595,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **414** |
+| **Total** | **417** |

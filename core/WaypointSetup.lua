@@ -14,9 +14,12 @@ local addonName, NS = ...
 -- arrow shows its label with no distance.
 --
 -- THE ARROW is the library's, built on the first target (no frame before), with this addon as its
--- skin owner and its words through NS.L. It owns no setting here: a drag lasts the session (the
--- arrow's own lock and Reset position live on its right-click menu). The stand-down suspends it,
--- forgetting the target; the stand-up resumes it.
+-- skin owner and its words through NS.L. A drag lasts the session (the arrow's own lock and Reset
+-- position live on its right-click menu). The stand-down suspends it, forgetting the target; the
+-- stand-up resumes it.
+--
+-- THE ROW `waypoint.arrow` (the plan's M8, Shopping and tracker page): off, To builds no arrow and
+-- says in one chat line where the spot is (its map's name and its position in map percent).
 --
 -- WITHOUT THE LIBRARY the stub keeps the same surface: Pick still answers, To says in one chat line
 -- that there is no arrow, and nothing raises (the tree's source click calls To unguarded).
@@ -104,13 +107,22 @@ end
 --- The library's arrow, or nil before the first target (and always without the library).
 function W:Arrow() return arrow end
 
---- Point the arrow at `src`'s nearest spot. Refused while stood down; says in one chat line why
---- when there is no arrow or no spot. Answers whether a target was set.
+-- The one chat line `waypoint.arrow` off writes: "<label>: <map> (x, y)", x and y in map percent.
+local function sayWhere(spec)
+    local map = Compat.MapName(spec.mapID) or L["Map %d"]:format(spec.mapID)
+    NS.Print(L["%s: %s (%.1f, %.1f)"]:format(spec.label or L["this source"], map, spec.x * 100, spec.y * 100))
+    return true
+end
+
+--- Point the arrow at `src`'s nearest spot (with `waypoint.arrow` off, name it in one chat line).
+--- Refused while stood down; says in one chat line why when there is no arrow or no spot. Answers
+--- whether a target was set (or, with the arrow off, named).
 --- @param src table
 --- @return boolean
 function W:To(src)
     if NS.IsStoodDown() then return false end
-    if not WA then
+    local arrowOff = NS.GetSetting("waypoint.arrow") == false
+    if not (WA or arrowOff) then
         NS.Print(L["Waypoints need the LibKa0s library, which did not load."])
         return false
     end
@@ -119,6 +131,7 @@ function W:To(src)
         NS.Print(L["No map position is recorded for %s."]:format(type(src) == "table" and src.name or L["this source"]))
         return false
     end
+    if arrowOff then return sayWhere(spec) end
     local ok = (arrow or build()):SetTarget(spec) == true
     if ok and spec.far then
         NS.Print(L["%s is not on this continent: the arrow shows no distance."]:format(spec.label or L["this source"]))

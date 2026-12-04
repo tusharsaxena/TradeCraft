@@ -52,3 +52,64 @@ test("schema: the reset-all veto keeps the minimap row and every profile row out
     assertTrue(NS.GetSetting("locked"), "the profile reset restored `locked`")
     NS.SetByPath(NS.Constants.MINIMAP_PATH, true)
 end)
+
+-- The plan's M8 page list, page by page, in order (the plan's "Settings pages, in order"; the
+-- waypoint row joins Shopping and tracker at M8, the tracker's lock at the M7 review).
+local PLAN_PAGES = {
+    { "general", { "enabled", "visibility", "scale", "alpha", "locked", "state.testMode", "skin.source", "skin.skin" } },
+    { "list",    { "list.pips", "list.filterMode" } },
+    { "tree",    { "tree.dock", "tree.depth", "tree.fullDB", "tree.showPredicted", "tree.altClick" } },
+    { "bar",     { "bar.enabled", "bar.layout", "bar.orientation", "bar.iconSize", "bar.spacing", "bar.labels",
+                   "bar.counts", "bar.flyout", "bar.order", "bar.hidden" } },
+    { "tooltip", { "tooltip.enabled", "tooltip.shiftDetail" } },
+    { "shop",    { "shop.autoOpen", "tracker.toast", "tracker.locked", "waypoint.arrow" } },
+}
+
+test("schema: every page the plan lists carries its rows, the pages in the plan's order", function()
+    -- red under: a plan row missing from its page (M8 added `waypoint.arrow`), or a page out of order
+    local pageOf, order, seen = {}, {}, {}
+    for _, row in ipairs(NS.Schema) do
+        pageOf[row.path] = row.page
+        if row.page and not seen[row.page] then
+            seen[row.page] = true
+            order[#order + 1] = row.page
+        end
+    end
+    local want = {}
+    for i, page in ipairs(PLAN_PAGES) do
+        want[i] = page[1]
+        for _, path in ipairs(page[2]) do
+            assertEqual(pageOf[path], page[1], path .. " on the " .. page[1] .. " page")
+        end
+    end
+    assertEqual(table.concat(order, ","), table.concat(want, ","), "the pages in the plan's order")
+end)
+
+test("schema: every schema row has defaults + enUS", function()
+    -- red under: a stored row with no default in defaults/Profile.lua, a default that differs from
+    -- the defaults tree, or a label or desc with no locales/enUS.lua key (the raw table, so the
+    -- key-on-miss fallback cannot answer). Rows the library composes (Master controls) carry the
+    -- library's own words and are checked for their default only.
+    local L = NS.L
+    local libraryRow = {}
+    for _, row in ipairs(NS.Schema) do if row.group == NS.Helpers.MASTER_GROUP then libraryRow[row] = true end end
+    for _, row in ipairs(NS.Schema) do
+        local stored = type(row.get) ~= "function" and not row.sessionOnly and row.page ~= "profiles"
+        if stored then
+            assertTrue(row.default ~= nil, row.path .. " has a default")
+            local parts, root, first = {}, NS.defaults.profile, 1
+            for seg in row.path:gmatch("[^%.]+") do parts[#parts + 1] = seg end
+            if parts[1] == "global" then root, first = NS.defaults.global, 2 end
+            local node = root
+            for i = first, #parts do
+                if type(node) == "table" then node = node[parts[i]] else node = nil end
+            end
+            assertTrue(NS.__schemaLib.SameValue(node, row.default), row.path .. ": the row's default is the defaults tree's")
+        end
+        if not libraryRow[row] then
+            assertTrue(rawget(L, row.label) ~= nil, row.path .. ": label '" .. tostring(row.label) .. "' has an enUS key")
+            local desc = row.desc or row.tooltip
+            assertTrue(rawget(L, desc) ~= nil, row.path .. ": desc has an enUS key")
+        end
+    end
+end)

@@ -46,6 +46,9 @@ NS.defaults = {
         -- tracker header's lock mark, like the mats bar's `locked`) (the plan's M7).
         shop = { autoOpen = true },
         tracker = { toast = true, locked = false },
+        -- A source's waypoint (the plan's M8): the LibKa0s arrow, or (off) one chat line naming the
+        -- spot's map and its position in map percent.
+        waypoint = { arrow = true },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
             skin        = NS.DEFAULT_SKIN or "ka0s",  -- the library's per-client default: WoW Forever here
