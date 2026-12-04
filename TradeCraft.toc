@@ -139,6 +139,10 @@ modules\MatsTree.lua
 # The mats bar (the plan's M6). LOAD-BEARING: appends NS.FEATURE_EVENTS rows, handlers on NS.addon,
 # a stand-down step and a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\MatsBar.lua
+# LOAD-BEARING: NS.MatsBarSlot (a slot in the macro-bar look, its tooltip and the bar's backdrop;
+# v0.2.0's M7) appends an NS.FEATURE_EVENTS row, a handler on NS.addon and a stand-down step at FILE
+# SCOPE, so it follows core\TradeCraft.lua; the bar and its layouts call it at call time.
+modules\MatsBarSlot.lua
 # Conventional: the bar layout and its flyout, and the grid layout; NS.MatsBar calls them at call time.
 modules\MatsBarBar.lua
 modules\MatsBarGrid.lua

@@ -117,11 +117,13 @@ C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
 -- (modules/MatsBarBar.lua, modules/MatsBarGrid.lua): a category label's height under its button,
--- the flyout's columns, side padding, header and hint heights and its gap to the button it opens
--- from, the hover grace before a flyout closes (seconds), and the grid's label column.
+-- the slot's count and label sizes in the HUD face (modules/MatsBarSlot.lua, scaled by the skin's HUD
+-- size), the flyout (headerless and hintless since v0.2.0's M7): the most mats it shows as one column,
+-- its columns past that (rows of four), its padding and its gap to the button it opens from, the
+-- hover grace before a flyout closes (seconds), and the grid's label column.
 C.MATS_BAR = {
-    NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_H = 12,
-    FLY_COLS = 5, FLY_PAD = 6, FLY_HEADER_H = 16, FLY_HINT_H = 26, FLY_GAP = 4, FLY_GRACE = 0.3,
+    NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_H = 12, COUNT_SIZE = 12, LABEL_SIZE = 10,
+    FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72,
 }
 

@@ -28,12 +28,22 @@ local addonName, NS = ...
 -- as test data under the brand. One build ranks the vendors once (Classify:RankVendors) for the
 -- badge, the "Nearest" line and the Shift list alike. Each fill sits in the `tooltip` perf bucket
 -- (the block's Guard brackets itself).
+--
+-- THE ITEM TOOLTIP OF OUR OWN SURFACES (v0.2.0's M7, owner ruling 8): a mats-bar slot and a reagent or
+-- mat row of either tree show the game's own item tooltip (TT.ShowItem): GameTooltip owned and placed
+-- through LibKa0s-Tooltip-1.0 (Own, then SetItemByID, then the surface's extra lines, Show, and the
+-- body placement beside its window group), so the block above and other addons' lines (Auctionator's
+-- price) come with it. The extras are told whether the block wrote this fill (TT.WroteBlock, the
+-- block's mark), so nothing is said twice. An item the client has not cached reads "Loading item N"
+-- and is asked for; the surface refills on its arrival. GameTooltip is not protected, so this works in
+-- combat; the block keeps its own combat rule.
 
 NS.Tooltip = NS.Tooltip or {}
 local TT = NS.Tooltip
 local L, C = NS.L, NS.Constants
 local Compat = NS.Compat
 local TB = LibStub and LibStub("LibKa0s-TooltipBlock-1.0", true)
+local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 local block = TB and TB.NewBlock({ name = "TradeCraft.Item", owner = addonName, perf = NS.Perf,
                                    perfKey = "tooltip" })
 
@@ -333,6 +343,74 @@ function TT.MemoSize() return memoCount end
 --- Whether the recipe index has been read out of combat, so it is built (diagnostics: the report
 --- counts the recipes only then, and never builds the index itself).
 function TT.Indexed() return indexed end
+
+-- ── the item tooltip of our own surfaces (owner ruling 8) ──────────────────────────────────
+
+--- Whether TradeCraft's block is on `tip` for `itemID` in this fill (the block's mark).
+--- @return boolean
+function TT.WroteBlock(tip, itemID)
+    return block ~= nil and type(itemID) == "number" and block:Marked(tip, itemID) == true
+end
+
+-- One extra line: a string (body color), or { left, right, token, rightToken } (a pair when `right`).
+local function addExtra(tip, line)
+    if type(line) == "string" then line = { left = line } end
+    local r, g, b = NS.SkinColor(line.token or "gtip.body")
+    if line.right ~= nil then
+        local rr, rg, rb = NS.SkinColor(line.rightToken or "gtip.value")
+        pcall(tip.AddDoubleLine, tip, line.left, line.right, r, g, b, rr, rg, rb)
+    else
+        pcall(tip.AddLine, tip, line.left, r, g, b)
+    end
+end
+
+local function own(tip, el)
+    if Tip and type(Tip.Own) == "function" then return Tip.Own(tip, el) end
+    pcall(tip.SetOwner, tip, el, "ANCHOR_RIGHT")   -- no library: the client's own anchor
+end
+
+local function place(tip, el, group)
+    if not Tip then return end
+    if type(Tip.PlaceOr) == "function" then return Tip.PlaceOr(tip, el, "body", group) end
+    if type(Tip.PlaceBeside) == "function" then return Tip.PlaceBeside(tip, el, group) end
+end
+
+--- The game's item tooltip for `itemID` on our element `el` (see the header): owned by `el`, the item
+--- through SetItemByID (or "Loading item N" while uncached, the item asked for), then `extras(wrote)`'s
+--- lines, `wrote` telling whether the TradeCraft block is on it, then shown beside `group` (the body
+--- placement). Answers whether it showed: never on a forbidden tooltip.
+--- @param el table
+--- @param itemID number
+--- @param extras function|nil
+--- @param group any
+--- @return boolean
+function TT.ShowItem(el, itemID, extras, group)
+    local tip = GameTooltip
+    if type(tip) ~= "table" or type(itemID) ~= "number" or Compat.Forbidden(tip) then return false end
+    own(tip, el)
+    local cached = Compat.ItemName(itemID) ~= nil
+    if cached then
+        pcall(tip.SetItemByID, tip, itemID)
+    else
+        pcall(tip.SetText, tip, L["Loading item %d"]:format(itemID))
+        Compat.RequestItem(itemID)
+    end
+    local lines = type(extras) == "function" and extras(cached and TT.WroteBlock(tip, itemID)) or {}
+    for _, line in ipairs(lines) do addExtra(tip, line) end
+    pcall(tip.Show, tip)
+    place(tip, el, group)
+    return true
+end
+
+--- Hide the item tooltip only while `el` still owns it.
+function TT.HideItem(el)
+    if Tip and type(Tip.HideFor) == "function" then return Tip.HideFor(nil, el) end
+    local tip = GameTooltip
+    if type(tip) ~= "table" or Compat.Forbidden(tip) then return false end
+    local ok, owned = pcall(tip.IsOwned, tip, el)
+    if ok and owned == true then pcall(tip.Hide, tip) end
+    return ok and owned == true
+end
 
 -- Build the recipe index out of combat, so a first hover in combat finds it built.
 local function warm()

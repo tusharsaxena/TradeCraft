@@ -4,19 +4,24 @@ local _, NS = ...
 -- category's total with its name under it, in one row or one column (bar.orientation); and the
 -- category's FLYOUT.
 --
--- THE FLYOUT is one frame, a child of the bar (so it takes the bar's scale and opacity), with a
--- header "Name · N items · T total", every held item of the category in a grid five to a row, and
--- the hint line. It opens over the button it belongs to: upward when the button sits in the
--- screen's lower half and downward in the upper half; a vertical bar opens it to the side away
+-- THE FLYOUT (v0.2.0's M7, ConsumableMaster's macro-bar flyout as a look) is one frame, a child of the
+-- bar (so it takes the bar's scale and opacity), on the bar's backdrop, holding every held item of the
+-- category and nothing else: no header and no hint line (each slot's tooltip carries the hints). Up to
+-- C.MATS_BAR.FLY_COLUMN_MAX items stand in one column, more in rows of FLY_COLS (BL.FlyoutLayout), the
+-- items most held first, the first nearest the button: the bottom slot when it opens upward, the top
+-- when downward, and on a vertical bar the shape turns sideways so the first column is the nearest.
+-- It is clamped to the screen. It opens over the button it belongs to: upward when the button sits
+-- in the screen's lower half and downward in the upper half; a vertical bar opens it to the side away
 -- from the nearer screen edge. bar.flyout "hover" opens it on pointing at a category and closes it
--- a short grace after the pointer has left the button, the flyout and its slots; "click" opens and
+-- a short grace after the pointer has left the button, the flyout and its slots, and opens on a hover
+-- out of combat only; "click" opens and
 -- closes it on a click, and a click with Shift or Alt still acts on the category's top item. A
 -- rebuild while it is open re-opens it on the same category (or closes it when that category went).
 -- While it is open it listens for GLOBAL_MOUSE_DOWN, and a press outside it and its category button
 -- closes it in either mode. It sits one strata above the bar (LAYERS.STRATA.HUD_POPUP), set once.
 --
 -- Its slots come from a pool of its own (LibKa0s-Pool-1.0 through NS.Pool) and are painted and
--- clicked as every slot is (modules/MatsBar.lua). Nothing here is protected.
+-- clicked as every slot is (modules/MatsBarSlot.lua). Nothing here is protected.
 
 NS.MatsBarBar = NS.MatsBarBar or {}
 local BL = NS.MatsBarBar
@@ -30,6 +35,7 @@ local hovered = {}       -- the frames the pointer is over (button, flyout, its 
 local closeTimer
 local MOUSE_DOWN = "GLOBAL_MOUSE_DOWN"   -- heard only while the flyout is open (frame-layering-§4)
 local laid = {}          -- category key -> { button, cat }, as last laid
+local offsets = setmetatable({}, { __mode = "k" })   -- flyout slot -> its distance from the button
 
 -- ── the bar ─────────────────────────────────────────────────────────────────────────────────
 
@@ -43,7 +49,7 @@ function BL.Lay(model, look)
     laid = {}
     for i, cat in ipairs(model) do
         local b = MB.Acquire("cat")
-        MB.PaintButton(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
+        NS.MatsBarSlot.Paint(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
         b.label:SetText(look.labels and L[cat.key] or "")
         b.label:SetWidth(stepX)        -- one step wide, one line: never over the next button's label
         b.label:SetWordWrap(false)
@@ -76,16 +82,7 @@ local function build()
     f:Hide()
     f:SetScript("OnEnter", function(self) BL.Hover(self, true) end)
     f:SetScript("OnLeave", function(self) BL.Hover(self, false) end)
-    f.header = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.header:SetPoint("TOPLEFT", f, "TOPLEFT", BAR.FLY_PAD, -BAR.FLY_PAD)
-    f.header:SetJustifyH("LEFT")
-    f.header:SetWordWrap(false)
-    f.hint = f:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
-    f.hint:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", BAR.FLY_PAD, BAR.FLY_PAD)
-    f.hint:SetJustifyH("LEFT")
-    NS.Skin.Panel(f)
-    NS.Skin.Text(f.header, "heading")
-    NS.Skin.Text(f.hint, "muted")
+    NS.MatsBarSlot.Backdrop(f)
     fly, flyPool = f, Pool.New()
     return f
 end
@@ -102,60 +99,74 @@ local function lowSide(btn, axis)
     return v < span / 2
 end
 
--- The flyout's anchor on `btn`: up or down on a horizontal bar, right or left on a vertical one.
+-- Which way the flyout opens from `btn`: up or down on a horizontal bar, right or left on a vertical one.
+local function direction(btn)
+    if NS.GetSetting("bar.orientation") == "vertical" then return lowSide(btn, "x") and "right" or "left" end
+    return lowSide(btn, "y") and "up" or "down"
+end
+
+-- The flyout's anchor on `btn` for each direction, and the flyout corner its slots are laid from (the
+-- corner next to the button).
 local ANCHOR = {
     up    = { "BOTTOM", "TOP", 0, 1 },
     down  = { "TOP", "BOTTOM", 0, -1 },
     right = { "LEFT", "RIGHT", 1, 0 },
     left  = { "RIGHT", "LEFT", -1, 0 },
 }
+local CORNER = { up = "BOTTOMLEFT", down = "TOPLEFT", right = "TOPLEFT", left = "TOPRIGHT" }
 
-local function place(btn)
-    local dir
-    if NS.GetSetting("bar.orientation") == "vertical" then
-        dir = lowSide(btn, "x") and "right" or "left"
-    else
-        dir = lowSide(btn, "y") and "up" or "down"
-    end
+local function anchor(btn, dir)
     local a = ANCHOR[dir]
     local drop = (dir == "down" and NS.GetSetting("bar.labels") == true) and BAR.LABEL_H or 0
     fly:ClearAllPoints()
     fly:SetPoint(a[1], btn, a[2], a[3] * BAR.FLY_GAP, a[4] * (BAR.FLY_GAP + drop))
-    open.direction = dir
 end
 
-local function header(cat)
-    local n = #cat.items
-    local fmt = n == 1 and L["%s · %d item · %d total"] or L["%s · %d items · %d total"]
-    return fmt:format(L[cat.key], n, cat.total)
+--- The flyout's shape for `n` items: one column up to FLY_COLUMN_MAX, else rows of FLY_COLS (the
+--- shape opening up or down; a vertical bar's flyout turns it sideways).
+--- @param n number
+--- @return table { cols, rows }
+function BL.FlyoutLayout(n)
+    n = math.max(0, math.floor(tonumber(n) or 0))
+    if n <= BAR.FLY_COLUMN_MAX then return { cols = 1, rows = n } end
+    return { cols = BAR.FLY_COLS, rows = math.ceil(n / BAR.FLY_COLS) }
 end
 
--- The category's items, FLY_COLS to a row under the header.
-local function laySlots(cat, look)
-    local MB = NS.MatsBar
-    local size, gap, cols = look.size, look.gap, BAR.FLY_COLS
+-- Put slot `s` `away` steps from the button and `across` steps along the button's edge.
+local function placeSlot(s, dir, away, across, step)
+    local a, b = BAR.FLY_PAD + away * step, BAR.FLY_PAD + across * step
+    local x, y
+    if dir == "up" then x, y = b, a
+    elseif dir == "down" then x, y = b, -a
+    elseif dir == "right" then x, y = a, -b
+    else x, y = -a, -b end
+    s:ClearAllPoints()
+    s:SetPoint(CORNER[dir], fly, CORNER[dir], x, y)
+    offsets[s] = away * step
+end
+
+local function byCount(a, b)
+    if a.n ~= b.n then return a.n > b.n end
+    return a.itemID < b.itemID
+end
+
+-- The category's items, most held first, the first nearest the button; answers the flyout's size.
+local function laySlots(cat, look, dir)
+    local items = {}
+    for i, it in ipairs(cat.items) do items[i] = it end
+    table.sort(items, byCount)
+    local shape = BL.FlyoutLayout(#items)
+    local step = look.size + look.gap
     Pool.ReleaseAll(flyPool)
-    for i, it in ipairs(cat.items) do
-        local s = Pool.Acquire(flyPool, function() return MB.NewButton(fly) end)
-        MB.PaintButton(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
-        local col, row = (i - 1) % cols, math.floor((i - 1) / cols)
-        s:ClearAllPoints()
-        s:SetPoint("TOPLEFT", fly, "TOPLEFT", BAR.FLY_PAD + col * (size + gap),
-            -(BAR.FLY_PAD + BAR.FLY_HEADER_H + row * (size + gap)))
+    for i, it in ipairs(items) do
+        local s = Pool.Acquire(flyPool, function() return NS.MatsBarSlot.New(fly) end)
+        NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
+        placeSlot(s, dir, math.floor((i - 1) / shape.cols), (i - 1) % shape.cols, step)
     end
-    local rows = math.max(1, math.ceil(#cat.items / cols))
-    return cols * size + (cols - 1) * gap, rows * (size + gap)
-end
-
--- The flyout's size around its slots (`gridW` by `gridH`): at least as wide as the header's text,
--- and tall enough for the hint however many lines it wraps to at that width.
-local function fit(gridW, gridH)
-    fly.header:SetWidth(0)         -- unbound, so the measure is the whole header
-    local inner = math.max(gridW, tonumber(fly.header:GetStringWidth()) or 0)
-    fly.header:SetWidth(inner)
-    fly.hint:SetWidth(inner)
-    local hintH = math.max(BAR.FLY_HINT_H, (tonumber(fly.hint:GetStringHeight()) or 0) + 4)
-    return inner + 2 * BAR.FLY_PAD, 2 * BAR.FLY_PAD + BAR.FLY_HEADER_H + gridH + hintH
+    local along = shape.cols * step - look.gap + 2 * BAR.FLY_PAD
+    local out = math.max(shape.rows, 1) * step - look.gap + 2 * BAR.FLY_PAD
+    if dir == "left" or dir == "right" then return out, along end
+    return along, out
 end
 
 --- Open the flyout of `cat` over its button `btn`.
@@ -164,11 +175,10 @@ function BL.Open(btn, cat)
     if not fly then build() end
     cancelClose()
     open.key, open.button = cat.key, btn
-    local gridW, gridH = laySlots(cat, NS.MatsBar.Look())
-    fly.header:SetText(header(cat))
-    fly.hint:SetText(L["Click: Mats tree · Shift-click: link · Alt-click: hide"])
-    fly:SetSize(fit(gridW, gridH))
-    place(btn)
+    local dir = direction(btn)
+    open.direction = dir
+    fly:SetSize(laySlots(cat, NS.MatsBar.Look(), dir))
+    anchor(btn, dir)
     fly:Show()
     fly:RegisterEvent(MOUSE_DOWN)
 end
@@ -236,6 +246,11 @@ function BL.FlyoutSlots()
     for _, s in ipairs(flyPool and flyPool.active or {}) do if s:IsShown() then out[#out + 1] = s end end
     return out
 end
+
+--- How far flyout slot `s` sits from its category button, in pixels along the opening (0 for the slots
+--- next to it); nil for a slot never laid.
+--- @return number|nil
+function BL.SlotOffset(s) return offsets[s] end
 
 --- The flyout pool's size (parked plus out).
 function BL.PoolSize()

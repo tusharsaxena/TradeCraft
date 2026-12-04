@@ -24,7 +24,12 @@ local addonName, NS = ...
 -- the latest one.
 --
 -- THE TOOLTIP (LibKa0s-Tooltip-1.0's body placement, beside the window: standalone-windows *Tooltip
--- placement*) names the node and gives its note, its source kind, its count and the click hint.
+-- placement*). A recipe row (the Recipe tree's recipe root, a Mats tree recipe row) keeps the Ka0s line
+-- tooltip: it names the node and gives its note, its source kind, its count and the click hint. A
+-- reagent or mat row (TR.IsItemRow) is the game's item tooltip since v0.2.0's M7 (owner ruling 8,
+-- NS.Tooltip.ShowItem), carrying TradeCraft's block and other addons' lines, with the row's extras
+-- after it (TR.ItemExtras): `Need N · Have N` (the Mats tree's mat: what is held), the note and the
+-- Source while the block is off, then the click hints.
 -- The tooltip handle is file-local and nil-safe, as the mats bar's is (there is no NS.Tip). Its
 -- `skin` is our registered skin OWNER NAME (the library resolves the facade from it), never NS.Skin.
 -- A paint under a pointer that has not moved (a wheel scroll, a rebuild) re-shows it for the node
@@ -155,23 +160,68 @@ local function matsLines(node, lines)
     lines[#lines + 1] = { left = L["Can"], right = TR.CanText(node) }
 end
 
---- What a row's tooltip shows for `node`: its title and its lines (the view's tree decides which).
+-- The click hints of `node`'s row, each made by `wrap` (a plain string, or a hint-token line).
+local function hints(view, node, lines, wrap)
+    local first
+    if view and view.nav == "mats" then
+        first = L["Click: select it"]
+    else
+        first = #(node.children or {}) > 0 and L["Click: show its sources · the arrow opens or closes it"]
+            or L["Click: show its sources"]
+    end
+    lines[#lines + 1] = wrap(first)
+    lines[#lines + 1] = wrap(L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"])
+end
+
+local function plain(text) return text end
+local function hint(text) return { left = text, token = "gtip.muted" } end
+
+--- What a recipe row's Ka0s tooltip shows for `node`: its title and its lines (the view's tree decides
+--- which).
 --- @return string, table
 function TR.Tooltip(view, node)
     local lines = {}
     if node.note and node.note ~= "" then lines[#lines + 1] = node.note end
     if view and view.nav == "mats" then
         matsLines(node, lines)
-        lines[#lines + 1] = L["Click: select it"]
     else
         local word, token = TR.KindText(node)
         lines[#lines + 1] = { left = L["Source"], right = word, rightToken = token }
         lines[#lines + 1] = { left = L["Have"], right = TR.CountText(node) }
-        lines[#lines + 1] = #(node.children or {}) > 0 and L["Click: show its sources · the arrow opens or closes it"]
-            or L["Click: show its sources"]
     end
-    lines[#lines + 1] = L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"]
+    hints(view, node, lines, plain)
     return node.name or "", lines
+end
+
+--- Whether `node`'s row shows the game's item tooltip (owner ruling 8): an item of either tree, never
+--- the Recipe tree's recipe root nor a Mats tree recipe row.
+--- @return boolean
+function TR.IsItemRow(view, node)
+    if type(node) ~= "table" or type(node.itemID) ~= "number" then return false end
+    if view and view.nav == "mats" then return node.usedIn == true end
+    return not (node.depth == -1 and node.recipeID ~= nil and not node.usedIn)
+end
+
+--- The lines a reagent or mat row adds after the game's item tooltip: `Need N · Have N` (the mat root:
+--- `Held: N`), then, only while the TradeCraft block is not on it (`blockWrote` false), the row's note
+--- and its Source, then the click hints last, in the hint token.
+--- @return table lines
+function TR.ItemExtras(view, node, blockWrote)
+    local lines = {}
+    if node.usedIn then
+        lines[1] = L["Held: %d"]:format(node.have or 0)
+    elseif node.unknownNeed then
+        lines[1] = L["Need ? · Have %d"]:format(node.have or 0)
+    else
+        lines[1] = L["Need %d · Have %d"]:format(node.need or 0, node.have or 0)
+    end
+    if not blockWrote then
+        if node.note and node.note ~= "" then lines[#lines + 1] = { left = node.note, token = "gtip.muted" } end
+        local word, token = TR.KindText(node)
+        lines[#lines + 1] = { left = L["Source"], right = word, rightToken = token }
+    end
+    hints(view, node, lines, hint)
+    return lines
 end
 
 -- ── the hover mark and the clicks ───────────────────────────────────────────────────────────
@@ -225,17 +275,24 @@ local function enter(view, row, tip)
     row.hover = true
     if row.node then wash(view, row) end
     if tip and row.mark then showMark(view, row) end
-    if not (tip and row.node and Tip and type(Tip.ShowLines) == "function") then return end
+    if not (tip and row.node) then return end
+    local node, group = row.node, view.tipGroup or view.frame
+    if TR.IsItemRow(view, node) then
+        row.tipOn = true
+        NS.Tooltip.ShowItem(row.select, node.itemID, function(wrote) return TR.ItemExtras(view, node, wrote) end, group)
+        return
+    end
+    if not (Tip and type(Tip.ShowLines) == "function") then return end
     row.tipOn = true
-    local title, lines = TR.Tooltip(view, row.node)
-    Tip.ShowLines(row.select, title, lines, "body", { skin = addonName, group = view.tipGroup or view.frame })
+    local title, lines = TR.Tooltip(view, node)
+    Tip.ShowLines(row.select, title, lines, "body", { skin = addonName, group = group })
 end
 
 local function leave(view, row)
     row.hover, row.tipOn = false, false
     if row.mark and not overMark(row) then hideMark(view, row) end
     if row.node then wash(view, row) end
-    if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, row.select) end
+    NS.Tooltip.HideItem(row.select)   -- either tooltip: both are GameTooltip, owned by the row
 end
 
 local function buildMark(view, row)

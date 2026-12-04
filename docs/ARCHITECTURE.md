@@ -45,7 +45,10 @@ v0.1.0 holds every surface the design names, in five layers:
   its sources with waypoints, its price, the recipes using it and a link to the Mats tree).
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
-  (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`); a slot's click opens the Mats tree
+  (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`), every slot in ConsumableMaster's
+  macro-bar look from the skin's HUD tokens (`NS.MatsBarSlot`, v0.2.0's M7) and its tooltip the
+  game's own item tooltip with the slot's extras after TradeCraft's block (owner ruling 8; a reagent
+  or mat row of either tree shows the same); a slot's click opens the Mats tree
   (`NS.MatsTree`, v0.2.0's M4), a floating window on the chrome listing the recipes that use the
   mat (Used in / Uses / Status / Can), with back and forward through what it opened. The two trees
   link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,
@@ -108,6 +111,7 @@ the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent ba
 ForeverDB load deferred from combat; the Recipe tree's deferred first-open loads; the shopping-list
 adds refused in combat),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
+`GET_ITEM_INFO_RECEIVED` (the hovered mats-bar slot's item tooltip refills when its item arrives),
 `MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo drops), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
@@ -162,6 +166,12 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   `OnTooltipSetItem` HookScript): it skips a forbidden or comparison tooltip and a secret item id,
   only appends lines (never SetOwner, never Show), runs under the block's guard, and never loads
   ForeverDB.
+- The item tooltip our own surfaces show (a mats-bar slot, a reagent or mat row; v0.2.0's M7, owner
+  ruling 8) owns GameTooltip for our own element only (LibKa0s-Tooltip-1.0 `Own`), fills it through
+  `SetItemByID` and `AddLine` under pcall, skips a forbidden tooltip, writes no field onto it and
+  hides it only while our element still owns it (`HideFor`). GameTooltip is not protected, so it
+  opens in combat; the block keeps its own combat rule. The mats bar's flyout opens on a hover out
+  of combat only, and its slots, like the bar's, are plain buttons.
 - `BuyMerchantItem` (the shopping window, M7) runs only inside its Buy button's OnClick, never in
   combat, once per ticked row of a snapshot (never more calls than ticked rows), each after the
   merchant slot is read again, for min(n, stock, the most one purchase takes). Nothing else buys.
@@ -185,7 +195,10 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 - The mats bar scans bags 0..4, and the reagent bag only where the client defines one (unconfirmed
   on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
   nothing to show hides. Its flyout opens up or down by the screen half the button sits in (sideways
-  on a vertical bar), not by measured room.
+  on a vertical bar), not by measured room; that rule is v0.1.0's, unchanged. Its shape is v0.2.0's:
+  one column up to six mats, rows of four past that, the biggest stack next to the button, clamped
+  to the screen (a long category near a screen edge is pushed back on screen rather than reopened
+  the other way).
 - Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as
   known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines

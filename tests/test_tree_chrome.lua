@@ -126,9 +126,29 @@ test("tree chrome: rows stripe every other row, and hover and selection go throu
     c.done()
 end)
 
+-- Records the game tooltip's item fills and lines (owner ruling 8) on the case's GameTooltip; answers
+-- the tooltip and a restore.
+local function recordItemTip(m)
+    local gt = m.GameTooltip
+    local saved = {}
+    for _, k in ipairs({ "SetItemByID", "AddLine", "SetText", "SetOwner", "GetOwner" }) do saved[k] = rawget(gt, k) end
+    gt.items, gt.lines = {}, {}
+    rawset(gt, "SetItemByID", function(self, id)
+        self.lines = {}
+        self.items[#self.items + 1] = id
+    end)
+    rawset(gt, "AddLine", function(self, text) self.lines[#self.lines + 1] = tostring(text) end)
+    rawset(gt, "SetText", function(self, text) self.lines = { tostring(text) } end)
+    rawset(gt, "SetOwner", function(self, owner) self.__owner = owner end)
+    rawset(gt, "GetOwner", function(self) return self.__owner end)
+    return gt, function() for k, v in pairs(saved) do rawset(gt, k, v) end end
+end
+
 test("tree chrome: every row has a tooltip", function()
     -- red under: a row with no OnEnter tooltip, one with no title or no line, or one passed a skin
-    -- the library cannot resolve (NS.Skin, a facade table: every color nil, the badge color lost)
+    -- the library cannot resolve (NS.Skin, a facade table: every color nil, the badge color lost).
+    -- Since owner ruling 8 the recipe root keeps the Ka0s line tooltip and a reagent row is the game's
+    -- item tooltip; with no TradeCraft block on it (none here) the row adds its Source in the badge color.
     local c = setup()
     local NS = c.NS
     local RT = NS.RecipeTree
@@ -138,7 +158,7 @@ test("tree chrome: every row has a tooltip", function()
         shown[#shown + 1] = { el = el, title = title, lines = lines }
         return real(el, title, lines, ...)
     end
-    local gt = c.m.GameTooltip
+    local gt, restoreTip = recordItemTip(c.m)
     local pairsSeen, realDouble = {}, gt.AddDoubleLine
     gt.AddDoubleLine = function(self, left, right, lr, lg, lb, rr, rg, rb, ...)
         pairsSeen[#pairsSeen + 1] = { left = left, right = right, rgb = { rr, rg, rb } }
@@ -148,12 +168,18 @@ test("tree chrome: every row has a tooltip", function()
     local rows = RT.View():Rows()
     assertTrue(#rows >= 3)
     for i, row in ipairs(rows) do
-        local before = #shown
+        local before, items = #shown, #gt.items
         row.select:__fire("OnEnter")
-        assertEqual(#shown, before + 1, "row " .. i .. " opens a tooltip")
-        local got = shown[#shown]
-        assertEqual(got.title, row.node.name, "row " .. i .. ": titled by the node's name")
-        assertTrue(type(got.lines) == "table" and #got.lines >= 1, "row " .. i .. ": at least one line")
+        if i == 1 then
+            assertEqual(#shown, before + 1, "the recipe root opens the Ka0s tooltip")
+            local got = shown[#shown]
+            assertEqual(got.title, row.node.name, "titled by the recipe's name")
+            assertTrue(type(got.lines) == "table" and #got.lines >= 1, "at least one line")
+        else
+            assertEqual(#gt.items, items + 1, "row " .. i .. " opens the game's item tooltip")
+            assertEqual(gt.items[#gt.items], row.node.itemID, "row " .. i .. ": for its item")
+            assertEqual(#shown, before, "row " .. i .. ": not the Ka0s tooltip")
+        end
         row.select:__fire("OnLeave")
     end
     local herb = rowFor(RT.View(), I.herb)
@@ -168,6 +194,51 @@ test("tree chrome: every row has a tooltip", function()
     assertEqual(table.concat(source.rgb, ","), table.concat({ r, g, b }, ","), "in the Gathered badge color")
     herb.select:__fire("OnLeave")
     gt.AddDoubleLine = realDouble
+    restoreTip()
+    Tip.ShowLines = real
+    c.done()
+end)
+
+test("tree rows: a reagent row's tooltip is the game item tooltip with Need and Have and the click hints; a recipe row keeps the Ka0s tooltip", function()
+    -- red under: a reagent row's Ka0s line tooltip (owner ruling 8), its need and count missing, the
+    -- hints not last, or a Mats tree recipe row switched to the item tooltip
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local shown, real = 0, Tip.ShowLines
+    Tip.ShowLines = function(...)
+        shown = shown + 1
+        return real(...)
+    end
+    local gt, restoreTip = recordItemTip(c.m)
+    RT.ShowRecipe(I.dagger)
+    local herb = rowFor(RT.View(), I.herb)
+    herb.select:__fire("OnEnter")
+    assertEqual(gt.items[#gt.items], I.herb, "the herb's item tooltip")
+    assertTrue(gt:GetOwner() == herb.select, "owned by the row")
+    local need = L["Need %d · Have %d"]:format(herb.node.need or 0, herb.node.have or 0)
+    local found = false
+    for _, l in ipairs(gt.lines) do if l == need then found = true end end
+    assertTrue(found, "Need and Have: " .. need)
+    assertEqual(gt.lines[#gt.lines], L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"],
+        "the click hints last")
+    herb.select:__fire("OnLeave")
+    assertEqual(shown, 0, "no Ka0s tooltip on a reagent row")
+    -- the Mats tree: its root (the mat) is an item; a recipe row keeps the Ka0s tooltip
+    MT.ShowItem(I.herb)
+    local rows = MT.View():Rows()
+    local items = #gt.items
+    rows[1].select:__fire("OnEnter")
+    assertEqual(#gt.items, items + 1, "the mat root's item tooltip")
+    assertEqual(gt.items[#gt.items], I.herb)
+    rows[1].select:__fire("OnLeave")
+    assertTrue(#rows >= 2, "a recipe row under the mat")
+    rows[2].select:__fire("OnEnter")
+    assertEqual(shown, 1, "a recipe row keeps the Ka0s tooltip")
+    assertEqual(#gt.items, items + 1, "and opens no item tooltip")
+    rows[2].select:__fire("OnLeave")
+    restoreTip()
     Tip.ShowLines = real
     c.done()
 end)
@@ -177,11 +248,10 @@ test("tree chrome: a repaint under a still pointer re-shows the hovered row's to
     local c = setup()
     local NS = c.NS
     local RT = NS.RecipeTree
-    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
-    local shown, real = {}, Tip.ShowLines
-    Tip.ShowLines = function(el, title, lines, ...)
-        shown[#shown + 1] = { el = el, title = title }
-        return real(el, title, lines, ...)
+    local shown, real = {}, NS.Tooltip.ShowItem
+    NS.Tooltip.ShowItem = function(el, itemID, ...)
+        shown[#shown + 1] = { el = el, itemID = itemID }
+        return real(el, itemID, ...)
     end
     RT.ShowRecipe(I.dagger)
     local row = RT.View():Rows()[2]
@@ -189,7 +259,7 @@ test("tree chrome: a repaint under a still pointer re-shows the hovered row's to
     local before = #shown
     RT.View():Refresh()
     assertEqual(#shown, before + 1, "the rebuild re-showed it")
-    assertEqual(shown[#shown].title, RT.View():Rows()[2].node.name, "for the node now under the pointer")
+    assertEqual(shown[#shown].itemID, RT.View():Rows()[2].node.itemID, "for the node now under the pointer")
     row.select:__fire("OnLeave")
     before = #shown
     RT.View():Refresh()
@@ -198,7 +268,7 @@ test("tree chrome: a repaint under a still pointer re-shows the hovered row's to
     RT.View():Refresh()
     assertEqual(#shown, before, "nor for the toggle's hover, which opens none")
     row.toggle:__fire("OnLeave")
-    Tip.ShowLines = real
+    NS.Tooltip.ShowItem = real
     c.done()
 end)
 

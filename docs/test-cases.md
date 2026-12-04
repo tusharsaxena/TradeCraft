@@ -293,13 +293,14 @@ Total.
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 
-### test_tree_chrome.lua (12)
+### test_tree_chrome.lua (13)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
 - tree chrome: the header marks are extras, then settings, then close
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
 - tree chrome: rows stripe every other row, and hover and selection go through ListRow
 - tree chrome: every row has a tooltip
+- tree rows: a reagent row's tooltip is the game item tooltip with Need and Have and the click hints; a recipe row keeps the Ka0s tooltip
 - tree chrome: a repaint under a still pointer re-shows the hovered row's tooltip
 - tree chrome: docked, a row's tooltip groups the Professions window with ours
 - tree chrome: a row's name never runs under the Source and Have cells
@@ -368,7 +369,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (36)
+### test_matsbar.lua (43)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -387,13 +388,20 @@ Total.
 - mats bar: bar layout, one button per held category with its top icon, total and label
 - mats bar: layout switch rebuilds without leaking frames (Pool)
 - mats bar: grid layout, one row per category, sorted by count or by name
-- mats bar: the flyout lists the category's items under its header and hint
+- mats bar: the flyout has no header and no hint line
+- mats bar: six mats are one column, seven are rows of four, thirty clamp to the screen; the biggest stack is nearest the bar
+- mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
+- mats bar: the bar's backdrop paints bar.bg and bar.border
+- mats bar: the grid layout draws the same slot
+- mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
+- mats bar: the flyout opens on hover out of combat only and builds no secure frame
+- mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with the shopping-list need and the click hints after the TradeCraft block, and no duplicate lines
+- mats bar: with the TradeCraft block off the slot still adds used in and held
+- mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while hovered
 - mats bar: the flyout opens upward low on the screen and downward high on it
 - mats bar: with bar.flyout on click, hover does nothing and a click toggles
 - mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
 - mats bar: in click mode a press outside the flyout closes it, a press on it does not
-- mats bar: a slot's tooltip opens beside the whole bar, a flyout slot's beside bar and flyout
-- mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons
 - mats bar: a category label is one step wide and one line
 - mats bar: a slot click opens the Mats Tree in used-in mode
 - mats bar: Shift+click links the item, Alt+click hides it
@@ -731,12 +739,12 @@ Total.
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 37 |
-| test_tree_chrome.lua | 12 |
+| test_tree_chrome.lua | 13 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 13 |
 | test_recipe_card.lua | 22 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 36 |
+| test_matsbar.lua | 43 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 42 |
@@ -761,4 +769,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **563** |
+| **Total** | **571** |

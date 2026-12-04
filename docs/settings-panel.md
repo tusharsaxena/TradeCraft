@@ -57,7 +57,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   (`bar.layout`), Orientation (`bar.orientation`), Open a category (`bar.flyout`), Sort the grid
   (`bar.gridSort`: most held first, or by name).
 - **Look** (tab): Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16), Show
-  category names (`bar.labels`), Show counts (`bar.counts`).
+  category names (`bar.labels`: each category's name under its slot, in the HUD face and the skin's
+  `hud.label`), Show counts (`bar.counts`: the count at a slot's bottom right, in the HUD face and
+  `hud.text`). Every slot is the macro-bar look (v0.2.0's M7): a square icon with the HUD's black
+  edge on the bar's `bar.bg` backdrop with a `bar.border` edge.
 - **Order and hidden mats** (tab, the page's own render: `opts.tabs` keyed by the group of the two
   `map` rows): Category order, a drag list with one row per category (`bar.order`, shared by both
   layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row box and the drag, options-ui-§18,

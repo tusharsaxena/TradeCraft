@@ -93,6 +93,12 @@ TradeCraft surface read as a Ka0s addon and adds the missing information and nav
    - The flyout's header text and always-on hint line are removed. Each slot gets a tooltip instead:
      the name, how the mat is gathered and how many are held, "used in", the click hints, then
      `TradeCraft`.
+   - **Amended (owner request, 2026-12-04; plan ruling 8):** the slot tooltip is the game's real item
+     tooltip (`GameTooltip:SetItemByID`, placed beside the bar). It already carries TradeCraft's item
+     block and other addons' lines, such as Auctionator's price. The slot appends only the shopping-list
+     need and the click hints, plus used-in and held when the TradeCraft block is turned off. Reagent and
+     mat rows in both trees use the same item tooltip. This replaces the custom slot tooltip list above
+     and the "`TradeCraft` last" line in decision 4.
    - The grid layout stays, in the same slot look.
    - The flyout is not secure: it uses nothing protected. It opens on hover out of combat only, as
      v0.1 does.

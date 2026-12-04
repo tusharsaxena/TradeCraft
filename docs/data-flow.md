@@ -28,6 +28,7 @@ under pcall) to every handler of a shared event.
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
 | `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes; the visit's auto-open mark clears) | `modules/Shopping.lua` |
 | `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/Tooltip.lua` |
+| `GET_ITEM_INFO_RECEIVED` | `OnMatsBarSlotItemInfo` (the hovered mats-bar slot's item tooltip, showing "Loading item N", refills when that item arrives; nothing once the pointer left) | `modules/MatsBarSlot.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
 | `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
@@ -155,10 +156,12 @@ and unregistered by the stand-down.
   mouse wheel scrolls); each holds a toggle button and a select button as siblings, and one cell per
   fixed column under the chrome's header band (Reagent / Source / Have: the kind word in its badge
   token, then have/need). Their washes are the skin's list rows (`S.ListRow`: stripe, hover,
-  selection) and each row's tooltip (`Tip.ShowLines` with the skin owner `TradeCraft`, beside the
-  window, docked beside the window and ProfessionsFrame together) names the node with its note,
-  source (in its badge color) and count; a repaint under a still pointer (wheel, rebuild) re-shows
-  it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
+  selection) and each row's tooltip opens beside the window (docked, beside the window and
+  ProfessionsFrame together). A recipe row's (`Tip.ShowLines` with the skin owner `TradeCraft`) names
+  the node with its note, source (in its badge color) and count; a reagent or mat row's is the game's
+  item tooltip (owner ruling 8, `NS.Tooltip.ShowItem`, see *Item tooltip*) with `Need N · Have N`, the
+  note and source while the TradeCraft block is off, and the click hints after it. A repaint under a
+  still pointer (wheel, rebuild) re-shows it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
   the cells (`NS.TreeRows.FitName`, the pane width from `View:Layout`). Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
@@ -317,6 +320,13 @@ and unregistered by the stand-down.
   and bag generation (the client refills a hovered tooltip about five times a second); the memo
   drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the stand-down. One build
   ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's Guard).
+  Our own surfaces show this same item tooltip (v0.2.0's M7, owner ruling 8): a mats-bar slot and a
+  reagent or mat row call `NS.Tooltip.ShowItem(el, itemID, extras, group)`, which owns GameTooltip
+  for the element (LibKa0s-Tooltip-1.0 `Own`), fills it with `SetItemByID` (so the post call above
+  writes the block, and other addons add theirs), appends the surface's extra lines, told by
+  `NS.Tooltip.WroteBlock` (the block's mark) whether the block is on it so nothing is said twice,
+  shows it and places it beside the surface's window group (`PlaceOr`, body). An uncached item reads
+  "Loading item N" and is asked for.
 - **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
   click is where the player asked; in combat it says the add waits and queues it, replayed once on
   `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
@@ -398,12 +408,20 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   `BAGS_CHANGED` refreshes the bar. A refresh is one `bar` bracket: every pool (category buttons,
   grid slots, grid labels) is released and `bar.layout` lays the model, `NS.MatsBarBar` (one button
   per category, its top item's icon, its total and its name) or `NS.MatsBarGrid` (one row per
-  category, sorted by `bar.gridSort`). The bar's flyout (bar layout) opens on hover or click
-  (`bar.flyout`) over its button, up or down by screen half, with the category's items five to a
-  row; a rebuild re-opens it on the same category. It sits one strata above the bar
+  category, sorted by `bar.gridSort`), every slot drawn by `NS.MatsBarSlot` in the macro-bar look
+  (v0.2.0's M7: the icon's HUD edge, the count and the label in the HUD face, the bar's bar.bg and
+  bar.border backdrop, repainted on a skin switch). The bar's flyout (bar layout) opens on a hover
+  out of combat or on a click (`bar.flyout`) over its button, up or down by screen half, with no
+  header and no hint: the category's items most held first, the first next to the button, one
+  column up to six and rows of four past that (`NS.MatsBarBar.FlyoutLayout`), clamped to the
+  screen; a rebuild re-opens it on the same category. It sits one strata above the bar
   (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
   outside it and its category button closes it. A slot whose item is uncached shows the question
-  mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's click
+  mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's tooltip
+  is the game's item tooltip beside the bar (beside the bar and its flyout for a flyout slot) with
+  `NS.MatsBarSlot.TooltipExtras` after it: "Shopping list: need N more" while the list needs it, used
+  in and held while the TradeCraft block is off, and the three click hints last; a repaint and the
+  item's `GET_ITEM_INFO_RECEIVED` refill the hovered slot's. A slot's click
   opens `NS.MatsTree.ShowItem(item)` (v0.2.0's M4), Shift+click inserts its chat link, Alt+click adds it
   to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
   with nothing to show hides; the stand-down hides the bar and closes its flyout.

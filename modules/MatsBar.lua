@@ -1,9 +1,10 @@
 local addonName, NS = ...
 -- modules/MatsBar.lua — NS.MatsBar, the mats bar HUD (the plan's M6, the design's §6.5): the model
 -- (a bag scan grouped by mat category), the host frame with its lock, move, scale, opacity and
--- visibility through the Master controls, its drag strip and test strip, the slot buttons both
--- layouts draw and what a click on one does, the hidden list and the category order, and the `bar`
--- verb's act (the launcher's "Mats bar" entry runs that verb).
+-- visibility through the Master controls, its backdrop, its drag strip and test strip, what a click
+-- on a slot does, the hidden list and the category order, and the `bar` verb's act (the launcher's
+-- "Mats bar" entry runs that verb). The slot itself, its look and its tooltip are
+-- modules/MatsBarSlot.lua's (v0.2.0's M7).
 --
 -- THE MODEL is the bags (NS.Compat.BagItems: bags 0..4 and the reagent bag, every stack summed),
 -- kept to the items NS.Classify:MatCategory places (the seed, or a trade good), less bar.hidden,
@@ -17,11 +18,15 @@ local addonName, NS = ...
 -- pools held here (category buttons, item slots, grid labels): a rebuild releases every pool and
 -- the layout acquires what it needs, so a layout switch makes no new frame once both have drawn.
 --
--- A SLOT: its item's icon (the question mark while the client has not cached the item, whose data
--- is asked for once a session; ITEM_DATA_LOAD_RESULT for an item the painted bar waits on repaints
--- it once, next frame: Review Focus 2), its count, and the item's tooltip. A click opens the Mats
--- tree on the item in "used in" mode, Shift+click puts its link in chat, Alt+click hides it. What a
--- slot shows sits in a weak-keyed side table, never on the button.
+-- A SLOT (modules/MatsBarSlot.lua): its item's icon (the question mark while the client has not
+-- cached the item, whose data is asked for once a session here; ITEM_DATA_LOAD_RESULT for an item the
+-- painted bar waits on repaints it once, next frame: Review Focus 2), its count, and the game's item
+-- tooltip. A click opens the Mats tree on the item in "used in" mode, Shift+click puts its link in
+-- chat, Alt+click hides it.
+--
+-- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7): the bar's backdrop is
+-- bar.bg with a bar.border edge (NS.MatsBarSlot.Backdrop), and the unlocked drag strip reads
+-- "TradeCraft - Mats bar" (owner ruling 1).
 --
 -- Nothing here is protected: the bar, its buttons and its flyout are plain frames, never a secure
 -- template, and no click calls a protected API, so the bar works the same in combat.
@@ -33,11 +38,9 @@ local BAR, LAYERS = C.MATS_BAR, C.LAYERS
 local Compat = NS.Compat
 local Pool = NS.Pool
 local bracket = NS.PerfBracket   -- one `key` perf bracket (core/PerfSetup.lua)
-local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 
 local frame
 local pools = {}                                      -- name -> pool, built with the frame
-local slotInfo = setmetatable({}, { __mode = "k" })   -- button -> { kind, itemID, n, cat }
 local memo = {}                                       -- the scanned model and its bag generation
 local requested, pending = {}, {}                     -- item loads asked for; ids the painted bar waits on
 local queued = false                                  -- a repaint waits for the next frame
@@ -168,9 +171,10 @@ end
 
 local function locked() return NS.GetSetting("locked") == true end
 
--- An item's icon and name, the question mark for an uncached one (its data asked for once a
--- session, and the painted bar waits on it).
-local function itemLook(itemID)
+--- An item's icon and name, the question mark for an uncached one (its data asked for once a
+--- session, and the painted bar waits on it). A slot's paint reads it (modules/MatsBarSlot.lua).
+--- @return any icon, string|nil name
+function MB.ItemLook(itemID)
     local icon, name = Compat.ItemIcon(itemID), Compat.ItemName(itemID)
     if not (icon and name) then
         pending[itemID] = true
@@ -182,89 +186,9 @@ local function itemLook(itemID)
     return icon or NS.TreeModel.PLACEHOLDER_ICON, name
 end
 
---- The item's name as a slot's tooltip and the grid's name sort read it: the client's cached
---- name, or nil while it is loading.
+--- The item's name as the grid's name sort and the hide message read it: the client's cached name,
+--- or nil while it is loading.
 MB.ItemName = function(itemID) return Compat.ItemName(itemID) end
-
-local function hideTip(self)
-    if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, self) end
-end
-
--- What a slot's tooltip opens beside: the whole bar, or the bar and its open flyout (main first)
--- for a slot inside the flyout, so it covers no neighboring slot.
-local function tipGroup(self)
-    local fly = NS.MatsBarBar.Flyout()
-    if fly and fly:IsShown() and self:GetParent() == fly then return { frame, fly } end
-    return frame
-end
-
--- An item slot's tooltip (LibKa0s-Tooltip-1.0's body placement: beside the bar, right when it fits,
--- else left; standalone-windows Tooltip placement): the name, the count and the hint.
-local function showTip(self, info)
-    if not (Tip and type(Tip.ShowLines) == "function") then return end
-    local name = MB.ItemName(info.itemID) or L["Loading item %d"]:format(info.itemID)
-    local lines = { L["Held: %d"]:format(info.n or 0), L[info.cat or "Other"],
-                    L["Click: Mats tree · Shift-click: link · Alt-click: hide"] }
-    Tip.ShowLines(self, name, lines, "body", { skin = addonName, group = tipGroup(self) })
-end
-
-local function onEnter(self)
-    local info = slotInfo[self]
-    if not info or NS.IsStoodDown() then return end
-    if info.kind == "cat" then
-        if NS.GetSetting("bar.flyout") ~= "click" then NS.MatsBarBar.Open(self, info.cat) end
-    else
-        showTip(self, info)
-    end
-    NS.MatsBarBar.Hover(self, true)
-end
-
-local function onLeave(self)
-    hideTip(self)
-    NS.MatsBarBar.Hover(self, false)
-end
-
--- Left clicks only: the plan defines plain, Shift and Alt left clicks; any other button does nothing.
-local function onClick(self, button)
-    local info = slotInfo[self]
-    if button ~= "LeftButton" or not info or NS.IsStoodDown() then return end
-    local alt, shift = Compat.Modifiers()
-    if info.kind == "cat" and not (alt or shift) and NS.GetSetting("bar.flyout") == "click" then
-        return NS.MatsBarBar.Toggle(self, info.cat)
-    end
-    MB.ClickItem(info.itemID, alt, shift)
-end
-
---- A slot button on `parent` (both layouts and the flyout build theirs here): the icon, the count
---- at its bottom right, a label under it, and the three scripts. Plain, never a secure template.
---- @param parent table
---- @return table button
-function MB.NewButton(parent)
-    local b = CreateFrame("Button", nil, parent)
-    b:RegisterForClicks("LeftButtonUp")
-    b.icon = b:CreateTexture(nil, "ARTWORK")
-    b.icon:SetAllPoints(b)
-    b.count = b:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
-    b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
-    b.label = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
-    NS.Skin.Text(b.label, "body")
-    b:SetScript("OnEnter", onEnter)
-    b:SetScript("OnLeave", onLeave)
-    b:SetScript("OnClick", onClick)
-    return b
-end
-
---- Paint one slot: `itemID`'s icon at look.size, `n` when look.counts, no label (the bar layout
---- writes a category's), and what a click on it acts on (`info`: kind "cat" or "item", itemID, n,
---- cat).
-function MB.PaintButton(b, itemID, n, look, info)
-    b:SetSize(look.size, look.size)
-    b.icon:SetTexture((itemLook(itemID)))
-    b.count:SetText(look.counts and tostring(n) or "")
-    b.label:SetText("")
-    slotInfo[b] = info
-end
 
 --- What one of the host's pools hands out: "cat" (a category button), "slot" (a grid item) or
 --- "label" (a grid row's name), shown.
@@ -274,12 +198,12 @@ function MB.Acquire(name)
     local p = pools[name]
     if name == "label" then
         return Pool.Acquire(p, function()
-            local fs = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            NS.Skin.Text(fs, "body")
+            local fs = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            NS.MatsBarSlot.LabelLook(fs)
             return fs
         end)
     end
-    return Pool.Acquire(p, function() return MB.NewButton(frame) end)
+    return Pool.Acquire(p, function() return NS.MatsBarSlot.New(frame) end)
 end
 
 --- Put `obj` at (x, y) inside the bar's padding, from its top left.
@@ -362,13 +286,14 @@ end
 
 -- ── building ────────────────────────────────────────────────────────────────────────────────
 
--- The unlocked bar's strip: LibKa0s-Widgets-1.0's DragHandle, the brand centered and its three
--- marks (`?`, settings, X). The X turns the bar off (bar.enabled) and says how to bring it back.
+-- The unlocked bar's strip: LibKa0s-Widgets-1.0's DragHandle, "TradeCraft - Mats bar" centered (owner
+-- ruling 1) and its three marks (`?`, settings, X). The X turns the bar off (bar.enabled) and says how to bring it back.
 -- Nil on a build without the widget: the bar's body still drags while unlocked.
 local function buildHandle(f)
+    local title = NS.TreeChrome.Title(L["Mats bar"])
     return NS.Widgets.DragHandle(f, {
         name      = BAR.NAME .. "Handle",
-        label     = L["Mats bar"],
+        label     = title,
         moveFrame = f,
         owner     = addonName,
         helpIcon  = NS.Icon("info"),
@@ -380,7 +305,7 @@ local function buildHandle(f)
             NS.Print(L["Mats bar hidden. Turn it back on with /tc bar."])
         end,
         place     = { extent = f },
-        tooltip   = { title = C.BRAND, body = { L["Drag to move the mats bar."] } },
+        tooltip   = { title = title, body = { L["Drag to move the mats bar."] } },
         helpTooltip = {
             title  = L["Mats bar"],
             body   = { L["Drag this handle, or the bar itself, to move the bar."] },
@@ -422,7 +347,7 @@ local function build()
     frame = f
     pools.cat, pools.slot, pools.label = Pool.New(), Pool.New(), Pool.New()
     applyPoint()
-    NS.Skin.Panel(f)
+    NS.MatsBarSlot.Backdrop(f)
     f.handle = buildHandle(f)
     if f.handle then
         f.handle:SetFrameLevel(f:GetFrameLevel() + LAYERS.LEVEL.HANDLE)
@@ -466,6 +391,7 @@ local function paint()
     if not frame:IsShown() then NS.MatsBarBar.Close() end
     if frame.handle then frame.handle:SetShown(unlocked and frame:IsShown()) end
     if frame.strip then frame.strip:SetShown(NS.IsTestMode() and frame:IsShown()) end
+    NS.MatsBarSlot.Refill()   -- the hovered slot's tooltip follows the repaint
 end
 
 --- Rebuild the bar from the current state, or hide it while it is not wanted. One `bar` bracket.

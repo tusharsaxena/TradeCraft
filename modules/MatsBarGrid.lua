@@ -6,7 +6,8 @@ local _, NS = ...
 -- (bar.orientation) turns the rows into columns, each name above its column.
 --
 -- The labels and the slots come from the host's pools (modules/MatsBar.lua), released before every
--- lay, and the slots are painted and clicked as every slot is. Nothing here is protected.
+-- lay, and the slots are painted and clicked as every slot is (modules/MatsBarSlot.lua: the same
+-- macro-bar look as the bar layout's, v0.2.0's M7). Nothing here is protected.
 
 NS.MatsBarGrid = NS.MatsBarGrid or {}
 local G = NS.MatsBarGrid
@@ -57,7 +58,7 @@ local function layRow(i, cat, look, labelW, labelH)
     local row = { key = cat.key, label = label, items = {} }
     for j, it in ipairs(sorted(cat.items, look.sort)) do
         local s = MB.Acquire("slot")
-        MB.PaintButton(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
+        NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
         if look.vertical then
             MB.Place(s, (i - 1) * step, labelH + (j - 1) * step)
         else
