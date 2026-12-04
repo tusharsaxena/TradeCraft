@@ -59,6 +59,139 @@ end
 
 local function rightClick(row) row.select:__fire("OnClick", "RightButton") end
 
+-- ── the window redo's R1: header bands, the go column, narrow and long content ──────────────
+
+test("tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings", function()
+    -- red under: a band whose click only selects (the chevron the one way to fold), or a modified
+    -- click that folds as well
+    local c, P = setup()
+    local NS = c.NS
+    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local menus = spyMenu(NS)
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    local bar = rowFor(view, I.bar)
+    local key = bar.node.key
+    assertTrue(view:IsExpanded(key), "the short bar starts open")
+    assertTrue(rowFor(view, I.ore) ~= nil, "its ore shows")
+    rowFor(view, I.bar).select:__fire("OnClick", "LeftButton")
+    assertFalse(view:IsExpanded(key), "a plain click folds it")
+    assertTrue(rowFor(view, I.ore) == nil, "its ore is gone")
+    assertEqual(view:Selected(), key, "and its card shows")
+    rowFor(view, I.bar).select:__fire("OnClick", "LeftButton")
+    assertTrue(view:IsExpanded(key), "a second click unfolds it")
+    assertTrue(rowFor(view, I.ore) ~= nil, "its ore is back")
+    rightClick(rowFor(view, I.bar))
+    assertEqual(#menus, 1, "a right-click opens the row menu")
+    assertTrue(view:IsExpanded(key), "and folds nothing")
+    P.shift = true
+    rowFor(view, I.bar).select:__fire("OnClick", "LeftButton")
+    P.shift = false
+    assertEqual(#c.links, 1, "a Shift-click links")
+    assertTrue(view:IsExpanded(key), "and folds nothing")
+    P.ctrl = true
+    rowFor(view, I.bar).select:__fire("OnClick", "LeftButton")
+    P.ctrl = false
+    assertTrue(MT.IsShown(), "a Ctrl-click opens the other tree")
+    assertEqual(MT.View():Root().itemID, I.bar)
+    assertTrue(view:IsExpanded(key), "and folds nothing")
+    c.done()
+end)
+
+test("tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name", function()
+    -- red under: v0.2.0's "Mats tree" word over the name, a mark under the Have cell, a mark on every
+    -- row, or a band whose mark hides until hovered
+    local c = setup()
+    local NS = c.NS
+    local RT, TR = NS.RecipeTree, NS.TreeRows
+    local TREE = NS.Constants.TREE
+    assertEqual(TR.GO_W, 22, "the go column is 22 px")
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    view:Layout(NS.Constants.RECIPE_TREE.W)
+    local chrome = RT.Chrome()
+    assertTrue(chrome.headerTexts.go ~= nil, "the column header keeps the go column")
+    assertEqual(select(4, chrome.headerTexts.have:GetPoint(1)), -TR.GO_W - TREE.GAP, "the Have label sits left of it")
+    local root, herb = view:Rows()[1], rowFor(view, I.herb)
+    for _, row in ipairs(view:Rows()) do
+        local point, rel, relPoint, x = row.mark:GetPoint(1)
+        assertEqual(point .. ">" .. relPoint, "RIGHT>RIGHT", "the mark is at the row's right edge")
+        assertTrue(rel == row.frame and x == 0, "flush with it")
+        assertEqual(row.mark.goW, TR.GO_W, "in the go column")
+        assertEqual(select(4, row.cells.have:GetPoint(1)), -TR.GO_W - TREE.GAP, "the Have cell sits left of the go column")
+        local depth = (tonumber(row.node.depth) or -1) + 1
+        local nameRight = depth * TREE.INDENT + TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP + row.name:GetWidth()
+        assertTrue(nameRight <= view.treeWidth - TR.GO_W - TREE.GAP, "the name ends before the go column")
+    end
+    assertTrue(root.mark:IsShown(), "a band's mark is always up")
+    assertFalse(herb.mark:IsShown(), "a row's mark waits for the pointer")
+    herb.select:__fire("OnEnter")
+    assertTrue(herb.mark:IsShown(), "the hovered row's mark")
+    assertTrue(herb.mark.text == nil, "an arrow, not the other tree's name")
+    herb.select:__fire("OnLeave")
+    assertFalse(herb.mark:IsShown(), "gone with the pointer")
+    assertTrue(root.mark:IsShown(), "the band's stays")
+    c.done()
+end)
+
+-- A six-level crafted chain (the root and five crafted levels under it), each name 40 characters.
+local function longChain()
+    local name = ("Elixir of the Forty Character Long Names"):sub(1, 40)
+    assert(#name == 40)
+    local root = { key = "r", name = name, depth = -1, root = true, recipeID = 990900, itemID = 990800,
+                   kind = "crafted", need = 1, have = 0, children = {} }
+    local parent = root
+    for d = 0, 4 do
+        local node = { key = "n" .. d, name = name, depth = d, kind = "crafted", need = 2, have = 0,
+                       itemID = 990801 + d, children = {} }
+        parent.children[1] = node
+        parent.children[2] = { key = "g" .. d, name = name, depth = d, kind = "gathered", need = 1, have = 0,
+                               itemID = 990811 + d, children = {} }
+        parent = node
+    end
+    return root
+end
+
+test("tree rows: a 40-character name truncates before Source; a six-level chain indents and folds", function()
+    -- red under: a name that runs under the Source cell at depth, a nested band at the root's indent,
+    -- or a deep band that does not fold (Review Focus 2)
+    local c = setup()
+    local NS = c.NS
+    local RT, TR = NS.RecipeTree, NS.TreeRows
+    local TREE = NS.Constants.TREE
+    RT.Show()
+    local view = RT.View()
+    view:ShowNode(longChain(), "")
+    view:Layout(NS.Constants.RECIPE_TREE.W)
+    local rows = view:Rows()
+    assertEqual(#rows, 11, "the root, five crafted levels and a gathered leaf at each")
+    local sourceLeft = view.treeWidth - TR.GO_W - TREE.COL_HAVE - TREE.COL_SOURCE
+    local lastIndent = -1
+    for i, row in ipairs(rows) do
+        local depth = row.node.depth + 1
+        local x = select(4, row.toggle:GetPoint(1))
+        assertEqual(x, depth * TREE.INDENT, "row " .. i .. ": indented by its depth")
+        local nameLeft = x + TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP
+        local w = row.name:GetWidth()
+        assertTrue(w > 0, "row " .. i .. ": the name keeps some room")
+        assertFalse(row.name:CanWordWrap(), "row " .. i .. ": one line, cut with an ellipsis")
+        if not TR.IsBand(view, row.node) then
+            assertTrue(nameLeft + w <= sourceLeft, ("row %d: the name (to %d) ends before Source (%d)"):format(i, nameLeft + w, sourceLeft))
+        else
+            assertTrue(x > lastIndent, "row " .. i .. ": each band deeper than the last")
+            lastIndent = x
+        end
+    end
+    local deep = rows[4]   -- the third crafted level (n2), a band
+    assertEqual(deep.node.key, "n2")
+    deep.select:__fire("OnClick", "LeftButton")
+    assertEqual(#view:Rows(), 7, "folding the depth-2 band hides the four rows under it")
+    rows = view:Rows()
+    rows[4].select:__fire("OnClick", "LeftButton")
+    assertEqual(#view:Rows(), 11, "and unfolding brings them back")
+    c.done()
+end)
+
 -- ── the history ─────────────────────────────────────────────────────────────────────────────
 
 test("tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20", function()
@@ -105,27 +238,32 @@ end)
 -- ── the row: the hover mark, Ctrl-click, Shift-click ────────────────────────────────────────
 
 test("tree nav: the row under the pointer alone shows the other tree's mark", function()
-    -- red under: a mark drawn on every row, a mark inside the select button, or one left up on leave
+    -- red under: a mark drawn on every plain row, a mark inside the select button, or one left up on
+    -- leave (a header band's mark is always up: the window redo's decision 4)
     local c = setup()
-    local NS, L = c.NS, c.NS.L
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local NS = c.NS
+    local RT, MT, TR = NS.RecipeTree, NS.MatsTree, NS.TreeRows
     RT.ShowRecipe(I.dagger)
-    local rows = RT.View():Rows()
+    local view = RT.View()
+    local rows = view:Rows()
     assertTrue(#rows >= 3, "the root and its reagents")
-    for _, row in ipairs(rows) do assertFalse(row.mark:IsShown(), "no mark before a hover") end
-    rows[2].select:__fire("OnEnter")
-    assertTrue(rows[2].mark:IsShown(), "row 2's mark")
-    assertEqual(rows[2].mark.text:GetText(), L["Mats tree"])
-    assertTrue(rows[2].mark:GetParent() == rows[2].frame, "a sibling of the select button, in the row frame")
     for i, row in ipairs(rows) do
-        if i ~= 2 then assertFalse(row.mark:IsShown(), "row " .. i .. " has none") end
+        assertEqual(row.mark:IsShown(), TR.IsBand(view, row.node), "row " .. i .. ": only the bands' marks before a hover")
     end
-    rows[2].select:__fire("OnLeave")
-    assertFalse(rows[2].mark:IsShown(), "the leave hides it")
+    local herb = rowFor(view, I.herb)
+    herb.select:__fire("OnEnter")
+    assertTrue(herb.mark:IsShown(), "the herb's mark")
+    assertTrue(herb.mark:GetParent() == herb.frame, "a sibling of the select button, in the row frame")
+    for i, row in ipairs(rows) do
+        if row ~= herb and not TR.IsBand(view, row.node) then assertFalse(row.mark:IsShown(), "row " .. i .. " has none") end
+    end
+    herb.select:__fire("OnLeave")
+    assertFalse(herb.mark:IsShown(), "the leave hides it")
     MT.ShowItem(I.herb)
     local potion = recipeRow(MT.View(), I.potion)
+    assertFalse(potion.mark:IsShown(), "the Mats tree draws no bands: no mark before a hover")
     potion.select:__fire("OnEnter")
-    assertEqual(potion.mark.text:GetText(), L["Recipe tree"], "the Mats tree's mark names the Recipe tree")
+    assertTrue(potion.mark:IsShown(), "the Mats tree's hovered row's mark")
     potion.mark:__fire("OnClick", "LeftButton")
     assertEqual(RT.Current(), I.potion, "the mark opens the other tree")
     c.done()
@@ -344,28 +482,26 @@ test("tree nav: test mode acts on nothing through the menu, Ctrl-click, the hove
 end)
 
 test("tree nav: the hover mark leaves the name its room, keeps the row's hover and routes the row's clicks", function()
-    -- red under: a fixed-width mark drawn over the name, a mark that drops the row's wash, or a mark
-    -- that eats a right-click or a Shift-click
+    -- red under: a mark drawn over the name, a mark that drops the row's wash, or a mark that eats a
+    -- right-click or a Shift-click
     local c, P = setup()
-    local NS, L = c.NS, c.NS.L
+    local NS = c.NS
     local RT, MT = NS.RecipeTree, NS.MatsTree
     local TREE = NS.Constants.TREE
     local menus = spyMenu(NS)
     RT.ShowRecipe(I.dagger)
     local view = RT.View()
-    view:Layout(NS.Constants.RECIPE_TREE.DOCK_W)
+    view:Layout(NS.Constants.RECIPE_TREE.W)
     local row = rowFor(view, I.herb)
+    local before = row.name:GetWidth()
     row.select:__fire("OnEnter")
     assertTrue(row.mark:IsShown(), "the mark")
-    assertEqual(row.mark.text:GetText(), L["Mats tree"])
     local depth = (tonumber(row.node.depth) or -1) + 1
     local avail = view.treeWidth - depth * TREE.INDENT - TREE.TOGGLE - 2 - TREE.ICON - TREE.GAP
         - row.fixedRight - TREE.GAP
-    local mw = row.markW   -- the width the mark was given (the kit tells an unarmed frame 0)
-    assertTrue(mw > 0 and mw <= TREE.MARK_W, "the mark is no wider than MARK_W")
-    assertTrue(row.name:GetWidth() + mw <= avail, ("name %s + mark %s within %s"):format(
-        tostring(row.name:GetWidth()), tostring(mw), avail))
-    assertFalse(row.note:IsShown(), "the note gives way to the mark")
+    assertTrue(row.fixedRight >= TREE.GO_W, "the go column is one of the fixed columns")
+    assertTrue(row.name:GetWidth() <= avail, ("name %s within %s"):format(tostring(row.name:GetWidth()), avail))
+    assertEqual(row.name:GetWidth(), before, "the mark takes nothing from the name")
     rawset(row.select, "IsMouseOver", function() return false end)
     rawset(row.mark, "IsMouseOver", function() return true end)
     row.select:__fire("OnLeave")
@@ -386,7 +522,7 @@ test("tree nav: the hover mark leaves the name its room, keeps the row's hover a
     assertFalse(row.hover == true, "with the hover")
     row.select:__fire("OnEnter")
     row.select:__fire("OnLeave")
-    assertTrue(row.markW == nil and not row.mark:IsShown(), "the name gets its room back with the mark gone")
+    assertFalse(row.mark:IsShown(), "the mark gone with the pointer")
     c.done()
 end)
 

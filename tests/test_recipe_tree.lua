@@ -55,6 +55,34 @@ test("recipe tree: one frame, a child of UIParent in both placements", function(
     c.done()
 end)
 
+test("recipe tree: docked and floating are the same width (720) and the tree pane is 330", function()
+    -- red under: v0.2.0's DOCK_W 520 / FLOAT_W 640 pair, or a tree pane that takes a share of the width
+    local c, P = setup()
+    local NS = c.NS
+    local RT, WIN = NS.RecipeTree, NS.Constants.RECIPE_TREE
+    assertEqual(WIN.W, 720, "one width")
+    assertEqual(WIN.TREE_W, 330, "one tree pane")
+    assertTrue(WIN.DOCK_W == nil and WIN.FLOAT_W == nil, "the two widths are gone")
+    local widths = {}
+    openHost(c, P)
+    local f = RT.Frame()
+    rawset(f, "SetWidth", function(self, w) widths[#widths + 1] = w return self end)
+    rawset(f, "SetSize", function(self, w) widths[#widths + 1] = w return self end)
+    RT.Float()
+    assertEqual(RT.Placement(), "floating")
+    assertEqual(RT.Width(), 720, "floating: 720")
+    assertEqual(widths[#widths], 720, "the frame was sized 720 floating")
+    assertEqual(RT.View().treeWidth, 330, "floating: the tree pane is 330")
+    RT.Dock()
+    assertEqual(RT.Placement(), "docked")
+    assertEqual(RT.Width(), 720, "docked: 720")
+    assertEqual(widths[#widths], 720, "the frame was sized 720 docked")
+    assertEqual(RT.View().treeWidth, 330, "docked: the tree pane is 330")
+    rawset(f, "SetWidth", nil)
+    rawset(f, "SetSize", nil)
+    c.done()
+end)
+
 test("recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab", function()
     -- red under: the window drawn over ForeverCore's or WhatsTraining's tabs, or the v0.1.0 ‹ tab
     local c, P = setup()

@@ -155,14 +155,20 @@ and unregistered by the stand-down.
   The rows (`NS.TreeRows`) are a pooled frame list reused by index (as many as fit, at least 14; the
   mouse wheel scrolls); each holds a toggle button and a select button as siblings, and one cell per
   fixed column under the chrome's header band (Reagent / Source / Have: the kind word in its badge
-  token, then have/need). Their washes are the skin's list rows (`S.ListRow`: stripe, hover,
-  selection) and each row's tooltip opens beside the window (docked, beside the window and
+  token, then have/need; then the 22 px go column, `C.TREE.GO_W`), with no sub-text under the name.
+  In the Recipe tree the root and every crafted reagent with children draw as header bands
+  (`NS.TreeRows.IsBand`, `PaintBand`: a `tc.headerBg` fill following `list.header.bg`, inset by the
+  depth, the name in `heading`, the count and the go mark at the right, no Source cell, no wash); a
+  plain click on a band folds or unfolds it (`View:Toggle(key, true)`) and selects it. The plain
+  rows' washes are the skin's list rows (`S.ListRow`: stripe, hover, selection) and each row's
+  tooltip opens beside the window (docked, beside the window and
   ProfessionsFrame together). A recipe row's (`Tip.ShowLines` with the skin owner `TradeCraft`) names
   the node with its note, source (in its badge color) and count; a reagent or mat row's is the game's
   item tooltip (owner ruling 8, `NS.Tooltip.ShowItem`, see *Item tooltip*) with `Need N · Have N`, the
   note and source while the TradeCraft block is off, and the click hints after it. A repaint under a
   still pointer (wheel, rebuild) re-shows it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
-  the cells (`NS.TreeRows.FitName`, the pane width from `View:Layout`). Selecting lists the node's sources on the right: makers, vendors
+  the cells and the go column (`NS.TreeRows.FitName`, the pane width from `View:Layout`: the Recipe
+  tree's pane is `C.RECIPE_TREE.TREE_W`, 330 px, in both placements). Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
   recipe card* below), which keeps the source list as the reagent card's sources. The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
@@ -218,8 +224,9 @@ and unregistered by the stand-down.
   ProfessionsFrame. `Placement()` is "docked" while `tree.dock` is on and the follower is visible,
   else "floating". Docked, the window is anchored to ProfessionsFrame's right edge past the widest of
   its shown children there (other addons' side tabs, read on every host show, now and on the next
-  frame), `DOCK_W` wide, at the host's strata and not clamped to the screen (so it never slides over
-  the host); floating, it sits at `tree.point`, `FLOAT_W` x `FLOAT_H`, HIGH, clamped.
+  frame), `W` (720 px) wide, at the host's strata and not clamped to the screen (so it never slides
+  over the host); floating, it sits at `tree.point`, `W` x `FLOAT_H`, HIGH, clamped. One width in both
+  placements (the window redo's decision 1, `RT.Width()`).
 - **Following the host.** The follower's OnShow brings the docked window up while `tree.open` holds
   (or re-places a tree the binding opened floating with `tree.dock` on) and repaints it; its OnHide
   hides a docked window quietly, writing nothing. A floating window ignores the host, but both edges
@@ -274,9 +281,9 @@ and unregistered by the stand-down.
   Mats tree, a recipe row → that recipe in the Recipe tree (pinned), the item root → its crafting
   tree only when `NS.RecipeFacts:MakersOf` names a maker. With none, the swap mark and the menu's
   first row are disabled and nothing opens.
-- **The row.** The row under the pointer shows the hover mark (`Mats tree` / `Recipe tree`) when the
-  node has a target; it is as wide as its text (at most `C.TREE.MARK_W`), the name is cut before it
-  and the note hides while it shows. A plain click on it, or a Ctrl-click on the row, opens the
+- **The row.** The go mark (an `external-link` header mark in the row's 22 px go column, after every
+  cell, so it never covers the name or the Source text) shows when the node has a target and the view
+  is live: on a plain row while the pointer is on it, on a header band always. A plain click on it, or a Ctrl-click on the row, opens the
   target; on the mark a right-click or Shift-click is the row's, and entering it keeps the row's
   hover and tooltip. Shift-click links the item (`NS.TreeNav.LinkItem`, the mats bar's too). A
   right-click opens LibKa0s-Widgets' shared `ContextMenu` at the pointer: open in the other tree,

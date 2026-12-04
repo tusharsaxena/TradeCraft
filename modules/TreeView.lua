@@ -4,7 +4,9 @@ local _, NS = ...
 -- beside the Professions window or floating.
 --
 -- LAYOUT (the mockup's 2A, on v0.2.0's chrome, modules/TreeChrome.lua). Left, the node rows of
--- NS.TreeModel's tree under the host's columns (opts.columns; the rows are modules/TreeRows.lua's).
+-- NS.TreeModel's tree under the host's columns (opts.columns; the rows are modules/TreeRows.lua's), in
+-- a tree pane of a fixed width (opts.treeWidth, C.RECIPE_TREE.TREE_W: 330 px in both placements, the
+-- window redo's decision 1); the right pane takes the rest.
 -- Right, the detail pane: the host's painter (opts.detail) or, without one, the selected node's
 -- sources, grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
 -- unlimited, nearest, cheapest), then drops, nodes, skinning and containers by chance; a rate read
@@ -445,8 +447,8 @@ local function buildPanes(view)
     NS.Skin.Text(view.empty, "body")
 end
 
---- A view on `parent`, filling it. `opts.width` lays the tree pane's share before the first size
---- change; `opts.isOpen()` says whether its host is on screen (the loads and the refreshes ask).
+--- A view on `parent`, filling it. `opts.width` lays the panes before the first size change, and
+--- `opts.treeWidth` is the tree pane's width (C.RECIPE_TREE.TREE_W by default); `opts.isOpen()` says whether its host is on screen (the loads and the refreshes ask).
 --- `opts.columns` are the rows' columns (NS.TreeRows.RecipeColumns by default), `opts.detail(view,
 --- pane, node)` paints the right pane (the source list without it), `opts.actionBar` takes the
 --- stepper and the two action buttons, `opts.onStatus(text)` hears the roll-up, `opts.onLayout(w)`
@@ -460,7 +462,8 @@ function TV:Create(parent, opts)
                                 columns = opts.columns or NS.TreeRows.RecipeColumns(), detail = opts.detail,
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
                                 tipGroup = opts.tipGroup, nav = opts.nav, noDetail = opts.noDetail == true,
-                                actOn = opts.actOn, onPaint = opts.onPaint }, View)
+                                actOn = opts.actOn, onPaint = opts.onPaint,
+                                fixedTree = tonumber(opts.treeWidth) or C.RECIPE_TREE.TREE_W }, View)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
     f:SetPoint("BOTTOMRIGHT", parent, "BOTTOMRIGHT", 0, 0)
@@ -474,11 +477,12 @@ function TV:Create(parent, opts)
     return view
 end
 
---- Lay the tree pane's share of `width` (the rows' names are bounded by it: NS.TreeRows.FitName).
+--- Lay the tree pane in `width`: its fixed width (never more than the window leaves it), or the whole
+--- width with no right pane (the rows' names are bounded by it: NS.TreeRows.FitName).
 function View:Layout(width)
     width = tonumber(width)
     if not (width and width > 0) then return end
-    local w = math.floor((width - 3 * TREE.PAD) * TREE.TREE_SHARE)
+    local w = math.min(self.fixedTree, math.floor(width - 3 * TREE.PAD))
     if self.noDetail then w = math.floor(width - 2 * TREE.PAD) end
     self.treePane:SetWidth(w)
     self.treeWidth = w
@@ -558,8 +562,10 @@ function View:PaintDetail()
     self.detail(self, self.srcPane, node)
 end
 
-function View:Toggle(key)
+--- Fold or unfold `key`; `andSelect` selects it too (a plain click on a header band), in one paint.
+function View:Toggle(key, andSelect)
     self.expanded[key] = not self:IsExpanded(key)
+    if andSelect then return self:Select(key) end
     self:Paint()
 end
 

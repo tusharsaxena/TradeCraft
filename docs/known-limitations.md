@@ -56,6 +56,8 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
   closed repaints nothing and starts no pass; reopening it repaints and passes again.
 - The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
+- The Recipe tree's shop mark draws a `$` glyph: its catalog art, `cart`, is not on the `LibKa0s
+  icons:` line and waits in `C.ICONS_PENDING` for the owner's ruling (the D6 precedent).
 - The `LibKa0s icons:` line in `CLAUDE.md` keeps `volume-high` although TradeCraft has no sound row:
   it is one of the kit's library-drawn marks (`VendorSync.LIBRARY_MARKS`, the skinned sound picker's
   play button in `OptionsMedia.lua`) every host with a settings list declares, and the vendor gate

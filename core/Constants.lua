@@ -63,11 +63,12 @@ C.LAYERS = {
 C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 
 -- The Recipe tree (modules/RecipeTree.lua), one window in two placements: its global name (the
--- UISpecialFrames entry), its width while docked beside ProfessionsFrame (its height is the host's),
--- its size while floating (two panes: the node rows and the selected node's sources), its gap past
--- ProfessionsFrame's right edge (and past any side tab another addon hangs there). The title bar's
--- height is the skin's title.height, read by S.TitleBar's `place` (modules/TreeChrome.lua).
-C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2 }
+-- UISpecialFrames entry), its ONE width in both placements and its tree pane's width (the card pane
+-- takes the rest; the window redo's decision 1), its height while floating (docked, it takes the
+-- host's), its gap past ProfessionsFrame's right edge (and past any side tab another addon hangs
+-- there). The title bar's height is the skin's title.height, read by S.TitleBar's `place`
+-- (modules/TreeChrome.lua).
+C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 720, TREE_W = 330, FLOAT_H = 480, GAP = 2 }
 
 -- The Mats tree (modules/MatsTree.lua), a floating window of one pane (a mat and the recipes that use
 -- it): its global name (the UISpecialFrames entry) and its size.
@@ -83,22 +84,24 @@ C.MATS_COLS = { USES = 44, STATUS = 80, CAN = 44 }
 
 -- Catalog art names the code asks for whose files are not yet under libs/LibKa0s/media/icons/. While a
 -- name is here its mark draws its glyph, since LibKa0s-Media resolves a name with no file to a blank
--- texture. Empty since the v0.2.0 plan's D6 restore (external-link, transfer and chevron-left, byte for
--- byte from the vendored tag, declared on CLAUDE.md's `LibKa0s icons:` line); a future icon waiting on
--- a re-vendor goes here. tests/test_recipe_tree.lua's icon case holds the table and the line together.
-C.ICONS_PENDING = {}
+-- texture. The v0.2.0 plan's D6 restored external-link, transfer and chevron-left (byte for byte from
+-- the vendored tag, declared on CLAUDE.md's `LibKa0s icons:` line). `cart` (the Recipe tree's shopping
+-- list mark, the window redo's R1) waits on the owner's ruling, the D6 precedent: until then the mark
+-- draws its glyph. tests/test_recipe_tree.lua's icon case holds the table and the line together.
+C.ICONS_PENDING = { cart = true }
 
 -- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
--- 0 still lays this many), the tree pane's share of the width, the source pane's line height, the
--- action bar's buttons, the stepper's range, and the margin and gap inside the view; and the chrome's
--- (modules/TreeChrome.lua): the Source and Have columns' widths, the action bar's and the column
--- header band's heights; and a row's hover mark width (modules/TreeRows.lua, v0.2.0's M4).
+-- 0 still lays this many), the source pane's line height, the action bar's buttons, the stepper's
+-- range, and the margin and gap inside the view; and the chrome's (modules/TreeChrome.lua): the Source
+-- and Have columns' widths, the action bar's and the column header band's heights; and the go column's
+-- width at every row's far right, the "open in the other tree" mark's (modules/TreeRows.lua, the
+-- window redo's decision 4).
 C.TREE = {
-    ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14, TREE_SHARE = 0.56,
+    ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14,
     LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
     QTY_MAX = 99, PAD = 6, GAP = 4,
-    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, MARK_W = 72,
+    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, GO_W = 22,
 }
 
 -- The recipe card (modules/TreeCard.lua, v0.2.0's M5): the skill bar's height inside its line, the

@@ -40,7 +40,9 @@ Every surface the two designs name ships, in five layers:
   `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
-  `TradeCraft - Recipe Tree`, the column header, striped rows with tooltips (`NS.TreeRows`), an
+  `TradeCraft - Recipe Tree` (720 px wide in both placements, its marks swap, shop, dock, lock,
+  settings and close), the column header, Character Ledger-style header bands for the recipe and its
+  crafted reagents, striped rows with tooltips and a go column (`NS.TreeRows`), an
   action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
   `NS.TreeCard` over the pure `NS.RecipeCard`): the recipe row shows the recipe card (craft counts,
   the skill bar and thresholds, the skill-up chance, the Use text, the gathered reagents' sources,

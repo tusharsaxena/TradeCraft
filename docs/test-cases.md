@@ -254,9 +254,10 @@ Total.
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 - slash: help names the Recipe tree
 
-### test_recipe_tree.lua (40)
+### test_recipe_tree.lua (41)
 
 - recipe tree: one frame, a child of UIParent in both placements
+- recipe tree: docked and floating are the same width (720) and the tree pane is 330
 - recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
 - recipe tree: never writes to ProfessionsFrame
 - recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
@@ -297,10 +298,13 @@ Total.
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 
-### test_tree_chrome.lua (13)
+### test_tree_chrome.lua (16)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
 - tree chrome: the header marks are extras, then settings, then close
+- tree chrome: the title marks are swap, shop, dock, lock, settings, close; shop toggles the shopping list
+- tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
+- tree rows: no row carries sub-text under its name
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
 - tree chrome: rows stripe every other row, and hover and selection go through ListRow
 - tree chrome: every row has a tooltip
@@ -324,8 +328,11 @@ Total.
 - mats tree: test mode shows the used-in sample under the strip
 - mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
 
-### test_tree_nav.lua (13)
+### test_tree_nav.lua (16)
 
+- tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
+- tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name
+- tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
 - tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20
 - tree nav: the row under the pointer alone shows the other tree's mark
 - tree nav: ctrl-click opens the other tree; shift-click links to chat and opens nothing
@@ -750,10 +757,10 @@ Total.
 | test_tree_model.lua | 19 |
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
-| test_recipe_tree.lua | 40 |
-| test_tree_chrome.lua | 13 |
+| test_recipe_tree.lua | 41 |
+| test_tree_chrome.lua | 16 |
 | test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 13 |
+| test_tree_nav.lua | 16 |
 | test_recipe_card.lua | 22 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 50 |
@@ -781,4 +788,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **583** |
+| **Total** | **590** |

@@ -12,9 +12,9 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..22 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22) |
+| TREE-1..25 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25) |
 | MATS-1..5 | Mats tree | A bar slot opens it with its four columns, back and forward, the drop point and the lock, its strata over the Professions window, the action bar on the selected recipe row |
-| NAV-1..6 | Moving between the trees | The hover mark, Ctrl-click, Shift-click links, the row menu, the swap mark both ways, Show in Professions then a craft with no taint |
+| NAV-1..6 | Moving between the trees | The go mark, Ctrl-click, Shift-click links, the row menu, the swap mark both ways, Show in Professions then a craft with no taint |
 | CARD-1..7 | Recipe card | The probe's recipe-info fields, the skill bar and threshold line, the skill-up chance, a potion's Use text, a gathered reagent's source line, the cost table with and without Auctionator, the reagent card's waypoint and Mats tree link |
 | BAR-1..17 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
@@ -125,8 +125,8 @@ plan's M4, and CARD with its M5.
   while floating; floating with Dock beside the Professions window off, close and open the
   Professions window → the tooltip reads Docks beside the Professions window when it opens, then Dock
   beside the Professions window. `/reload` with it floating, then docked → the placement survives each
-  time. On a narrow screen (or with the Professions window moved right) the docked tree runs off the
-  edge rather than sliding over the window. Float it and press Alt+Z twice, then close and reopen the
+  time. On a narrow screen (or with the Professions window moved right) the docked tree (720 px wide,
+  as floating: TREE-23) runs off the edge rather than sliding over the window. Float it and press Alt+Z twice, then close and reopen the
   Professions window with the dock on → it still comes back. Result:
 - **TREE-15. Docked clear of side tabs and pushed panels.** With ForeverCore and WhatsTraining
   enabled, open a profession → the docked tree sits past their side tabs and there is no ‹ tab. Open
@@ -140,9 +140,10 @@ plan's M4, and CARD with its M5.
   lock mark again → both drags work. Result:
 - **TREE-17. The title band and its marks.** Docked and floating, the title band reads
   `TradeCraft - Recipe Tree` (never "Ka0s", no other title in either placement), centered, in the
-  skin's title font. Its marks, left to right: swap (the `transfer` icon; dimmed with no recipe shown or on an enchant, live otherwise: NAV-5), dock,
-  lock, settings and close. Hover each → its tooltip opens above it (Open in the other tree, Undock
-  or Dock beside the Professions window, Lock or unlock the window, Open the settings panel, Close).
+  skin's title font. Its marks, left to right: swap (the `transfer` icon; dimmed with no recipe shown or on an enchant, live otherwise: NAV-5), shop
+  (a `$` glyph while its `cart` icon is pending: TREE-25), dock, lock, settings and close. Hover each →
+  its tooltip opens above it (Open in the other tree, Show or hide the shopping list, Undock or Dock
+  beside the Professions window, Lock or unlock the window, Open the settings panel, Close).
   Result:
 - **TREE-18. The column header and the rows, in two skins.** Under Ka0s Default, then a second skin
   (WoW Forever), open the tree on a recipe → a darker header band reads Reagent / Source / Have over
@@ -177,6 +178,27 @@ plan's M4, and CARD with its M5.
   Add TradeCraft to item tooltips → the row adds its note and Source (in the badge color) instead of
   the block. A recipe row in either tree keeps the TradeCraft tooltip (name, note, Source or Status,
   click hints). Result:
+- **TREE-23. One width in both placements** (the window redo's decision 1). Open a profession with
+  the tree docked → the window is 720 px wide (about three quarters of the Professions window's
+  width at the default scale) and takes the Professions window's height; the tree pane on the left
+  is 330 px and the card takes the rest. Float it with the dock mark → the same width and the same
+  split, its own height. Dock it again → unchanged. Under either placement a reagent row's name
+  never runs under the Source column, and no row carries gray text under or beside its name.
+  Result:
+- **TREE-24. Header bands like Character Ledger's** (the window redo's decision 2). Open a recipe
+  with a crafted reagent that has its own mats (a bar from ore, a thread from cloth) → the recipe row
+  and the crafted reagent draw as dark bands (the same fill as Character Ledger's block headers),
+  with a chevron at the left, the name in gold, the count at the right and the ↗ mark in the last
+  column always showing; the crafted reagent's band is indented under the recipe's. Click anywhere
+  on a band → it folds; click again → it unfolds, and its card shows on the right. Ctrl-click a band
+  → the Mats tree opens on it; right-click → the row menu; Shift-click → the link; none of these
+  folds it. Point at a plain reagent row → its ↗ shows in the last column and goes when the pointer
+  leaves; the ↗ never sits on the name or the Source text. Switch the skin with the tree open → the
+  bands repaint with no `/reload`. Result:
+- **TREE-25. The shop mark** (the window redo's decision 10). Click the Recipe tree's shop mark (the
+  `$` glyph between swap and dock) with no vendor open → the shopping list opens; click it again →
+  it closes. Open a vendor that sells something on the list → the list opens beside the vendor; the
+  shop mark then closes it and opens it again beside the vendor. Result:
 
 ## Mats bar
 
@@ -291,12 +313,13 @@ The Mats tree window arrived with the v0.2.0 plan's M4: a mat and the recipes th
 
 The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan's M4.
 
-- **NAV-1. The hover mark.** Point at a reagent row in the Recipe tree → only that row shows a
-  `Mats tree` mark at its right, in the link color; leave it → the mark goes. In the Mats tree a
-  recipe row shows `Recipe tree`. An enchant's root and an herb no recipe makes (the Mats tree's
-  root) show no mark. The mark sits after the name, which is cut before it (dock the Recipe tree to
-  check on its narrow pane), never over it, and the row keeps its hover wash and tooltip with the
-  pointer on the mark. Click a mark → the other tree opens on that row; right-click it → the row
+- **NAV-1. The go mark.** Point at a plain reagent row in the Recipe tree → only that row shows the
+  ↗ mark (the `external-link` icon) in the last, 22 px column, in the marks' color, lit under the
+  pointer; leave it → the mark goes. A header band's mark (the recipe row, a crafted reagent with
+  mats) shows all the time (TREE-24). In the Mats tree a recipe row shows the same mark under the
+  pointer. An enchant's root and an herb no recipe makes (the Mats tree's root) show no mark. The
+  mark sits in its own column after the Have cell, never over the name or the Source text, and the
+  row keeps its tooltip with the pointer on the mark. Click a mark → the other tree opens on that row; right-click it → the row
   menu; Shift-click it → the link. In test mode no row shows a mark. Result:
 - **NAV-2. Ctrl-click.** Ctrl-click a reagent in the Recipe tree → the Mats tree opens on it;
   Ctrl-click a recipe in the Mats tree → the Recipe tree shows that recipe and stops following the

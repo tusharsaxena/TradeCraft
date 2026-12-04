@@ -48,7 +48,9 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- ForeverDB not loaded) is gray #9e9e9e, the meaning color unknown elsewhere (the tracker's bars).
 -- The recipe card's skill bands (v0.2.0's M5) are the game's recipe difficulty colors under Ka0s
 -- Default (orange, yellow, green, gray: the bar's fill and the threshold line), and the meaning colors
--- danger, warn, good and unknown elsewhere.
+-- danger, warn, good and unknown elsewhere. The Recipe tree's header bands (the window redo's R1) fill
+-- in `tc.headerBg`, Character Ledger's `cl.headerBg`: black at 0.35 under Ka0s Default, the skin's
+-- list header band elsewhere.
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -65,6 +67,7 @@ NS.SKIN_TOKENS = {
     ["tc.diffYellow"]   = { default = { 1.00, 1.00, 0.00, 1 }, follow = "sem.statusWarn" },
     ["tc.diffGreen"]    = { default = { 0.25, 0.75, 0.25, 1 }, follow = "sem.good" },
     ["tc.diffGray"]     = { default = { 0.50, 0.50, 0.50, 1 }, follow = "sem.unknown" },
+    ["tc.headerBg"]     = { default = { 0, 0, 0, 0.35 }, follow = "list.header.bg" },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,
