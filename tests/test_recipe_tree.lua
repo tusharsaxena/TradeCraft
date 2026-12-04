@@ -304,6 +304,48 @@ test("recipe tree: Escape while docked closes both and keeps it open for next ti
     c.done()
 end)
 
+test("recipe tree: closing test mode's sample window writes no tree.open", function()
+    -- red under: Escape or the close mark on the sample window (test mode's quiet show) writing
+    -- tree.open = false, so the docked tree stops coming back with the Professions window (F-001)
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    assertFalse(RT.IsShown(), "the tree starts closed")
+    assertEqual(NS.GetSetting("tree.open"), true)
+    local writes, restore = spyWrites(NS, "tree.open")
+    NS.ToggleTestMode()
+    assertTrue(RT.IsShown(), "test mode puts the sample window up")
+    RT.Frame():Hide()                                   -- Escape
+    assertEqual(#writes, 0, "Escape on the sample window writes nothing")
+    NS.ToggleTestMode()
+    NS.ToggleTestMode()
+    assertTrue(RT.IsShown(), "test mode puts it up again")
+    RT.Chrome().hb.close:__fire("OnClick", "LeftButton")   -- the close mark
+    assertFalse(RT.IsShown())
+    assertEqual(#writes, 0, "the close mark on the sample window writes nothing")
+    NS.ToggleTestMode()
+    assertEqual(NS.GetSetting("tree.open"), true, "the player's tree is still remembered open")
+    openHost(c, P)
+    assertTrue(RT.IsShown(), "the tree docks on the next host show")
+    assertEqual(RT.Placement(), "docked")
+    restore()
+    c.done()
+end)
+
+test("recipe tree: a player show during test mode makes its close count again", function()
+    -- red under: the test-mode flag outliving a show the player asked for, swallowing a real close
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    NS.ToggleTestMode()
+    assertTrue(RT.IsShown())
+    RT.Show()                                           -- `/tc show` while the sample is up
+    RT.Frame():Hide()
+    assertEqual(NS.GetSetting("tree.open"), false, "the player's close is remembered")
+    NS.ToggleTestMode()
+    c.done()
+end)
+
 -- ── the title bar: drag to float, the dock mark, the lock mark ─────────────────────────────
 
 -- Give the window a readable screen spot (the kit's frames answer no geometry).

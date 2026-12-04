@@ -22,7 +22,9 @@ local _, NS = ...
 -- THE REMEMBERED OPEN STATE: tree.open, a bool schema row drawn by no control (skipRender), written
 -- through NS.SetByPath by this file alone. A show the player asked for writes true; a hide the host
 -- did not cause (the close mark, Escape, `/tc hide`, the button) writes false; the follower's hide
--- and the stand-down hide quietly and write nothing; test mode's own show and hide are quiet too.
+-- and the stand-down hide quietly and write nothing; test mode's own show and hide are quiet too,
+-- and so is ANY hide of the window test mode put up (testShown: Escape, the close mark, the skin
+-- picker's preview), until a show the player asks for makes it the player's window again.
 -- Escape closes both windows: when ProfessionsFrame hides first, the tree is already hidden and its
 -- own hide is a no-op; when the tree hides first in the same frame (GetTime()), the follower's OnHide
 -- puts tree.open back. The host's next show brings a docked tree back only while tree.open holds.
@@ -73,6 +75,7 @@ local following = true
 local offset = 0      -- how far past the host's edge other addons' tabs reach
 local placed          -- the placement the last place() laid out
 local quiet = false   -- a hide or show in progress writes no tree.open
+local testShown = false   -- test mode put the window up (RT.Show{quiet}): its hide writes no tree.open
 local hostGoneAt      -- GetTime() of the follower's last OnHide
 local closedAt        -- GetTime() of the last docked hide that wrote tree.open = false
 local requested, registered, hooked = false, false, false
@@ -245,7 +248,10 @@ end
 -- Still flagged shown, an ancestor hid it (UIParent: Alt+Z, a cinematic), not the player.
 local function onWindowHide()
     NS.TreeNav.CloseMenu(view)   -- the shared row menu outlives the window (every hide, quiet ones too)
-    if quiet or frame:IsShown() then return end
+    if frame:IsShown() then return end
+    local sample = testShown
+    testShown = false
+    if quiet or sample then return end   -- test mode's sample window never moves tree.open (F-001)
     local t = now()
     local hostGone = t ~= nil and hostGoneAt == t
     if placed == "docked" and (hostGone or not Compat.Shown(pf)) then return end
@@ -316,15 +322,22 @@ function RT.ShownItem() return itemShown end
 function RT.IsAttached() return follower ~= nil end
 
 --- Show the window, placed for where it is. Refused while stood down. `opts.quiet` (test mode)
---- writes no tree.open; otherwise the player asked for it and tree.open becomes true.
+--- writes no tree.open, nor does any later hide of the window it put up; otherwise the player asked
+--- for it and tree.open becomes true.
 --- @param opts table|nil
 --- @return boolean shown
 function RT.Show(opts)
     if refused() then return false end
     local f = ensureFrame()
+    local wasShown = f:IsShown()
     place()
     f:Show()
-    if not (opts and opts.quiet) then setOpen(true) end
+    if opts and opts.quiet then
+        if not wasShown then testShown = true end
+    else
+        testShown = false
+        setOpen(true)
+    end
     RT.Refresh()
     return true
 end

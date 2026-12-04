@@ -254,7 +254,7 @@ Total.
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 - slash: help names the Recipe tree
 
-### test_recipe_tree.lua (37)
+### test_recipe_tree.lua (39)
 
 - recipe tree: one frame, a child of UIParent in both placements
 - recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
@@ -270,6 +270,8 @@ Total.
 - recipe tree: an unreadable GetTime never stops a docked close from remembering closed
 - recipe tree: Escape (a plain hide) remembers closed
 - recipe tree: Escape while docked closes both and keeps it open for next time
+- recipe tree: closing test mode's sample window writes no tree.open
+- recipe tree: a player show during test mode makes its close count again
 - recipe tree: dragging the docked title bar floats it where it was
 - recipe tree: the dock mark docks and undocks
 - recipe tree: docking with the Professions window closed stays where it floats and docks on the next show
@@ -746,7 +748,7 @@ Total.
 | test_tree_model.lua | 19 |
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
-| test_recipe_tree.lua | 37 |
+| test_recipe_tree.lua | 39 |
 | test_tree_chrome.lua | 13 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 13 |
@@ -777,4 +779,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **579** |
+| **Total** | **581** |
