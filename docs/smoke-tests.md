@@ -176,8 +176,9 @@ plan's M4, and CARD with its M5.
   reagent row in the Recipe tree, then the mat row at the top of the Mats tree → the game's own item
   tooltip opens beside the window: the item's name, quality color and stats, Auctionator's price when
   it is loaded, then `Need N · Have N` in gold (the mat row: `Held: N`) and one gray hint line
-  (`Ctrl-click: the other tree · Shift-click: link · Right-click: menu`), and no TradeCraft block
-  (the window redo's spec 6). Turning Add TradeCraft to item tooltips off or on changes nothing here.
+  (`Ctrl-click: the other tree · Shift-click: link · Right-click: menu`, on one line, never wrapped),
+  and no TradeCraft block (the window redo's spec 6). Under `/tc test` the same hover shows the need
+  line alone (no hint line: those clicks do nothing in test mode). Turning Add TradeCraft to item tooltips off or on changes nothing here.
   A recipe row in either tree keeps the TradeCraft tooltip (name, note, Source or Status, click
   hints). Result:
 - **TREE-23. One width in both placements** (the window redo's decision 1). Open a profession with
@@ -537,10 +538,10 @@ apart, values right-aligned.
   Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c), its
   Footer reading To gather: 1 · To buy: 3 (6c) left and the version right; the
   tracker appears with Bronze Tube ×3 (Tin Ore 1/2, Weak Flux 0/3, Copper Ore done) under an amber
-  band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at the
-  Spice icon → the tooltip's TradeCraft block, in a bag (the slot's own tooltip carries no block),
-  reads "Test mode: sample data", then Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden,
-  Goldshire, then Used in 7 of your recipes.
+  band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at
+  Mild Spices in a bag → the tooltip's TradeCraft block reads "Test mode: sample data", then
+  Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden, Goldshire, then Used in 7 of your recipes;
+  the bar's Spice slot shows the item tooltip with its need and hint lines and no block.
   `/tc test` again → the tracker hides and the tooltip loses the sample lines and the marker.
   Result:
 

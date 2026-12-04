@@ -49,7 +49,7 @@ local addonName, NS = ...
 -- reagent or mat row (TR.IsItemRow) is the game's item tooltip since v0.2.0's M7 (owner ruling 8,
 -- NS.Tooltip.ShowItem), with other addons' lines but never TradeCraft's block (the window redo's spec
 -- 6), then the row's extras (TR.ItemExtras): one need line, `Need N · Have N` (the Mats tree's mat:
--- what is held), then one hint line. The note ("not learned", a cycle, the depth cap) is on the card,
+-- what is held), then one hint line (none in a view that is not live). The note ("not learned", a cycle, the depth cap) is on the card,
 -- the Source in its column.
 -- The tooltip handle is file-local and nil-safe, as the mats bar's is (there is no NS.Tip). Its
 -- `skin` is our registered skin OWNER NAME (the library resolves the facade from it), never NS.Skin.
@@ -222,7 +222,6 @@ local function hints(view, node, lines, wrap)
 end
 
 local function plain(text) return text end
-local function hint(text) return { left = text, token = "gtip.muted" } end
 
 --- What a recipe row's Ka0s tooltip shows for `node`: its title and its lines (the view's tree decides
 --- which).
@@ -251,10 +250,11 @@ function TR.IsItemRow(view, node)
 end
 
 --- The two lines a reagent or mat row adds after the game's item tooltip (the window redo's spec 6):
---- the need, `Need N · Have N` (the mat root: `Held: N`), in the title token, then one hint line. The
---- row's note is on its card, its Source in its column.
+--- the need, `Need N · Have N` (the mat root: `Held: N`), in the title token, then one hint line kept
+--- to one line (wrap = false). A view that is not live (test mode, a static view) gets no hint line:
+--- its Ctrl, Shift and Right-click do nothing. The row's note is on its card, its Source in its column.
 --- @return table lines
-function TR.ItemExtras(_, node)
+function TR.ItemExtras(view, node)
     local need
     if node.usedIn then
         need = L["Held: %d"]:format(node.have or 0)
@@ -263,8 +263,12 @@ function TR.ItemExtras(_, node)
     else
         need = L["Need %d · Have %d"]:format(node.need or 0, node.have or 0)
     end
-    return { { left = need, token = "gtip.title" },
-             hint(L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"]) }
+    local lines = { { left = need, token = "gtip.title" } }
+    if NS.TreeNav.Live(view) then
+        lines[2] = { left = L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"],
+                     token = "gtip.muted", wrap = false }
+    end
+    return lines
 end
 
 -- ── the go mark and the clicks ──────────────────────────────────────────────────────────────

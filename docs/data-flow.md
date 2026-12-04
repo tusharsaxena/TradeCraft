@@ -166,8 +166,10 @@ and unregistered by the stand-down.
   tooltip opens beside the window (docked, beside the window and
   ProfessionsFrame together). A recipe row's (`Tip.ShowLines` with the skin owner `TradeCraft`) names
   the node with its note, source (in its badge color) and count; a reagent or mat row's is the game's
-  item tooltip (owner ruling 8, `NS.Tooltip.ShowItem`, see *Item tooltip*) with `Need N · Have N`, the
-  note (always), the source while the TradeCraft block is off, and the click hints after it. A repaint under a
+  item tooltip (owner ruling 8, `NS.Tooltip.ShowItem`, see *Item tooltip*) with no TradeCraft block,
+  then one need line (`Need N · Have N`; the Mats tree's mat: `Held: N`) and one hint line kept to one
+  line (none in a view that is not live: test mode, a static view); the row's note is on its card and
+  its Source in its column. A repaint under a
   still pointer (wheel, rebuild) re-shows it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
   the cells and the go column (`NS.TreeRows.FitName`, the pane width from `View:Layout`: the Recipe
   tree's pane is `C.RECIPE_TREE.TREE_W`, 330 px, in both placements). Selecting lists the node's sources on the right: makers, vendors
@@ -421,7 +423,7 @@ recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3, its Footer readin
 shows `NS.TestMode.BarModel()` (the mockup's thirteen categories) under its own strip, the tracker
 shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper Ore) under a strip on its
 top edge whether or not anything is tracked, and the item tooltip block on Mild Spices reads
-`NS.TestMode.TooltipLines` (the mockup's vendor, used-in and held lines). Off, or combat: the window
+`NS.TestMode.TooltipLines` (the test marker, then the vendor line with its Nearest spot, then used-in). Off, or combat: the window
 test mode opened closes, the bar goes back to its real model, the tracker to the tracked recipes (or
 hides), and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent on every edge; the tracker and
 the tooltip subscribe to it. Each sample goes through its surface's own render path.

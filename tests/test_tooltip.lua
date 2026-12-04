@@ -360,7 +360,8 @@ end
 local function surfaceExtras(c)
     return function()
         return { { left = "Need 2 · Have 0", token = "gtip.value" },
-                 { left = c.NS.L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"], token = "gtip.muted" } }
+                 { left = c.NS.L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"], token = "gtip.muted",
+                   wrap = false } }
     end
 end
 

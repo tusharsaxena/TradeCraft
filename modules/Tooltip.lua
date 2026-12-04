@@ -16,7 +16,7 @@ local addonName, NS = ...
 -- A HOVER NEVER LOADS ForeverDB (the plan's Global Constraints): sources are read through
 -- NS.Classify, which reads ForeverDB only once the Recipe tree or the reagent badges loaded it; until
 -- then the block says where to look. In combat it writes only the cheap lines (the recipe table's
--- Crafted, used-in, held): no source, vendor or spot read. A forbidden tooltip is never written and
+-- Crafted and used-in): no source, vendor or spot read. A forbidden tooltip is never written and
 -- a secret item id never read (TooltipBlock's Writable and ItemID). An item that is no mat and no
 -- reagent of any recipe gets no block. The recipe index (LibKa0s-Recipes builds it lazily on the
 -- first lookup) is warmed out of combat on the stand-up's next frame; until it is built, a combat

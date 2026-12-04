@@ -326,6 +326,17 @@ test("tree rows: a reagent row's tooltip is the game item tooltip, then Need and
     herb.node.note = L["made from itself"]
     assertEqual(#NS.TreeRows.ItemExtras(RT.View(), herb.node), 2, "a note stays on the card, not in the tooltip")
     herb.node.note = nil
+    local extras = NS.TreeRows.ItemExtras(RT.View(), herb.node)
+    assertEqual(extras[2].token, "gtip.muted", "the hint in the hint token")
+    assertTrue(extras[2].wrap == false, "the hint kept to one line (wrap = false)")
+    -- a view that is not live (test mode, a static view): Ctrl, Shift and Right-click do nothing there,
+    -- so no hint line promises them; the need line stays
+    local still = NS.TreeRows.ItemExtras({ static = true, nav = "recipe" }, herb.node)
+    assertEqual(#still, 1, "a static view: the need line alone")
+    assertEqual(still[1].left, need, "the need line")
+    NS.State.testMode = true
+    assertEqual(#NS.TreeRows.ItemExtras(RT.View(), herb.node), 1, "test mode: the need line alone")
+    NS.State.testMode = false
     herb.select:__fire("OnLeave")
     assertEqual(shown, 0, "no Ka0s tooltip on a reagent row")
     -- the Mats tree: its root (the mat) is an item; a recipe row keeps the Ka0s tooltip
