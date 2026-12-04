@@ -107,22 +107,27 @@ check.
 - **ROWS-1. Pips.** With some mats in your bags, open a profession you know (Blacksmithing, say) → a
   recipe you can craft now shows a green `×N` pip left of its name, one you hold some of the mats for
   a yellow `satisfied/total` pip, one a known sub-recipe makes craftable (smelt the bars it needs) a
-  blue `+N` pip, and one you hold nothing for no pip. Category headers carry none. The pip does not
-  cover the name, the row's left edge or its expand arrow; record what you see. Clicking a recipe
+  blue `+N` pip, and one you hold nothing for no pip. Category headers carry none, and neither does a
+  recipe you have not learned. The pip does not cover the name, the row's left edge or its expand
+  arrow; on Retail's layout the skill-up difficulty icon sits just left of the name, so record
+  whether the pip covers it (the owner rules on moving the pip from what you record). Clicking a recipe
   selects it and the Create button works as before. Result:
 - **ROWS-2. Repaint.** With the window open, take a mat out of the bank or sell one → within a moment
   the pips on screen change; scroll the list → rows that come into view are right too. No Lua error.
   Result:
-- **ROWS-3. Have mats chip.** Click the Have mats chip beside Filter → its label lights, recipes with
+- **ROWS-3. Have mats chip.** Click the Have mats chip above Filter → its label lights, recipes with
   no pip dim (the name side; the right edge stays readable), and within a second the label reads
   `Have mats (N)`; click it again → nothing is dimmed. Set Recipe list → Have mats filter to Hide →
   rows still dim, not hide. No frame hitch when turning it on with a long list (`/tc perf` names the
   `rows` and `filter` buckets). Result:
 - **ROWS-4. Beside SkillUpForever.** With SkillUpForever enabled, open the same profession → its
   numbers on each row's right edge stay readable with the pips drawn and with the Have mats dim on;
-  the chip does not cover the Filter button or the search box. Record where each sits. Result:
-- **ROWS-5. A linked view.** Open another player's profession link → no pips, no chip, nothing dimmed;
-  back on your own profession they return. Result:
+  the chip, above the Filter button with its right edge in line, covers neither the Filter button,
+  the search box nor the recipe details to the list's right. Record where each sits. Result:
+- **ROWS-5. A linked view.** With your own profession already open, click another player's
+  profession link → no pips, no chip, nothing dimmed, with the Have mats filter off and with it on;
+  back on your own profession they return. Close the window, loot a few items, reopen → the pips are
+  right at once. Result:
 - **ROWS-6. Disable.** `/tc disable` with the window open → every pip, dim and the chip go; scroll
   the list → nothing is drawn; `/tc enable` → they come back. Result:
 

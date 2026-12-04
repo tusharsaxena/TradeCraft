@@ -5,25 +5,42 @@ local _, NS = ...
 -- HOW IT HANGS ON. Attach() waits for Blizzard_Professions (EventUtil.ContinueOnAddOnLoaded), then
 -- registers one ScrollUtil.AddInitializedFrameCallback on CraftingPage.RecipeList.ScrollBox. The
 -- ScrollBox calls it for each row it lays out, so a pip is evaluated only for a row on screen, and
--- NS.Craft's memo keeps a repeat free. The callback cannot be unregistered: while the addon is stood
--- down it returns at once (the Lifecycle latch). Nothing hooks CraftRecipe, CraftingPage:Init or
--- ShowUIPanel, and nothing is called that is protected.
+-- NS.Craft's memo keeps a repeat free. The callback stays registered by choice (it is keyed to RL as
+-- its owner, so it could be removed): while the addon is stood down it returns at once (the
+-- Lifecycle latch), which keeps a stand-up from having to find the list again. A failed hook is
+-- retried on the next stand-up and on the next data-source change. Nothing hooks CraftRecipe,
+-- CraftingPage:Init or ShowUIPanel, and nothing is called that is protected.
+--
+-- BLIZZARD SOURCE (checked against Retail, wow-ui-source@7e99107; WoW Forever's own layout is smoke
+-- rows ROWS-1 and ROWS-4):
+--   Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:21-30  AddInitializedFrameCallback; the live
+--     wrapper calls back (owner, frame, elementData), an older one (frame, elementData): onRowInit
+--     takes both.
+--   Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:23,41  node:GetData().recipeInfo
+--   Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml:32  FilterDropdown, TOPRIGHT
+--     (-8, -9) of the list; :53-59 SearchBox, its RIGHT on the dropdown's LEFT; :140 the row's
+--     SkillUps button at the row's LEFT; :178 Label, LEFT on SkillUps' RIGHT + 4; :184 Count.
+--   Blizzard_Professions/Blizzard_ProfessionsCrafting.xml:135-148  RecipeList 274 wide, the
+--     SchematicForm 2 px to its right (so nothing of ours may hang off the list's right edge).
 --
 -- NOTHING IS WRITTEN TO A BLIZZARD FRAME. Each decorated row's state lives in `deco`, a weak-keyed
 -- side table: { holder, pip, bg, text, dim }, every one our own frame or region, parented to the row.
 -- The pip sits LEFT of the row's Label, clear of the right edge where SkillUpForever draws its text;
 -- the Have mats dim is our own texture from the row's left edge to the Label's right end, so the
 -- right edge (SkillUpForever's numbers, Blizzard's skill-up mark) stays readable and the row's own
--- alpha is never set. A header row (no recipeInfo) and a linked or guild view are left alone.
+-- alpha is never set. A header row (no recipeInfo), a linked or guild view, and a recipe the open
+-- profession lists as not learned carry no pip.
 --
--- THE HAVE MATS FILTER. A chip (our own Button) beside the list's Filter dropdown toggles it, for the
+-- THE HAVE MATS FILTER. A chip (our own Button) above the list's Filter dropdown toggles it, for the
 -- session (NS.State.listFilter). While on, a row with no pip is dimmed. "Hide" is not taken yet: it
 -- needs a safe path into the list's data provider, unverified on WoW Forever, so `filterMode =
 -- "hide"` dims too until `/tc probe` and the owner's smoke run lift it (the plan's conservative
 -- defaults). The chip's count comes from a FULL PASS over the open profession's learned recipes,
 -- which is too dear for one frame (about 15 ms a profession): it runs as a queue of AceTimer slices,
--- each at most C.RECIPE_LIST.SLICE_MS (about 2 ms), and a bag, known-recipe or data-source change
--- restarts it rather than stacking a second. The pass also warms NS.Craft's memo for scrolling.
+-- each at most C.RECIPE_LIST.SLICE_MS (about 2 ms), only while the list is shown, and a bag,
+-- known-recipe or data-source change restarts it rather than stacking a second. Each pass carries a
+-- generation, so a timer left over from an older pass returns at once. The pass also warms
+-- NS.Craft's memo for scrolling.
 --
 -- Perf: a repaint is one `rows` bracket, a slice one `filter` bracket.
 
@@ -39,12 +56,15 @@ local PIP = {
     partial = { fg = "tc.pipPartial", bg = "tc.pipPartialBg" },
     sub     = { fg = "tc.pipSub", bg = "tc.pipSubBg" },
 }
+local NONE = { state = "none" }   -- what an unlearned recipe paints as
 
 local deco = setmetatable({}, { __mode = "k" })   -- [Blizzard row] = our decoration
-local requested = false   -- Attach() handed its callback to EventUtil
+local requested = false   -- Attach() handed its callback to EventUtil and it has not failed
 local box, list           -- the hooked ScrollBox and its RecipeList, once attached
 local chip
 local job, slice          -- the filter's running pass and its pending AceTimer handle
+local gen = 0             -- the pass generation: a timer from an older one returns at once
+local waits = 0           -- how often this pass has waited for the list to be ready
 local count               -- the last finished pass's count, nil while none is current
 
 -- ── brackets and reads ──────────────────────────────────────────────────────────────────────
@@ -62,6 +82,13 @@ local function bracket(key, fn)
 end
 
 local function running() return not NS.IsStoodDown() end
+
+-- Whether the hooked recipe list is on screen (IsVisible: shown, and every parent shown).
+local function listShown()
+    if type(list) ~= "table" or type(list.IsVisible) ~= "function" then return false end
+    local ok, v = pcall(list.IsVisible, list)
+    return ok and v == true
+end
 
 -- The recipe a row shows: its node's recipeInfo.recipeID, or nil for a header or an unreadable row.
 local function recipeOf(row, data)
@@ -137,26 +164,37 @@ local function showPip(d, e)
     d.pip:Show()
 end
 
--- Paint one row: a header, a linked view or a stood-down addon leaves it bare.
+-- Whether a row can show anything at all: a pip, or the filter's dim.
+local function rowsWanted()
+    return NS.GetSetting("list.pips") == true or NS.State.listFilter == true
+end
+
+-- Paint one row: a header, a linked view, a stood-down addon, or pips off with the filter off leave
+-- it bare (and unevaluated). A recipe the profession lists as not learned paints as "none", the
+-- rule the filter's count uses, so the dim and the count agree.
 local function paintRow(row, data)
     local id = running() and recipeOf(row, data)
     local d = deco[row]
-    if not id or NS.Compat.TradeSkillForeign() then
+    if not id or not rowsWanted() or NS.Compat.TradeSkillForeign() then
         if d then d.holder:Hide() end
         return
     end
     d = d or decorate(row)
-    local e = NS.Craft:Evaluate(id)
+    local e = NS.Compat.RecipeLearned(id) and NS.Craft:Evaluate(id) or NONE
     showPip(d, e)
     tintFill(d.dim, "tc.dim")
     d.dim:SetShown(NS.State.listFilter == true and PIP[e.state] == nil)
     d.holder:Show()
 end
 
--- The ScrollBox's initializer (frame, elementData). The latch: a no-op while stood down.
-local function onRowInit(row, data)
+-- The ScrollBox's initializer. The live ScrollUtil wrapper calls back (owner, frame, elementData),
+-- an older one (frame, elementData); the owner is RL, so a leading RL is dropped. The latch: a
+-- no-op while stood down.
+local function onRowInit(a, b, c)
     if not running() then return end
-    paintRow(row, data)
+    if a == RL then a, b = b, c end
+    if type(a) ~= "table" then return end
+    paintRow(a, b)
 end
 
 -- ── the Have mats chip ──────────────────────────────────────────────────────────────────────
@@ -194,12 +232,15 @@ local function chipTooltipHide(self)
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, self) end
 end
 
+-- The chip sits ABOVE the Filter dropdown, right edges aligned: the dropdown is 8 px in from the
+-- list's right edge and the SchematicForm starts 2 px past it, and the search box runs up to the
+-- dropdown's left (see the source notes at the top), so beside it there is no room on either side.
 local function buildChip()
-    local anchor = list.FilterDropdown or list.FilterButton or list.SearchBox
+    local anchor = list.FilterDropdown or list.FilterButton
     local b = CreateFrame("Button", nil, list)
     b:SetSize(LIST.CHIP_W, LIST.CHIP_H)
     if anchor then
-        b:SetPoint("LEFT", anchor, "RIGHT", LIST.CHIP_GAP, 0)
+        b:SetPoint("BOTTOMRIGHT", anchor, "TOPRIGHT", 0, LIST.CHIP_RISE)
     else
         b:SetPoint("BOTTOMRIGHT", list, "TOPRIGHT", 0, LIST.CHIP_GAP)
     end
@@ -215,16 +256,24 @@ end
 
 -- ── the filter's full pass (time-sliced) ────────────────────────────────────────────────────
 
+-- Drop the running pass: its pending timer canceled, and the generation bumped so a timer that
+-- slipped through anyway returns at once.
 local function cancelPass()
+    gen = gen + 1
     if slice then NS.addon:CancelTimer(slice) end
     job, slice = nil, nil
 end
 
 local function passWanted()
-    return running() and box ~= nil and NS.State.listFilter == true and not NS.Compat.TradeSkillForeign()
+    return running() and box ~= nil and NS.State.listFilter == true and listShown()
+        and not NS.Compat.TradeSkillForeign()
 end
 
 local step   -- forward: a slice schedules the next
+
+local function schedule(g, delay)
+    slice = NS.addon:ScheduleTimer(step, delay, g)
+end
 
 local function finish(j)
     job, slice = nil, nil
@@ -248,29 +297,55 @@ local function runSlice()
         if debugprofilestop() - t0 >= LIST.SLICE_MS then break end
     end
     if j.i > #j.ids then return finish(j) end
-    slice = NS.addon:ScheduleTimer(step, 0)
+    schedule(j.gen, 0)
 end
 
-step = function()
+-- The pass's job, built once the list is ready to read. Not ready: try again after PASS_DELAY, up
+-- to READY_TRIES times, the count left nil (the chip reads plain "Have mats") meanwhile.
+local function startJob(g)
+    if NS.Compat.TradeSkillReady() then
+        job = { ids = NS.Compat.AllRecipeIDs(), i = 1, learned = 0, matched = 0, gen = g }
+        return job
+    end
+    waits = waits + 1
+    if waits <= LIST.READY_TRIES then schedule(g, LIST.PASS_DELAY) end
+    return nil
+end
+
+step = function(g)
+    if g ~= gen then return end
     slice = nil
     if not passWanted() then
         job = nil
         return
     end
-    if not job then job = { ids = NS.Compat.AllRecipeIDs(), i = 1, learned = 0, matched = 0 } end
+    if not job and not startJob(g) then return end
     bracket("filter", runSlice)
 end
 
 -- Start the pass over (after PASS_DELAY, past the data core's debounces), dropping any running one.
 local function restartPass()
     cancelPass()
-    count = nil
+    count, waits = nil, 0
     paintChip()
     if not passWanted() then return end
-    slice = NS.addon:ScheduleTimer(step, LIST.PASS_DELAY)
+    schedule(gen, LIST.PASS_DELAY)
+end
+
+-- Stop the pass and forget its count (the filter turned off).
+local function stopPass()
+    cancelPass()
+    count = nil
+    paintChip()
 end
 
 -- ── attaching ───────────────────────────────────────────────────────────────────────────────
+
+-- The list came on screen: rows that went stale while it was hidden, then the pass.
+local function onListShow()
+    RL:Repaint()
+    restartPass()
+end
 
 --- Hang on the open recipe list: the row initializer, the chip, the list's OnShow. Once; true when
 --- attached. Called by Attach's EventUtil callback (and by Attach itself without EventUtil).
@@ -285,17 +360,24 @@ function RL:Hook()
     end
     box, list = sb, l
     buildChip()
-    if type(l.HookScript) == "function" then l:HookScript("OnShow", function() restartPass() end) end
+    if type(l.HookScript) == "function" then l:HookScript("OnShow", onListShow) end
     NS.Debug("List", "recipe list attached")
     return true
 end
 
 --- Attach to the Professions window once Blizzard_Professions has loaded (at once if it already
---- has). Idempotent; run by every stand-up.
+--- has). Idempotent; run by every stand-up and every data-source change. A hook that failed (the
+--- list not built yet) leaves `requested` false, so the next call tries again.
 function RL:Attach()
     if box or requested then return end
-    requested = NS.Compat.ContinueOnAddOnLoaded("Blizzard_Professions", function() RL:Hook() end)
-    if not requested then RL:Hook() end
+    requested = true
+    local queued = NS.Compat.ContinueOnAddOnLoaded("Blizzard_Professions", function()
+        if not RL:Hook() then requested = false end
+    end)
+    if not queued then
+        requested = false
+        RL:Hook()
+    end
 end
 
 --- Whether the row initializer is registered (diagnostics).
@@ -306,22 +388,33 @@ end
 
 -- ── the surface ─────────────────────────────────────────────────────────────────────────────
 
---- Repaint every row on screen (ScrollBox:ForEachFrame), in one `rows` bracket.
+--- Repaint the chip, and every row on screen (ScrollBox:ForEachFrame) in one `rows` bracket. The
+--- rows are skipped while the list is hidden; its OnShow repaints them.
 function RL:Repaint()
     if not box or not running() then return end
-    bracket("rows", function() box:ForEachFrame(paintRow) end)
     paintChip()
+    if not listShown() then return end
+    bracket("rows", function() box:ForEachFrame(paintRow) end)
 end
 
---- Turn the Have mats filter on or off for the session. Refused (stays off) while stood down.
+--- Turn the Have mats filter on or off for the session. Refused while stood down, and turning it on
+--- is refused on a linked or guild view.
 --- @param on boolean
---- @return boolean the filter's state after the call
+--- @return boolean the filter's state after the call (false when refused)
 function RL:SetFilter(on)
     if not running() then return false end
+    if on == true and NS.Compat.TradeSkillForeign() then
+        paintChip()
+        return false
+    end
     NS.State.listFilter = on == true
     NS.Debug("List", "Have mats filter %s", NS.State.listFilter and "on" or "off")
     RL:Repaint()
-    if NS.State.listFilter then restartPass() else cancelPass() count = nil paintChip() end
+    if NS.State.listFilter then
+        restartPass()
+    else
+        stopPass()
+    end
     return NS.State.listFilter
 end
 
@@ -353,21 +446,26 @@ if target then
     target:RegisterMessage(NS.MSG.KNOWN_CHANGED, changed)
 end
 
--- A profession switch: the pass restarts on the new list (it starts after PASS_DELAY, by when the
--- data core's own refresh has read it).
+-- A profession switch, or a switch to or from a linked or guild view: attach if a hook failed, the
+-- chip shown or hidden for the new view, and the pass restarted on the new list (it starts after
+-- PASS_DELAY, by when the data core's own refresh has read it).
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_DATA_SOURCE_CHANGED", "OnRecipeListSource" }
 
 function NS.addon:OnRecipeListSource()
+    if not running() then return end
+    RL:Attach()
+    paintChip()
     if NS.State.listFilter then restartPass() end
 end
 
--- The stand-down: the filter off, the pass dropped, every decoration and the chip hidden (the row
+-- The stand-down: the filter off, the pass canceled, every decoration and the chip hidden (the row
 -- initializer stays registered and no-ops). The stand-up: attach if not yet, repaint, chip back.
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     NS.State.listFilter = false
-    job, slice, count = nil, nil, nil
+    cancelPass()
+    count = nil
     for _, d in pairs(deco) do d.holder:Hide() end
     if chip then chip:Hide() end
 end
@@ -376,4 +474,3 @@ NS.STAND_UP[#NS.STAND_UP + 1] = function()
     RL:Attach()
     RL:Repaint()
 end
-

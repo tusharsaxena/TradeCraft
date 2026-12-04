@@ -157,7 +157,9 @@ function Compat.RecipeListFrame()
 end
 
 --- Register `fn(frame, elementData)` for every row `scrollBox` lays out
---- (ScrollUtil.AddInitializedFrameCallback, which cannot be unregistered). False without the API.
+--- (ScrollUtil.AddInitializedFrameCallback, registered under `owner`; the caller keeps it and gates
+--- it itself). `fn` may be called (owner, frame, elementData) or (frame, elementData). False without
+--- the API.
 --- @return boolean
 function Compat.AddRowInitializer(scrollBox, fn, owner)
     local SU = ScrollUtil

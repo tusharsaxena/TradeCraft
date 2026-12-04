@@ -22,7 +22,7 @@ One dispatcher (`NS.FEATURE_EVENTS`): each module appends `{ event, method }` ro
 | `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder) | `modules/MatsBar.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
-| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (restarts the Have mats pass) | `modules/Known.lua`, `modules/RecipeList.lua` |
+| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass) | `modules/Known.lua`, `modules/RecipeList.lua` |
 
 The item-data event (`ITEM_DATA_LOAD_RESULT`) arrives with the first surface that draws a name or an
 icon (the plan's M5 and M6).
@@ -62,20 +62,29 @@ icon (the plan's M5 and M6).
   has loaded). The hook registers one `ScrollUtil.AddInitializedFrameCallback` on
   `ProfessionsFrame.CraftingPage.RecipeList.ScrollBox`, builds the Have mats chip beside the list's
   Filter dropdown and hooks the list's `OnShow` (`HookScript`, non-writing). It never hooks
-  `CraftRecipe`, `CraftingPage:Init` or `ShowUIPanel`.
-- **Rows.** The ScrollBox calls the initializer for each row it lays out. While stood down it
-  returns at once (the callback cannot be unregistered). A header (no `recipeInfo`) and a linked or
-  guild view are left bare. Otherwise `NS.Craft:Evaluate(recipeID)` (memoized) sets the pip: `×N`,
+  `CraftRecipe`, `CraftingPage:Init` or `ShowUIPanel`. A hook that fails (the list not built yet)
+  is tried again on the next stand-up and the next `TRADE_SKILL_DATA_SOURCE_CHANGED`.
+- **Rows.** The ScrollBox calls the initializer for each row it lays out, as `(owner, frame,
+  elementData)` on Retail's live ScrollUtil or `(frame, elementData)` on an older one; both are read.
+  While stood down it returns at once (the callback stays registered by choice). A header (no
+  `recipeInfo`), a linked or guild view, and every row while `list.pips` is off and the filter is
+  off are left bare and unevaluated. A recipe the profession lists as not learned
+  (`GetRecipeInfo().learned`) paints as "none": no pip, and dimmed under the filter, the same rule
+  the chip's count uses. Otherwise `NS.Craft:Evaluate(recipeID)` (memoized) sets the pip: `×N`,
   `satisfied/total`, `+N`, or none; the row's decoration (our holder frame, pip and dim texture) is
   kept in a weak-keyed side table, never on the row.
-- **Repaints.** `BAGS_CHANGED`, `KNOWN_CHANGED`, a `list.*` setting, a profile switch and the stand-up
-  repaint the rows on screen (`ScrollBox:ForEachFrame`), one `rows` bracket.
+- **Repaints.** `BAGS_CHANGED`, `KNOWN_CHANGED`, a `list.*` setting, a profile switch, the stand-up
+  and the list's `OnShow` repaint the rows on screen (`ScrollBox:ForEachFrame`), one `rows`
+  bracket. While the list is hidden only the chip is repainted; the rows wait for the `OnShow`.
 - **The Have mats filter.** The chip toggles `NS.State.listFilter` (session only, off while stood
-  down). On, a row with no pip is dimmed (both `filterMode`s for now). The chip's count is a full
-  pass over the open profession's learned recipes (`GetAllRecipeIDs` + `GetRecipeInfo().learned`),
-  started 0.25 s after the filter turns on, the list shows, the data source changes, or the bags or
-  learned recipes change; it runs as AceTimer slices of at most 2 ms (`filter` brackets), and a new
-  trigger cancels the running pass rather than stacking a second.
+  down; turning it on is refused on a linked or guild view, where the chip is hidden). On, a row
+  with no pip is dimmed (both `filterMode`s for now). The chip's count is a full pass over the open
+  profession's learned recipes (`GetAllRecipeIDs` + `GetRecipeInfo().learned`), started 0.25 s after
+  the filter turns on, the list shows, the data source changes, or the bags or learned recipes
+  change, and only while the list is shown. It waits for `IsTradeSkillReady` (0.25 s at a time, at
+  most 8 times, the chip reading plain "Have mats" meanwhile), then runs as AceTimer slices of at
+  most 2 ms (`filter` brackets). A new trigger cancels the running pass rather than stacking a
+  second, and each pass carries a generation, so a timer from an older pass returns at once.
 
 ## The stand-down
 

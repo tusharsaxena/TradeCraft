@@ -47,13 +47,15 @@ C.MATS_BAR = { NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160 }
 
 -- The recipe list's decorations (modules/RecipeList.lua): the pip's height, its text's side padding
 -- and its gap to the row's label (the pip sits LEFT of the label, clear of the right edge where
--- SkillUpForever draws); the Have mats chip's size and its gap to the list's Filter button; the delay
--- before the filter's full pass starts (past the data core's 0.2 s debounces, so the list is ready),
--- and the pass's budget per frame.
+-- SkillUpForever draws); the Have mats chip's size, its rise above the Filter dropdown's top (the
+-- dropdown sits 9 px under the list's top, so 13 leaves the chip 4 px clear of the list) and its gap
+-- above the list when there is no dropdown; the delay before the filter's full pass starts (past the
+-- data core's 0.2 s debounces), how often the pass waits that long again for a list that is not ready
+-- yet, and the pass's budget per frame.
 C.RECIPE_LIST = {
     PIP_H = 14, PIP_PAD = 3, PIP_GAP = 3, PIP_MIN_W = 18,
-    CHIP_W = 84, CHIP_H = 20, CHIP_GAP = 4,
-    PASS_DELAY = 0.25, SLICE_MS = 2,
+    CHIP_W = 84, CHIP_H = 20, CHIP_GAP = 4, CHIP_RISE = 13,
+    PASS_DELAY = 0.25, READY_TRIES = 8, SLICE_MS = 2,
 }
 
 -- The category order (the design spec's §6.2, the plan's Global Constraints): the mats bar's

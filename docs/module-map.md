@@ -33,7 +33,7 @@ position says so beside its TOC line (toc-file-§5).
 | `modules/RecipeFacts.lua` | `NS.RecipeFacts`: a recipe's reagents and yield, the live schematic first, LibKa0s-Recipes-1.0 after; `Version()` per invalidation | takes a bus target at load |
 | `modules/Craftability.lua` | `NS.Craft`: craftable now, the pip state and the "+N" from known sub-recipes (a batched, bounded simulation), memoized | conventional |
 | `modules/Classify.lua` | `NS.Classify`: an item's primary source badge, its source list and its mat category | conventional; nothing here loads ForeverDB but `LoadSources` |
-| `modules/RecipeList.lua` | `NS.RecipeList`: the mats pip on each recipe row (a ScrollBox init callback, latch-gated, state in a weak-keyed side table), the Have mats chip and its time-sliced full pass | takes a bus target and appends an event row, a stand-down and a stand-up step at load |
+| `modules/RecipeList.lua` | `NS.RecipeList`: the mats pip on each recipe row (a ScrollBox init callback, latch-gated, state in a weak-keyed side table), the Have mats chip and its time-sliced full pass (run only while the list is shown, generation-guarded) | takes a bus target and appends an event row, a stand-down and a stand-up step at load |
 | `modules/TestMode.lua` | test mode's sample mats and sample recipe | conventional |
 | `modules/TreeWindow.lua` | `NS.TreeWindow`, the standalone Mats tree window; the Show window binding's button | publishes `NS.BINDINGS` for the General page |
 | `modules/MatsBar.lua` | `NS.MatsBar`, the mats bar HUD and the `bar` verb's act | appends event rows and a handler on `NS.addon` at load |

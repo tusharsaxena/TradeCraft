@@ -205,7 +205,23 @@ the plan's conservative defaults hold:
   `ScrollUtil.AddInitializedFrameCallback` (rows handed as `frame, elementData`, the node's
   `GetData().recipeInfo.recipeID`), the row's `Label`, and `RecipeList.FilterDropdown` for the chip
   (`FilterButton`, then `SearchBox`, as fallbacks). A missing piece leaves the list bare with no
-  error and a debug line. Whether the list exposes a filter or data-provider hook
+  error and a debug line. Checked against Retail's source at wow-ui-source@7e99107
+  (Gethe/wow-ui-source, `live`, 2026-12-04):
+  `Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:21-30`
+  (`AddInitializedFrameCallback` registers through `RegisterCallback(…, owner)`, so it could be
+  removed by owner; the live wrapper calls back `(owner, frame, elementData)`, an older one
+  `(frame, elementData)`, and the initializer reads both),
+  `Interface/AddOns/Blizzard_SharedXML/EventUtil.lua:67` (`ContinueOnAddOnLoaded`, at once when
+  loaded), `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:23,41`
+  (`node:GetData().recipeInfo`),
+  `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml:32` (the
+  `FilterDropdown`, TOPRIGHT −8, −9 of the list), `:53-59` (the `SearchBox`, its RIGHT on the
+  dropdown's LEFT), `:140` (the row's `SkillUps` difficulty icon at its LEFT), `:178` (`Label`, LEFT
+  on `SkillUps`' RIGHT + 4), `:184` (`Count`, right of the label), and
+  `Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml:135-148` (`RecipeList` 274
+  wide, the `SchematicForm` 2 px to its right). So the chip sits above the Filter dropdown, not
+  beside it, and the pip, left of the label, may cover the skill-up icon (smoke row ROWS-1 records
+  what WoW Forever draws there). Whether the list exposes a filter or data-provider hook
   (`ScrollBox.GetDataProvider` is a probe fact) decides whether the Have mats filter can hide rows;
   until it is measured the filter dims under both `list.filterMode` values, which needs no hook into
   the list's data. `/tc probe` reads each path (smoke rows DATA-1, ROWS-1 to ROWS-4). *Measured:* not

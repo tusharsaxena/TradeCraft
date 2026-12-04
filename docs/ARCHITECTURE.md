@@ -71,7 +71,8 @@ becomes readable.
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
 the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
-learned-recipe cache; the data-source change also restarts the Have mats pass). The recipe list
+learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
+view, retries a recipe-list hook that failed, and restarts the Have mats pass). The recipe list
 hangs on Blizzard_Professions through `EventUtil.ContinueOnAddOnLoaded`, not an event row. Registered on enable and on every stand-up, all taken down by the stand-down
 ([data-flow.md](data-flow.md)).
 
@@ -82,7 +83,8 @@ hangs on Blizzard_Professions through `EventUtil.ContinueOnAddOnLoaded`, not an 
 - Nothing writes a field onto a Blizzard frame. The recipe-list pips (the plan's M3) keep each row's
   decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
   texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
-  (latch-gated, since it cannot be unregistered) and a `HookScript("OnShow")` on the list; the
+  (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
+  its owner, so it could be removed) and a `HookScript("OnShow")` on the list; the
   docked tree (the plan's M5) will do the same.
 - Never `C_TradeSkillUI.CraftRecipe`, never `CraftingPage:Init`, never `ShowUIPanel` on a Blizzard
   panel.
@@ -109,9 +111,15 @@ hangs on Blizzard_Professions through `EventUtil.ContinueOnAddOnLoaded`, not an 
 - The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with
   `list.filterMode = "hide"`, until a safe path into the recipe list's data provider is measured on
   WoW Forever ([forever-quirks.md](forever-quirks.md)). Its on/off is for the session.
-- The recipe-list pip and the Have mats chip are anchored by the Retail layout (the pip left of the
-  row's label, the chip right of the Filter dropdown); their fit on WoW Forever's window, beside
-  SkillUpForever, is smoke rows ROWS-1 and ROWS-4.
+- The recipe-list pip and the Have mats chip are anchored by the Retail layout, checked against
+  wow-ui-source@7e99107 ([forever-quirks.md](forever-quirks.md)): the pip left of the row's label,
+  the chip above the Filter dropdown. On Retail's layout the space left of the label is the row's
+  skill-up difficulty icon (`SkillUps`), so the pip may cover it; the plan anchors the pip there to
+  keep the right edge free for SkillUpForever, and the owner rules on moving it once smoke row
+  ROWS-1 records what WoW Forever draws there. Their fit, beside SkillUpForever, is smoke rows
+  ROWS-1 and ROWS-4.
+- The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
+  closed repaints nothing and starts no pass; reopening it repaints and passes again.
 - The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
 - `libs/LibKa0s/` and `tests/_kit/` are vendored from a pre-release commit (46b24638, ahead of
   v1.125.0); re-vendor from the release tag before v0.1.0 ships (the plan's M10).

@@ -295,6 +295,24 @@ else
 - Diagnostics: `integrations` gains `recipe list: attached= filter= passCount=`. The probe gains `ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoaded`, `RecipeList.FilterDropdown` and `RecipeList.ScrollBox.GetDataProvider`.
 - Tests: the kit has no ScrollBox mock, so `tests/test_recipe_list.lua` builds a fake Professions window with a recorded `GetPoint` (the kit's frames answer GetPoint with themselves). `tests/datacore_env.lua` passes `opts.mock` through. Review Focus 4's "linked view untouched" is in it and checks three things: no pip, no evaluation, no known-cache write.
 
+**M3 review fixes (sha in the ledger), recorded here.**
+
+- Major fixed (both reviews): the chip is repainted on every `TRADE_SKILL_DATA_SOURCE_CHANGED`, filter on or off, so it hides when the open window switches to a linked or guild view and comes back on your own. `SetFilter(true)` is refused (returns false, state unchanged) on a linked or guild view.
+- Major fixed (review 2; minor in review 1): the filter's work runs only while the list is shown. `passWanted` and the row half of `Repaint` check `list:IsVisible()` (pcall-guarded); the chip is still repainted. The list's `OnShow` repaints the rows and restarts the pass.
+- Found while citing the source (review 2's citation minor): Retail's live `ScrollUtil.AddInitializedFrameCallback` calls back `(owner, frame, elementData)` (wow-ui-source@7e99107 `ScrollUtil.lua:26-28`), not `(frame, elementData)` as M3 assumed, so on that shape no pip would ever have painted. `onRowInit` drops a leading owner (`RL`) and reads both shapes; the fake now calls the live shape by default and one case calls the older one.
+- Chip placement (review 2's citation minor, acting on its "change the anchors" branch): the Filter dropdown sits 8 px in from the list's right edge and the SchematicForm starts 2 px past it, so a chip right of the dropdown hung about 80 px over the recipe details, and the search box fills the space to its left. The chip now sits ABOVE the dropdown, right edges aligned (`C.RECIPE_LIST.CHIP_RISE` = 13). The `SearchBox` fallback is gone; with no dropdown the chip sits above the list's top-right.
+- Not changed, for the owner: on Retail's layout the space left of the row's Label is the `SkillUps` difficulty icon (`Blizzard_ProfessionsRecipeList.xml:140,178`), so the pip may cover it. Moving it (say, right of Blizzard's `Count`) would contradict this milestone's "Anchored LEFT of row.Label" and push it toward SkillUpForever's right edge (carry-over 3). Smoke row ROWS-1 now asks what WoW Forever draws there; the owner rules from that.
+- Unlearned recipes (review 1): a recipe `GetRecipeInfo().learned` reports false paints as "none" (no pip, dimmed under the filter), the rule the chip's count already used, so the dim and the count agree. Chosen over counting unlearned recipes, because a pip on a recipe you cannot craft would mislead.
+- Not-ready list (review 1): the pass checks `Compat.TradeSkillReady()` before it reads `GetAllRecipeIDs`, and waits `PASS_DELAY` again up to `C.RECIPE_LIST.READY_TRIES` = 8 times, the chip reading plain "Have mats" meanwhile. Skipped, the optional part: restarting the pass on every `TRADE_SKILL_LIST_UPDATE`. That event fires after every craft, and the craft's own `BAGS_CHANGED` already restarts the pass.
+- Pass lifetime (review 1): the stand-down calls `cancelPass()`, and every pass carries a generation (bumped by `cancelPass`, handed to `step` through `ScheduleTimer`), so a stale timer returns at once even if a later stand-down cancels timers selectively.
+- Failed hook (review 1): `requested` goes back to false when `Hook` fails, and `OnRecipeListSource` calls `Attach`, so the next stand-up or the next profession opened tries again.
+- Wording (review 2): the init callback is registered under `RL` as owner and could be removed; module header, `Compat.AddRowInitializer`, ARCHITECTURE Taint Notes and data-flow now say it stays registered by choice and is latch-gated.
+- `list.pips` off with the filter off (review 2): `paintRow` returns before `NS.Craft:Evaluate`, holder hidden.
+- Style (review 2): the filter-off branch of `SetFilter` is a multi-line block through a `stopPass()` helper.
+- History (review 2): commit 9a26343 was not green on its own (a British spelling in a test line, fixed by 779acb7), and the M3 failing suite landed with the implementation in one commit. Neither is rewritten (the branch history stands until the owner says otherwise). For this fix the new cases were run red against 26f2468's module (12 recipe-list cases failed) before landing green with the code in one commit, because every commit must pass the gate.
+- Plan (both reviews): the M8 Recipe list bullet no longer lists pip color rows, pointing at the M3 decision; the owner can overrule it, and schema.md then gets the rows back.
+- The fix adds no user-facing string, so `locales/enUS.lua` is unchanged.
+
 ## M4: Reagent source badges
 
 **Files:** Create `modules/ReagentBadges.lua`. Test `tests/test_reagent_badges.lua`.
@@ -428,7 +446,7 @@ Shift shows every source.
 - Recipe list:
   - `list.pips` (bool, default true);
   - `list.filterMode` (`dim`|`hide`, default `dim`);
-  - pip colours, each with its class-colour companion per the standard.
+  - no pip color rows: the pip colors are skin owner tokens (M3 decisions, Colors). The owner may overrule this, in which case schema.md's *Deferred rows* gets them back.
 - Mats tree:
   - `tree.dock` (bool, true);
   - `tree.depth` (1–4, default 4);
