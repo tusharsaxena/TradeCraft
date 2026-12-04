@@ -190,13 +190,22 @@ local function hideTip(self)
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, self) end
 end
 
--- An item slot's tooltip (LibKa0s-Tooltip-1.0, above the slot): the name, the count and the hint.
+-- What a slot's tooltip opens beside: the whole bar, or the bar and its open flyout (main first)
+-- for a slot inside the flyout, so it covers no neighboring slot.
+local function tipGroup(self)
+    local fly = NS.MatsBarBar.Flyout()
+    if fly and fly:IsShown() and self:GetParent() == fly then return { frame, fly } end
+    return frame
+end
+
+-- An item slot's tooltip (LibKa0s-Tooltip-1.0's body placement: beside the bar, right when it fits,
+-- else left; standalone-windows Tooltip placement): the name, the count and the hint.
 local function showTip(self, info)
     if not (Tip and type(Tip.ShowLines) == "function") then return end
     local name = MB.ItemName(info.itemID) or L["Loading item %d"]:format(info.itemID)
     local lines = { L["Held: %d"]:format(info.n or 0), L[info.cat or "Other"],
                     L["Click: mats tree \"used in\" · Shift-click: link · Alt-click: hide"] }
-    Tip.ShowLines(self, name, lines, "chrome", { skin = NS.Skin })
+    Tip.ShowLines(self, name, lines, "body", { skin = NS.Skin, group = tipGroup(self) })
 end
 
 local function onEnter(self)

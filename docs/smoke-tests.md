@@ -13,7 +13,7 @@ free number in its theme, and a retired number is never reused.
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
 | TREE-1..11 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable |
-| BAR-1..12 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat |
+| BAR-1..13 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
@@ -147,6 +147,11 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 - **BAR-12. Combat and skins.** In combat, point at a category and click a mat → the flyout and the
   tree open, no taint or blocked-action message. Switch skins → the bar and its flyout follow. Test
   mode → the bar shows its sample mats under its strip. Result:
+- **BAR-13. Tooltip placement.** In the grid layout, point at a mat → its tooltip opens beside the
+  whole bar (right of it when there is room, else left), level with the mat, covering no slot of the
+  bar. In the bar layout, open a category's flyout and point at a mat in it → the tooltip opens beside
+  the bar and the flyout together, covering neither. Drag the bar to the screen's right edge → the
+  tooltip flips to the left. Result:
 
 ## Probe
 

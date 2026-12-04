@@ -370,6 +370,34 @@ test("mats bar: in click mode a press outside the flyout closes it, a press on i
     assertFalse(fly:IsEventRegistered("GLOBAL_MOUSE_DOWN"), "and stops listening")
 end)
 
+test("mats bar: a slot's tooltip opens beside the whole bar, a flyout slot's beside bar and flyout", function()
+    -- red under: the chrome placement (attached above the slot, over its neighbors; standalone-
+    -- windows Tooltip placement, anti-pattern #119), or a group of the slot alone
+    local B = bags(HELD)
+    local Tip = B.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(el, _, _, kind, opts) seen = { el = el, kind = kind, opts = opts or {} } end
+    local MB = B.NS.MatsBar
+    MB.SetLayout("grid")
+    local slot = MB.Slots()[1]
+    slot:__fire("OnEnter")
+    assertTrue(seen ~= nil and seen.el == slot, "shown for the slot")
+    assertEqual(seen.kind, "body", "a bar slot is a body element")
+    assertEqual(seen.opts.group, MB.Frame(), "beside the whole bar")
+    slot:__fire("OnLeave")
+    MB.SetLayout("bar")
+    MB.Icons()[1]:__fire("OnEnter")
+    seen = nil
+    local fslot = B.NS.MatsBarBar.FlyoutSlots()[1]
+    fslot:__fire("OnEnter")
+    Tip.ShowLines = real
+    assertTrue(seen ~= nil and seen.el == fslot, "shown for the flyout slot")
+    assertEqual(seen.kind, "body")
+    local g = seen.opts.group
+    assertTrue(type(g) == "table" and g[1] == MB.Frame() and g[2] == B.NS.MatsBarBar.Flyout(),
+        "beside the bar and its open flyout, the bar first")
+end)
+
 test("mats bar: the flyout grows to fit its header and a wrapped hint at the smallest icons", function()
     -- red under: the flyout sized from the slot grid alone, the header past its edge
     local B = bags(HELD)
