@@ -19,7 +19,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | Milestone | Status | Commits |
 |---|---|---|
 | R1 Recipe Tree: one width, header bands, the go column, shopping mark | [x] done (unpushed) | 26d954a, 2604948, 5b02fa6 |
-| R2 Recipe card in ItemTree's layout | [ ] todo | |
+| R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141 |
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [ ] todo | |
 | R4 Tracker as a Ka0s HUD | [ ] todo | |
 | R5 Mats bar settings: Layout and Look tabs | [ ] todo | |
@@ -91,6 +91,17 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - **The select button spans to the row's right edge** (under the go column), so a pointer entering from the card pane's side gets the hover, tooltip and mark at once; the mark (a frame level above) takes its own clicks while shown.
   - **The go mark's click goes through HeaderButton's `onClick` spec** (no SetScript over the widget's handler); `m.goW` is gone (the test records the laid-out SetSize); `TR.PaintBand` returns nothing.
   - **Docked overflow:** 720 px docked and unclamped is recorded in docs/known-limitations.md; TREE-14 and TREE-23 ask the tester to note the cut at the default scale. A fallback (float, or dock on the host's left) waits on the owner after that in-game check, since decision 1 fixes the width.
+- **R2, decided while building:**
+  - **The skill bar is plain textures** (`modules/TreeCardBar.lua`, `NS.TreeCardBar`), not LibKa0s's W.Bar: W.Bar's segments shade one hue up to a value and never draw marker labels, and the spec wants four colored bands at full width with labels under them. It needs no library, so the Widgets stub's `Bar` and `BarStyle` (no caller left) are dropped, with the parity test's list. New owner tokens `tc.barEdge` (follows `bar.border`) and `tc.barMarker` (follows `text.body`).
+  - **The gray tail** runs `C.CARD.TAIL` (10%) of orange..gray past gray, at least one point (the mockup's 110 → 118 over 40..110). The "You: N" label is kept `C.CARD.YOU_HALF` px inside the bar's ends.
+  - **Fonts:** card body GameFontHighlight (`normal`), heads GameFontNormal (`head`, `heading` role), the title GameFontNormalLarge, notes and the caption GameFontHighlightSmall; one string per size per part (a skin keeps a string's stock size). `C.CARD.WRAP` 38 → 52 for the larger body font in the 390 px pane; `C.CARD.BAR_H` 12 → 14; `C.CARD.INDENT` retired.
+  - **The line list** (`TV.PaintLines`) takes per line a role, a font, a gap above, a height, a right-aligned value (`right`, `rightRole`, `rightFont`) and a small muted `note`. The scroll offset stays in lines; the pane paints into max(`LINES_MIN` plain lines, its height).
+  - **The price source sits just before the price** (right side, small and muted), not straight after the name as in the mockup, so a long name is cut before it (Review Focus 2) with no width measuring.
+  - **Profit** follows each sale's value in its right cell, and one muted caption line under the table names the figure ("profit per skill-up", "profit per craft", "profit per craft · no skill-ups", or "N reagents have no price" while partial), as the mockup's "profit per skill-up" caption. No vendor sell price reads `no price` at the right. The mockup's hairline over Reagents is not drawn.
+  - **Gathered lines** (`RC.Gathered`): the best row's kind (Herb node or Mining node by the item's subtype, Node, Skinning, Drop; the subtype without a row), the node's required skill from `NS.Recipes.GatherNode` (a node's own name is never written) or the creature's name when it differs from the item's, and the zone of the nearest spot through `NS.Waypoint:Pick`.
+  - **The reagent card's heads** are Sources, Price (the price at the right) and Recipes.
+  - **`Card.Lines(view)`** now lists every built line, scrolled into view or not (note and right tab-joined), and `Card.Entries(view)` hands the entries to the suites.
+  - Smoke: CARD-2..7 rewritten for the new layout, **CARD-8** added (the bar against ItemTree's), a pending sign-off row for CARD-2..8.
 - **The new bar schema paths** (all under `bar.`):
   - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
   - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;
@@ -143,19 +154,19 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - `NS.RecipeCard.Gathered(itemID) -> text`, where the text is the node kind, skill and nearest zone, and never the item's own name;
   - `NS.TreeCard.Coins(copper) -> string`, using the game's money icons (`GetCoinTextureString` through Compat, with a plain fallback).
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - "recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart";
   - "recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside";
   - "recipe card: Skill range starts at N";
-  - "recipe card: the chance takes the band colour (100% orange, then yellow, green, gray at 0%)";
+  - "recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)" (landed with "color": the prose suite rejects the British spelling, localization-§5);
   - "recipe card: a gathered line names where the herb comes from, never the item twice" (the "Mageroyal: Mageroyal" regression);
   - "recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger";
   - "reagent card: the same section style".
-- [ ] Step 2: run red.
-- [ ] Step 3: implement.
-- [ ] Step 4: run the gate.
-- [ ] Step 5: docs and smoke. Update the CARD rows and add **CARD-8** (the bar against ItemTree's).
-- [ ] Step 6: commit `feat(card): the recipe card in ItemTree's layout`.
+- [x] Step 2: run red.
+- [x] Step 3: implement.
+- [x] Step 4: run the gate.
+- [x] Step 5: docs and smoke. Update the CARD rows and add **CARD-8** (the bar against ItemTree's).
+- [x] Step 6: commit `feat(card): the recipe card in ItemTree's layout`.
 
 ## R3: Tooltips — no block on our surfaces, a two-line block elsewhere (spec 6)
 
