@@ -53,7 +53,8 @@ v0.1.0 holds every surface the design names, in five layers:
   Professions, link, + Shopping list, Track) and each title bar's swap mark opens the selected row
   in the other tree. Test mode's sample acts on nothing through any of them (`NS.TreeNav.Live`).
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
-  "Buy missing mats" window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`), the tracker
+  window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`, `TradeCraft - Shopping List` on the
+  shared chrome since v0.2.0's M6), the tracker
   with its ready toast (`NS.Tracker`), waypoints to a source (`NS.Waypoint`), test mode's samples on
   every surface (`NS.TestMode`), the probe (`NS.Probe`), the diagnostics sections and the perf
   buckets over every hot path.
@@ -314,7 +315,6 @@ Frozen and generated material is out of the map and named once per directory (do
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
-| standalone-windows (*Window chrome geometry*) | `C.SHOP_WINDOW.TITLE_H` (26) copies the skin's `title.height` instead of reading the token (v0.2.0 plan D7). The Recipe tree's copy went in M3: its title bar takes `title.height` through `S.TitleBar`'s `place` (`NS.TreeChrome`) | Existing drift, carried while the shopping window is rebuilt on the shared chrome; the copy keeps its title bar's height unchanged in the meantime | 2026-12-04, v0.2.0 plan | M6 (`C.SHOP_WINDOW.TITLE_H` goes with `NS.TreeChrome`) |
 | frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
 | library-stack-§7 (a documented-internal `__` member is not contract) | The Recipe tree's dock mark sets `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so its tooltip follows the placement (Undock / Dock beside the Professions window / Docks beside the Professions window when it opens) | v1.127.0 publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the write; a renamed field turns `recipe tree: the dock mark docks and undocks` red |
 
@@ -331,7 +331,11 @@ persisted position) are not owed in full, and no deviation row is needed:
 - The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
   placed by an anchor to the merchant's right edge (the screen's center with no merchant), so it is
   not movable and persists no position; it still takes the window tier, SetToplevel and Escape
-  (UISpecialFrames). The Recipe tree is not a companion: since v0.2.0's M2 it is one primary window
+  (UISpecialFrames). Since v0.2.0's M6 it is built on the shared chrome (`NS.TreeChrome`, as a
+  companion: `HeaderButtons` with `companion = true`, so the close mark alone and no settings mark),
+  titled `TradeCraft - Shopping List`, with the column header, striped rows, the action bar (Later
+  and Buy) and the library Footer (the total, the version); its title bar takes `title.height`
+  through the chrome, so the D7 copy (`C.SHOP_WINDOW.TITLE_H`) and its register row are gone. The Recipe tree is not a companion: since v0.2.0's M2 it is one primary window
   in both placements, movable (its docked title bar drags off to float), with a saved `tree.point`
   and the close, settings and lock marks. The Mats tree (`modules/MatsTree.lua`, v0.2.0's M4) is a
   primary window too: floating, movable, with a saved `tree.matsPoint` and the close, settings and

@@ -506,3 +506,140 @@ test("shopping: an unlearned sub-recipe's vendor mats are not listed", function(
     assertEqual(c.entry(F.ore).n, 2, "once the casing is learned, its ore")
     c.done()
 end)
+
+-- ── v0.2.0's M6: the shopping list on the shared Ka0s window chrome (NS.TreeChrome) ─────────
+
+-- The last ListRow state each row frame was painted with, recorded while the real paint still runs.
+local function spyWashes(NS)
+    local last, real = setmetatable({}, { __mode = "k" }), NS.Skin.ListRow
+    NS.Skin.ListRow = function(row, state, ...)
+        last[row] = state
+        return real(row, state, ...)
+    end
+    return last, function() NS.Skin.ListRow = real end
+end
+
+local function on(state, key)
+    if type(state) == "table" then return state[key] == true end
+    return state == key
+end
+
+test("shopping: titled TradeCraft - Shopping List; a companion with the close alone", function()
+    -- red under: the v0.1.0 "Buy missing mats" title, a settings mark on a companion, or a title bar
+    -- whose height is a copy of title.height (C.SHOP_WINDOW.TITLE_H, D7)
+    local c = setup({ items = { { id = F.ore } } })
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local SW = c.NS.ShoppingWindow
+    local chrome = SW.Chrome()
+    assertTrue(chrome ~= nil, "built through NS.TreeChrome")
+    assertEqual(chrome.title:GetText(), "TradeCraft - Shopping List")
+    assertEqual(chrome.title:GetText(), c.NS.TreeChrome.Title(c.NS.L["Shopping List"]))
+    local hb = chrome.hb
+    assertEqual(hb.settings, nil, "no settings mark on a companion")
+    assertEqual(hb.companion, true, "a companion window")
+    assertTrue(hb.close ~= nil, "the close mark")
+    assertEqual(table.concat(hb.order, ","), "close", "the close alone")
+    hb.close:__fire("OnClick", "LeftButton")
+    assertFalse(SW.IsShown(), "the close mark closes it")
+    assertEqual(c.NS.Constants.SHOP_WINDOW.TITLE_H, nil, "no copy of title.height (D7 retired)")
+    c.done()
+end)
+
+test("shopping: the column header reads Item / Need / Price", function()
+    -- red under: no header band, a hand-painted one, or the check column laid right of the Item label
+    local c = setup({ items = { { id = F.ore } } })
+    local NS, L = c.NS, c.NS.L
+    local painted, real = {}, NS.Skin.SortHeaderBar
+    NS.Skin.SortHeaderBar = function(bar, ...)
+        painted[#painted + 1] = bar
+        return real(bar, ...)
+    end
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local chrome = NS.ShoppingWindow.Chrome()
+    local hit = false
+    for _, bar in ipairs(painted) do hit = hit or bar == chrome.header end
+    assertTrue(hit, "SortHeaderBar painted the chrome's header")
+    local texts = chrome.headerTexts
+    assertEqual(texts.item:GetText(), L["Item"])
+    assertEqual(texts.need:GetText(), L["Need"])
+    assertEqual(texts.price:GetText(), L["Price"])
+    assertEqual(texts.check:GetText(), "", "the check column carries no label")
+    local p1, _, rp1 = texts.check:GetPoint(1)
+    assertEqual(p1 .. ">" .. rp1, "LEFT>LEFT", "the check column leads, from the region's left")
+    local W = NS.Constants.SHOP_WINDOW
+    assertEqual(select(4, texts.item:GetPoint(1)), W.CHECK + W.GAP + W.CHECK + W.GAP,
+        "the Item label sits over the names, past the box and the icon")
+    NS.Skin.SortHeaderBar = real
+    c.done()
+end)
+
+test("shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price", function()
+    -- red under: plain rows, no hover wash, no tooltip, or the need folded into the name ("×n")
+    local c = setup({ items = { { id = F.ore }, { id = F.blade, price = 500 } } })
+    local NS, L = c.NS, c.NS.L
+    local last, restore = spyWashes(NS)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local shown, realShow = {}, Tip.ShowLines
+    Tip.ShowLines = function(el, title, lines, ...)
+        shown[#shown + 1] = { el = el, title = title, lines = lines }
+        return realShow(el, title, lines, ...)
+    end
+    NS.Shopping:Add(KIT, 1)
+    NS.Shopping:Add(BLADE_KIT, 1)
+    c.M.open()
+    local rows = c.rows()
+    assertEqual(#rows, 2)
+    assertFalse(on(last[rows[1]], "stripe"), "row 1 plain")
+    assertTrue(on(last[rows[2]], "stripe"), "row 2 striped")
+    local ore = c.row(F.ore)
+    assertEqual(ore.name:GetText(), "Fixture " .. F.ore, "the name alone")
+    assertEqual(ore.need:GetText(), "4", "the Need cell")
+    assertEqual(ore.price:GetText(), NS.Format.Money(240), "the Price cell: 4 at 60c")
+    ore:__fire("OnEnter")
+    assertTrue(on(last[ore], "hover"), "hover")
+    local got = shown[#shown]
+    assertTrue(got ~= nil and got.el == ore, "a tooltip on the row")
+    assertEqual(got.title, "Fixture " .. F.ore, "titled by the item")
+    local text = {}
+    for _, line in ipairs(got.lines) do
+        text[#text + 1] = type(line) == "table" and ((line.left or "") .. "=" .. (line.right or "")) or line
+    end
+    local flat = table.concat(text, "|")
+    assertTrue(flat:find(L["For %s"]:format("Fixture Kit"), 1, true) ~= nil, flat)
+    assertTrue(flat:find(L["For %s"]:format("Fixture Blade Kit"), 1, true) ~= nil, flat)
+    assertTrue(flat:find(L["Price"] .. "=" .. NS.Format.Money(240), 1, true) ~= nil, flat)
+    assertTrue(flat:find(L["Each"] .. "=" .. NS.Format.Money(60), 1, true) ~= nil, flat)
+    ore:__fire("OnLeave")
+    assertFalse(on(last[ore], "hover"), "the leave restores it")
+    ore.check:__fire("OnEnter")
+    assertTrue(on(last[ore], "hover"), "the box's hover is the row's")
+    ore.check:__fire("OnLeave")
+    Tip.ShowLines = realShow
+    restore()
+    c.done()
+end)
+
+test("shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>", function()
+    -- red under: the buttons parented to the window over the Footer's rule, no hint, or no version
+    local c = setup({ items = { { id = F.ore } } })
+    local NS, L = c.NS, c.NS.L
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local SW = NS.ShoppingWindow
+    local chrome = SW.Chrome()
+    assertTrue(chrome.actionBar ~= nil, "an action bar")
+    assertEqual(SW.BuyButton():GetParent(), chrome.actionBar, "Buy in the action bar")
+    assertEqual(SW.LaterButton():GetParent(), chrome.actionBar, "Later in the action bar")
+    assertEqual(SW.Hint():GetText(), L["Buy missing mats"], "the hint on its left")
+    assertEqual(select(2, SW.Hint():GetPoint(1)), chrome.actionBar, "the hint sits in the action bar")
+    assertTrue(chrome.actionBar:GetParent() == SW.Frame() and chrome.footer ~= nil,
+        "the chrome's action bar, which it lays on the Footer (FOOTER.HEIGHT up)")
+    assertEqual(chrome.footer, SW.Frame().footer, "the chrome's Footer")
+    assertEqual(chrome.footer.left:GetText(), L["Total: %s"]:format(NS.Format.Money(SW.Total())))
+    assertEqual(chrome.footer.right:GetText(), "v" .. NS.Version())
+    c.row(F.ore).check:__fire("OnClick", "LeftButton")
+    assertEqual(chrome.footer.left:GetText(), L["Total: %s"]:format(NS.Format.Money(0)), "the total follows")
+    c.done()
+end)

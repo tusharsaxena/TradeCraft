@@ -330,8 +330,9 @@ and unregistered by the stand-down.
   takes), n capped at a limited slot's stock; with any match and `shop.autoOpen`, the window opens
   beside MerchantFrame once a visit (`MERCHANT_UPDATE` retries it while the visit has not opened it;
   `/tc shop` opens it any time). The window lists every entry, the sold ones first: a sold one ticked
-  with its recipes and price, an unsold one grayed "not sold here"; the total and "Buy N items"
-  follow the ticks. Buy (its OnClick alone): refused in combat and with no merchant; per ticked row
+  with its recipes, its need and its price (the Need and Price columns; the row's tooltip adds the
+  price each and every recipe it is for), an unsold one grayed "not sold here"; the total (the
+  Footer's left line) and "Buy N items" (the action bar) follow the ticks. Buy (its OnClick alone): refused in combat and with no merchant; per ticked row
   (a snapshot), the merchant slot read again (the item found again by id if the list moved, skipped
   if gone), `BuyMerchantItem(index, qty)` with qty n in whole bundles, capped at one purchase, the
   stock and the money left (`GetMoney`; one chat line when it falls short). The list is lowered only

@@ -125,12 +125,15 @@ C.MATS_BAR = {
     GRID_LABEL_W = 72,
 }
 
--- The shopping window (modules/ShoppingWindow.lua): its global name, its width, its title bar's
--- height, a row's height, the checkbox's square, the body's side margin, the footer's height and its
--- two buttons' widths, the gap beside MerchantFrame, the most rows it lists, and how long Buy stays
--- off after a click when no bag change or list change lands first (a refused purchase), in seconds.
+-- The shopping window (modules/ShoppingWindow.lua, on NS.TreeChrome since v0.2.0's M6; its title bar
+-- takes the skin's title.height through the chrome): its global name, its width, a row's height, the
+-- checkbox's square, the column widths (the check column, Need and Price; Item takes the rest), the
+-- action bar's two buttons' widths and height, the gap beside MerchantFrame, the most rows it lists,
+-- and how long Buy stays off after a click when no bag change or list change lands first (a refused
+-- purchase), in seconds.
 C.SHOP_WINDOW = {
-    NAME = "TradeCraftShoppingWindow", WIDTH = 300, TITLE_H = 26, ROW_H = 34, CHECK = 18, INSET = 8,
+    NAME = "TradeCraftShoppingWindow", WIDTH = 300, ROW_H = 34, CHECK = 18,
+    COL_CHECK = 20, COL_NEED = 44, COL_PRICE = 64,
     LATER_W = 70, BUY_W = 110, BTN_H = 22, GAP = 4, ROWS_MAX = 12, BUY_SETTLE = 1.5,
 }
 

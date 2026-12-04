@@ -30,7 +30,7 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's lines, Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
-| SHOP-1..8 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata |
+| SHOP-1..10 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar |
 | TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
@@ -506,11 +506,11 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
   list" in the recipe details, then "+ Shopping list" in the Recipe tree footer at ×3 → chat says
   "Shopping list: +n for <recipe>." each time; the counts add up; a recipe with no vendor mats says
   "Nothing to buy from a vendor"; in combat the add says it waits until combat ends. Result:
-- **SHOP-2. The window.** Visit a vendor selling a listed mat → "Buy missing mats" opens beside the
-  merchant window: one ticked row per sold item ("<item> ×n", the recipes it is for, the price), the
-  rest grayed "not sold here", Later and "Buy N items" in a row above the footer, and the total on the
-  footer's status line: muted text under a one-pixel rule, no filled band, no row or button under the
-  rule, in every skin. Untick a row → the total and the button follow. Result:
+- **SHOP-2. The window.** Visit a vendor selling a listed mat → "TradeCraft - Shopping List" opens
+  beside the merchant window: one ticked row per sold item (the item and the recipes it is for, its
+  Need and its Price), the rest grayed "not sold here", Later and "Buy N items" in the action bar above
+  the footer, and the total on the footer's status line: muted text under a one-pixel rule, no filled
+  band, no row or button under the rule, in every skin. Untick a row → the total and the button follow. Result:
 - **SHOP-3. Buy.** Click Buy → each ticked row is bought once (gold drops by the total, bags gain the
   items), the bought rows leave the list once the bags show them, a limited-stock row buys only what
   the vendor has and stays listed for the rest. Buy is off for a moment after the click. No taint or
@@ -529,9 +529,19 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
   Forever; note what arrived in docs/forever-quirks.md). With less gold than the ticked total, Buy
   buys what the gold covers, one chat line says the rest stays listed, and nothing else leaves the
   list. Result:
-- **SHOP-8. Strata.** With "Buy missing mats" open beside a merchant, open your bags and drag a bag
+- **SHOP-8. Strata.** With the shopping list open beside a merchant, open your bags and drag a bag
   over it → the shopping window stays on top (HIGH); open the Settings panel over it → clicking
   either brings it to the front. Result:
+- **SHOP-9. The chrome.** With the shopping list open beside a merchant → the title band reads
+  "TradeCraft - Shopping List" (no "Ka0s") with the close mark alone (no settings mark); the column
+  header band reads Item / Need / Price over the cells (no label over the boxes); the rows stripe
+  every other row and wash on hover (the box's hover too); each row's tooltip opens beside the
+  window and names the item, its need, its price each and in all (or "not sold here") and every
+  recipe it is for. Check two skins. Result:
+- **SHOP-10. The Footer and the action bar.** The footer's left line is the total of the ticked rows
+  (untick one: it follows) and its right line `v<version>`; above its rule the action bar reads "Buy
+  missing mats" on the left, then Later and "Buy N items" on the right, none of them over the rule or
+  cut off. Result:
 
 ## Tracker
 

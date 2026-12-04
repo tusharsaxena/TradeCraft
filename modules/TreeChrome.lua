@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- modules/TreeChrome.lua — NS.TreeChrome, the Ka0s window chrome the tree windows share (v0.2.0's M3,
--- its spec 3 and 4): the Recipe tree, the Mats tree (M4) and the shopping list (M6) next.
+-- its spec 3 and 4): the Recipe tree, the Mats tree (M4) and the shopping list (M6).
 --
 -- WHAT IT BUILDS on a host's window frame, top to bottom (ItemSearch's window is the pattern):
 --   the title bar     the title (`TradeCraft - <Window Name>`, NS.TreeChrome.Title, one title in every
@@ -14,7 +14,8 @@ local addonName, NS = ...
 --                     offset moves `chrome.top`, the anchor everything below hangs from.
 --   the column header the skin's list header band (S.SortHeaderBar) with one label per column; the
 --                     fixed columns sit right to left inside a region the host sizes
---                     (chrome:SetColumnsWidth, the view's tree pane), the flex column at its left.
+--                     (chrome:SetColumnsWidth, the view's tree pane), the flex column at its left
+--                     (any fixed column before the flex one, the shopping list's box, leads it).
 --   the body          the host's content, from under the header to above the action bar.
 --   the action bar    optional (`spec.actions`): ACTION_H high, above the Footer, for the host's buttons.
 --   the Footer        LibKa0s-Widgets' Footer (NS.MakeFooter): the status line left (chrome:SetStatus)
@@ -164,34 +165,54 @@ local function headerText(chrome, key)
     return fs
 end
 
---- Lay the column labels: the fixed columns right to left from the region's right edge, the flex
---- column (width nil) from its left up to them. Repaints the band with every label.
---- @param columns table { { key, title, width = px|nil, justify } }
+-- The flex column's index (the first with no width), or nil when every column is fixed.
+local function flexIndex(columns)
+    for i, col in ipairs(columns) do if not col.width then return i end end
+    return nil
+end
+
+local function placeLabel(self, col)
+    local fs = headerText(self, col.key)
+    fs:ClearAllPoints()
+    fs:SetText(col.title or "")
+    fs:SetJustifyH(col.justify or "LEFT")
+    fs:Show()
+    return fs
+end
+
+-- The depth-0 name's offset in a tree row: where a flex label sits unless its column says (`inset`).
+local DEPTH0 = TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP
+
+--- Lay the column labels: the fixed columns after the flex column (width nil) right to left from the
+--- region's right edge, any fixed columns before it left to right from its left edge (the shopping
+--- list's check column), and the flex column between them, from its `inset` (default: a tree row's
+--- depth-0 name) up to the right-hand ones. Repaints the band with every label.
+--- @param columns table { { key, title, width = px|nil, justify, inset = px|nil } }
 function Chrome:SetColumns(columns)
     self.columnSpec = columns or {}
     for _, fs in pairs(self.headerTexts) do fs:Hide() end
-    local right, flex = 0, nil
-    for i = #self.columnSpec, 1, -1 do
-        local col = self.columnSpec[i]
-        local fs = headerText(self, col.key)
-        fs:ClearAllPoints()
-        fs:SetText(col.title or "")
-        fs:SetJustifyH(col.justify or "LEFT")
-        if col.width then
-            fs:SetPoint("RIGHT", self.columns, "RIGHT", -right - TREE.GAP, 0)
-            fs:SetWidth(col.width - TREE.GAP)
-            right = right + col.width
-        else
-            flex = fs
-        end
-        fs:Show()
+    local spec = self.columnSpec
+    local flexAt = flexIndex(spec)
+    local right, left = 0, 0
+    for i = #spec, (flexAt or 0) + 1, -1 do
+        local fs = placeLabel(self, spec[i])
+        fs:SetPoint("RIGHT", self.columns, "RIGHT", -right - TREE.GAP, 0)
+        fs:SetWidth(spec[i].width - TREE.GAP)
+        right = right + spec[i].width
     end
-    if flex then
-        flex:SetPoint("LEFT", self.columns, "LEFT", TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP, 0)   -- a depth-0 name
-        flex:SetPoint("RIGHT", self.columns, "RIGHT", -right - TREE.GAP, 0)
+    for i = 1, (flexAt or 1) - 1 do
+        local fs = placeLabel(self, spec[i])
+        fs:SetPoint("LEFT", self.columns, "LEFT", left, 0)
+        fs:SetWidth(spec[i].width)
+        left = left + spec[i].width
+    end
+    if flexAt then
+        local fs = placeLabel(self, spec[flexAt])
+        fs:SetPoint("LEFT", self.columns, "LEFT", tonumber(spec[flexAt].inset) or math.max(left, DEPTH0), 0)
+        fs:SetPoint("RIGHT", self.columns, "RIGHT", -right - TREE.GAP, 0)
     end
     local texts = {}
-    for _, col in ipairs(self.columnSpec) do texts[#texts + 1] = self.headerTexts[col.key] end
+    for _, col in ipairs(spec) do texts[#texts + 1] = self.headerTexts[col.key] end
     NS.Skin.SortHeaderBar(self.header, { texts = texts })
 end
 

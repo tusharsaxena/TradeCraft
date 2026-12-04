@@ -1,8 +1,16 @@
-local _, NS = ...
--- modules/ShoppingWindow.lua — NS.ShoppingWindow, "Buy missing mats" (the plan's M7, the design's
--- §6.6): a small window beside MerchantFrame listing the shopping list, one row per item with a
--- checkbox, "<item> ×n", the recipes it is for and its price, a total of the ticked rows, and Later
--- and Buy. A row the merchant does not sell is grayed, unticked, and reads "not sold here".
+local addonName, NS = ...
+-- modules/ShoppingWindow.lua — NS.ShoppingWindow, the shopping list beside the merchant (the plan's M7,
+-- the design's §6.6; on the shared Ka0s window chrome since v0.2.0's M6): a small window beside
+-- MerchantFrame listing the shopping list, one row per item with a checkbox, the item and the recipes
+-- it is for, its need and its price, a total of the ticked rows, and Later and Buy. A row the merchant
+-- does not sell is grayed, unticked, and reads "not sold here".
+--
+-- THE CHROME is NS.TreeChrome's, as a companion: the title `TradeCraft - Shopping List` with the close
+-- mark alone (no settings mark: a companion of the merchant window), the column header (an unlabeled
+-- check column, Item, Need, Price), striped rows with a hover wash (S.ListRow) and a tooltip each (the
+-- item, its need, its price each and in all, every recipe it is for), the action bar (the hint "Buy
+-- missing mats" left, Later and Buy right) and the library Footer (the total left, `v<version>`
+-- right). The title bar takes the skin's title.height through the chrome (D7 retired).
 --
 -- BUYING: BuyMerchantItem (through NS.Compat.BuyMerchantItem) is called from one place, the Buy
 -- button's OnClick (`buy` below, local, reached by nothing else): never on MERCHANT_SHOW, a
@@ -24,11 +32,12 @@ local _, NS = ...
 NS.ShoppingWindow = NS.ShoppingWindow or {}
 local SW = NS.ShoppingWindow
 local L, C = NS.L, NS.Constants
-local WIN, LAYERS = C.SHOP_WINDOW, C.LAYERS
+local WIN, LAYERS, TREE = C.SHOP_WINDOW, C.LAYERS, C.TREE
 local Compat = NS.Compat
 local Pool = NS.Pool
+local Tip = LibStub("LibKa0s-Tooltip-1.0", true)
 
-local frame
+local frame, chrome
 local rows                                            -- the row pool
 local rowInfo = setmetatable({}, { __mode = "k" })    -- row -> { itemID, n, sold, checked, index, price, for }
 local rowOf = setmetatable({}, { __mode = "k" })      -- a row's checkbox -> the row
@@ -37,12 +46,14 @@ local busy = false                                    -- a Buy click's purchases
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
 
+local function recipeName(recipeID)
+    local f = NS.RecipeFacts:Get(recipeID)
+    return f and f.name or L["Recipe %d"]:format(recipeID)
+end
+
 local function recipeNames(list)
     list = type(list) == "table" and list or {}
-    local function name(recipeID)
-        local f = NS.RecipeFacts:Get(recipeID)
-        return f and f.name or L["Recipe %d"]:format(recipeID)
-    end
+    local name = recipeName
     if #list == 0 then return "" end
     local text = name(list[1])
     if list[2] then text = L["%s, %s"]:format(text, name(list[2])) end
@@ -69,7 +80,7 @@ end
 
 local function paintFooter()
     local n = #checkedRows()
-    frame.footer:SetLeft(L["Total: %s"]:format(NS.Format.Money(SW.Total())))
+    chrome:SetStatus(L["Total: %s"]:format(NS.Format.Money(SW.Total())))
     frame.buy.Text:SetText(n == 1 and L["Buy %d item"]:format(n) or L["Buy %d items"]:format(n))
     frame.buy:SetEnabled(n > 0 and not busy)
 end
@@ -92,19 +103,64 @@ local function itemName(itemID)
     return L["Loading item %d"]:format(itemID)
 end
 
+local function moneyText(copper) return NS.Format.Money(math.floor((copper or 0) + 0.5)) end
+
+-- A row's tooltip lines: its need, its price each and in all (or "not sold here"), every recipe it is for.
+local function tipLines(info)
+    local lines = { { left = L["Need"], right = tostring(info.n) } }
+    if info.sold then
+        lines[#lines + 1] = { left = L["Each"], right = moneyText(info.price) }
+        lines[#lines + 1] = { left = L["Price"], right = moneyText((info.price or 0) * info.n) }
+    else
+        lines[#lines + 1] = L["not sold here"]
+    end
+    for _, recipeID in ipairs(type(info["for"]) == "table" and info["for"] or {}) do
+        lines[#lines + 1] = L["For %s"]:format(recipeName(recipeID))
+    end
+    return lines
+end
+
+-- The row's wash (the skin's list rows): the stripe on every other row, the hover while the pointer
+-- is on it or its box. A row is our own frame, so its state sits on it.
+local function wash(r)
+    NS.Skin.ListRow(r, { stripe = (r.pos or 0) % 2 == 0, hover = r.hover == true })
+end
+
+local function showTip(r)
+    local info = rowInfo[r]
+    if not (info and Tip and type(Tip.ShowLines) == "function") then return end
+    Tip.ShowLines(r, itemName(info.itemID), tipLines(info), "body", { skin = addonName, group = frame })
+end
+
+local function enterRow(r)
+    r.hover = true
+    wash(r)
+    showTip(r)
+end
+
+local function leaveRow(r)
+    r.hover = false
+    wash(r)
+    if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, r) end
+end
+
 local function paintRow(r, info)
-    r.name:SetText(L["%s ×%d"]:format(itemName(info.itemID), info.n))
+    r.name:SetText(itemName(info.itemID))
     r.icon:SetTexture(Compat.ItemIcon(info.itemID) or NS.TreeModel.PLACEHOLDER_ICON)
+    r.need:SetText(tostring(info.n))
     if info.sold then
         r.note:SetText(recipeNames(info["for"]))
-        r.price:SetText(NS.Format.Money(math.floor((info.price or 0) * info.n + 0.5)))
+        r.price:SetText(moneyText((info.price or 0) * info.n))
     else
         r.note:SetText(L["not sold here"])
         r.price:SetText("")
     end
     NS.Skin.Text(r.name, info.sold and "body" or "muted")
+    NS.Skin.Text(r.need, info.sold and "body" or "muted")
     r.check:SetEnabled(info.sold)
     r.check:SetChecked(info.checked)
+    wash(r)
+    if r.hover then showTip(r) end   -- a repaint under a still pointer refreshes its tooltip
 end
 
 local function onCheck(self)
@@ -116,27 +172,45 @@ local function onCheck(self)
     paintFooter()
 end
 
+-- A cell on the row's right: the columns' widths, right to left, as the header lays its labels.
+local function cell(r, rightOf, width)
+    local fs = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetPoint("RIGHT", r, "RIGHT", -rightOf - TREE.GAP, 0)
+    fs:SetWidth(width - TREE.GAP)
+    fs:SetJustifyH("RIGHT")
+    fs:SetWordWrap(false)
+    return fs
+end
+
 local function newRow()
     local r = CreateFrame("Frame", nil, frame.body)
     r:SetHeight(WIN.ROW_H)
+    r:EnableMouse(true)
+    r:SetScript("OnEnter", enterRow)
+    r:SetScript("OnLeave", leaveRow)
     r.check = CreateFrame("CheckButton", nil, r, "UICheckButtonTemplate")
     r.check:SetSize(WIN.CHECK, WIN.CHECK)
     r.check:SetPoint("LEFT", r, "LEFT", 0, 0)
     r.check:SetScript("OnClick", onCheck)
+    r.check:SetScript("OnEnter", function() enterRow(r) end)   -- the box's hover is the row's
+    r.check:SetScript("OnLeave", function() leaveRow(r) end)
+    NS.SkinPaint(r.check, NS.Skin.Checkbox)
     rowOf[r.check] = r
     r.icon = r:CreateTexture(nil, "ARTWORK")
     r.icon:SetSize(WIN.CHECK, WIN.CHECK)
     r.icon:SetPoint("LEFT", r.check, "RIGHT", WIN.GAP, 0)
-    r.price = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    r.price:SetPoint("TOPRIGHT", r, "TOPRIGHT", 0, -2)
+    r.price = cell(r, 0, WIN.COL_PRICE)
+    r.need = cell(r, WIN.COL_PRICE, WIN.COL_NEED)
     r.name = r:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     r.name:SetPoint("TOPLEFT", r.icon, "TOPRIGHT", WIN.GAP, 2)
-    r.name:SetPoint("RIGHT", r.price, "LEFT", -WIN.GAP, 0)
+    r.name:SetPoint("RIGHT", r.need, "LEFT", -TREE.GAP, 0)
     r.name:SetJustifyH("LEFT")
+    r.name:SetWordWrap(false)
     r.note = r:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     r.note:SetPoint("TOPLEFT", r.name, "BOTTOMLEFT", 0, -2)
-    r.note:SetPoint("RIGHT", r, "RIGHT", 0, 0)
+    r.note:SetPoint("RIGHT", r.need, "LEFT", -TREE.GAP, 0)
     r.note:SetJustifyH("LEFT")
+    r.note:SetWordWrap(false)
     NS.Skin.Text(r.price, "body")
     NS.Skin.Text(r.note, "muted")
     return r
@@ -154,7 +228,7 @@ local function entries(matches)
             sold[#sold + 1] = { itemID = e.itemID, n = m.n, sold = true, checked = not unticked[e.itemID],
                                 index = m.index, price = m.price, ["for"] = e["for"] }
         else
-            unsold[#unsold + 1] = { itemID = e.itemID, n = e.n, sold = false, checked = false }
+            unsold[#unsold + 1] = { itemID = e.itemID, n = e.n, sold = false, checked = false, ["for"] = e["for"] }
         end
     end
     for _, u in ipairs(unsold) do sold[#sold + 1] = u end
@@ -234,8 +308,19 @@ end
 
 -- ── building ────────────────────────────────────────────────────────────────────────────────
 
-local function footButton(f, label, width, onClick)
-    local b = CreateFrame("Button", nil, f)
+-- The check column (unlabeled), Item (flex, its label over the names past the box and the icon),
+-- Need and Price.
+local function columns()
+    return {
+        { key = "check", title = "", width = WIN.COL_CHECK },
+        { key = "item", title = L["Item"], inset = WIN.CHECK + WIN.GAP + WIN.CHECK + WIN.GAP },
+        { key = "need", title = L["Need"], width = WIN.COL_NEED, justify = "RIGHT" },
+        { key = "price", title = L["Price"], width = WIN.COL_PRICE, justify = "RIGHT" },
+    }
+end
+
+local function actionButton(parent, label, width, onClick)
+    local b = CreateFrame("Button", nil, parent)
     b:SetSize(width, WIN.BTN_H)
     b.Text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     b.Text:SetPoint("CENTER", b, "CENTER", 0, 0)
@@ -246,31 +331,21 @@ local function footButton(f, label, width, onClick)
     return b
 end
 
-local function buildTitle(f)
-    local bar = CreateFrame("Frame", nil, f)
-    bar:SetPoint("TOPLEFT", f, "TOPLEFT", 1, -1)
-    bar:SetPoint("TOPRIGHT", f, "TOPRIGHT", -1, -1)
-    bar:SetHeight(WIN.TITLE_H)
-    f.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    f.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
-    f.title:SetText(L["Buy missing mats"])
-    NS.Skin.TitleBar(bar, { text = f.title, place = { left = 8, right = 8 } })
-    local close = NS.MakeCloseButton(bar, function() SW.Hide() end)
-    if close then
-        close:SetPoint("RIGHT", bar, "RIGHT", -6, 0)
-        close:SetFrameLevel(f:GetFrameLevel() + LAYERS.LEVEL.CHROME)
-    end
-    f.titleBar = bar
-end
-
--- The bottom: the library's footer along the edge, the total on its status line, and above it,
--- clear of its divider, the window's button row (Buy, Later: actions, never window controls).
-local function buildFooter(f)
-    f.footer = NS.MakeFooter(f)
-    f.buy = footButton(f, L["Buy %d items"]:format(0), WIN.BUY_W, buy)
-    f.buy:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -WIN.INSET, NS.Widgets.FOOTER.HEIGHT + WIN.GAP)
-    f.later = footButton(f, L["Later"], WIN.LATER_W, function() SW.Hide() end)
+-- The action bar, above the Footer: the hint on the left (what the window is for, now that the title
+-- carries the brand), Later and Buy on the right (actions, never window controls).
+local function buildActions(f)
+    local a = chrome.actionBar
+    f.buy = actionButton(a, L["Buy %d items"]:format(0), WIN.BUY_W, buy)
+    f.buy:SetPoint("RIGHT", a, "RIGHT", 0, 0)
+    f.later = actionButton(a, L["Later"], WIN.LATER_W, function() SW.Hide() end)
     f.later:SetPoint("RIGHT", f.buy, "LEFT", -WIN.GAP, 0)
+    f.hint = a:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    f.hint:SetPoint("LEFT", a, "LEFT", 0, 0)
+    f.hint:SetPoint("RIGHT", f.later, "LEFT", -WIN.GAP, 0)
+    f.hint:SetJustifyH("LEFT")
+    f.hint:SetWordWrap(false)
+    f.hint:SetText(L["Buy missing mats"])
+    NS.Skin.Text(f.hint, "muted")
 end
 
 local function build()
@@ -282,19 +357,28 @@ local function build()
     f:SetWidth(WIN.WIDTH)
     f:Hide()
     frame = f
-    NS.Skin.Panel(f)
-    buildTitle(f)
-    f.body = CreateFrame("Frame", nil, f)
-    f.body:SetPoint("TOPLEFT", f.titleBar, "BOTTOMLEFT", WIN.INSET, -WIN.GAP)
-    f.body:SetPoint("TOPRIGHT", f.titleBar, "BOTTOMRIGHT", -WIN.INSET, -WIN.GAP)
+    chrome = NS.TreeChrome.Build(f, {
+        title = NS.TreeChrome.Title(L["Shopping List"]), close = function() SW.Hide() end,
+        companion = true, columns = columns(), actions = true,
+    })
+    chrome:SetColumnsWidth(WIN.WIDTH - 2 - 2 * TREE.PAD)   -- the rows' width: the body, PAD in each side
+    f.footer, f.body = chrome.footer, chrome.body
     f.empty = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    f.empty:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, 0)
+    f.empty:SetPoint("TOPLEFT", f.body, "TOPLEFT", TREE.PAD, 0)
     f.empty:SetText(L["The shopping list is empty. Add mats with + Shopping list."])
     NS.Skin.Text(f.empty, "muted")
-    buildFooter(f)
+    buildActions(f)
     rows = Pool.New()
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     return f
+end
+
+-- The window's height for `n` rows: the title bar (the skin's title.height, read back from the
+-- chrome), the column header, the rows and, under the body, the action bar and the Footer.
+local function height(n)
+    local title = tonumber(chrome.titleBar:GetHeight()) or 0
+    return 1 + title + TREE.HEADER_H + 2 + math.max(1, n) * WIN.ROW_H + WIN.GAP
+        + TREE.ACTION_H + NS.Widgets.FOOTER.HEIGHT + TREE.GAP
 end
 
 -- Beside the merchant when it is open, else the screen's center.
@@ -314,14 +398,13 @@ local function lay(list)
     for i, info in ipairs(list) do
         local r = Pool.Acquire(rows, newRow)
         r:ClearAllPoints()
-        r:SetPoint("TOPLEFT", frame.body, "TOPLEFT", 0, -(i - 1) * WIN.ROW_H)
-        r:SetPoint("TOPRIGHT", frame.body, "TOPRIGHT", 0, -(i - 1) * WIN.ROW_H)
-        rowInfo[r] = info
+        r:SetPoint("TOPLEFT", frame.body, "TOPLEFT", TREE.PAD, -(i - 1) * WIN.ROW_H)
+        r:SetPoint("TOPRIGHT", frame.body, "TOPRIGHT", -TREE.PAD, -(i - 1) * WIN.ROW_H)
+        rowInfo[r], r.pos = info, i
         paintRow(r, info)
     end
     frame.empty:SetShown(#list == 0)
-    frame:SetHeight(WIN.TITLE_H + WIN.GAP + math.max(1, #list) * WIN.ROW_H
-        + WIN.GAP + WIN.BTN_H + WIN.GAP + NS.Widgets.FOOTER.HEIGHT)
+    frame:SetHeight(height(#list))
     paintFooter()
 end
 
@@ -364,6 +447,9 @@ end
 function SW.Info(row) return rowInfo[row] end
 
 function SW.Frame() return frame end
+--- The window's chrome (NS.TreeChrome.Build's answer), nil until the window first opens.
+function SW.Chrome() return chrome end
+function SW.Hint() return frame and frame.hint end
 function SW.BuyButton() return frame and frame.buy end
 function SW.LaterButton() return frame and frame.later end
 

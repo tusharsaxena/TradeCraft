@@ -443,7 +443,7 @@ Total.
 - tooltip: library-absent fallback skips comparison tooltips
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (29)
+### test_shopping.lua (33)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -474,6 +474,10 @@ Total.
 - shopping: the window takes the plan's colon call and lists sold rows first
 - shopping: an item whose load failed reads Unknown item
 - shopping: an unlearned sub-recipe's vendor mats are not listed
+- shopping: titled TradeCraft - Shopping List; a companion with the close alone
+- shopping: the column header reads Item / Need / Price
+- shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
+- shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>
 
 ### test_tracker.lua (16)
 
@@ -724,7 +728,7 @@ Total.
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
-| test_shopping.lua | 29 |
+| test_shopping.lua | 33 |
 | test_tracker.lua | 16 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 11 |
@@ -746,4 +750,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **548** |
+| **Total** | **552** |

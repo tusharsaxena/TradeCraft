@@ -32,8 +32,8 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 | M1 Rename: Recipe Tree / Mats Tree | [x] done (unpushed) | 58cc033, b0d40d6 (ledger), fcdf5e9 (review test), aa63d1b (review fix) |
 | M2 One Recipe Tree window: two placements and its ingress | [x] done (unpushed), dock art blocked on D6 (the mark draws its `D` glyph until the owner restores `external-link`) | 67c2c17, 81a7071 (ledger), 9bce316 (review fix) |
 | M3 Ka0s window chrome on the tree view (TC-07 retired) | [x] done (unpushed), swap art blocked on D6 (the swap mark draws its `‹›` glyph until the owner restores `transfer`) | 364c1d6, db5dc6d (ledger), 1f4d5b4 (review fix) |
-| M4 Mats Tree window and cross-tree navigation | [x] done (unpushed), back art blocked on D6 (the back mark draws its `‹` glyph until the owner restores `chevron-left`) | 9f38ef4, 5306cd2 (ledger), `fix(review): M4 test mode acts on nothing, the hover mark's room and clicks, the menu's close` (review fix) |
-| M5 Recipe card and reagent card (prices, skill, Use text) | [x] done (unpushed) | 42b0086, e41ff15 (ledger), `fix(review): M5 spell wait once and next frame, unwrapped lines, foreign-view skill, degenerate thresholds` (review fix) |
+| M4 Mats Tree window and cross-tree navigation | [x] done (unpushed), back art blocked on D6 (the back mark draws its `‹` glyph until the owner restores `chevron-left`) | 9f38ef4, 5306cd2 (ledger), bacc96c (review fix) |
+| M5 Recipe card and reagent card (prices, skill, Use text) | [x] done (unpushed) | 42b0086, e41ff15 (ledger), 0626a51 (review fix) |
 | M6 Shopping list on the chrome | [ ] todo | |
 | M7 Mats bar in ConsumableMaster's look | [ ] todo | |
 | M8 Release prep for 0.2.0 (docs sync, audit, review) | [ ] todo | |
@@ -191,6 +191,13 @@ These are the five inputs most likely to bite a player, each pinned by a test in
     - The auction line's value is the sale net of the house's cut (`C.PRICES.AUCTION_CUT = 0.05`; the deposit is not counted) and reads `L["Auction (after cut): %s · %s"]`. Singular keys `L["Profit: %d reagent has no price"]` and `L["Used in %d recipe, %d known"]`; the chance's percent is in its key, `L["Skill-up chance: %d%%"]`. Test mode's card header is `Compat.ItemName(4371)`, English until cached. `Compat.ItemSellPrice` reads under pcall.
     - Skipped: `Compat.AuctionatorLoaded` stays as the plan's interface lists it (tested in `test_prices`) with no card caller, because Review Focus 4 and the spec want the same "No auction data" with Auctionator absent or unscanned. The second `NS.Craft:Possible` per rebuild is not cached again: Craftability memoizes Evaluate and Possible per bag generation, so the card's call is a lookup.
   - **Tests:** Step 2 ran 27 red (the 16 recipe-card and five prices cases, the probe, test-mode, tree-model and renamed tree-view cases, and both parity cases). `.luacheckrc` gains `C_Spell`, `Spell` and `Auctionator` as read globals.
+- **M6 decisions (2026-12-04).**
+  - **Leading fixed columns in the chrome.** `Chrome:SetColumns` lays the fixed columns after the flex column right to left (unchanged for both trees), any fixed columns before it left to right from the region's left edge, and the flex label from its column's `inset` (default: a tree row's depth-0 name). The shopping list's columns are `{ check (20, no label), Item (flex, inset = box + gap + icon + gap), Need (44), Price (64) }`; the region's width is the rows' (`WIN.WIDTH - 2 - 2 * TREE.PAD`), and the row cells sit right to left as the labels do.
+  - **The row:** the name is the item alone (v0.1.0's `<item> ×n` moves its count into the Need cell, a plain number); the Price cell is the row's total (price × n), empty on an unsold row; the note under the name keeps the recipes it is for (or "not sold here"). The box is painted through `NS.SkinPaint(r.check, NS.Skin.Checkbox)` and its hover is the row's (the row's wash and tooltip stay up while the pointer is on the box).
+  - **The tooltip** is titled by the item's name and reads `Need`, `Each` (the price per item), `Price` (the row's total), or `not sold here` on an unsold row, then one `For <recipe>` line per recipe it is for (all of them; the note cuts at two). An unsold entry now carries its `for` list so its tooltip names its recipes too. A repaint under a still pointer refreshes the tooltip.
+  - **Height:** the window's height is read from the chrome (`titleBar:GetHeight()`, the skin's `title.height`) plus `TREE.HEADER_H`, the rows, `TREE.ACTION_H` and the Footer. `C.SHOP_WINDOW` loses `TITLE_H` (D7: its register row is removed from `docs/ARCHITECTURE.md`) and the unused `INSET`, and gains `COL_CHECK`, `COL_NEED`, `COL_PRICE`. The window no longer calls `S.Panel`: the chrome paints the shell (`S.Shell`, `S.Header`).
+  - **Surface:** `SW.Chrome()` (the interface) and `SW.Hint()` (the action bar's hint, read by the suite). The chrome builds its hidden test strip as for every window; the shopping list has no test-mode sample, so it never shows. No new skin-switch surface: the existing "the shopping window" entry covers the chrome. The degraded-load parity case opens the shopping list and reads its title.
+  - **Test note:** the kit's frames record no anchors (only paint regions do), so the action-bar case checks the buttons' parent and the hint's anchor rather than the bar's y offset. Step 2 ran the four new cases red.
 - **File splits:**
   - rows leave `TreeView.lua` for `TreeRows.lua`;
   - slots leave `MatsBar.lua` for `MatsBarSlot.lua`;
@@ -579,16 +586,16 @@ NS.TreeCard.Paint(view, pane, node)      NS.TreeCard.Lines(view) -> { strings } 
 - Consumes: `NS.TreeChrome.Build`, `NS.TreeChrome.Title`, `NS.TreeChrome.VersionText`.
 - Produces: the unchanged `SW.*` surface plus `SW.Chrome() -> chrome`.
 
-- [ ] Step 1: write the failing tests in `test_shopping.lua`.
+- [x] Step 1: write the failing tests in `test_shopping.lua`.
   - "shopping: titled TradeCraft - Shopping List; a companion with the close alone": `hb.settings == nil`, `hb.companion == true`, `hb.close ~= nil`.
   - "shopping: the column header reads Item / Need / Price".
   - "shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price".
   - "shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>".
-- [ ] Step 2: run. Expect FAIL.
-- [ ] Step 3: implement. The checkbox stays in the row (`S.Checkbox`). "Buy missing mats" stays as the action bar's left-hand hint text, so the title can carry the brand.
-- [ ] Step 4: run the gate. Expect PASS. The existing SHOP buy cases stay green.
-- [ ] Step 5: docs and smoke. Update `ARCHITECTURE.md`'s surface classification (the shopping window is still a companion, now on the shared chrome) and `module-map.md`. `smoke-tests.md` gains **SHOP-9** (title band, column header, striped rows and the row tooltip beside a merchant) and **SHOP-10** (the Footer's total and version; Later and Buy above it).
-- [ ] Step 6: regenerate test-cases and the badge, then commit `feat(shop): the shopping list on the Ka0s window chrome`.
+- [x] Step 2: run. Expect FAIL.
+- [x] Step 3: implement. The checkbox stays in the row (`S.Checkbox`). "Buy missing mats" stays as the action bar's left-hand hint text, so the title can carry the brand.
+- [x] Step 4: run the gate. Expect PASS. The existing SHOP buy cases stay green.
+- [x] Step 5: docs and smoke. Update `ARCHITECTURE.md`'s surface classification (the shopping window is still a companion, now on the shared chrome) and `module-map.md`. `smoke-tests.md` gains **SHOP-9** (title band, column header, striped rows and the row tooltip beside a merchant) and **SHOP-10** (the Footer's total and version; Later and Buy above it).
+- [x] Step 6: regenerate test-cases and the badge, then commit `feat(shop): the shopping list on the Ka0s window chrome`.
 
 ## M7: Mats bar in ConsumableMaster's macro-bar look (spec 8, 4)
 

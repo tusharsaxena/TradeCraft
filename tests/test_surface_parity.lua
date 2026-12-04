@@ -131,4 +131,9 @@ test("parity: the degraded load completes: options, slash, launcher, the window 
     view:Rows()[1].select:__fire("OnClick")
     assertTrue(#NS2.TreeCard.Lines(view) >= 1, "the card paints without LibKa0s")
     assertTrue(NS2.TreeCard.Bar(view) == nil, "with no bar")
+    -- the shopping list on the chrome (v0.2.0's M6): it opens, with its title and its close alone
+    NS2.ShoppingWindow.Show({})
+    assertTrue(NS2.ShoppingWindow.IsShown(), "the shopping list still opens without LibKa0s")
+    assertTrue(NS2.ShoppingWindow.Chrome().title:GetText() == "TradeCraft - Shopping List", "titled")
+    NS2.ShoppingWindow.Hide()
 end)
