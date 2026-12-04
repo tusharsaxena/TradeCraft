@@ -29,7 +29,7 @@ state leaks between cases.
 |---|---|
 | `test_loadorder` | the TOC's Forever-only shape, the load-bearing positions, no Retail branch |
 | `test_schema`, `test_locale`, `test_database` | the schema and its single write seam, the Master controls block, the minimap row, the reset veto, the plan's page list row by row and in page order, every stored row's default against the defaults tree and every label and desc in enUS; enUS both ways; the store and the migration runner |
-| `test_bus`, `test_slash` | the message catalog; the dispatcher, the verbs and the disabled gate |
+| `test_bus`, `test_slash` | the message catalog; the dispatcher, the verbs, `/tc help` listing every verb the plan's M8 names, and the disabled gate |
 | `test_tree_window`, `test_matsbar` | the Mats tree window's openers, refusal, item opener, position and layers; the mats bar (the plan's M6): its switch, visibility, scale, opacity, lock, reset and layout write; the held-only model from the bag scan, the category order, the top item, the hidden mats, the rescan on `BAGS_CHANGED`; both layouts and a layout switch that makes no new frame (Pool); the flyout's header, hint, direction and hover or click; the three clicks (used-in tree, chat link, hide), in combat too; an uncached item's placeholder and its one repaint; test mode's sample; the stand-down; the Mats bar page's order list and Hidden mats list |
 | `test_probe` | `/tc probe`: every fact the plan names (and the hooks M3 to M8 rest on), presence reads, events seen and counted once by the dispatcher whichever module handles them, the report in the console with one chat pointer (chat with no pointer on a library-absent load) |
 | `test_diagnostics` | this addon's report sections, in order (identity, settings, state, data, caches, integrations, coexisting, skin, rejected), none raising, the stood-down state line, ForeverDB never loaded and the recipe index never built by the report |
@@ -54,7 +54,9 @@ fills, the kit's invented recipe table, a known-recipe helper). The seed generat
 Three suites are named by the rules that mandate them: `test_surface_parity` (testing-§8, every
 degradation stub against a real library-absent load from `tests/degraded_env.lua`),
 `test_vendor_sync` (testing-§11, delegating to the kit; see its header for the pre-release
-provenance pattern) and `test_disabled` (slash-commands-§7's ten steps). The counts live in
+provenance pattern) and `test_disabled` (slash-commands-§7's ten steps, and an eleventh on a fake Professions window: every
+surface M3 to M8 added, the recipe list, badges, docked panel, tree window, bar, tooltip block,
+shopping window, tracker and waypoint arrow, stood down with none of their entry points firing). The counts live in
 [test-cases.md](test-cases.md) alone.
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
@@ -83,7 +85,7 @@ python3 tools/seeds/test_matcats.py                # the category seed's gate (o
 |---|---|---|
 | lint | `luacheck .` | gates every commit and the tag |
 | tests | the headless suite, Forever profile | gates every commit and the tag |
-| perf | the offline scenarios (`tests/perf.lua`: the tree window's repaint and the bar's rebuild, each with the capture off and on, and a settings read) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
+| perf | the offline scenarios (`tests/perf.lua`: see [performance.md](performance.md), each with the capture off and on, the zero-overhead pin, and a settings read) | recorded on every run, never fails one and never gates a commit; the tag needs it passing |
 | complexity | `lizard` over the kit's sighted shadow | recorded on every run, never fails one and never gates a commit; the tag needs it passing with zero functions above CCN 15 |
 
 The full four-suite record is `tests/_kit/run-automated-tests.sh --release X.Y.Z` at release

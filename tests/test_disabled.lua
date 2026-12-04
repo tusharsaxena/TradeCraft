@@ -24,6 +24,14 @@ local function shownTop()
     end
     return out
 end
+local function shownTopOf(mock)
+    local out = {}
+    for _, f in ipairs(mock.__shownFrames()) do
+        local parent = f.GetParent and f:GetParent()
+        if parent == nil or parent == mock.UIParent then out[f] = true end
+    end
+    return out
+end
 local function count(set)
     local n = 0
     for _ in pairs(set) do n = n + 1 end
@@ -307,4 +315,192 @@ test("disabled 10: releasing ONE hold does not resurrect an addon the other hold
         setEnabled = function(on) NS.SetByPath("enabled", on) end,
         regSet = regSet, label = "TradeCraft",
     }
+end)
+
+-- ── step 11: every surface added since the scaffold ─────────────────────────────────────────
+--
+-- The ten steps above run on the shared instance, where no Professions window exists, so the recipe
+-- list, the reagent badges and the docked panel never attach there. This step builds a fresh
+-- instance on a fake Professions window (the recipe list's ScrollBox, the SchematicForm, the frame
+-- the docked panel hangs on), a fake TooltipDataProcessor, a fake C_Map and the ForeverDB fake, brings
+-- up every surface M3 to M8 added, disables, and then drives each surface's own entry points (the row
+-- initializer, the form's Init and AllocationsModified, the selection callback, the tooltip post call,
+-- the bus messages, the merchant and item events): nothing may paint, print, write SavedVariables or
+-- show a frame.
+
+local Core = dofile("tests/datacore_env.lua")
+local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
+
+local function professionsWindow(m, P)
+    m.hooksecurefunc = function(t, name, fn)
+        local orig = t[name]
+        t[name] = function(...) orig(...) fn(...) end
+    end
+    local pf = m.CreateFrame("Frame")
+    local list = m.CreateFrame("Frame", nil, pf)
+    local box = m.CreateFrame("Frame", nil, list)
+    list.ScrollBox, list.FilterDropdown = box, m.CreateFrame("Frame", nil, list)
+    function box.ForEachFrame(_, fn) for _, r in ipairs(P.rows) do if fn(r.frame, r.data) then return end end end
+    local form = m.CreateFrame("Frame", nil, pf)
+    form.Reagents = m.CreateFrame("Frame", nil, form)
+    form.reagentSlotPool = { EnumerateActive = function()
+        local i = 0
+        return function() i = i + 1 return P.slots[i] end
+    end }
+    function form.Init() end
+    function form.GetRecipeInfo() return P.current end
+    function form.RegisterCallback(_, _, fn, owner) P.alloc[#P.alloc + 1] = { fn = fn, owner = owner } end
+    pf.CraftingPage = { RecipeList = list, SchematicForm = form }
+    m.ProfessionsFrame = pf
+    m.ProfessionsRecipeSchematicFormMixin = { Event = { AllocationsModified = 2 } }
+    m.ScrollUtil = { AddInitializedFrameCallback = function(_, cb) P.inits[#P.inits + 1] = cb end }
+    m.EventUtil = { ContinueOnAddOnLoaded = function(_, fn) return fn() end }
+    m.C_TradeSkillUI = {
+        IsTradeSkillReady = function() return true end, IsTradeSkillLinked = function() return false end,
+        IsTradeSkillGuild = function() return false end,
+        GetChildProfessionInfo = function() return { parentProfessionID = 186 } end,
+        GetAllRecipeIDs = function() return { P.recipe } end,
+        GetRecipeInfo = function(id) return { recipeID = id, learned = true } end,
+    }
+    m.Enum = m.Enum or {}
+    m.Enum.TooltipDataType = { Item = 0 }
+    m.TooltipDataProcessor = { AddTooltipPostCall = function(_, fn) P.posts[#P.posts + 1] = fn end }
+    m.CreateVector2D = function(x, y) return { x = x, y = y } end
+    m.C_Map = {
+        GetBestMapForUnit = function() return 9901 end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.1, 0.9 end } end,
+        GetWorldPosFromMapPos = function(_, v) return 1, { x = v.x * 1000, y = v.y * 1000 } end,
+        GetMapInfo = function(map) return { name = "Fixture Map " .. map } end,
+    }
+    P.pf, P.list, P.form = pf, list, form
+end
+
+-- A recipe row as the ScrollBox lays it out, and a reagent slot on the form.
+local function row(m, P, recipeID)
+    local f = m.CreateFrame("Button", nil, P.list.ScrollBox)
+    f.Label = f:CreateFontString(nil, "OVERLAY")
+    local data = { recipeInfo = { recipeID = recipeID } }
+    local node = { GetData = function() return data end }
+    P.rows[#P.rows + 1] = { frame = f, data = node }
+    return f, node
+end
+local function slot(m, P, itemID)
+    local sl = m.CreateFrame("Frame", nil, P.form.Reagents)
+    sl.Name = sl:CreateFontString(nil, "BORDER")
+    function sl.GetReagentSlotSchematic()
+        return { reagentType = 1, quantityRequired = 1, reagents = { { itemID = itemID } } }
+    end
+    P.slots[#P.slots + 1] = sl
+    return sl
+end
+local function tip(m)
+    local t = m.__stubFrame()
+    t.lines = {}
+    rawset(t, "AddLine", function(self, text) self.lines[#self.lines + 1] = text end)
+    rawset(t, "AddDoubleLine", function(self, l) self.lines[#self.lines + 1] = l end)
+    rawset(t, "NumLines", function(self) return #self.lines end)
+    rawset(t, "IsForbidden", function() return false end)
+    rawset(t, "GetName", function() return "TradeCraftDisabledFixtureTooltip" end)
+    return t
+end
+
+test("disabled 11: every surface since the scaffold stands down, and no handler of theirs fires", function()
+    -- red under: any module's STAND_DOWN step or running() gate missing: the recipe list's pips and
+    -- chip, the reagent badges and their buttons, the docked tree panel and its tab, the tree window,
+    -- the mats bar, the tooltip block, the shopping window, the tracker or the waypoint arrow left up,
+    -- or one of their entry points painting, printing or writing after the stand-down
+    local I = Core.IDS
+    local P = { rows = {}, slots = {}, inits = {}, alloc = {}, posts = {}, recipe = I.smelt }
+    local c = Core.new(T, { mock = function(m) professionsWindow(m, P) end })
+    local TC, m = c.NS, c.m
+    local fdb = FDBK.install(m, { preset = "present", client = "forever" })
+    TC.Classify:LoadSources()
+    TC.MAT_CATEGORIES[I.ore] = "Ore"
+    c.bags[I.ore] = 3
+    c.learn(I.smelt)
+    m.__fireTimers()
+
+    -- every hook attached
+    assertTrue(TC.RecipeList:IsAttached(), "precondition: the recipe list attached")
+    assertTrue(TC.ReagentBadges:IsAttached(), "precondition: the reagent badges attached")
+    assertTrue(TC.TreePanel:IsAttached(), "precondition: the docked panel attached")
+    assertEqual(TC.Tooltip.Mode(), "processor", "precondition: the tooltip post call")
+
+    -- every surface up
+    local r1, n1 = row(m, P, I.smelt)
+    for _, cb in ipairs(P.inits) do cb(nil, r1, n1) end
+    TC.RecipeList:SetFilter(true)
+    local s1 = slot(m, P, I.ore)
+    P.current = { recipeID = I.smelt }
+    P.form:Init(P.current)
+    TC.TreePanel.OnRecipeSelected({ recipeID = I.smelt })
+    TC.TreeWindow.Show()
+    TC.SetByPath("locked", false)
+    TC.Tracker:Add(I.smelt, 2)
+    TC.ShoppingWindow:Show({})
+    assertTrue(TC.Waypoint:To({ kind = "drop", id = FDBK.IDS.gnoll, name = "Fixture Gnoll" }), "precondition: an arrow")
+    local hovered = tip(m)
+    for _, fn in ipairs(P.posts) do fn(hovered, { id = I.ore }) end
+    assertTrue(#hovered.lines > 0, "precondition: the tooltip block writes")
+    local treeBtn, shopBtn = TC.ReagentBadges.Buttons()
+    local surfaces = {
+        { "the recipe list's pip", TC.RecipeList.Deco(r1) and TC.RecipeList.Deco(r1).holder },
+        { "the Have mats chip", TC.RecipeList.Chip() },
+        { "the reagent badge", TC.ReagentBadges.Deco(s1) and TC.ReagentBadges.Deco(s1).holder },
+        { "the Mats tree button", treeBtn }, { "the + Shopping list button", shopBtn },
+        { "the docked panel", TC.TreePanel:Frame() }, { "its tab", TC.TreePanel:Tab() },
+        { "the Mats tree window", TC.TreeWindow.Frame() }, { "the mats bar", TC.MatsBar.Frame() },
+        { "the shopping window", TC.ShoppingWindow.Frame() }, { "the tracker", TC.Tracker.Frame() },
+        { "the waypoint arrow", TC.Waypoint:Arrow():Frame() },
+    }
+    for _, sf in ipairs(surfaces) do
+        assertTrue(sf[2] ~= nil and sf[2]:IsShown(), "precondition: " .. sf[1] .. " is up")
+    end
+
+    -- the stand-down (this instance's, not the shared one the steps above drive)
+    TC.SetByPath("enabled", false)
+    for _, sf in ipairs(surfaces) do
+        assertFalse(sf[2]:IsShown(), sf[1] .. " survived the stand-down")
+    end
+    assertTrue(TC.Waypoint:Arrow():Suspended(), "the arrow suspended")
+    assertFalse(TC.RecipeList:IsFilterOn(), "the Have mats filter off")
+
+    -- every entry point, after the stand-down: nothing paints, prints, writes or shows
+    m.__resetPrinted()
+    m.__resetSvWrites()
+    local shown = shownTopOf(m)
+    local r2, n2 = row(m, P, I.smelt)
+    for _, cb in ipairs(P.inits) do cb(nil, r2, n2) end
+    local s2 = slot(m, P, I.ore)
+    P.form:Init(P.current)
+    for _, a in ipairs(P.alloc) do a.fn(a.owner, P.form) end
+    TC.TreePanel.OnRecipeSelected({ recipeID = I.smelt })
+    local after = tip(m)
+    for _, fn in ipairs(P.posts) do fn(after, { id = I.ore }) end
+    for _, msg in ipairs({ "BAGS_CHANGED", "KNOWN_CHANGED", "TRACK_ADD", "SHOP_ADD", "TREE_OPEN", "RECIPE_SELECTED",
+                           "FDB_LOADED", "TEST_MODE_CHANGED" }) do
+        TC.bus:SendMessage(TC.MSG[msg], I.smelt, 1)
+    end
+    for _, event in ipairs({ "MERCHANT_SHOW", "MERCHANT_UPDATE", "ITEM_DATA_LOAD_RESULT", "ZONE_CHANGED_NEW_AREA",
+                             "TRADE_SKILL_DATA_SOURCE_CHANGED", "BAG_UPDATE_DELAYED" }) do
+        m.__fireEvent(event, I.ore, true)
+    end
+    m.__fireTimers()
+    assertEqual(TC.RecipeList.Deco(r2), nil, "a row laid out while stood down got a pip")
+    assertEqual(TC.ReagentBadges.Deco(s2), nil, "a slot shown while stood down got a badge")
+    assertEqual(#after.lines, 0, "the tooltip block wrote while stood down")
+    assertFalse(TC.Waypoint:To({ kind = "drop", id = FDBK.IDS.gnoll, name = "Fixture Gnoll" }), "the arrow refuses")
+    assertEqual(#TC.Tracker:List(), 1, "TRACK_ADD while stood down tracked nothing")
+    assertEqual(#m.__printed(), 0, "lines printed: " .. joined(m.__printed()))
+    assertEqual(#m.__svWrites(), 0, "SavedVariables written while stood down")
+    assertEqual(joined(newShows(shown, shownTopOf(m))), "", "frames shown while stood down")
+    for _, sf in ipairs(surfaces) do assertFalse(sf[2]:IsShown(), sf[1] .. " came back while stood down") end
+
+    -- and back: the docked panel, the bar and the tracker return from current state
+    TC.SetByPath("enabled", true)
+    assertTrue(TC.TreePanel:Frame():IsShown(), "the docked panel is back")
+    assertTrue(TC.Tracker.IsShown(), "the tracker is back")
+    assertFalse(TC.Waypoint:Arrow():Suspended(), "the arrow resumed")
+    fdb.restore()
+    c.fake.restore()
 end)

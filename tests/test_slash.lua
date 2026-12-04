@@ -60,3 +60,18 @@ test("slash: on a library-absent load, /tc enable still lands through writeThrou
     NS2.Slash:OnSlash("enable")
     assertTrue(NS2.db.profile.enabled == true, "enable wrote through the hollow seam")
 end)
+
+test("slash: /tc help lists every verb the plan's M8 names, each with its description", function()
+    -- red under: a verb missing from NS.COMMANDS or a help that prints only some of them (the plan's
+    -- M8: tree, bar, shop, track, probe, perf, diagnostics, skin, config, test, enable / disable)
+    M.__resetPrinted()
+    NS.Slash:OnSlash("help")
+    local out = table.concat(M.__printed(), "\n")
+    for _, verb in ipairs({ "tree", "bar", "shop", "track", "probe", "perf", "diagnostics", "skin", "config",
+                            "test", "enable", "disable" }) do
+        local e = NS.COMMANDS[indexOf(verb) or 0]
+        assertTrue(e ~= nil, "no verb " .. verb)
+        assertTrue(out:find(verb, 1, true) ~= nil and out:find(e[2], 1, true) ~= nil,
+            "help lists " .. verb .. " and its description:\n" .. out)
+    end
+end)

@@ -237,7 +237,7 @@ Total.
 - tree panel: the panel's show refreshes the tree, and a re-fired selection keeps its folds
 - tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action
 
-### test_slash.lua (6)
+### test_slash.lua (7)
 
 - slash: every entry is a positional triple
 - slash: the reserved verbs are all present, `skin` directly after `config`
@@ -245,6 +245,7 @@ Total.
 - slash: /tc test flips test mode, and again turns it off
 - slash: the stub's one library string is pinned to the live major
 - slash: on a library-absent load, /tc enable still lands through writeThrough
+- slash: /tc help lists every verb the plan's M8 names, each with its description
 
 ### test_tree_window.lua (7)
 
@@ -444,7 +445,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_disabled.lua (9)
+### test_disabled.lua (10)
 
 - disabled 1: the enabled addon registers something to stand down from
 - disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
@@ -455,6 +456,7 @@ Total.
 - disabled 8: the launcher's clicks and the key bindings while disabled
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+- disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
 ### test_diagnostics.lua (5)
 
@@ -579,7 +581,7 @@ Total.
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 16 |
 | test_tree_view.lua | 22 |
-| test_slash.lua | 6 |
+| test_slash.lua | 7 |
 | test_tree_window.lua | 7 |
 | test_matsbar.lua | 32 |
 | test_waypoint.lua | 10 |
@@ -594,7 +596,7 @@ Total.
 | test_perf.lua | 6 |
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
-| test_disabled.lua | 9 |
+| test_disabled.lua | 10 |
 | test_diagnostics.lua | 5 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
@@ -606,4 +608,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **428** |
+| **Total** | **430** |
