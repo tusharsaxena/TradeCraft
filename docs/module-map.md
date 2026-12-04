@@ -56,7 +56,7 @@ position says so beside its TOC line (toc-file-§5).
 | `settings/OptionsSetup.lua` | the panel descriptor, `NS.Helpers` (LibKa0s-Options-1.0) | before every page file |
 | `settings/RowMakers.lua` | `NS.Settings`: the row makers and checks | before every page file |
 | `settings/General.lua` | landing spec, Master controls, the Skin (key `Appearance`) and Keybindings tabs | first page registered |
-| `settings/Pages.lua` | the five feature pages and their rows; the Mats bar page's own tab (the category order's up/down list and the Hidden mats list) | after General, before Profiles |
+| `settings/Pages.lua` | the five feature pages and their rows; the Mats bar page's own tab (the category order's drag list, LibKa0s-Widgets-1.0 ReorderList, and the Hidden mats list) | after General, before Profiles |
 | `settings/Profiles.lua` | the AceDBOptions Profiles page | last page registered |
 
 `Bindings.xml` sits at the root beside the TOC and is never a TOC line (launcher-§6).

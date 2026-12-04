@@ -580,19 +580,51 @@ local function renderListsTab(B)
     return view
 end
 
-test("mats bar page: the order list moves a category up through the seam, both layouts follow", function()
+test("mats bar: MoveCategoryTo moves one category to a new place and writes the whole order", function()
+    -- characterization of the order list's write (the up/down buttons' result, now any distance):
+    -- red under: a swap instead of a move, or a write that skips the seam
+    local B = bags(HELD)
+    local MB = B.NS.MatsBar
+    assertTrue(MB.MoveCategoryTo(5, 4), "Cloth one place up")
+    local order = B.NS.GetSetting("bar.order")
+    assertEqual(order[4], "Cloth")
+    assertEqual(order[5], "Stone", "the one it passed moves down a place")
+    assertTrue(MB.MoveCategoryTo(4, 1), "Cloth to the top in one move")
+    order = B.NS.GetSetting("bar.order")
+    assertEqual(table.concat({ order[1], order[2], order[3], order[4], order[5] }, ","), "Cloth,Herb,Ore,Bar,Stone")
+    assertEqual(table.concat({ order[13], order[14] }, ","), "Parts,Other", "nothing else moved")
+    assertFalse(MB.MoveCategoryTo(1, 1), "a drop where it started writes nothing")
+    assertFalse(MB.MoveCategoryTo(0, 3), "an index outside the list writes nothing")
+    assertEqual(MB.Order()[1], "Cloth")
+end)
+
+test("mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam", function()
+    -- red under: paired Move up / Move down buttons (anti-pattern #75), a drop that skips the seam,
+    -- or a controller not canceled before the next render (its handles left on recycled widgets)
     local B = bags(HELD)
     local L = B.NS.L
+    local W = B.NS.Widgets
+    local real, made = W.ReorderList, {}
+    W.ReorderList = function(opts)
+        local list = real(opts)
+        made[#made + 1] = { list = list, opts = opts }
+        return list
+    end
     local view = renderListsTab(B)
-    assertTrue(view.has(L["%d. %s"]:format(1, L["Herb"])), "the order list starts with Herb")
-    assertTrue(view.button(L["Move up"], 1).disabled, "the first cannot move up")
-    -- Cloth is fifth: its Move up is the fifth Move up button.
-    view.button(L["Move up"], 5):__fire("OnClick")
+    assertEqual(view.button(L["Move up"], 1), nil, "no up/down buttons")
+    assertEqual(#made, 1, "one controller for the render")
+    local first = made[1]
+    assertEqual(#first.list.rows, #B.NS.Constants.CATEGORIES, "one row per category")
+    assertEqual(#first.list.handles, #B.NS.Constants.CATEGORIES, "each with the library's handle")
+    first.opts.onMove(5, 4)
     B.m.__fireTimers()
     local order = B.NS.GetSetting("bar.order")
-    assertEqual(order[4], "Cloth", "Cloth moved one place up")
+    assertEqual(order[4], "Cloth", "the drop moved Cloth one place up")
     assertEqual(order[5], "Stone")
-    assertTrue(view.button(L["Move down"], 14).disabled, "the last cannot move down")
+    renderListsTab(B)
+    W.ReorderList = real
+    assertTrue(first.list.dead, "the next render canceled the old controller")
+    assertEqual(#first.list.handles, 0, "and took its handles back")
 end)
 
 test("mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back", function()

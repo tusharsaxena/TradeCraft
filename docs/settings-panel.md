@@ -54,9 +54,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Look** (tab): Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16), Show
   category names (`bar.labels`), Show counts (`bar.counts`).
 - **Order and hidden mats** (tab, the page's own render: `opts.tabs` keyed by the group of the two
-  `map` rows): Category order, one line per category with Move up and Move down (`bar.order`, shared
-  by both layouts; a simple up/down list, since the vendored LibKa0s-Options-1.0 has no reorderable
-  settings row), then Hidden mats (`bar.hidden`, `O.IdList`: add by id, link or the name of a mat in
+  `map` rows): Category order, a drag list with one row per category (`bar.order`, shared by both
+  layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row box and the drag, options-ui-§18,
+  and a drop writes the whole order through the seam; its controller is canceled before each render),
+  then Hidden mats (`bar.hidden`, `O.IdList`: add by id, link or the name of a mat in
   the bags; Remove brings a mat back). The page's Defaults button resets both.
 
 ## Tooltips

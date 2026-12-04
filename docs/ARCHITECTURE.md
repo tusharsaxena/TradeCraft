@@ -164,8 +164,7 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 - The tree's collapse is for the session. A source line's waypoint needs ForeverDB loaded (its
   spots) and points at the nearest spot on the player's continent; a container has no spot, and a
   source only on another continent gets the first spot with no distance.
-- The bar's category order is an up/down list on its settings page, not a drag list: the vendored
-  LibKa0s-Options-1.0 has no reorderable settings row. The pip colors are skin owner tokens, not rows.
+- The pip colors are skin owner tokens, not rows.
 - The Have mats filter dims the recipes you hold no mats for; it does not hide them, even with
   `list.filterMode = "hide"`, until a safe path into the recipe list's data provider is measured on
   WoW Forever ([forever-quirks.md](forever-quirks.md)). Its on/off is for the session.

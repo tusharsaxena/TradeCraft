@@ -69,7 +69,8 @@ control sets, each with one named writer: `tree.point` (modules/TreeWindow.lua's
 `bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
 per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
-engine): `NS.MatsBar.MoveCategory` writes the order from the Mats bar page's up/down list, and
+engine): `NS.MatsBar.MoveCategoryTo(from, to)` writes the whole order from the Mats bar page's drag list
+(LibKa0s-Widgets-1.0 ReorderList, options-ui-§18), and
 `NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the page's
 Hidden mats list. The order's check takes every category key once; the hidden list's takes item ids
 mapped to `true`. A stored order missing keys (hand-edited) still lists every category: the bar

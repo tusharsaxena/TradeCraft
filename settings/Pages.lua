@@ -82,33 +82,109 @@ end
 
 local LISTS = L["Order and hidden mats"]
 
--- Redraw the page once the click that changed a list has returned (AceGUI's widgets are released
--- by the redraw, so never from inside their own callback).
-local function redrawSoon(ctx)
-    NS.addon:ScheduleTimer(function() H.RefreshPanel(ctx, true) end, 0)
+-- ── the category order: a drag list (options-ui-§18) ────────────────────────────────────────
+--
+-- LibKa0s-Widgets-1.0's ReorderList owns the handle, the row box, the drag, the insertion line and
+-- the index arithmetic; this page owns each row's label. THE HOST IS BUILT ONCE (a raw frame with
+-- one row per category) and re-parented onto a fresh AceGUI placeholder on each render; the
+-- placeholder's own OnRelease parks it again (options-ui-§19). The controller lives for one render
+-- and is canceled at the top of the next, before the page clears (options-ui-§18's shipped-bug
+-- lesson), since its handles and boxes sit on the host's rows. Without the library the rows draw
+-- with no handle and no box: the accepted degradation.
+
+local ORDER = NS.Constants.ORDER_LIST
+
+local function orderWidgets()
+    local W = NS.Widgets
+    return type(W.ReorderList) == "function" and W or nil
 end
 
--- One line of the order list: the category's place and name, then Move up and Move down.
-local function orderLine(ctx, scroll, i, key, n)
-    local AceGUI = NS.AceGUI
-    local row = AceGUI:Create("SimpleGroup")
-    row:SetLayout("Flow")
-    row:SetFullWidth(true)
-    local label = AceGUI:Create("Label")
-    label:SetText(L["%d. %s"]:format(i, L[key]))
-    label:SetRelativeWidth(0.5)
-    row:AddChild(label)
-    for _, b in ipairs({ { L["Move up"], -1, i > 1 }, { L["Move down"], 1, i < n } }) do
-        local button = AceGUI:Create("Button")
-        button:SetText(b[1])
-        button:SetRelativeWidth(0.24)
-        button:SetDisabled(not b[3])
-        button:SetCallback("OnClick", function()
-            if NS.MatsBar.MoveCategory(key, b[2]) then redrawSoon(ctx) end
-        end)
-        row:AddChild(button)
+local function gutter()
+    local W = orderWidgets()
+    return (W and W.ROW_BOX and W.ROW_BOX.HANDLE_W) or ORDER.HANDLE_W
+end
+
+local function buildOrderHost(ctx)
+    local host = CreateFrame("Frame", nil, ctx.panel)
+    host:Hide()
+    local t = { host = host, rows = {} }
+    for i = 1, #NS.Constants.CATEGORIES do
+        local row = CreateFrame("Frame", nil, host)
+        row:SetHeight(ORDER.ROW_H)
+        row:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(i - 1) * ORDER.STRIDE)
+        row:SetPoint("TOPRIGHT", host, "TOPRIGHT", 0, -(i - 1) * ORDER.STRIDE)
+        row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        row.label:SetPoint("LEFT", row, "LEFT", gutter() + ORDER.LABEL_GAP, 0)
+        row.label:SetJustifyH("LEFT")
+        NS.Skin.Text(row.label, "body")
+        t.rows[i] = row
     end
-    scroll:AddChild(row)
+    return t
+end
+
+-- Each row names its category and its place, in bar.order.
+local function paintOrder(t)
+    for i, key in ipairs(NS.MatsBar.Order()) do
+        local row = t.rows[i]
+        if row then
+            row.key = key
+            row.label:SetText(L["%d. %s"]:format(i, L[key]))
+        end
+    end
+end
+
+-- One controller for this render over the rows; a drop writes the whole order and repaints them.
+local function attachOrder(t)
+    local W = orderWidgets()
+    if not W then return nil end
+    local list = W.ReorderList({
+        stride = ORDER.STRIDE, owner = addonName,
+        handleIcon = NS.Icon("move"),
+        handleTooltip = L["Drag to reorder"],
+        onMove = function(from, to)
+            if NS.MatsBar.MoveCategoryTo(from, to) then paintOrder(t) end
+        end,
+    })
+    for _, row in ipairs(t.rows) do
+        list:AddRow(row, { ghostText = L[row.key or "Other"], height = ORDER.ROW_H })
+    end
+    list:Finish(t.host)
+    return list
+end
+
+--- Stop this render's drag, give the controller's handles and boxes back, and park the host off
+--- its placeholder. The page's renderer runs it before it clears; the placeholder's OnRelease
+--- runs it too.
+local function parkOrder(ctx)
+    if ctx.tcOrderList then
+        ctx.tcOrderList:Cancel()
+        ctx.tcOrderList = nil
+    end
+    local t = ctx.tcOrder
+    if not t then return end
+    t.host:Hide()
+    t.host:SetParent(ctx.panel)
+    t.host:ClearAllPoints()
+end
+
+-- The drag list on a placeholder the height of its rows.
+local function orderList(ctx, scroll)
+    local holder = NS.AceGUI:Create("SimpleGroup")
+    holder:SetLayout(nil)
+    holder:SetFullWidth(true)
+    holder:SetHeight(ORDER.STRIDE * #NS.Constants.CATEGORIES + 4)
+    scroll:AddChild(holder)
+    local t = ctx.tcOrder or buildOrderHost(ctx)
+    ctx.tcOrder = t
+    NS.SkinOnRelease(holder, function(w)
+        if t.host:GetParent() == w.frame then parkOrder(ctx) end
+    end)
+    t.host:SetParent(holder.frame)
+    t.host:ClearAllPoints()
+    t.host:SetAllPoints(holder.frame)
+    t.host:Show()
+    paintOrder(t)
+    ctx.tcOrderList = attachOrder(t)
 end
 
 -- The hidden mats, sorted by id, in O.IdList's entry shape.
@@ -130,16 +206,13 @@ local function heldMats()
     return out
 end
 
--- The tab: the category order (a simple up/down list; the vendored LibKa0s-Options-1.0 has no
--- reorderable settings row) and the Hidden mats list (O.IdList, Remove brings a mat back).
+-- The tab: the category order (the drag list above) and the Hidden mats list (O.IdList, Remove
+-- brings a mat back).
 local function categoryTab(ctx)
     H.Section(ctx, L["Category order"])
-    H.TextRow(ctx, L["Both layouts list the categories in this order. A category you hold nothing of is left out."])
+    H.TextRow(ctx, L["Both layouts list the categories in this order. Drag a category by its handle to move it. A category you hold nothing of is left out."])
     local scroll = H.EnsureScroll(ctx)
-    if NS.AceGUI and scroll then
-        local order = NS.MatsBar.Order()
-        for i, key in ipairs(order) do orderLine(ctx, scroll, i, key, #order) end
-    end
+    if NS.AceGUI and scroll then orderList(ctx, scroll) end
     H.IdList(ctx, {
         kind = "item", heading = L["Hidden mats"], label = L["Hide a mat"],
         tooltip = L["An item id, a link or the name of a mat in your bags."],
@@ -237,6 +310,7 @@ local function builder(page)
         })
         ctx.panel.defaultsOnClick = function() H.RestoreDefaults(page.key, ctx) end
         H.SetRenderer(ctx, function(c)
+            parkOrder(c)     -- the category order's controller, canceled before anything clears
             H.ClearScroll(c)
             H.RenderTabbedSchema(c, page.key, nil, nil, page.opts)
         end)

@@ -351,17 +351,27 @@ function MB.UnhideItem(itemID)
     return (NS.SetByPath("bar.hidden", hidden))
 end
 
---- Move category `key` `delta` places in bar.order (the Mats bar page's up and down buttons).
---- Answers whether it moved.
+--- Move the category at place `from` of bar.order to place `to` (the Mats bar page's drag list,
+--- LibKa0s-Widgets-1.0 ReorderList's onMove), writing the whole order through the seam. Answers
+--- whether it moved: a drop where it started, or a place outside the list, writes nothing.
+--- @param from number
+--- @param to number
+--- @return boolean
+function MB.MoveCategoryTo(from, to)
+    local order = MB.Order()
+    from, to = tonumber(from), tonumber(to)
+    if not (from and to and order[from] and order[to]) or from == to then return false end
+    local key = table.remove(order, from)
+    table.insert(order, to, key)
+    return (NS.SetByPath("bar.order", order))
+end
+
+--- Move category `key` `delta` places in bar.order. Answers whether it moved.
 --- @return boolean
 function MB.MoveCategory(key, delta)
-    local order = MB.Order()
     local at
-    for i, k in ipairs(order) do if k == key then at = i end end
-    local to = at and at + (tonumber(delta) or 0)
-    if not to or to < 1 or to > #order or to == at then return false end
-    order[at], order[to] = order[to], order[at]
-    return (NS.SetByPath("bar.order", order))
+    for i, k in ipairs(MB.Order()) do if k == key then at = i end end
+    return at ~= nil and MB.MoveCategoryTo(at, at + (tonumber(delta) or 0))
 end
 
 -- ── building ────────────────────────────────────────────────────────────────────────────────

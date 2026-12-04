@@ -260,7 +260,7 @@ Total.
 - tree window: strata from the layers table, closed by Escape
 - tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 
-### test_matsbar.lua (35)
+### test_matsbar.lua (36)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -295,7 +295,8 @@ Total.
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
-- mats bar page: the order list moves a category up through the seam, both layouts follow
+- mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
+- mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
 - mats bar page: the Hidden mats list shows each hidden mat and Remove brings it back
 
 ### test_waypoint.lua (12)
@@ -598,7 +599,7 @@ Total.
 | test_tree_view.lua | 22 |
 | test_slash.lua | 7 |
 | test_tree_window.lua | 7 |
-| test_matsbar.lua | 35 |
+| test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
 | test_shopping.lua | 27 |
@@ -623,4 +624,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **445** |
+| **Total** | **446** |

@@ -45,6 +45,11 @@ C.LAYERS = {
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
+-- The Mats bar page's category order (settings/Pages.lua), a LibKa0s-Widgets-1.0 ReorderList: a row's
+-- box height, the stride from one row's top to the next (the drop arithmetic's step), the gap between
+-- the handle's gutter and the label, and that gutter's width when the library is absent.
+C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
+
 -- The Mats tree window (modules/TreeWindow.lua): its global name (the UISpecialFrames entry), its
 -- default size (two panes: the node rows and the selected node's sources), its title bar's height,
 -- the body's side margin and the gap between body lines.
