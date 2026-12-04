@@ -210,8 +210,11 @@ standalone windows, so the standalone-window MUSTs (UISpecialFrames, SetToplevel
 persisted position) are not owed in full, and no deviation row is needed:
 
 - The **tracker** (`modules/Tracker.lua`) is a T1 HUD element, like the mats bar: HUD strata, no
-  Escape close, not toplevel, moved by its header and locked by the `tracker.locked` row, its drop
-  point persisted per character (`char.trackerPoint`).
+  Escape close, not toplevel, moved by its title band and locked by the `tracker.locked` row, its drop
+  point persisted per character (`char.trackerPoint`). Since the window redo's R4 its title band
+  (`NS.TreeChrome.BuildHud`) carries lock · settings · close: it is a display the player keeps on
+  screen and moves with Locked, so standalone-windows' primary-window marks apply (the settings mark
+  opens the Shopping and tracker page).
 - The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
   placed by an anchor to the merchant's right edge (the screen's center with no merchant), so it is
   not movable and persists no position; it still takes the window tier, SetToplevel and Escape

@@ -152,10 +152,13 @@ C.SHOP_WINDOW = {
     LATER_W = 70, BUY_W = 110, BTN_H = 22, GAP = 4, ROWS_MAX = 12, BUY_SETTLE = 1.5,
 }
 
--- The tracker (modules/Tracker.lua): its global name, its width, its header's height, a recipe line's
--- and a leaf line's heights, a progress bar's height, its side margin and its toast's name.
+-- The tracker (modules/Tracker.lua; the window redo's R4 sizes, from the mockup): its global name, its
+-- width, a recipe band's height, a mat row's height, its bar's height, the side margin, the name's
+-- inset from the row's top, the bar's from its bottom, the band's chevron, the gap between a band's
+-- parts, and its toast's name. Its title bar takes the skin's title.height (NS.TreeChrome.BuildHud).
 C.TRACKER = {
-    NAME = "TradeCraftTracker", WIDTH = 220, HEADER_H = 20, LINE_H = 16, LEAF_H = 22, BAR_H = 6, INSET = 6,
+    NAME = "TradeCraftTracker", WIDTH = 270, BAND_H = 22, LEAF_H = 36, BAR_H = 14, INSET = 8, LABEL_TOP = 4,
+    BAR_BOTTOM = 5, CHEVRON = 14, GAP = 4,
     TOAST = "TradeCraftTrackerToast",
 }
 

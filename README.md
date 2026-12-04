@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-605%2F605_passing-green)
+![Tests](https://img.shields.io/badge/Tests-610%2F610_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
@@ -31,7 +31,7 @@ Point at a mat or a reagent in your bags (or anywhere outside TradeCraft) and it
 
 + Shopping list puts the vendor mats you lack on a list. Talk to a vendor who sells one and the TradeCraft - Shopping List window opens beside theirs, one row per mat with what you need and its price: tick what you want and click Buy. Items this vendor does not sell are grayed out. `/tc shop` opens it any time, and Open at a vendor on the Shopping and tracker page stops it opening on its own.
 
-Track ×N in the Recipe tree's action bar adds the recipe to the tracker, a small list with a bar per mat showing how much you hold. Drag it by its header, or lock it with the lock mark. When you can craft the recipe, a toast says so once. `/tc track` shows and hides it. Clicking a creature, node or vendor in the Recipe tree's source list points an arrow at the nearest place it is found on your continent; with the arrow turned off on the Waypoints tab, chat names the spot instead.
+Track ×N in the Recipe tree's action bar adds the recipe to the tracker, a small list with a band per recipe and a bar per mat showing how much you hold (click a band to fold it). Drag it by its title, or lock it with the lock mark. When you can craft the recipe, a toast says so once. `/tc track` shows and hides it. Clicking a creature, node or vendor in the Recipe tree's source list points an arrow at the nearest place it is found on your continent; with the arrow turned off on the Waypoints tab, chat names the spot instead.
 
 Test mode is for seeing the addon before you have anything to show it. `/tc test`, the Test mode box on the General page or the minimap menu puts sample mats on the bar, a sample recipe in the Recipe tree (with its card) and in the tracker, a sample mat in the Mats tree, and sample lines on the Mild Spices tooltip, each under an amber band that says so. Turn it off the same way. Entering combat ends it too. `/tc skin` opens the skin picker: while it is up the addon shows in test mode so you can see each skin on it, and Apply keeps the one you chose (closing it without applying puts everything back). The same picker is on the Skin tab of the General settings page.
 

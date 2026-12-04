@@ -8,6 +8,7 @@ local L = NS.L
 
 -- Every key below is the English string itself (localization-§1), in key order. The fourteen mat
 -- categories (core/Constants.lua C.CATEGORIES) are looked up by their key, L[cat.key].
+L["%d / %d"] = true
 L["%d in stock"] = true
 L["%d%%"] = true
 L["%d. %s"] = true
@@ -18,7 +19,6 @@ L["%dg"] = true
 L["%ds"] = true
 L["%s  %s"] = true
 L["%s %d"] = true
-L["%s %d/%d"] = true
 L["%s %s"] = true
 L["%s (%s)"] = true
 L["%s (partial)"] = true
@@ -338,6 +338,7 @@ L["Undock"] = true
 L["Unknown"] = true
 L["Unknown item %d"] = true
 L["Unlock the mats bar so it can be dragged"] = true
+L["Unlock the tracker"] = true
 L["Usage: /tc tree <item id or item link>"] = true
 L["Use"] = true
 L["Used in %d recipe, %d known"] = true
@@ -379,7 +380,6 @@ L["Your bags already hold the vendor mats for %s."] = true
 L["debug logging OFF"] = true
 L["debug logging ON"] = true
 L["deeper sub-recipes not shown"] = true
-L["done"] = true
 L["limited stock"] = true
 L["made from itself"] = true
 L["makes %d"] = true

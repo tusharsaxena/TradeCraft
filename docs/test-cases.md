@@ -533,7 +533,7 @@ Total.
 - shopping: the window's height follows the chrome's layout and a skin's title height
 - shopping: the Price cell is wide enough for gold, silver and copper
 
-### test_tracker.lua (16)
+### test_tracker.lua (21)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -551,6 +551,11 @@ Total.
 - tracker: a bag change re-checks inside the tracker bracket
 - tracker: the list and its toast come down with the addon
 - tracker: uncached item
+- tracker: a title band TradeCraft - Tracker with lock and close marks
+- tracker: one header band per tracked recipe, folding on its own
+- tracker: a mat row's bar is trough, fill and centered have / need, in the done color when complete
+- tracker: a skin switch repaints the bands and bars
+- tracker: it updates in combat and takes nothing protected
 
 ### test_probe.lua (8)
 
@@ -786,7 +791,7 @@ Total.
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 42 |
-| test_tracker.lua | 16 |
+| test_tracker.lua | 21 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 11 |
 | test_launcher.lua | 4 |
@@ -807,4 +812,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **605** |
+| **Total** | **610** |

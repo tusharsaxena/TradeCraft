@@ -27,6 +27,11 @@ local addonName, NS = ...
 --                     window, which the standard allows (docs/taint.md).
 -- The shell and the title band are painted by S.Shell and S.Header, as every Ka0s window is.
 --
+-- A HUD DISPLAY (NS.TreeChrome.BuildHud, the tracker: the window redo's R4, spec 7) takes the title bar
+-- and its marks alone: no test strip (the display docks its own outside its edge, preview-mode), no
+-- column header, no body and no Footer. Its content hangs from `chrome.top`, and HeightFor counts the
+-- title bar and the content only.
+--
 -- The fields the hosts and suites read are mirrored onto the host's own frame (`f.titleBar`, `f.title`,
 -- `f.headerButtons`, `f.strip`, `f.top`, `f.closeButton`, `f.settingsButton`): it is our frame.
 
@@ -91,6 +96,7 @@ local function buildMarks(chrome, f, spec)
     local hb = NS.Widgets.HeaderButtons(bar, {
         owner = addonName, frame = f, point = "RIGHT", y = 0,
         makeClose = NS.MakeCloseButton, close = spec.close, companion = spec.companion,
+        settings = spec.settings,
         settingsTip = L["Open the settings panel"],
         extras = spec.extras or {},
     })
@@ -273,6 +279,7 @@ end
 function Chrome:HeightFor(bodyH)
     local title = tonumber(self.titleBar:GetHeight()) or 0
     local spacer = tonumber(self.top:GetHeight()) or 0
+    if self.hud then return TITLE_INSET + title + spacer + (tonumber(bodyH) or 0) end
     return TITLE_INSET + title + (self.topOffset or 0) + spacer + TREE.HEADER_H + BODY_GAP
         + (tonumber(bodyH) or 0) + bottomInset(self)
 end
@@ -286,7 +293,8 @@ function Chrome:SetStatus(text) self.footer:SetLeft(text or "") end
 
 --- Build the chrome on `f`, a host window frame (BackdropTemplate), and paint its shell.
 --- @param f table
---- @param spec table { title, close, companion, extras, columns, actions, testText, onDragStart, onDragStop }
+--- @param spec table { title, close, companion, settings, extras, columns, actions, testText, onDragStart,
+---   onDragStop }
 --- @return table chrome
 function TC.Build(f, spec)
     spec = spec or {}
@@ -297,6 +305,23 @@ function TC.Build(f, spec)
     buildBottom(chrome, f, spec)
     chrome:SetColumns(spec.columns)
     f.titleBar, f.title, f.strip, f.top = chrome.titleBar, chrome.title, chrome.strip, chrome.top
+    NS.ApplySkin(f)
+    NS.Skin.Shell(f, { noTopBar = true })
+    NS.Skin.Header(f, { bars = { chrome.titleBar } })
+    return chrome
+end
+
+--- Build the title bar and its marks alone on `f`, a HUD display's frame (BackdropTemplate), and paint
+--- its shell: the tracker (the window redo's R4). Its content hangs from `chrome.top`; HeightFor
+--- answers the frame height for a content height.
+--- @param f table
+--- @param spec table { title, close, settings, extras, onDragStart, onDragStop }
+--- @return table chrome
+function TC.BuildHud(f, spec)
+    spec = spec or {}
+    local chrome = setmetatable({ frame = f, hud = true }, Chrome)
+    buildTitle(chrome, f, spec)
+    f.titleBar, f.title, f.top = chrome.titleBar, chrome.title, chrome.top
     NS.ApplySkin(f)
     NS.Skin.Shell(f, { noTopBar = true })
     NS.Skin.Header(f, { bars = { chrome.titleBar } })

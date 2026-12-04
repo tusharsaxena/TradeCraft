@@ -1,7 +1,9 @@
 -- tests/test_tracker.lua — the recipe tracker (the plan's M7): NS.Tracker (modules/Tracker.lua), the
 -- per-character list of tracked recipes xN fed by TRACK_ADD, each recipe's leaf progress (have/need
 -- per gathered, vendor or capped leaf of its Recipe tree), the movable, lockable list and the one toast
--- (LibKa0s-Toast-1.0) when a tracked recipe becomes craftable.
+-- (LibKa0s-Toast-1.0) when a tracked recipe becomes craftable. The window redo's R4 (spec 7): the
+-- Ka0s HUD look, a title band `TradeCraft - Tracker` with its marks (NS.TreeChrome.BuildHud), a header
+-- band per tracked recipe that folds on its own, and a Character Ledger-style bar per mat.
 --
 -- Built on the data core's fixture (tests/datacore_env.lua) and, where a case reads kinds, the
 -- ForeverDB fake. Every id is invented (990000+).
@@ -177,7 +179,8 @@ test("tracker: one header per recipe and one bar per leaf", function()
     assertEqual(headers, 2)
     assertEqual(bars, #c.NS.Tracker:Progress(I.dagger) + #c.NS.Tracker:Progress(I.potion))
     local first = rows[1]
-    assertEqual(first.label:GetText(), c.NS.L["%s ×%d"]:format("Fixture Dagger", 1))
+    assertEqual(first.label:GetText(), "Fixture Dagger", "the band's name")
+    assertEqual(first.count:GetText(), c.NS.L["×%d"]:format(1), "and its count at the right")
     c.done()
 end)
 
@@ -213,12 +216,12 @@ test("tracker: a profile switch repaints the lock mark", function()
     c.NS.SetByPath("tracker.locked", true)
     db:SetProfile("Default")
     c.NS.Tracker:Add(I.dagger, 1)
-    local icon = c.NS.Tracker.Frame().lock.icon
-    assertEqual(icon:GetTexture(), c.NS.Icon("unlock"), "unlocked in Default")
+    local lock = c.NS.Tracker.Frame().headerButtons.extras.lock
+    assertEqual(lock:GetArt(), "unlock", "unlocked in Default")
     db:SetProfile("Locked")
-    assertEqual(icon:GetTexture(), c.NS.Icon("lock"), "the switch repainted the mark")
+    assertEqual(lock:GetArt(), "lock", "the switch repainted the mark")
     db:SetProfile("Default")
-    assertEqual(icon:GetTexture(), c.NS.Icon("unlock"), "and back")
+    assertEqual(lock:GetArt(), "unlock", "and back")
     c.done()
 end)
 
@@ -286,5 +289,192 @@ test("tracker: uncached item", function()
     assertTrue(herbLine():find("Fixture Herb", 1, true) ~= nil, "repainted with the name")
     c.m.__fireEvent("ITEM_DATA_LOAD_RESULT", I.vial, false)
     c.m.__fireTimers()
+    c.done()
+end)
+
+-- ── the window redo's R4: the tracker as a Ka0s HUD (spec 7) ────────────────────────────────
+
+-- The band of `recipeID` and the mat rows under it, in screen order.
+local function bandOf(c, recipeID)
+    local band, leaves = nil, {}
+    for _, r in ipairs(c.NS.Tracker.Rows()) do
+        local info = c.NS.Tracker.Info(r)
+        if info.kind == "header" then
+            if band then break end
+            if info.recipeID == recipeID then band = r end
+        elseif band then
+            leaves[#leaves + 1] = r
+        end
+    end
+    return band, leaves
+end
+
+local function leafRow(c, itemID)
+    for _, r in ipairs(c.NS.Tracker.Rows()) do
+        local info = c.NS.Tracker.Info(r)
+        if info.kind == "leaf" and info.itemID == itemID then return r end
+    end
+end
+
+local function near(got, want, what)
+    assertTrue(got ~= nil and want ~= nil, what .. ": a color")
+    for i = 1, 3 do
+        assertTrue(math.abs((got[i] or -1) - (want[i] or -2)) < 1e-6, what)
+    end
+end
+
+-- The color each bar fill was last handed through NS.Skin.BarTexture (the call site's token).
+local function spyBars(NS)
+    local real, seen = NS.Skin.BarTexture, setmetatable({}, { __mode = "k" })
+    NS.Skin.BarTexture = function(target, r, g, b, a, ...)
+        seen[target] = { r, g, b, a }
+        return real(target, r, g, b, a, ...)
+    end
+    return seen, function() NS.Skin.BarTexture = real end
+end
+
+test("tracker: a title band TradeCraft - Tracker with lock and close marks", function()
+    -- red under: the old bare "Tracker" header, no title band, no lock or close mark, a lock mark that
+    -- writes nothing, or a close that leaves the list up
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    assertEqual(f.title:GetText(), NS.TreeChrome.Title(L["Tracker"]), "TradeCraft - Tracker")
+    assertTrue(f.titleBar ~= nil and f.header == f.titleBar, "the title band is the drag strip")
+    local hb = f.headerButtons
+    assertTrue(hb ~= nil, "the library's header marks")
+    -- lock and close (spec 7), with the settings mark the standard owes a non-companion display
+    assertEqual(table.concat(hb.order, ","), "lock,settings,close")
+    assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.HUD, "still a HUD element")
+    hb.extras.lock:__fire("OnClick", "LeftButton")
+    assertTrue(NS.GetSetting("tracker.locked"), "the lock mark writes tracker.locked")
+    assertEqual(hb.extras.lock:GetArt(), "lock", "and shows it")
+    hb.extras.lock:__fire("OnClick", "LeftButton")
+    assertFalse(NS.GetSetting("tracker.locked"))
+    assertEqual(hb.extras.lock:GetArt(), "unlock")
+    hb.close:__fire("OnClick", "LeftButton")
+    assertFalse(NS.Tracker.IsShown(), "the close mark puts it away")
+    c.done()
+end)
+
+test("tracker: one header band per tracked recipe, folding on its own", function()
+    -- red under: a plain heading line, a band in another fill or text token, or a fold that takes
+    -- every recipe's rows with it
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local roles, text = setmetatable({}, { __mode = "k" }), NS.Skin.Text
+    NS.Skin.Text = function(fs, role, ...)
+        roles[fs] = role
+        return text(fs, role, ...)
+    end
+    NS.Tracker:Add(I.dagger, 2)
+    NS.Tracker:Add(I.potion, 1)
+    local dagger, daggerLeaves = bandOf(c, I.dagger)
+    local potion, potionLeaves = bandOf(c, I.potion)
+    assertTrue(dagger ~= nil and potion ~= nil, "a band each")
+    assertTrue(#daggerLeaves > 0 and #potionLeaves > 0, "with its mats under it")
+    near(rawget(dagger.bg, "__color"), { NS.SkinColor("tc.headerBg") }, "the band fills in tc.headerBg")
+    assertEqual(roles[dagger.label], "heading", "the name in the heading token")
+    assertEqual(dagger.count:GetText(), L["×%d"]:format(2), "the count at the right")
+    assertEqual(dagger.chevron:GetTexture(), NS.Icon("chevron-down"), "open: the chevron points down")
+    dagger:__fire("OnClick", "LeftButton")
+    dagger, daggerLeaves = bandOf(c, I.dagger)
+    potion, potionLeaves = bandOf(c, I.potion)
+    assertEqual(#daggerLeaves, 0, "the dagger folds")
+    assertTrue(#potionLeaves > 0, "the potion stays open")
+    assertEqual(dagger.chevron:GetTexture(), NS.Icon("chevron-right"), "folded: the chevron points right")
+    potion:__fire("OnClick", "LeftButton")
+    assertEqual(#select(2, bandOf(c, I.potion)), 0, "the potion folds too")
+    dagger = bandOf(c, I.dagger)
+    dagger:__fire("OnClick", "LeftButton")
+    assertTrue(#select(2, bandOf(c, I.dagger)) > 0, "the dagger opens again")
+    assertEqual(#select(2, bandOf(c, I.potion)), 0, "the potion stays folded")
+    NS.Skin.Text = text
+    c.done()
+end)
+
+test("tracker: a mat row's bar is trough, fill and centered have / need, in the done color when complete", function()
+    -- red under: the thin kind-colored bar, the count on the name line, no trough, or a full bar
+    -- still in the in-progress color
+    local c = setup()
+    local NS, L, TRK = c.NS, c.NS.L, c.NS.Constants.TRACKER
+    assertEqual(NS.SKIN_TOKENS["tc.barFill"].follow, "bar.fill")
+    assertEqual(NS.SKIN_TOKENS["tc.barTrough"].follow, "bar.bg")
+    assertEqual(NS.SKIN_TOKENS["tc.barDone"].follow, "sem.good")
+    local fills, restore = spyBars(NS)
+    c.bags[I.herb] = 2
+    NS.Tracker:Add(I.dagger, 1)
+    local short, full = leafRow(c, I.bar), leafRow(c, I.herb)
+    assertTrue(short ~= nil and full ~= nil, "a row for the bars and the herb")
+    assertEqual(short.label:GetText(), "Fixture " .. I.bar, "the name alone on its line")
+    near(rawget(short.bar.trough, "__color"), { NS.SkinColor("tc.barTrough") }, "the trough")
+    assertEqual(short.bar.text:GetText(), L["%d / %d"]:format(0, 2), "have / need in the bar")
+    assertEqual((short.bar.text:GetPoint(1)), "CENTER", "centered")
+    assertFalse(short.bar.fill:IsShown(), "nothing held: no fill")
+    assertEqual(full.bar.text:GetText(), L["%d / %d"]:format(1, 1), "capped at the need")
+    assertTrue(full.bar.fill:IsShown())
+    near(fills[full.bar.fill], { NS.SkinColor("tc.barDone") }, "complete: the done color")
+    assertEqual(full.bar.fill:GetWidth(), TRK.WIDTH - 2 * TRK.INSET - 2, "the whole trough")
+    c.bags[I.bar] = 1
+    c.bump()
+    short = leafRow(c, I.bar)
+    assertEqual(short.bar.text:GetText(), L["%d / %d"]:format(1, 2))
+    near(fills[short.bar.fill], { NS.SkinColor("tc.barFill") }, "short: the in-progress color")
+    assertEqual(short.bar.fill:GetWidth(), (TRK.WIDTH - 2 * TRK.INSET - 2) / 2, "half the trough")
+    restore()
+    c.done()
+end)
+
+test("tracker: a skin switch repaints the bands and bars", function()
+    -- Review Focus 1: red under a band, trough or fill painted once at build
+    local c = setup()
+    local NS = c.NS
+    local fills, restore = spyBars(NS)
+    c.bags[I.herb], c.bags[I.bar] = 2, 1
+    NS.Tracker:Add(I.dagger, 1)
+    local band = bandOf(c, I.dagger)
+    local short, full = leafRow(c, I.bar), leafRow(c, I.herb)
+    local color = NS.Skin.Color
+    local probe = { ["tc.headerBg"] = { 0.1, 0.2, 0.3, 0.5 }, ["tc.barTrough"] = { 0.2, 0.3, 0.4, 1 },
+                    ["tc.barFill"] = { 0.3, 0.4, 0.5, 1 }, ["tc.barDone"] = { 0.4, 0.5, 0.6, 1 } }
+    NS.Skin.Color = function(name, ...)
+        local p = probe[name]
+        if p then return p[1], p[2], p[3], p[4] end
+        return color(name, ...)
+    end
+    NS.SkinRepaint()
+    near(rawget(band.bg, "__color"), probe["tc.headerBg"], "the band")
+    near(rawget(short.bar.trough, "__color"), probe["tc.barTrough"], "the trough")
+    near(fills[short.bar.fill], probe["tc.barFill"], "the in-progress fill")
+    near(fills[full.bar.fill], probe["tc.barDone"], "the done fill")
+    NS.Skin.Color = color
+    restore()
+    c.done()
+end)
+
+test("tracker: it updates in combat and takes nothing protected", function()
+    -- Review Focus 5: red under a repaint that waits for the end of combat, a fold refused in combat,
+    -- or a secure template anywhere in the tracker
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    NS.Tracker:Add(I.dagger, 1)
+    c.m.inCombat = true
+    c.bags[I.herb] = 1
+    c.bump()
+    assertEqual(leafRow(c, I.herb).bar.text:GetText(), L["%d / %d"]:format(1, 1), "repainted in combat")
+    local band = bandOf(c, I.dagger)
+    band:__fire("OnClick", "LeftButton")
+    assertEqual(#select(2, bandOf(c, I.dagger)), 0, "a band folds in combat")
+    NS.Tracker.SetLocked(true)
+    assertTrue(NS.GetSetting("tracker.locked"), "the lock works in combat")
+    local function walk(frame, depth)
+        local tpl = rawget(frame, "__template")
+        assertTrue(tpl == nil or not tostring(tpl):find("Secure", 1, true), "no secure template: " .. tostring(tpl))
+        if depth > 6 or type(frame.GetChildren) ~= "function" then return end
+        for _, child in ipairs({ frame:GetChildren() }) do walk(child, depth + 1) end
+    end
+    walk(NS.Tracker.Frame(), 0)
+    c.m.inCombat = false
     c.done()
 end)

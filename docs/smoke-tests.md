@@ -31,7 +31,7 @@ free number in its theme, and a retired number is never reused.
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
 | SHOP-1..10 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar |
-| TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
+| TRACK-1..6 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
@@ -537,7 +537,7 @@ apart, values right-aligned.
   categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Recipe tree window opens on
   Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c), its
   Footer reading To gather: 1 · To buy: 3 (6c) left and the version right; the
-  tracker appears with Bronze Tube ×3 (Tin Ore 1/2, Weak Flux 0/3, Copper Ore done) under an amber
+  tracker appears with a Bronze Tube ×3 band (Tin Ore 1 / 2, Weak Flux 0 / 3, Copper Ore's bar full in the done color) under an amber
   band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at
   Mild Spices in a bag → the tooltip's TradeCraft block reads "Test mode: sample data", then
   Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden, Goldshire, then Used in 7 of your recipes;
@@ -644,16 +644,27 @@ apart, values right-aligned.
 ## Tracker
 
 - **TRACK-1. Track xN.** In the Recipe tree footer set ×2 and click "Track ×2" → the tracker opens:
-  "<recipe> ×2" and one line per leaf mat ("<item> have/need") with a bar in its kind's color.
-  Track it again at ×3 → the count becomes 3, no second entry. Result:
-- **TRACK-2. Progress.** Loot or buy a missing mat → its bar and count move; a covered leaf reads
-  "done". Result:
+  a header band "<recipe>" with "×2" at its right, and one row per leaf mat: its name, then a bar
+  with "have / need" centered in it. Track it again at ×3 → the count becomes 3, no second entry.
+  Result:
+- **TRACK-2. Progress.** Loot or buy a missing mat → its bar fills further and its count moves; a
+  covered mat's bar is full and turns the done color (green under Ka0s Default). Result:
 - **TRACK-3. The toast.** Gather the last mat → one toast says the recipe is ready to craft and the
-  header reads "ready"; moving items around does not toast again; dropping below and back toasts
-  once more. Turn the toast off on the page → none. Result:
-- **TRACK-4. Lock, drag and close.** Drag the header → the list moves and keeps its place over
-  `/reload`; lock it (the lock mark) → it no longer moves. The close mark puts it away until
-  `/tc track`. `/tc disable` hides it. Result:
+  band reads "<recipe> · ready"; moving items around does not toast again; dropping below and back
+  toasts once more. Turn the toast off on the page → none. Result:
+- **TRACK-4. Lock, drag and close.** Drag the title band → the list moves and keeps its place over
+  `/reload`; lock it (the lock mark; its tooltip says what a click does) → it no longer moves. The
+  close mark puts it away until `/tc track`. `/tc disable` hides it. Result:
+- **TRACK-5. The Ka0s HUD look.** The tracker reads like the mockup's: a title band
+  "TradeCraft - Tracker" with the lock, settings and close marks (settings opens Shopping and
+  tracker), each recipe on a header band like Character Ledger's (dark fill, chevron, gold name,
+  count at the right), each mat's bar a dark trough with a blue fill while short. Switch the skin
+  (General → Skin) with the tracker up → the bands and bars repaint in the new skin with no
+  `/reload`. Track a recipe in combat and loot a mat → the bars move in combat, with no error.
+  Result:
+- **TRACK-6. Folding bands.** Track two recipes → two bands, each with its mats under it. Click the
+  first band → its mats fold away and its chevron points right; the second stays open. Click it
+  again → it opens. Result:
 
 ## Waypoints
 
@@ -677,5 +688,6 @@ apart, values right-aligned.
 | CARD-1..7 | v0.2.0 (the plan's M5) | the recipe card has only the headless suite behind it; the threshold fields, `skillLevel`, `GetItemSpell` and Auctionator's API are unverified on WoW Forever |
 | CARD-2..8 | the window redo (R2) | the card's sections, the four-band bar, the coin icons (`C_CurrencyInfo.GetCoinTextureString`) and the gathered lines' node skills and zones have only the headless suite behind them |
 | BAR-14..17, TREE-22 | v0.2.0 (the plan's M7) | the macro-bar look, the flyout's shape and the game item tooltip on the slots and the reagent rows have only the headless suite behind them; `GET_ITEM_INFO_RECEIVED` and `SetItemByID` on WoW Forever are unverified |
+| TRACK-1..6 | the window redo (R4) | the tracker's title band and marks, its folding bands and its bars (trough, fill, done color, centered count) and their skin repaint have only the headless suite behind them |
 | TOOLTIP-1..3, BAR-16, TREE-22 | the window redo (R3) | the two-line block elsewhere and no block on the slots and the tree rows (the owner check in the post call) have only the headless suite behind them; a `TOOLTIP_DATA_UPDATE` refresh of our own tooltip on WoW Forever is unverified |
 | BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |

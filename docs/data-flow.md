@@ -392,14 +392,18 @@ and unregistered by the stand-down.
 - **Tracker.** `TRACK_ADD(recipeID, qty)` → `NS.Tracker:Add` (`char.tracked`; tracking again sets the
   count), `TRACK_CHANGED`, a re-check and a repaint. `Progress(recipeID)` is
   `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node, an unlearned
-  maker's node or one that does not expand), have and need summed. The list: one line per recipe ("name ×N", "ready"
-  once craftable) and one per leaf ("item have/need", a bar in its kind's badge color, "done" when
-  covered). Craftable is `NS.Craft:Possible` (every craft possible, sub-crafts included) reaching N; the re-check (on Add,
+  maker's node or one that does not expand), have and need summed. The list (the window redo's R4):
+  under the title band `TradeCraft - Tracker` (lock · settings · close), one header band per recipe
+  (the chevron, "name", joined with "ready" once craftable, and "×N"; a plain click folds that band
+  alone, session state) and, while it is open, one row per leaf (the item's name, then a bar: the
+  trough, a fill in `tc.barFill` while short and `tc.barDone` once covered, "have / need" centered).
+  Every color is a `NS.SkinPaint` target, so a skin switch repaints the bands and bars with no
+  relayout. Craftable is `NS.Craft:Possible` (every craft possible, sub-crafts included) reaching N; the re-check (on Add,
   `BAGS_CHANGED`, `KNOWN_CHANGED`) shows one LibKa0s-Toast-1.0 toast (`tracker.toast`) on the edge
   into craftable (`done`) and re-arms below it; on `BAGS_CHANGED` and `KNOWN_CHANGED` (skipped with
   nothing tracked) the re-check and repaint are one `tracker` perf bracket. Each tracked recipe's
   tree is built from the whole bags, so two tracked recipes sharing a mat each count the same stock
-  (progress per recipe). The header drags the list unless locked (the `tracker.locked` row, written
+  (progress per recipe). The title band drags the list unless locked (the `tracker.locked` row, written
   through `NS.SetByPath` by its lock mark); its close mark and `/tc track` put it away for the session.
 
 ## The stand-down

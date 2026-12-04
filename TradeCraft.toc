@@ -154,9 +154,12 @@ modules\MatsBarGrid.lua
 # rows and handlers on NS.addon, or a bus target, at FILE SCOPE (after core\Bus.lua and
 # core\TradeCraft.lua, as every module here is), and reads the data core and the Recipe tree's model at
 # call time. The item tooltip's block; the shopping list and its window beside the merchant; the tracker.
+# NS.TrackerRows (the tracker's band and mat-row looks, the window redo's R4) is conventional: the
+# tracker builds its rows at call time.
 modules\Tooltip.lua
 modules\Shopping.lua
 modules\ShoppingWindow.lua
+modules\TrackerRows.lua
 modules\Tracker.lua
 # Conventional: NS.Probe, `/tc probe`'s report, read at call time.
 modules\Probe.lua

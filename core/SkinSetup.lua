@@ -53,7 +53,11 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- list header band elsewhere. The recipe card's skill bar (the window redo's R2) draws its four bands
 -- in the skill band tokens, inside a 1 px edge in `tc.barEdge` (black under Ka0s Default, the skin's
 -- bar border elsewhere), with the player's skill marked in `tc.barMarker` (the mockup's #f1efe6, the
--- skin's body text elsewhere).
+-- skin's body text elsewhere). The tracker's mat bars (the window redo's R4, Character Ledger's look) are
+-- a trough in `tc.barTrough` (the mockup's #0d0c0a, the skin's bar background elsewhere) inside the
+-- `tc.barEdge` edge, filled in `tc.barFill` while short (the mockup's blue, the skin's bar fill
+-- elsewhere) and in `tc.barDone` once the need is held (the mockup's green; the library has no bar
+-- done token, so the meaning color good elsewhere).
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -73,6 +77,9 @@ NS.SKIN_TOKENS = {
     ["tc.headerBg"]     = { default = { 0, 0, 0, 0.35 }, follow = "list.header.bg" },
     ["tc.barEdge"]      = { default = { 0, 0, 0, 1 }, follow = "bar.border" },
     ["tc.barMarker"]    = { default = { 0.945, 0.937, 0.902, 1 }, follow = "text.body" },
+    ["tc.barTrough"]    = { default = { 0.051, 0.047, 0.039, 1 }, follow = "bar.bg" },
+    ["tc.barFill"]      = { default = { 0.310, 0.561, 0.847, 1 }, follow = "bar.fill" },
+    ["tc.barDone"]      = { default = { 0.345, 0.761, 0.353, 1 }, follow = "sem.good" },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,
