@@ -546,7 +546,7 @@ Total.
 - skin: /tc skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (6)
+### test_perf.lua (7)
 
 - perf: the declared buckets are tree, bar, bags, known, rows, filter, badges, tooltip, tracker and shop
 - perf: tree and bar are noted while a capture is on, and nothing is noted while off
@@ -554,6 +554,7 @@ Total.
 - perf: the shopping list's bag reconcile and merchant pass sit in the shop bucket
 - perf: a bracket names the bucket it ran inside, or top level, as the observed parent
 - perf: tests/perf.lua runs the plan's scenarios
+- perf: the perf window reads TradeCraft - Perf (owner ruling 7)
 
 ### test_surface_parity.lua (13)
 
@@ -590,7 +591,7 @@ Total.
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
-### test_diagnostics.lua (6)
+### test_diagnostics.lua (7)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
@@ -598,6 +599,7 @@ Total.
 - diagnostics sections
 - diagnostics: the caches and the recipe table are read, never built
 - diagnostics: an index another module built reads count=unknown, never 'not built'
+- debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand
 
 ### test_diagnostics_contract.lua (9)
 
@@ -735,11 +737,11 @@ Total.
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 6 |
+| test_perf.lua | 7 |
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 10 |
-| test_diagnostics.lua | 6 |
+| test_diagnostics.lua | 7 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -750,4 +752,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **552** |
+| **Total** | **554** |

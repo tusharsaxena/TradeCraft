@@ -2,7 +2,11 @@
 
 ## The console
 
-LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`). `/tc debug` toggles the window;
+LibKa0s-DebugLog-1.0's console (`core/DebugLogSetup.lua`), titled `TradeCraft - Debug` (owner
+ruling 7: TradeCraft's own windows read `TradeCraft - <Window>`; the short brand and `L["Debug"]`
+through the windows' `"%s - %s"` key, with the library's `" — Debug"` suffix set empty through the
+descriptor's `L.TITLE_SUFFIX`; the diagnostics markers and chat keep `Ka0s TradeCraft`). `/tc debug`
+toggles the window;
 `/tc debug on` and `/tc debug off` turn logging on and off. The flag is session-only
 (`NS.State.debug`, off at every login and `/reload`, never saved) and independent of the window, so a
 bug can be reproduced with the console closed and read afterwards. Lines are tag-first: `[Set]` (the

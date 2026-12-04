@@ -115,3 +115,12 @@ test("perf: tests/perf.lua runs the plan's scenarios", function()
         assertTrue(json:find('"scenario":"' .. name .. '"', 1, true) ~= nil, "scenario " .. name .. " in:\n" .. text)
     end
 end)
+
+test("perf: the perf window reads TradeCraft - Perf (owner ruling 7)", function()
+    -- red under: the panel titled "Ka0s TradeCraft — Perf Run" (C.BRAND and the library's own suffix)
+    NS.Perf.ShowPanel()
+    local panel = NS.Perf.__panel()
+    assertTrue(panel ~= nil, "the panel was built")
+    assertEqual(panel.title:GetText(), "TradeCraft - Perf")
+    NS.Perf.HidePanel()
+end)

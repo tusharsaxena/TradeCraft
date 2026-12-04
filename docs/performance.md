@@ -1,6 +1,9 @@
 # Performance — Ka0s TradeCraft
 
-The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeCraftPerfDB`.
+The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeCraftPerfDB`. Its
+panel is titled `TradeCraft - Perf` (owner ruling 7: the short brand and `L["Perf"]` through the
+windows' `"%s - %s"` key, with the library's `" — Perf Run"` suffix set empty through the
+descriptor's `L.PANEL_TITLE_SUFFIX`).
 
 ## Buckets
 

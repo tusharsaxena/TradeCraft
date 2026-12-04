@@ -50,9 +50,13 @@ end
 NS.Perf = lib:New({
     name      = addonName,
     addonName = addonName,
-    title     = NS.Constants.BRAND,
+    -- The panel's title is TradeCraft's own in-game window title, "TradeCraft - Perf" (owner ruling
+    -- 7): the short brand and the window name through the windows' "%s - %s" key, with the library's
+    -- own " — Perf Run" suffix set empty (L.PANEL_TITLE_SUFFIX below).
+    title     = NS.L["%s - %s"]:format(NS.Constants.BRAND_SHORT, NS.L["Perf"]),
     slash     = NS.SLASH,
     version   = NS.version,
+    L         = { PANEL_TITLE_SUFFIX = "" },
     sv        = addonName .. "PerfDB",
     -- Declared in report order. Each is reached by a real bracket (tests/test_perf.lua,
     -- tests/test_counts.lua, tests/test_known.lua, tests/test_recipe_list.lua, tests/test_tooltip.lua,

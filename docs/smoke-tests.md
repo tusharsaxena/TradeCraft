@@ -26,7 +26,7 @@ free number in its theme, and a retired number is never reused.
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
 | TEST-1 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip |
-| DIAG-1..2 | Diagnostics | The report, the perf workflow |
+| DIAG-1..2 | Diagnostics | The report and the console's title, the perf workflow and the panel's title |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's lines, Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
@@ -457,13 +457,15 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
 
 ## Diagnostics
 
-- **DIAG-1. Report.** `/tc debug on`, `/tc diagnostics`, `/tc debug` → the report sits after the
-  trace, with the identity, settings, state, data, caches, integrations, coexisting, skin and rejected
+- **DIAG-1. Report.** `/tc debug on`, `/tc diagnostics`, `/tc debug` → the console's title reads
+  `TradeCraft - Debug` (no "Ka0s", no second "Debug"); the report sits after the trace, its markers
+  naming `Ka0s TradeCraft`, with the identity, settings, state, data, caches, integrations, coexisting, skin and rejected
   sections; the data line names the recipe table's build and count, the coexisting line marks TomTom,
   Auctionator and the ForeverDB addons true where they are installed, and ForeverDB is not loaded by
   it. Result:
-- **DIAG-2. Perf workflow.** `/tc perf` → the workflow text; a short capture with the bar and window
-  open names the `tree` and `bar` buckets. Result:
+- **DIAG-2. Perf workflow.** `/tc perf` → the workflow text; the perf panel's title reads
+  `TradeCraft - Perf` (no "Ka0s", no "Perf Run"); a short capture with the bar and window open names
+  the `tree` and `bar` buckets. Result:
 
 ## Degraded
 
