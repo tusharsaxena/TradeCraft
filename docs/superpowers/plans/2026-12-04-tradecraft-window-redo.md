@@ -21,7 +21,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | R1 Recipe Tree: one width, header bands, the go column, shopping mark | [x] done (unpushed) | 26d954a, 2604948, 5b02fa6 |
 | R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141, 101908c, a176c1b, 3047ea9, 0ad674a |
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535, 0942fea, 61893f0 |
-| R4 Tracker as a Ka0s HUD | [ ] todo | |
+| R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750 |
 | R5 Mats bar settings: Layout and Look tabs | [ ] todo | |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
 | R7 Docs sync, smoke rows, automated-test record (no bump) | [ ] todo | |
@@ -129,6 +129,18 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - **Locale keys retired:** `• %s`, `Hold Shift for every source`, `Held: %d · Bar category: %s`, `Click: Mats tree`, `Shift-click: link`, `Alt-click: hide`. The setting label `Hold Shift for detail` stays.
   - **Smoke:** the plan's "TIP rows" are TOOLTIP-1..3 (rewritten); BAR-16 and TREE-22 rewritten (no block, need and one hint), the test-mode row's tooltip line updated, and a pending sign-off row for TOOLTIP-1..3, BAR-16 and TREE-22.
   - The planned "tooltip.enabled off writes nothing" case was already green (it is the v0.2.0 switch case, renamed); a new case holds that the switch leaves our own surfaces' lines in place.
+- **R4, decided while building:**
+  - **The marks are lock · settings · close**, not the spec's "lock and close" alone. The tracker is a display the player keeps on screen and moves with Locked, so it is not a companion, and standalone-windows (*Settings is on every window but a companion*, *A primary window carries close, settings and lock*) owes it the settings mark. Dropping it would need `settings = false` with a `settingsOptOut` reason and a register row. The settings mark opens the Shopping and tracker page (`NS.OpenOptionsPanel("shop")`). **Pending the owner's ruling**; the waiver row is the alternative.
+  - **The chrome:** `NS.TreeChrome.BuildHud(f, spec)` builds the title bar and its marks alone (no test strip, column header, body or Footer) and paints the shell and the title band as `Build` does. `chrome:HeightFor` counts the title bar and the content on a HUD chrome. `spec.settings` now reaches `W.HeaderButtons` (the tree windows pass none, so nothing changes for them). The tracker keeps its own `dock = "hud"` test strip outside its edge. `f.header` is the title bar, so the drag stays on it.
+  - **The rows are split into `modules/TrackerRows.lua`** (`NS.TrackerRows`: the band and the mat row, build and paint), loaded before `modules/Tracker.lua`. Tracker.lua would have stayed inside the band, but the split keeps layout and look apart.
+  - **The tokens:** `tc.barTrough` follows `bar.bg` (the mockup's #0d0c0a) and `tc.barFill` follows `bar.fill` (the mockup's blue). The library has no bar done token, so `tc.barDone` follows `sem.good` (the mockup's green). The bar's 1 px edge reuses R2's `tc.barEdge`. The band's count is in `tc.pipFull`, as the Recipe tree root band's count is, and its fill is `tc.headerBg`.
+  - **The kind colors leave the bars:** a fill is in-progress or done (spec 7). `TR.Info` still carries `leafKind`.
+  - **Fold state is session state** per recipeID (`folded`), as the Recipe tree's expand state is. It is not stored, so `char.tracked` keeps its shape and no schema change is needed. Only a plain left click on a band folds it. The band carries no menu, so there is nothing for a Ctrl- or right-click to keep.
+  - **Sizes** (`C.TRACKER`) come from the mockup: `WIDTH` 270 (was 220), `BAND_H` 22, `LEAF_H` 36, `BAR_H` 14 (was 6), `INSET` 8. `HEADER_H` and `LINE_H` are retired, since the title bar takes the skin's `title.height`.
+  - **Text:** the mat's name sits alone on its line. The count is `L["%d / %d"]` in the bar, capped at the need. A covered mat no longer reads "done", because the done color says it. A ready recipe's band reads `<name> · ready`. The lock mark's tooltip says what a click does (`Lock the tracker` / `Unlock the tracker`). Locale keys retired: `%s %d/%d`, `done`. Added: `%d / %d`, `Unlock the tracker`.
+  - **No row stripe:** the mockup's every-other-row wash is not drawn. A mat row is a plain frame with no list-row wash, and the bar already marks each row.
+  - **Combat (Review Focus 5):** everything is plain frames and textures. A bag change repaints in combat, a band folds in combat, and the suite walks the frame tree to check that no frame uses a secure template.
+  - **Smoke:** TRACK-1..4 are rewritten. **TRACK-5** (the Ka0s HUD look, a skin switch, combat) and **TRACK-6** (folding bands) are added. TEST-1's tracker line is updated, and a pending sign-off row covers TRACK-1..6.
 - **The new bar schema paths** (all under `bar.`):
   - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
   - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;
@@ -218,17 +230,17 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
 - Modify: `modules/Tracker.lua` (split into `modules/TrackerRows.lua` if it would pass the band), `core/SkinSetup.lua` (`tc.barFill`, `tc.barDone`, `tc.barTrough` follow the library bar tokens), `TradeCraft.toc`, `locales/enUS.lua`.
 - Test: `tests/test_tracker.lua`.
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - "tracker: a title band TradeCraft - Tracker with lock and close marks";
   - "tracker: one header band per tracked recipe, folding on its own";
-  - "tracker: a mat row's bar is trough, fill and centred have / need, in the done colour when complete";
+  - "tracker: a mat row's bar is trough, fill and centred have / need, in the done colour when complete" (landed as "centered" and "color": the prose suite rejects British spelling, localization-§5);
   - "tracker: a skin switch repaints the bands and bars";
   - "tracker: it updates in combat and takes nothing protected".
-- [ ] Step 2: run red.
-- [ ] Step 3: implement.
-- [ ] Step 4: run the gate.
-- [ ] Step 5: docs and smoke. Update the TRK rows.
-- [ ] Step 6: commit `feat(tracker): the tracker as a Ka0s HUD`.
+- [x] Step 2: run red.
+- [x] Step 3: implement.
+- [x] Step 4: run the gate.
+- [x] Step 5: docs and smoke. Update the TRK rows.
+- [x] Step 6: commit `feat(tracker): the tracker as a Ka0s HUD`.
 
 ## R5: Mats bar settings — Layout and Look tabs (spec 8)
 
