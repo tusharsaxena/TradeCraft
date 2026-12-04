@@ -29,7 +29,7 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 | Milestone | Status | Commits |
 |---|---|---|
 | M0 Classification fix (spec decision 1) | [x] done before this plan | aa633ce, merged 772de85 |
-| M1 Rename: Recipe Tree / Mats Tree | [ ] todo | |
+| M1 Rename: Recipe Tree / Mats Tree | [x] done (unpushed) | 58cc033 |
 | M2 One Recipe Tree window: two placements and its ingress | [ ] todo | |
 | M3 Ka0s window chrome on the tree view (TC-07 retired) | [ ] todo | |
 | M4 Mats Tree window and cross-tree navigation | [ ] todo | |
