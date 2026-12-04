@@ -26,7 +26,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M5 Mats tree (docked + window) | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 5abc3a3 (M4 ledger, lead ruling), 945c351 (refactor: shared bracket, format, vendor ranking), efa1055, 419fa19 (ledger), review fix 2625170, 2f38798 (ledger) (315 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M6 Mats bar | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 82eea18 (M5 ledger), 3d19cad (tree "used in" mode), 81247ed, de4d334 (ledger), review fix fd52ef3, this ledger commit (345 pass; luacheck 0/0; lizard clean) |
 | M7 Tooltips, shopping, tracker, waypoints | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 41aaf36 (M6 ledger), 254c533, 97c72e7 (ledger), review fix 61ba487, this ledger commit (414 pass; luacheck 0/0; lizard clean) |
-| M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [ ] | TradeCraft | — |
+| M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | baef7f8 (M7 ledger, settings audit, waypoint row), 603b099 (test-mode samples), 7d70556 (diagnostics, probe), 4418ffd (perf), 1bd6c8c (disabled, help), this ledger commit (430 pass; luacheck 0/0; lizard clean) |
 | M9 Docs, smoke, automated-test bundle, review | [ ] | TradeCraft | — |
 | M10 Owner go-ahead → merge LibKa0s, tag, re-vendor, merge TradeCraft + standards, tag v0.1.0, cleanup | [ ] | all | — |
 
@@ -584,7 +584,7 @@ Shift shows every source.
 - whether `RecipeList` exposes a filter/data-provider hook;
 - the events seen this session.
 
-- [ ] Step 1: failing tests:
+- [x] Step 1: failing tests:
   - "every schema row has defaults + enUS";
   - "launcher menu order";
   - "disabled = fully off (test_disabled 10 steps)";
@@ -592,8 +592,20 @@ Shift shows every source.
   - "probe output lists all facts";
   - "diagnostics sections";
   - perf scenarios for bag storm, tree build of 4 levels, and bar refresh with 200 items.
-- [ ] Steps 2–4: run (FAIL), implement following the live standard sections, gate (PASS).
-- [ ] Step 5: commit `feat: settings, launcher, skins, test mode, probe, diagnostics, perf`.
+- [x] Steps 2–4: run (FAIL), implement following the live standard sections, gate (PASS).
+- [x] Step 5: commit `feat: settings, launcher, skins, test mode, probe, diagnostics, perf` (as five increments, see below).
+
+**M8 decisions (recorded at the end of M8).**
+
+- Audit, not rebuild. The launcher (menu order and handlers), the skin seam, combat ending test mode and test_disabled's ten steps were already in place and already tested from M1 to M7. Their Step 1 cases already existed ("launcher: the menu is Enabled, Locked, Test mode, Show window, Mats bar…", "test mode: refused in combat, and combat ends it", "disabled 1–10"), so they were kept. Every new case was run red before its code, except two characterization cases: test_disabled step 11 and the `/tc help` verb list. Both pinned code that already worked, so each was mutation-checked instead: the recipe list's stand-down hide removed, the tooltip's stand-down gate removed, and a verb renamed. Each mutation turned the case red.
+- Commits: five increments, each green on its own, in place of Step 5's single `feat:` commit, with subjects that differ from it. This follows the M7 review's process note. Each increment's tests ship in the same commit as its code, because the generated test-cases.md and the README badge are gated.
+- Settings: two new schema cases. One checks the plan's page list row by row and in page order. The other checks each stored row's default against the defaults tree, and each label and desc against enUS. One new row, `waypoint.arrow` (bool, default true, Shopping and tracker page, Waypoints group). When it is off, "To" prints the spot as one chat line (map name and coordinates) and builds no arrow, and turning it off clears any arrow already up. `tracker.locked` was already on that page.
+- Test mode follows the mockup's values. Where the mockup and the seed disagree, the seed wins. Rough Stone stays under Stone. The mockup's Ruined Pelt (4865) is not a trade good, so it became Ruined Leather Scraps (2934). The bar sample has 13 categories of real ids. The tree sample is Bronze Tube ×3, with Bronze Bar 2/6 over Copper and Tin bars and ores, and Weak Flux 0/3 from a vendor. The tracker shows the same sample under a HUD test strip (`dock = "hud"`), since preview-mode requires every positionable display to have one; it is session-only and nothing is tracked for real. The tooltip block returns the mockup's Mild Spices lines while test mode is on, and the memo key includes the test-mode flag.
+- Probe: every fact the plan names was already present. The M7 hooks (TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, MerchantFrame, C_AddOns.IsAddOnLoaded) were added. Events are now counted once, in the addon's one `OnFeatureEvent` dispatcher, instead of per module, so every registered event is counted however many modules handle it. `GetProfessions` has been a probe fact since M2. The dropped-profession prune still waits on a reading of it in game (M9 smoke).
+- Diagnostics: new `recipes:` line (library, build, indexed, count), a `caches` section (known, lines, tooltip memo, shopping, tracked) and a `coexisting` section (TomTom, Auctionator, ForeverDB, ForeverDB_Full, SkillUpForever, ItemTree, TradeSkillMaster, Skillet, EllesmereUI, ElvUI, read through `Compat.AddOnLoaded`). "indexed" comes from the tooltip's warm flag because the library's built state is private. The report never builds the index or loads ForeverDB, and a test pins both.
+- Perf: the audit found one M2–M7 hot path outside every bucket, the shopping list. It now has a `shop` bucket covering the BAGS_CHANGED reconcile, the MERCHANT_SHOW auto-open and the coalesced MERCHANT_UPDATE pass. `NS.PerfBracket` now passes the key it found to `Note` as the observed parent (`false` at top level, per performance-§3), so the bags-nested subscribers show up as mixed instead of being summed. Nothing declares a `within`. tests/perf.lua runs each scenario off and on, each on its own instance: the plan's bag storm, four-level tree build and 200-item bar refresh, plus a tooltip refill storm and a Have mats full pass. It also has a zero-overhead pin that exits 1 when an off-capture bracket allocates more than the bare call. One gated case runs it with `--iters 1` as a smoke of the runner, never as a timing.
+- `/tc help`: every verb was already there; a slash case now pins the M8 list (tree, bar, shop, track, probe, perf, diagnostics, skin, config, test, enable, disable) and checks each description is printed.
+- Not done here: in-game smoke for WAY-3, TEST-1, COMBAT-1 and the new probe and diagnostics lines (M9's smoke pass), and a full-length perf run recorded into an automated-test bundle (M9).
 
 ## M9: Docs, smoke, automated tests, review
 
