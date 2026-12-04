@@ -144,24 +144,29 @@ local function rgba(r, g, b, a)
     return table.concat({ r, g, b, a or 1 }, ",")
 end
 
-test("mats bar: backdrop and border on or off, their colors default to the skin, a custom color survives a skin switch, reset returns to skin", function()
-    -- red under: v0.2.0's fixed bar.bg and bar.border, a custom color lost to the next skin's
-    -- tokens, a reset that leaves the custom color, or no way to turn either off
+test("mats bar: backdrop and border on or off, their colors follow the skin through a companion, a custom color survives a skin switch, the companion returns to skin", function()
+    -- red under: v0.2.0's fixed bar.bg and bar.border, a "@skin" sentinel in the color value (no
+    -- <key>FromSkin companion, skinning-§6), a custom color lost to the next skin's tokens, or a way
+    -- back to the skin that also wipes Never show and the order (the page's Defaults alone)
     local B = bags(HELD)
     local NS = B.NS
     local f = NS.MatsBar.Frame()
     local function skin(token) return rgba(NS.Skin.Color(token)) end
     local function bg() return rgba(f:GetBackdropColor()) end
     local function edge() return rgba(f:GetBackdropBorderColor()) end
-    assertEqual(NS.GetSetting("bar.backdropColor"), NS.Skin.FROM_SKIN, "the backdrop's color starts on the skin")
-    assertEqual(NS.GetSetting("bar.borderColor"), NS.Skin.FROM_SKIN, "so does the border's")
+    assertEqual(NS.GetSetting("bar.backdropColorFromSkin"), true, "the backdrop's color follows the skin")
+    assertEqual(NS.GetSetting("bar.borderColorFromSkin"), true, "so does the border's")
+    assertEqual(rgba(unpack(NS.GetSetting("bar.backdropColor"))), "0,0,0,0.5", "a plain stored color behind it")
+    assertEqual(rgba(unpack(NS.GetSetting("bar.borderColor"))), "0,0,0,1")
     assertEqual(bg(), skin("bar.bg"), "the backdrop in bar.bg")
     assertEqual(edge(), skin("bar.border"), "the edge in bar.border")
-    local row = NS.FindSchemaRow("bar.backdropColor")
-    assertEqual(rgba(unpack(row.skinValue(row))), skin("bar.bg"), "the swatch shows the skin's color meanwhile")
     assertTrue(NS.SetByPath("bar.backdropColor", { 1, 0, 0, 0.8 }), "a custom backdrop color")
     assertTrue(NS.SetByPath("bar.borderColor", { 0, 1, 0, 1 }), "a custom border color")
-    assertEqual(row.skinValue(row), nil, "the swatch shows the custom color")
+    assertEqual(bg(), skin("bar.bg"), "the swatch is not read while the companion is on")
+    NS.MatsBar.HideItem(E.HERB_A)
+    NS.MatsBar.MoveCategoryTo(5, 4)
+    NS.SetByPath("bar.backdropColorFromSkin", false)
+    NS.SetByPath("bar.borderColorFromSkin", false)
     assertEqual(bg(), "1,0,0,0.8")
     assertEqual(edge(), "0,1,0,1")
     NS.SetByPath("skin.skin", "wow")
@@ -171,11 +176,16 @@ test("mats bar: backdrop and border on or off, their colors default to the skin,
     local fly = NS.MatsBarBar.Flyout()
     assertEqual(rgba(fly:GetBackdropColor()), "1,0,0,0.8", "the flyout wears the bar's backdrop")
     NS.MatsBarBar.Close()
+    NS.SetByPath("bar.backdropColorFromSkin", true)
+    assertEqual(bg(), skin("bar.bg"), "the row's own companion puts it back on the new skin")
+    assertEqual(NS.GetSetting("bar.hidden")[E.HERB_A], true, "Never show is untouched")
+    assertEqual(NS.GetSetting("bar.order")[4], "Cloth", "and so is the order")
     NS.Helpers.RestoreDefaults("bar")
-    assertEqual(NS.GetSetting("bar.backdropColor"), NS.Skin.FROM_SKIN, "the page's reset puts it back on the skin")
-    assertEqual(bg(), skin("bar.bg"), "drawn in the new skin's bar.bg")
-    assertEqual(edge(), skin("bar.border"), "and its bar.border")
-    assertFalse(NS.SetByPath("bar.backdropColor", "red"), "a color or the skin, nothing else")
+    assertEqual(NS.GetSetting("bar.borderColorFromSkin"), true, "the page's reset puts the border back on the skin")
+    assertEqual(edge(), skin("bar.border"), "drawn in the new skin's bar.border")
+    assertFalse(NS.SetByPath("bar.backdropColor", "red"), "a color, nothing else")
+    assertFalse(NS.SetByPath("bar.backdropColor", "@skin"), "no sentinel in the color value")
+    NS.SetByPath("skin.skin", "ka0s")
     NS.SetByPath("bar.backdrop", false)
     local bd = f:GetBackdrop()
     assertTrue(bd ~= nil and bd.bgFile == nil, "backdrop off: no fill")
@@ -183,8 +193,78 @@ test("mats bar: backdrop and border on or off, their colors default to the skin,
     NS.SetByPath("bar.borderSize", 3)
     assertEqual(f:GetBackdrop().edgeSize, 3, "a set thickness")
     NS.SetByPath("bar.border", false)
-    assertEqual(f:GetBackdrop(), nil, "neither: no backdrop at all")
+    assertEqual(f:GetBackdrop(), nil, "neither, under a skin with no border style: no backdrop at all")
     NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("mats bar: a skin's real border style wins over Bar border, read through S.BarBorder", function()
+    -- red under: the stored toggle checked ahead of S.BarBorder (skinning-§6), so a real style is
+    -- lost while Bar border is off
+    local B = bags(HELD)
+    local NS = B.NS
+    local f = NS.MatsBar.Frame()
+    local LSM = B.m.LibStub("LibSharedMedia-3.0", true) or B.m.LibStub:NewLibrary("LibSharedMedia-3.0", 1)
+    local TOOLTIP_EDGE = "Interface\\Tooltips\\UI-Tooltip-Border"
+    rawset(LSM, "Fetch", function(_, kind, key) return kind == "border" and key == "Blizzard Tooltip" and TOOLTIP_EDGE or nil end)
+    NS.SetByPath("skin.skin", "wow")
+    NS.SetByPath("bar.border", false)
+    local bd = f:GetBackdrop()
+    assertTrue(bd ~= nil and bd.edgeFile == TOOLTIP_EDGE, "WoW Default's style still draws")
+    local row = NS.FindSchemaRow("bar.border")
+    assertTrue(row.disabledIf(row) == true, "Bar border is dimmed while the skin's style wins")
+    assertEqual(row.skinValue(row), true, "and reads ticked")
+    NS.SetByPath("bar.borderSize", 2)
+    assertEqual(f:GetBackdrop().edgeFile, nil, "a set thickness is the player's: off is off")
+    assertTrue(row.disabledIf(row) == false, "and the toggle is live again")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("mats bar: the category accents keep their hue under every skin (skinning-§9 meaning colors)", function()
+    -- red under: accents that follow sem.neutral and sem.unknown, two near-identical grays elsewhere
+    local B = bags(HELD)
+    local NS = B.NS
+    for _, token in ipairs({ "tc.catHerb", "tc.catMetal", "tc.catHide", "tc.catFood", "tc.catMagic", "tc.catOther" }) do
+        assertEqual(NS.SKIN_TOKENS[token].follow, nil, token .. " follows no library token")
+    end
+    NS.SetByPath("skin.skin", "wow")
+    assertTrue(rgba(NS.Skin.Color("tc.catMetal")) ~= rgba(NS.Skin.Color("tc.catOther")), "metal and other stay apart")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("mats bar: an item's quality falls back to GetItemInfo's third answer", function()
+    -- red under: GetItemQualityByID alone, unverified on WoW Forever (no quality edge, no quality sort)
+    local B = bags(HELD)
+    B.m.C_Item.GetItemQualityByID = nil
+    B.m.C_Item.GetItemInfo = function(id) if id == HERB_B then return "Amberweed", "link", 3 end end
+    assertEqual(B.NS.Compat.ItemQuality(HERB_B), 3, "the item info's quality")
+    assertEqual(B.NS.Compat.ItemQuality(E.HERB_A), nil, "nil while uncached")
+end)
+
+test("mats bar: a repaint re-styles a slot only when its look changed; a skin switch re-styles every slot", function()
+    -- red under: two S.HudFont calls and a SetBackdrop per slot on every bag update
+    local calls = 0
+    local B = bags(HELD, { spy = function(NS)
+        local real = NS.Skin.HudFont
+        NS.Skin.HudFont = function(...)
+            calls = calls + 1
+            return real(...)
+        end
+    end })
+    local NS = B.NS
+    local f = NS.MatsBar.Frame()
+    local sets = 0
+    local realSet = f.SetBackdrop
+    rawset(f, "SetBackdrop", function(...) sets = sets + 1 return realSet(...) end)
+    calls = 0
+    NS.MatsBar.Refresh()
+    assertEqual(calls, 0, "a plain repaint sets no font")
+    assertEqual(sets, 0, "nor the bar's backdrop")
+    NS.SkinRepaint()
+    assertTrue(calls > 0, "a skin switch re-styles the slots")
+    calls = 0
+    NS.SetByPath("bar.labelSize", 14)
+    assertTrue(calls > 0, "a new label size re-styles them")
+    rawset(f, "SetBackdrop", nil)
 end)
 
 test("mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size", function()
@@ -295,5 +375,26 @@ test("mats bar: show always, out of combat only or on hover; fade alpha when not
     assertTrue(MB.IsShown(), "back after combat")
     for _, e in ipairs(B.made) do
         assertTrue(not tostring(e.template or ""):find("Secure", 1, true), "no secure template: " .. tostring(e.template))
+    end
+end)
+
+test("mats bar: an open flyout holds the bar's fade until it closes", function()
+    -- red under: a fade that reads only the pointer's geometry, so the bar and its open flyout drop
+    -- out on the gap between button and flyout and through the whole close delay
+    local B = bags(HELD)
+    local NS = B.NS
+    local MB = NS.MatsBar
+    local f = MB.Frame()
+    rawset(f, "IsMouseOver", function() return false end)
+    for _, mode in ipairs({ "fade", "hover" }) do
+        if mode == "fade" then NS.SetByPath("bar.fadeAlpha", 0.4) else NS.SetByPath("bar.show", "hover") end
+        local herb = MB.Icons()[1]
+        herb:__fire("OnEnter")
+        assertTrue(NS.MatsBarBar.OpenKey() ~= nil, mode .. ": the flyout is open")
+        herb:__fire("OnLeave")
+        assertTrue(NS.MatsBarBar.OpenKey() ~= nil, mode .. ": still open through the close delay")
+        assertEqual(f:GetAlpha(), 1, mode .. ": the bar stays seen while its flyout is open")
+        NS.MatsBarBar.Close()
+        assertTrue(f:GetAlpha() < 1, mode .. ": and fades once it closes")
     end
 end)

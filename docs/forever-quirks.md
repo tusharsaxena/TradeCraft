@@ -344,6 +344,12 @@ the plan's conservative defaults hold:
   `ChatEdit_InsertLink`, or `ChatFrameUtil.InsertLink` where the client moved it; neither name is in
   the kit's client-globals lists, so both are existence-checked. `/tc probe` lists all five (smoke
   rows BAR-5 and BAR-8). *Measured:* not yet.
+- **The mats bar's quality reads** (the window redo's R5, `core/Compat.lua`). Slot border Item
+  quality and the flyout's By quality sort read `C_Item.GetItemQualityByID`, falling back to
+  `C_Item.GetItemInfo`'s third answer (cached items only), and draw the color from
+  `C_Item.GetItemQualityColor`, falling back to the client's `ITEM_QUALITY_COLORS`. Neither
+  `GetItemQualityByID` nor `GetItemQualityColor` has been checked on WoW Forever; each read is
+  existence-checked and secret-guarded. `/tc probe` lists both (smoke row BAR-21). *Measured:* not yet.
 
 Taint rules the addon keeps regardless (the plan's Global Constraints): it never writes a field onto
 a Blizzard frame (weak-keyed side tables instead), never calls `C_TradeSkillUI.CraftRecipe` or

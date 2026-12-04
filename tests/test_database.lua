@@ -37,7 +37,8 @@ test("migration: orientation horizontal becomes grow right, vertical becomes dow
     -- drops the hidden mats, one that runs for the active profile alone, or one a reset undoes
     local iNS = T.newAddon()
     _G.TradeCraftDB = { global = { schemaVersion = 1 }, profiles = {
-        Default = { bar = { orientation = "vertical", hidden = { [990501] = true } } },
+        Default = { bar = { orientation = "vertical", hidden = { [990501] = true }, backdropColor = "@skin",
+                            borderColor = "@skin" } },
         Wide    = { bar = { orientation = "horizontal", iconSize = 30 } },
         Fresh   = {},
     } }
@@ -48,6 +49,10 @@ test("migration: orientation horizontal becomes grow right, vertical becomes dow
     assertEqual(p.Default.bar.wrapGrow, "right", "and wraps across it")
     assertEqual(p.Default.bar.orientation, nil, "the old key is gone")
     assertEqual(p.Default.bar.hidden[990501], true, "the hidden mat is still Never show")
+    assertEqual(type(p.Default.bar.backdropColor), "table", "a pre-release \"@skin\" color is dropped for the default")
+    assertEqual(type(p.Default.bar.borderColor), "table")
+    assertEqual(iNS.GetSetting("bar.backdropColorFromSkin"), true, "and its companion follows the skin")
+    assertEqual(type(iNS.GetSetting("bar.borderColor")), "table", "over the plain default color")
     assertEqual(p.Wide.bar.grow, "right", "horizontal grows right")
     assertEqual(p.Wide.bar.iconSize, 30, "the profile's other settings are kept")
     assertEqual(p.Wide.bar.orientation, nil)

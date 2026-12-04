@@ -5,9 +5,16 @@ local addonName, NS = ...
 --   Layout   the bar (its switch, layout, which way it grows and wraps, icon size, spacing, padding,
 --            the grid's sort and the Master controls' Scale) and the flyout (how it opens, which way
 --            its icons grow, its column and rows, sort, scale, gap and close delay)
---   Look     backdrop and border (each on or off, a color that starts on the skin, the thickness, the
---            Master controls' Opacity), the slots (edge, zoom, count, labels), when to show the bar
---            (always, out of combat only, on hover; the fade and the combat alpha) and the accents
+--   Look     backdrop and border (each on or off, a color with its Use the skin's color companion,
+--            the thickness, the fade and the Master controls' Opacity), the slots (edge, zoom, count,
+--            labels), when to show the bar (always, out of combat only, on hover; the combat alpha)
+--            and the accents
+--
+-- The border block is written here, not composed by O.BorderGroup (options-ui-§16, anti-pattern #73):
+-- a documented deviation (docs/ARCHITECTURE.md), because the bar draws no border-style picker and no
+-- class color, and the composer's swatch tooltip names a class-color companion the bar has not got.
+-- Each color follows the skin through its `<color>FromSkin` bool (skinning-§6), as the composer's
+-- would; every row but Show the mats bar is dimmed while the bar is off (offOr).
 --   Items    the Never show list (bar.hidden), drawn by its own tab
 --   Order    the category order (bar.order), a drag list drawn by its own tab
 --
@@ -55,12 +62,18 @@ end
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
 
--- Dimmed while the bar is off, or while `path` is `value` (the row has nothing to do then).
-local function offOr(path, value)
+-- Dimmed while the bar is off, or while `also()` answers true (the row has nothing to do then). Every
+-- row but Show the mats bar takes the bar-off half, so a row's own condition never replaces it.
+local function offOr(also)
     return function()
-        return NS.GetSetting("bar.enabled") ~= true or NS.GetSetting(path) == value
+        return NS.GetSetting("bar.enabled") ~= true or (also ~= nil and also() == true)
     end
 end
+
+local function isGrid() return NS.GetSetting("bar.layout") == "grid" end
+local function settingIs(path, value) return function() return NS.GetSetting(path) == value end end
+local function settingNot(path, value) return function() return NS.GetSetting(path) ~= value end end
+local function either(a, b) return function() return a() or b() end end
 
 local DIRECTIONS = M.choices{ "right", L["Right"], "left", L["Left"], "up", L["Up"], "down", L["Down"] }
 local ACROSS_ROW = M.choices{ "down", L["Down"], "up", L["Up"] }
@@ -78,20 +91,31 @@ local function oneOfDirections(v)
     return false
 end
 
+-- bar.grow changed: a stored wrap that no longer runs across it is written as the one the bar reads
+-- (NS.MatsBar.Look's), so the Wrap grows dropdown always shows one of its values.
+local function growChanged()
+    local want = NS.MatsBar.Look().wrapGrow
+    if NS.GetSetting("bar.wrapGrow") ~= want then NS.SetByPath("bar.wrapGrow", want) end
+    barChanged()
+end
+
 local function barLayoutRows(on)
-    local sub = M.with(on, { subgroup = BAR_SUB, disabledIf = M.unless("bar.enabled", true) })
+    local sub = M.with(on, { subgroup = BAR_SUB, disabledIf = offOr() })
+    local wrap = M.with(sub, { disabledIf = offOr(isGrid) })
     M.bool("bar.enabled", P.bar.enabled, L["Show the mats bar"],
         L["Show a bar of the trade goods in your bags, one icon per category."], M.with(on, { subgroup = BAR_SUB }))
     M.pick("bar.layout", P.bar.layout, M.choices{ "bar", L["Bar"], "grid", L["Grid"] }, L["Layout"],
         L["A row of categories with a flyout each, or a grid of every item."], sub)
     M.pick("bar.grow", P.bar.grow, DIRECTIONS, L["Bar grows"],
-        L["Which way the bar adds buttons from its first category. The grid's rows run across this way too."], sub)
+        L["Which way the bar adds buttons from its first category. The grid takes only whether this runs across or down: Up or Down lays its rows as columns."],
+        M.with(sub, { onChange = growChanged }))
     M.slider("bar.wrapAfter", P.bar.wrapAfter, 0, 24, 1, L["Buttons before wrap"],
-        L["How many buttons stand in a line before the bar starts another. 0 never wraps."],
-        M.with(sub, { validate = M.wholeIn(0, 24) }))
+        L["How many buttons stand in a line before the bar starts another. 0 never wraps. The grid never wraps."],
+        M.with(wrap, { validate = M.wholeIn(0, 24) }))
     M.pick("bar.wrapGrow", P.bar.wrapGrow, DIRECTIONS, L["Wrap grows"],
         L["Which way each new line of buttons goes, across the way the bar grows."],
-        M.with(sub, { values = wrapChoices, validate = oneOfDirections, disabledIf = offOr("bar.wrapAfter", 0) }))
+        M.with(sub, { values = wrapChoices, validate = oneOfDirections,
+            disabledIf = offOr(either(isGrid, settingIs("bar.wrapAfter", 0))) }))
     M.slider("bar.iconSize", P.bar.iconSize, 24, 64, 1, L["Icon size"], L["The size of each icon, in pixels."],
         M.with(sub, { validate = M.wholeIn(24, 64) }))
     M.slider("bar.spacing", P.bar.spacing, 0, 16, 1, L["Spacing"], L["The gap between icons, in pixels."],
@@ -103,7 +127,7 @@ local function barLayoutRows(on)
 end
 
 local function flyoutRows(on)
-    local fly = M.with(on, { subgroup = FLYOUT_SUB, disabledIf = M.unless("bar.enabled", true) })
+    local fly = M.with(on, { subgroup = FLYOUT_SUB, disabledIf = offOr(isGrid) })
     M.pick("bar.flyout", P.bar.flyout, M.choices{ "hover", L["On hover"], "click", L["On click"] },
         L["Opens on"], L["Whether a category's items open when you point at it or when you click it."], fly)
     M.pick("bar.flyGrow", P.bar.flyGrow,
@@ -126,19 +150,35 @@ local function flyoutRows(on)
         L["How long a flyout opened on hover stays up after the pointer leaves it, in seconds."], fly)
 end
 
+-- Bar border under a skin whose real border style wins (thickness 0: the skin's border): the toggle
+-- reads ticked and is dimmed meanwhile, as the library's composed Show border is (compose minor 18).
+local function skinStyleWins() return NS.MatsBarSlot.SkinBorderWins() end
+
 local function borderRows(on)
     local edge = M.with(on, { subgroup = BORDER_SUB })
     M.bool("bar.backdrop", P.bar.backdrop, L["Bar backdrop"], L["Fill the bar and its flyouts behind the icons."], edge)
-    M.color("bar.backdropColor", P.bar.backdropColor, "bar.bg", L["Backdrop color"],
-        L["The backdrop's color. It starts on the skin's, and the page's Defaults puts it back."],
-        M.with(edge, { disabledIf = M.unless("bar.backdrop", true) }))
-    M.bool("bar.border", P.bar.border, L["Bar border"], L["Draw an edge around the bar and its flyouts."], edge)
-    M.color("bar.borderColor", P.bar.borderColor, "bar.border", L["Border color"],
-        L["The border's color. It starts on the skin's, and the page's Defaults puts it back."],
-        M.with(edge, { disabledIf = M.unless("bar.border", true) }))
+    M.color("bar.backdropColor", P.bar.backdropColor, L["Backdrop color"],
+        L["The backdrop's color, drawn while Use the skin's color beside it is off."],
+        M.with(edge, { disabledIf = offOr(settingNot("bar.backdrop", true)) }))
+    M.bool("bar.backdropColorFromSkin", P.bar.backdropColorFromSkin, L["Use the skin's color"],
+        L["Draw the backdrop in the skin's color. The Backdrop color swatch is not read while this is on."],
+        M.with(edge, { disabledIf = offOr(settingNot("bar.backdrop", true)) }))
+    M.bool("bar.border", P.bar.border, L["Bar border"],
+        L["Draw an edge around the bar and its flyouts. A skin with a border style of its own draws it while Border thickness is 0."],
+        M.with(edge, { disabledIf = offOr(skinStyleWins), skinValue = function() return skinStyleWins() or nil end }))
+    local bordered = M.with(edge, { disabledIf = offOr(function()
+        return NS.GetSetting("bar.border") ~= true and not skinStyleWins()
+    end) })
+    M.color("bar.borderColor", P.bar.borderColor, L["Border color"],
+        L["The border's color, drawn while Use the skin's color beside it is off."], bordered)
+    M.bool("bar.borderColorFromSkin", P.bar.borderColorFromSkin, L["Use the skin's color"],
+        L["Draw the border in the skin's color. The Border color swatch is not read while this is on."], bordered)
     M.slider("bar.borderSize", P.bar.borderSize, 0, 8, 1, L["Border thickness"],
         L["The border's width in pixels. 0 keeps the skin's own border."],
-        M.with(edge, { validate = M.wholeIn(0, 8), disabledIf = M.unless("bar.border", true) }))
+        M.with(bordered, { validate = M.wholeIn(0, 8) }))
+    M.slider("bar.fadeAlpha", P.bar.fadeAlpha, 0, 1, 0.05, L["Fade when not hovered"],
+        L["How opaque the bar is while you are not pointing at it or its open flyout. 100% does not fade."],
+        M.with(edge, { isPercent = true }))
 end
 
 local function slotRows(on)
@@ -154,9 +194,9 @@ local function slotRows(on)
         M.choices{ "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
             "TOPLEFT", L["Top left"], "CENTER", L["Center"] },
         L["Count position"], L["Which corner of the icon the count sits in."],
-        M.with(slot, { disabledIf = M.unless("bar.counts", true) }))
+        M.with(slot, { disabledIf = offOr(settingNot("bar.counts", true)) }))
     M.bool("bar.labels", P.bar.labels, L["Show category names"], L["Write each category's name by its icon."], slot)
-    local label = M.with(slot, { disabledIf = M.unless("bar.labels", true) })
+    local label = M.with(slot, { disabledIf = offOr(settingNot("bar.labels", true)) })
     M.pick("bar.labelText", P.bar.labelText, M.choices{ "name", L["Category name"], "short", L["Short name"] },
         L["Label text"], L["The category's name in full, or a shorter form of the longer names."], label)
     M.pick("bar.labelPoint", P.bar.labelPoint, M.choices{ "below", L["Below the slot"], "above", L["Above the slot"] },
@@ -171,9 +211,7 @@ local function showRows(on)
     M.pick("bar.show", P.bar.show,
         M.choices{ "always", L["Always"], "nocombat", L["Out of combat only"], "hover", L["On hover"] },
         L["Show the bar"],
-        L["When the bar is seen: always, only out of combat, or only while you point at it. The Master controls' visibility still applies."], show)
-    M.slider("bar.fadeAlpha", P.bar.fadeAlpha, 0, 1, 0.05, L["Fade when not hovered"],
-        L["How opaque the bar is while you are not pointing at it. 100% does not fade."], M.with(show, { isPercent = true }))
+        L["When the bar is seen: always, only out of combat, or only while you point at it. The Master controls' visibility applies as well, so Out of combat only with its In combat never shows the bar."], show)
     M.slider("bar.combatAlpha", P.bar.combatAlpha, 0, 1, 0.05, L["In combat"],
         L["How opaque the bar is in combat. 100% does not change it."], M.with(show, { isPercent = true }))
     M.bool("bar.accents", P.bar.accents, L["Category accents"],
@@ -184,7 +222,7 @@ local function rows()
     local on = { page = "bar", onChange = barChanged }
     barLayoutRows(M.with(on, { group = LAYOUT }))
     flyoutRows(M.with(on, { group = LAYOUT }))
-    local look = M.with(on, { group = LOOK, disabledIf = M.unless("bar.enabled", true) })
+    local look = M.with(on, { group = LOOK, disabledIf = offOr() })
     borderRows(look)
     slotRows(look)
     showRows(look)

@@ -455,11 +455,13 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   label in the HUD face on an overlay over that edge), as the Look tab sets it (the window redo's R5:
   the zoom, the count's corner, the label's side, text, size and accent, and a quality or category
   edge of ours over the library's), and the backdrop from the backdrop and border rows (the skin's
-  `bar.bg` and `bar.border` until a color is picked; the edge in the skin's bar border style and size
-  unless `bar.borderSize` sets one), all repainted on a skin switch. The bar's alpha is
+  `bar.bg` and `bar.border` while each color's `<color>FromSkin` companion is on; the edge as
+  `S.BarBorder` answers it, the skin's real style winning while `bar.borderSize` is 0), all repainted
+  on a skin switch; a plain repaint sets a slot's fonts, its edge's backdrop and the bar's backdrop
+  only when what they would set changed. The bar's alpha is
   `NS.MatsBar.Alpha()`: the Master controls' opacity, times `bar.combatAlpha` in combat and
-  `bar.fadeAlpha` while the pointer is not over the bar or its flyout (re-read on the bar's, a slot's
-  and the flyout's enter and leave), or 0 under Show the bar "on hover"; never faded unlocked or in
+  `bar.fadeAlpha` while the pointer is not over the bar and no flyout is open (re-read on the bar's, a
+  slot's and the flyout's enter and leave, and when the flyout closes), or 0 under Show the bar "on hover"; never faded unlocked or in
   test mode. "Out of combat only" hides the bar at the combat-start edge, as the visibility ladder
   does. The bar's flyout (bar layout) opens on a hover
   out of combat or on a click (`bar.flyout`) over its button, in `bar.flyGrow`'s direction or, under

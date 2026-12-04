@@ -291,14 +291,21 @@ function Compat.ItemName(itemID)
     return name
 end
 
---- An item's quality (C_Item.GetItemQualityByID: 0 poor .. 5 legendary), or nil while the item is
---- not cached, for a secret or without the API. The mats bar's flyout sort and slot border read it.
+-- A quality read as a number, nil for a secret or anything else.
+local function quality(q)
+    if Compat.IsSecret(q) or type(q) ~= "number" then return nil end
+    return q
+end
+
+--- An item's quality (0 poor .. 5 legendary): C_Item.GetItemQualityByID, else C_Item.GetItemInfo's
+--- third answer (both unverified on WoW Forever; /tc probe lists them), or nil while the item is not
+--- cached, for a secret or without either API. The mats bar's flyout sort and slot border read it.
 --- @param itemID number
 --- @return number|nil
 function Compat.ItemQuality(itemID)
-    if type(itemID) ~= "number" or not (C_Item and C_Item.GetItemQualityByID) then return nil end
-    local q = C_Item.GetItemQualityByID(itemID)
-    if Compat.IsSecret(q) or type(q) ~= "number" then return nil end
+    if type(itemID) ~= "number" or not C_Item then return nil end
+    local q = C_Item.GetItemQualityByID and quality(C_Item.GetItemQualityByID(itemID)) or nil
+    if q == nil and C_Item.GetItemInfo then q = quality((select(3, C_Item.GetItemInfo(itemID)))) end
     return q
 end
 

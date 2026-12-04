@@ -398,7 +398,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (33)
+### test_matsbar.lua (34)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -429,6 +429,7 @@ Total.
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
 - mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default
+- mats bar settings: every row but Show the mats bar is dimmed while the bar is off; the grid dims the wrap and the flyout
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
 - mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
 - mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
@@ -452,16 +453,21 @@ Total.
 - mats bar: bar grows right, left, up or down and wraps after N in the wrap direction
 - mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality
 
-### test_matsbar_look.lua (8)
+### test_matsbar_look.lua (13)
 
 - mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
 - mats bar: the bar's backdrop paints bar.bg and bar.border
 - mats bar: the grid layout draws the same slot
 - mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
 - mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
-- mats bar: backdrop and border on or off, their colors default to the skin, a custom color survives a skin switch, reset returns to skin
+- mats bar: backdrop and border on or off, their colors follow the skin through a companion, a custom color survives a skin switch, the companion returns to skin
+- mats bar: a skin's real border style wins over Bar border, read through S.BarBorder
+- mats bar: the category accents keep their hue under every skin (skinning-§9 meaning colors)
+- mats bar: an item's quality falls back to GetItemInfo's third answer
+- mats bar: a repaint re-styles a slot only when its look changed; a skin switch re-styles every slot
 - mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size
 - mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
+- mats bar: an open flyout holds the bar's fade until it closes
 
 ### test_waypoint.lua (12)
 
@@ -800,9 +806,9 @@ Total.
 | test_recipe_card.lua | 22 |
 | test_recipe_card_layout.lua | 13 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 33 |
+| test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
-| test_matsbar_look.lua | 8 |
+| test_matsbar_look.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 42 |
@@ -827,4 +833,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **617** |
+| **Total** | **623** |

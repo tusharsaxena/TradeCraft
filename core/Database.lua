@@ -12,10 +12,17 @@ NS.SCHEMA_VERSION = 2
 -- 1 -> 2 (the window redo's R5): bar.orientation is folded into bar.grow, horizontal right and
 -- vertical down; a vertical bar also wraps right (bar.wrapGrow runs across bar.grow). AceDB stores no
 -- value equal to its default, so a horizontal bar usually has no orientation stored and takes the
--- default grow, right. Every other key of the bar, bar.hidden (Never show) among them, is left as it is.
+-- default grow, right. A color stored as "@skin" (a pre-release build of R5 kept the skin in the
+-- color value) is dropped: its `<color>FromSkin` companion, absent, defaults true and follows the
+-- skin. Every other key of the bar, bar.hidden (Never show) among them, is left as it is.
+local SENTINEL = "@skin"   -- LibKa0s-Skin-1.0's FROM_SKIN, read here only to retire it
+
 local function foldOrientation(_, profile)
     local bar = type(profile) == "table" and profile.bar
-    if type(bar) ~= "table" or bar.orientation == nil then return end
+    if type(bar) ~= "table" then return end
+    if bar.backdropColor == SENTINEL then bar.backdropColor = nil end
+    if bar.borderColor == SENTINEL then bar.borderColor = nil end
+    if bar.orientation == nil then return end
     local vertical = bar.orientation == "vertical"
     bar.grow = vertical and "down" or "right"
     if vertical then bar.wrapGrow = "right" end

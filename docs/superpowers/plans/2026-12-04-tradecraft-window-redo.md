@@ -22,7 +22,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141, 101908c, a176c1b, 3047ea9, 0ad674a |
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535, 0942fea, 61893f0 |
 | R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750, 902a924, 9c123bb |
-| R5 Mats bar settings: Layout and Look tabs | [x] done (unpushed) | 8df6e90, 4be8b37 |
+| R5 Mats bar settings: Layout and Look tabs | [x] done (unpushed) | 8df6e90, 4be8b37, 1ca2c10, fix(review) (this commit) |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
 | R7 Docs sync, smoke rows, automated-test record (no bump) | [ ] todo | |
 
@@ -157,6 +157,17 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - **Labels:** `bar.labelSize` (6..16, scaled by the skin's HUD size) sets the label line at size + `C.MATS_BAR.LABEL_PAD` (`LABEL_H` retired). "Above" puts the label over the slot and shifts the slot down in its cell. A flyout that opens over the label's side clears it.
   - **Migration 1 -> 2** (`core/Database.lua`, per profile): an `orientation` present means a v0.2.0 store, so grow is set from it whatever the defaults merge left, and the key is removed. AceDB strips defaults, so a horizontal bar usually has nothing stored and takes grow right.
   - **Smoke:** BAR-7, -9, -10 and -15 reworded (Bar grows, Order and Items tabs). **BAR-18..22** added, with a pending sign-off row.
+  - **Review fixes (fix(review) commit):**
+    - **The skin follow is the standard's companion, not `"@skin"`** (both reviews; skinning-§6, §9, options-ui-§16). `bar.backdropColorFromSkin` and `bar.borderColorFromSkin` are bool rows (default true, "Use the skin's color") beside plain `{ r, g, b, a }` swatches with real defaults (Ka0s Default's `bar.bg` and `bar.border`); the swatch stays live and is not read while its companion is on. `M.color` lost its token and `skinValue`, and the sentinel is gone from defaults and RowMakers (so the "one source" nit is moot). The unpushed 1 -> 2 step drops a stored `"@skin"`. This supersedes the earlier "stored as `"@skin"`" decision and fixes the cancel-picker bug (the companion decides what draws). The border block stays hand-written rather than `O.BorderGroup`: a **register row** in docs/ARCHITECTURE.md (no style picker, no class color, English composer words), awaiting the owner's ruling.
+    - **Border through `S.BarBorder`:** `S.BarBorder(nil, bar.border, size, size == 0)`; a skin's real style wins over Bar border at thickness 0 (the toggle then reads ticked and dims), a set thickness is flat and the player's.
+    - **An open flyout holds the fade** (`OpenKey() ~= nil` counts as hovered); `BL.Close` re-applies it.
+    - **Wrap grows:** a change of Bar grows writes `bar.wrapGrow` across it (its onChange), so the dropdown never shows blank. The decision that any of four may be stored stands.
+    - **Dimming:** every Look row keeps the bar-off half (`offOr(also)`), and under the grid the wrap rows and the Flyout block dim. Fade when not hovered moved beside Opacity under Backdrop and border, as the mockup has it. The Bar grows, Buttons before wrap and Show the bar tooltips say what the grid ignores and that Out of combat only with the Master In combat never shows the bar.
+    - **Flyout scale:** the anchor offsets are divided by the flyout's scale, so the gap and the label clearance stay in bar pixels; the label line is `S.HudFontSize(labelSize, true) + LABEL_PAD`.
+    - **Repaint cost:** a slot sets its fonts and edge backdrop, and the bar its backdrop, only when what they would set changed; a skin switch sets everything again.
+    - **Quality:** `Compat.ItemQuality` falls back to `C_Item.GetItemInfo`'s third answer; both quality reads are in `/tc probe`, docs/forever-quirks.md and docs/known-limitations.md (with the grid's no-wrap, no-mirror limit).
+    - **Category accents are meaning colors** (skinning-§9): the six `tc.cat*` tokens follow no library token and keep their hue under every skin, so metal and other no longer collapse to one gray. Recorded here; the owner may rule otherwise.
+    - **Skipped:** none.
 - **The new bar schema paths** (all under `bar.`):
   - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
   - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;

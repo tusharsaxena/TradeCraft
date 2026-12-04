@@ -296,30 +296,39 @@ plan's M4, and CARD with its M5.
   Layout, Look, Items and Order. Layout shows a Bar block (Show the mats bar, Layout, Bar grows,
   Buttons before wrap, Wrap grows, Icon size, Spacing, Padding, Sort the grid, Scale) and a Flyout
   block (Opens on, Icons grow, Column holds up to, Then rows of, Sort, Flyout scale, Gap from the
-  bar, Close after leaving); Look shows Backdrop and border (with Opacity), Slots, When to show and
-  Colors. Moving Scale or Opacity here moves General's Master controls slider too. Result:
+  bar, Close after leaving); Look shows Backdrop and border (each color with Use the skin's color,
+  Fade when not hovered beside Opacity), Slots, When to show and Colors. Moving Scale or Opacity here
+  moves General's Master controls slider too. Turn Show the mats bar off → every other row dims.
+  Layout Grid → Buttons before wrap, Wrap grows and the Flyout block dim. Result:
 - **BAR-19. Grow and wrap.** With five or more categories held: Bar grows Left → the first category
   is at the right end; Up and Down → one column, the first at the bottom or the top. Set Buttons
   before wrap to 2 → the bar breaks into lines of two, the next line below (Wrap grows Down) or above
-  (Up); with Bar grows Down, Wrap grows offers Right and Left only. Padding 12 → the icons sit further
+  (Up); with Bar grows Down, Wrap grows offers Right and Left only and shows one of them (never
+  blank). Padding 12 → the icons sit further
   in from the backdrop's edge. Reopen the page with a profile last saved by v0.2.0 with Orientation
   Vertical → Bar grows reads Down and Wrap grows Right, and the bar is still a column. Result:
 - **BAR-20. The flyout's settings.** Icons grow Left (and Up, Down, Right) → every flyout opens that
   way wherever the bar sits; Away from the screen edge → the v0.2.0 rule. Column holds up to 3, Then
   rows of 2 → four herbs open as two rows of two. Sort By name, then By quality → the first slot next
   to the button follows. Flyout scale 150% → the flyout is larger than the bar; Gap from the bar 12 →
-  it stands off; Close after leaving 1.5 → a hover flyout lingers that long. Result:
-- **BAR-21. Backdrop, border and slot colors, through a skin switch.** Backdrop color and Border color
-  show the skin's colors. Pick a red backdrop and a green border → the bar and its flyout take them;
-  switch skins → both stay red and green while the icons and labels follow the new skin; the page's
-  Defaults → both go back to the skin's. Bar backdrop off → no fill, the edge stays; Bar border off →
-  no edge; Border thickness 3 → a thicker flat edge. Slot border Item quality → each slot edged in its
-  item's quality color; Category → in its category's accent (herbs green, cloth tan), and a skin
-  switch recolors it; Icon zoom 0 → the icons' dark rims show, 20 → they crop tighter. Count position
+  it stands off, the same distance at Flyout scale 50% and 200% (a downward flyout still clears
+  the category name); Close after leaving 1.5 → a hover flyout lingers that long. Result:
+- **BAR-21. Backdrop, border and slot colors, through a skin switch.** Both Use the skin's color
+  boxes are ticked and the bar wears the skin's backdrop and border. Pick a red backdrop and a green
+  border → nothing changes while the boxes are ticked; untick both → the bar and its flyout take red
+  and green; switch skins → both stay red and green while the icons and labels follow the new skin;
+  tick Use the skin's color again → that color is back on the skin, with the Never show list and the
+  category order untouched. Open a swatch and cancel → nothing changes. Bar backdrop off → no fill,
+  the edge stays; under Ka0s Default Bar border off → no edge; Border thickness 3 → a thicker flat
+  edge. Under WoW Default with thickness 0 → its tooltip border draws and Bar border reads ticked and
+  dimmed. `/tc probe` lists `C_Item.GetItemQualityByID` and `C_Item.GetItemQualityColor`. Slot border Item quality → each slot edged in its
+  item's quality color; Category → in its category's accent (herbs green, cloth tan), the same hue
+  under every skin (metal and parts stay apart); Icon zoom 0 → the icons' dark rims show, 20 → they crop tighter. Count position
   Top left, Label position Above the slot, Label size 14, Label text Short name (Elem., Ench., Leath.)
   and Category accents each show at once. Result:
 - **BAR-22. When to show.** Fade when not hovered 40% → the bar dims until the pointer is over it, a
-  slot or the open flyout, and comes back on leaving. Show the bar On hover → it is unseen until
+  slot or the open flyout, and comes back on leaving; moving from a category into its flyout, and
+  through the close delay after leaving it, the bar does not flicker out. Show the bar On hover → it is unseen until
   pointed at (still there to point at), and `/tc unlock` shows it in full to be placed. In combat 30%
   → it dims as a fight starts and comes back after. Out of combat only → it hides the moment a fight
   starts, with no taint or blocked-action message, and returns after. Result:

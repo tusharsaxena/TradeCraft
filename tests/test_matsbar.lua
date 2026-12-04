@@ -464,7 +464,8 @@ local R5_ROWS = {
     "bar.grow", "bar.wrapAfter", "bar.wrapGrow", "bar.padding",
     "bar.flyGrow", "bar.flyColumnMax", "bar.flyCols", "bar.flySort", "bar.flyScale", "bar.flyGap",
     "bar.flyCloseDelay",
-    "bar.backdrop", "bar.backdropColor", "bar.border", "bar.borderColor", "bar.borderSize",
+    "bar.backdrop", "bar.backdropColor", "bar.backdropColorFromSkin", "bar.border", "bar.borderColor",
+    "bar.borderColorFromSkin", "bar.borderSize",
     "bar.fadeAlpha", "bar.show", "bar.combatAlpha",
     "bar.slotBorder", "bar.iconZoom", "bar.countPoint", "bar.labelText", "bar.labelPoint", "bar.labelSize",
     "bar.accents",
@@ -519,6 +520,34 @@ test("mats bar settings: the page has Layout, Look, Items and Order tabs, and ev
     assertEqual(wraps(), "down,up", "a bar growing sideways wraps down or up")
     NS.SetByPath("bar.grow", "down")
     assertEqual(wraps(), "right,left", "a bar growing downward wraps right or left")
+    assertTrue(wraps():find(NS.GetSetting("bar.wrapGrow"), 1, true) ~= nil,
+        "the stored wrap is brought across the new grow, so the dropdown shows one of its values")
+    assertEqual(NS.GetSetting("bar.wrapGrow"), NS.MatsBar.Look().wrapGrow, "the panel and the bar agree")
+end)
+
+test("mats bar settings: every row but Show the mats bar is dimmed while the bar is off; the grid dims the wrap and the flyout", function()
+    -- red under: a Look row whose own disabledIf replaced the bar-off one (M.with), or wrap and
+    -- flyout rows left live under the grid, which neither wraps nor opens a flyout
+    local B = bags(HELD)
+    local NS = B.NS
+    local function dimmed(path)
+        local row = NS.FindSchemaRow(path)
+        return type(row.disabledIf) == "function" and row.disabledIf(row) == true
+    end
+    NS.SetByPath("bar.enabled", false)
+    for _, row in ipairs(NS.SchemaForPage("bar")) do
+        if row.path ~= "bar.enabled" and row.type ~= "map" then
+            assertTrue(dimmed(row.path), row.path .. " is dimmed while the bar is off")
+        end
+    end
+    NS.SetByPath("bar.enabled", true)
+    assertFalse(dimmed("bar.flyGrow"), "the bar layout's flyout rows are live")
+    NS.SetByPath("bar.layout", "grid")
+    for _, path in ipairs({ "bar.wrapAfter", "bar.wrapGrow", "bar.flyout", "bar.flyGrow", "bar.flyColumnMax",
+        "bar.flyCols", "bar.flySort", "bar.flyScale", "bar.flyGap", "bar.flyCloseDelay" }) do
+        assertTrue(dimmed(path), path .. " is dimmed under the grid")
+    end
+    assertFalse(dimmed("bar.gridSort"), "the grid's own sort is live")
 end)
 
 test("mats bar: MoveCategoryTo moves one category to a new place and writes the whole order", function()

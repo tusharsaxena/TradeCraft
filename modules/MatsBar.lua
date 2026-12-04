@@ -26,10 +26,10 @@ local addonName, NS = ...
 --
 -- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7), set by the Mats bar page's
 -- Look tab (the window redo's R5): the backdrop and its edge as bar.backdrop*/bar.border* say
--- (NS.MatsBarSlot.Backdrop: the skin's bar.bg and bar.border until a color is picked), padded by
+-- (NS.MatsBarSlot.Backdrop: the skin's bar.bg and bar.border while each color's companion is on), padded by
 -- bar.padding, and the unlocked drag strip reads "TradeCraft - Mats bar" (owner ruling 1). Its alpha
 -- (MB.Alpha) is the Master controls' opacity, times bar.combatAlpha in combat and bar.fadeAlpha while
--- the pointer is not over it, or 0 under Show the bar "on hover"; "out of combat only" hides it in
+-- the pointer is not over it and no flyout is open, or 0 under Show the bar "on hover"; "out of combat only" hides it in
 -- combat alongside the Master controls' visibility.
 --
 -- Nothing here is protected: the bar, its buttons and its flyout are plain frames, never a secure
@@ -282,7 +282,8 @@ local function number(path, fallback) return tonumber(NS.GetSetting(path)) or fa
 function MB.Look()
     local grow = NS.GetSetting("bar.grow") or "right"
     local labels = NS.GetSetting("bar.labels") == true
-    local line = number("bar.labelSize", BAR.LABEL_SIZE) + BAR.LABEL_PAD
+    -- the label's line is its drawn size (the skin's HUD text size taken in, as S.HudFont draws it)
+    local line = NS.Skin.HudFontSize(number("bar.labelSize", BAR.LABEL_SIZE), true) + BAR.LABEL_PAD
     return {
         size = NS.GetSetting("bar.iconSize"), gap = NS.GetSetting("bar.spacing"),
         pad = number("bar.padding", BAR.PAD),
@@ -297,11 +298,12 @@ function MB.Look()
     }
 end
 
--- Whether the pointer is over the bar or its open flyout (geometry, so a slot counts as the bar).
+-- Whether the bar counts as hovered: the pointer over it (geometry, so a slot counts as the bar), or
+-- its flyout open, which holds the bar seen across the gap to it and through the close delay
+-- (NS.MatsBarBar.Close re-applies the fade once it shuts).
 local function pointerOver()
     if frame and frame:IsMouseOver() == true then return true end
-    local fly = NS.MatsBarBar.Flyout()
-    return fly ~= nil and fly:IsShown() == true and fly:IsMouseOver() == true
+    return NS.MatsBarBar.OpenKey() ~= nil
 end
 
 --- The bar's alpha now: the Master controls' opacity, times bar.combatAlpha in combat, and while the
@@ -352,7 +354,8 @@ function MB.HideItem(itemID)
     return (NS.SetByPath("bar.hidden", hidden))
 end
 
---- Show `itemID` on the bar again (the Mats bar page's Hidden mats list). Answers whether it landed.
+--- Show `itemID` on the bar again (the Never show list on the Mats bar page's Items tab). Answers
+--- whether it landed.
 --- @return boolean
 function MB.UnhideItem(itemID)
     local hidden = copy(NS.GetSetting("bar.hidden"))

@@ -11,6 +11,14 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   one column up to six mats, rows of four past that, the biggest stack next to the button, clamped
   to the screen (a long category near a screen edge is pushed back on screen rather than reopened
   the other way).
+- The mats bar's grid never wraps (Buttons before wrap and Wrap grows are dimmed under it) and does
+  not mirror: Bar grows Left lays it as Right, and Up as Down; it takes only whether the bar runs
+  across or down (the window redo's R5).
+- The mats bar's item quality (Slot border Item quality, the flyout's By quality sort) reads
+  `C_Item.GetItemQualityByID`, else `C_Item.GetItemInfo`'s third answer, and its color
+  `C_Item.GetItemQualityColor`, else `ITEM_QUALITY_COLORS`; none is verified on WoW Forever
+  ([forever-quirks.md](forever-quirks.md), `/tc probe`). With neither quality read, a quality edge
+  never shows and the quality sort falls back to most held.
 - Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as
   known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines

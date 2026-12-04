@@ -142,14 +142,20 @@ local CORNER = { up = "BOTTOMLEFT", down = "TOPLEFT", right = "TOPLEFT", left = 
 -- A whole-number setting, at least 1.
 local function count(path, fallback) return math.max(1, math.floor(tonumber(NS.GetSetting(path)) or fallback)) end
 
--- The flyout on `btn` at bar.flyGap, past the button's label when the flyout opens over its side.
+-- The flyout's scale (bar.flyScale), at least a little above 0.
+local function flyScale() return math.max(0.05, tonumber(NS.GetSetting("bar.flyScale")) or 1) end
+
+-- The flyout on `btn` at bar.flyGap, past the button's label when the flyout opens over its side. The
+-- offsets are given in the flyout's own scaled space, so they are divided by its scale: the gap and the
+-- label's clearance stay in the bar's pixels at any Flyout scale.
 local function anchor(btn, dir, look)
     local a = ANCHOR[dir]
     local over = (dir == "down" and not look.labelAbove) or (dir == "up" and look.labelAbove)
     local drop = over and look.labelH or 0
     local gap = tonumber(NS.GetSetting("bar.flyGap")) or BAR.FLY_GAP
+    local s = flyScale()
     fly:ClearAllPoints()
-    fly:SetPoint(a[1], btn, a[2], a[3] * gap, a[4] * (gap + drop))
+    fly:SetPoint(a[1], btn, a[2], a[3] * gap / s, a[4] * (gap + drop) / s)
 end
 
 --- The flyout's shape for `n` items: one column up to bar.flyColumnMax, else rows of bar.flyCols (the
@@ -203,7 +209,7 @@ function BL.Open(btn, cat)
     open.direction = dir
     local look = NS.MatsBar.Look()
     NS.MatsBarSlot.Backdrop(fly)   -- the bar's backdrop and border rows
-    fly:SetScale(tonumber(NS.GetSetting("bar.flyScale")) or 1)
+    fly:SetScale(flyScale())
     fly:SetSize(laySlots(cat, look, dir))
     anchor(btn, dir, look)
     fly:Show()

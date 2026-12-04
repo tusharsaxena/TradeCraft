@@ -55,10 +55,12 @@ TradeCraftDB
                 flySort = "count",    -- count (biggest stack), name, quality
                 flyScale = 1, flyGap = 4, flyCloseDelay = 0.3,   -- seconds
                 -- Look tab (opacity is the Master controls' `alpha`)
-                backdrop = true, backdropColor = "@skin",   -- "@skin" (FROM_SKIN): the skin's bar.bg;
-                border = true, borderColor = "@skin",       --   else { r, g, b, a }; bar.border
-                borderSize = 0,       -- pixels; 0 keeps the skin's bar border
-                fadeAlpha = 1,        -- alpha while not hovered; 1 does not fade
+                backdrop = true, backdropColor = { 0, 0, 0, 0.5 },   -- { r, g, b, a }, Ka0s Default's bar.bg
+                backdropColorFromSkin = true,   -- true: draw the skin's bar.bg, not the swatch (skinning-§6)
+                border = true, borderColor = { 0, 0, 0, 1 },         -- Ka0s Default's bar.border
+                borderColorFromSkin = true,     -- true: draw the skin's bar.border
+                borderSize = 0,       -- pixels; 0 follows the skin's bar border (a real style wins over border)
+                fadeAlpha = 1,        -- alpha while not hovered and no flyout open; 1 does not fade
                 show = "always",      -- always, nocombat, hover (with the Master controls' visibility)
                 combatAlpha = 1,      -- alpha in combat
                 slotBorder = "skin",  -- skin (the HUD edge), quality, category
@@ -106,10 +108,12 @@ per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.
 engine): `NS.MatsBar.MoveCategoryTo(from, to)` writes the whole order from the Mats bar page's drag list
 (LibKa0s-Widgets-1.0 ReorderList, options-ui-§18), and
 `NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the Items
-tab's Never show list. `bar.backdropColor` and `bar.borderColor` are `color` rows that store
-`"@skin"` (LibKa0s-Skin-1.0's FROM_SKIN) for the skin's own color, never nil: a nil default would
-keep the page's reset from reaching the row and its path from resolving against the defaults. A
-pick stores `{ r, g, b, a }`; the page's Defaults puts `"@skin"` back. The Mats bar page's Scale and
+tab's Never show list. `bar.backdropColor` and `bar.borderColor` are `color` rows storing a plain
+`{ r, g, b, a }` with a real default; each follows the skin through its `<color>FromSkin` bool row
+(`bar.backdropColorFromSkin`, `bar.borderColorFromSkin`, default true; skinning-§6, options-ui-§16):
+while it is on the bar draws `S.Color("bar.bg")` or `S.Color("bar.border")` and the swatch, still
+live, is not read; with no skin to read (a degraded facade) the stored color draws. Turning the
+companion back on is the per-row way back to the skin. The Mats bar page's Scale and
 Opacity are path-less mirrors of the Master controls' `scale` and `alpha`, written through the same
 seam, so neither has a second path. The order's check takes every category key once; the hidden list's takes item ids
 mapped to `true`. A stored order missing keys (hand-edited) still lists every category: the bar
@@ -152,7 +156,8 @@ the badges add no row.
 stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
 `"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
 stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
-default grow. Every other `bar` key, `bar.hidden` (Never show) among them, is left as it is; a
+default grow. A color stored as `"@skin"` (a pre-release build of R5 kept the skin in the color value,
+never shipped) is dropped, so the default color stands under its companion, true by default. Every other `bar` key, `bar.hidden` (Never show) among them, is left as it is; a
 profile copied or reset afterwards carries the new keys. The other R5 rows are new keys with
 defaults and need no step. A step is idempotent against a fresh
 default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as a new table with an

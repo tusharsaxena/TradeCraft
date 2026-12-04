@@ -17,8 +17,10 @@ local _, NS = ...
 -- which repaints them after a skin switch. The count and the label sit on an overlay child frame two
 -- levels over the slot, above the icon edge's holder (one level over), as ConsumableMaster's
 -- MacroBarButton does, so the edge never cuts the count's outline. The backdrop is bar.bg with a
--- bar.border edge in the skin's bar border (S.BarBorder: its style through LibSharedMedia at its
--- size, as ConsumableMaster's BB.BarEdge reads it; one flat physical pixel under None).
+-- bar.border edge (each color through its `<color>FromSkin` companion, skinning-§6) in the border
+-- S.BarBorder answers (a real style through LibSharedMedia at its size, as ConsumableMaster's
+-- BB.BarEdge reads it; one flat physical pixel under None; a set thickness flat). A repaint sets a
+-- font or a backdrop only when what it would set changed; a skin switch sets everything again.
 --
 -- THE TOOLTIP (owner ruling 8): an item slot shows the game's item tooltip (NS.Tooltip.ShowItem),
 -- beside the whole bar, or beside the bar and its open flyout for a flyout slot, with no TradeCraft
@@ -94,10 +96,8 @@ function SL.LabelLook(fs, key)
     NS.SkinPaint(fs, function(s) hudFont(s, labelSize(), labelColor(key)) end)
 end
 
--- The edge the skin states for a bar (S.BarBorder, the documented reader): a real style through
--- LibSharedMedia at the skin's size, Solid flat at its size, and under None (the degraded facade's
--- answer too) or a style LibSharedMedia does not know, one flat pixel. A flat edge is snapped to
--- physical pixels (LibKa0s-Core's PixelSize).
+-- The libraries the bar's edge reads, when present: LibSharedMedia for a real style's file and
+-- LibKa0s-Core's PixelSize to snap a flat edge to physical pixels.
 local function lib(major) return LibStub and LibStub(major, true) end
 
 -- A named border style's edge file through LibSharedMedia, nil for None, Solid or an unknown name.
@@ -115,47 +115,90 @@ local function pixels(f, n)
     return n
 end
 
-local function barEdge(f)
+-- The bar border as S.BarBorder answers it (skinning-§6: style, show and size through the reader,
+-- never the stored toggle ahead of it): a thickness of 0 follows the skin's border, and a skin with a
+-- real style draws it whatever Bar border says; under None, or at a set thickness, the stored toggle
+-- and thickness. Answers show, then the edge file and size to draw.
+local function borderSpec(f)
     local set = tonumber(NS.GetSetting("bar.borderSize")) or 0
-    if set > 0 then return WHITE, pixels(f, set) end   -- a set thickness: flat, in physical pixels
+    local show = NS.GetSetting("bar.border") == true
     local S = NS.Skin
-    local style, size
+    local style, size = nil, set > 0 and set or 1
     if type(S.BarBorder) == "function" then
-        local s, _, n = S.BarBorder(nil, true, 1, true)
-        style, size = s, math.max(1, tonumber(n) or 1)
+        local st, sh, n = S.BarBorder(nil, show, size, set == 0)
+        style, show, size = st, sh == true, math.max(1, tonumber(n) or size)
     end
     local file = styleFile(style)
-    if file then return file, size end
-    return WHITE, pixels(f, style == "Solid" and size or 1)
+    if file then return show, file, size end
+    return show, WHITE, pixels(f, size)
 end
 
--- A color row's color (bar.backdropColor, bar.borderColor): the stored { r, g, b, a } (or the keyed
--- shape), else, on FROM_SKIN, the skin's `token`. Nil when `on` is not true.
-local function rowColor(on, path, token)
-    if NS.GetSetting(on) == false then return nil end
+--- True while a skin's real border style wins over Bar border: the thickness is 0 (the skin's) and the
+--- skin states a style other than None (the settings page dims the toggle and shows it ticked).
+--- @return boolean
+function SL.SkinBorderWins()
+    if (tonumber(NS.GetSetting("bar.borderSize")) or 0) ~= 0 then return false end
+    local S = NS.Skin
+    if type(S.BarBorder) ~= "function" then return false end
+    local style, show = S.BarBorder(nil, false, 1, true)
+    return show == true and style ~= nil and style ~= "None"
+end
+
+-- A color row's color (bar.backdropColor, bar.borderColor): the skin's `token` while its
+-- `<path>FromSkin` companion is on (skinning-§6), else, and with no skin to read (a degraded facade),
+-- the stored { r, g, b, a } (or the keyed shape).
+local function rowColor(path, token)
+    if NS.GetSetting(path .. "FromSkin") ~= false then
+        local r, g, b, a = NS.Skin.Color(token)
+        if r ~= nil then return r, g, b, a or 1 end
+    end
     local v = NS.GetSetting(path)
     if type(v) == "table" then return v[1] or v.r, v[2] or v.g, v[3] or v.b, v[4] or v.a or 1 end
-    return NS.Skin.Color(token)
+end
+
+local applied = setmetatable({}, { __mode = "k" })   -- frame -> the backdrop spec's key, as last set
+
+-- The backdrop's shape for the fill and edge flags: what SetBackdrop takes, nil for neither.
+local function backdropShape(fill, show, file, size)
+    if not fill and not show then return nil end
+    local spec = { bgFile = fill and WHITE or nil }
+    if show then spec.edgeFile, spec.edgeSize = file, size end
+    return spec
 end
 
 local function paintBackdrop(f)
-    local r, g, b, a = rowColor("bar.backdrop", "bar.backdropColor", "bar.bg")
-    local er, eg, eb, ea = rowColor("bar.border", "bar.borderColor", "bar.border")
-    if r == nil and er == nil then return f:SetBackdrop(nil) end   -- both off, or no skin: no backdrop of ours
-    local spec = { bgFile = r and WHITE or nil }
-    if er then spec.edgeFile, spec.edgeSize = barEdge(f) end
-    f:SetBackdrop(spec)
-    if r then f:SetBackdropColor(r, g, b, a) end
-    if er then f:SetBackdropBorderColor(er, eg, eb, ea) end
+    local fill = NS.GetSetting("bar.backdrop") == true
+    local show, file, size = borderSpec(f)
+    local key = (fill and "fill" or "") .. "|" .. (show and (file .. ":" .. size) or "")
+    if applied[f] ~= key then   -- SetBackdrop only when the shape changed; the colors are set each time
+        f:SetBackdrop(backdropShape(fill, show, file, size))
+        applied[f] = key
+    end
+    if fill then f:SetBackdropColor(rowColor("bar.backdropColor", "bar.bg")) end
+    if show then f:SetBackdropBorderColor(rowColor("bar.borderColor", "bar.border")) end
 end
 
+-- After a skin switch the shape is set again whatever the key says (the skin's paint may have reset it).
+local function repaintBackdrop(f)
+    applied[f] = nil
+    paintBackdrop(f)
+end
+
+local registered = setmetatable({}, { __mode = "k" })   -- frames whose skin repaint is recorded
+
 --- The bar's backdrop on `f` (the bar and its flyout), as the Look tab's rows say: the fill in
---- bar.backdropColor (the skin's bar.bg on FROM_SKIN) while bar.backdrop, the edge in bar.borderColor
---- (the skin's bar.border) while bar.border, at bar.borderSize (0: the skin's bar border), repainted
---- after a skin switch, so a custom color survives it. `f` is a BackdropTemplate frame of ours.
+--- bar.backdropColor (the skin's bar.bg while bar.backdropColorFromSkin) while bar.backdrop, the edge
+--- S.BarBorder answers in bar.borderColor (the skin's bar.border while bar.borderColorFromSkin),
+--- repainted after a skin switch, so a custom color survives it. SetBackdrop runs only when the shape
+--- changed. `f` is a BackdropTemplate frame of ours.
 --- @param f table
 function SL.Backdrop(f)
-    if type(f) == "table" and type(f.SetBackdrop) == "function" then NS.SkinPaint(f, paintBackdrop) end
+    if type(f) ~= "table" or type(f.SetBackdrop) ~= "function" then return end
+    if not registered[f] then
+        registered[f] = true
+        return NS.SkinPaint(f, repaintBackdrop)
+    end
+    paintBackdrop(f)
 end
 
 -- ── the tooltip ─────────────────────────────────────────────────────────────────────────────
@@ -264,27 +307,51 @@ local function edgeOf(i)
     return nil
 end
 
+local slotStyle = setmetatable({}, { __mode = "k" })   -- slot -> what its paint last applied
+
 -- The slot's own edge, one physical pixel over the library's, shown in its quality or category color.
-local function paintEdge(b)
+-- SetBackdrop runs only when the edge first shows or its pixel size changed.
+local function paintEdge(b, st)
     local i = info[b]
     local r, g, bl, a
     if i then r, g, bl, a = edgeOf(i) end
     if not r then
-        edgeColor[b] = nil
+        edgeColor[b], st.edge = nil, nil
         return b.edge:Hide()
     end
-    b.edge:SetBackdrop({ edgeFile = WHITE, edgeSize = pixels(b.edge, 1) })
+    local px = pixels(b.edge, 1)
+    if st.edge ~= px then
+        b.edge:SetBackdrop({ edgeFile = WHITE, edgeSize = px })
+        st.edge = px
+    end
     b.edge:SetBackdropBorderColor(r, g, bl, a)
     b.edge:Show()
     edgeColor[b] = { r, g, bl, a }
 end
 
--- The slot's strings in the HUD face, the label at bar.labelSize in its color, and its edge (re-run
--- after a skin switch: NS.SkinPaint).
+-- The slot's strings in the HUD face, the label at bar.labelSize in its color, and its edge. A font
+-- is set only when its size or color source changed since the slot's last paint.
 local function paintSlot(b)
-    hudFont(b.count, BAR.COUNT_SIZE, hudText)
-    hudFont(b.label, labelSize(), labelColor(catKey(info[b])))
-    paintEdge(b)
+    local st = slotStyle[b] or {}
+    slotStyle[b] = st
+    if not st.count then
+        hudFont(b.count, BAR.COUNT_SIZE, hudText)
+        st.count = true
+    end
+    local key = catKey(info[b])
+    local accent = key and NS.GetSetting("bar.accents") == true and SL.AccentToken(key) or "label"
+    local want = labelSize() .. ":" .. accent
+    if st.label ~= want then
+        hudFont(b.label, labelSize(), labelColor(key))
+        st.label = want
+    end
+    paintEdge(b, st)
+end
+
+-- A skin switch (NS.SkinPaint's repaint): every face, color and edge is set again.
+local function repaintSlot(b)
+    slotStyle[b] = nil
+    paintSlot(b)
 end
 
 --- The color of slot `b`'s own edge (r, g, b, a), or nil while it wears the skin's HUD edge alone.
@@ -341,7 +408,7 @@ function SL.New(parent)
     b.edge:SetAllPoints(b)
     b.edge:EnableMouse(false)
     b.edge:Hide()
-    NS.SkinPaint(b, paintSlot)
+    NS.SkinPaint(b, repaintSlot)
     b:SetScript("OnEnter", onEnter)
     b:SetScript("OnLeave", onLeave)
     b:SetScript("OnClick", onClick)

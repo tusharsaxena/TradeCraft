@@ -351,6 +351,9 @@ test("mats bar: bar grows right, left, up or down and wraps after N in the wrap 
     assertEqual(h, 2 * sy - look.gap + 20, "two rows high plus the padding")
     local x, y = MB.PlaceOf(MB.Icons()[1])
     assertEqual(x .. "," .. y, "0,0", "the first cell at the padding's corner")
+    NS.SetByPath("bar.labelSize", 14)
+    assertEqual(MB.Look().labelLine, NS.Skin.HudFontSize(14, true) + NS.Constants.MATS_BAR.LABEL_PAD,
+        "the label's line is the label's drawn size, the skin's HUD size taken in")
 end)
 
 test("mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality", function()
@@ -408,7 +411,7 @@ test("mats bar: the flyout grows auto (away from the edge) or in the chosen dire
     rawset(BL.Flyout(), "SetPoint", nil)
     assertEqual(scale, 1.5, "the flyout's own scale")
     assertTrue(rel == herb, "anchored on its button")
-    assertEqual(gap, 9, "the gap from the bar")
+    assertEqual(gap, 6, "the gap stays in the bar's pixels: 9 over the flyout's scale of 1.5")
     local delays = {}
     local real = NS.addon.ScheduleTimer
     NS.addon.ScheduleTimer = function(self, fn, delay)
