@@ -22,7 +22,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141, 101908c, a176c1b, 3047ea9, 0ad674a |
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [x] done (unpushed) | c1ea535, 0942fea, 61893f0 |
 | R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750, 902a924, 9c123bb |
-| R5 Mats bar settings: Layout and Look tabs | [x] done (unpushed) | 8df6e90, 4be8b37, 1ca2c10, fix(review) (this commit) |
+| R5 Mats bar settings: Layout and Look tabs | [x] done (unpushed) | 8df6e90, 4be8b37, 1ca2c10, 191f892 |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [ ] todo | |
 | R7 Docs sync, smoke rows, automated-test record (no bump) | [ ] todo | |
 
