@@ -481,7 +481,7 @@ end
 
 --- Build the follower on ProfessionsFrame. Once; true when built.
 --- @return boolean
-function RT.Hook()
+function RT.BuildFollower()
     if follower then return true end
     pf = Compat.ProfessionsFrame()
     if not pf then
@@ -502,11 +502,11 @@ function RT.Attach()
     if follower or requested then return end
     requested = true
     local queued = Compat.ContinueOnAddOnLoaded("Blizzard_Professions", function()
-        if not RT.Hook() then requested = false end
+        if not RT.BuildFollower() then requested = false end
     end)
     if not queued then
         requested = false
-        RT.Hook()
+        RT.BuildFollower()
     end
 end
 

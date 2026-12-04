@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- modules/TreeCard.lua — NS.TreeCard, the Recipe tree's right pane (v0.2.0's M5, its spec 5, option
--- 1A): the host's detail painter (modules/RecipeTree.lua hands NS.TreeView `detail = TC.Paint`). It
+-- 1A): the host's detail painter (modules/RecipeTree.lua hands NS.TreeView `detail = NS.TreeCard.Paint`). It
 -- follows the selected row: the recipe row (the root) draws the recipe card, any other row the reagent
 -- card. The models are modules/RecipeCard.lua's; this file only lays them out as lines.
 --
@@ -34,7 +34,7 @@ local addonName, NS = ...
 -- the sample node alone: nothing live is read. Without LibKa0s (W.Bar answers nil) there is no bar.
 
 NS.TreeCard = NS.TreeCard or {}
-local TC = NS.TreeCard
+local Card = NS.TreeCard
 local L, C = NS.L, NS.Constants
 local IN = C.CARD.INDENT
 
@@ -153,7 +153,7 @@ end
 
 --- The recipe card's lines for `card` (NS.RecipeCard.Recipe's answer, or test mode's sample).
 --- @return table lines
-function TC.RecipeLines(card)
+function Card.RecipeLines(card)
     local out = {}
     add(out, card.name)
     add(out, L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0))
@@ -222,14 +222,14 @@ end
 local function build(view, node)
     if not node then return {} end
     if view.static then
-        if isRecipeRow(node) then return TC.RecipeLines(NS.TestMode.CardSample()) end
+        if isRecipeRow(node) then return Card.RecipeLines(NS.TestMode.CardSample()) end
         return sampleReagentLines(node)
     end
     if not isRecipeRow(node) then return reagentLines(view, node) end
     local card = NS.RecipeCard.Recipe(node.recipeID)
     NS.TreeView.WaitForItems(view, card.waiting)
     if card.useSpell then waitSpell(view, node, card.useSpell) end
-    return TC.RecipeLines(card)
+    return Card.RecipeLines(card)
 end
 
 -- The skill bar, built on first need (nil without the library: W.Bar answers nil).
@@ -277,7 +277,7 @@ end
 --- @param view table a NS.TreeView view
 --- @param pane table its detail pane
 --- @param node table|nil
-function TC.Paint(view, pane, node)
+function Card.Paint(view, pane, node)
     if not view.srcCache then view.srcCache = build(view, node) end
     NS.TreeView.PaintLines(view, view.srcCache)
     placeBar(view, pane)
@@ -286,8 +286,8 @@ end
 
 --- What the pane shows, line by line (the suites read it).
 --- @return table
-function TC.Lines(view) return view:SourceLines() end
+function Card.Lines(view) return view:SourceLines() end
 
 --- The pane's skill bar, or nil (not built yet, or no library).
 --- @return table|nil
-function TC.Bar(view) return view.cardBar or nil end
+function Card.Bar(view) return view.cardBar or nil end
