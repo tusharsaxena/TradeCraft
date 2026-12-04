@@ -325,11 +325,18 @@ local function tally(list, index, itemID, n)
     e.n = e.n + n
 end
 
+-- Whether `node` passes its need to its children: an expanded crafted node the player can make. An
+-- unlearned maker's children are drawn for reading only, as the shopping list treats them.
+local function looksThrough(node)
+    return #(node.children or {}) > 0 and node.known ~= false
+end
+
 -- What `node` still needs: an expanded crafted node passes it to its children; a leaf adds its
--- shortfall to buy (vendor) or gather (everything else, a capped or cyclic crafted leaf included).
+-- shortfall to buy (vendor) or gather (everything else, a capped, cyclic or unlearned crafted leaf
+-- included).
 local function walk(node, acc)
     if node.satisfied then return end
-    if #(node.children or {}) > 0 then
+    if looksThrough(node) then
         for _, ch in ipairs(node.children) do walk(ch, acc) end
         return
     end
@@ -371,10 +378,11 @@ end
 
 -- ── the leaves (the tracker's progress, the plan's M7) ─────────────────────────────────────
 
--- `node`'s leaves into `acc`: a satisfied node (its children are display only) or one with no
--- children is a leaf; anything else passes to its children. One entry per item, summed.
+-- `node`'s leaves into `acc`: a satisfied node (its children are display only), an unlearned
+-- maker's node or one with no children is a leaf; anything else passes to its children. One entry
+-- per item, summed.
 local function leafWalk(node, acc)
-    if not node.satisfied and #(node.children or {}) > 0 then
+    if not node.satisfied and looksThrough(node) then
         for _, ch in ipairs(node.children) do leafWalk(ch, acc) end
         return
     end
@@ -390,7 +398,7 @@ end
 
 --- What the tree is made of at the bottom: { { itemID, have, need, kind } }, one per item, in tree
 --- order: every gathered, vendor or unknown leaf, every crafted node the bags already cover, and a
---- capped or cyclic crafted node. A recipe root walks its reagents; a used-in root has none.
+--- capped, cyclic or unlearned crafted node. A recipe root walks its reagents; a used-in root has none.
 --- @param node table a Build root
 --- @return table
 function TM:Leaves(node)

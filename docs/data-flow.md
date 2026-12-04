@@ -143,7 +143,8 @@ and unregistered by the stand-down.
   "Loading item <id>" with a question-mark icon, its data is requested once a session and the
   root's `pending` set names it; a failed load reads "Unknown item <id>" and is not asked again. A node that is not crafted, with ForeverDB not
   loaded, reads "Source needs ForeverDB". `Rollup(node)` walks what is still short: an expanded node
-  passes to its children, a vendor leaf adds to `buy` (cost at the best vendor's price), every other
+  whose maker is learned passes to its children (an unlearned maker's node is a leaf, as on the
+  shopping list), a vendor leaf adds to `buy` (cost at the best vendor's price), every other
   leaf to `gather`; `craftNow` is `NS.Craft:Evaluate`'s now and `afterSub` is what sub-crafts add on
   top, `NS.Craft:Possible` minus now.
 - **View.** One `NS.TreeView` per host. The rows are a pooled frame list reused by index (as many as
@@ -227,8 +228,8 @@ and unregistered by the stand-down.
   repaints the stock; `MERCHANT_CLOSED` closes it.
 - **Tracker.** `TRACK_ADD(recipeID, qty)` → `NS.Tracker:Add` (`char.tracked`; tracking again sets the
   count), `TRACK_CHANGED`, a re-check and a repaint. `Progress(recipeID)` is
-  `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node or one
-  that does not expand), have and need summed. The list: one line per recipe ("name ×N", "ready"
+  `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node, an unlearned
+  maker's node or one that does not expand), have and need summed. The list: one line per recipe ("name ×N", "ready"
   once craftable) and one per leaf ("item have/need", a bar in its kind's badge color, "done" when
   covered). Craftable is `NS.Craft:Possible` (every craft possible, sub-crafts included) reaching N; the re-check (on Add,
   `BAGS_CHANGED`, `KNOWN_CHANGED`) shows one LibKa0s-Toast-1.0 toast (`tracker.toast`) on the edge

@@ -194,7 +194,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (17)
+### test_tree_model.lua (18)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -205,6 +205,7 @@ Total.
 - tree model: an unrelated item's data loading repaints nothing
 - tree model: rollup gather/buy totals
 - tree model: rollup counts a crafted reagent's own reagents, not the reagent
+- tree model: an unlearned sub-recipe's mats are not to buy or gather, its item is
 - tree model: rollup's after sub-crafts reads the gain when the bags already make one
 - tree model: shared reagent across two parents is counted once
 - tree model: a held node's display-only children consume no stock
@@ -586,7 +587,7 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 17 |
+| test_tree_model.lua | 18 |
 | test_tree_view.lua | 22 |
 | test_slash.lua | 7 |
 | test_tree_window.lua | 7 |
@@ -615,4 +616,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **437** |
+| **Total** | **438** |

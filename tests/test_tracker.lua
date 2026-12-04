@@ -83,6 +83,7 @@ end)
 test("tracker: progress reads the leaves, sub-recipes expanded", function()
     -- red under: the crafted bar listed as a leaf while short, or a qty that does not scale
     local c = setup()
+    c.learn(I.smelt)   -- an unlearned maker is a leaf (the shopping list's rule, review F-002)
     c.bags[I.ore] = 1
     c.NS.Tracker:Add(I.dagger, 2)
     assertEqual(c.leaf(I.dagger, I.bar), nil, "the short bar expands into its ore")

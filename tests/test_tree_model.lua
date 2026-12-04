@@ -212,6 +212,32 @@ test("tree model: rollup counts a crafted reagent's own reagents, not the reagen
     c.done()
 end)
 
+test("tree model: an unlearned sub-recipe's mats are not to buy or gather, its item is", function()
+    -- red under: the roll-up and the tracker's leaves looking through a maker the player has not
+    -- learned, so the footer lists mats its own "+ Shopping list" then refuses to add
+    local c = setup()
+    local root = c.NS.TreeModel:Build({ recipeID = I.enchant }, 1)
+    local r = c.NS.TreeModel:Rollup(root)
+    local got = {}
+    for _, e in ipairs(r.gather) do got[e.itemID] = e.n end
+    for _, e in ipairs(r.buy) do got[e.itemID] = e.n end
+    assertEqual(got[I.herb], nil, "the potion cannot be made here, so its herb is no use")
+    assertEqual(got[I.vial], nil, "nor its vial")
+    assertEqual(got[I.potionItem], 1, "the potion itself is what the player must obtain")
+    local leaves = c.NS.TreeModel:Leaves(root)
+    assertEqual(#leaves, 1, "one leaf: the potion")
+    assertEqual(leaves[1].itemID, I.potionItem)
+    assertTrue(child(child(root, I.potionItem), I.herb) ~= nil, "the tree still draws its reagents")
+    c.learn(I.potion)
+    r = c.NS.TreeModel:Rollup(c.NS.TreeModel:Build({ recipeID = I.enchant }, 1))
+    got = {}
+    for _, e in ipairs(r.gather) do got[e.itemID] = e.n end
+    for _, e in ipairs(r.buy) do got[e.itemID] = e.n end
+    assertEqual(got[I.herb], 2, "once learned, its herb")
+    assertEqual(got[I.potionItem], nil)
+    c.done()
+end)
+
 test("tree model: rollup's after sub-crafts reads the gain when the bags already make one", function()
     -- red under: afterSub taken from Evaluate's extra, so the footer reads +0 once now >= 1
     local c = setup()
@@ -234,6 +260,7 @@ test("tree model: shared reagent across two parents is counted once", function()
             reagents = { [990983] = 3 } },
     }
     local c = setup({ recipes = recipes })
+    c.learn(990971, 990972)   -- the roll-up looks through learned makers only (review F-002)
     c.bags[990983] = 4
     local root = c.NS.TreeModel:Build({ recipeID = 990970 }, 1)
     local xa = child(child(root, 990981), 990983)
