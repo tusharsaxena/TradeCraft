@@ -22,7 +22,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M1 Scaffold + repo + issues | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` (master holds the scaffold) | 3095787, 979ebcd, 03b1785, d64be62; issues TradeCraft#1, ItemSearch#8 |
 | M2 Data core | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047, 8c9ed37, review fix 623dd7b (229 pass; matcats 1.60.1.71139, 412 trade goods) |
 | M3 Recipe-list pips + filter | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343 (not green alone: prose, fixed by 779acb7), 779acb7, 26f2468, review fix 9cff245 (254 pass; luacheck 0/0; lizard clean; matcats OK) |
-| M4 Reagent badges | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | e433969 (M3 ledger), e44cacf, this ledger commit (274 pass; luacheck 0/0; lizard clean; matcats OK) |
+| M4 Reagent badges | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | e433969 (M3 ledger), e44cacf, 72e8f10 (ledger), review fix 8e49c7a (281 pass; luacheck 0/0; lizard clean; matcats OK); RegisterCallback route awaits lead ratification |
 | M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
 | M6 Mats bar | [ ] | TradeCraft | — |
 | M7 Tooltips, shopping, tracker, waypoints | [ ] | TradeCraft | — |
