@@ -30,13 +30,15 @@ Total.
 - schema: every page the plan lists carries its rows, the pages in the plan's order
 - schema: every schema row has defaults + enUS
 
-### test_locale.lua (5)
+### test_locale.lua (7)
 
 - locale: the TOC loads one enUS file, locales/enUS.lua
 - locale: every enUS key is written once
 - locale: the scan finds routed literals in the addon's files
 - locale: enUS carries every string routed through NS.L
 - locale: every enUS key is still read by the addon's or the library's files
+- glyphs: every display string uses only characters every shipped skin face draws (localization-§7)
+- glyphs: the guard is falsifiable, an unsafe character in a literal is found
 
 ### test_database.lua (4)
 
@@ -584,7 +586,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 8 |
 | test_schema.lua | 8 |
-| test_locale.lua | 5 |
+| test_locale.lua | 7 |
 | test_database.lua | 4 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
@@ -624,4 +626,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **446** |
+| **Total** | **448** |
