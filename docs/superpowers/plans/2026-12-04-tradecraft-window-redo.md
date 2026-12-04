@@ -24,7 +24,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750, 902a924, 9c123bb |
 | R5 Mats bar settings: Layout and Look tabs | [x] done (unpushed) | 8df6e90, 4be8b37, 1ca2c10, 191f892 |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [x] done (unpushed) | 0c42052, 4240012, 0c865c2 |
-| R7 Docs sync, smoke rows, automated-test record (no bump) | [ ] todo | |
+| R7 Docs sync, smoke rows, automated-test record (no bump) | [x] done (unpushed) | a1a1e7b, 120e996 |
 
 Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then restart at the first unchecked row.
 
@@ -182,6 +182,13 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
   - **R6 review fixes:** a category name counts UTF-8 letters (`MI.Letters`), in `AddCategory` and in `bar.custom`'s check, as the box's SetMaxLetters does; the hint line takes the slot label's look on every lay, so it follows `bar.labelSize`; a Never show entry that is no bar item reads Other; `SetAlways` and `SetCategory` refuse an item `Compat.ItemClass` does not know, and the add boxes say so in one chat line; Move a mat into the category an item already has by nature says `%s is already in %s.` instead of a silent no-op; Mats bar settings' `disabled` is a predicate, so an open menu follows combat's edge (its tooltip, `The settings open out of combat.`, stays on as a plain statement); every Items tab editor (the three lists, Move it to, the name box, each Remove) dims while the bar is off; a case covers My categories' combat refusal.
   - **Departures from the mockup, recorded (R6 review):** Always show and Never show are stacked, not side by side (`O.IdList`'s `columns` packs one list's entries; the canvas has no two-column holder), and an override's category is its gray suffix, not a per-line dropdown (`O.IdList` has no per-entry control): it is changed from the slot menu's Move to category or by Remove and add again. Both are in docs/settings-panel.md; the owner may rule otherwise.
   - Smoke: **BAR-23** (Always show, Bar shows, the hint), **BAR-24** (Never show's add box), **BAR-25** (overrides and custom categories on the bar and the Order tab), **BAR-26** (the menus, in combat too); BAR-16's hint line updated; a pending sign-off row for BAR-23..26 and BAR-16. docs/known-limitations.md: a custom category takes the Other family's accent and keeps its full name under Short name; Always show counts the bags only.
+- **R7, decided while building:**
+  - **Test-first for a docs milestone:** R7 names no failing tests, so the doc sync is held by a new suite, `tests/test_docs.lua` (five cases), written and run red first: the module map against the TOC's load order (green from the start, a guard), the smoke index's ID ranges against its checks (red: BAR-1..22 while BAR-23..26 existed), a pending sign-off row for the round (red: none), the hub's links to every design and plan (red: the window redo's were missing) and the README's FAQ and Usage naming the shop mark, the slot menu's Open the shopping list, `/tc shop`, Always show, Never show and Move to category (red).
+  - **The round's sign-off row** is one row, Origin `the window redo round (R1 to R6, gathered at R7)`, listing every check R1..R6 added or rewrote (TREE-14, TREE-17, TREE-22..25, NAV-1, CARD-2..8, TOOLTIP-1..3, BAR-7, 9, 10, 15, 16, 18..26, TRACK-1..6, TEST-1, found by mapping the round's smoke-page diff to its checks); the per-milestone rows stay, since they say what each leaves unverified. R1 had no row of its own; the round row covers TREE-14, -17, -23..25 and NAV-1.
+  - **README:** Usage says the recipe and crafted reagents are bands (a reagent's band folds on a click, the root's selects, its arrow folds) and names the shop mark; the shopping list paragraph names its three ways in; two FAQ rows added (Where is the shopping list?; keep, hide or move a mat). The badge reads 641/641. No Version History row: no bump.
+  - **ARCHITECTURE.md:** the overview links the window redo's spec and plan and names the item resolver, the Layout and Look tabs, the slot menus and the tracker HUD. The bus (ten messages), the slash surface (25 verbs) and the event rows did not change, and no new deviation row was needed.
+  - **known-limitations.md:** three owner-pending rulings that change what the player sees are now listed: `bar.show` beside the Master visibility, the root band's plain click, the tracker's 310 px width with its settings mark. The module map already matched the TOC (now held by the suite).
+  - **The automated-test record** (`docs/automated-tests/20261205-023503/`, non-release, `forever` profile, clean at a1a1e7b) is green. Its analysis flags that the mats bar refresh scenarios do more API calls and allocate more per rebuild since R5 and R6 (`barRefresh200` 207 -> 356 API calls per iteration). That is recorded as an action to profile, not fixed here (perf gates neither the run nor the commit). The `../LibKa0s` link beside the worktree was made for the run and removed after it.
 - **The new bar schema paths** (all under `bar.`):
   - layout: `grow` ("right"|"left"|"up"|"down"), `wrapAfter` (number, 0 = never), `wrapGrow` ("down"|"up"|"right"|"left", perpendicular to `grow`), `padding`, `scale`;
   - flyout: `flyGrow` ("auto"|"up"|"down"|"left"|"right"), `flyColumnMax` (6), `flyCols` (4), `flySort` ("count"|"name"|"quality"), `flyScale`, `flyGap`, `flyCloseDelay`;
@@ -335,14 +342,14 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
 
 ## R7: Docs sync, smoke rows, automated-test record (no bump)
 
-- [ ] Run `/dev-copilot:sync-docs`-style checks by hand:
+- [x] Run `/dev-copilot:sync-docs`-style checks by hand:
   - README usage and FAQ (the shopping list's access, the new settings);
   - `ARCHITECTURE.md` (overview, bus, deviations);
   - the module map;
   - `docs/known-limitations.md`.
-- [ ] Add the pending sign-off row for this round's smoke rows.
-- [ ] Run the automated-tests battery (non-release run) with a temporary `#Worktrees/LibKa0s` symlink to `../LibKa0s`, then remove the symlink. Commit the bundle.
-- [ ] Mark every ledger row.
+- [x] Add the pending sign-off row for this round's smoke rows.
+- [x] Run the automated-tests battery (non-release run) with a temporary `#Worktrees/LibKa0s` symlink to `../LibKa0s`, then remove the symlink. Commit the bundle.
+- [x] Mark every ledger row.
 
 ## Open questions and risks
 
