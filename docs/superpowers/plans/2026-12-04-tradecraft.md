@@ -27,7 +27,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M6 Mats bar | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 82eea18 (M5 ledger), 3d19cad (tree "used in" mode), 81247ed, de4d334 (ledger), review fix fd52ef3, this ledger commit (345 pass; luacheck 0/0; lizard clean) |
 | M7 Tooltips, shopping, tracker, waypoints | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 41aaf36 (M6 ledger), 254c533, 97c72e7 (ledger), review fix 61ba487, this ledger commit (414 pass; luacheck 0/0; lizard clean) |
 | M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | baef7f8 (M7 ledger, settings audit, waypoint row), 603b099 (test-mode samples), 7d70556 (diagnostics, probe), 4418ffd (perf), 1bd6c8c (disabled, help), 3ef028e (ledger), review fix 5d9bd53, this ledger commit (434 pass; luacheck 0/0; lizard clean) |
-| M9 Docs, smoke, automated-test bundle, review | [ ] | TradeCraft | — |
+| M9 Docs, smoke, automated-test bundle, review | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 0aca65a (docs), 2a99773 (audit + review bundles), review fixes d529be1, 77ecc72, 022f7c5, 1b717b0, 55d72b2, c403a7f, audit fixes 24995fb, 8d4757b, 7d8529e, e334071, 0064012, 180a201 (ledger), d0998fb (automated-test record 20261204-104810: release 0.1.0, green), this ledger commit (448 pass; luacheck 0/0; lizard clean; max CCN 15, blindFiles 0); Step 5 push and owner hand-off pending |
 | M10 Owner go-ahead → merge LibKa0s, tag, re-vendor, merge TradeCraft + standards, tag v0.1.0, cleanup | [ ] | all | — |
 
 Resume rule: read this ledger, `git log` on each branch, and the latest workflow journal. Restart at the first unchecked row's first unchecked step.
@@ -632,7 +632,7 @@ Shift shows every source.
     Include row `PROBE-YIELD`: on WoW Forever, craft Heavy Dynamite (spell 3946; LibKa0s-Recipes says madeMin 1, madeMax 5) several times and record the counts, or check the recipe's in-game yield text. It is the in-game check of the yield formula in LibKa0s `docs/validate-seeds.md` (round(base × (1 ± Variance/2))); report the result back to LibKa0s if it disagrees.
 
   Run a de-AI pass on the prose.
-- [ ] Step 2: `/dev-copilot:wow-automated-tests`. Expect all four suites green, CCN ≤ 15, `blindFiles=0`.
+- [x] Step 2: `/dev-copilot:wow-automated-tests`. Expect all four suites green, CCN ≤ 15, `blindFiles=0`.
 - [x] Step 3: `/dev-copilot:wow-standards-audit`. Fix the deviations it reports.
 - [x] Step 4: `/dev-copilot:review`. Fix the confirmed findings.
 - [ ] Step 5: commit and push. Hand the owner the in-game smoke checklist and the merge go-ahead request.
@@ -659,6 +659,8 @@ Shift shows every source.
   - TC-07, the Mats tree's footer, is only half done. The shopping half is fixed. The tree's band stays host-built (two-line roll-up, stepper, Track, + Shopping list) because the library Footer's hairline runs LibKa0s-Core's pixel watch, which post-hooks `SetScale` on every ancestor. For the docked panel that writes a key onto ProfessionsFrame, which the Global Constraints forbid and `tree panel: panel never writes to ProfessionsFrame` pins. The owner chooses: a register row for the tree's footer, or a library change so the watch stops at a frame the addon does not own.
 - Open for the owner: whether the Mats tree window and the shopping window should be HIGH (opened on demand, frame-layering-§1 T4) rather than MEDIUM (the review's F-004 note). Also, LibKa0s master is already at v1.126.0 and the tradecraft branch does not contain it, so M10 Step 1's "rebase first" applies.
 - Gate at 0064012: 448 passed, 0 failed, 1 skipped (the kit's diagnostics opt-out case); luacheck 0/0 over 90 files; lizard -C 15 clean. README badge 448/448, `docs/test-cases.md` regenerated in each test-adding commit.
+
+**Step 2: outcome (2026-12-04).** d0998fb records bundle `docs/automated-tests/20261204-104810/`, the 0.1.0 release run (`--release 0.1.0`, `KA0S_KIT_CLIENT=forever`) at a clean 180a201. All four suites pass: lint 0/0 over 90 files, 448 passed / 1 skipped / 0 failed of 449, 18 perf scenarios, max CCN 15 with 0 warnings, blindFiles 0, crashedFiles 0. Verdict green. Its ANALYSIS.md carries `## Preview and simulation data` (Current), which closes TC-04 and TC-04a. The 20261204-043257 bundle is untouched. M10's re-vendor changes `libs/` and `tests/_kit/`, so the bump re-runs the battery.
 
 ## M10: Release (owner go-ahead only)
 
