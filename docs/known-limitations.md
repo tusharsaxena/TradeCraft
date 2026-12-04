@@ -6,11 +6,12 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 
 - The mats bar scans bags 0..4, and the reagent bag only where the client defines one (unconfirmed
   on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
-  nothing to show hides. Its flyout opens up or down by the screen half the button sits in (sideways
-  on a vertical bar), not by measured room; that rule is v0.1.0's, unchanged. Its shape is v0.2.0's:
-  one column up to six mats, rows of four past that, the biggest stack next to the button, clamped
-  to the screen (a long category near a screen edge is pushed back on screen rather than reopened
-  the other way).
+  nothing to show hides, except under Bar shows Only my Always show list with that list empty, where
+  it shows a hint line instead. Under Icons grow Auto the flyout opens up or down by the screen half
+  its button sits in (sideways on a bar growing up or down), not by measured room; a fixed direction
+  is set on the Layout tab. Column holds up to (6) and Then rows of (4) set its shape, the biggest
+  stack next to the button. It is clamped to the screen (a long category near a screen edge is
+  pushed back on screen rather than reopened the other way).
 - The mats bar's grid never wraps (Buttons before wrap and Wrap grows are dimmed under it) and does
   not mirror: Bar grows Left lays it as Right, and Up as Down; it takes only whether the bar runs
   across or down (the window redo's R5).

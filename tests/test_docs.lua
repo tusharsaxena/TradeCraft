@@ -118,18 +118,45 @@ test("docs: the pending sign-off owes every smoke check the window redo changed"
     assertEqual(#missing, 0, "not owed: " .. table.concat(missing, ", "))
 end)
 
+-- the three rounds' designs and plans, the floor of what the hub must link even where io.popen is missing
+local KNOWN_DESIGNS = {
+    "superpowers/specs/2026-12-04-tradecraft-design.md",
+    "superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md",
+    "superpowers/specs/2026-12-04-tradecraft-window-redo-design.md",
+    "superpowers/plans/2026-12-04-tradecraft.md",
+    "superpowers/plans/2026-12-04-tradecraft-v0.2.0.md",
+    "superpowers/plans/2026-12-04-tradecraft-window-redo.md",
+}
+
+-- every .md under docs/superpowers/specs and plans, as "superpowers/<dir>/<file>", sorted; the known
+-- list joins it, so a listing that fails (no io.popen) still checks the three rounds
+local function designDocs()
+    local seen, out = {}, {}
+    local function add(rel)
+        if not seen[rel] then seen[rel] = true; out[#out + 1] = rel end
+    end
+    for _, rel in ipairs(KNOWN_DESIGNS) do add(rel) end
+    for _, dir in ipairs({ "specs", "plans" }) do
+        local ok, p = pcall(io.popen, "ls docs/superpowers/" .. dir)
+        if ok and p then
+            for name in p:lines() do
+                name = name:gsub("\r$", "")
+                if name:find("%.md$") then add("superpowers/" .. dir .. "/" .. name) end
+            end
+            p:close()
+        end
+    end
+    table.sort(out)
+    return out
+end
+
 test("docs: the hub links every design spec and plan under docs/superpowers", function()
     local hub = read("docs/ARCHITECTURE.md")
     local missing = {}
-    for _, rel in ipairs({
-        "superpowers/specs/2026-12-04-tradecraft-design.md",
-        "superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md",
-        "superpowers/specs/2026-12-04-tradecraft-window-redo-design.md",
-        "superpowers/plans/2026-12-04-tradecraft.md",
-        "superpowers/plans/2026-12-04-tradecraft-v0.2.0.md",
-        "superpowers/plans/2026-12-04-tradecraft-window-redo.md",
-    }) do
-        assertTrue(io.open("docs/" .. rel, "rb") ~= nil, rel .. " exists")
+    for _, rel in ipairs(designDocs()) do
+        local f = io.open("docs/" .. rel, "rb")
+        assertTrue(f ~= nil, rel .. " exists")
+        if f then f:close() end
         -- red under: a round's design shipped with the overview still naming only the earlier ones
         if not hub:find("(" .. rel .. ")", 1, true) then missing[#missing + 1] = rel end
     end
@@ -140,8 +167,9 @@ test("docs: the README tells where the shopping list opens and how to keep, hide
     local readme = read("README.md")
     local faq = section(readme, "FAQ")
     -- red under: the window redo's ways in (the shop mark, the slot menu) and its Items tab left out
+    -- and the mats bar's empty-bar answer naming the round's Items and Look causes
     for _, needle in ipairs({ "shop mark", "Open the shopping list", "`/tc shop`", "Always show",
-        "Never show", "Move to category" }) do
+        "Never show", "Move to category", "Bar shows", "When to show" }) do
         assertTrue(faq:find(needle, 1, true) ~= nil, "the FAQ names " .. needle)
     end
     local usage = section(readme, "Usage")

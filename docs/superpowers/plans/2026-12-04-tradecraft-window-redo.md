@@ -353,5 +353,5 @@ Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then re
 
 ## Open questions and risks
 
-- **The shopping mark's icon:** no catalog icon is declared for it. It draws a glyph and is listed in `C.ICONS_PENDING` until the owner rules on restoring one (D6 precedent).
-- **Settings tabs:** LibKa0s's options composer must support tabbed subpages. If it doesn't, use subgroups on one page and flag it.
+- **The shopping mark's icon:** no catalog icon is declared for it. It draws a glyph and is listed in `C.ICONS_PENDING` until the owner rules on restoring one (D6 precedent). *(Resolved R1: a `$` glyph, `cart` in `C.ICONS_PENDING`, listed in `docs/known-limitations.md`; the owner's ruling is still pending.)*
+- **Settings tabs:** LibKa0s's options composer must support tabbed subpages. If it doesn't, use subgroups on one page and flag it. *(Resolved R5: the composer's tabbed page supports host tabs; the Layout, Look, Items and Order tabs shipped in R5 and R6.)*
