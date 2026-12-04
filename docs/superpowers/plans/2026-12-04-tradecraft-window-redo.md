@@ -19,7 +19,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | Milestone | Status | Commits |
 |---|---|---|
 | R1 Recipe Tree: one width, header bands, the go column, shopping mark | [x] done (unpushed) | 26d954a, 2604948, 5b02fa6 |
-| R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141 |
+| R2 Recipe card in ItemTree's layout | [x] done (unpushed) | db4b141, 101908c, a176c1b |
 | R3 Tooltips: no block on our surfaces, a two-line block elsewhere | [ ] todo | |
 | R4 Tracker as a Ka0s HUD | [ ] todo | |
 | R5 Mats bar settings: Layout and Look tabs | [ ] todo | |
