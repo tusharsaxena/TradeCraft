@@ -12,8 +12,10 @@ local _, NS = ...
 --
 -- PROFIT is withheld while any reagent is unpriced (`partial`): a profit over a total that leaves a
 -- reagent out would overstate it. Profit per skill-up is profit / chance for a chance above 0; with
--- no chance (no thresholds or no skill) the card reads per craft, and at gray (chance 0) it reads "no
--- skill-ups".
+-- no chance (no thresholds, no skill, or a skill still below orange: the recipe cannot be learned
+-- yet) the card reads per craft, and at or above gray (chance 0) it reads "no skill-ups". The auction
+-- line's value is what the sale nets after the auction house's cut (C.PRICES.AUCTION_CUT; the deposit
+-- is not counted), so its profit is not overstated.
 --
 -- LATE DATA: a made item whose sell price the client has not cached is asked for once a session
 -- (NS.TreeModel:Request, the model's own once-a-session set) and listed in `waiting` (the view repaints
@@ -74,10 +76,11 @@ local function gatheredSources(facts)
     return out
 end
 
--- The sell or auction line's figures for `unit` each, `made` per craft, against the costs.
-local function outcome(unit, made, costs, chance)
+-- The sell or auction line's figures for `unit` each, `made` per craft, `keep` of the sale kept
+-- (1 at a vendor, 1 - the cut at the auction house), against the costs.
+local function outcome(unit, made, costs, chance, keep)
     if not unit then return nil end
-    local value = unit * made
+    local value = unit * made * keep
     local profit = not costs.partial and value - costs.total or nil
     return { unit = unit, value = value, profit = profit, perSkillUp = RC.ProfitPerSkillUp(profit, chance) }
 end
@@ -100,8 +103,8 @@ local function costs(card, facts)
             card.waiting[#card.waiting + 1] = made
             NS.TreeModel:Request(made)
         end
-        k.sell = outcome(NS.Prices.Sell(made), card.madeMin, k, card.chance)
-        k.auction = outcome(NS.Prices.Auction(made), card.madeMin, k, card.chance)
+        k.sell = outcome(NS.Prices.Sell(made), card.madeMin, k, card.chance, 1)
+        k.auction = outcome(NS.Prices.Auction(made), card.madeMin, k, card.chance, 1 - NS.Constants.PRICES.AUCTION_CUT)
     end
     k.auctionData = k.auctionData == true or k.auction ~= nil
     return k
@@ -126,7 +129,8 @@ function RC.Recipe(recipeID)
     card.craftNow, card.afterSub = crafts(recipeID)
     local t = Compat.RecipeSkillThresholds(recipeID)
     card.thresholds, card.skill = t, Compat.ProfessionSkill(recipeID)
-    card.chance = t and RC.SkillUpChance(card.skill, t.yellow, t.gray) or nil
+    local learnable = t and card.skill and card.skill >= t.orange
+    card.chance = learnable and RC.SkillUpChance(card.skill, t.yellow, t.gray) or nil
     if card.made then card.useText, card.useSpell = Compat.ItemUseText(card.made) end
     if card.useText then card.useSpell = nil end
     card.sources = gatheredSources(facts)

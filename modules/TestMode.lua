@@ -130,7 +130,7 @@ end
 -- on the auction house. The recipe and the items are game content; every threshold, skill and price is
 -- INVENTED, never LibKa0s-Recipes-1.0's, ForeverDB's or Auctionator's.
 local CARD = {
-    recipeID = 3938, name = "Bronze Tube", made = 4371, madeMin = 1, craftNow = 0, afterSub = 1,
+    recipeID = 3938, english = "Bronze Tube", made = 4371, madeMin = 1, craftNow = 0, afterSub = 1,
     thresholds = { orange = 105, yellow = 125, green = 145, gray = 165, source = "recipes" }, skill = 130,
     sources = {},
     costs = { rows = { { itemID = 2841, english = "Bronze Bar", count = 2, unit = 60, source = "auction", total = 120 },
@@ -138,19 +138,24 @@ local CARD = {
               total = 122, unpriced = 0, partial = false, auctionData = true },
 }
 
---- The recipe card's sample (a fresh copy each call), its chance and profits worked out.
+local TIN_ORE = "Tin Ore"   -- the source line's English stand-in until item 2771 is cached
+
+--- The recipe card's sample (a fresh copy each call), its name read off the client (English until the
+--- item is cached), its chance and profits worked out.
 --- @return table
 function TMODE.CardSample()
     local card = copy(CARD)
     local RC = NS.RecipeCard
     local t = card.thresholds
+    card.name = NS.Compat.ItemName(card.made) or card.english   -- the recipe is named for its item
     card.chance = RC.SkillUpChance(card.skill, t.yellow, t.gray)
-    card.sources[1] = { itemID = 2771, text = L["%s: %s"]:format(NS.Compat.ItemName(2771) or "Tin Ore", L["Mining"]) }
+    card.sources[1] = { itemID = 2771, text = L["%s: %s"]:format(NS.Compat.ItemName(2771) or TIN_ORE, L["Mining"]) }
     local k = card.costs
     for _, row in ipairs(k.rows) do row.name = NS.Compat.ItemName(row.itemID) or row.english end
     for key, unit in pairs({ sell = 30, auction = 150 }) do
-        local profit = unit - k.total
-        k[key] = { unit = unit, value = unit, profit = profit, perSkillUp = RC.ProfitPerSkillUp(profit, card.chance) }
+        local value = key == "auction" and unit * (1 - NS.Constants.PRICES.AUCTION_CUT) or unit
+        local profit = value - k.total
+        k[key] = { unit = unit, value = value, profit = profit, perSkillUp = RC.ProfitPerSkillUp(profit, card.chance) }
     end
     return card
 end

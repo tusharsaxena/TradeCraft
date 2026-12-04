@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-542%2F542_passing-green)
+![Tests](https://img.shields.io/badge/Tests-548%2F548_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
@@ -59,8 +59,8 @@ Everything else is on the addon's page under Settings, AddOns, and `/tc help` (o
 | Why is the mats bar empty? | It only shows trade goods in your bags. With none, a locked bar hides. Check the Hidden mats list too. |
 | Does it count my bank or my alts? | Not yet. Counts are your bags only. |
 | Can it craft or queue recipes for me? | No. It shows what you need and leaves crafting to the Professions window. |
-| Where do the prices on the recipe card come from? | A mat's price is the cheapest vendor's from ForeverDB, else its auction price from Auctionator when you have it installed and have scanned the auction house. The sell price is what a vendor pays for the crafted item. Prices are read when the card shows and never saved. Without Auctionator the card says "No auction data", and a mat with no price at all marks the total as partial and leaves the profit out. |
-| Why is the skill bar missing? | The bar and the skill-up chance need the recipe's skill levels and your skill in its profession. Recipes the addon's recipe data does not know have no levels. Your skill is read from the open profession, so a recipe of another profession (one you reached through the Mats tree, or with the Professions window closed) shows no bar and its profit reads per craft. |
+| Where do the prices on the recipe card come from? | A mat's price is the cheapest vendor's from ForeverDB, else its auction price from Auctionator when you have it installed and have scanned the auction house. The sell price is what a vendor pays for the crafted item, and the auction line is what a sale nets after the auction house's 5% cut. Prices are read when the card shows and never saved. Without Auctionator the card says "No auction data", and a mat with no price at all marks the total as partial and leaves the profit out. |
+| Why is the skill bar missing? | The bar and the skill-up chance need the recipe's skill levels and your skill in its profession. Recipes the addon's recipe data does not know have no levels. Your skill is read from the open profession, so a recipe of another profession (one you reached through the Mats tree, or with the Professions window closed) shows no bar and its profit reads per craft, and so does a recipe in a guild or linked profession view. A recipe you cannot learn yet shows the bar but no chance. |
 
 ## Troubleshooting
 

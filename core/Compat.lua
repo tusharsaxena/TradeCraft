@@ -628,15 +628,19 @@ local function clientThresholds(recipeID)
 end
 
 -- LibKa0s-Recipes-1.0's thresholds: min (orange), yellow and gray, green the record's own or the
--- standard midpoint; nil unless min, yellow and gray are numbers.
+-- standard midpoint; nil unless min, yellow and gray are numbers. A degenerate record is no record:
+-- yellow or gray at 0 or below (the data carries a few with yellow = gray = 0) answers nil, so the bar
+-- and the chance hide; an orange above yellow (min past yellow in the data) is clamped to yellow, so
+-- the bands stay in order.
 local function recipesThresholds(recipeID)
     local R = NS.Recipes
     local rec = R and type(R.Get) == "function" and R.Get(recipeID)
     if type(rec) ~= "table" then return nil end
     local o, y, g = rec.min, rec.yellow, rec.gray
     if type(o) ~= "number" or type(y) ~= "number" or type(g) ~= "number" then return nil end
+    if y <= 0 or g <= 0 then return nil end
     local green = type(rec.green) == "number" and rec.green or math.floor((y + g) / 2)
-    return { orange = o, yellow = y, green = green, gray = g, source = "recipes" }
+    return { orange = math.min(o, y), yellow = y, green = green, gray = g, source = "recipes" }
 end
 
 --- A recipe's skill thresholds, { orange, yellow, green, gray, source }: the client's recipe info
@@ -677,11 +681,18 @@ local function ofOpenProfession(recipeID)
     return false
 end
 
+-- A skillLevel read off a profession-info answer: a plain number above 0, else nil (a profession
+-- the player lacks answers 0).
+local function skillOf(info)
+    if Compat.IsSecret(info) or type(info) ~= "table" then return nil end
+    local v = plainNumber(info.skillLevel)
+    return v and v > 0 and v or nil
+end
+
 -- The open profession's skill: the child profession's skillLevel, else the base's; nil unreadable.
 local function openSkill()
     for _, name in ipairs({ "GetChildProfessionInfo", "GetBaseProfessionInfo" }) do
-        local info = tradeSkillCall(name)
-        local v = not Compat.IsSecret(info) and type(info) == "table" and plainNumber(info.skillLevel)
+        local v = skillOf(tradeSkillCall(name))
         if v then return v end
     end
     return nil
@@ -689,16 +700,18 @@ end
 
 --- The player's skill in `recipeID`'s profession: C_TradeSkillUI.GetProfessionInfoByRecipeID's
 --- skillLevel where the client has it; else the open profession's skill, only when the recipe
---- belongs to it; nil otherwise (another profession's recipe, nothing open, a secret).
+--- belongs to it; nil otherwise (another profession's recipe, nothing open, a secret, a skill of 0:
+--- a profession the player lacks). Nil in a linked or guild view (Compat.TradeSkillForeign): the
+--- open profession is another player's, and whether GetProfessionInfoByRecipeID follows the viewed
+--- player there is unverified, so neither read is trusted (docs/forever-quirks.md).
 --- @param recipeID number
 --- @return number|nil
 function Compat.ProfessionSkill(recipeID)
-    if type(recipeID) ~= "number" then return nil end
+    if type(recipeID) ~= "number" or Compat.TradeSkillForeign() then return nil end
     local api = C_TradeSkillUI
     if type(api) == "table" and type(api.GetProfessionInfoByRecipeID) == "function" then
         local ok, info = pcall(api.GetProfessionInfoByRecipeID, recipeID)
-        if not ok or Compat.IsSecret(info) or type(info) ~= "table" then return nil end
-        return plainNumber(info.skillLevel)
+        return ok and skillOf(info) or nil
     end
     if not ofOpenProfession(recipeID) then return nil end
     return openSkill()
@@ -706,7 +719,8 @@ end
 
 --- An item's Use text: C_Item.GetItemSpell's spell, then C_Spell.GetSpellDescription, a non-empty
 --- plain string; nil without. The spell id comes second, so a caller can wait on a description
---- the client has not loaded yet (Compat.OnSpellLoad).
+--- the client has not loaded yet (Compat.OnSpellLoad); without C_Spell.GetSpellDescription there is
+--- nothing to wait for, so neither answers.
 --- @param itemID number
 --- @return string|nil, number|nil spellID
 function Compat.ItemUseText(itemID)
@@ -715,21 +729,23 @@ function Compat.ItemUseText(itemID)
     spellID = ok and plainNumber(spellID) or nil
     if not spellID then return nil end
     local api = C_Spell
-    if type(api) ~= "table" or type(api.GetSpellDescription) ~= "function" then return nil, spellID end
+    if type(api) ~= "table" or type(api.GetSpellDescription) ~= "function" then return nil end
     local ok2, text = pcall(api.GetSpellDescription, spellID)
     if not ok2 or Compat.IsSecret(text) or type(text) ~= "string" or text == "" then return nil, spellID end
     return text, spellID
 end
 
 --- Run `fn` once `spellID`'s data has loaded (Spell:CreateFromSpellID(id):ContinueOnSpellLoad(fn));
---- a no-op without the API.
+--- a no-op without the API. CreateFromSpellID is a colon method (the Spell table is its self), and
+--- the client runs `fn` at once for a spell already cached: a caller must not re-enter itself from
+--- `fn` (modules/TreeCard.lua waits once a session and repaints on the next frame).
 --- @param spellID number
 --- @param fn function
 function Compat.OnSpellLoad(spellID, fn)
     local S = Spell
     if type(spellID) ~= "number" or type(fn) ~= "function" or type(S) ~= "table"
         or type(S.CreateFromSpellID) ~= "function" then return end
-    local ok, spell = pcall(S.CreateFromSpellID, spellID)
+    local ok, spell = pcall(S.CreateFromSpellID, S, spellID)
     if ok and type(spell) == "table" and type(spell.ContinueOnSpellLoad) == "function" then
         pcall(spell.ContinueOnSpellLoad, spell, fn)
     end
@@ -741,8 +757,8 @@ end
 --- @return number|nil
 function Compat.ItemSellPrice(itemID)
     if type(itemID) ~= "number" or not (C_Item and type(C_Item.GetItemInfo) == "function") then return nil end
-    local sell = select(11, C_Item.GetItemInfo(itemID))
-    return plainNumber(sell)
+    local ok, sell = pcall(function() return select(11, C_Item.GetItemInfo(itemID)) end)
+    return ok and plainNumber(sell) or nil
 end
 
 -- Auctionator's public API table (Auctionator.API.v1), or nil while the addon is not loaded. Optional

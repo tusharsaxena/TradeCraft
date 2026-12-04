@@ -248,8 +248,20 @@ local function buildLine(view, i)
     b.Text:SetPoint("LEFT", b, "LEFT", 0, 0)
     b.Text:SetPoint("RIGHT", b, "RIGHT", 0, 0)
     b.Text:SetJustifyH("LEFT")
+    b.Text:SetWordWrap(false)   -- one line per button: a long line is cut at the pane's width, never drawn over the next
+    b.Text:SetMaxLines(1)
     b:SetScript("OnClick", lineClick)
     return b
+end
+
+-- A line's text role: "link" for a line with its own action (the card's Mats tree link), else "body".
+-- NS.Skin.Text keeps the role across skin switches; it is set again only when it changes.
+local function lineRole(b, line)
+    local role = line.onClick and "link" or "body"
+    if b.role ~= role then
+        b.role = role
+        NS.Skin.Text(b.Text, role)
+    end
 end
 
 -- The selected node's source lines, built once per rebuild and selection (Refresh and Select drop them).
@@ -266,7 +278,8 @@ local function linesFit(view)
 end
 
 --- Paint `lines` ({ { text, src, onClick } }) into the detail pane's pooled line list, from the pane's
---- scroll offset: a line with `src` is a waypoint to it, one with `onClick` runs that. The source list
+--- scroll offset: a line with `src` is a waypoint to it, one with `onClick` runs that (and reads in the
+--- skin's link color). Each line is one line of text, cut at the pane's width. The source list
 --- and the recipe card (modules/TreeCard.lua) both paint through it; each painted line button carries
 --- its entry as `b.entry`.
 function TV.PaintLines(view, lines)
@@ -279,6 +292,7 @@ function TV.PaintLines(view, lines)
             b = b or buildLine(view, i)
             view.lines[i] = b
             b.entry, b.src, b.onClick = line, line.src, line.onClick
+            lineRole(b, line)
             b.Text:SetText(line.text)
             b:Show()
             view.sourceText[#view.sourceText + 1] = line.text
@@ -491,14 +505,14 @@ function View:ShowNode(node, status)
     self.rootSpec, self.static, self.node = nil, true, node
     self.expanded, self.selected, self.offset, self.srcOffset = {}, nil, 0, 0
     self.byKey = node and index(node, {}) or nil
-    self.rollText, self.srcCache = status, nil
+    self.rollText, self.srcCache, self.cardWaiting = status, nil, nil
     bracket("tree", function() self:Paint() end)
 end
 
 --- Back to the empty state, saying `text`.
 function View:Clear(text)
     self.rootSpec, self.static, self.node, self.byKey = nil, false, nil, nil
-    self.rollText, self.srcCache = nil, nil
+    self.rollText, self.srcCache, self.cardWaiting = nil, nil, nil
     self.emptyText = text
     self:Paint()
 end
@@ -516,7 +530,7 @@ function View:Refresh()
         if self.rootSpec and not self.static then
             self.node = NS.TreeModel:Build(self.rootSpec, self.qty)
             self.byKey = self.node and index(self.node, {}) or nil
-            self.srcCache = nil
+            self.srcCache, self.cardWaiting = nil, nil
             self.rollText = rollupText(self)
         end
         self:Paint()
@@ -550,7 +564,7 @@ function View:Toggle(key)
 end
 
 function View:Select(key)
-    if key ~= self.selected then self.srcCache, self.srcOffset = nil, 0 end
+    if key ~= self.selected then self.srcCache, self.srcOffset, self.cardWaiting = nil, 0, nil end
     self.selected = key
     self:Paint()
 end
@@ -618,8 +632,10 @@ function NS.addon:OnTreeRegen()
     end
 end
 
--- One repaint of the detail pane next frame (the card's late data), its lines built again.
-local function queueDetail(view)
+--- One repaint of `view`'s detail pane next frame (the card's late data), its lines built again. A
+--- late-data callback queues rather than repaints, so one the client runs at once cannot re-enter the
+--- painter that registered it.
+function TV.QueueDetail(view)
     if view.detailQueued then return end
     view.detailQueued = true
     NS.addon:ScheduleTimer(function()
@@ -631,7 +647,8 @@ local function queueDetail(view)
 end
 
 --- Repaint `view`'s detail pane once on `itemID`'s ITEM_DATA_LOAD_RESULT (the detail painter is
---- waiting on it). The set is the view's (`view.cardWaiting`); a Select or a rebuild replaces it.
+--- waiting on it). The set is the view's (`view.cardWaiting`); a Select of another row, a rebuild, a
+--- sample or a clear drops it, and the next card build sets it again.
 function TV.WaitForItems(view, itemIDs)
     local set = {}
     for _, id in ipairs(itemIDs or {}) do set[id] = true end
@@ -652,7 +669,7 @@ function NS.addon:OnTreeItemData(event, itemID, success)
             queueRefresh(v)
         elseif v.cardWaiting and v.cardWaiting[itemID] then
             v.cardWaiting[itemID] = nil
-            queueDetail(v)
+            TV.QueueDetail(v)
         end
     end
 end

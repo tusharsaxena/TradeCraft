@@ -301,23 +301,29 @@ The Recipe tree's right pane, the recipe card and the reagent card, arrived with
   from LibKa0s-Recipes. The owner judges the look (plan D8: the bands are on the line, not the bar).
   Result:
 - **CARD-3. The skill-up chance.** For a recipe between yellow and gray, check `Skill-up chance: N%`
-  against (gray - skill) / (gray - yellow); orange or below yellow reads 100%, gray reads 0% and
-  the profit lines say `no skill-ups`. A recipe of another profession (open it from the Mats tree)
+  against (gray - skill) / (gray - yellow); orange up to yellow reads 100%, gray or above reads 0%
+  and the profit lines say `no skill-ups`; a recipe you cannot learn yet (skill below orange) shows
+  the bar but no chance. A recipe of another profession (open it from the Mats tree)
   shows no bar or chance and its profit reads per craft. Result:
 - **CARD-4. The Use text.** Select a potion recipe (Minor Healing Potion) → `Use:` and the potion's
   effect. If it arrives a moment late it fills in by itself. A recipe whose item has no Use shows no
-  such line. Result:
+  such line. Dock the Recipe tree and pick a food with a long Use text (one that says you must
+  remain seated) → the text reads in full over several indented lines, and no line overlaps
+  another. Open a guild or linked profession view and select one of its recipes → no `Skill`
+  line, bar or chance. Result:
 - **CARD-5. A gathered reagent's source line.** With ForeverDB loaded, select a recipe that takes a
   herb or an ore → under `Gathered`, one line per gathered mat naming where it comes from; click it
   → the waypoint arrow points at it. Vendor and crafted mats have no line here. Result:
 - **CARD-6. The cost table, with and without Auctionator.** With Auctionator loaded and the auction
   house scanned, select a recipe → each mat's row reads `N× <item> · <price> (vendor|auction) ·
-  <total>`, then `Total:`, `Vendor sell:` and `Auction:` with the profit per skill-up. A mat with no
+  <total>`, then `Total:`, `Vendor sell:` and `Auction (after cut):` (the auction price less 5%) with
+  the profit per skill-up. A mat with no
   price reads `no price`, the total says `(partial)` and the profit lines say how many mats have no
   price. Disable Auctionator and `/reload` → `No auction data`, and mats only a vendor sells still
   priced. Nothing new appears in the SavedVariables. Result:
 - **CARD-7. The reagent card.** Click a reagent row → its card: held and needed, its sources (click
-  one → the waypoint), its price, `Used in N recipes, K known`, and `Open in the Mats tree` → the
+  one → the waypoint), its price, `Used in N recipes, K known`, and `Open in the Mats tree` (in the
+  skin's link color; switch skins and it and the threshold numbers take the new colors) → the
   Mats tree opens on it. Click the recipe's own row → the recipe card returns. Result:
 
 ## Probe

@@ -182,19 +182,27 @@ and unregistered by the stand-down.
   both a `W.Bar` (`BarStyle("row", { showMarkers = true })`, value the skill, max gray, markers at
   yellow and green, its fill the band's `tc.diff*` token) over a line of the four numbers in their
   band colors; "Skill-up chance: N%" (`SkillUpChance`: 1 at or below yellow, 0 at gray, else
-  (gray - skill) / (gray - yellow)); the made item's Use text (`Compat.ItemUseText`); one line per
+  (gray - skill) / (gray - yellow), hidden while the skill is below orange); the made item's Use text
+  (`Compat.ItemUseText`, word-wrapped onto lines of `C.CARD.WRAP` characters: a pane line never
+  wraps); one line per
   gathered reagent (its best ForeverDB node, skin or drop, only while ForeverDB is loaded); the cost
   rows (`NS.Prices.Unit`: the best vendor's price from ForeverDB through `Classify:BestVendor`, else
   Auctionator's `GetAuctionPriceByItemID` under the caller id `TradeCraft`), the priced total (marked
   partial while a reagent is unpriced) and the vendor sell (`Compat.ItemSellPrice` x madeMin) and
-  auction lines, each with profit per skill-up (profit / chance), per craft without a chance, "no
+  auction lines (the auction value net of the house's `C.PRICES.AUCTION_CUT`), each with profit per skill-up (profit / chance), per craft without a chance, "no
   skill-ups" at gray, and withheld ("N reagents have no price") while partial; "No auction data"
   without Auctionator or a scan. Any other row draws `NS.RecipeCard.Reagent(node)`: held and needed,
   `TV.SourcesFor(node)` (each a waypoint), its unit price, "Used in N recipes, K known" and "Open in
   the Mats tree" (`NS.TreeNav.Open`). The lines paint through the view's pooled line list
-  (`TV.PaintLines`) and are built once per rebuild and selection. A made item whose sell price is
-  uncached is requested once a session (`NS.TreeModel:Request`) and waited on; a Use spell still
-  loading is waited on through `Compat.OnSpellLoad`, repainting only while that row is still selected.
+  (`TV.PaintLines`) and are built once per rebuild and selection, and again on a skin switch (the
+  pane is under `NS.SkinPaint`; the threshold numbers carry their band colors as escapes). A made
+  item whose sell price is uncached is requested once a session (`NS.TreeModel:Request`) and waited
+  on (a Select of another row or a rebuild drops the wait); a Use spell still loading is waited on
+  through `Compat.OnSpellLoad` once a session per spell, and its callback queues one repaint for the
+  next frame (`TV.QueueDetail`) only while that row is still selected, so a callback the client runs
+  at once (a cached spell) cannot re-enter the painter. The player's skill is nil in a linked or
+  guild view and for a skill of 0, and a LibKa0s-Recipes record with yellow or gray at 0 has no
+  thresholds.
   Nothing is stored and nothing loads ForeverDB; the paint runs inside the `tree` bracket. Test mode's
   card is `NS.TestMode.CardSample()`.
 - **First open.** The first time a view with a root is open: `NS.Classify:LoadSources()` and, while

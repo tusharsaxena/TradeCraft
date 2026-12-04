@@ -99,9 +99,10 @@ C.TREE = {
     COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, MARK_W = 72,
 }
 
--- The recipe card (modules/TreeCard.lua, v0.2.0's M5): the skill bar's height inside its line, and
--- the indent of a line under a heading (a source, a cost row).
-C.CARD = { BAR_H = 12, INDENT = "  " }
+-- The recipe card (modules/TreeCard.lua, v0.2.0's M5): the skill bar's height inside its line, the
+-- indent of a line under a heading (a source, a cost row), and the most characters of the Use text on
+-- one line (the pane's lines never wrap; about what the docked pane's width holds).
+C.CARD = { BAR_H = 12, INDENT = "  ", WRAP = 38 }
 
 -- The client's recipe-info fields that carry a recipe's skill thresholds, by band: { orange = "<field>",
 -- yellow = ..., green = ..., gray = ... } (core/Compat.lua RecipeSkillThresholds). EMPTY until `/tc probe`
@@ -109,8 +110,9 @@ C.CARD = { BAR_H = 12, INDENT = "  " }
 -- from LibKa0s-Recipes-1.0 (v0.2.0 plan, owner ruling 2). All four must be named and read as plain numbers.
 C.SKILL_THRESHOLD_FIELDS = {}
 
--- Prices (modules/Prices.lua): the caller id Auctionator's public API is asked under.
-C.PRICES = { AUCTION_CALLER = "TradeCraft" }
+-- Prices (modules/Prices.lua): the caller id Auctionator's public API is asked under, and the share
+-- of a sale the auction house keeps (the recipe card's auction line nets it out, modules/RecipeCard.lua).
+C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
 
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics

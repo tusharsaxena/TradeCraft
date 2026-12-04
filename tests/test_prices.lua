@@ -133,7 +133,7 @@ test("prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only
     c.done()
 end)
 
-test("prices: the sell price is nil for an uncached item", function()
+test("prices: the sell price is nil for an uncached item or a raising read", function()
     -- red under: an uncached item's sell price read as 0, or a secret taken as a price
     local c = setup()
     local NS = c.NS
@@ -151,5 +151,7 @@ test("prices: the sell price is nil for an uncached item", function()
     assertTrue(NS.Prices.Sell(I.herb) == nil, "nothing to a vendor is no sell price")
     cached[I.ore] = T.secret(5)
     assertTrue(NS.Compat.ItemSellPrice(I.ore) == nil, "a secret is no price")
+    c.m.C_Item.GetItemInfo = function() error("fixture raise") end
+    assertTrue(NS.Compat.ItemSellPrice(I.bar) == nil, "a raising item read is no price, never an error")
     c.done()
 end)

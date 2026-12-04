@@ -130,6 +130,12 @@ test("test mode: the recipe card shows the sample card, with its bar", function(
     assertEqual(s.recipeID, 3938, "the tree sample's recipe")
     assertTrue(s.thresholds and s.skill and s.chance, "thresholds, a skill and its chance")
     assertTrue(#s.costs.rows >= 2 and s.costs.total > 0, "a cost table")
+    local itemName = NS.Compat.ItemName
+    NS.Compat.ItemName = function(id) if id == 4371 then return "Fixture Localized Tube" end return itemName(id) end
+    assertEqual(NS.TestMode.CardSample().name, "Fixture Localized Tube", "the header is the client's item name")
+    NS.Compat.ItemName = function() return nil end
+    assertEqual(NS.TestMode.CardSample().name, "Bronze Tube", "English until the item is cached")
+    NS.Compat.ItemName = itemName
     NS.ToggleTestMode()
     local view = NS.RecipeTree.View()
     local lines = NS.TreeCard.Lines(view)

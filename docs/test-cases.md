@@ -335,7 +335,7 @@ Total.
 - tree nav: Show in Professions is absent while a linked or guild profession is open
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
 
-### test_recipe_card.lua (16)
+### test_recipe_card.lua (22)
 
 - recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
 - recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
@@ -353,6 +353,12 @@ Total.
 - recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree
 - recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
 - recipe card: building a card never loads ForeverDB
+- recipe card: a Use spell already cached with no description is waited on once and never re-enters the painter
+- recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
+- recipe card: a linked or guild view reads no skill, and a skill of 0 is none
+- recipe card: a degenerate LibKa0s-Recipes record is none, an orange past yellow is clamped, and below orange the chance hides
+- recipe card: a skin switch recolors the threshold numbers, and the Mats tree link reads as a link
+- recipe card: a reagent row picked before the made item loads drops the card's wait
 
 ### test_prices.lua (5)
 
@@ -360,7 +366,7 @@ Total.
 - prices: the auction read asks Auctionator.API.v1.GetAuctionPriceByItemID with the caller id TradeCraft
 - prices: Unit prefers the best vendor, then the auction price
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
-- prices: the sell price is nil for an uncached item
+- prices: the sell price is nil for an uncached item or a raising read
 
 ### test_matsbar.lua (36)
 
@@ -713,7 +719,7 @@ Total.
 | test_tree_chrome.lua | 12 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 13 |
-| test_recipe_card.lua | 16 |
+| test_recipe_card.lua | 22 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
@@ -740,4 +746,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **542** |
+| **Total** | **548** |

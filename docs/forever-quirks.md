@@ -279,9 +279,17 @@ the plan's conservative defaults hold:
   (its "Recipe info fields" row, smoke row CARD-1), and naming the four fields there makes the client's
   numbers win. The player's skill is `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel`
   where present (Retail's), else `GetChildProfessionInfo().skillLevel` (then the base's) only for a
-  recipe of the open profession; neither `skillLevel` read is confirmed here. The Use text is
+  recipe of the open profession; neither `skillLevel` read is confirmed here. A `skillLevel` of 0
+  (Retail answers a profession the player lacks that way) reads as no skill, and in a linked or guild
+  view (`IsTradeSkillLinked` / `IsTradeSkillGuild`) no skill is read at all: `GetChildProfessionInfo`
+  then answers the viewed player's profession, and whether `GetProfessionInfoByRecipeID` does too is
+  unverified. LibKa0s-Recipes-1.0 carries a few records with yellow = gray = 0 (read as no
+  thresholds) and a few with `min` above yellow (orange clamped to yellow). The Use text is
   `C_Item.GetItemSpell` then `C_Spell.GetSpellDescription`, waiting on
-  `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` when the description is empty; all three are
+  `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` when the description is empty
+  (`CreateFromSpellID` is a colon method, called with `Spell` as its self; the client runs the
+  callback at once for a spell already cached, so the card waits once a session per spell and
+  repaints on the next frame); all three are
   Retail's and unverified on WoW Forever, each guarded (an absent one hides its line). The sell price
   is `C_Item.GetItemInfo`'s 11th answer, nil while the item is uncached. `/tc probe` lists each path and
   `Auctionator.API.v1` (smoke rows CARD-1 to CARD-6). *Measured:* not yet.
