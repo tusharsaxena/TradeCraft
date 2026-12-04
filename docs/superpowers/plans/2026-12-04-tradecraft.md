@@ -23,7 +23,7 @@ Mark each row when its milestone's last commit lands. Each milestone ends pushed
 | M2 Data core | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 78ae53c, d36a047, 8c9ed37, review fix 623dd7b (229 pass; matcats 1.60.1.71139, 412 trade goods) |
 | M3 Recipe-list pips + filter | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | 9a80be9 (M2 ledger), 9a26343 (not green alone: prose, fixed by 779acb7), 779acb7, 26f2468, review fix 9cff245 (254 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M4 Reagent badges | [x] pushed | TradeCraft `feat/2026-12-04-v0.1.0` | e433969 (M3 ledger), e44cacf, 72e8f10 (ledger), review fix 8e49c7a, f3f91c4 (281 pass; luacheck 0/0; lizard clean; matcats OK); RegisterCallback route ratified by the lead |
-| M5 Mats tree (docked + window) | [ ] | TradeCraft | — |
+| M5 Mats tree (docked + window) | [x] done (unpushed) | TradeCraft `feat/2026-12-04-v0.1.0` | 5abc3a3 (M4 ledger, lead ruling), 945c351 (refactor: shared bracket, format, vendor ranking), efa1055 (305 pass; luacheck 0/0; lizard clean; matcats OK) |
 | M6 Mats bar | [ ] | TradeCraft | — |
 | M7 Tooltips, shopping, tracker, waypoints | [ ] | TradeCraft | — |
 | M8 Settings, launcher, skins, test mode, probe, diagnostics, perf | [ ] | TradeCraft | — |
@@ -388,7 +388,7 @@ NS.TreeWindow:Toggle(), :ShowItem(itemID)  -- standalone; launcher Show window; 
 - **Source list:** from `NS.Classify:Sources`. Rates from Era data carry "≈". Waypoint actions call `NS.Waypoint:To(source)` (M7).
 - **Footer actions:** "Track ×N" sends `TRACK_ADD(recipeID, qty)`; "+ Shopping list" sends `SHOP_ADD`.
 
-- [ ] Step 1: failing tests:
+- [x] Step 1: failing tests:
   - "scaling by qty";
   - "crafted node expands via madeMin";
   - "satisfied child collapsed by default";
@@ -399,8 +399,24 @@ NS.TreeWindow:Toggle(), :ShowItem(itemID)  -- standalone; launcher Show window; 
   - "no Full load in combat";
   - "missing preset shows needs-ForeverDB note";
   - "panel never writes to ProfessionsFrame".
-- [ ] Steps 2–4: run (FAIL), implement, gate (PASS).
-- [ ] Step 5: commit `feat: mats tree (docked panel and standalone window)`.
+- [x] Steps 2–4: run (FAIL), implement, gate (PASS).
+- [x] Step 5: commit `feat: mats tree (docked panel and standalone window)`.
+
+**M5 decisions (recorded at the end of M5).**
+
+- Tests: `test_tree_model.lua` (9 cases) and `test_tree_view.lua` (the rest of Step 1's list plus the Review Focus cases "uncached item", "no Full load in combat" and "missing preset", per preset) were written first and run red (24 tree cases failing) before the modules existed. `test_disabled` 6 now skips EventRegistry callback rows (kind "callback", no target: not a game event; disabled 9 checks the stand-down unregisters it), and `test_test_mode` reads the sample's first tree row instead of the old placeholder text.
+- Refactor first (945c351): carry-over 5's shared bracket already existed as `NS.PerfBracket`; every remaining hand copy now uses it, and the badges' money / chance formatting (`core/Format.lua`, later also `SubLabel`) and vendor ranking (`Classify:RankVendors` / `BestVendor`) moved out so the tree reuses them.
+- Model: `qty` counts crafts of a recipe root (items for an item root), clamped 1..99. A crafted child expands through the first known maker in ByMade order, else the first maker, noted "not learned" (the design lists unknown sub-recipes). It makes ceil(short / madeMin) batches; a held crafted node lists ceil(need / madeMin), so the player can still see how it is made, and the view folds it. Reagents sit at depth 0; expansion stops at min(`tree.depth`, 4) (`capped`), and an item or recipe already on the path is listed but not expanded (`cycle`). Node keys are paths, so the same item under two parents keeps its own fold state. The plan's node shape gains `satisfied`, `depth`, `cycle`, `capped`, `root`, and the root carries `qty` and `pending` (uncached ids).
+- Rollup: a satisfied node contributes nothing; an expanded node passes its shortfall to its children; a vendor leaf goes to `buy` with cost = best vendor price × n (nil when unknown), every other short leaf (gathered, unknown, capped or cyclic crafted) to `gather`. `craftNow` / `afterSub` are `NS.Craft:Evaluate`'s `now` / `extra`.
+- Uncached items: name "Loading item <id>", the question-mark icon (134400), `C_Item.RequestLoadItemDataByID`; `ITEM_DATA_LOAD_RESULT` is a FEATURE_EVENTS row that rebuilds only a view whose root's `pending` names the item, once, on the next frame.
+- "≈": drawn as "~", because U+2248 fails the kit's glyph guard (no skin face draws it). ForeverDB has no per-row predicted flag, so every rate carries it while `FullStatus()` is not "loaded" (base data). **For the owner:** the exact Era/predicted distinction needs a ForeverDB field.
+- `tree.showPredicted` adds the yield ("makes 2-3") to a crafted node's note.
+- First open: a view loads only when it has a root and its host is on screen: `Classify:LoadSources()` and, with `tree.fullDB` "tree", `ForeverDB.LoadFull()` then `FDB_LOADED(ok, reason)`, once a session each. In combat both wait for `PLAYER_REGEN_ENABLED` (a pending flag, dropped on stand-down). A view with no root (the bare Show window) loads nothing.
+- Rows: LibKa0s has no list widget, so a simple pooled frame list reused by index, as many rows as fit (at least 14), mouse-wheel scroll, toggle and select as sibling buttons in a click-less row frame. Source lines pool the same way; a line's click calls `NS.Waypoint:To` only once M7 provides it.
+- Panel: our own panel and tab parented to ProfessionsFrame, anchored at its right edge plus `Compat.RightEdgeTabs` (the widest shown child starting at that edge, pcall/secret guarded), re-read on the panel's own OnShow. Collapse is session-only; the tab mirrors the existing `chevron-right` icon by texcoord (no new icon). `TREE_OPEN` uncollapses the docked panel on that recipe when the dock is on and the window shown, else opens the standalone window (`ShowRecipe`). The EventRegistry callback (owner `NS.TreePanel`) is registered on every stand-up and unregistered on stand-down; it reads the first table argument carrying `recipeID`, so both callback shapes work.
+- Alt+click: `Compat.PostHookGlobal("HandleModifiedItemClick")` (pcall'd `hooksecurefunc`), once, on the first stand-up; Alt alone with `tree.altClick` on, never with Shift or Ctrl; latch-gated.
+- Settings: the Mats tree page's rows re-apply the panel and the window on change; `reloadProfile` re-applies the panel. No new schema rows (collapse, qty and folds are session state).
+- Perf: one `tree` bucket for both hosts, one bracket per rebuild. Probe gains `EventRegistry`, `OnRecipeSelected`, `HandleModifiedItemClick` and the two `C_Item` reads; diagnostics gains a `tree panel` line. Smoke: TREE-5..11, pending sign-off.
 
 ## M6: Mats bar
 
