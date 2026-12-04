@@ -39,7 +39,7 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 | M5 Recipe card and reagent card (prices, skill, Use text) | [x] done (unpushed) | 42b0086, e41ff15 (ledger), 0626a51 (review fix) |
 | M6 Shopping list on the chrome | [x] done (unpushed) | 1747f1d, 08513f4 (owner ruling 7: the debug and perf titles), 5d2564a (ledger), 321b066 (review fixes) |
 | M7 Mats bar in ConsumableMaster's look | [x] done (unpushed) | cdd3ca8, f25b21b (ledger), b06aaae (review fixes) |
-| M8 Release prep for 0.2.0 (docs sync, audit, review) | [~] partial: docs sync done (917979c); the standards audit and the principal review are owed before the merge go-ahead (see *M8 decisions*) | 917979c (docs sync); M8 review fixes: fix(review) M8 Version History wording, test-count and vendor-sync notes |
+| M8 Release prep for 0.2.0 (docs sync, audit, review) | [~] partial: docs sync done (917979c); the standards audit and the principal review are owed before the merge go-ahead (see *M8 decisions*) | 917979c (docs sync), 0792145 (M8 review fixes) |
 | M8 Bump, release record and push (owner's "0.2.0"; no merge, no tag) | [x] done; the branch was pushed at 2254d11 (this row's ledger commit), never merged or tagged | 9181b09 (version test), 688364b (Release v0.2.0) |
 | M8 Cleanup (after the owner's merge go-ahead only) | [ ] todo | |
 
