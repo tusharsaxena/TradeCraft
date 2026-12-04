@@ -12,8 +12,13 @@ local addonName, NS = ...
 NS.PerfParent = { key = false }
 
 -- NS.PerfBracket(key, fn): `fn` inside one `key` bracket, the key put back on exit and on an error
--- (performance-§3), the error raised again. Built once NS.Perf exists, over load-time upvalues
--- (performance-§2), so every module shares one bracket instead of copying it.
+-- (performance-§3), the error raised again, and the note naming the bracket it ran inside (the key
+-- it found) or `false` for top level, the OBSERVED containment the record carries beside any
+-- declared `within` (LibKa0s-Perf-1.0 `Note(key, ms, parentKey)`). Every subscriber of BAGS_CHANGED
+-- runs inside the `bags` bump, so the report shows the bar, the rows, the tracker and the shopping
+-- list observed inside `bags` as well as at top level; none declares a `within`, because each also
+-- runs on its own. Built once NS.Perf exists, over load-time upvalues (performance-§2), so every
+-- module shares one bracket instead of copying it.
 local function defineBracket()
     local Perf, PerfParent = NS.Perf, NS.PerfParent
     function NS.PerfBracket(key, fn)
@@ -23,7 +28,7 @@ local function defineBracket()
         PerfParent.key = key
         local ok, err = pcall(fn)
         PerfParent.key = prev
-        Perf.Note(key, debugprofilestop() - t0)
+        Perf.Note(key, debugprofilestop() - t0, prev)
         if not ok then error(err, 0) end
     end
 end
@@ -51,7 +56,7 @@ NS.Perf = lib:New({
     sv        = addonName .. "PerfDB",
     -- Declared in report order. Each is reached by a real bracket (tests/test_perf.lua,
     -- tests/test_counts.lua, tests/test_known.lua, tests/test_recipe_list.lua, tests/test_tooltip.lua,
-    -- tests/test_tracker.lua).
+    -- tests/test_tracker.lua, tests/test_perf.lua for `shop`).
     buckets = {
         { key = "tree" },   -- modules/TreeWindow.lua Refresh, one repaint of the Mats tree window
         { key = "bar" },    -- modules/MatsBar.lua Refresh, one rebuild of the mats bar
@@ -62,6 +67,7 @@ NS.Perf = lib:New({
         { key = "badges" }, -- modules/ReagentBadges.lua Refresh, one pass over the schematic's reagent slots
         { key = "tooltip" },-- modules/Tooltip.lua, one item tooltip fill (LibKa0s-TooltipBlock's Guard)
         { key = "tracker" },-- modules/Tracker.lua, one re-check and repaint on BAGS_CHANGED / KNOWN_CHANGED
+        { key = "shop" },   -- modules/Shopping.lua, one reconcile on BAGS_CHANGED, or one merchant pass
     },
     -- The stand-down latch: a capture holds `perf`, which is the same teardown as `disabled`.
     lifecycle = NS.Lifecycle,

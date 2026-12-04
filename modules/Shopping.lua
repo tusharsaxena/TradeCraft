@@ -25,6 +25,9 @@ local _, NS = ...
 -- shop.autoOpen on and any match, the window opens beside the merchant, once a visit (a slot the
 -- client had not cached at MERCHANT_SHOW matches on the next MERCHANT_UPDATE); it closes with
 -- MERCHANT_CLOSED. Nothing here buys: BuyMerchantItem runs only in the window's Buy click.
+--
+-- PERF: each BAGS_CHANGED reconcile, each MERCHANT_SHOW auto-open and each coalesced MERCHANT_UPDATE
+-- pass is one `shop` bracket (core/PerfSetup.lua).
 
 NS.Shopping = NS.Shopping or {}
 local SH = NS.Shopping
@@ -40,6 +43,7 @@ local function store()
 end
 
 local function changed() NS.bus:SendMessage(NS.MSG.SHOP_CHANGED) end
+local bracket = NS.PerfBracket   -- one `shop` perf bracket per reconcile or merchant pass
 
 local function find(list, itemID)
     for i, e in ipairs(list) do if e.itemID == itemID then return e, i end end
@@ -219,7 +223,12 @@ end
 
 function NS.addon:OnShoppingMerchantShow()
     autoOpened = false
-    autoOpen()
+    bracket("shop", autoOpen)
+end
+
+-- One MERCHANT_UPDATE pass: a repaint while the window shows, else the late auto-open.
+local function merchantPass()
+    if NS.ShoppingWindow.IsShown() then NS.ShoppingWindow.Refresh() else autoOpen() end
 end
 
 -- The merchant's slots or stock changed (a first visit's slots arriving, a purchase): one pass next
@@ -230,7 +239,7 @@ function NS.addon:OnShoppingMerchantUpdate()
     NS.addon:ScheduleTimer(function()
         updateQueued = false
         if NS.IsStoodDown() or not Compat.MerchantOpen() then return end
-        if NS.ShoppingWindow.IsShown() then NS.ShoppingWindow.Refresh() else autoOpen() end
+        bracket("shop", merchantPass)
     end, 0)
 end
 
@@ -243,9 +252,10 @@ local target = NS.NewBusTarget()
 if target then
     target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, recipeID, qty) SH:Add(recipeID, qty) end)
     -- What arrived in the bags lowers the list (a purchase seen, never one assumed).
-    target:RegisterMessage(NS.MSG.BAGS_CHANGED, function()
+    local function reconcileBags()
         if reconcile(store()) then changed() end
-    end)
+    end
+    target:RegisterMessage(NS.MSG.BAGS_CHANGED, function() bracket("shop", reconcileBags) end)
 end
 
 NS.STAND_DOWN = NS.STAND_DOWN or {}

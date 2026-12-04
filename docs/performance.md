@@ -15,9 +15,11 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeC
 | `badges` | `modules/ReagentBadges.lua` `RB:Refresh` | — | one pass over the selected recipe's reagent slots: each Basic slot classified and its badge painted, the buttons re-anchored (the first one also holds the first-use ForeverDB load) |
 | `tooltip` | `modules/Tooltip.lua`, one item tooltip fill (LibKa0s-TooltipBlock-1.0's `Guard` brackets it through the block's `perf`; the library-absent fallback brackets it with `NS.PerfBracket`) | — | one fill: the memo read or one build of the lines, the rows appended |
 | `tracker` | `modules/Tracker.lua`, the `BAGS_CHANGED` / `KNOWN_CHANGED` handler | — | one re-check (`NS.Craft:Evaluate` per tracked recipe) and one repaint (a tree per tracked recipe) |
+| `shop` | `modules/Shopping.lua`, the `BAGS_CHANGED` reconcile, the `MERCHANT_SHOW` auto-open and the coalesced `MERCHANT_UPDATE` pass | — | one reconcile of the list against the bags, or one match against the merchant's slots and the window's repaint |
 
 The plan names four buckets (its M8); `rows` and `filter` (M3), `badges` (M4), `tooltip` and
-`tracker` (M7) are declared with the code they measure, because `tests/test_perf.lua`,
+`tracker` (M7) and `shop` (M8's audit: the shopping list was the one M2-M7 hot path outside every
+bucket) are declared with the code they measure, because `tests/test_perf.lua`,
 `tests/test_counts.lua`, `tests/test_known.lua`, `tests/test_recipe_list.lua`,
 `tests/test_reagent_badges.lua`, `tests/test_tooltip.lua` and `tests/test_tracker.lua` hold every declared bucket to being
 reached by a real bracket.
@@ -27,25 +29,50 @@ review), so the pips evaluate only the rows the ScrollBox lays out (memoized by 
 Have mats count is a queue of AceTimer slices of at most 2 ms each, restarted (never stacked) by a
 bag, known-recipe or data-source change.
 
-Each bracket is the gated shape (performance-§2) and puts back the parent key it found, on its exit
-and on an error (performance-§3):
+Every module brackets through the one `NS.PerfBracket(key, fn)` (`core/PerfSetup.lua`), the gated
+shape (performance-§2) that puts back the parent key it found, on its exit and on an error, and
+hands that key to `Note` as the observed parent (`false` at top level; performance-§3):
 
 ```lua
 local t0 = Perf.on and debugprofilestop()
-if not t0 then return paint() end
+if not t0 then return fn() end
 local prev = PerfParent.key
-PerfParent.key = "tree"
-local ok, err = pcall(paint)
+PerfParent.key = key
+local ok, err = pcall(fn)
 PerfParent.key = prev
-Perf.Note("tree", debugprofilestop() - t0)
+Perf.Note(key, debugprofilestop() - t0, prev)
 if not ok then error(err, 0) end
 ```
 
+**Nesting, observed.** `BAGS_CHANGED` is sent inside the `bags` bump, so `bar`, `rows`, `filter`
+restarts, `tracker` and `shop` run inside `bags` on a bag change and at top level on their other
+triggers. None declares a `within` (the work is mixed, not always nested); the record carries each
+observed parent, and the report says "observed inside bags and at top level". Do not sum `bags` and
+its subscribers.
+
+**Hot paths covered (the M8 audit).** The data core (`bags`, `known`), the recipe list (`rows`,
+`filter`), the reagent badges (`badges`), the Mats tree in both hosts (`tree`, through
+`NS.TreeView`), the mats bar (`bar`), the tooltip (`tooltip`), the tracker (`tracker`) and the
+shopping list (`shop`). Not bracketed, by design: the classification, craftability, recipe facts and
+tree model (they run inside the brackets above), the flyout's open (a hover), the shopping window's
+Buy and the waypoint's pick (a click each).
+
 The offline scenarios are `tests/perf.lua` (outside the gate, performance-§9), recorded in each
-automated-test bundle: `treeRefreshOff` / `treeRefreshOn` and `barRefreshOff` / `barRefreshOn`, each
-on test mode's sample, and `settingsRead`. The Off rows are the zero-overhead evidence. **Compare
-within one run.** The plan's M8 adds the bag storm, a four-level tree build and a 200-item bar
-refresh.
+automated-test bundle, each Off and On on an instance of its own:
+
+| Scenario | One iteration |
+|---|---|
+| `treeRefresh`, `barRefresh` | one repaint of the Mats tree window and of the mats bar, on test mode's sample |
+| `bagStorm` | 20 `BAG_UPDATE_DELAYED`, then the one debounced bump and every `BAGS_CHANGED` subscriber (the bar over 200 held mats, a tracked recipe, the shopping list) |
+| `treeBuild4` | one rebuild of a Mats tree four sub-recipe levels deep (the depth cap) |
+| `barRefresh200` | one rebuild of the mats bar's grid over 200 held items in fourteen categories |
+| `tooltipRefill` | five refills of one item tooltip: the memo hit, the mark and the rows |
+| `haveMatsPass` | one Have mats full pass over 200 learned recipes, run to its end |
+| `bracketOff`, `bracketAbsent` | the zero-overhead pin: an empty function through `NS.PerfBracket` with the capture off against the bare call; the run exits 1 when the bracket allocates more |
+| `settingsRead` | one `NS.GetSetting` |
+
+**Compare within one run.** `--iters n` runs every scenario n times; `tests/test_perf.lua` runs it
+once with `--iters 1` inside the gate, as a smoke of the runner and the pin, never as a timing.
 
 ## Capture
 

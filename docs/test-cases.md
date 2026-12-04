@@ -413,11 +413,14 @@ Total.
 - skin: /tc skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 
-### test_perf.lua (3)
+### test_perf.lua (6)
 
-- perf: the declared buckets are tree, bar, bags, known, rows, filter, badges, tooltip and tracker
+- perf: the declared buckets are tree, bar, bags, known, rows, filter, badges, tooltip, tracker and shop
 - perf: tree and bar are noted while a capture is on, and nothing is noted while off
 - perf: a bracket puts back the parent it found, and on an error
+- perf: the shopping list's bag reconcile and merchant pass sit in the shop bucket
+- perf: a bracket names the bucket it ran inside, or top level, as the observed parent
+- perf: tests/perf.lua runs the plan's scenarios
 
 ### test_surface_parity.lua (13)
 
@@ -588,7 +591,7 @@ Total.
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 4 |
 | test_skinsetup.lua | 5 |
-| test_perf.lua | 3 |
+| test_perf.lua | 6 |
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
 | test_disabled.lua | 9 |
@@ -603,4 +606,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **425** |
+| **Total** | **428** |
