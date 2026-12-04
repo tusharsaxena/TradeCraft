@@ -330,7 +330,7 @@ function MB.ClickItem(itemID, alt, shift)
         return
     end
     NS.MatsBarBar.Close()
-    NS.TreeWindow.ShowItem(itemID, "usedIn")
+    NS.RecipeTree.ShowItem(itemID, "usedIn")
 end
 
 --- Hide `itemID` from the bar (bar.hidden, through the seam). Answers whether the write landed.

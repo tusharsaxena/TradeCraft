@@ -10,8 +10,8 @@ globals = {
   "TradeCraftDB",                -- the SavedVariables write target
   "TradeCraftPerfDB",            -- the perf capture ring (core/PerfSetup.lua, performance-§5)
   "StaticPopupDialogs",          -- the reset confirmation (settings/General.lua)
-  "BINDING_HEADER_TRADECRAFT",   -- the key binding's category title (modules/TreeWindow.lua)
-  "UISpecialFrames",             -- Escape closes the Recipe tree window (modules/TreeWindow.lua)
+  "BINDING_HEADER_TRADECRAFT",   -- the key binding's category title (modules/RecipeTree.lua)
+  "UISpecialFrames",             -- Escape closes the Recipe tree window (modules/RecipeTree.lua)
 }
 
 read_globals = {
@@ -30,6 +30,8 @@ read_globals = {
   "ProfessionsRecipeSchematicFormMixin", "AuctionatorCraftingInfoProfessionsFrame", "C_Map",
   -- the Recipe tree (the plan's M5): the Alt+click hook leaves the merchant's own buttons alone
   "MerchantFrame",
+  -- the Recipe tree (v0.2.0's M2): the Escape rule's frame time (core/Compat.lua Compat.FrameTime)
+  "GetTime",
   -- the mats bar (the plan's M6): the bag scan and the Shift+click chat link
   "C_Container", "ChatEdit_InsertLink", "ChatFrameUtil",
   -- the extras (the plan's M7): the waypoint's world positions, the merchant (BuyMerchantItem only in

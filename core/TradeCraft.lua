@@ -80,7 +80,7 @@ local openedForTest = false   -- test mode put the window up, so turning it off 
 local function announceTestMode(on)
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.TEST_MODE_CHANGED, on) end
     NS.MatsBar.Refresh()
-    NS.TreeWindow.Refresh()
+    NS.RecipeTree.Refresh()
     if NS.Helpers and NS.Helpers.RefreshScalars then NS.Helpers.RefreshScalars() end
 end
 
@@ -89,7 +89,7 @@ local function endTestMode()
     NS.State.testMode = false
     if openedForTest then
         openedForTest = false
-        NS.TreeWindow.Hide()
+        NS.RecipeTree.Hide({ quiet = true })   -- test mode's own close writes no tree.open
     end
     announceTestMode(false)
 end
@@ -112,8 +112,8 @@ function NS.ToggleTestMode()
     end
     NS.State.testMode = true
     NS.Debug("Test", "test mode on")
-    openedForTest = not NS.TreeWindow.IsShown()
-    if openedForTest then NS.TreeWindow.Show() end
+    openedForTest = not NS.RecipeTree.IsShown()
+    if openedForTest then NS.RecipeTree.Show({ quiet = true }) end
     announceTestMode(true)
     return true
 end
@@ -144,7 +144,7 @@ function NS.StandDown()
     NS.State.testMode = false
     openedForTest = false
     runAll(NS.STAND_DOWN)
-    NS.TreeWindow.StandDown()
+    NS.RecipeTree.StandDown()
     NS.MatsBar.StandDown()
     NS.HideSkinPicker()
     addon:UnregisterAllEvents()
@@ -157,7 +157,7 @@ function NS.StandUp()
     NS.BusStandUp()
     NS.RegisterRuntime()
     runAll(NS.STAND_UP)
-    NS.TreeWindow.ApplySettings()
+    NS.RecipeTree.ApplySettings()
     NS.MatsBar.ApplySettings()
 end
 
@@ -170,8 +170,7 @@ local function reloadProfile()
     NS:RunMigrations()
     NS.SyncEnabledHold()
     NS.ApplySkinChoice()
-    NS.TreeWindow.ApplySettings()
-    NS.TreePanel:ApplySettings()
+    NS.RecipeTree.ApplySettings()
     NS.MatsBar.ApplySettings()
     NS.RecipeList:Repaint()
     NS.Waypoint:ApplySettings()

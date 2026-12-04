@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
 --   Recipe list            the mats pips and the Have mats filter (the plan's M3)
---   Recipe tree              the docked panel and the standalone window (M5)
+--   Recipe tree            the one window, docked or floating (M5; v0.2.0's M2)
 --   Mats bar               the HUD's switch, layout, look, category order and hidden mats (M6)
 --   Tooltips               the item tooltip's "used in" lines (M7)
 --   Shopping and tracker   the shopping list, the tracker (M7) and the waypoint arrow (M8)
@@ -21,11 +21,8 @@ local M = NS.Settings.RowMakers
 -- A mats bar change rebuilds the bar.
 local function barChanged() NS.MatsBar.ApplySettings() end
 
--- A Recipe tree change re-applies the docked panel and rebuilds both hosts' trees.
-local function treeChanged()
-    NS.TreePanel:ApplySettings()
-    NS.TreeWindow.ApplySettings()
-end
+-- A Recipe tree change re-places the window and rebuilds its tree.
+local function treeChanged() NS.RecipeTree.ApplySettings() end
 
 -- A recipe-list change repaints the rows on screen.
 local function listChanged() NS.RecipeList:Repaint() end
@@ -42,7 +39,15 @@ end
 local function treeRows()
     local at = { page = "tree", group = L["Recipe tree"], onChange = treeChanged }
     M.bool("tree.dock", P.tree.dock, L["Dock beside the Professions window"],
-        L["Show the Recipe tree as a panel on the Professions window's right edge, following the selected recipe."], at)
+        L["Show the Recipe tree on the Professions window's right edge while it is open. The dock mark and dragging the title bar also set this."], at)
+    M.bool("tree.locked", P.tree.locked, L["Lock the tree windows"],
+        L["Keep the tree windows from moving: their title bars do not drag, so a docked tree does not tear off to float. The lock mark on each title bar also sets this."], at)
+    -- Whether the tree opens with the Professions window: the button, the close mark, Escape and
+    -- `/tc hide` write it (modules/RecipeTree.lua, its one writer), so it is a preference with a row
+    -- (architecture-§5), drawn by no control.
+    M.bool("tree.open", P.tree.open, L["Open the Recipe tree with the Professions window"],
+        L["Whether the docked Recipe tree comes back when the Professions window opens. The Recipe tree button, the close mark and Escape set it."],
+        { page = "tree", group = L["Recipe tree"], skipRender = true })
     M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],
         L["How many levels of sub-recipes the Recipe tree expands."], M.with(at, { validate = M.wholeIn(1, 4) }))
     M.pick("tree.fullDB", P.tree.fullDB,

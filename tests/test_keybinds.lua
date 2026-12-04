@@ -24,26 +24,26 @@ test("keybinds: the binding keeps TradeCraftToggleTree and reads Toggle Recipe t
 end)
 
 test("keybinds: the bound button is plain and runs the window's one toggle handler", function()
-    NS.TreeWindow.Hide()
-    local button = NS.TreeWindow.__toggleButton
+    NS.RecipeTree.Hide()
+    local button = NS.RecipeTree.__toggleButton
     assertTrue(button ~= nil, "the binding button exists by its permanent name")
     assertEqual(button.__name, "TradeCraftToggleTree", "the permanent name")
     assertEqual(button.__template, nil, "a plain button, no secure template")
     button:GetScript("OnClick")(button, "LeftButton")
-    assertTrue(NS.TreeWindow.IsShown(), "one press shows the window")
+    assertTrue(NS.RecipeTree.IsShown(), "one press shows the window")
     button:GetScript("OnClick")(button, "LeftButton")
-    assertTrue(not NS.TreeWindow.IsShown(), "a second press hides it")
+    assertTrue(not NS.RecipeTree.IsShown(), "a second press hides it")
 end)
 
 test("keybinds: a press while stood down refuses on the toggle verb's line", function()
-    NS.TreeWindow.Hide()
+    NS.RecipeTree.Hide()
     NS.SetByPath("enabled", false)
     M.__resetPrinted()
-    local button = NS.TreeWindow.__toggleButton
+    local button = NS.RecipeTree.__toggleButton
     button:GetScript("OnClick")(button, "LeftButton")
     local printed = M.__printed()
     NS.SetByPath("enabled", true)
-    assertTrue(not NS.TreeWindow.IsShown(), "the press showed the window while stood down")
+    assertTrue(not NS.RecipeTree.IsShown(), "the press showed the window while stood down")
     assertEqual(#printed, 1, "the press refuses on one line")
     assertTrue(printed[1]:find(NS.Slash:DisabledLine(), 1, true) ~= nil, printed[1])
 end)

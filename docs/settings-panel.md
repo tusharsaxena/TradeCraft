@@ -8,7 +8,7 @@ login; each page body builds on its first show.
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | The mats pips and the Have mats filter |
-| Recipe tree | The docked panel, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
+| Recipe tree | Docking beside the Professions window, the tree windows' lock, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
 | Mats bar | The bar's switch, layout, direction, flyout, the grid's sort, icon size, spacing, labels and counts; the category order and the hidden mats |
 | Tooltips | The TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
@@ -42,9 +42,14 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Recipe tree
 
-- **Recipe tree** (tab): Dock beside the Professions window (`tree.dock`), Sub-recipe depth
+- **Recipe tree** (tab): Dock beside the Professions window (`tree.dock`; the dock mark and dragging
+  the docked title bar also set it), Lock the tree windows (`tree.locked`; the lock mark also sets
+  it), Sub-recipe depth
   (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
   Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
+  `tree.open` (whether the docked tree comes back with the Professions window) is a schema row drawn
+  by no control (`skipRender`): the `Recipe tree ›` button, the close mark and Escape write it, and
+  `/tc set` and the resets reach it like any row.
 
 ## Mats bar
 

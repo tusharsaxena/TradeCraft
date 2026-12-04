@@ -26,8 +26,12 @@ NS.defaults = {
         list = { pips = true, filterMode = "dim" },
         -- The Recipe tree (the plan's M5): docked beside the Professions window, how deep sub-recipes
         -- expand, when ForeverDB_Full loads ("tree": on the tree's first open, out of combat; or
-        -- "never"), the predicted yield, and Alt+click on an item link opening it.
-        tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true },
+        -- "never"), the predicted yield, and Alt+click on an item link opening it (v0.1.0); whether the
+        -- docked tree comes back with the Professions window (`open`, written by modules/RecipeTree.lua,
+        -- no panel control) and the tree windows' lock (`locked`, v0.2.0's M2). Its floating drop point
+        -- is drag-only state no control sets (`point`), with no default: it starts at the screen's center.
+        tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
+                 open = true, locked = false },
         -- The mats bar (the plan's M6): its switch, layout, direction, icon size and gap, the
         -- category labels and counts, how a category's flyout opens, how the grid sorts a row
         -- ("count": most held first; "name"), the category order both layouts share (every key of

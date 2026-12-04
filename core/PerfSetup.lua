@@ -58,7 +58,7 @@ NS.Perf = lib:New({
     -- tests/test_counts.lua, tests/test_known.lua, tests/test_recipe_list.lua, tests/test_tooltip.lua,
     -- tests/test_tracker.lua, tests/test_perf.lua for `shop`).
     buckets = {
-        { key = "tree" },   -- modules/TreeWindow.lua Refresh, one repaint of the Recipe tree window
+        { key = "tree" },   -- modules/RecipeTree.lua Refresh, one repaint of the Recipe tree, either placement
         { key = "bar" },    -- modules/MatsBar.lua Refresh, one rebuild of the mats bar
         { key = "bags" },   -- modules/Counts.lua, one debounced bag-generation bump and its message
         { key = "known" },  -- modules/Known.lua, one debounced known-recipe refresh

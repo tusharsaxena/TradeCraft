@@ -6,7 +6,7 @@ The harness is LibKa0s-Perf-1.0 (`core/PerfSetup.lua`), with captures in `TradeC
 
 | Bucket | Bracketed in | `within` | Measures |
 |---|---|---|---|
-| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for both hosts: the docked panel and the window | — | one rebuild of a Recipe tree's model and roll-up and its repaint |
+| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for the one Recipe tree window in either placement, docked or floating (`modules/RecipeTree.lua`) | — | one rebuild of a Recipe tree's model and roll-up and its repaint |
 | `bar` | `modules/MatsBar.lua` `MB.Refresh` | — | one rebuild of the mats bar |
 | `bags` | `modules/Counts.lua`, the debounce timer's callback | — | one bag-generation bump: the cache cleared and `BAGS_CHANGED` sent, so every subscriber's recompute is inside it |
 | `known` | `modules/Known.lua`, the debounce timer's callback | — | one known-recipe refresh: the open profession's learned list read and compared, and `KNOWN_CHANGED` sent when it changed |
@@ -51,7 +51,7 @@ observed parent, and the report says "observed inside bags and at top level". Do
 its subscribers.
 
 **Hot paths covered (the M8 audit).** The data core (`bags`, `known`), the recipe list (`rows`,
-`filter`), the reagent badges (`badges`), the Recipe tree in both hosts (`tree`, through
+`filter`), the reagent badges (`badges`), the Recipe tree in either placement (`tree`, through
 `NS.TreeView`), the mats bar (`bar`), the tooltip (`tooltip`), the tracker (`tracker`) and the
 shopping list (`shop`). Not bracketed, by design: the classification, craftability, recipe facts and
 tree model (they run inside the brackets above), the flyout's open (a hover), the shopping window's
@@ -64,7 +64,7 @@ the first bag scan), and the order alternates scenario by scenario:
 
 | Scenario | One iteration |
 |---|---|
-| `treeRefresh`, `barRefresh` | one repaint of the Recipe tree window and of the mats bar, on test mode's sample |
+| `treeRefresh`, `barRefresh` | one repaint of the Recipe tree window (`NS.RecipeTree.Refresh`) and of the mats bar, on test mode's sample |
 | `bagStorm` | 20 `BAG_UPDATE_DELAYED`, then the one debounced bump and every `BAGS_CHANGED` subscriber (the bar over 200 held mats, a tracked recipe, the shopping list) |
 | `treeBuild4` | one rebuild of a Recipe tree four sub-recipe levels deep (the depth cap) |
 | `barRefresh200` | one rebuild of the mats bar's grid over 200 held items in fourteen categories |

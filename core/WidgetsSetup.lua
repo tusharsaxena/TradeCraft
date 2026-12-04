@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- core/WidgetsSetup.lua — NS.Widgets from LibKa0s-Widgets-1.0: the widgets the surfaces use,
--- TestStrip (the Recipe tree window's `dock = "title"` strip and the mats bar's `dock = "anchor"`
+-- TestStrip (the Recipe tree's `dock = "title"` strip and the mats bar's `dock = "anchor"`
 -- strip), HeaderButtons with HEADER (the window's title-bar marks), DragHandle (the unlocked mats
 -- bar's strip) and Footer with FOOTER (the shopping window's footer, through
 -- NS.MakeFooter), with honest degraded answers when the library is absent.
@@ -8,7 +8,7 @@ local addonName, NS = ...
 local W = LibStub and LibStub("LibKa0s-Widgets-1.0", true)
 
 -- Degrade, never error: no strip and no marks. The window keeps a plain close control
--- (modules/TreeWindow.lua) and says "Test mode" in its title instead of drawing the strip; the
+-- (modules/RecipeTree.lua) and says "Test mode" in its title instead of drawing the strip; the
 -- mats bar draws no drag strip, and its body still moves it while unlocked (modules/MatsBar.lua).
 NS.Widgets = W or {
     TestStrip     = function() return nil end,

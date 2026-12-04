@@ -105,22 +105,22 @@ Kit.skinSwitch = {
     skin  = function() return mocks.LibStub("LibKa0s-Skin-1.0") end,
     surfaces = {
         { name = "the Recipe tree window", build = function()
-            NS.TreeWindow.Show()
-            return NS.TreeWindow.Frame()
-        end, reset = function() NS.TreeWindow.Hide() end },
+            NS.RecipeTree.Show()
+            return NS.RecipeTree.Frame()
+        end, reset = function() NS.RecipeTree.Hide() end },
         { name = "the Recipe tree window in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
-            return NS.TreeWindow.Frame()
+            return NS.RecipeTree.Frame()
         end, reset = function()
             if NS.IsTestMode() then NS.ToggleTestMode() end
-            NS.TreeWindow.Hide()
+            NS.RecipeTree.Hide()
         end },
         { name = "the mats bar in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
             return NS.MatsBar.Frame()
         end, reset = function()
             if NS.IsTestMode() then NS.ToggleTestMode() end
-            NS.TreeWindow.Hide()
+            NS.RecipeTree.Hide()
         end },
         { name = "the shopping window", build = function()
             NS.ShoppingWindow.Show({})
@@ -158,11 +158,12 @@ Kit.run{
         "test_recipe_list",
         -- the reagent source badges and the schematic's two buttons (the plan's M4)
         "test_reagent_badges",
-        -- the Recipe tree: its model, its view and its two hosts (the plan's M5)
+        -- the Recipe tree: its model, its view (the plan's M5) and its one window, docked or floating
+        -- (v0.2.0's M2)
         "test_tree_model",
         "test_tree_view",
         "test_slash",
-        "test_tree_window",
+        "test_recipe_tree",
         "test_matsbar",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
         "test_waypoint",

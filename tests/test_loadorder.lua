@@ -19,10 +19,10 @@ end)
 test("loadorder: the binding's button and NS.BINDINGS load before the General page that reads them", function()
     local at = {}
     for i, path in ipairs(Loader.tocFiles("TradeCraft.toc")) do at[path] = i end
-    local tree, general = at["modules/TreeWindow.lua"], at["settings/General.lua"]
+    local tree, general = at["modules/RecipeTree.lua"], at["settings/General.lua"]
     assertTrue(tree ~= nil and general ~= nil, "both in the TOC")
     -- red under: General first, its Keybindings tab handed a nil NS.BINDINGS
-    assertTrue(tree < general, "modules/TreeWindow.lua before settings/General.lua")
+    assertTrue(tree < general, "modules/RecipeTree.lua before settings/General.lua")
     assertTrue(at["core/TradeCraft.lua"] < at["modules/MatsBar.lua"], "and NS.addon before the bar's handler")
 end)
 

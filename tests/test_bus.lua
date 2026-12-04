@@ -36,8 +36,8 @@ test("bus: the data core's six messages are declared, PascalCase on the wire (th
     end
 end)
 
-test("bus: the reagent badges' two buttons send TREE_OPEN and SHOP_ADD (the plan's M4)", function()
+test("bus: the reagent badges' two buttons send TREE_TOGGLE and SHOP_ADD (the plan's M4)", function()
     -- red under: a message left out of the catalog, or a wire name off the Ka0s_TradeCraft_ prefix
-    assertEqual(NS.Bus.TREE_OPEN, "Ka0s_TradeCraft_TreeOpen")
+    assertEqual(NS.Bus.TREE_TOGGLE, "Ka0s_TradeCraft_TreeToggle")
     assertEqual(NS.Bus.SHOP_ADD, "Ka0s_TradeCraft_ShopAdd")
 end)

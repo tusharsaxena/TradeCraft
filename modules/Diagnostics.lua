@@ -22,10 +22,11 @@ end
 
 local function state(out)
     if NS.IsStoodDown() then out:add(TAG, "stood down: runtime state released") return end
-    out:add(TAG, "tree shown=%s item=%s", NS.TreeWindow.IsShown(), NS.TreeWindow.ShownItem())
-    out:add(TAG, "tree panel attached=%s collapsed=%s offset=%s recipe=%s loadPending=%s",
-        NS.TreePanel:IsAttached(), NS.TreePanel:IsCollapsed(), NS.TreePanel:Offset(),
-        NS.TreePanel.Current(), NS.TreeView.LoadPending())
+    local RT = NS.RecipeTree
+    out:add(TAG, "tree shown=%s placement=%s item=%s recipe=%s following=%s", RT.IsShown(), RT.Placement(),
+        RT.ShownItem(), RT.Current(), RT.IsFollowing())
+    out:add(TAG, "tree attached=%s offset=%s open=%s locked=%s loadPending=%s", RT.IsAttached(), RT.Offset(),
+        NS.GetSetting("tree.open"), NS.GetSetting("tree.locked"), NS.TreeView.LoadPending())
     out:add(TAG, "bar shown=%s wanted=%s locked=%s testMode=%s layout=%s categories=%d buttons=%d slots=%d",
         NS.MatsBar.IsShown(), NS.MatsBar.Wanted(), NS.GetSetting("locked"), NS.IsTestMode(),
         NS.GetSetting("bar.layout"), #NS.MatsBar.Model(), #NS.MatsBar.Icons(), #NS.MatsBar.Slots())

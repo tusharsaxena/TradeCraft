@@ -48,11 +48,11 @@ end
 --- Every addon surface that can be on screen while enabled: the Recipe tree window, and the mats bar
 --- (unlocked, so it stays up with nothing to show).
 local function showEverything()
-    NS.TreeWindow.Show()
+    NS.RecipeTree.Show()
     NS.SetByPath("locked", false)
 end
 local function hideEverything()
-    NS.TreeWindow.Hide()
+    NS.RecipeTree.Hide()
     NS.SetByPath("locked", true)
 end
 local function disable() NS.SetByPath("enabled", false) end
@@ -107,15 +107,15 @@ test("disabled 5: every frame that was on screen is hidden, and Show refuses", f
     showEverything()
     local F_on = {}
     for f in pairs(shownTop()) do if not before[f] then F_on[f] = true end end
-    assertTrue(NS.TreeWindow.IsShown(), "precondition: the window is up")
+    assertTrue(NS.RecipeTree.IsShown(), "precondition: the window is up")
     assertTrue(count(F_on) >= 1, "precondition: every addon surface is up")
     disable()
     for f in pairs(F_on) do
         assertFalse(f.__shown, tostring(f.GetName and f:GetName() or f) .. " survived the stand-down")
     end
     M.__resetPrinted()
-    NS.TreeWindow.Show()
-    assertFalse(NS.TreeWindow.IsShown(), "Show let the window back while disabled")
+    NS.RecipeTree.Show()
+    assertFalse(NS.RecipeTree.IsShown(), "Show let the window back while disabled")
     enable()
     hideEverything()
 end)
@@ -211,7 +211,7 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
     assertEqual(#out, 1, joined(out))
     assertTrue(out[1]:find("Not available during a performance capture.", 1, true) ~= nil, out[1])
     assertFalse(out[1]:find(refusal, 1, true) ~= nil, "the perf hold answered the disabled line")
-    NS.TreeWindow.Hide()
+    NS.RecipeTree.Hide()
 end)
 
 --- A headless MenuUtil: CreateContextMenu runs the generator on a recording root and answers it.
@@ -265,10 +265,10 @@ test("disabled 8: the launcher's clicks and the key bindings while disabled", fu
     assertEqual(#M.__svWrites(), 0, "opening the menu wrote SavedVariables")
     assertEqual(joined(newShows(shown, shownTop())), "", "opening the menu showed a frame")
     -- The binding (Show window) refuses on one line, toggles nothing, writes nothing.
-    for _, button in ipairs({ NS.TreeWindow.__toggleButton }) do
+    for _, button in ipairs({ NS.RecipeTree.__toggleButton }) do
         M.__resetPrinted()
         button:GetScript("OnClick")(button, "LeftButton")
-        assertFalse(NS.TreeWindow.IsShown(), "a binding showed the window while disabled")
+        assertFalse(NS.RecipeTree.IsShown(), "a binding showed the window while disabled")
         assertEqual(#M.__printed(), 1, "the binding refuses on one line")
         assertTrue(M.__printed()[1]:find(NS.Slash:DisabledLine(), 1, true) ~= nil, M.__printed()[1])
     end
@@ -277,11 +277,11 @@ test("disabled 8: the launcher's clicks and the key bindings while disabled", fu
     -- Enabled, under the perf hold alone: no toggle, the capture line, never the disabled one.
     enable()
     NS.Lifecycle:Hold(NS.HOLD_PERF)
-    for _, button in ipairs({ NS.TreeWindow.__toggleButton }) do
+    for _, button in ipairs({ NS.RecipeTree.__toggleButton }) do
         M.__resetPrinted()
         button:GetScript("OnClick")(button, "LeftButton")
         local out = M.__printed()
-        assertFalse(NS.TreeWindow.IsShown(), "a binding toggled under the perf hold")
+        assertFalse(NS.RecipeTree.IsShown(), "a binding toggled under the perf hold")
         assertEqual(#out, 1, "one line under the perf hold: " .. joined(out))
         assertTrue(out[1]:find("Not available during a performance capture.", 1, true) ~= nil, out[1])
         assertFalse(out[1]:find(NS.Slash:DisabledLine(), 1, true) ~= nil, "the perf hold answered the disabled line")
@@ -406,7 +406,7 @@ end
 
 test("disabled 11: every surface since the scaffold stands down, and no handler of theirs fires", function()
     -- red under: any module's STAND_DOWN step or running() gate missing: the recipe list's pips and
-    -- chip, the reagent badges and their buttons, the docked tree panel and its tab, the tree window,
+    -- chip, the reagent badges and their buttons, the Recipe tree (docked),
     -- the mats bar, the tooltip block, the shopping window, the tracker or the waypoint arrow left up,
     -- or one of their entry points painting, printing or writing after the stand-down
     local I = Core.IDS
@@ -423,7 +423,7 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     -- every hook attached
     assertTrue(TC.RecipeList:IsAttached(), "precondition: the recipe list attached")
     assertTrue(TC.ReagentBadges:IsAttached(), "precondition: the reagent badges attached")
-    assertTrue(TC.TreePanel:IsAttached(), "precondition: the docked panel attached")
+    assertTrue(TC.RecipeTree.IsAttached(), "precondition: the Recipe tree's follower attached")
     assertEqual(TC.Tooltip.Mode(), "processor", "precondition: the tooltip post call")
 
     -- every surface up
@@ -433,8 +433,8 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     local s1 = slot(m, P, I.ore)
     P.current = { recipeID = I.smelt }
     P.form:Init(P.current)
-    TC.TreePanel.OnRecipeSelected({ recipeID = I.smelt })
-    TC.TreeWindow.Show()
+    TC.RecipeTree.OnRecipeSelected({ recipeID = I.smelt })
+    TC.RecipeTree.Show()
     TC.SetByPath("locked", false)
     TC.Tracker:Add(I.smelt, 2)
     TC.ShoppingWindow:Show({})
@@ -448,8 +448,7 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
         { "the Have mats chip", TC.RecipeList.Chip() },
         { "the reagent badge", TC.ReagentBadges.Deco(s1) and TC.ReagentBadges.Deco(s1).holder },
         { "the Recipe tree button", treeBtn }, { "the + Shopping list button", shopBtn },
-        { "the docked panel", TC.TreePanel:Frame() }, { "its tab", TC.TreePanel:Tab() },
-        { "the Recipe tree window", TC.TreeWindow.Frame() }, { "the mats bar", TC.MatsBar.Frame() },
+        { "the Recipe tree (docked)", TC.RecipeTree.Frame() }, { "the mats bar", TC.MatsBar.Frame() },
         { "the shopping window", TC.ShoppingWindow.Frame() }, { "the tracker", TC.Tracker.Frame() },
         { "the waypoint arrow", TC.Waypoint:Arrow():Frame() },
     }
@@ -474,10 +473,10 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     local s2 = slot(m, P, I.ore)
     P.form:Init(P.current)
     for _, a in ipairs(P.alloc) do a.fn(a.owner, P.form) end
-    TC.TreePanel.OnRecipeSelected({ recipeID = I.smelt })
+    TC.RecipeTree.OnRecipeSelected({ recipeID = I.smelt })
     local after = tip(m)
     for _, fn in ipairs(P.posts) do fn(after, { id = I.ore }) end
-    for _, msg in ipairs({ "BAGS_CHANGED", "KNOWN_CHANGED", "TRACK_ADD", "SHOP_ADD", "TREE_OPEN", "RECIPE_SELECTED",
+    for _, msg in ipairs({ "BAGS_CHANGED", "KNOWN_CHANGED", "TRACK_ADD", "SHOP_ADD", "TREE_TOGGLE", "RECIPE_SELECTED",
                            "FDB_LOADED", "TEST_MODE_CHANGED" }) do
         TC.bus:SendMessage(TC.MSG[msg], I.smelt, 1)
     end
@@ -503,7 +502,8 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
 
     -- and back: the docked panel, the bar and the tracker return from current state
     TC.SetByPath("enabled", true)
-    assertTrue(TC.TreePanel:Frame():IsShown(), "the docked panel is back")
+    assertTrue(TC.RecipeTree.Frame():IsShown(), "the docked Recipe tree is back")
+    assertEqual(TC.RecipeTree.Placement(), "docked", "docked beside the Professions window")
     assertTrue(TC.Tracker.IsShown(), "the tracker is back")
     assertFalse(TC.Waypoint:Arrow():Suspended(), "the arrow resumed")
     m.__fireEvent("BAG_UPDATE_DELAYED")

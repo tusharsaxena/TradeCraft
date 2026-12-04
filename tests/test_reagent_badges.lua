@@ -354,20 +354,20 @@ test("reagent badges: the vendor named is the nearest one on the player's map", 
     c.done()
 end)
 
-test("reagent badges: the buttons send TREE_OPEN and SHOP_ADD for the selected recipe", function()
+test("reagent badges: the buttons send TREE_TOGGLE and SHOP_ADD for the selected recipe", function()
     -- red under: buttons wired to nothing, or a message that names no recipe
     local c, P = setup()
     local NS = c.NS
     local got = {}
     local target = NS.NewBusTarget()
-    target:RegisterMessage(NS.MSG.TREE_OPEN, function(_, id) got.tree = id end)
+    target:RegisterMessage(NS.MSG.TREE_TOGGLE, function(_, id) got.tree = id end)
     target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, id, qty) got.shop, got.qty = id, qty end)
     P.slot(I.bar)
     P.select(I.dagger)
     local tree, shop = NS.ReagentBadges.Buttons()
     tree:__fire("OnClick")
     shop:__fire("OnClick")
-    assertEqual(got.tree, I.dagger, "TREE_OPEN(recipeID)")
+    assertEqual(got.tree, I.dagger, "TREE_TOGGLE(recipeID)")
     assertEqual(got.shop, I.dagger, "SHOP_ADD(recipeID, qty)")
     assertEqual(got.qty, 1)
     c.done()

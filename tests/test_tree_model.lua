@@ -146,9 +146,9 @@ test("tree model: uncached item placeholder then refresh on ITEM_DATA_LOAD_RESUL
     for _, id in ipairs(m.__itemRequests) do if id == I.herb then asked = true end end
     assertTrue(asked, "the item's data was requested")
     -- the window shows the placeholder, then the name once the client has it
-    NS.TreeWindow.ShowRecipe(I.dagger)
+    NS.RecipeTree.ShowRecipe(I.dagger)
     local function herbRowText()
-        for _, row in ipairs(NS.TreeWindow.View():Rows()) do
+        for _, row in ipairs(NS.RecipeTree.View():Rows()) do
             if row.node and row.node.itemID == I.herb then return row.name:GetText() end
         end
     end
@@ -164,7 +164,7 @@ test("tree model: an unrelated item's data loading repaints nothing", function()
     -- red under: every ITEM_DATA_LOAD_RESULT in the session rebuilding the tree
     local c = setup()
     local NS, m = c.NS, c.m
-    NS.TreeWindow.ShowRecipe(I.dagger)
+    NS.RecipeTree.ShowRecipe(I.dagger)
     local seen, realNote = 0, NS.Perf.Note
     NS.Perf.Note = function(key) if key == "tree" then seen = seen + 1 end end
     NS.Perf.on = true
@@ -303,7 +303,7 @@ test("tree model: an uncached item is requested once a session, and a failed loa
     local n = 0
     for _, id in ipairs(m.__itemRequests) do if id == I.herb then n = n + 1 end end
     assertEqual(n, 1, "asked once")
-    NS.TreeWindow.ShowRecipe(I.dagger)
+    NS.RecipeTree.ShowRecipe(I.dagger)
     local seen, realNote = 0, NS.Perf.Note
     NS.Perf.Note = function(key) if key == "tree" then seen = seen + 1 end end
     NS.Perf.on = true

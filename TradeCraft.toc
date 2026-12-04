@@ -114,12 +114,11 @@ modules\TreeModel.lua
 # LOAD-BEARING: NS.TreeView appends NS.FEATURE_EVENTS rows, a stand-down step and handlers on NS.addon
 # and takes a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\TreeView.lua
-# LOAD-BEARING: NS.TreeWindow and NS.BINDINGS (the Show window binding's button and label, made at
-# FILE SCOPE), read by settings\General.lua at FILE SCOPE; appends a stand-up step (the Alt+click hook).
-modules\TreeWindow.lua
-# LOAD-BEARING: the docked panel takes a bus target and appends stand-down and stand-up steps at FILE
-# SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua; it reads NS.TreeWindow at call time.
-modules\TreePanel.lua
+# LOAD-BEARING: NS.RecipeTree (one window, docked or floating) and NS.BINDINGS (the Show window
+# binding's button and label, made at FILE SCOPE), read by settings\General.lua at FILE SCOPE; takes a
+# bus target and appends stand-down and stand-up steps at FILE SCOPE, so it follows core\Bus.lua and
+# core\TradeCraft.lua.
+modules\RecipeTree.lua
 # The mats bar (the plan's M6). LOAD-BEARING: appends NS.FEATURE_EVENTS rows, handlers on NS.addon,
 # a stand-down step and a bus target at FILE SCOPE, so it follows core\Bus.lua and core\TradeCraft.lua.
 modules\MatsBar.lua

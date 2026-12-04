@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/TreeView.lua — NS.TreeView, the Recipe tree's view (the plan's M5, the design's §6.4): one
--- component, two hosts (the panel docked on the Professions window, modules/TreePanel.lua, and the
--- standalone window, modules/TreeWindow.lua).
+-- component, hosted by the Recipe tree window (modules/RecipeTree.lua) in both its placements, docked
+-- beside the Professions window or floating.
 --
 -- LAYOUT (the mockup's 2A). Left, the node rows of NS.TreeModel's tree. Each row is a plain frame
 -- holding two sibling buttons: a toggle (the chevron, only on a node with children) and a select

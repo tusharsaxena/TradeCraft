@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..12 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata |
+| TREE-1..16, TREE-21 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open |
 | BAR-1..13 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
@@ -58,26 +58,23 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 ## Recipe tree
 
-- **TREE-1. Toggle.** `/tc toggle`, then the minimap menu's Show window → the window opens and closes;
-  Escape closes it; it can be dragged by its title bar and opens where it was left after a `/reload`.
+- **TREE-1. Toggle.** With the Professions window closed, `/tc toggle`, then the minimap menu's Show
+  window → the window opens floating and closes; Escape closes it; it can be dragged by its title bar
+  and opens where it was left after a `/reload`. With the Professions window open and Dock beside the
+  Professions window on, the same toggles open and close it docked.
   Result:
 - **TREE-2. Key binding.** Bind Toggle Recipe tree under Options → Keybindings → Ka0s TradeCraft, and
   again on General → Keybindings → one press opens it, the next closes it. Result:
 - **TREE-3. Item opener.** `/tc tree 2589` → the window opens. Result:
 - **TREE-4. Title-bar marks.** Hover the settings and close marks → each tooltip opens above the
   mark; the settings mark opens the panel, the close mark closes the window. Result:
-- **TREE-5. Docked panel and collapse tab.** Open a profession and select a recipe → a panel titled
-  Recipe tree hangs on the window's right edge with a narrow tab beside it; the recipe and its
-  reagents are listed, a held reagent folded and a short crafted one open. Click the tab → the panel
-  folds away and the tab stays; click again → it comes back on the selected recipe. Select other
-  recipes → the panel follows. Turn Dock beside the Professions window off on the Recipe tree page → panel and
-  tab go; Recipe tree › under the reagents now opens the standalone window. Result:
+- **TREE-5.** Retired in v0.2.0 (the docked panel's collapse tab is gone; TREE-13 covers opening and
+  closing the docked tree). The number is never reused.
 - **TREE-6. Beside other addons' side tabs.** With ForeverCore and WhatsTraining enabled, open a
-  profession → the tab and the panel sit past their right-edge side tabs and cover none of them;
-  close and reopen the window → still past them. After a fresh login, collapse the panel, `/reload`
-  and open a profession first thing → the collapsed tab also sits past their tabs. Record the
-  offset `/tc diagnostics` reports (`tree panel ... offset=`) and whether any side tab is
-  overlapped. Result:
+  profession → the docked Recipe tree sits past their right-edge side tabs and covers none of them;
+  close and reopen the window → still past them. After a fresh login, `/reload` and open a
+  profession first thing → still past their tabs. Record the offset `/tc diagnostics` reports
+  (`tree attached=... offset=`) and whether any side tab is overlapped. Result:
 - **TREE-7. Nodes and sources.** Each row has a chevron (folds and unfolds it) and, beside it, the
   row's name area (selects it); clicking one never triggers the other. Select a reagent → the right
   pane lists its makers, then Vendors (unlimited and nearest first), Drops, Nodes, Skinning and
@@ -100,13 +97,41 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   and the window is unchanged. Turn Alt+click opens the Recipe tree off → nothing opens. Result:
 - **TREE-11. Uncached items and disable.** After a fresh login, open the tree on a recipe with rare
   reagents → any reagent the client has not cached reads "Loading item <id>" with a question mark,
-  then its name within a moment. `/tc disable` → the docked panel, its tab and the window go;
+  then its name within a moment. `/tc disable` → the Recipe tree goes, docked or floating;
   selecting a recipe or Alt+clicking a link opens nothing; `/tc enable` → they come back. Result:
 - **TREE-12. Strata.** Open the standalone window (`/tc tree 2589`) with the Professions window,
   your bags and the Blizzard Settings panel open → the tree window draws over the Professions window
   and the bags; clicking the Settings panel or the tree window brings that one to the front (both
-  are HIGH). The docked panel keeps the Professions window's strata: it never draws over a window
-  the Professions window sits under. Result:
+  are HIGH). Float it with its title bar first if it opened docked. Docked, the Recipe tree keeps the
+  Professions window's strata: it never draws over a window the Professions window sits under.
+  Result:
+- **TREE-13. The button and the remembered open state.** Open a profession and select a recipe →
+  the Recipe tree is docked on the window's right edge on that recipe. Click `Recipe tree ›` under the
+  reagents → the tree closes; click it again → it opens on the selected recipe. Close it, close the
+  Professions window and open it again → the tree stays closed; `/reload` and open a profession →
+  still closed. Click the button → it opens; close and reopen the Professions window, then `/reload`
+  → it comes back with the window each time. Pin it on an item (`/tc tree 2589`), then click the
+  button → it shows the selected recipe instead of closing. Result:
+- **TREE-14. Drag to float, the dock mark.** With the tree docked, drag its title bar → it tears off
+  and floats where you drop it; Dock beside the Professions window is now off on the Recipe tree page.
+  Click the dock mark (the arrow, turned over while floating) → it docks again beside the window;
+  click it again → it floats where it was. Hover the mark → its tooltip says Undock while docked and
+  Dock beside the Professions window while floating. `/reload` with it floating, then docked → the
+  placement survives each time. Result:
+- **TREE-15. Docked clear of side tabs and pushed panels.** With ForeverCore and WhatsTraining
+  enabled, open a profession → the docked tree sits past their side tabs and there is no ‹ tab. Open
+  the character pane (C) with the Professions window open → the pushed panel and the side tabs are
+  not covered by the docked tree. Result:
+- **TREE-16. The binding with Professions closed, and the lock mark.** With the Professions window
+  closed and Dock beside the Professions window on, press the Toggle Recipe tree binding → the tree
+  opens floating; open a profession → it docks beside it. Click the lock mark → its face shows the
+  closed lock; drag the docked title bar → nothing moves; float it with the dock mark, then drag →
+  it does not move; the dock mark still docks and undocks it. `/reload` → still locked; click the
+  lock mark again → both drags work. Result:
+
+- **TREE-21. Escape with both windows open.** Open a profession with the tree docked and press
+  Escape → both the Professions window and the tree close. Open the profession again → the tree
+  comes back docked. Repeat, pressing Escape twice quickly → the same. Result:
 
 ## Mats bar
 

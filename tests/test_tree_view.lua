@@ -1,126 +1,21 @@
--- tests/test_tree_view.lua — the Recipe tree's view and its two hosts (the plan's M5): NS.TreeView
--- (modules/TreeView.lua: the node rows, the selected node's sources, the footer and the ForeverDB
--- loads), NS.TreePanel (modules/TreePanel.lua: the panel docked on the Professions window's right
--- edge, its collapse tab and the RECIPE_SELECTED sender) and the standalone window's openers
--- (modules/TreeWindow.lua: TREE_OPEN and the Alt+click on an item link). Review Focus 3's "no Full
--- load in combat" and Review Focus 5's "missing preset" are here.
+-- tests/test_tree_view.lua — the Recipe tree's view (the plan's M5): NS.TreeView (modules/TreeView.lua:
+-- the node rows, the selected node's sources, the footer and the ForeverDB loads), opened through the
+-- Recipe tree window (modules/RecipeTree.lua), and the item link's Alt+click. Review Focus 3's "no Full
+-- load in combat" and Review Focus 5's "missing preset" are here. The window's two placements, its
+-- follower on the Professions window and its openers are tests/test_recipe_tree.lua's.
 --
--- The Professions window is a fake: ProfessionsFrame is a kit frame (so its children are recorded)
--- with real edges, `EventUtil.ContinueOnAddOnLoaded` waits for `P.load()`, and the client's
--- `EventRegistry` is the kit's. The kit's `hooksecurefunc` is a no-op, so the mock gets a wrapping
--- one that takes both forms (a table and a method, or a global function's name). Every id is
--- invented (990000+).
+-- The fixture (the fake Professions window, the ForeverDB fixture, the frame fidelity) is
+-- tests/tree_env.lua's. Every id is invented (990000+).
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 local Core = dofile("tests/datacore_env.lua")
+local Env = dofile("tests/tree_env.lua")
 local MR = dofile("tests/_kit/mock_recipes.lua")
 local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
 local I, F = Core.IDS, FDBK.IDS
 
-local SELECTED = "ProfessionsRecipeListMixin.Event.OnRecipeSelected"
-
--- The fake Professions window: 940 px wide from x 100, so its right edge is at 1040.
-local function professions(m)
-    local P = { waiting = {}, keys = {} }
-    local pf = m.CreateFrame("Frame", "ProfessionsFrame", m.UIParent)
-    rawset(pf, "GetLeft", function() return 100 end)
-    rawset(pf, "GetRight", function() return 1040 end)
-    pf:Hide()
-    m.ProfessionsFrame = pf
-    m.EventUtil = {
-        ContinueOnAddOnLoaded = function(name, fn)
-            if P.loaded then return fn() end
-            P.waiting[#P.waiting + 1] = { name = name, fn = fn }
-        end,
-    }
-    m.hooksecurefunc = function(a, b, c)
-        local t, name, fn = a, b, c
-        if type(a) == "string" then t, name, fn = m, a, b end
-        local orig = t[name]
-        t[name] = function(...)
-            local r = orig and orig(...)
-            fn(...)
-            return r
-        end
-    end
-    m.HandleModifiedItemClick = function() return false end
-    P.alt, P.shift, P.ctrl = false, false, false
-    m.IsAltKeyDown = function() return P.alt end
-    m.IsShiftKeyDown = function() return P.shift end
-    m.IsControlKeyDown = function() return P.ctrl end
-    function P.load()
-        P.loaded = true
-        local waiting = P.waiting
-        P.waiting = {}
-        for _, w in ipairs(waiting) do
-            if w.name == "Blizzard_Professions" then w.fn() end
-        end
-    end
-    -- Another addon's side tab on the window's right edge (ForeverCore / WhatsTraining), `w` wide.
-    function P.tab(w)
-        local tab = m.CreateFrame("Button", nil, pf)
-        rawset(tab, "GetLeft", function() return 1040 end)
-        rawset(tab, "GetRight", function() return 1040 + w end)
-        return tab
-    end
-    -- The player selects a recipe in the list: the registry calls back (owner, recipeInfo, list).
-    function P.select(recipeID)
-        m.EventRegistry:TriggerEvent(SELECTED, { recipeID = recipeID }, {})
-    end
-    P.pf = pf
-    return P
-end
-
-local function setup(opts)
-    opts = opts or {}
-    local P
-    local names = {}
-    for k, v in pairs(I) do names[v] = "Fixture " .. k end
-    for k, v in pairs(F) do names[v] = names[v] or ("Fixture " .. k) end
-    local c = Core.new(T, { recipes = opts.recipes, inCombat = opts.inCombat, mock = function(m)
-        m.C_Item = m.C_Item or {}
-        m.C_Item.GetItemNameByID = function(id) return names[id] end
-        m.C_Item.RequestLoadItemDataByID = function() end
-        P = professions(m)
-    end })
-    c.fdb = FDBK.install(c.m, { preset = opts.preset or "present", client = "forever", full = opts.full })
-    c.NS.MAT_CATEGORIES[I.herb] = "Herb"
-    c.P = P
-    c.got = {}
-    local target = c.NS.NewBusTarget()
-    for _, msg in ipairs({ "RECIPE_SELECTED", "TRACK_ADD", "SHOP_ADD", "FDB_LOADED" }) do
-        target:RegisterMessage(c.NS.MSG[msg], function(_, ...)
-            c.got[msg] = c.got[msg] or {}
-            table.insert(c.got[msg], { ... })
-        end)
-    end
-    function c.done()
-        c.fdb.restore()
-        c.fake.restore()
-    end
-    if not opts.noLoad then P.load() end
-    return c, P
-end
-
--- The view's row for `itemID` (or for the root, with itemID nil and root true).
-local function rowFor(view, itemID)
-    for _, row in ipairs(view:Rows()) do
-        if row.node and row.node.itemID == itemID then return row end
-    end
-    return nil
-end
-
-local function texts(lines) return table.concat(lines, "\n") end
-
--- The object's own keys, the kit's `__` recorder fields left out.
-local function keys(f)
-    local out = {}
-    for k in pairs(f) do
-        if not (type(k) == "string" and k:sub(1, 2) == "__") then out[#out + 1] = tostring(k) end
-    end
-    table.sort(out)
-    return table.concat(out, ",")
-end
+local function setup(opts) return Env.setup(T, opts) end
+local rowFor, texts = Env.rowFor, Env.texts
 
 -- ── the view ────────────────────────────────────────────────────────────────────────────────
 
@@ -129,7 +24,7 @@ test("tree view: satisfied child collapsed by default", function()
     local c = setup()
     c.learn(I.smelt)
     c.bags[I.bar] = 10
-    local TW = c.NS.TreeWindow
+    local TW = c.NS.RecipeTree
     TW.ShowRecipe(I.dagger)
     local view = TW.View()
     local bar = rowFor(view, I.bar)
@@ -151,8 +46,8 @@ end)
 test("tree view: a node row holds a toggle and a separate select button, never one inside the other", function()
     -- red under: a clickable row with a nested button (one click target hiding another)
     local c = setup()
-    c.NS.TreeWindow.ShowRecipe(I.dagger)
-    local row = rowFor(c.NS.TreeWindow.View(), I.bar)
+    c.NS.RecipeTree.ShowRecipe(I.dagger)
+    local row = rowFor(c.NS.RecipeTree.View(), I.bar)
     assertTrue(row.toggle ~= nil and row.select ~= nil, "both buttons")
     assertTrue(row.toggle ~= row.select, "two buttons")
     assertTrue(row.select:GetParent() ~= row.toggle and row.toggle:GetParent() ~= row.select, "siblings")
@@ -169,8 +64,8 @@ test("tree view: select lists the node's sources, grouped by kind, best first", 
     local c = setup({ recipes = recipes })
     local NS, L = c.NS, c.NS.L
     NS.Classify:LoadSources()
-    NS.TreeWindow.ShowRecipe(990950)
-    local view = NS.TreeWindow.View()
+    NS.RecipeTree.ShowRecipe(990950)
+    local view = NS.RecipeTree.View()
     local row = rowFor(view, F.blade)
     row.select:__fire("OnClick")
     assertEqual(view:Selected(), row.node.key)
@@ -192,8 +87,8 @@ test("tree view: the stepper scales the tree and the footer sends Track xN and t
     -- red under: a stepper that rebuilds nothing, or footer messages without the qty
     local c = setup()
     local NS = c.NS
-    NS.TreeWindow.ShowRecipe(I.dagger)
-    local view = NS.TreeWindow.View()
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
     local foot = view:Footer()
     foot.plus:__fire("OnClick")
     foot.plus:__fire("OnClick")
@@ -217,8 +112,8 @@ test("tree view: missing preset shows needs-ForeverDB note", function()
     for _, preset in ipairs({ "missing", "loadfails", "reshaped" }) do
         local c = setup({ preset = preset })
         local NS, L = c.NS, c.NS.L
-        assertTrue(pcall(NS.TreeWindow.ShowRecipe, I.dagger), preset .. ": opens")
-        local view = NS.TreeWindow.View()
+        assertTrue(pcall(NS.RecipeTree.ShowRecipe, I.dagger), preset .. ": opens")
+        local view = NS.RecipeTree.View()
         local herb = rowFor(view, I.herb)
         assertEqual(herb.node.note, L["Source needs ForeverDB"], preset .. ": the herb's note")
         herb.select:__fire("OnClick")
@@ -236,7 +131,7 @@ test("tree view: no Full load in combat", function()
     local c = setup({ full = "present" })
     local NS, m = c.NS, c.m
     m.inCombat = true
-    NS.TreeWindow.ShowRecipe(I.dagger)
+    NS.RecipeTree.ShowRecipe(I.dagger)
     assertEqual(c.fdb.fullLoads, 0, "nothing loads in combat")
     assertEqual(c.fdb.loads, 0, "not even the base")
     assertTrue(c.got.FDB_LOADED == nil, "no FDB_LOADED yet")
@@ -244,8 +139,8 @@ test("tree view: no Full load in combat", function()
     m.__fireEvent("PLAYER_REGEN_ENABLED")
     assertEqual(c.fdb.fullLoads, 1, "the fight ended: Full loads once")
     assertTrue(c.got.FDB_LOADED ~= nil and c.got.FDB_LOADED[1][1] == true, "FDB_LOADED(true)")
-    NS.TreeWindow.Hide()
-    NS.TreeWindow.ShowRecipe(I.potion)
+    NS.RecipeTree.Hide()
+    NS.RecipeTree.ShowRecipe(I.potion)
     assertEqual(c.fdb.fullLoads, 1, "once a session")
     c.done()
 end)
@@ -254,12 +149,12 @@ test("tree view: the first open loads Full out of combat; fullDB never loads onl
     -- red under: LoadFull at file load or login, or Full loaded against the player's setting
     local c = setup({ full = "present", noLoad = true })
     assertEqual(c.fdb.fullLoads, 0, "nothing at login")
-    c.NS.TreeWindow.ShowRecipe(I.dagger)
+    c.NS.RecipeTree.ShowRecipe(I.dagger)
     assertEqual(c.fdb.fullLoads, 1, "the tree's first open")
     c.done()
     local c2 = setup({ full = "present" })
     c2.NS.SetByPath("tree.fullDB", "never")
-    c2.NS.TreeWindow.ShowRecipe(I.dagger)
+    c2.NS.RecipeTree.ShowRecipe(I.dagger)
     assertEqual(c2.fdb.fullLoads, 0, "never: Full stays unloaded")
     assertEqual(c2.fdb.loads, 1, "the base still loads for sources")
     c2.done()
@@ -268,114 +163,8 @@ end)
 test("tree view: an open window that was never given a root loads nothing", function()
     -- red under: /tc toggle loading ForeverDB with nothing to show
     local c = setup({ full = "present" })
-    c.NS.TreeWindow.Show()
+    c.NS.RecipeTree.Show()
     assertEqual(c.fdb.loads + c.fdb.fullLoads, 0)
-    c.done()
-end)
-
--- ── the docked panel ────────────────────────────────────────────────────────────────────────
-
-test("tree panel: panel never writes to ProfessionsFrame", function()
-    -- red under: any field set on the Blizzard frame (the panel, its tab, a cached offset, a flag)
-    local c, P = setup({ noLoad = true })
-    local before = keys(P.pf)
-    P.load()
-    P.pf:Show()
-    P.pf:__fire("OnShow")
-    c.NS.TreePanel:Frame():__fire("OnShow")
-    P.select(I.dagger)
-    c.NS.TreePanel:SetCollapsed(true)
-    c.NS.TreePanel:SetCollapsed(false)
-    assertEqual(keys(P.pf), before, "ProfessionsFrame's own keys are unchanged")
-    c.done()
-end)
-
-test("tree panel: docks on the window's right edge, past another addon's side tabs, re-anchored on show", function()
-    -- red under: the panel drawn over ForeverCore's or WhatsTraining's tabs, or anchored once only
-    local c, P = setup()
-    local panel = c.NS.TreePanel
-    P.pf:Show()
-    panel:Frame():__fire("OnShow")
-    assertEqual(panel:Offset(), 0, "no tab: flush")
-    local tab = P.tab(32)
-    panel:Frame():__fire("OnShow")
-    assertEqual(panel:Offset(), 32, "past a 32 px tab")
-    tab:Hide()
-    panel:Frame():__fire("OnShow")
-    assertEqual(panel:Offset(), 0, "a hidden tab takes no room")
-    c.done()
-end)
-
-test("tree panel: sends RECIPE_SELECTED on both callback shapes and follows it", function()
-    -- red under: the panel's own frame chasing the list, or one callback shape read as the other
-    local c, P = setup()
-    local NS, m = c.NS, c.m
-    P.pf:Show()
-    P.select(I.dagger)
-    assertEqual(c.got.RECIPE_SELECTED[1][1], I.dagger, "(owner, recipeInfo)")
-    assertEqual(NS.TreePanel:View():Root().recipeID, I.dagger, "the panel shows it")
-    -- the bare shape: the registry calls back with the recipeInfo first
-    local cb
-    for _, r in ipairs(m.__registrations()) do
-        if r.kind == "callback" and r.event == SELECTED then cb = r end
-    end
-    assertTrue(cb ~= nil, "one callback on the list's selection event")
-    NS.TreePanel.OnRecipeSelected({ recipeID = I.potion }, {})
-    assertEqual(NS.TreePanel:View():Root().recipeID, I.potion, "(recipeInfo, list)")
-    assertEqual(c.got.RECIPE_SELECTED[2][1], I.potion)
-    c.done()
-end)
-
-test("tree panel: the collapse tab hides and shows the panel; tree.dock off keeps it away", function()
-    local c, P = setup()
-    local panel = c.NS.TreePanel
-    P.pf:Show()
-    P.select(I.dagger)
-    assertTrue(panel:Frame():IsShown(), "docked and shown")
-    panel:Tab():__fire("OnClick")
-    assertTrue(panel:IsCollapsed(), "collapsed")
-    assertFalse(panel:Frame():IsShown(), "the panel hides")
-    assertTrue(panel:Tab():IsShown(), "the tab stays")
-    panel:Tab():__fire("OnClick")
-    assertTrue(panel:Frame():IsShown(), "back")
-    c.NS.SetByPath("tree.dock", false)
-    assertFalse(panel:Frame():IsShown(), "dock off: no panel")
-    assertFalse(panel:Tab():IsShown(), "and no tab")
-    c.done()
-end)
-
-test("tree panel: TREE_OPEN opens the docked panel, or the window when the dock is off", function()
-    local c, P = setup()
-    local NS = c.NS
-    P.pf:Show()
-    NS.TreePanel:SetCollapsed(true)
-    NS.bus:SendMessage(NS.MSG.TREE_OPEN, I.dagger)
-    assertFalse(NS.TreePanel:IsCollapsed(), "the panel opens")
-    assertEqual(NS.TreePanel:View():Root().recipeID, I.dagger)
-    NS.SetByPath("tree.dock", false)
-    NS.bus:SendMessage(NS.MSG.TREE_OPEN, I.potion)
-    assertTrue(NS.TreeWindow.IsShown(), "dock off: the window")
-    assertEqual(NS.TreeWindow.View():Root().recipeID, I.potion)
-    c.done()
-end)
-
-test("tree panel: stood down, the panel hides and the selection callback goes", function()
-    -- red under: an EventRegistry callback left registered on a disabled addon
-    local c, P = setup()
-    local NS, m = c.NS, c.m
-    P.pf:Show()
-    P.select(I.dagger)
-    NS.SetByPath("enabled", false)
-    assertFalse(NS.TreePanel:Frame():IsShown(), "panel down")
-    assertFalse(NS.TreePanel:Tab():IsShown(), "tab down")
-    for _, r in ipairs(m.__registrations()) do
-        assertFalse(r.kind == "callback" and r.event == SELECTED, "the callback is unregistered")
-    end
-    P.select(I.potion)
-    assertEqual(#c.got.RECIPE_SELECTED, 1, "nothing sent while stood down")
-    NS.SetByPath("enabled", true)
-    P.select(I.potion)
-    assertEqual(#c.got.RECIPE_SELECTED, 2, "back on stand-up")
     c.done()
 end)
 
@@ -391,18 +180,18 @@ test("tree window: Alt+click on an item link opens the tree on it, Shift (chat i
     assertTrue(m.HandleModifiedItemClick ~= nil, "the client's function is still there")
     P.shift, P.alt = true, false
     m.HandleModifiedItemClick(link)
-    assertFalse(NS.TreeWindow.IsShown(), "Shift inserts a chat link: nothing opens")
+    assertFalse(NS.RecipeTree.IsShown(), "Shift inserts a chat link: nothing opens")
     P.shift, P.alt = true, true
     m.HandleModifiedItemClick(link)
-    assertFalse(NS.TreeWindow.IsShown(), "Shift+Alt is still a chat insert")
+    assertFalse(NS.RecipeTree.IsShown(), "Shift+Alt is still a chat insert")
     P.shift = false
     m.HandleModifiedItemClick(link)
-    assertTrue(NS.TreeWindow.IsShown(), "Alt alone opens")
-    assertEqual(NS.TreeWindow.ShownItem(), I.herb)
-    NS.TreeWindow.Hide()
+    assertTrue(NS.RecipeTree.IsShown(), "Alt alone opens")
+    assertEqual(NS.RecipeTree.ShownItem(), I.herb)
+    NS.RecipeTree.Hide()
     NS.SetByPath("tree.altClick", false)
     m.HandleModifiedItemClick(link)
-    assertFalse(NS.TreeWindow.IsShown(), "the setting off")
+    assertFalse(NS.RecipeTree.IsShown(), "the setting off")
     assertTrue(orig ~= nil, "post-hooked, not replaced by a copy of ours")
     c.done()
 end)
@@ -415,8 +204,8 @@ test("tree view: fullDB never, the base load deferred by combat redraws the tree
     local NS, m, L = c.NS, c.m, c.NS.L
     NS.SetByPath("tree.fullDB", "never")
     m.inCombat = true
-    NS.TreeWindow.ShowRecipe(I.dagger)
-    local view = NS.TreeWindow.View()
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
     assertEqual(rowFor(view, I.herb).node.note, L["Source needs ForeverDB"], "nothing loaded yet")
     m.inCombat = false
     m.__fireEvent("PLAYER_REGEN_ENABLED")
@@ -431,12 +220,12 @@ test("tree view: a view opened in combat and closed before it ends loads when it
     local c = setup({ full = "present" })
     local NS, m = c.NS, c.m
     m.inCombat = true
-    NS.TreeWindow.ShowRecipe(I.dagger)
-    NS.TreeWindow.Hide()
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    NS.RecipeTree.Hide()
     m.inCombat = false
     m.__fireEvent("PLAYER_REGEN_ENABLED")
     assertEqual(c.fdb.loads + c.fdb.fullLoads, 0, "nothing open: nothing loads yet")
-    NS.TreeWindow.Show()
+    NS.RecipeTree.Show()
     assertEqual(c.fdb.loads, 1, "the reopen loads the base")
     assertEqual(c.fdb.fullLoads, 1, "and Full")
     c.done()
@@ -446,8 +235,8 @@ test("tree view: an item root's footer sends crafts of its maker, and refuses an
     -- red under: a qty of items sent as crafts (Track x10 for a recipe making two a craft)
     local c = setup()
     local NS = c.NS
-    NS.TreeWindow.ShowItem(I.potionItem)
-    local view = NS.TreeWindow.View()
+    NS.RecipeTree.ShowItem(I.potionItem)
+    local view = NS.RecipeTree.View()
     local foot = view:Footer()
     assertFalse(foot.track:IsEnabled(), "the maker is not learned: no Track")
     assertFalse(foot.shop:IsEnabled(), "and no shopping list")
@@ -477,50 +266,13 @@ test("tree view: a limited vendor line carries its stock", function()
     c.done()
 end)
 
-test("tree panel: the collapsed tab re-anchors past a side tab that appeared later", function()
-    -- red under: only the hidden panel's OnShow re-reading the edge, so a collapsed tab covers ForeverCore's
-    local c, P = setup()
-    local panel = c.NS.TreePanel
-    P.pf:Show()
-    panel:SetCollapsed(true)
-    P.tab(32)
-    P.pf:Hide()
-    P.pf:Show()
-    panel:Tab():__fire("OnShow")
-    assertEqual(panel:Offset(), 32, "the tab moved past the new side tab")
-    c.done()
-end)
-
-test("tree panel: the panel's show refreshes the tree, and a re-fired selection keeps its folds", function()
-    -- red under: stale have/need after the Professions window reopens, or folds reset on every re-fire
-    local c, P = setup()
-    local NS = c.NS
-    c.learn(I.smelt)
-    P.pf:Show()
-    P.select(I.dagger)
-    local view = NS.TreePanel:View()
-    assertFalse(rowFor(view, I.herb).node.satisfied, "no herb yet")
-    local bar = rowFor(view, I.bar).node.key
-    view:Toggle(bar)
-    local folded = view:IsExpanded(bar)
-    P.select(I.dagger)
-    assertEqual(view:IsExpanded(bar), folded, "the same recipe again keeps the fold")
-    P.pf:Hide()
-    c.bags[I.herb] = 5
-    c.bump()   -- BAGS_CHANGED while the window is closed: the panel is skipped
-    P.pf:Show()
-    NS.TreePanel:Frame():__fire("OnShow")
-    assertTrue(rowFor(view, I.herb).node.satisfied, "reopened: the herb is counted")
-    c.done()
-end)
-
 test("tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action", function()
     -- red under: the window opened on the item's crafting tree, or Track enabled on a used-in root
     local c = setup()
     local NS = c.NS
     c.learn(I.dagger)
-    NS.TreeWindow.ShowItem(I.herb, "usedIn")
-    local view = NS.TreeWindow.View()
+    NS.RecipeTree.ShowItem(I.herb, "usedIn")
+    local view = NS.RecipeTree.View()
     assertTrue(view:Root().usedIn, "the used-in root")
     local rows = view:Rows()
     assertEqual(#rows, 3, "the item, then its two recipes")
@@ -528,7 +280,7 @@ test("tree view: ShowItem in used-in mode lists the recipes using the item, with
     assertFalse(view:Footer().track:IsEnabled(), "nothing to track from a used-in root")
     assertTrue(view:Footer().rollup:GetText():find(NS.L["Used in %d recipes · %d known"]:format(2, 1), 1, true) ~= nil,
         "the footer counts the recipes")
-    NS.TreeWindow.ShowItem(I.herb)
+    NS.RecipeTree.ShowItem(I.herb)
     assertFalse(view:Root().usedIn == true, "a plain ShowItem is the crafting tree again")
     c.done()
 end)

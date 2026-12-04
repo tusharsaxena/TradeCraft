@@ -294,7 +294,7 @@ end
 
 local function buildButtons()
     treeBtn = makeButton(L["Recipe tree ›"], B.TREE_W, function()
-        if current and running() then NS.bus:SendMessage(NS.MSG.TREE_OPEN, current) end
+        if current and running() then NS.bus:SendMessage(NS.MSG.TREE_TOGGLE, current) end
     end)
     shopBtn = makeButton(L["+ Shopping list"], B.SHOP_W, function()
         if current and running() then NS.bus:SendMessage(NS.MSG.SHOP_ADD, current, 1) end

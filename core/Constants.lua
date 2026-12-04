@@ -34,14 +34,15 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
 --   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
 --              opens from, set once at build; a child of the bar at its level + OVERLAY
---   T4 window  the Recipe tree window (modules/TreeWindow.lua), HIGH (opened on demand: the owner's
---              ruling, 2026-12-04), toplevel, clamped; its title-bar marks at + CHROME and its test
---              strip at + OVERLAY over the window's level
+--   T4 window  the Recipe tree (modules/RecipeTree.lua), a child of UIParent: floating, HIGH (opened
+--              on demand: the owner's ruling, 2026-12-04); docked beside ProfessionsFrame, the
+--              host's own strata (Compat.FrameStrata, MEDIUM when unreadable: v0.2.0 plan D10);
+--              toplevel, clamped; its title-bar marks at + CHROME and its test strip at + OVERLAY
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
 --              clamped, beside MerchantFrame; its close mark at + CHROME
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
---   docked     the Recipe tree panel and its collapse tab (modules/TreePanel.lua), parented to
---              ProfessionsFrame, so they take its strata; their level is its level + CONTENT
+--   follower   the Recipe tree's 1x1 follower (modules/RecipeTree.lua), parented to ProfessionsFrame
+--              so its OnShow / OnHide track the host; it draws nothing
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
@@ -56,10 +57,12 @@ C.LAYERS = {
 -- the handle's gutter and the label, and that gutter's width when the library is absent.
 C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 
--- The Recipe tree window (modules/TreeWindow.lua): its global name (the UISpecialFrames entry), its
--- default size (two panes: the node rows and the selected node's sources), its title bar's height,
--- the body's side margin and the gap between body lines.
-C.TREE_WINDOW = { NAME = "TradeCraftTreeWindow", WIDTH = 640, HEIGHT = 480, TITLE_H = 30, INSET = 8, GAP = 6 }
+-- The Recipe tree (modules/RecipeTree.lua), one window in two placements: its global name (the
+-- UISpecialFrames entry), its width while docked beside ProfessionsFrame (its height is the host's),
+-- its size while floating (two panes: the node rows and the selected node's sources), its gap past
+-- ProfessionsFrame's right edge (and past any side tab another addon hangs there), and its title
+-- bar's height (a copy of the skin's title.height, deviation D7 of the v0.2.0 plan, gone in its M3).
+C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2, TITLE_H = 30 }
 
 -- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
@@ -70,11 +73,6 @@ C.TREE = {
     LINE_H = 16, LINES_MIN = 18, FOOT_H = 52, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
     QTY_MAX = 99, PAD = 6, GAP = 4,
 }
-
--- The docked panel (modules/TreePanel.lua): its width, its gap past ProfessionsFrame's right edge
--- (and past any side tab another addon hangs there), and the collapse tab's size and drop from the
--- window's top.
-C.TREE_PANEL = { WIDTH = 520, GAP = 2, TAB_W = 20, TAB_H = 64, TAB_Y = -60 }
 
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics

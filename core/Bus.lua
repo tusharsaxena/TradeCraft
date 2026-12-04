@@ -60,7 +60,7 @@ NS.MSG = Bus.Catalog(addonName, {
     BAGS_CHANGED      = "Ka0s_TradeCraft_BagsChanged",
     -- modules/Known.lua, when a refresh changed a profession's learned set. Payload: parentSkillLineID.
     KNOWN_CHANGED     = "Ka0s_TradeCraft_KnownChanged",
-    -- modules/TreePanel.lua, when the Professions window's recipe list selects a recipe
+    -- modules/RecipeTree.lua, when the Professions window's recipe list selects a recipe
     -- (EventRegistry's ProfessionsRecipeListMixin.Event.OnRecipeSelected). Payload: recipeID.
     RECIPE_SELECTED   = "Ka0s_TradeCraft_RecipeSelected",
     -- modules/Tracker.lua (the plan's M7), when a tracked recipe or its count changes. No payload.
@@ -71,8 +71,9 @@ NS.MSG = Bus.Catalog(addonName, {
     -- modules/TreeView.lua, after the Recipe tree's LoadFull() answered. Payload: ok (boolean), reason.
     FDB_LOADED        = "Ka0s_TradeCraft_ForeverDBLoaded",
     -- modules/ReagentBadges.lua, the schematic's "Recipe tree ›" button (the plan's M4); the Recipe tree
-    -- (modules/TreePanel.lua) opens on it. Payload: recipeID.
-    TREE_OPEN         = "Ka0s_TradeCraft_TreeOpen",
+    -- (modules/RecipeTree.lua RT.ToggleFromButton) shows that recipe, or hides when it already
+    -- follows it (v0.2.0's M2). Payload: recipeID.
+    TREE_TOGGLE       = "Ka0s_TradeCraft_TreeToggle",
     -- modules/ReagentBadges.lua, the schematic's "+ Shopping list" button (the plan's M4), and the
     -- Recipe tree's footer (M5); modules/Shopping.lua (M7) adds the recipe's vendor mats.
     -- Payload: recipeID, qty (integer).

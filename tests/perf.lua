@@ -181,7 +181,7 @@ do
     NS.SetByPath("locked", false)   -- an unlocked bar stays on screen with its drag strip
     NS.ToggleTestMode()
     countApi(m)
-    both(NS, "treeRefresh", 1000, function() NS.TreeWindow.Refresh() end)
+    both(NS, "treeRefresh", 1000, function() NS.RecipeTree.Refresh() end)
     both(NS, "barRefresh", 1000, function() NS.MatsBar.Refresh() end)
     rows[#rows + 1] = measure("settingsRead", 10000, function() return NS.GetSetting("scale") end)
     NS.ToggleTestMode()
@@ -210,9 +210,9 @@ do
     local c = Core.new(T, { recipes = chainRecipes() })
     local NS, m = c.NS, c.m
     for i = 0, 4 do c.learn(990900 + i) end
-    NS.TreeWindow.ShowRecipe(990900)
+    NS.RecipeTree.ShowRecipe(990900)
     countApi(m)
-    both(NS, "treeBuild4", 500, function() NS.TreeWindow.Refresh() end)
+    both(NS, "treeBuild4", 500, function() NS.RecipeTree.Refresh() end)
     c.fake.restore()
 end
 

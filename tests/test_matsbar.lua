@@ -434,9 +434,9 @@ test("mats bar: a click opens the Mats tree on the item in used-in mode", functi
     B.NS.SetByPath("bar.layout", "grid")
     local slot = B.NS.MatsBar.Slots()[1]
     slot:__fire("OnClick", "LeftButton")
-    assertTrue(B.NS.TreeWindow.IsShown(), "the window opened")
-    assertEqual(B.NS.TreeWindow.ShownItem(), HERB_B)
-    local root = B.NS.TreeWindow.View():Root()
+    assertTrue(B.NS.RecipeTree.IsShown(), "the window opened")
+    assertEqual(B.NS.RecipeTree.ShownItem(), HERB_B)
+    local root = B.NS.RecipeTree.View():Root()
     assertTrue(root.usedIn == true, "in used-in mode")
 end)
 
@@ -448,7 +448,7 @@ test("mats bar: Shift+click links the item, Alt+click hides it", function()
     B.shift = false
     assertEqual(#B.links, 1)
     assertTrue(B.links[1]:find("|Hitem:" .. HERB_B, 1, true) ~= nil, "the item's link")
-    assertFalse(B.NS.TreeWindow.IsShown(), "a link opens nothing")
+    assertFalse(B.NS.RecipeTree.IsShown(), "a link opens nothing")
     B.alt = true
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
     B.alt = false
@@ -462,7 +462,7 @@ test("mats bar: a right or middle click does nothing", function()
     B.NS.SetByPath("bar.layout", "grid")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "RightButton")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "MiddleButton")
-    assertFalse(B.NS.TreeWindow.IsShown(), "no tree opened")
+    assertFalse(B.NS.RecipeTree.IsShown(), "no tree opened")
     B.NS.SetByPath("bar.layout", "bar")
     B.NS.SetByPath("bar.flyout", "click")
     B.NS.MatsBar.Icons()[1]:__fire("OnClick", "RightButton")
@@ -496,7 +496,7 @@ test("mats bar: a click in combat still works (no secure template, nothing prote
     B.NS.SetByPath("bar.layout", "grid")
     B.m.inCombat = true
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
-    assertTrue(B.NS.TreeWindow.IsShown())
+    assertTrue(B.NS.RecipeTree.IsShown())
     B.m.inCombat = false
 end)
 

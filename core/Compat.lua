@@ -348,7 +348,30 @@ function Compat.ProfessionsFrame()
     return pf
 end
 
-local EDGE_SLACK = 8   -- a side tab may start this far inside the window's right edge and still count
+--- The current frame's time (GetTime(), the same for every call within one frame), or 0 without it.
+--- The Recipe tree's Escape rule compares two hides by it.
+--- @return number
+function Compat.FrameTime()
+    local fn = GetTime
+    if type(fn) ~= "function" then return 0 end
+    local ok, t = pcall(fn)
+    return ok and plainNumber(t) or 0
+end
+
+local STRATA_NAMES = { BACKGROUND = true, LOW = true, MEDIUM = true, HIGH = true, DIALOG = true,
+    FULLSCREEN = true, FULLSCREEN_DIALOG = true, TOOLTIP = true }
+
+--- A frame's strata (GetFrameStrata, pcall-guarded and secret-guarded), or "MEDIUM" when it cannot
+--- be read or is not one of the client's eight names. The docked Recipe tree takes ProfessionsFrame's.
+--- @param frame table|nil
+--- @return string
+function Compat.FrameStrata(frame)
+    local s = Compat.Call(frame, "GetFrameStrata")
+    if Compat.IsSecret(s) or type(s) ~= "string" or not STRATA_NAMES[s] then return "MEDIUM" end
+    return s
+end
+
+local EDGE_SLACK = 8  -- a side tab may start this far inside the window's right edge and still count
 
 --- How far past `pf`'s right edge other addons' side tabs reach (ForeverCore, WhatsTraining): the
 --- widest shown child of `pf` that ends past that edge and starts within EDGE_SLACK px of it (or

@@ -32,8 +32,8 @@ under pcall) to every handler of a shared event.
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
 | `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
 
-Not an event row: the docked tree's selection comes from one EventRegistry callback,
-`ProfessionsRecipeListMixin.Event.OnRecipeSelected`, registered by `NS.TreePanel` on every stand-up
+Not an event row: the Recipe tree's selection comes from one EventRegistry callback,
+`ProfessionsRecipeListMixin.Event.OnRecipeSelected`, registered by `NS.RecipeTree` on every stand-up
 and unregistered by the stand-down.
 
 ## The data core
@@ -130,7 +130,7 @@ and unregistered by the stand-down.
   its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
   It reads `Classify:Sources`, which never loads anything, so a hover never loads ForeverDB; with
   no sources it says "Source needs ForeverDB".
-- **Buttons.** "Recipe tree ›" sends `TREE_OPEN(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
+- **Buttons.** "Recipe tree ›" sends `TREE_TOGGLE(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
   the Recipe tree (M5) and the shopping list (M7) receive them.
 
 ## The Recipe tree (the plan's M5)
@@ -168,14 +168,32 @@ and unregistered by the stand-down.
   With only the base loaded the open views are redrawn directly. In combat both wait for
   `PLAYER_REGEN_ENABLED`. Every rebuild of a view on screen asks again (a no-op once loaded), so a
   view closed before the fight ended loads when it is shown again. A view with no root loads nothing.
-- **Docked panel.** `NS.TreePanel` builds its panel and collapse tab, parented to ProfessionsFrame,
-  once Blizzard_Professions loads. On every show of the panel or the tab (now and on the next frame)
-  it reads the window's shown children at its right edge (other addons' side tabs) and anchors past
-  the widest; the panel's show also repaints the tree. The EventRegistry callback sends
-  `RECIPE_SELECTED(recipeID)` (either callback shape), which the panel follows while open (the same
-  recipe again rebuilds in place, keeping its folds). `TREE_OPEN` uncollapses the panel on that recipe, or with `tree.dock` off (or
-  the window closed) opens the standalone window. The collapse is for the session.
-- **Window.** `NS.TreeWindow.ShowRecipe(id)` and `ShowItem(id or link)` (`/tc tree [item id or
+- **One window, two placements** (v0.2.0's M2). `NS.RecipeTree` is one window, always a child of
+  UIParent. Once Blizzard_Professions loads it builds a 1x1 follower frame parented to
+  ProfessionsFrame. `Placement()` is "docked" while `tree.dock` is on and the follower is visible,
+  else "floating". Docked, the window is anchored to ProfessionsFrame's right edge past the widest of
+  its shown children there (other addons' side tabs, read on every host show, now and on the next
+  frame), `DOCK_W` wide, at the host's strata; floating, it sits at `tree.point`, `FLOAT_W` x
+  `FLOAT_H`, HIGH.
+- **Following the host.** The follower's OnShow brings the docked window up while `tree.open` holds
+  (or re-places a tree the binding opened floating with `tree.dock` on) and repaints it; its OnHide
+  hides a docked window quietly, writing nothing. A floating window ignores the host.
+- **The open state.** `tree.open` (through `NS.SetByPath`): a show the player asked for writes true;
+  the window's own OnHide (the close mark, Escape, `/tc hide`, the button) writes false, except while
+  docked when the host is gone or goes in the same frame (`GetTime()`): then the follower's OnHide
+  puts it back. The follower's and the stand-down's hides and test mode's own show and hide write
+  nothing.
+- **The selection.** The EventRegistry callback sends `RECIPE_SELECTED(recipeID)` (either callback
+  shape), which the tree follows in both placements unless pinned by `ShowItem` (the same recipe
+  again rebuilds in place, keeping its folds). `TREE_TOGGLE(recipeID)` (the `Recipe tree ›` button)
+  hides the tree when it is shown, following and on that recipe; otherwise it shows that recipe and
+  follows again.
+- **The title bar.** Dragging the docked title bar floats the window where it was (`RT.Float`:
+  `tree.point` takes its screen spot, `tree.dock = false` through the seam) and moves it; the drag
+  stop saves `tree.point`. The dock mark undocks the same way, or docks (`tree.dock = true`; with
+  the Professions window closed the window stays where it floats and docks on the host's next show).
+  The lock mark writes `tree.locked`; while locked neither drag happens and the frame is not movable.
+- **Window.** `NS.RecipeTree.ShowRecipe(id)` and `ShowItem(id or link)` (`/tc tree [item id or
   link]`, a word naming no item prints the usage line, no argument shows the window as it was;
   Alt+click); with
   no root it shows its one line, and test mode shows `NS.TestMode.TreeRoot()`. The Alt+click is a
@@ -271,7 +289,7 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
 
 ## What the surfaces draw
 
-- **The Recipe tree** (`modules/TreeView.lua` in `modules/TreePanel.lua` and `modules/TreeWindow.lua`):
+- **The Recipe tree** (`modules/TreeView.lua` in `modules/RecipeTree.lua`):
   `NS.TreeView` over `NS.TreeModel`, the sample recipe in test mode (see *The Recipe tree* above).
 - **The mats bar** (`modules/MatsBar.lua`, the plan's M6): `MB.Model()` scans the bags
   (`NS.Compat.BagItems`, stacks summed) once per bag generation and after any setting change, keeps
@@ -287,6 +305,6 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
   outside it and its category button closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's click
-  opens `NS.TreeWindow.ShowItem(item, "usedIn")`, Shift+click inserts its chat link, Alt+click adds it
+  opens `NS.RecipeTree.ShowItem(item, "usedIn")`, Shift+click inserts its chat link, Alt+click adds it
   to `bar.hidden` (through the seam; the Mats bar page's Hidden mats list removes it). A locked bar
   with nothing to show hides; the stand-down hides the bar and closes its flyout.

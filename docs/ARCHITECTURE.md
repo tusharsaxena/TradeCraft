@@ -30,9 +30,12 @@ v0.1.0 holds every surface the design names, in five layers:
   and the "Recipe tree ›" and "+ Shopping list" buttons under them (`NS.ReagentBadges`).
 - **The Recipe tree and the mats bar** (M5, M6): a recipe or an item expanded into its reagents and
   their sub-recipes with the roll-up of what is left to gather and buy (`NS.TreeModel`), drawn by one
-  view (`NS.TreeView`) in two hosts, a panel docked on the Professions window's right edge with a
-  collapse tab (`NS.TreePanel`) and the standalone window (`NS.TreeWindow`, also opened by
-  `/tc tree <item>` and an item link's Alt+click). The mats bar scans the bags by mat category once
+  view (`NS.TreeView`) in one window, the Recipe tree (`NS.RecipeTree`, v0.2.0's M2), a child of
+  UIParent with two placements: docked beside the Professions window's right edge (past other
+  addons' side tabs, following the window through a follower frame of ours) or floating. Its
+  `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); dragging the
+  docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
+  `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`); a slot's click opens the tree on the
   item in "used in" mode.
@@ -50,7 +53,7 @@ Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipe
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, docked panel and window), the mats bar, the item tooltip's block, the
+classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view and its one window), the mats bar, the item tooltip's block, the
 shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
@@ -67,11 +70,11 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
 | `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED`; the open trees rebuild and the mats bar scans the bags again on it | the new generation (integer) |
 | `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
-| `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/TreePanel.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the docked panel follows it | `recipeID` |
+| `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/RecipeTree.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the Recipe tree follows it in both placements while it is not pinned | `recipeID` |
 | `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | `modules/Tracker.lua` (M7), on add, remove or a count change | none |
 | `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | `modules/Shopping.lua` (M7), on add, buy, remove or clear; the shopping window repaints | none |
 | `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | `modules/TreeView.lua` after the first open's `LoadFull()` (M5); `modules/ReagentBadges.lua` repaints the recipe on screen on it and every open tree rebuilds | `ok` (boolean), `reason` |
-| `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Recipe tree ›" button (M4); `modules/TreePanel.lua` opens the docked panel on it, or the window with the dock off | `recipeID` |
+| `TREE_TOGGLE` (`Ka0s_TradeCraft_TreeToggle`) | `modules/ReagentBadges.lua`, the schematic's "Recipe tree ›" button (M4; renamed from `TREE_OPEN` in v0.2.0's M2); `modules/RecipeTree.lua` `RT.ToggleFromButton` hides the tree when it is shown, following and on that recipe, else shows that recipe | `recipeID` |
 | `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the tree's footer (M5); `modules/Shopping.lua` subscribes (M7) | `recipeID`, `qty` |
 | `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the tree footer's "Track xN" (M5); `modules/Tracker.lua` subscribes (M7) | `recipeID`, `qty` |
 
@@ -95,8 +98,8 @@ adds refused in combat),
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
 view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The
-recipe list, the reagent badges and the docked tree hang on Blizzard_Professions through
-`EventUtil.ContinueOnAddOnLoaded`, not an event row; the docked tree's selection comes from one
+recipe list, the reagent badges and the Recipe tree's follower hang on Blizzard_Professions through
+`EventUtil.ContinueOnAddOnLoaded`, not an event row; the Recipe tree's selection comes from one
 EventRegistry callback (`ProfessionsRecipeListMixin.Event.OnRecipeSelected`), registered on every
 stand-up and unregistered by the stand-down. Registered on enable and on every stand-up, all taken down by the stand-down
 ([data-flow.md](data-flow.md)).
@@ -109,11 +112,13 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
   texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
   (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
-  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. The docked tree
-  (M5) is our own panel and tab parented to ProfessionsFrame and anchored to its right edge (past
-  other addons' side tabs, read on every show through pcall-guarded geometry reads); it hooks
-  nothing on the window, and takes the selection from an EventRegistry callback owned by
-  `NS.TreePanel`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`
+  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. The Recipe tree
+  (v0.2.0's M2) is one window of ours, always parented to UIParent; docked, it is only anchored to
+  ProfessionsFrame's right edge (past other addons' side tabs, read on every host show through
+  pcall-guarded geometry reads). A 1x1 follower frame of ours, parented to ProfessionsFrame, drives
+  the docked window through its own OnShow / OnHide; nothing is hooked on ProfessionsFrame and
+  nothing is written to it. The selection comes from an EventRegistry callback owned by
+  `NS.RecipeTree`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`
   post-hook on the global `HandleModifiedItemClick` (never a replacement), made once; its body runs
   under pcall, returns at once while stood down, and opens the window only for Alt alone, so a
   Shift-click's chat insert is never touched. The reagent badges (M4) post-hook the
@@ -154,14 +159,18 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   ([forever-quirks.md](forever-quirks.md)).
 - The kit's AceDB fake has no `char` table, so the data core suites seed `NS.db.char` themselves
   (`tests/datacore_env.lua`); the real AceDB provides it.
-- The docked tree moves past other addons' side tabs only when they are children of
-  ProfessionsFrame starting at its right edge, read when the panel shows; a tab parented elsewhere,
-  or one that appears while the panel is already shown, is not seen until the next show (smoke row
-  TREE-6).
+- The docked Recipe tree moves past other addons' side tabs only when they are children of
+  ProfessionsFrame starting at its right edge, read when the Professions window shows (and once more
+  on the next frame); a tab parented elsewhere, or one that appears while the window is already
+  shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
+  `Recipe tree ›` button opens and closes the tree.
+- Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
+  ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
+  `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).
 - The design's "≈" on a rate read from the base ForeverDB is drawn as "~" (U+2248 fails the kit's
   glyph guard, which a skin face cannot draw), and it marks every rate while ForeverDB_Full is not
   loaded: ForeverDB carries no per-row "predicted" flag to tell an Era-sourced rate apart.
-- The tree's collapse is for the session. A source line's waypoint needs ForeverDB loaded (its
+- A source line's waypoint needs ForeverDB loaded (its
   spots) and points at the nearest spot on the player's continent; a container has no spot, and a
   source only on another continent gets the first spot with no distance.
 - The pip colors are skin owner tokens, not rows.
@@ -248,8 +257,7 @@ Frozen and generated material is out of the map and named once per directory (do
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
-| standalone-windows (*Which marks a window owes*, v2.115.0) | The Recipe tree window (`modules/TreeWindow.lua`), the addon's main window, carries settings · close and no lock mark | It is a browser the player opens and closes; it has no locked state, and the roster's *Locked* entry (and `/tc lock`) is the mats bar's. A lock mark would drive a state the window does not have. Audit `TC-06` (`docs/audits/2026-12-04/`) | 2026-12-04, owner ruling | The window gains a pinned or locked mode |
-| standalone-windows (*The footer*, v2.110.0) | The Recipe tree's roll-up footer (the two-line roll-up, the stepper, Track and + Shopping list, `modules/TreeView.lua`) is host-built, not `LibKa0s-Widgets-1.0`'s `Footer` | The library Footer's hairline runs LibKa0s-Core's pixel watch (`__WatchPixels`), which post-hooks `SetScale` on every ancestor. For the docked panel that writes a key onto ProfessionsFrame, which the Global Constraints forbid and `tree panel: panel never writes to ProfessionsFrame` pins. The shopping window's footer is the library's. Audit `TC-07` (`docs/audits/2026-12-04/`); filed as [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) | 2026-12-04, owner ruling | [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) ships (the pixel watch stops at frames the addon does not own) |
+| standalone-windows (*The footer*, v2.110.0) | The Recipe tree's roll-up footer (the two-line roll-up, the stepper, Track and + Shopping list, `modules/TreeView.lua`) is host-built, not `LibKa0s-Widgets-1.0`'s `Footer` | The library Footer's hairline runs LibKa0s-Core's pixel watch (`__WatchPixels`), which post-hooks `SetScale` on every ancestor. For v0.1.0's docked panel, parented to ProfessionsFrame, that wrote a key onto it, which the Global Constraints forbid and `recipe tree: never writes to ProfessionsFrame` pins (the window is UIParent's since v0.2.0's M2; the row retires in M3). The shopping window's footer is the library's. Audit `TC-07` (`docs/audits/2026-12-04/`); filed as [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) | 2026-12-04, owner ruling | [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) ships (the pixel watch stops at frames the addon does not own) |
 
 The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
 `Appearance`) before Keybindings, and the scaffold follows the standard, so no row is needed for it.
@@ -262,7 +270,7 @@ persisted position) are not owed in full, and no deviation row is needed:
   Escape close, not toplevel, moved by its header and locked by the `tracker.locked` row, its drop
   point persisted per character (`char.trackerPoint`).
 - The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame,
-  like the Recipe tree's panel on ProfessionsFrame: placed by an anchor to the merchant's right edge
+  like the docked Recipe tree beside ProfessionsFrame: placed by an anchor to the merchant's right edge
   (the screen's center with no merchant), so it is not movable and persists no position; it still
   takes the window tier, SetToplevel and Escape (UISpecialFrames).
 
@@ -270,8 +278,9 @@ If the owner reads either as a standalone window, these become Documented deviat
 
 **Window strata (frame-layering-§1, T4).** The Recipe tree window and the shopping window are windows
 opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
-ruling of 2026-12-04. The docked Recipe tree panel stays parented to ProfessionsFrame and takes its
-strata. The HUD pair (mats bar, tracker) stays `MEDIUM`, and the flyout `HIGH` (`HUD_POPUP`).
+ruling of 2026-12-04. The Recipe tree is HIGH while floating; docked, it takes ProfessionsFrame's
+strata (`Compat.FrameStrata`, MEDIUM when unreadable), so it does not cover the panels pushed beside
+the Professions window (v0.2.0 plan D10; smoke row TREE-15). The HUD pair (mats bar, tracker) stays `MEDIUM`, and the flyout `HIGH` (`HUD_POPUP`).
 
 ### Files over the 1500-line cap
 

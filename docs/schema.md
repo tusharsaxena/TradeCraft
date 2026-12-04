@@ -34,7 +34,13 @@ TradeCraftDB
     locked     = true            -- the mats bar's lock; /tc lock, /tc unlock
     list    = { pips = true, filterMode = "dim" }
     tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
-                -- drag-only, no default: point }
+                open = true,     -- whether the docked tree comes back with the Professions window:
+                                 --   a bool row with skipRender (no panel control), written through
+                                 --   NS.SetByPath by its one writer, modules/RecipeTree.lua
+                locked = false,  -- the tree windows' lock: a drawn bool row on the Recipe tree page,
+                                 --   shared by the Recipe tree and (v0.2.0's M4) the Mats tree;
+                                 --   the lock mark and the row write it
+                -- drag-only, no default: point (the floating placement's drop point) }
     bar     = { enabled = true, layout = "bar", orientation = "horizontal", iconSize = 46,
                 spacing = 4, labels = true, counts = true, flyout = "hover", gridSort = "count",
                 order = { "Herb", "Ore", "Bar", "Stone", "Cloth", "Leather", "Meat", "Fish",
@@ -51,9 +57,10 @@ TradeCraftDB
 
 Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The Have mats filter's
 on/off (`NS.State.listFilter`, the chip on the Professions window) is session state too, and no row:
-a view toggle on Blizzard's list, off at every login and while stood down. The docked Recipe tree's
-collapse (its tab, `modules/TreePanel.lua`) and each tree's qty stepper and folds are session state
-too, and no rows: open and at 1 at every login (the plan's M5). So are the tree's item requests
+a view toggle on Blizzard's list, off at every login and while stood down. Each tree's qty stepper
+and folds, and whether the Recipe tree follows the selection or is pinned on an item, are session
+state too, and no rows: at 1 and following at every login (the plan's M5; v0.2.0 retired the
+collapse tab). So are the tree's item requests
 (`modules/TreeModel.lua`: the ids asked for and the ids whose load failed, cleared on stand-down).
 The shopping window's unticked rows (cleared when it closes), the tracker's "put away" (the close
 mark and `/tc track`) and the waypoint arrow's target and drag (LibKa0s-WaypointArrow-1.0 holds them
@@ -65,7 +72,7 @@ reset (launcher-§3).
 ## Writers
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
-control sets, each with one named writer: `tree.point` (modules/TreeWindow.lua's title-bar drag) and
+control sets, each with one named writer: `tree.point` (modules/RecipeTree.lua's title-bar drag stop while floating, and `RT.Float`, which floats the docked window where it is) and
 `bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
 per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow

@@ -29,8 +29,8 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 | Milestone | Status | Commits |
 |---|---|---|
 | M0 Classification fix (spec decision 1) | [x] done before this plan | aa633ce, merged 772de85 |
-| M1 Rename: Recipe Tree / Mats Tree | [x] done (unpushed) | 58cc033, b0d40d6 (ledger), fcdf5e9 (review test), `fix(review): M1 rename leftovers, button-face test, brand list` (hash filled in by M2's first commit) |
-| M2 One Recipe Tree window: two placements and its ingress | [ ] todo | |
+| M1 Rename: Recipe Tree / Mats Tree | [x] done (unpushed) | 58cc033, b0d40d6 (ledger), fcdf5e9 (review test), aa63d1b (review fix) |
+| M2 One Recipe Tree window: two placements and its ingress | [x] done (unpushed) | `feat(tree): one Recipe Tree window, docked or floating, opened by its button with the open state remembered` (hash filled in by M3's first commit) |
 | M3 Ka0s window chrome on the tree view (TC-07 retired) | [ ] todo | |
 | M4 Mats Tree window and cross-tree navigation | [ ] todo | |
 | M5 Recipe card and reagent card (prices, skill, Use text) | [ ] todo | |
@@ -130,6 +130,18 @@ These are the five inputs most likely to bite a player, each pinned by a test in
   - M1 review (2026-12-04, two reviews of 58cc033/b0d40d6, no blockers or majors): the missed renames in `DEPENDENCIES.md`, `.luacheckrc` and `tests/test_test_mode.lua` follow the rename; the button is named by its exact label "Recipe tree ›" in `docs/ARCHITECTURE.md`'s TREE_OPEN row and `RB.Buttons`' comment; the reagent-badges button case pins the face (`Recipe tree ›`, no `|T` escape); `NS.COMMANDS` is re-aligned and the data-flow tooltip bullet re-wrapped; the ledger rule now allows the per-milestone ledger commit M1 made (the history is left alone). Skipped: setting the window title from the mode before M4 (the review offered it as an alternative to the BAR-8 note; M3/M4 bring the real titles, so a temporary used-in title key would only be removed again).
   - `docs/data-flow.md` gains the shipped classification order under *Classification*, beside the README fix.
   - Test-first beyond the three named tests: the tooltip (`TradeCraft` first line), test-mode (sample brand), keybinds (`BINDING_HEADER_TRADECRAFT` still `Ka0s TradeCraft`) and mats-bar (hint) expectations moved first, and Step 2 ran 11 red.
+- **M2 decisions (2026-12-04).**
+  - **Every show the player asks for writes `tree.open = true`**, not only the button, `TREE_TOGGLE` and `ShowRecipe`: `/tc show`, `/tc toggle`, the launcher, the binding and `ShowItem` too, so a tree the player opened anywhere comes back with the Professions window. `RT.Show(opts)` and `RT.Hide(opts)` take `{ quiet = true }`, which test mode's own open and close use, so test mode never moves `tree.open`.
+  - **`tree.open` only acts on the docked placement.** The follower's OnShow brings the tree back only while `tree.dock` is on; a floating window is never reopened at login or by the host.
+  - **The Escape rule** compares `Compat.FrameTime()` (new, `GetTime()` under pcall; `GetTime` joins `.luacheckrc`'s read globals). The tree's own docked hide writes `false` and stamps the frame; the follower's OnHide in the same frame writes `true` back. So the reversed order costs one extra write rather than a deferred timer.
+  - **`tree.dock` off from the Recipe tree page while docked floats the window** at `tree.point` (it no longer hides, as v0.1.0's panel did); on, with the host open and `tree.open` true, it docks and shows.
+  - **`skipRender` is honored on a `bool` row**: the flow engine draws no control (pinned by the `tree.open` page case), and `/tc set tree.open` and the resets reach it exactly as they reach the `skin.*` skipRender rows. No new verb, so nothing is flagged.
+  - **The dock mark's tooltip** follows the state by setting the mark's `__tip`, the field WidgetsHeader reads on each hover; the crop is read back in the suite from the mark's recorded `__crop`.
+  - **`C.RECIPE_TREE.TITLE_H`** (30) carries the old `C.TREE_WINDOW.TITLE_H` until M3 removes it (D7).
+  - **`RT.Float()`** anchors `TOPLEFT` to UIParent's `BOTTOMLEFT` at the window's `GetLeft()` / `GetTop()` (both read as numbers, else the stored point is kept).
+  - **Diagnostics** reads one Recipe tree: `tree shown= placement= item= recipe= following=` and `tree attached= offset= open= locked= loadPending=`.
+  - **Tests:** the suites share `tests/tree_env.lua` (the fake Professions window moved out of `test_tree_view.lua`, plus the suite's own frame fidelity: Show/Hide fire OnShow/OnHide down the tree, IsVisible walks the parents, anchors and the movable flag are recorded; `tests/_kit/` is untouched). The v0.1.0 collapse-tab and `TREE_OPEN` cases are retired with the tab; the other "tree panel:" cases moved to `test_recipe_tree.lua`. Step 2 ran all 28 new cases red against the pre-M2 tree.
+  - **BLOCKED, for the owner: the `external-link` icon file.** Restoring `libs/LibKa0s/media/icons/external-link.tga` from the v1.127.0 tag (D6) was refused by this run's permission policy (it writes under `libs/`). The dock mark already names the catalog art `external-link`, which LibKa0s-Media resolves by name, so the gate is green, but in game the mark draws no art until the owner runs `git -C ../../LibKa0s show v1.127.0:LibKa0s/media/icons/external-link.tga > libs/LibKa0s/media/icons/external-link.tga` and adds `external-link` to CLAUDE.md's `LibKa0s icons:` line in the same commit (`test_vendor_sync` holds the two together). M3's `transfer` and M4's `chevron-left` meet the same step.
 - **File splits:**
   - rows leave `TreeView.lua` for `TreeRows.lua`;
   - slots leave `MatsBar.lua` for `MatsBarSlot.lua`;
@@ -216,7 +228,7 @@ profile.tree.locked -- bool schema row, default false, drawn on the Recipe tree 
                     -- through NS.SetByPath; read by both tree windows (M4's Mats Tree too)
 ```
 
-- [ ] Step 1: write the failing tests in `tests/test_recipe_tree.lua`.
+- [x] Step 1: write the failing tests in `tests/test_recipe_tree.lua`.
   - "recipe tree: one frame, a child of UIParent in both placements": `RT.Frame():GetParent() == UIParent` docked and floating; `RT.Frame():GetName() == "TradeCraftRecipeTree"`.
   - "recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab": with a fake 30 px side tab, TOPLEFT is at pf TOPRIGHT x = 30 + GAP; `RT.Tab == nil`.
   - "recipe tree: never writes to ProfessionsFrame": the moved v0.1.0 case, extended with a float, a dock and a pf hide/show.
@@ -236,22 +248,22 @@ profile.tree.locked -- bool schema row, default false, drawn on the Recipe tree 
   - "recipe tree: follows RECIPE_SELECTED; ShowItem pins it until ShowRecipe".
   - The v0.1.0 window cases, renamed: show/hide/toggle, `/tc tree <id>`, refused while disabled, the drop point, HIGH strata (floating) and UISpecialFrames, stood down hides and unregisters.
   - Update the callers' suites listed under Files (perf scenarios, load order, surface parity, test mode, tree model, tree view, mats bar, keybinds) to `NS.RecipeTree`.
-- [ ] Step 2: run. Expect FAIL (`NS.RecipeTree` is nil).
-- [ ] Step 3: implement as *Builder decisions* says.
+- [x] Step 2: run. Expect FAIL (`NS.RecipeTree` is nil).
+- [x] Step 3: implement as *Builder decisions* says.
   - The follower is `CreateFrame("Frame", nil, pf)`, sized 1×1, its scripts calling `RT.OnHostShown(true|false)`. Its OnHide stamps the frame it ran in (`GetTime()`), for the Escape rule.
   - The quiet hide sets a local flag around `frame:Hide()`, and the window's OnHide writes `tree.open = false` (through `NS.SetByPath`) only when that flag is clear and the host is not going away in the same frame.
   - The edge re-read keeps v0.1.0's "now and next frame" on every host show.
   - The dock mark is a `HeaderButtons` extra `{ key = "dock", icon = "external-link", tip = …, onClick = … }` (a catalog name, not `NS.Icon`).
   - Rename the perf scenarios and the `PerfSetup` comment to the Recipe Tree.
-- [ ] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
-- [ ] Step 5: docs and smoke.
+- [x] Step 4: run the gate. Expect PASS, luacheck 0/0, lizard clean.
+- [x] Step 5: docs and smoke.
   - `ARCHITECTURE.md`: Overview; Taint Notes (follower frame, nothing hooked on ProfessionsFrame); Known Limitations (the collapse tab is gone); bus row `TREE_TOGGLE`; deviation **TC-06 retired**: its register row is removed, because the tree windows now carry the standard lock mark (owner ruling 3).
   - `module-map.md`, `schema.md` (`tree.locked` as a drawn `bool` row, default false, shared by both tree windows; `tree.open` as a `bool` row with `skipRender`, default true, written through `NS.SetByPath` by its one writer `modules/RecipeTree.lua`; the Writers section's `tree.point` writer renamed; session state loses the collapse), `data-flow.md`, `settings-panel.md` (the row is not drawn), `performance.md` (the `tree` bracket).
   - `smoke-tests.md`:
     - retire TREE-5 (collapse tab; the number is never reused);
     - update TREE-1, TREE-6 and TREE-12;
     - add **TREE-13** (`Recipe tree ›` opens and closes the tree and the choice survives closing the Professions window and `/reload`), **TREE-14** (drag the docked title bar → it floats where dropped; the dock mark returns it, and clicked again undocks it; `/reload` keeps the placement), **TREE-15** (docked clear of ForeverCore's and WhatsTraining's tabs, with no ‹ tab; open the character pane with Professions open: the pushed panel and the side tabs are not covered by the docked tree), **TREE-16** (the binding with the Professions window closed opens it floating; opening Professions then docks it; also the lock mark: locked, the floating tree does not move and the docked one does not drag off to float, and the dock mark still works; the lock survives `/reload`) and **TREE-21** (Escape with both windows open closes both; reopening Professions brings the tree back).
-- [ ] Step 6: regenerate test-cases and the badge, then commit `feat(tree): one Recipe Tree window, docked or floating, opened by its button with the open state remembered`.
+- [x] Step 6: regenerate test-cases and the badge, then commit `feat(tree): one Recipe Tree window, docked or floating, opened by its button with the open state remembered`.
 
 **TC-07:** not yet (the tree still draws its host footer). It retires in M3.
 

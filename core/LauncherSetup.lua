@@ -57,8 +57,8 @@ NS.Launcher = lib:New({
     toggleLock     = function() runVerb(NS.GetSetting("locked") and "unlock" or "lock") end,
     isTestMode     = function() return NS.IsTestMode() end,
     toggleTestMode = function() runVerb("test") end,
-    isWindowShown  = function() return NS.TreeWindow.IsShown() end,
-    toggleWindow   = function() NS.TreeWindow.Toggle() end,
+    isWindowShown  = function() return NS.RecipeTree.IsShown() end,
+    toggleWindow   = function() NS.RecipeTree.Toggle() end,
     -- The one extra row (launcher-§2): the mats bar, whose click is the `bar` verb's own handler.
     extraEntries   = {
         { label   = NS.L["Mats bar"],

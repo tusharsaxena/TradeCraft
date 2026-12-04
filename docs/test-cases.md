@@ -54,7 +54,7 @@ Total.
 - bus: the catalog is strict, so a misspelled constant raises instead of going silent
 - bus: a subscriber on its own target receives a published message
 - bus: the data core's six messages are declared, PascalCase on the wire (the plan's M2)
-- bus: the reagent badges' two buttons send TREE_OPEN and SHOP_ADD (the plan's M4)
+- bus: the reagent badges' two buttons send TREE_TOGGLE and SHOP_ADD (the plan's M4)
 
 ### test_counts.lua (7)
 
@@ -187,7 +187,7 @@ Total.
 - reagent badges: detail line names the best source
 - reagent badges: a rare drop reads <0.1%, never 0%
 - reagent badges: the vendor named is the nearest one on the player's map
-- reagent badges: the buttons send TREE_OPEN and SHOP_ADD for the selected recipe
+- reagent badges: the buttons send TREE_TOGGLE and SHOP_ADD for the selected recipe
 - reagent badges: AllocationsModified repaints a changed recipe, in either callback shape
 - reagent badges: an AllocationsModified burst repaints at most once
 - reagent badges: an error inside a refresh never escapes the hooks
@@ -224,7 +224,7 @@ Total.
 - tree model: one recipe using the item reads in the singular
 - tree model: an item no recipe uses has an empty used-in root
 
-### test_tree_view.lua (22)
+### test_tree_view.lua (14)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -234,19 +234,11 @@ Total.
 - tree view: no Full load in combat
 - tree view: the first open loads Full out of combat; fullDB never loads only the base
 - tree view: an open window that was never given a root loads nothing
-- tree panel: panel never writes to ProfessionsFrame
-- tree panel: docks on the window's right edge, past another addon's side tabs, re-anchored on show
-- tree panel: sends RECIPE_SELECTED on both callback shapes and follows it
-- tree panel: the collapse tab hides and shows the panel; tree.dock off keeps it away
-- tree panel: TREE_OPEN opens the docked panel, or the window when the dock is off
-- tree panel: stood down, the panel hides and the selection callback goes
 - tree window: Alt+click on an item link opens the tree on it, Shift (chat insert) never does
 - tree view: fullDB never, the base load deferred by combat redraws the tree
 - tree view: a view opened in combat and closed before it ends loads when it is shown again
 - tree view: an item root's footer sends crafts of its maker, and refuses an unlearned maker
 - tree view: a limited vendor line carries its stock
-- tree panel: the collapsed tab re-anchors past a side tab that appeared later
-- tree panel: the panel's show refreshes the tree, and a re-fired selection keeps its folds
 - tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action
 
 ### test_slash.lua (8)
@@ -260,16 +252,37 @@ Total.
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 - slash: help names the Recipe tree
 
-### test_tree_window.lua (8)
+### test_recipe_tree.lua (29)
 
-- tree window: show, hide and toggle
-- tree window: the body says what to do outside test mode
-- tree window: `/tc tree <id>` opens the window on that item
-- tree window: refused while disabled, with the disabled line
-- tree window: the drop point is saved and read back
-- tree window: strata from the layers table, closed by Escape
-- tree window: HIGH strata, a window opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)
-- tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
+- recipe tree: one frame, a child of UIParent in both placements
+- recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
+- recipe tree: never writes to ProfessionsFrame
+- recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
+- recipe tree: Placement reads the follower's visibility, not its shown flag
+- recipe tree: the Recipe tree button toggles it and remembers
+- recipe tree: the button shows this recipe when the tree shows another root
+- recipe tree: tree.open is a schema row, default true, drawn by no control
+- recipe tree: docked hides with ProfessionsFrame and returns on its next show only when left open; floating stays
+- recipe tree: Escape (a plain hide) remembers closed
+- recipe tree: Escape while docked closes both and keeps it open for next time
+- recipe tree: dragging the docked title bar floats it where it was
+- recipe tree: the dock mark docks and undocks
+- recipe tree: docking with the Professions window closed stays where it floats and docks on the next show
+- recipe tree: the binding opens it floating while the Professions window is closed, writing no tree.dock; Professions opening then docks it
+- recipe tree: lock mark present; locked blocks drag-to-float and moving
+- recipe tree: sends RECIPE_SELECTED on both callback shapes and follows it
+- recipe tree: follows RECIPE_SELECTED; ShowItem pins it until ShowRecipe
+- recipe tree: re-anchors past a side tab on every host show
+- recipe tree: the host's show refreshes the tree, and a re-fired selection keeps its folds
+- recipe tree: stood down, the window hides, writes nothing and the selection callback goes
+- recipe tree: show, hide and toggle
+- recipe tree: the body says what to do outside test mode
+- recipe tree: `/tc tree <id>` opens the window on that item
+- recipe tree: refused while disabled, with the disabled line
+- recipe tree: the floating drop point is saved and read back
+- recipe tree: floating, HIGH strata from the layers table, closed by Escape
+- recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
+- recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 
 ### test_matsbar.lua (36)
 
@@ -610,9 +623,9 @@ Total.
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 18 |
-| test_tree_view.lua | 22 |
+| test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
-| test_tree_window.lua | 8 |
+| test_recipe_tree.lua | 29 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
@@ -638,4 +651,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **460** |
+| **Total** | **473** |
