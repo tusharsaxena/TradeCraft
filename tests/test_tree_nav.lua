@@ -98,6 +98,33 @@ test("tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift
     c.done()
 end)
 
+test("tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it", function()
+    -- red under: the way back to the recipe card collapsing the whole tree (the R1 review: root band
+    -- click = select only, pending the owner's ruling)
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT, TR = NS.RecipeTree, NS.TreeRows
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    local count = #view:Rows()
+    rowFor(view, I.herb).select:__fire("OnClick", "LeftButton")
+    assertEqual(view:Selected(), rowFor(view, I.herb).node.key, "the herb's card")
+    local root = view:Rows()[1]
+    local key = root.node.key
+    root.select:__fire("OnClick", "LeftButton")
+    assertEqual(view:Selected(), key, "the root's card is back")
+    assertTrue(view:IsExpanded(key), "the tree stays open")
+    assertEqual(#view:Rows(), count, "every row still shows")
+    local _, lines = TR.Tooltip(view, root.node)
+    local hinted = false
+    for _, l in ipairs(lines) do hinted = hinted or l == L["Click: show its card · the arrow folds or unfolds it"] end
+    assertTrue(hinted, "its hint says so")
+    view:Rows()[1].toggle:__fire("OnClick")
+    assertFalse(view:IsExpanded(key), "the chevron folds the root")
+    assertEqual(#view:Rows(), 1, "down to the band")
+    c.done()
+end)
+
 test("tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name", function()
     -- red under: v0.2.0's "Mats tree" word over the name, a mark under the Have cell, a mark on every
     -- row, or a band whose mark hides until hovered
@@ -106,7 +133,15 @@ test("tree rows: the go mark sits in its own 22 px column, shown on the hovered 
     local RT, TR = NS.RecipeTree, NS.TreeRows
     local TREE = NS.Constants.TREE
     assertEqual(TR.GO_W, 22, "the go column is 22 px")
+    -- the size each mark was laid out at (its HeaderButton's SetSize, recorded)
+    local sizes, header = setmetatable({}, { __mode = "k" }), NS.Widgets.HeaderButton
+    NS.Widgets.HeaderButton = function(...)
+        local b = header(...)
+        if b then rawset(b, "SetSize", function(self, w, h) sizes[self] = { w, h } return self end) end
+        return b
+    end
     RT.ShowRecipe(I.dagger)
+    NS.Widgets.HeaderButton = header
     local view = RT.View()
     view:Layout(NS.Constants.RECIPE_TREE.W)
     local chrome = RT.Chrome()
@@ -117,7 +152,10 @@ test("tree rows: the go mark sits in its own 22 px column, shown on the hovered 
         local point, rel, relPoint, x = row.mark:GetPoint(1)
         assertEqual(point .. ">" .. relPoint, "RIGHT>RIGHT", "the mark is at the row's right edge")
         assertTrue(rel == row.frame and x == 0, "flush with it")
-        assertEqual(row.mark.goW, TR.GO_W, "in the go column")
+        assertEqual(sizes[row.mark] and sizes[row.mark][1], TR.GO_W, "laid out the go column's width")
+        local sp, srel, srp, sx = row.select:GetPoint(2)
+        assertEqual(sp .. ">" .. srp, "RIGHT>RIGHT", "the select button reaches the row's right edge")
+        assertTrue(srel == row.frame and sx == 0, "under the go column too")
         assertEqual(select(4, row.cells.have:GetPoint(1)), -TR.GO_W - TREE.GAP, "the Have cell sits left of the go column")
         local depth = (tonumber(row.node.depth) or -1) + 1
         local nameRight = depth * TREE.INDENT + TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP + row.name:GetWidth()
@@ -131,6 +169,10 @@ test("tree rows: the go mark sits in its own 22 px column, shown on the hovered 
     herb.select:__fire("OnLeave")
     assertFalse(herb.mark:IsShown(), "gone with the pointer")
     assertTrue(root.mark:IsShown(), "the band's stays")
+    -- a pointer entering from the card pane's side lands on the select button, under the hidden mark
+    herb.select:__fire("OnEnter")
+    assertTrue(herb.mark:IsShown(), "entering at the far right shows the mark")
+    herb.select:__fire("OnLeave")
     c.done()
 end)
 

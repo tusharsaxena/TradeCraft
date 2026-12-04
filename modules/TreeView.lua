@@ -448,7 +448,8 @@ local function buildPanes(view)
 end
 
 --- A view on `parent`, filling it. `opts.width` lays the panes before the first size change, and
---- `opts.treeWidth` is the tree pane's width (C.RECIPE_TREE.TREE_W by default); `opts.isOpen()` says whether its host is on screen (the loads and the refreshes ask).
+--- `opts.treeWidth` is the tree pane's width (C.RECIPE_TREE.TREE_W by default); `opts.isOpen()` says
+--- whether its host is on screen (the loads and the refreshes ask).
 --- `opts.columns` are the rows' columns (NS.TreeRows.RecipeColumns by default), `opts.detail(view,
 --- pane, node)` paints the right pane (the source list without it), `opts.actionBar` takes the
 --- stepper and the two action buttons, `opts.onStatus(text)` hears the roll-up, `opts.onLayout(w)`

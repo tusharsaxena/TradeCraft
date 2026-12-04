@@ -40,8 +40,8 @@ local _, NS = ...
 --
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
 -- placements, the marks swap · shop · dock · lock · settings · close, the test strip, the column header
--- Reagent / Source / Have (and the go column, modules/TreeRows.lua), the action bar (the stepper, Track and + Shopping list) and the library
--- Footer (the roll-up left, the version right). The swap mark (`transfer`, v0.2.0's M4) opens the
+-- Reagent / Source / Have (and the go column, modules/TreeRows.lua), the action bar (the stepper,
+-- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The swap mark (`transfer`, v0.2.0's M4) opens the
 -- selected row (the root when none) in the Mats tree (NS.TreeNav.Swap); with no target there (no
 -- recipe, an enchant) it is disabled and dimmed, repainted after every paint of the view. The shop mark
 -- (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle); its

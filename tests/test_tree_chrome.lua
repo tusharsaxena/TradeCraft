@@ -120,6 +120,8 @@ test("tree rows: a recipe root and a crafted reagent with children draw as heade
         assertTrue(got ~= nil and math.abs(got[1] - want[1]) < 1e-6 and math.abs(got[4] - (want[4] or 1)) < 1e-6,
             what .. ": filled in tc.headerBg")
         assertEqual(roles[row.name], "heading", what .. ": the name in the heading token")
+        assertEqual(rawget(row.name, "__template"), "GameFontNormal", what .. ": a size up from a row's name")
+        assertTrue(row.name:IsShown() and not row.plainName:IsShown(), what .. ": the band's name string alone")
         assertFalse(row.cells.source:IsShown(), what .. ": no Source cell on a band")
         assertTrue(row.cells.have:IsShown(), what .. ": the count sits at the right")
         assertFalse(on(last[row.frame], "stripe"), what .. ": no stripe")
@@ -130,6 +132,7 @@ test("tree rows: a recipe root and a crafted reagent with children draw as heade
     assertFalse(TR.IsBand(view, herb.node), "a gathered reagent is a row")
     assertFalse(herb.bandBg:IsShown(), "with no band fill")
     assertEqual(roles[herb.name], "body", "its name in the body token")
+    assertEqual(rawget(herb.name, "__template"), "GameFontHighlightSmall", "in the row's small face")
     assertTrue(herb.cells.source:IsShown(), "and its Source cell")
     -- Review Focus 1: a skin switch repaints the band.
     local color = NS.Skin.Color
@@ -137,9 +140,18 @@ test("tree rows: a recipe root and a crafted reagent with children draw as heade
         if name == "tc.headerBg" then return 0.1, 0.2, 0.3, 0.5 end
         return color(name, ...)
     end
+    -- a selected band shows it (its card is up): the list's selection, still no stripe or hover
+    assertFalse(on(last[root.frame], "selected"), "nothing selected yet")
+    root.select:__fire("OnClick", "LeftButton")
+    root = view:Rows()[1]
+    assertTrue(on(last[root.frame], "selected"), "the selected band takes the list's selection")
+    assertFalse(on(last[root.frame], "stripe") or on(last[root.frame], "hover"), "and nothing else of the wash")
+    assertFalse(on(last[rowFor(view, I.herb).frame], "selected"), "no other row looks selected")
     NS.SkinRepaint()
     local got = rawget(root.bandBg, "__color")
     assertTrue(math.abs(got[3] - 0.3) < 1e-6 and math.abs(got[4] - 0.5) < 1e-6, "the switch repainted the band")
+    view:Paint()
+    assertTrue(on(last[view:Rows()[1].frame], "selected"), "a repaint after the switch re-sends the selection")
     NS.Skin.Color, NS.Skin.Text = color, text
     restore()
     c.done()
@@ -195,7 +207,7 @@ end)
 
 test("tree chrome: rows stripe every other row, and hover and selection go through ListRow", function()
     -- red under: the v0.1.0 tc.pipSubBg selection mark, no stripe, or no hover wash (the header bands,
-    -- rows 1 and 2 here, take no wash: the window redo's decision 2)
+    -- rows 1 and 2 here, take no stripe or hover: the window redo's decision 2)
     local c = setup()
     local NS = c.NS
     local RT = NS.RecipeTree

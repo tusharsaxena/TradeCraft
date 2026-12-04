@@ -80,6 +80,7 @@ L["Choose a skin: open the skin picker"] = true
 L["Click a mat on the mats bar to see the recipes that use it."] = true
 L["Click: Mats tree"] = true
 L["Click: fold or unfold it, and show its card"] = true
+L["Click: show its card · the arrow folds or unfolds it"] = true
 L["Click: select it"] = true
 L["Click: show its sources"] = true
 L["Click: show its sources · the arrow opens or closes it"] = true

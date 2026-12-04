@@ -507,6 +507,38 @@ test("recipe card: the pane follows the selected row: a recipe row draws the rec
     c.done()
 end)
 
+test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card and in its tooltip extras with the block on", function()
+    -- red under: the window redo's decision 3 taking v0.2.0's gray row text off the row and putting it
+    -- nowhere live (the R1 review: TR.ItemExtras dropped it whenever the TradeCraft block wrote)
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local TR = NS.TreeRows
+    assertTrue(NS.db.profile.tooltip.enabled, "the block is on by default")
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
+    local cases = {
+        { id = I.herb, note = L["Made by %s"]:format("Fixture smelt") .. " · " .. L["made from itself"] },
+        { id = I.bar, note = L["Made by %s"]:format("Fixture smelt") .. " · " .. L["deeper sub-recipes not shown"] },
+    }
+    for _, case in ipairs(cases) do
+        local row = rowFor(view, case.id)
+        row.node.note = case.note
+        row.select:__fire("OnClick", "LeftButton")
+        local shown = NS.TreeCard.Lines(view)
+        local want = shown[2] and shown[2]:find(case.note, 1, true) ~= nil
+        assertTrue(want, case.note .. ": under the card's name:\n" .. texts(shown))
+        local r, g, b = NS.SkinColor("text.muted")
+        local hex = ("|cff%02x%02x%02x"):format(math.floor(r * 255 + 0.5), math.floor(g * 255 + 0.5), math.floor(b * 255 + 0.5))
+        assertEqual(shown[2]:sub(1, #hex), hex, case.note .. ": in text.muted")
+        local found = false
+        for _, l in ipairs(TR.ItemExtras(view, row.node, true)) do
+            found = found or (type(l) == "table" and l.left == case.note)
+        end
+        assertTrue(found, case.note .. ": in the tooltip extras while the block wrote")
+    end
+    c.done()
+end)
+
 test("recipe card: building a card never loads ForeverDB", function()
     -- red under: a ForeverDB load out of the card's model (prices, sources, the reagent card)
     local c = setup()

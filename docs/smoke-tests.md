@@ -126,8 +126,10 @@ plan's M4, and CARD with its M5.
   Professions window → the tooltip reads Docks beside the Professions window when it opens, then Dock
   beside the Professions window. `/reload` with it floating, then docked → the placement survives each
   time. On a narrow screen (or with the Professions window moved right) the docked tree (720 px wide,
-  as floating: TREE-23) runs off the edge rather than sliding over the window. Float it and press Alt+Z twice, then close and reopen the
-  Professions window with the dock on → it still comes back. Result:
+  as floating: TREE-23) runs off the edge rather than sliding over the window (known-limitations.md;
+  note how much of the card pane is cut at the default UI scale, for the owner's fallback ruling).
+  Float it and press Alt+Z twice, then close and reopen the Professions window with the dock on → it
+  still comes back. Result:
 - **TREE-15. Docked clear of side tabs and pushed panels.** With ForeverCore and WhatsTraining
   enabled, open a profession → the docked tree sits past their side tabs and there is no ‹ tab. Open
   the character pane (C) with the Professions window open → the pushed panel and the side tabs are
@@ -182,17 +184,23 @@ plan's M4, and CARD with its M5.
   the tree docked → the window is 720 px wide (about three quarters of the Professions window's
   width at the default scale) and takes the Professions window's height; the tree pane on the left
   is 330 px and the card takes the rest. Float it with the dock mark → the same width and the same
-  split, its own height. Dock it again → unchanged. Under either placement a reagent row's name
-  never runs under the Source column, and no row carries gray text under or beside its name.
-  Result:
+  split, its own height. Dock it again → unchanged. At the default UI scale on a 16:9 screen, note
+  whether the docked window's right edge (the card pane) runs past the screen (known-limitations.md).
+  Under either placement a reagent row's name never runs under the Source column, and no row carries
+  gray text under or beside its name. Select a reagent whose sub-recipe is not learned → the card
+  shows "not learned" in muted text under its name, and its tooltip carries the same note. Point at
+  a row from the card pane's side (the last column first) → its ↗, its hover and its tooltip show at
+  once. Result:
 - **TREE-24. Header bands like Character Ledger's** (the window redo's decision 2). Open a recipe
   with a crafted reagent that has its own mats (a bar from ore, a thread from cloth) → the recipe row
   and the crafted reagent draw as dark bands (the same fill as Character Ledger's block headers),
-  with a chevron at the left, the name in gold, the count at the right and the ↗ mark in the last
-  column always showing; the crafted reagent's band is indented under the recipe's. Click anywhere
-  on a band → it folds; click again → it unfolds, and its card shows on the right. Ctrl-click a band
-  → the Mats tree opens on it; right-click → the row menu; Shift-click → the link; none of these
-  folds it. Point at a plain reagent row → its ↗ shows in the last column and goes when the pointer
+  with a chevron at the left, the name in gold a size up from a reagent's, the count at the right and
+  the ↗ mark in the last column always showing; the crafted reagent's band is indented under the
+  recipe's. Click anywhere on the crafted reagent's band → it folds and its card shows on the right,
+  and the band shows the list's selection (its outline); click again → it unfolds. Select a reagent
+  row, then click the recipe's band → the recipe card is back and the tree stays open (the root band
+  only selects; its chevron folds it). Ctrl-click a band → the Mats tree opens on it; right-click →
+  the row menu; Shift-click → the link; none of these folds it. Point at a plain reagent row → its ↗ shows in the last column and goes when the pointer
   leaves; the ↗ never sits on the name or the Source text. Switch the skin with the tree open → the
   bands repaint with no `/reload`. Result:
 - **TREE-25. The shop mark** (the window redo's decision 10). Click the Recipe tree's shop mark (the

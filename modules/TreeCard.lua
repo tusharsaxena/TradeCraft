@@ -16,8 +16,11 @@ local addonName, NS = ...
 -- a chance, "no skill-ups" at or above gray, "N reagents have no price" while partial), or "No auction
 -- data".
 --
--- THE REAGENT CARD: the name, held and needed, its sources (each a waypoint, as the source list's),
--- its price, "Used in N recipes, K known" and the "Open in the Mats tree" link (NS.TreeNav.Open).
+-- THE REAGENT CARD: the name, the row's note under it in `text.muted` ("Made by X", "not learned",
+-- the yield, "made from itself", "deeper sub-recipes not shown", "No recipe data": v0.2.0's gray row
+-- text, which the window redo's decision 3 took off the row), held and needed, its sources (each a
+-- waypoint, as the source list's), its price, "Used in N recipes, K known" and the "Open in the Mats
+-- tree" link (NS.TreeNav.Open).
 --
 -- LINES are painted through the view's pooled line list (NS.TreeView.PaintLines), so the pane scrolls
 -- as the source list does; the bar sits over its own line. They are built once per rebuild and
@@ -179,6 +182,7 @@ local function reagentLines(view, node)
     local card = NS.RecipeCard.Reagent(node)
     local out = {}
     add(out, card.name or L["Unknown"])
+    if node.note and node.note ~= "" then add(out, tint("text.muted", node.note)) end
     add(out, L["Held %d · needed %d"]:format(card.have, card.need))
     for _, s in ipairs(card.sources) do add(out, s.text, { src = s.src }) end
     add(out, priceLine(card))

@@ -25,6 +25,12 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   on the next frame); a tab parented elsewhere, or one that appears while the window is already
   shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
   `Recipe tree ›` button opens and closes the tree.
+- Docked, the Recipe tree is 720 px wide (the window redo's decision 1) and not clamped to the screen,
+  so it never covers the Professions window. On a narrow screen or at a large UI scale its card pane
+  runs past the right edge (at the default scale on a 16:9 screen, about 1365 units across, a
+  Professions window ending near 1040 leaves room for less than half of it); floating, it clamps. A
+  fallback (float, or dock on the host's left, when the host's right edge plus 720 passes the screen)
+  waits on the owner's ruling after the in-game check (smoke rows TREE-14, TREE-23).
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).

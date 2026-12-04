@@ -158,14 +158,16 @@ and unregistered by the stand-down.
   token, then have/need; then the 22 px go column, `C.TREE.GO_W`), with no sub-text under the name.
   In the Recipe tree the root and every crafted reagent with children draw as header bands
   (`NS.TreeRows.IsBand`, `PaintBand`: a `tc.headerBg` fill following `list.header.bg`, inset by the
-  depth, the name in `heading`, the count and the go mark at the right, no Source cell, no wash); a
-  plain click on a band folds or unfolds it (`View:Toggle(key, true)`) and selects it. The plain
+  depth, the name in `heading` on its own GameFontNormal string, the count and the go mark at the
+  right, no Source cell, no stripe or hover, the list's selection when selected); a plain click on a
+  nested band folds or unfolds it (`View:Toggle(key, true)`) and selects it, and on the root band
+  only selects it (`View:Select`: the way back to the recipe card; its chevron folds it). The plain
   rows' washes are the skin's list rows (`S.ListRow`: stripe, hover, selection) and each row's
   tooltip opens beside the window (docked, beside the window and
   ProfessionsFrame together). A recipe row's (`Tip.ShowLines` with the skin owner `TradeCraft`) names
   the node with its note, source (in its badge color) and count; a reagent or mat row's is the game's
   item tooltip (owner ruling 8, `NS.Tooltip.ShowItem`, see *Item tooltip*) with `Need N · Have N`, the
-  note and source while the TradeCraft block is off, and the click hints after it. A repaint under a
+  note (always), the source while the TradeCraft block is off, and the click hints after it. A repaint under a
   still pointer (wheel, rebuild) re-shows it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
   the cells and the go column (`NS.TreeRows.FitName`, the pane width from `View:Layout`: the Recipe
   tree's pane is `C.RECIPE_TREE.TREE_W`, 330 px, in both placements). Selecting lists the node's sources on the right: makers, vendors
@@ -200,7 +202,8 @@ and unregistered by the stand-down.
   partial while a reagent is unpriced) and the vendor sell (`Compat.ItemSellPrice` x madeMin) and
   auction lines (the auction value net of the house's `C.PRICES.AUCTION_CUT`), each with profit per skill-up (profit / chance), per craft without a chance, "no
   skill-ups" at gray, and withheld ("N reagents have no price") while partial; "No auction data"
-  without Auctionator or a scan. Any other row draws `NS.RecipeCard.Reagent(node)`: held and needed,
+  without Auctionator or a scan. Any other row draws `NS.RecipeCard.Reagent(node)`: the row's note
+  under its name in `text.muted` (not learned, the yield, a cycle, the depth cap), held and needed,
   `TV.SourcesFor(node)` (each a waypoint), its unit price, "Used in N recipes, K known" and "Open in
   the Mats tree" (`NS.TreeNav.Open`). The lines paint through the view's pooled line list
   (`TV.PaintLines`) and are built once per rebuild and selection, and again on a skin switch (the

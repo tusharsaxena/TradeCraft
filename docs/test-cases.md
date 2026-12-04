@@ -328,9 +328,10 @@ Total.
 - mats tree: test mode shows the used-in sample under the strip
 - mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
 
-### test_tree_nav.lua (16)
+### test_tree_nav.lua (17)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
+- tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
 - tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name
 - tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
 - tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20
@@ -347,7 +348,7 @@ Total.
 - tree nav: Show in Professions is absent while a linked or guild profession is open
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
 
-### test_recipe_card.lua (22)
+### test_recipe_card.lua (23)
 
 - recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
 - recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
@@ -364,6 +365,7 @@ Total.
 - recipe card: at gray the profit lines read no skill-ups
 - recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree
 - recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
+- recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card and in its tooltip extras with the block on
 - recipe card: building a card never loads ForeverDB
 - recipe card: a Use spell already cached with no description is waited on once and never re-enters the painter
 - recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
@@ -760,8 +762,8 @@ Total.
 | test_recipe_tree.lua | 41 |
 | test_tree_chrome.lua | 16 |
 | test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 16 |
-| test_recipe_card.lua | 22 |
+| test_tree_nav.lua | 17 |
+| test_recipe_card.lua | 23 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 50 |
 | test_waypoint.lua | 12 |
@@ -788,4 +790,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **590** |
+| **Total** | **592** |
