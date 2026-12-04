@@ -30,7 +30,7 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 |---|---|---|
 | M0 Classification fix (spec decision 1) | [x] done before this plan | aa633ce, merged 772de85 |
 | M1 Rename: Recipe Tree / Mats Tree | [x] done (unpushed) | 58cc033, b0d40d6 (ledger), fcdf5e9 (review test), aa63d1b (review fix) |
-| M2 One Recipe Tree window: two placements and its ingress | [x] done (unpushed) | `feat(tree): one Recipe Tree window, docked or floating, opened by its button with the open state remembered` (hash filled in by M3's first commit) |
+| M2 One Recipe Tree window: two placements and its ingress | [x] done (unpushed) | 67c2c17, `docs(plan): mark M2 done in the run ledger` (ledger) |
 | M3 Ka0s window chrome on the tree view (TC-07 retired) | [ ] todo | |
 | M4 Mats Tree window and cross-tree navigation | [ ] todo | |
 | M5 Recipe card and reagent card (prices, skill, Use text) | [ ] todo | |
