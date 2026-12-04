@@ -164,6 +164,11 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
   on the next frame); a tab parented elsewhere, or one that appears while the window is already
   shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
   `Recipe tree ›` button opens and closes the tree.
+- The dock mark draws its `D` glyph, not the `external-link` arrow, until the owner restores that
+  icon's file from the vendored tag (v0.2.0 plan D6; this run may not write under `libs/`).
+  `C.ICONS_PENDING` lists it, so the mark asks for no art LibKa0s-Media would resolve to a blank
+  texture; the restore commit declares it on CLAUDE.md's `LibKa0s icons:` line and takes it out of
+  that table (`icons: every art name the code asks for ...` holds the three together).
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).
@@ -257,6 +262,9 @@ Frozen and generated material is out of the map and named once per directory (do
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
+| standalone-windows (*Window chrome geometry*) | `C.RECIPE_TREE.TITLE_H` (30) and `C.SHOP_WINDOW.TITLE_H` (26) copy the skin's `title.height` instead of reading the token (v0.2.0 plan D7) | Existing drift, carried while the windows are rebuilt on the shared chrome; the copy keeps the title bars' height unchanged in the meantime | 2026-12-04, v0.2.0 plan | M3 (`C.RECIPE_TREE.TITLE_H` goes with `NS.TreeChrome`) and M6 (`C.SHOP_WINDOW.TITLE_H`) |
+| frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
+| library-stack-§7 (a documented-internal `__` member is not contract) | The Recipe tree's dock mark sets `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so its tooltip follows the placement (Undock / Dock beside the Professions window / Docks beside the Professions window when it opens) | v1.127.0 publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the write; a renamed field turns `recipe tree: the dock mark docks and undocks` red |
 | standalone-windows (*The footer*, v2.110.0) | The Recipe tree's roll-up footer (the two-line roll-up, the stepper, Track and + Shopping list, `modules/TreeView.lua`) is host-built, not `LibKa0s-Widgets-1.0`'s `Footer` | The library Footer's hairline runs LibKa0s-Core's pixel watch (`__WatchPixels`), which post-hooks `SetScale` on every ancestor. For v0.1.0's docked panel, parented to ProfessionsFrame, that wrote a key onto it, which the Global Constraints forbid and `recipe tree: never writes to ProfessionsFrame` pins (the window is UIParent's since v0.2.0's M2; the row retires in M3). The shopping window's footer is the library's. Audit `TC-07` (`docs/audits/2026-12-04/`); filed as [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) | 2026-12-04, owner ruling | [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) ships (the pixel watch stops at frames the addon does not own) |
 
 The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
@@ -269,10 +277,12 @@ persisted position) are not owed in full, and no deviation row is needed:
 - The **tracker** (`modules/Tracker.lua`) is a T1 HUD element, like the mats bar: HUD strata, no
   Escape close, not toplevel, moved by its header and locked by the `tracker.locked` row, its drop
   point persisted per character (`char.trackerPoint`).
-- The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame,
-  like the docked Recipe tree beside ProfessionsFrame: placed by an anchor to the merchant's right edge
-  (the screen's center with no merchant), so it is not movable and persists no position; it still
-  takes the window tier, SetToplevel and Escape (UISpecialFrames).
+- The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
+  placed by an anchor to the merchant's right edge (the screen's center with no merchant), so it is
+  not movable and persists no position; it still takes the window tier, SetToplevel and Escape
+  (UISpecialFrames). The Recipe tree is not a companion: since v0.2.0's M2 it is one primary window
+  in both placements, movable (its docked title bar drags off to float), with a saved `tree.point`
+  and the close, settings and lock marks.
 
 If the owner reads either as a standalone window, these become Documented deviations rows.
 
@@ -280,7 +290,7 @@ If the owner reads either as a standalone window, these become Documented deviat
 opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
 ruling of 2026-12-04. The Recipe tree is HIGH while floating; docked, it takes ProfessionsFrame's
 strata (`Compat.FrameStrata`, MEDIUM when unreadable), so it does not cover the panels pushed beside
-the Professions window (v0.2.0 plan D10; smoke row TREE-15). The HUD pair (mats bar, tracker) stays `MEDIUM`, and the flyout `HIGH` (`HUD_POPUP`).
+the Professions window (v0.2.0 plan D10, a register row; smoke row TREE-15). The HUD pair (mats bar, tracker) stays `MEDIUM`, and the flyout `HIGH` (`HUD_POPUP`).
 
 ### Files over the 1500-line cap
 

@@ -28,6 +28,10 @@ end
 
 local function marks(RT) return RT.Frame().headerButtons.extras end
 
+-- The owner's D6 restore, as if landed: external-link leaves C.ICONS_PENDING (before the window is
+-- built), so the dock mark takes its art.
+local function withArt(c) c.NS.Constants.ICONS_PENDING["external-link"] = nil end
+
 -- Open the Professions window: the follower's OnShow docks the tree (tree.open defaults true).
 local function openHost(c, P)
     P.pf:Show()
@@ -93,8 +97,12 @@ test("recipe tree: strata is ProfessionsFrame's while docked and HIGH while floa
     P.pf:SetFrameStrata("LOW")
     openHost(c, P)
     assertEqual(RT.Frame():GetFrameStrata(), "LOW", "docked: the host's strata")
+    assertFalse(RT.Frame():IsClampedToScreen(), "docked: not clamped, so it never slides over the host")
     RT.Float()
     assertEqual(RT.Frame():GetFrameStrata(), "HIGH", "floating: the window strata")
+    assertTrue(RT.Frame():IsClampedToScreen(), "floating: clamped to the screen")
+    RT.Dock()
+    assertFalse(RT.Frame():IsClampedToScreen(), "docked again: unclamped")
     c.done()
 end)
 
@@ -212,6 +220,56 @@ test("recipe tree: docked hides with ProfessionsFrame and returns on its next sh
     c.done()
 end)
 
+test("recipe tree: the whole UI hidden (Alt+Z) leaves tree.open alone", function()
+    -- red under: an ancestor's hide (UIParent) read as the player closing the floating tree
+    local c = setup()
+    local NS, m = c.NS, c.m
+    local RT = NS.RecipeTree
+    RT.Show()
+    Env.decorate(m.UIParent)
+    m.UIParent:Show()
+    m.UIParent:Hide()
+    assertEqual(NS.GetSetting("tree.open"), true, "still remembered open")
+    assertTrue(RT.Frame():IsShown(), "its own shown flag holds")
+    m.UIParent:Show()
+    c.done()
+end)
+
+test("recipe tree: a profile whose tree.open is false takes a docked tree down", function()
+    -- red under: ApplySettings only ever showing the docked tree
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    openHost(c, P)
+    assertTrue(RT.IsShown())
+    NS.db.profile.tree.open = false
+    RT.ApplySettings()
+    assertFalse(RT.IsShown(), "down with the new profile")
+    assertEqual(NS.GetSetting("tree.open"), false, "the quiet hide writes nothing")
+    c.done()
+end)
+
+test("recipe tree: an unreadable GetTime never stops a docked close from remembering closed", function()
+    -- red under: Compat.FrameTime answering 0, so every docked hide matches the host's last hide
+    local c, P = setup()
+    local NS, m = c.NS, c.m
+    local RT = NS.RecipeTree
+    local realTime = m.GetTime
+    local function broken() error("no time") end
+    openHost(c, P)
+    m.GetTime = broken
+    assertEqual(NS.Compat.FrameTime(), nil, "nil when it cannot be read")
+    P.pf:Hide()
+    m.GetTime = realTime
+    openHost(c, P)
+    assertTrue(RT.IsShown(), "back docked")
+    m.GetTime = broken
+    RT.Hide()
+    m.GetTime = realTime
+    assertEqual(NS.GetSetting("tree.open"), false, "the player's close is remembered")
+    c.done()
+end)
+
 test("recipe tree: Escape (a plain hide) remembers closed", function()
     local c = setup()
     local NS = c.NS
@@ -277,6 +335,7 @@ test("recipe tree: the dock mark docks and undocks", function()
     local c, P = setup()
     local NS, L = c.NS, c.NS.L
     local RT = NS.RecipeTree
+    withArt(c)
     openHost(c, P)
     local dock = marks(RT).dock
     assertEqual(dock:GetArt(), "external-link")
@@ -371,6 +430,98 @@ test("recipe tree: lock mark present; locked blocks drag-to-float and moving", f
     assertEqual(RT.Placement(), "floating", "unlocked: the drag floats it")
     assertEqual(rawget(f, "__moves"), 1, "and moves it")
     restore()
+    c.done()
+end)
+
+test("recipe tree: the dock mark draws its glyph while external-link waits on its file (D6)", function()
+    -- red under: an art mark naming a file that is not shipped (LibKa0s-Media draws a blank square)
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT = NS.RecipeTree
+    assertTrue(NS.Constants.ICONS_PENDING["external-link"], "pending until the owner's restore")
+    openHost(c, P)
+    local dock = marks(RT).dock
+    assertEqual(dock:GetArt(), nil, "no art asked for")
+    assertEqual(dock.label:GetText(), L["D"], "the glyph")
+    assertEqual(dock.__tip, L["Undock"])
+    dock:__fire("OnClick", "LeftButton")
+    assertEqual(RT.Placement(), "floating", "and it still undocks")
+    assertEqual(dock.__tip, L["Dock beside the Professions window"])
+    c.done()
+end)
+
+-- The catalog art names a source file asks for by literal: `icon = "x"`, `SetArt("x"`, `art("x"`
+-- and `Icon("x"`, read out of core/, modules/ and settings/.
+local function artLiterals()
+    local out = {}
+    local list = io.popen("find core modules settings -name '*.lua' | sort")
+    for path in list:lines() do
+        local fh = io.open(path, "rb")
+        local text = fh:read("*a")
+        fh:close()
+        for _, pat in ipairs({ 'icon%s*=%s*"([%w%-]+)"', '[Aa]rt%(%s*"([%w%-]+)"', 'Icon%(%s*"([%w%-]+)"' }) do
+            for name in text:gmatch(pat) do out[name] = path end
+        end
+    end
+    list:close()
+    return out
+end
+
+local function declaredIcons()
+    local fh = io.open("CLAUDE.md", "rb")
+    local text = fh:read("*a")
+    fh:close()
+    local out = {}
+    for name in (text:match("LibKa0s icons:([^\r\n]*)") or ""):gmatch("[%w%-]+") do out[name] = true end
+    return out
+end
+
+test("icons: every art name the code asks for is declared and shipped, or pending its restore (D6)", function()
+    -- red under: a mark naming art whose file is not in libs/LibKa0s/media/icons/ (it draws nothing),
+    -- or a restored icon still listed as pending (its mark would keep the glyph)
+    local NS = T.enableAddon()
+    local pending, declared = NS.Constants.ICONS_PENDING, declaredIcons()
+    local used = artLiterals()
+    assertTrue(used["external-link"] ~= nil and used.info ~= nil, "the scan finds the literals")
+    for name, path in pairs(used) do
+        local fh = io.open("libs/LibKa0s/media/icons/" .. name .. ".tga", "rb")
+        if fh then fh:close() end
+        assertTrue((declared[name] and fh ~= nil) or pending[name] == true,
+            ("%s (%s) is declared and shipped, or pending"):format(name, path))
+    end
+    for name in pairs(pending) do
+        assertFalse(declared[name] == true, name .. " is declared: take it out of C.ICONS_PENDING")
+    end
+end)
+
+test("recipe tree: the dock mark's tooltip follows the Professions window while floating", function()
+    -- red under: the tip refreshed only by place(), so it reads "when it opens" with the host open
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT = NS.RecipeTree
+    NS.SetByPath("tree.dock", false)
+    RT.Show()
+    local dock = marks(RT).dock
+    assertEqual(dock.__tip, L["Docks beside the Professions window when it opens"])
+    P.pf:Show()
+    assertEqual(RT.Placement(), "floating")
+    assertEqual(dock.__tip, L["Dock beside the Professions window"], "the host opened")
+    nextFrame(c)
+    P.pf:Hide()
+    assertEqual(dock.__tip, L["Docks beside the Professions window when it opens"], "the host closed")
+    c.done()
+end)
+
+test("recipe tree: a drag stop leaves the client's layout cache out (SetUserPlaced false)", function()
+    -- red under: the client restoring its own saved spot over tree.point and the dock anchors
+    local c = setup()
+    local RT = c.NS.RecipeTree
+    RT.Show()
+    local f = RT.Frame()
+    f.titleBar:__fire("OnDragStart")
+    rawset(f, "__userPlaced", true)   -- what the client's StartMoving sets
+    f.titleBar:__fire("OnDragStop")
+    assertEqual(rawget(f, "__userPlaced"), false)
     c.done()
 end)
 
@@ -500,6 +651,18 @@ test("recipe tree: `/tc tree <id>` opens the window on that item", function()
     NS.Slash:OnSlash("tree 2589")
     assertTrue(NS.RecipeTree.IsShown())
     assertEqual(NS.RecipeTree.ShownItem(), 2589)
+end)
+
+test("recipe tree: a refused `/tc tree <id>` pins nothing", function()
+    -- red under: the root and the pin moved before the stood-down refusal
+    local NS = T.enableAddon()
+    local RT = NS.RecipeTree
+    NS.SetByPath("enabled", false)
+    assertFalse(RT.ShowItem(2589))
+    assertEqual(RT.ShownItem(), nil, "no item pinned")
+    assertTrue(RT.IsFollowing(), "still following the selection")
+    assertFalse(RT.ShowRecipe(I.dagger))
+    assertEqual(RT.Current(), nil, "no recipe taken")
 end)
 
 test("recipe tree: refused while disabled, with the disabled line", function()

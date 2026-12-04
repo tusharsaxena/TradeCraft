@@ -64,6 +64,13 @@ C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 -- bar's height (a copy of the skin's title.height, deviation D7 of the v0.2.0 plan, gone in its M3).
 C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", DOCK_W = 520, FLOAT_W = 640, FLOAT_H = 480, GAP = 2, TITLE_H = 30 }
 
+-- Catalog art names the code asks for whose files are not yet under libs/LibKa0s/media/icons/: the
+-- v0.2.0 plan's D6 restore (byte for byte from the vendored tag) waits on the owner. While a name
+-- is here its mark draws its glyph, since LibKa0s-Media resolves a name with no file to a blank
+-- texture. The owner's restore commit adds the name to CLAUDE.md's `LibKa0s icons:` line and takes
+-- it out of this table; tests/test_recipe_tree.lua's icon case holds the three together.
+C.ICONS_PENDING = { ["external-link"] = true }
+
 -- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
 -- 0 still lays this many), the tree pane's share of the width, the source pane's line height, the

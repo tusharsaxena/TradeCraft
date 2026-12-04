@@ -72,7 +72,8 @@ reset (launcher-§3).
 ## Writers
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
-control sets, each with one named writer: `tree.point` (modules/RecipeTree.lua's title-bar drag stop while floating, and `RT.Float`, which floats the docked window where it is) and
+control sets, each written by one module: `tree.point` (modules/RecipeTree.lua alone: its title-bar
+drag stop while floating, and `RT.Float`, which floats the docked window where it is) and
 `bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
 per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
@@ -95,7 +96,12 @@ its settings row, profile-scoped like the mats bar's `locked`. The tooltip, shop
 plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived with the plan's M8
 (Shopping and tracker page, Waypoints tab): off, `NS.Waypoint:To` builds no arrow and names the spot
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
-reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`).
+reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). `tree.open` (v0.2.0's M2) is a
+`bool` row drawn by no control (`skipRender`): its one writer is modules/RecipeTree.lua, through
+`NS.SetByPath` (true on a show the player asked for, false on a close the host did not cause; the
+host's own hide, the stand-down and test mode write nothing), and `/tc set` and the resets reach it
+as rows. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and
+the Recipe tree page's row.
 
 ## Deferred rows
 
@@ -116,4 +122,5 @@ default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never
 shipped, so the review's move of the lock from `char.trackerLocked` to the row needs none either).
-`waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step.
+`waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step. `tree.open` and
+`tree.locked` (v0.2.0's M2) are new keys with defaults: no step.

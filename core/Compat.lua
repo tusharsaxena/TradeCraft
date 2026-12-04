@@ -348,14 +348,16 @@ function Compat.ProfessionsFrame()
     return pf
 end
 
---- The current frame's time (GetTime(), the same for every call within one frame), or 0 without it.
---- The Recipe tree's Escape rule compares two hides by it.
---- @return number
+--- The current frame's time (GetTime(), the same for every call within one frame), or nil when it
+--- cannot be read (no GetTime, a raise, a secret). The Recipe tree's Escape rule compares two hides
+--- by it, and only when both were read.
+--- @return number|nil
 function Compat.FrameTime()
     local fn = GetTime
-    if type(fn) ~= "function" then return 0 end
+    if type(fn) ~= "function" then return nil end
     local ok, t = pcall(fn)
-    return ok and plainNumber(t) or 0
+    if not ok then return nil end
+    return plainNumber(t)
 end
 
 local STRATA_NAMES = { BACKGROUND = true, LOW = true, MEDIUM = true, HIGH = true, DIALOG = true,

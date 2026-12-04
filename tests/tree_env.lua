@@ -14,7 +14,8 @@
 --   Show / Hide / SetShown fire OnShow / OnHide when the frame's visibility changes, on the frame and
 --     on every shown descendant, as the client does; IsVisible walks the parents.
 --   SetPoint / ClearAllPoints / GetPoint / GetNumPoints record the anchors.
---   SetMovable / IsMovable record the flag (false until set); StartMoving counts into `__moves`.
+--   SetMovable / IsMovable record the flag (false until set); StartMoving counts into `__moves`;
+--   SetUserPlaced records `__userPlaced`.
 --
 --   local Env = dofile("tests/tree_env.lua")
 --   local c, P = Env.setup(T, opts)   -- opts: recipes, preset, full, inCombat, noLoad
@@ -82,8 +83,13 @@ local function decorate(f)
     rawset(f, "IsMovable", function(self) return rawget(self, "__movable") == true end)
     rawset(f, "StartMoving", function(self) rawset(self, "__moves", (rawget(self, "__moves") or 0) + 1) return self end)
     rawset(f, "StopMovingOrSizing", function(self) return self end)
+    rawset(f, "SetUserPlaced", function(self, v) rawset(self, "__userPlaced", v and true or false) return self end)
     return f
 end
+
+--- The same fidelity on one frame built before it was installed (the mock's UIParent, for a case
+--- that hides the whole UI).
+Env.decorate = decorate
 
 --- Install the frame fidelity on `m` (before any source loads).
 function Env.frames(m)

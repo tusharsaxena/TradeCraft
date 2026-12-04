@@ -77,6 +77,21 @@ local function locked() return NS.GetSetting("tree.locked") == true end
 local function now() return Compat.FrameTime() end
 local function setOpen(v) NS.SetByPath("tree.open", v) end
 
+-- A refusal while stood down, printed: true when refused (before any state moves).
+local function refused()
+    local refusal = NS.StoodDownRefusal()
+    if refusal then NS.Print(refusal) end
+    return refusal ~= nil
+end
+
+-- A catalog art name, or nil while its file waits on the owner's restore under libs/ (plan D6,
+-- C.ICONS_PENDING): LibKa0s-Media resolves a name with no file to a blank texture, so the mark
+-- draws its glyph instead.
+local function art(name)
+    if type(C.ICONS_PENDING) == "table" and C.ICONS_PENDING[name] then return nil end
+    return name
+end
+
 -- ── the placement ───────────────────────────────────────────────────────────────────────────
 
 --- "docked" while tree.dock is on and the follower is visible (ProfessionsFrame on screen), else
@@ -109,6 +124,7 @@ local function placeFloating()
         frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end
     frame:SetSize(WIN.FLOAT_W, WIN.FLOAT_H)
+    frame:SetClampedToScreen(true)
     frame:SetFrameStrata(LAYERS.STRATA.WINDOW)
     if view then view:Layout(WIN.FLOAT_W) end
 end
@@ -120,6 +136,7 @@ local function placeDocked()
     frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, 0)
     frame:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", x, 0)
     frame:SetWidth(WIN.DOCK_W)
+    frame:SetClampedToScreen(false)   -- clamped, a narrow screen would push it over the host
     frame:SetFrameStrata(Compat.FrameStrata(pf))
     if view then view:Layout(WIN.DOCK_W) end
 end
@@ -154,10 +171,13 @@ paintMarks = function()
     local hb = marks()
     local extras = hb and hb.extras or {}
     local dock, lock = extras.dock, extras.lock
-    if dock and type(dock.SetArt) == "function" then
-        dock:SetArt("external-link", placed == "floating" and { 1, 0, 1, 0 } or nil)
-        dock.__tip = dockTip()   -- the mark's tooltip, read on each hover (WidgetsHeader)
+    local dockArt = art("external-link")
+    if dock and dockArt and type(dock.SetArt) == "function" then
+        dock:SetArt(dockArt, placed == "floating" and { 1, 0, 1, 0 } or nil)
     end
+    -- The mark's tooltip, read on each hover: WidgetsHeader's private field (a register row in
+    -- docs/ARCHITECTURE.md until LibKa0s publishes a setter).
+    if dock then dock.__tip = dockTip() end
     if lock and type(lock.SetArt) == "function" then lock:SetArt(locked() and "lock" or "unlock") end
     frame:SetMovable(not locked())
 end
@@ -177,8 +197,8 @@ local function buildMarks(f, bar)
         makeClose = NS.MakeCloseButton, close = function() RT.Hide() end,
         settingsTip = L["Open the settings panel"],
         extras = {
-            { key = "dock", icon = "external-link", glyph = "D", onClick = dockClick, tip = L["Undock"] },
-            { key = "lock", icon = "unlock", glyph = "L", onClick = toggleLock, tip = L["Lock or unlock the window"] },
+            { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
+            { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
         },
     })
     if not hb then
@@ -214,6 +234,8 @@ end
 
 local function dragStop()
     frame:StopMovingOrSizing()
+    -- tree.point is the one saved position: the client's own layout cache keeps none.
+    if type(frame.SetUserPlaced) == "function" then pcall(frame.SetUserPlaced, frame, false) end
     if placed == "floating" then savePoint() end
 end
 
@@ -262,10 +284,12 @@ local function buildBody(f)
 end
 
 -- The window's own hide: a hide the host did not cause remembers the tree closed (see the header).
+-- Still flagged shown, an ancestor hid it (UIParent: Alt+Z, a cinematic), not the player.
 local function onWindowHide()
-    if quiet then return end
+    if quiet or frame:IsShown() then return end
     local t = now()
-    if placed == "docked" and (hostGoneAt == t or not Compat.Shown(pf)) then return end
+    local hostGone = t ~= nil and hostGoneAt == t
+    if placed == "docked" and (hostGone or not Compat.Shown(pf)) then return end
     if placed == "docked" then closedAt = t end
     setOpen(false)
 end
@@ -334,8 +358,7 @@ function RT.IsAttached() return follower ~= nil end
 --- @param opts table|nil
 --- @return boolean shown
 function RT.Show(opts)
-    local refusal = NS.StoodDownRefusal()
-    if refusal then NS.Print(refusal) return false end
+    if refused() then return false end
     local f = ensureFrame()
     place()
     f:Show()
@@ -356,8 +379,7 @@ end
 --- `/tc toggle`, the launcher's Show window entry and the Show window key binding.
 --- @return boolean shown
 function RT.Toggle()
-    local refusal = NS.StoodDownRefusal()
-    if refusal then NS.Print(refusal) return false end
+    if refused() then return false end
     if RT.IsShown() then
         RT.Hide()
         return false
@@ -378,6 +400,7 @@ function RT.ShowItem(item, mode)
         NS.Print(L["Usage: /tc tree <item id or item link>"])
         return false
     end
+    if refused() then return false end   -- a refused open pins nothing
     itemShown, following = id, false
     root = { itemID = id, usedIn = mode == "usedIn" or nil }
     return RT.Show()
@@ -387,6 +410,7 @@ end
 --- @param recipeID number
 --- @return boolean shown
 function RT.ShowRecipe(recipeID)
+    if refused() then return false end
     local id = tonumber(recipeID)
     if id then
         following = true
@@ -428,10 +452,11 @@ end
 --- The follower's OnShow (true) and OnHide (false): the docked window follows its host.
 --- @param shown boolean
 function RT.OnHostShown(shown)
+    if frame then paintMarks() end   -- the dock mark's tooltip follows the host on both edges
     if not shown then
         local t = now()
         hostGoneAt = t
-        if closedAt == t then setOpen(true) end   -- Escape hid the tree first, in this same frame
+        if t ~= nil and closedAt == t then setOpen(true) end   -- Escape hid the tree first, this frame
         closedAt = nil
         if frame and frame:IsShown() and placed == "docked" then quietly(function() frame:Hide() end) end
         return
@@ -444,14 +469,18 @@ function RT.OnHostShown(shown)
     RT.Refresh()
 end
 
---- Re-place and repaint (a setting changed, a profile switch, the stand-up): a docked tree the player
---- left open comes back with its host.
+--- Re-place and repaint (a setting changed, a profile switch, the stand-up): a docked tree follows
+--- tree.open, back with its host while it holds and down when it does not (test mode's own show
+--- aside).
 function RT.ApplySettings()
     if running() and RT.Placement() == "docked" and openWanted() then ensureFrame() end
     if not frame then return end
     place()
-    if running() and placed == "docked" and openWanted() and not frame:IsShown() then
+    local docked = running() and placed == "docked"
+    if docked and openWanted() and not frame:IsShown() then
         quietly(function() frame:Show() end)
+    elseif docked and not openWanted() and frame:IsShown() and not NS.IsTestMode() then
+        quietly(function() frame:Hide() end)
     end
     RT.Refresh()
 end

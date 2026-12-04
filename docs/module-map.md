@@ -10,7 +10,7 @@ position says so beside its TOC line (toc-file-§5).
 | `locales/enUS.lua` | `NS.L` with its key-is-the-string fallback | creates `NS.L`, read at load by Namespace and every settings file |
 | `core/Namespace.lua` | folder name, version fallback, `[TC]` chat tag, `NS.SLASH`, library-missing sentence | first core file: every file reads it |
 | `core/MediaSetup.lua` | `NS.Icon`, `NS.MediaFont`, `RegisterLSM` (LibKa0s-Media-1.0) | before Constants, which resolves `FONT_MONO` from it |
-| `core/Constants.lua` | the brand and the short brand (`BRAND_SHORT`, in-game HUD text), logo paths, monospace face, minimap path, `LAYERS`, the Recipe tree window's (`RECIPE_TREE`: docked and floating), the tree view's, the bar's, the shopping window's and the tracker's metrics, the category order | read at load by the setup files below |
+| `core/Constants.lua` | the brand and the short brand (`BRAND_SHORT`, in-game HUD text), logo paths, monospace face, minimap path, `LAYERS`, the Recipe tree window's (`RECIPE_TREE`: docked and floating), the tree view's, the bar's, the shopping window's and the tracker's metrics, the category order, the icons pending their restore (`ICONS_PENDING`, plan D6) | read at load by the setup files below |
 | `core/State.lua` | session-only state: the debug flag, test mode | conventional |
 | `core/EnvSetup.lua` | `NS.Meta`, `NS.Version` (LibKa0s-Env-1.0) | conventional |
 | `core/CoreSetup.lua` | `NS.Print`, the SafeRegister family, the skin chrome, the `MakeCloseButton` wrapper (LibKa0s-Core-1.0) | before everything that prints |

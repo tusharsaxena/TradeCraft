@@ -71,6 +71,7 @@ L["Container"] = true
 L["Containers"] = true
 L["Craft now: %d · after sub-crafts: +%d"] = true
 L["Crafted"] = true
+L["D"] = true   -- the dock mark's one-character glyph, drawn when its art is absent
 L["Debug console"] = true
 L["Diagnostic report written to the debug console: %d lines. Use Copy to share it."] = true
 L["Dim"] = true
@@ -124,6 +125,7 @@ L["Keep every font in this addon as the game draws it. The skin still colors the
 L["Keep the tracker where it is. Unlock it to drag it by its header."] = true
 L["Keep the tree windows from moving: their title bars do not drag, so a docked tree does not tear off to float. The lock mark on each title bar also sets this."] = true
 L["Keep this addon's settings panel in the game's own look. Its other surfaces still wear the skin."] = true
+L["L"] = true   -- the lock mark's one-character glyph, drawn when its art is absent
 L["Later"] = true
 L["Layout"] = true
 L["Leather"] = true

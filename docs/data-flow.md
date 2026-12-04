@@ -173,16 +173,20 @@ and unregistered by the stand-down.
   ProfessionsFrame. `Placement()` is "docked" while `tree.dock` is on and the follower is visible,
   else "floating". Docked, the window is anchored to ProfessionsFrame's right edge past the widest of
   its shown children there (other addons' side tabs, read on every host show, now and on the next
-  frame), `DOCK_W` wide, at the host's strata; floating, it sits at `tree.point`, `FLOAT_W` x
-  `FLOAT_H`, HIGH.
+  frame), `DOCK_W` wide, at the host's strata and not clamped to the screen (so it never slides over
+  the host); floating, it sits at `tree.point`, `FLOAT_W` x `FLOAT_H`, HIGH, clamped.
 - **Following the host.** The follower's OnShow brings the docked window up while `tree.open` holds
   (or re-places a tree the binding opened floating with `tree.dock` on) and repaints it; its OnHide
-  hides a docked window quietly, writing nothing. A floating window ignores the host.
+  hides a docked window quietly, writing nothing. A floating window ignores the host, but both edges
+  repaint the dock mark's tooltip. `ApplySettings` (a setting, a profile switch, the stand-up) shows a
+  docked tree while `tree.open` holds and hides it quietly when it does not (test mode aside).
 - **The open state.** `tree.open` (through `NS.SetByPath`): a show the player asked for writes true;
   the window's own OnHide (the close mark, Escape, `/tc hide`, the button) writes false, except while
-  docked when the host is gone or goes in the same frame (`GetTime()`): then the follower's OnHide
-  puts it back. The follower's and the stand-down's hides and test mode's own show and hide write
-  nothing.
+  docked when the host is gone or goes in the same frame (`GetTime()`, compared only when it was
+  read): then the follower's OnHide puts it back. A hide an ancestor caused (UIParent hidden by Alt+Z
+  or a cinematic, the window's own shown flag still set) writes nothing either, nor do the
+  follower's and the stand-down's hides and test mode's own show and hide. A refused open (stood
+  down) moves neither the root nor the pin.
 - **The selection.** The EventRegistry callback sends `RECIPE_SELECTED(recipeID)` (either callback
   shape), which the tree follows in both placements unless pinned by `ShowItem` (the same recipe
   again rebuilds in place, keeping its folds). `TREE_TOGGLE(recipeID)` (the `Recipe tree ›` button)
@@ -190,7 +194,8 @@ and unregistered by the stand-down.
   follows again.
 - **The title bar.** Dragging the docked title bar floats the window where it was (`RT.Float`:
   `tree.point` takes its screen spot, `tree.dock = false` through the seam) and moves it; the drag
-  stop saves `tree.point`. The dock mark undocks the same way, or docks (`tree.dock = true`; with
+  stop saves `tree.point` and clears the client's user-placed flag (`SetUserPlaced(false)`), so
+  `tree.point` is the only saved position. The dock mark undocks the same way, or docks (`tree.dock = true`; with
   the Professions window closed the window stays where it floats and docks on the host's next show).
   The lock mark writes `tree.locked`; while locked neither drag happens and the frame is not movable.
 - **Window.** `NS.RecipeTree.ShowRecipe(id)` and `ShowItem(id or link)` (`/tc tree [item id or

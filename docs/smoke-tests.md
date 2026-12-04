@@ -114,10 +114,15 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   button → it shows the selected recipe instead of closing. Result:
 - **TREE-14. Drag to float, the dock mark.** With the tree docked, drag its title bar → it tears off
   and floats where you drop it; Dock beside the Professions window is now off on the Recipe tree page.
-  Click the dock mark (the arrow, turned over while floating) → it docks again beside the window;
-  click it again → it floats where it was. Hover the mark → its tooltip says Undock while docked and
-  Dock beside the Professions window while floating. `/reload` with it floating, then docked → the
-  placement survives each time. Result:
+  Click the dock mark (the arrow, turned over while floating; a `D` until the owner restores
+  `external-link`, plan D6) → it docks again beside the window; click it again → it floats where it
+  was. Hover the mark → its tooltip says Undock while docked and Dock beside the Professions window
+  while floating; floating with Dock beside the Professions window off, close and open the
+  Professions window → the tooltip reads Docks beside the Professions window when it opens, then Dock
+  beside the Professions window. `/reload` with it floating, then docked → the placement survives each
+  time. On a narrow screen (or with the Professions window moved right) the docked tree runs off the
+  edge rather than sliding over the window. Float it and press Alt+Z twice, then close and reopen the
+  Professions window with the dock on → it still comes back. Result:
 - **TREE-15. Docked clear of side tabs and pushed panels.** With ForeverCore and WhatsTraining
   enabled, open a profession → the docked tree sits past their side tabs and there is no ‹ tab. Open
   the character pane (C) with the Professions window open → the pushed panel and the side tabs are

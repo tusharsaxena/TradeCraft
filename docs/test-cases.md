@@ -252,7 +252,7 @@ Total.
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 - slash: help names the Recipe tree
 
-### test_recipe_tree.lua (29)
+### test_recipe_tree.lua (37)
 
 - recipe tree: one frame, a child of UIParent in both placements
 - recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
@@ -263,6 +263,9 @@ Total.
 - recipe tree: the button shows this recipe when the tree shows another root
 - recipe tree: tree.open is a schema row, default true, drawn by no control
 - recipe tree: docked hides with ProfessionsFrame and returns on its next show only when left open; floating stays
+- recipe tree: the whole UI hidden (Alt+Z) leaves tree.open alone
+- recipe tree: a profile whose tree.open is false takes a docked tree down
+- recipe tree: an unreadable GetTime never stops a docked close from remembering closed
 - recipe tree: Escape (a plain hide) remembers closed
 - recipe tree: Escape while docked closes both and keeps it open for next time
 - recipe tree: dragging the docked title bar floats it where it was
@@ -270,6 +273,10 @@ Total.
 - recipe tree: docking with the Professions window closed stays where it floats and docks on the next show
 - recipe tree: the binding opens it floating while the Professions window is closed, writing no tree.dock; Professions opening then docks it
 - recipe tree: lock mark present; locked blocks drag-to-float and moving
+- recipe tree: the dock mark draws its glyph while external-link waits on its file (D6)
+- icons: every art name the code asks for is declared and shipped, or pending its restore (D6)
+- recipe tree: the dock mark's tooltip follows the Professions window while floating
+- recipe tree: a drag stop leaves the client's layout cache out (SetUserPlaced false)
 - recipe tree: sends RECIPE_SELECTED on both callback shapes and follows it
 - recipe tree: follows RECIPE_SELECTED; ShowItem pins it until ShowRecipe
 - recipe tree: re-anchors past a side tab on every host show
@@ -278,6 +285,7 @@ Total.
 - recipe tree: show, hide and toggle
 - recipe tree: the body says what to do outside test mode
 - recipe tree: `/tc tree <id>` opens the window on that item
+- recipe tree: a refused `/tc tree <id>` pins nothing
 - recipe tree: refused while disabled, with the disabled line
 - recipe tree: the floating drop point is saved and read back
 - recipe tree: floating, HIGH strata from the layers table, closed by Escape
@@ -625,7 +633,7 @@ Total.
 | test_tree_model.lua | 18 |
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
-| test_recipe_tree.lua | 29 |
+| test_recipe_tree.lua | 37 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
@@ -651,4 +659,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **473** |
+| **Total** | **481** |
