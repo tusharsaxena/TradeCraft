@@ -333,7 +333,7 @@ Total.
 - tooltip: library-absent fallback skips comparison tooltips
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (26)
+### test_shopping.lua (27)
 
 - shopping only vendor leaves
 - shopping: adds merge, each recipe named once
@@ -350,6 +350,7 @@ Total.
 - shopping: rows the vendor does not sell are grayed, not sold here
 - shopping: auto-open only if the vendor sells something on the list (setting)
 - shopping: the window comes down with the addon
+- shopping: the window's total is the library Footer's status line
 - shopping: uncached item
 - shopping: ForeverDB missing, failing or reshaped lists nothing and raises nothing
 - shopping: one held stack counts once across adds
@@ -599,7 +600,7 @@ Total.
 | test_matsbar.lua | 34 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
-| test_shopping.lua | 26 |
+| test_shopping.lua | 27 |
 | test_tracker.lua | 16 |
 | test_probe.lua | 7 |
 | test_test_mode.lua | 10 |
@@ -621,4 +622,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **443** |
+| **Total** | **444** |

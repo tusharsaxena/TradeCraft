@@ -311,6 +311,18 @@ test("shopping: the window comes down with the addon", function()
     c.done()
 end)
 
+test("shopping: the window's total is the library Footer's status line", function()
+    -- red under: a host-built total line and band (standalone-windows, The footer; #118)
+    local c = setup({ items = { { id = F.ore } } })
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local f = c.NS.ShoppingWindow.Frame()
+    assertTrue(f.footer ~= nil and f.footer.line ~= nil and f.footer.Relayout ~= nil,
+        "the library's footer (FOOTER.HEIGHT tall by construction), with its hairline")
+    assertEqual(f.footer.left:GetText(), c.NS.L["Total: %s"]:format(c.NS.Format.Money(c.NS.ShoppingWindow.Total())))
+    c.done()
+end)
+
 test("shopping: uncached item", function()
     -- Review Focus 2: a placeholder, then the name once ITEM_DATA_LOAD_RESULT says it loaded
     local c = setup({ items = { { id = F.ore } } })

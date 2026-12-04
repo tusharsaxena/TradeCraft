@@ -239,7 +239,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
 
 - **PANEL-1. Pages.** Open the panel → the landing page with the logo and the slash list, then
   General, Recipe list, Mats tree, Mats bar, Tooltips, Shopping and tracker, Profiles, in that order;
-  General's tabs end Appearance, Keybindings. Result:
+  General's tabs end Skin, Keybindings. Result:
 - **PANEL-2. Minimap button row.** Untick Minimap button → the button goes; Reset all settings → it
   stays gone; tick it → it comes back. Result:
 
@@ -324,8 +324,9 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   "Nothing to buy from a vendor"; in combat the add says it waits until combat ends. Result:
 - **SHOP-2. The window.** Visit a vendor selling a listed mat → "Buy missing mats" opens beside the
   merchant window: one ticked row per sold item ("<item> ×n", the recipes it is for, the price), the
-  rest grayed "not sold here", the total, Later and "Buy N items". Untick a row → the total and the
-  button follow. Result:
+  rest grayed "not sold here", Later and "Buy N items" in a row above the footer, and the total on the
+  footer's status line: muted text under a one-pixel rule, no filled band, no row or button under the
+  rule, in every skin. Untick a row → the total and the button follow. Result:
 - **SHOP-3. Buy.** Click Buy → each ticked row is bought once (gold drops by the total, bags gain the
   items), the bought rows leave the list once the bags show them, a limited-stock row buys only what
   the vendor has and stays listed for the rest. Buy is off for a moment after the click. No taint or

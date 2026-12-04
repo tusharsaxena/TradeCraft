@@ -69,7 +69,7 @@ end
 
 local function paintFooter()
     local n = #checkedRows()
-    frame.total:SetText(L["Total: %s"]:format(NS.Format.Money(SW.Total())))
+    frame.footer:SetLeft(L["Total: %s"]:format(NS.Format.Money(SW.Total())))
     frame.buy.Text:SetText(n == 1 and L["Buy %d item"]:format(n) or L["Buy %d items"]:format(n))
     frame.buy:SetEnabled(n > 0 and not busy)
 end
@@ -263,12 +263,12 @@ local function buildTitle(f)
     f.titleBar = bar
 end
 
+-- The bottom: the library's footer along the edge, the total on its status line, and above it,
+-- clear of its divider, the window's button row (Buy, Later: actions, never window controls).
 local function buildFooter(f)
-    f.total = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    f.total:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", WIN.INSET, WIN.INSET + WIN.BTN_H + WIN.GAP)
-    NS.Skin.Text(f.total, "body")
+    f.footer = NS.MakeFooter(f)
     f.buy = footButton(f, L["Buy %d items"]:format(0), WIN.BUY_W, buy)
-    f.buy:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -WIN.INSET, WIN.INSET)
+    f.buy:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -WIN.INSET, NS.Widgets.FOOTER.HEIGHT + WIN.GAP)
     f.later = footButton(f, L["Later"], WIN.LATER_W, function() SW.Hide() end)
     f.later:SetPoint("RIGHT", f.buy, "LEFT", -WIN.GAP, 0)
 end
@@ -320,7 +320,8 @@ local function lay(list)
         paintRow(r, info)
     end
     frame.empty:SetShown(#list == 0)
-    frame:SetHeight(WIN.TITLE_H + WIN.GAP + math.max(1, #list) * WIN.ROW_H + WIN.FOOT_H)
+    frame:SetHeight(WIN.TITLE_H + WIN.GAP + math.max(1, #list) * WIN.ROW_H
+        + WIN.GAP + WIN.BTN_H + WIN.GAP + NS.Widgets.FOOTER.HEIGHT)
     paintFooter()
 end
 

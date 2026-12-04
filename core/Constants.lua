@@ -82,7 +82,7 @@ C.MATS_BAR = {
 -- off after a click when no bag change or list change lands first (a refused purchase), in seconds.
 C.SHOP_WINDOW = {
     NAME = "TradeCraftShoppingWindow", WIDTH = 300, TITLE_H = 26, ROW_H = 34, CHECK = 18, INSET = 8,
-    FOOT_H = 52, LATER_W = 70, BUY_W = 110, BTN_H = 22, GAP = 4, ROWS_MAX = 12, BUY_SETTLE = 1.5,
+    LATER_W = 70, BUY_W = 110, BTN_H = 22, GAP = 4, ROWS_MAX = 12, BUY_SETTLE = 1.5,
 }
 
 -- The tracker (modules/Tracker.lua): its global name, its width, its header's height, a recipe line's
