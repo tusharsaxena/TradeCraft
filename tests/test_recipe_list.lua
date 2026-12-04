@@ -336,14 +336,19 @@ test("recipe list: a bag change restarts the pass instead of stacking a second",
     local c, P = setup()
     local NS, m = c.NS, c.m
     P.ids = { I.smelt, I.smeltAlt, I.potion, I.dagger }
+    c.bags[I.ore], c.bags[I.bar], c.bags[I.herb] = 4, 5, 3
     NS.RecipeList:SetFilter(true)
-    c.bump()
-    c.bump()
-    local pending = 0
-    for _, t in ipairs(m.__timers) do
-        if not (t.cancelled or (t.timer and t.timer.cancelled)) then pending = pending + 1 end
+    -- two bag changes before the pass has run: each restarts it
+    NS.bus:SendMessage(NS.MSG.BAGS_CHANGED, 1)
+    NS.bus:SendMessage(NS.MSG.BAGS_CHANGED, 2)
+    local calls, real = 0, NS.Craft.Evaluate
+    NS.Craft.Evaluate = function(...) calls = calls + 1 return real(...) end
+    for _ = 1, 20 do
+        if m.__fireTimers() == 0 then break end
     end
-    assertTrue(pending <= 1, "one pass queued: " .. pending)
+    NS.Craft.Evaluate = real
+    assertEqual(calls, #P.ids, "one pass over the learned recipes, not one per trigger")
+    assertEqual(NS.RecipeList.Count(), 4)
     c.fake.restore()
 end)
 
