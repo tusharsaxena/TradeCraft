@@ -26,6 +26,11 @@ local _, NS = ...
 -- names it, so the view rebuilds on its ITEM_DATA_LOAD_RESULT (modules/TreeView.lua). An item whose
 -- load failed (TM:MarkFailed) reads "Unknown item <id>" and is never asked for again.
 --
+-- USED IN (the plan's M6): `{ itemID =, usedIn = true }` builds the item's root and one row per
+-- recipe that takes it (LibKa0s-Recipes-1.0's ByReagent, the known ones first), each showing how
+-- many a craft takes against what the bags hold. A mats-bar slot's click opens it; it rolls up
+-- nothing.
+--
 -- Nothing here loads ForeverDB: Primary and Sources read it only while it is loaded, and without it
 -- a node that is not crafted reads "Source needs ForeverDB" (Review Focus 5).
 
@@ -213,8 +218,61 @@ local function recipeRoot(recipeID, qty, ctx)
     return node
 end
 
+-- ── used in (the plan's M6: a mats-bar slot's click) ────────────────────────────────────────
+
+-- How many of `itemID` one craft of `facts` takes (0 when it is not among its reagents).
+local function perCraft(facts, itemID)
+    for _, r in ipairs(facts and facts.reagents or {}) do
+        if r.item == itemID then return r.count end
+    end
+    return 0
+end
+
+-- The recipes using `itemID` (LibKa0s-Recipes-1.0's ByReagent, read-only, so copied): the known
+-- ones first, each group in ascending spell order.
+local function usersOf(itemID)
+    local known, rest = {}, {}
+    for _, spell in ipairs(NS.Recipes.ByReagent(itemID)) do
+        local into = NS.Known:IsKnown(spell) and known or rest
+        into[#into + 1] = spell
+    end
+    for _, spell in ipairs(rest) do known[#known + 1] = spell end
+    return known
+end
+
+-- One recipe row under a used-in root: the recipe's name and what it makes (its icon), how many of
+-- the item a craft takes against what the bags hold. A row never expands.
+local function userNode(spell, root)
+    local facts = NS.RecipeFacts:Get(spell)
+    local made = facts and facts.made
+    local per = perCraft(facts, root.itemID)
+    local node = { key = root.key .. "/r" .. tostring(spell), depth = 0, recipeID = spell, itemID = made,
+                   need = per, have = math.min(root.have, per), kind = "crafted", cached = true,
+                   known = NS.Known:IsKnown(spell), children = {} }
+    node.satisfied = root.have >= per
+    node.name = facts and facts.name or L["Recipe %d"]:format(spell)
+    node.icon = made and Compat.ItemIcon(made) or TM.PLACEHOLDER_ICON
+    node.note = L["Uses %d"]:format(per)
+    if not node.known then node.note = L["%s · not learned"]:format(node.note) end
+    return node
+end
+
+-- The root of an item's "used in" view: the item, then every recipe using it (known first).
+local function usedInRoot(itemID, ctx)
+    local node = { key = "u" .. tostring(itemID), root = true, usedIn = true, itemID = itemID, depth = -1,
+                   need = 0, children = {} }
+    describe(node, ctx)
+    node.have = NS.Counts:Have(itemID)
+    node.kind, node.sub = NS.Classify:Primary(itemID)
+    for _, spell in ipairs(usersOf(itemID)) do node.children[#node.children + 1] = userNode(spell, node) end
+    local n = #node.children
+    node.note = n == 0 and L["Used in no recipe"] or L["Used in %d recipes"]:format(n)
+    return node
+end
+
 --- The tree for `root` ({ recipeID = } or { itemID = }) at `qty` (crafts of a recipe, or items),
---- 1..C.TREE.QTY_MAX. The root carries `pending`, the uncached item ids it asked the client for.
+--- 1..C.TREE.QTY_MAX. `{ itemID =, usedIn = true }` is instead the item and the recipes using it
+--- (qty unused). The root carries `pending`, the uncached item ids it asked the client for.
 --- @param root table
 --- @param qty number
 --- @return table|nil node
@@ -225,6 +283,8 @@ function TM:Build(root, qty)
     local node
     if type(root.recipeID) == "number" then
         node = recipeRoot(root.recipeID, qty, ctx)
+    elseif type(root.itemID) == "number" and root.usedIn then
+        node = usedInRoot(root.itemID, ctx)
     elseif type(root.itemID) == "number" then
         node = itemNode(root.itemID, qty, 0, { items = {}, recipes = {} }, "i" .. root.itemID, ctx)
         node.root = true
@@ -273,12 +333,13 @@ end
 
 --- What the tree still needs: { gather = { { itemID, n } }, buy = { { itemID, n, cost } },
 --- craftNow, afterSub } (cost nil when no vendor price is known; the two counts NS.Craft's now and
---- extra for a recipe root, else 0). A recipe root walks its reagents; an item root walks itself.
+--- extra for a recipe root, else 0). A recipe root walks its reagents; an item root walks itself; a
+--- used-in root rolls up nothing.
 --- @param node table a Build root
 --- @return table
 function TM:Rollup(node)
     local acc = { gather = {}, gatherAt = {}, buy = {}, buyAt = {} }
-    if type(node) ~= "table" then return { gather = {}, buy = {}, craftNow = 0, afterSub = 0 } end
+    if type(node) ~= "table" or node.usedIn then return { gather = {}, buy = {}, craftNow = 0, afterSub = 0 } end
     local from = node.depth == -1 and node.children or { node }
     for _, ch in ipairs(from) do walk(ch, acc) end
     for _, e in ipairs(acc.buy) do

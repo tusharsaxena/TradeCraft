@@ -284,3 +284,42 @@ test("tree model: an uncached item is requested once a session, and a failed loa
     assertTrue(NS.TreeModel:Build({ recipeID = I.dagger }, 1).pending[I.herb] == nil, "and waits on nothing")
     c.done()
 end)
+
+-- ── used in (the plan's M6: a mats-bar slot's click) ────────────────────────────────────────
+
+test("tree model: a used-in root lists the recipes that use the item, known first", function()
+    -- red under: ByReagent's ascending order kept with a known recipe behind an unknown one, or
+    -- the root expanded as a crafting tree
+    local c = setup()
+    c.bags[I.herb] = 3
+    local root = c.NS.TreeModel:Build({ itemID = I.herb, usedIn = true }, 1)
+    assertTrue(root.root and root.usedIn, "a used-in root")
+    assertEqual(root.itemID, I.herb)
+    assertEqual(root.have, 3)
+    assertEqual(#root.children, 2, "the potion and the dagger use the herb")
+    assertEqual(root.children[1].recipeID, I.potion, "ascending while neither is known")
+    c.learn(I.dagger)
+    root = c.NS.TreeModel:Build({ itemID = I.herb, usedIn = true }, 1)
+    local first, second = root.children[1], root.children[2]
+    assertEqual(first.recipeID, I.dagger, "the known recipe first")
+    assertTrue(first.known)
+    assertEqual(first.name, "Fixture Dagger", "the recipe's name")
+    assertEqual(first.itemID, I.daggerItem, "and what it makes")
+    assertEqual(first.need, 1, "the dagger takes one herb a craft")
+    assertTrue(first.satisfied, "three held")
+    assertEqual(second.recipeID, I.potion)
+    assertFalse(second.known)
+    assertEqual(second.need, 2)
+    assertEqual(#first.children, 0, "a recipe row does not expand")
+    local r = c.NS.TreeModel:Rollup(root)
+    assertEqual(#r.gather + #r.buy, 0, "a used-in root has nothing to gather or buy")
+    c.done()
+end)
+
+test("tree model: an item no recipe uses has an empty used-in root", function()
+    local c = setup()
+    local root = c.NS.TreeModel:Build({ itemID = I.daggerItem, usedIn = true }, 1)
+    assertEqual(#root.children, 0)
+    assertEqual(root.note, c.NS.L["Used in no recipe"])
+    c.done()
+end)

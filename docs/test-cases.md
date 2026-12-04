@@ -191,7 +191,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (12)
+### test_tree_model.lua (14)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -205,8 +205,10 @@ Total.
 - tree model: shared reagent across two parents is counted once
 - tree model: a held node's display-only children consume no stock
 - tree model: an uncached item is requested once a session, and a failed load is not asked again
+- tree model: a used-in root lists the recipes that use the item, known first
+- tree model: an item no recipe uses has an empty used-in root
 
-### test_tree_view.lua (21)
+### test_tree_view.lua (22)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -229,6 +231,7 @@ Total.
 - tree view: a limited vendor line carries its stock
 - tree panel: the collapsed tab re-anchors past a side tab that appeared later
 - tree panel: the panel's show refreshes the tree, and a re-fired selection keeps its folds
+- tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action
 
 ### test_slash.lua (6)
 
@@ -452,8 +455,8 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 12 |
-| test_tree_view.lua | 21 |
+| test_tree_model.lua | 14 |
+| test_tree_view.lua | 22 |
 | test_slash.lua | 6 |
 | test_tree_window.lua | 7 |
 | test_mats_bar.lua | 7 |
@@ -477,4 +480,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **315** |
+| **Total** | **318** |

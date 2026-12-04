@@ -11,7 +11,9 @@ local _, NS = ...
 -- skinning and containers by chance; a rate read from the base ForeverDB carries "~" (the glyph-safe
 -- stand-in for the design's "≈"; ForeverDB_Full's rates carry none). Bottom, the footer: the
 -- roll-up, a qty stepper that scales the whole tree, "Track xN" (TRACK_ADD) and "+ Shopping list"
--- (SHOP_ADD). A held reagent is collapsed by default and a short one open; the root always is.
+-- (SHOP_ADD). A held reagent is collapsed by default and a short one open; the root always is. A
+-- "used in" root (a mats-bar slot's click, the plan's M6) lists the recipes taking the item under
+-- it, its count reads what the bags hold, and its footer counts the recipes and acts on nothing.
 --
 -- ROWS are a simple pooled frame list (the vendored LibKa0s has no list widget): the rows that fit
 -- are built once and reused by index, the list scrolls by the mouse wheel, and only the rows on
@@ -152,6 +154,7 @@ local function buildRow(view, i)
 end
 
 local function countText(node)
+    if node.usedIn then return L["Held: %d"]:format(node.have or 0) end
     if node.root and node.depth == -1 then return L["×%d"]:format(node.need or 1) end
     return L["%d/%d"]:format(node.have or 0, node.need or 0)
 end
@@ -410,6 +413,11 @@ end
 -- The footer's roll-up text, worked out once per rebuild (View:Refresh) and reused by every paint.
 local function rollupText(view)
     if view.static or not view.node then return "" end
+    if view.node.usedIn then
+        local known = 0
+        for _, ch in ipairs(view.node.children) do if ch.known then known = known + 1 end end
+        return L["Used in %d recipes · %d known"]:format(#view.node.children, known)
+    end
     local r = NS.TreeModel:Rollup(view.node)
     local cost, known = sumCost(r.buy)
     local buy

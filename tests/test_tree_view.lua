@@ -513,3 +513,22 @@ test("tree panel: the panel's show refreshes the tree, and a re-fired selection 
     assertTrue(rowFor(view, I.herb).node.satisfied, "reopened: the herb is counted")
     c.done()
 end)
+
+test("tree view: ShowItem in used-in mode lists the recipes using the item, with no footer action", function()
+    -- red under: the window opened on the item's crafting tree, or Track enabled on a used-in root
+    local c = setup()
+    local NS = c.NS
+    c.learn(I.dagger)
+    NS.TreeWindow.ShowItem(I.herb, "usedIn")
+    local view = NS.TreeWindow.View()
+    assertTrue(view:Root().usedIn, "the used-in root")
+    local rows = view:Rows()
+    assertEqual(#rows, 3, "the item, then its two recipes")
+    assertEqual(rows[2].name:GetText(), "Fixture Dagger", "the known recipe first")
+    assertFalse(view:Footer().track:IsEnabled(), "nothing to track from a used-in root")
+    assertTrue(view:Footer().rollup:GetText():find(NS.L["Used in %d recipes · %d known"]:format(2, 1), 1, true) ~= nil,
+        "the footer counts the recipes")
+    NS.TreeWindow.ShowItem(I.herb)
+    assertFalse(view:Root().usedIn == true, "a plain ShowItem is the crafting tree again")
+    c.done()
+end)

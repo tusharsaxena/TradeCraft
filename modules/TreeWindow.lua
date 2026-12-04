@@ -6,8 +6,8 @@ local addonName, NS = ...
 --
 -- THE BODY is NS.TreeView (modules/TreeView.lua) over NS.TreeModel: the recipe or item the window was
 -- opened on (ShowRecipe: the schematic's "Mats tree" button with the dock off; ShowItem: `/tc tree
--- <item>` and an item link's Alt+click), test mode's sample while test mode is on, and one line
--- saying what to do otherwise.
+-- <item>` and an item link's Alt+click, and in "used in" mode a mats-bar slot's click), test mode's
+-- sample while test mode is on, and one line saying what to do otherwise.
 --
 -- ALT+CLICK (the plan's M5): a hooksecurefunc post-hook on the global HandleModifiedItemClick, never
 -- a replacement, made once on the first stand-up. It opens the window only for Alt alone with
@@ -219,10 +219,12 @@ end
 
 --- `/tc tree [item]` and an item link's Alt+click: the window on one item, given by id or by item
 --- link. No item shows the window on what it had; a word that names no item prints the usage line
---- and leaves the window as it was.
+--- and leaves the window as it was. `mode` "usedIn" (a mats-bar slot's click, the plan's M6) shows
+--- the recipes using the item instead of how it is made.
 --- @param item number|string|nil
+--- @param mode string|nil
 --- @return boolean shown
-function TW.ShowItem(item)
+function TW.ShowItem(item, mode)
     if item == nil or (type(item) == "string" and item:match("^%s*$")) then return TW.Show() end
     local id = tonumber(item) or Compat.ItemFromLink(item)
     if not id then
@@ -230,7 +232,7 @@ function TW.ShowItem(item)
         return false
     end
     itemShown = id
-    root = { itemID = id }
+    root = { itemID = id, usedIn = mode == "usedIn" or nil }
     return TW.Show()
 end
 
