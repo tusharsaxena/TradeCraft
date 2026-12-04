@@ -24,7 +24,7 @@ Mark a row when its milestone's last commit lands, in a `docs(plan)` commit or i
 | R4 Tracker as a Ka0s HUD | [x] done (unpushed) | 1209750, 902a924, 9c123bb |
 | R5 Mats bar settings: Layout and Look tabs | [x] done (unpushed) | 8df6e90, 4be8b37, 1ca2c10, 191f892 |
 | R6 Mats bar items: always, never, category overrides, custom categories, slot menu | [x] done (unpushed) | 0c42052, 4240012, 0c865c2 |
-| R7 Docs sync, smoke rows, automated-test record (no bump) | [x] done (unpushed) | a1a1e7b, 120e996 |
+| R7 Docs sync, smoke rows, automated-test record (no bump) | [x] done (unpushed) | a1a1e7b, 120e996, 237eac3, 2e2f641 |
 
 Resume rule: read this ledger and `git log feat/2026-12-04-window-redo`, then restart at the first unchecked row.
 
