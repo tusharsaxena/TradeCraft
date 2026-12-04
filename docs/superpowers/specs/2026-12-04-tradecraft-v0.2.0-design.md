@@ -25,7 +25,11 @@ TradeCraft surface read as a Ka0s addon and adds the missing information and nav
 3. **Ka0s window chrome on both trees and the shopping list.** Each uses the LibKa0s skin and
    widgets wherever they exist:
    - the title band (`Skin.TitleBar`) and the `HeaderButtons` marks: swap tree, dock or undock,
-     settings, close, plus back and forward on the Mats Tree;
+     lock, settings, close, plus back and forward on the Mats Tree. The lock is the standard Ka0s
+     lock mark (as on ItemSearch's window): while locked the title bar does not drag, so a floating
+     window does not move and the docked one does not tear off to float. The docked placement never
+     moves anyway, so the lock only matters for the floating placement. The TC-06 waiver (no lock
+     mark) is retired (owner ruling, 2026-12-04);
    - a column header row (`list.header.*`), with Reagent / Source / Have on the Recipe Tree and
      Used in / Uses / Status / Can on the Mats Tree;
    - striped rows (`list.stripe`), with hover (`list.hover`) and selection (`list.sel`);
@@ -35,10 +39,12 @@ TradeCraft surface read as a Ka0s addon and adds the missing information and nav
    Every row in every tree has a tooltip. The TC-07 custom footer exception
    (`docs/ARCHITECTURE.md`) is retired if the standard Footer fits. Otherwise it stays, still tied
    to LibKa0s#132.
-4. **Branding, option A.** The title reads `Ka0s TradeCraft - Recipe Tree`, `Ka0s TradeCraft - Mats
-   Tree` and `Ka0s TradeCraft - Shopping List`. On the narrow docked panel it shortens to `TradeCraft
-   - Recipe Tree`. The mats bar shows the brand on its drag strip while unlocked and as the last line
-   of each slot tooltip.
+4. **Branding, option A, without "Ka0s" (owner ruling, 2026-12-04).** Titles read
+   `TradeCraft - <Window Name>`: `TradeCraft - Recipe Tree`, `TradeCraft - Mats Tree` and
+   `TradeCraft - Shopping List`. There is one title in both placements, with no separate narrow or
+   docked variant. The mats bar's drag strip reads `TradeCraft - Mats bar` while unlocked, and the
+   last line of each slot tooltip is `TradeCraft`. "Ka0s TradeCraft" stays only in the TOC Title
+   (the addon list) and on the top-level settings page.
 5. **Recipe card, option 1A.** The Recipe Tree's right pane follows the selected row.
    - **A recipe row** shows:
      - the skill range bar (orange / yellow / green / grey thresholds), with the player's skill
@@ -51,8 +57,12 @@ TradeCraft surface read as a Ka0s addon and adds the missing information and nav
    - **A reagent row** shows held and needed, its sources with Waypoint buttons, its price, and
      "used in N recipes, K known" with a link to the Mats Tree.
    - **Data sources:**
-     - Skill thresholds come only from the client's recipe info, if WoW Forever exposes them. A new
-       `/tc probe` row checks this. Without them, the bar and the chance are hidden. Never copy
+     - Skill thresholds (owner ruling, 2026-12-04: the full ItemTree info is present) come first
+       from the client's recipe info, if WoW Forever exposes them; a new `/tc probe` row checks
+       this. When the client lacks them, they come from LibKa0s-Recipes-1.0, our own MIT library
+       data generated from the DB2 (SkillLineAbility): its `min`, `yellow` and `gray` fields, with
+       green derived as the standard midpoint `floor((yellow + gray) / 2)` unless the library
+       carries it. Only when neither has them are the bar and the chance hidden. Never copy
        ItemTree or SkillUpForever data.
      - The skill-up chance uses the standard formula, (grey − skill) / (grey − yellow) between
        yellow and grey.
@@ -82,7 +92,7 @@ TradeCraft surface read as a Ka0s addon and adds the missing information and nav
      of four once a category holds more than six mats.
    - The flyout's header text and always-on hint line are removed. Each slot gets a tooltip instead:
      the name, how the mat is gathered and how many are held, "used in", the click hints, then
-     `Ka0s TradeCraft`.
+     `TradeCraft`.
    - The grid layout stays, in the same slot look.
    - The flyout is not secure: it uses nothing protected. It opens on hover out of combat only, as
      v0.1 does.
@@ -95,5 +105,6 @@ other addon's data.
 ## Left to the builder
 
 The exact LibKa0s calls for each piece, file splits (keep files under the size bands), and how the
-docked and floating placements share one frame. Also the threshold field names once the probe
-reports them; build against a Compat accessor that returns nil until then.
+docked and floating placements share one frame. Also the client threshold field names once the
+probe reports them; build against a Compat accessor that falls back to LibKa0s-Recipes-1.0 until
+then.
