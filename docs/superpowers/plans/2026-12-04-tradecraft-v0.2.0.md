@@ -38,7 +38,7 @@ Worktree `#Worktrees/tradecraft-v020`, branch `feat/2026-12-04-v0.2.0-feedback` 
 | M4 Mats Tree window and cross-tree navigation | [x] done (unpushed), back art blocked on D6 (the back mark draws its `‹` glyph until the owner restores `chevron-left`) | 9f38ef4, 5306cd2 (ledger), bacc96c (review fix) |
 | M5 Recipe card and reagent card (prices, skill, Use text) | [x] done (unpushed) | 42b0086, e41ff15 (ledger), 0626a51 (review fix) |
 | M6 Shopping list on the chrome | [x] done (unpushed) | 1747f1d, 08513f4 (owner ruling 7: the debug and perf titles), 5d2564a (ledger), 321b066 (review fixes) |
-| M7 Mats bar in ConsumableMaster's look | [ ] todo | |
+| M7 Mats bar in ConsumableMaster's look | [x] done (unpushed) | cdd3ca8, this `docs(plan)` ledger commit |
 | M8 Release prep for 0.2.0 (docs sync, audit, review) | [ ] todo | |
 | M8 Bump, release record and push (owner's "0.2.0"; no merge, no tag) | [ ] todo | |
 | M8 Cleanup (after the owner's merge go-ahead only) | [ ] todo | |
