@@ -250,9 +250,11 @@ Frozen and generated material is out of the map and named once per directory (do
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
+| standalone-windows (*Which marks a window owes*, v2.115.0) | The Mats tree window (`modules/TreeWindow.lua`), the addon's main window, carries settings · close and no lock mark | It is a browser the player opens and closes; it has no locked state, and the roster's *Locked* entry (and `/tc lock`) is the mats bar's. A lock mark would drive a state the window does not have. Audit `TC-06` (`docs/audits/2026-12-04/`) | 2026-12-04, owner ruling | The window gains a pinned or locked mode |
+| standalone-windows (*The footer*, v2.110.0) | The Mats tree's roll-up footer (the two-line roll-up, the stepper, Track and + Shopping list, `modules/TreeView.lua`) is host-built, not `LibKa0s-Widgets-1.0`'s `Footer` | The library Footer's hairline runs LibKa0s-Core's pixel watch (`__WatchPixels`), which post-hooks `SetScale` on every ancestor. For the docked panel that writes a key onto ProfessionsFrame, which the Global Constraints forbid and `tree panel: panel never writes to ProfessionsFrame` pins. The shopping window's footer is the library's. Audit `TC-07` (`docs/audits/2026-12-04/`); filed as [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) | 2026-12-04, owner ruling | [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) ships (the pixel watch stops at frames the addon does not own) |
 
-None. The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the
-Skin tab (key `Appearance`) before Keybindings, and the scaffold follows the standard, so no row is needed.
+The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
+`Appearance`) before Keybindings, and the scaffold follows the standard, so no row is needed for it.
 
 **Surface classification (standalone-windows, frame-layering-§1).** Two M7 frames are not
 standalone windows, so the standalone-window MUSTs (UISpecialFrames, SetToplevel, window tier,
@@ -267,6 +269,11 @@ persisted position) are not owed in full, and no deviation row is needed:
   takes the window tier, SetToplevel and Escape (UISpecialFrames).
 
 If the owner reads either as a standalone window, these become Documented deviations rows.
+
+**Window strata (frame-layering-§1, T4).** The Mats tree window and the shopping window are windows
+opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
+ruling of 2026-12-04. The docked Mats tree panel stays parented to ProfessionsFrame and takes its
+strata. The HUD pair (mats bar, tracker) stays `MEDIUM`, and the flyout `HIGH` (`HUD_POPUP`).
 
 ### Files over the 1500-line cap
 

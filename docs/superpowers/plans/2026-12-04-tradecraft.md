@@ -662,6 +662,13 @@ Shift shows every source.
 
 **Step 2: outcome (2026-12-04).** d0998fb records bundle `docs/automated-tests/20261204-104810/`, the 0.1.0 release run (`--release 0.1.0`, `KA0S_KIT_CLIENT=forever`) at a clean 180a201. All four suites pass: lint 0/0 over 90 files, 448 passed / 1 skipped / 0 failed of 449, 18 perf scenarios, max CCN 15 with 0 warnings, blindFiles 0, crashedFiles 0. Verdict green. Its ANALYSIS.md carries `## Preview and simulation data` (Current), which closes TC-04 and TC-04a. The 20261204-043257 bundle is untouched. M10's re-vendor changes `libs/` and `tests/_kit/`, so the bump re-runs the battery.
 
+**Owner rulings on the open questions (2026-12-04).** The three items left for the owner above are answered, and applied on `feat/2026-12-04-v0.1.0` before M10:
+
+- TC-06, the Mats tree window's lock mark: **waived**. A Documented deviations row in `docs/ARCHITECTURE.md` (standalone-windows, *Which marks a window owes*): the window carries settings · close and no lock, because it is a browser the player opens and closes with no locked state, and the roster's *Locked* entry is the mats bar's. Re-check trigger: the window gains a pinned or locked mode.
+- TC-07, the Mats tree's footer: **a register row**, not a library change now. The roll-up footer stays host-built (standalone-windows, *The footer*), because LibKa0s-Widgets Footer's hairline runs LibKa0s-Core's pixel watch, which post-hooks `SetScale` on every ancestor and would write onto ProfessionsFrame for the docked panel. The library change is filed as [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) ("Pixel watch: stop at frames the host addon does not own"; enhancement, state:triaged, severity:medium), and the row's re-check trigger is that issue shipping.
+- Strata: **HIGH** for the standalone Mats tree window (`modules/TreeWindow.lua`) and the shopping window (`modules/ShoppingWindow.lua`), windows opened on demand (frame-layering-§1 T4). `LAYERS.STRATA.WINDOW` is now `HIGH` (one window kind, one key). The docked panel stays parented to ProfessionsFrame and keeps its strata. Test-first: `tree window: HIGH strata, ...` and `shopping: the window is HIGH strata, ...`, both red at MEDIUM. Smoke rows TREE-12 and SHOP-8 check it in game.
+- Gate after the rulings: 450 passed, 0 failed, 1 skipped; luacheck 0/0; lizard -C 15 clean; README badge 450/450, `docs/test-cases.md` regenerated.
+
 ## M10: Release (owner go-ahead only)
 
 - [ ] Step 1: merge LibKa0s `feat/2026-12-04-tradecraft-libs` to `master`, rebasing first if master moved. Tag the next free `v1.1xx.0` via `/dev-copilot:bump-version` and LibKa0s `docs/releasing.md`. Push.
