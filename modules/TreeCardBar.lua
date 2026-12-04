@@ -23,10 +23,9 @@ NS.TreeCardBar = NS.TreeCardBar or {}
 local CB = NS.TreeCardBar
 local L, C = NS.L, NS.Constants
 
+-- A texture of the bar; CB.Paint gives it its token's color.
 local function tex(bar, layer, sub)
-    local t = bar:CreateTexture(nil, layer, nil, sub)
-    t:SetColorTexture(1, 1, 1, 1)
-    return t
+    return bar:CreateTexture(nil, layer, nil, sub)
 end
 
 local function label(bar, role)
