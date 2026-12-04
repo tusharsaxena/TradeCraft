@@ -27,7 +27,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Master controls** (tab), composed by `H.MasterControls`: Enable Ka0s TradeCraft, when the mats bar
   shows (visibility), Scale, Opacity, Lock frame (the mats bar), Test mode, Debug console, Minimap
   button, Reset position (the mats bar back to the center), Reset all settings. No Sim mode row.
-- **Appearance** (tab): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
+- **Skin** (tab; key `Appearance`): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
   ignore fonts, font, texture, outline.
 - **Keybindings** (tab, last): the Show window binding, Toggle Mats tree (`NS.BINDINGS`), beside the
   launcher's Show window entry; also under Options → Keybindings → Ka0s TradeCraft (launcher-§6).

@@ -39,7 +39,7 @@ THE STEPS
     Like LibKa0s's seed tools it imports nothing from another seed tool: the build pin, the cache
     and the CRLF writer are copied in below.
 
-Python 3.8+ and its standard library only.
+Python 3.7+ (for `from __future__ import annotations`) and its standard library only.
 """
 
 from __future__ import annotations

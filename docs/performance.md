@@ -77,6 +77,20 @@ the first bag scan), and the order alternates scenario by scenario:
 **Compare within one run.** `--iters n` runs every scenario n times; `tests/test_perf.lua` runs it
 once with `--iters 1` inside the gate, as a smoke of the runner and the pin, never as a timing.
 
+## Data addons
+
+What the two optional data addons cost (clients-§11). TradeCraft never loads either at login, at
+file load, in `OnInitialize` or `OnEnable`, or from a tooltip hover; both load on first use, out of
+combat, through `LibKa0s-ForeverDB-1.0`.
+
+| Addon | Size on disk | When it loads | Memory added |
+|---|---|---|---|
+| ForeverDB | about 12 MB (clients-§11) | the first recipe selected (the reagent badges) or the first Mats tree opened, through the adapter's `Available()` | unmeasured until an in-game capture records it |
+| ForeverDB_Full | about 20 MB of Lua in 7 files (Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH_ROUND3/03_SPEC.md` §1.4) | the first Mats tree opened in a session, through the adapter's `LoadFull()` alone; `tree.fullDB = "never"` keeps it unloaded for good | unmeasured until an in-game capture records it |
+
+Neither size was measured on an install from this repo; both are the figures the collection
+recorded. Every lookup answers from the base rows while Full is not loaded, so no feature needs it.
+
 ## Capture
 
 `/tc perf` prints the workflow. A capture holds the latch's `perf` hold: the addon stands down

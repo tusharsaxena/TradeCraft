@@ -82,7 +82,7 @@ becomes readable.
 
 ## Slash Commands
 
-`/tc` and `/tradecraft`, 24 verbs over one dispatcher: [slash-dispatch.md](slash-dispatch.md).
+`/tc` and `/tradecraft`, 25 verbs over one dispatcher: [slash-dispatch.md](slash-dispatch.md).
 
 ## Event Subscriptions
 
@@ -213,7 +213,7 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (24 as measured on 2026-12-04) |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (25 as measured on 2026-12-04) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
@@ -253,7 +253,7 @@ Frozen and generated material is out of the map and named once per directory (do
 |---|---|---|---|---|
 
 None. The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the
-Appearance tab before Keybindings, and the scaffold follows the standard, so no row is needed.
+Skin tab (key `Appearance`) before Keybindings, and the scaffold follows the standard, so no row is needed.
 
 **Surface classification (standalone-windows, frame-layering-§1).** Two M7 frames are not
 standalone windows, so the standalone-window MUSTs (UISpecialFrames, SetToplevel, window tier,
