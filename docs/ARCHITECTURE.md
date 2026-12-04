@@ -71,7 +71,7 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | `modules/Tracker.lua` (M7), on add, remove or a count change | none |
 | `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | `modules/Shopping.lua` (M7), on add, buy, remove or clear; the shopping window repaints | none |
 | `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | `modules/TreeView.lua` after the first open's `LoadFull()` (M5); `modules/ReagentBadges.lua` repaints the recipe on screen on it and every open tree rebuilds | `ok` (boolean), `reason` |
-| `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Recipe tree" button (M4); `modules/TreePanel.lua` opens the docked panel on it, or the window with the dock off | `recipeID` |
+| `TREE_OPEN` (`Ka0s_TradeCraft_TreeOpen`) | `modules/ReagentBadges.lua`, the schematic's "Recipe tree ›" button (M4); `modules/TreePanel.lua` opens the docked panel on it, or the window with the dock off | `recipeID` |
 | `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the tree's footer (M5); `modules/Shopping.lua` subscribes (M7) | `recipeID`, `qty` |
 | `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the tree footer's "Track xN" (M5); `modules/Tracker.lua` subscribes (M7) | `recipeID`, `qty` |
 

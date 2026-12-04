@@ -141,7 +141,7 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   rows into columns, each name clipped to its column. Switch back and forth a few times → no stray button is left on screen. Result:
 - **BAR-8. Clicks.** Click a mat → the Mats tree window opens on it in "used in" mode (the item, then
   the recipes using it, the ones you know first; one recipe reads "Used in 1 recipe"). Shift+click
-  with the chat box open → the mat's link is inserted; with it closed → chat says to open it. Alt+click → the mat leaves the bar and chat says where to bring it back. Result:
+  with the chat box open → the mat's link is inserted; with it closed → chat says to open it. Alt+click → the mat leaves the bar and chat says where to bring it back. Until M4 of the v0.2.0 plan the window still titles itself "Recipe tree" (the Mats Tree window and its title land there); a "Recipe tree" title here is not a failure before M4. Result:
 - **BAR-9. Category order.** Mats bar → Order and hidden mats → each category is a boxed row with the
   move handle at its left; pointing at the handle says "Drag to reorder". Drag Cloth above Herb → a
   line shows where it will land, and on release both the bar and the grid list Cloth first; `/reload`

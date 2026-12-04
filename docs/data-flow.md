@@ -200,11 +200,12 @@ and unregistered by the stand-down.
   TooltipDataProcessor, else a GameTooltip `OnTooltipSetItem` HookScript), attached on the first
   stand-up and never again. Per fill, gated by the stand-down and `tooltip.enabled`, skipping a
   forbidden tooltip, a comparison tooltip and a secret item id, once per fill (the block's mark):
-  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe: the short brand (`C.BRAND_SHORT`, "TradeCraft"); the source badge and
-  the best source (the nearest vendor and the seller count, the likeliest drop or node, the maker)
-  read through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the Recipe tree"; with
-  Shift (`tooltip.shiftDetail`) every source instead; "Used in N of your recipes" and the first two
-  names; "Held: n · Bar category: X". In combat only Crafted (the recipe table), used-in and held,
+  `NS.Tooltip.Lines(itemID)` for a mat or a reagent of any recipe: the short brand
+  (`C.BRAND_SHORT`, "TradeCraft"); the source badge and the best source (the nearest vendor and the
+  seller count, the likeliest drop or node, the maker) read through `NS.Classify` only while
+  ForeverDB is loaded, else "Sources: open the Recipe tree"; with Shift (`tooltip.shiftDetail`)
+  every source instead; "Used in N of your recipes" and the first two names; "Held: n · Bar
+  category: X". In combat only Crafted (the recipe table), used-in and held,
   and those two only once the recipe index is built (warmed out of combat on the stand-up's next
   frame). The lines are memoized per item, Shift, combat, ForeverDB-loaded, Shift-detail setting
   and bag generation (the client refills a hovered tooltip about five times a second); the memo

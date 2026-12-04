@@ -450,7 +450,7 @@ function RB.Current() return current end
 --- Whether the first-use ForeverDB load waits for the fight to end (diagnostics).
 function RB.LoadPending() return loadPending end
 
---- The "Recipe tree" and "+ Shopping list" buttons, nil until attached.
+--- The "Recipe tree ›" and "+ Shopping list" buttons, nil until attached.
 function RB.Buttons() return treeBtn, shopBtn end
 
 --- A slot's badge (our side table's entry), nil for a slot never badged. Read-only.

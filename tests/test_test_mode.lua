@@ -1,5 +1,5 @@
 -- tests/test_test_mode.lua — test mode (preview-mode; modules/TestMode.lua, core/TradeCraft.lua):
--- session-only, on until turned off, refused in combat, ended by combat. On, the Mats tree window
+-- session-only, on until turned off, refused in combat, ended by combat. On, the Recipe tree window
 -- opens on its sample recipe under its test strip and the mats bar shows its sample mats under its
 -- own; off, the window goes back to how the player left it. Nothing is stored.
 local T = _G.TC_TEST
