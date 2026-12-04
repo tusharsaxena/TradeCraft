@@ -15,6 +15,12 @@ v0.2.0's changes (the Ka0s window chrome on every window, one Recipe tree in two
 Mats tree and the moves between the trees, the recipe card, the mats bar's new look) are
 [docs/superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md](superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md)
 and [docs/superpowers/plans/2026-12-04-tradecraft-v0.2.0.md](superpowers/plans/2026-12-04-tradecraft-v0.2.0.md).
+The window redo after v0.2.0 (the Recipe tree at one width with Character Ledger header bands, a go
+column and the shop mark; the card in ItemTree's layout; no TradeCraft block on our own surfaces and
+two lines elsewhere; the tracker as a Ka0s HUD; the mats bar's Layout, Look, Items and Order tabs,
+its item resolver and its right-click menus) is
+[docs/superpowers/specs/2026-12-04-tradecraft-window-redo-design.md](superpowers/specs/2026-12-04-tradecraft-window-redo-design.md)
+and [docs/superpowers/plans/2026-12-04-tradecraft-window-redo.md](superpowers/plans/2026-12-04-tradecraft-window-redo.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
@@ -53,11 +59,15 @@ Every surface the two designs name ships, in five layers:
   auction lines with profit per skill-up); a reagent row shows the reagent card (held and needed,
   its sources with waypoints, its price, the recipes using it and a link to the Mats tree).
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
-  per bag generation (`NS.MatsBar`) and draws one button per category with a flyout
+  per bag generation (`NS.MatsBar`), deciding what shows and where through one resolver
+  (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
+  window redo's R6), laid out and painted by the Mats bar page's Layout and Look tabs (R5), and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`), every slot in ConsumableMaster's
   macro-bar look from the skin's HUD tokens (`NS.MatsBarSlot`, v0.2.0's M7) and its tooltip the
   game's own item tooltip with the slot's two extra lines and no TradeCraft block (owner ruling 8,
-  the window redo's R3; a reagent or mat row of either tree shows the same); a slot's click opens the Mats tree
+  the window redo's R3; a reagent or mat row of either tree shows the same); a slot's right-click opens its menu (Move to category, Always show,
+  Never show, Open the shopping list; a category button's: the shopping list and Mats bar settings,
+  `NS.MatsBarSlot.MenuRows`), and its click opens the Mats tree
   (`NS.MatsTree`, v0.2.0's M4), a floating window on the chrome listing the recipes that use the
   mat (Used in / Uses / Status / Can), with back and forward through what it opened. The two trees
   link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,
@@ -67,7 +77,8 @@ Every surface the two designs name ships, in five layers:
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
   window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`, `TradeCraft - Shopping List` on the
   shared chrome since v0.2.0's M6), the tracker
-  with its ready toast (`NS.Tracker`), waypoints to a source (`NS.Waypoint`), test mode's samples on
+  with its ready toast (`NS.Tracker`, a Ka0s HUD since the window redo's R4: a title band, a folding
+  band per recipe and a bar per mat, `NS.TrackerRows`), waypoints to a source (`NS.Waypoint`), test mode's samples on
   every surface (`NS.TestMode`), the probe (`NS.Probe`), the diagnostics sections and the perf
   buckets over every hot path.
 

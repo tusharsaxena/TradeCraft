@@ -672,6 +672,14 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
+### test_docs.lua (5)
+
+- docs: the module map lists every file the TOC loads, in load order
+- docs: the smoke index's ID ranges match the checks the page defines
+- docs: the pending sign-off owes every smoke check the window redo changed
+- docs: the hub links every design spec and plan under docs/superpowers
+- docs: the README tells where the shopping list opens and how to keep, hide or move a mat
+
 ### test_disabled.lua (10)
 
 - disabled 1: the enabled addon registers something to stand down from
@@ -838,6 +846,7 @@ Total.
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
+| test_docs.lua | 5 |
 | test_disabled.lua | 10 |
 | test_diagnostics.lua | 7 |
 | test_diagnostics_contract.lua | 8 |
@@ -850,4 +859,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **636** |
+| **Total** | **641** |
