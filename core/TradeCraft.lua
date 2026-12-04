@@ -147,6 +147,7 @@ function NS.StandDown()
     runAll(NS.STAND_DOWN)
     NS.RecipeTree.StandDown()
     NS.MatsTree.StandDown()
+    NS.TreeNav.CloseMenu()   -- the shared row menu, should a window's hide not have closed it
     NS.MatsBar.StandDown()
     NS.HideSkinPicker()
     addon:UnregisterAllEvents()

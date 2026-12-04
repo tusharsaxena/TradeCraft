@@ -46,7 +46,7 @@ v0.1.0 holds every surface the design names, in five layers:
   link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,
   Shift-click links the item, a right-click opens the row menu (open in the other tree, Show in
   Professions, link, + Shopping list, Track) and each title bar's swap mark opens the selected row
-  in the other tree.
+  in the other tree. Test mode's sample acts on nothing through any of them (`NS.TreeNav.Live`).
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
   "Buy missing mats" window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`), the tracker
   with its ready toast (`NS.Tracker`), waypoints to a source (`NS.Waypoint`), test mode's samples on
@@ -163,9 +163,11 @@ stand-up and unregistered by the stand-down. Registered on enable and on every s
 - "Show in Professions" (the tree row menu, v0.2.0's M4) calls `C_TradeSkillUI.OpenRecipe` alone,
   through `NS.Compat.OpenRecipe` under pcall: a documented C call whose answer Blizzard's own event
   handler acts on, so nothing of ours touches the Professions window. It is offered only for a
-  learned recipe, with the API present and out of combat, refused in combat with one line, and
-  `C.NAV.SHOW_IN_PROFESSIONS` turns it off if smoke row NAV-6 sees taint. The row menu itself is
-  LibKa0s-Widgets' shared `ContextMenu` (our own frames), and the Mats tree is a plain window of ours.
+  learned recipe, with the API present, out of combat and with no linked or guild profession open,
+  refused in combat and while stood down, and `C.NAV.SHOW_IN_PROFESSIONS` turns it off if smoke row
+  NAV-6 sees taint. The row menu itself is LibKa0s-Widgets' shared `ContextMenu` (our own frames),
+  closed through its `CloseMenu` when the window that opened it hides or the addon stands down, and
+  the Mats tree is a plain window of ours.
 
 ## Known Limitations
 

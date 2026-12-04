@@ -267,8 +267,10 @@ the plan's conservative defaults hold:
   *Measured:* not yet.
 - **Opening a recipe (v0.2.0).** The tree row menu's "Show in Professions" is offered only when
   `C_TradeSkillUI.OpenRecipe` is present (`NS.Compat.CanOpenRecipe`; `/tc probe` lists it), for a
-  learned recipe, out of combat, and behind the kill switch `C.NAV.SHOW_IN_PROFESSIONS` (set false
-  if smoke row NAV-6 sees taint or a blocked action). Without the API the row is absent.
+  learned recipe, out of combat, not while the Professions window shows a linked or guild profession
+  (`NS.Compat.TradeSkillForeign`: OpenRecipe would switch it away from that view), and behind the
+  kill switch `C.NAV.SHOW_IN_PROFESSIONS` (set false if smoke row NAV-6 sees taint or a blocked
+  action). Without the API the row is absent.
   *Measured:* not yet.
 - **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the
   tooltip lines (the plan's M7, `modules/Tooltip.lua`) fall back to a GameTooltip

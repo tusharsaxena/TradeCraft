@@ -62,7 +62,7 @@ test("parity: the Perf and Widgets stubs carry every member the addon reaches", 
     local NS2 = loadDegraded()
     local reached = {
         Perf    = { "on", "suspended", "Note", "OnCommand" },
-        Widgets = { "TestStrip", "HeaderButtons", "HEADER", "DragHandle", "Footer", "FOOTER", "ContextMenu" },
+        Widgets = { "TestStrip", "HeaderButtons", "HEADER", "DragHandle", "Footer", "FOOTER", "ContextMenu", "CloseMenu" },
     }
     local problems = {}
     for seam, keys in pairs(reached) do

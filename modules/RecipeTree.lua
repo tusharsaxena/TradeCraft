@@ -32,8 +32,7 @@ local _, NS = ...
 -- unregisters it; the callback reads the recipeInfo in either shape, (owner, recipeInfo, list) or
 -- (recipeInfo, list), and sends RECIPE_SELECTED(recipeID). The tree follows it in both placements
 -- while IsFollowing(); ShowItem and PinRecipe (a cross-tree jump) pin it, ShowRecipe and the button
--- un-pin it. A re-fired selection
--- of the same recipe keeps its folds.
+-- un-pin it. A re-fired selection of the same recipe keeps its folds.
 --
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
 -- placements, the marks swap · dock · lock · settings · close, the test strip, the column header
@@ -79,6 +78,8 @@ local closedAt        -- GetTime() of the last docked hide that wrote tree.open 
 local requested, registered, hooked = false, false, false
 
 local function running() return not NS.IsStoodDown() end
+-- A positive whole id (an item or a recipe); 0, a negative or a fraction names nothing.
+local function isId(n) return type(n) == "number" and n > 0 and n % 1 == 0 end
 local function dockWanted() return NS.GetSetting("tree.dock") == true end
 local function openWanted() return NS.GetSetting("tree.open") == true end
 local function locked() return NS.GetSetting("tree.locked") == true end
@@ -182,7 +183,8 @@ paintMarks = function()
     -- docs/ARCHITECTURE.md until LibKa0s publishes a setter).
     if dock then dock.__tip = dockTip() end
     if lock and type(lock.SetArt) == "function" then lock:SetArt(locked() and "lock" or "unlock") end
-    NS.TreeChrome.SetMarkEnabled(extras.swap, NS.TreeNav.Target(view and view:SelectedNode(), "recipe") ~= nil)
+    local live = view ~= nil and NS.TreeNav.Live(view)
+    NS.TreeChrome.SetMarkEnabled(extras.swap, live and NS.TreeNav.Target(view:SelectedNode(), "recipe") ~= nil)
     frame:SetMovable(not locked())
 end
 
@@ -241,6 +243,7 @@ end
 -- The window's own hide: a hide the host did not cause remembers the tree closed (see the header).
 -- Still flagged shown, an ancestor hid it (UIParent: Alt+Z, a cinematic), not the player.
 local function onWindowHide()
+    NS.TreeNav.CloseMenu(view)   -- the shared row menu outlives the window (every hide, quiet ones too)
     if quiet or frame:IsShown() then return end
     local t = now()
     local hostGone = t ~= nil and hostGoneAt == t
@@ -353,7 +356,7 @@ end
 function RT.ShowItem(item)
     if item == nil or (type(item) == "string" and item:match("^%s*$")) then return RT.Show() end
     local id = tonumber(item) or Compat.ItemFromLink(item)
-    if not id then
+    if not isId(id) then
         NS.Print(L["Usage: /tc tree <item id or item link>"])
         return false
     end
@@ -382,7 +385,7 @@ end
 --- @return boolean shown
 function RT.PinRecipe(recipeID)
     local id = tonumber(recipeID)
-    if not id or refused() then return false end
+    if not isId(id) or refused() then return false end
     itemShown, following = nil, false
     if not (root and root.recipeID == id) then root = { recipeID = id } end
     return RT.Show()

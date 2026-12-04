@@ -15,12 +15,15 @@ local _, NS = ...
 --
 -- THE MARKS. Back and forward step through the roots this window opened (NS.TreeNav's history, capped
 -- at C.NAV.HISTORY_MAX); swap opens the selected row (the root when none) in the Recipe tree. Each is
--- disabled and dimmed with nowhere to go (NS.TreeChrome.SetMarkEnabled), repainted after every paint
--- of the view. The lock mark is the Recipe tree's, over the same shared row (tree.locked, through
+-- disabled and dimmed with nowhere to go, and swap in test mode too (NS.TreeChrome.SetMarkEnabled),
+-- repainted after every paint of the view. The lock mark is the Recipe tree's, over the same shared row (tree.locked, through
 -- NS.SetByPath): while locked the title bar does not drag and the frame is not movable.
 --
 -- TEST MODE (preview-mode): while the window is up it shows test mode's used-in sample
--- (NS.TestMode.MatsRoot) under the strip; test mode does not open it.
+-- (NS.TestMode.MatsRoot) under the strip; test mode does not open it. The sample acts on nothing.
+--
+-- THE ROW MENU closes with the window (the frame's OnHide: Escape, the close mark, the stand-down),
+-- since the library's shared menu outlives it (NS.TreeNav.CloseMenu).
 
 NS.MatsTree = NS.MatsTree or {}
 local MT = NS.MatsTree
@@ -32,6 +35,8 @@ local frame, view, chrome, root
 local history
 
 local function running() return not NS.IsStoodDown() end
+-- A positive whole id (an item or a recipe); 0, a negative or a fraction names nothing.
+local function isId(n) return type(n) == "number" and n > 0 and n % 1 == 0 end
 local function locked() return NS.GetSetting("tree.locked") == true end
 local function art(name) return NS.TreeChrome.Art(name) end
 
@@ -72,7 +77,8 @@ local function paintMarks()
     NS.TreeChrome.SetMarkEnabled(extras.back, h:CanBack())
     NS.TreeChrome.SetMarkEnabled(extras.forward, h:CanForward())
     local node = view and view:SelectedNode()
-    NS.TreeChrome.SetMarkEnabled(extras.swap, NS.TreeNav.Target(node, "mats") ~= nil)
+    local live = view ~= nil and NS.TreeNav.Live(view)
+    NS.TreeChrome.SetMarkEnabled(extras.swap, live and NS.TreeNav.Target(node, "mats") ~= nil)
     if extras.lock and type(extras.lock.SetArt) == "function" then
         extras.lock:SetArt(locked() and "lock" or "unlock")
     end
@@ -135,6 +141,7 @@ local function build()
         onPaint = function() paintMarks() end,
     })
     f.body = view.empty
+    f:SetScript("OnHide", function() NS.TreeNav.CloseMenu(view) end)
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     place()
     paintMarks()
@@ -194,13 +201,13 @@ function MT.Toggle()
     return MT.Show()
 end
 
---- The window on one item (id or link) and the recipes that use it, pushed onto the history. A word
---- that names no item, or a refusal, moves nothing.
+--- The window on one item (a positive whole id, or a link) and the recipes that use it, pushed onto
+--- the history. Anything else (a word, 0, a negative or fractional id), or a refusal, moves nothing.
 --- @param item number|string
 --- @return boolean shown
 function MT.ShowItem(item)
     local id = tonumber(item) or Compat.ItemFromLink(item)
-    if not id or refused() then return false end
+    if not isId(id) or refused() then return false end
     hist():Push({ itemID = id, usedIn = true })
     root = hist():Current()
     return MT.Show()
@@ -231,8 +238,8 @@ end
 function MT.ApplySettings()
     if not frame then return end
     place()
-    paintMarks()
     MT.Refresh()
+    if not frame:IsShown() then paintMarks() end   -- Refresh paints them while the window is up
 end
 
 --- The stand-down: the window comes down with the addon (slash-commands-§7).

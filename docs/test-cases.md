@@ -307,7 +307,7 @@ Total.
 - tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
-### test_mats_tree.lua (7)
+### test_mats_tree.lua (8)
 
 - mats tree: a mats-bar slot opens the Mats Tree on the item, titled TradeCraft - Mats Tree, with columns Used in / Uses / Status / Can
 - mats tree: the marks are back, forward, swap, lock, settings, close
@@ -316,8 +316,9 @@ Total.
 - mats tree: the footer reads Used in N recipes · K known and v<version>
 - mats tree: the drop point is saved under tree.matsPoint; HIGH strata; in UISpecialFrames
 - mats tree: test mode shows the used-in sample under the strip
+- mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
 
-### test_tree_nav.lua (7)
+### test_tree_nav.lua (13)
 
 - tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20
 - tree nav: the row under the pointer alone shows the other tree's mark
@@ -326,6 +327,12 @@ Total.
 - tree nav: no other-tree target for an enchant or an unmade item; swap and the menu row are disabled; back at the start is a no-op
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
 - tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; from the Mats Tree's selected recipe opens the Recipe Tree on it
+- tree nav: test mode acts on nothing through the menu, Ctrl-click, the hover mark or the swap
+- tree nav: the hover mark leaves the name its room, keeps the row's hover and routes the row's clicks
+- tree nav: a repaint under a resting pointer keeps the hover mark on the row's new node
+- tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
+- tree nav: Show in Professions is absent while a linked or guild profession is open
+- tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
 
 ### test_matsbar.lua (36)
 
@@ -674,8 +681,8 @@ Total.
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 37 |
 | test_tree_chrome.lua | 12 |
-| test_mats_tree.lua | 7 |
-| test_tree_nav.lua | 7 |
+| test_mats_tree.lua | 8 |
+| test_tree_nav.lua | 13 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
@@ -701,4 +708,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **511** |
+| **Total** | **518** |

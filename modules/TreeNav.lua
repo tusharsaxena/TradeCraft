@@ -19,7 +19,13 @@ local addonName, NS = ...
 -- documented selection call (NS.Compat.OpenRecipe) and nothing else. Shopping and tracking are
 -- offered on a recipe row only (the Recipe tree's root, a Mats tree recipe row), disabled where the
 -- tree's action bar would be (an unlearned recipe in the Mats tree). Without the library the
--- degraded ContextMenu answers nil and a right-click does nothing.
+-- degraded ContextMenu answers nil and a right-click does nothing. The menu is the library's shared
+-- popup, which outlives the window that opened it: TreeNav.CloseMenu(view) closes it when that window
+-- hides (Escape, /tc hide, the binding, the host's hide) and at the stand-down, and every row's pick is
+-- a no-op once the addon stands down.
+--
+-- TEST MODE (and any static view, a sample shown with View:ShowNode) acts on nothing: no menu, no
+-- Ctrl-click, no hover mark, no swap (TreeNav.Live). The sample is not the player's data.
 --
 -- THE HISTORY (TreeNav.NewHistory): the roots a window opened, newest last, capped (oldest dropped);
 -- a new open drops the forward entries, and opening the root already current adds nothing.
@@ -30,6 +36,14 @@ local L, C = NS.L, NS.Constants
 local Compat = NS.Compat
 
 local function running() return not NS.IsStoodDown() end
+
+--- Whether `view` acts on the player's data: running, not in test mode and not showing a static
+--- sample. The row's moves, the menu and the swap ask it first.
+--- @param view table|nil
+--- @return boolean
+function TN.Live(view)
+    return type(view) == "table" and not view.static and not NS.IsTestMode() and running()
+end
 
 -- ── the target and the jump ─────────────────────────────────────────────────────────────────
 
@@ -76,7 +90,7 @@ end
 --- @param from string
 --- @return boolean
 function TN.Swap(view, from)
-    if type(view) ~= "table" or type(view.SelectedNode) ~= "function" then return false end
+    if not TN.Live(view) or type(view.SelectedNode) ~= "function" then return false end
     return TN.OpenOther(view:SelectedNode(), from)
 end
 
@@ -102,6 +116,7 @@ end
 --- Link a node's item to chat (Shift-click, the menu).
 --- @return boolean
 function TN.Link(node)
+    if not running() then return false end
     return type(node) == "table" and TN.LinkItem(node.itemID) or false
 end
 
@@ -109,16 +124,16 @@ end
 --- @return boolean
 function TN.CanShowInProfessions(node)
     if not (C.NAV.SHOW_IN_PROFESSIONS and type(node) == "table" and node.recipeID) then return false end
-    if not NS.Known:IsKnown(node.recipeID) then return false end
+    if not NS.Known:IsKnown(node.recipeID) or Compat.TradeSkillForeign() then return false end
     return Compat.CanOpenRecipe() and not Compat.InCombatLockdown()
 end
 
 --- Select `recipeID` in the Professions window (C_TradeSkillUI.OpenRecipe only). Refused in combat
---- with one line, and with the kill switch off.
+--- with one line, with the kill switch off and while stood down.
 --- @param recipeID number
 --- @return boolean
 function TN.ShowInProfessions(recipeID)
-    if not C.NAV.SHOW_IN_PROFESSIONS then return false end
+    if not (C.NAV.SHOW_IN_PROFESSIONS and running()) then return false end
     if Compat.InCombatLockdown() then
         NS.Print(L["Show in Professions waits until combat ends."])
         return false
@@ -126,20 +141,22 @@ function TN.ShowInProfessions(recipeID)
     return Compat.OpenRecipe(recipeID)
 end
 
---- Whether `node` is a recipe row of its tree: the Recipe tree's root, or a Mats tree recipe row.
+--- Whether `node` is a recipe row of its tree: the Recipe tree's root (a recipe, or an item with a
+--- maker), or a Mats tree recipe row.
 --- @return boolean
 function TN.IsRecipeRow(node, from)
     if type(node) ~= "table" or not node.recipeID then return false end
-    if from == "recipe" then return node.depth == -1 end
+    if from == "recipe" then return node.depth == -1 or node.root == true end
     return from == "mats" and not node.usedIn
 end
 
---- The recipe `node`'s Track and + Shopping list act on, or nil: a Recipe tree root, or a learned Mats
---- tree recipe row.
+--- The recipe `node`'s Track and + Shopping list act on, or nil, as that tree's action bar does: a
+--- Recipe tree recipe root always; an item root's maker, or a Mats tree recipe row, only while learned.
 --- @return number|nil
 function TN.Action(node, from)
     if not TN.IsRecipeRow(node, from) then return nil end
-    if from == "mats" and not NS.Known:IsKnown(node.recipeID) then return nil end
+    if from == "recipe" and node.depth == -1 then return node.recipeID end
+    if not NS.Known:IsKnown(node.recipeID) then return nil end
     return node.recipeID
 end
 
@@ -154,7 +171,7 @@ local function otherRow(node, from)
     return {
         value = "other", label = from == "recipe" and L["Open in the Mats tree"] or L["Open in the Recipe tree"],
         disabled = target == nil, tooltip = target == nil and L["Nothing to open in the other tree"] or nil,
-        onClick = function() TN.Open(target) end,
+        onClick = function() if running() then TN.Open(target) end end,
     }
 end
 
@@ -181,16 +198,30 @@ function TN.MenuRows(node, from)
     return rows
 end
 
+local menuFrom   -- the view whose row opened the shared menu last, until it is closed
+
 --- A row's right-click: the menu at the pointer, on the row's frame. False when no menu opened (no
---- node, or the degraded ContextMenu's nil).
+--- node, a view that is not live, or the degraded ContextMenu's nil).
 --- @param view table
 --- @param row table
 --- @return boolean
 function TN.OpenMenu(view, row)
-    if not (row and row.node and running()) then return false end
+    if not (row and row.node and TN.Live(view)) then return false end
     local menu = NS.Widgets.ContextMenu(row.frame, TN.MenuRows(row.node, view.nav),
         { owner = addonName, cursor = true })
+    menuFrom = menu ~= nil and view or nil
     return menu ~= nil
+end
+
+--- Close the shared menu if a row of `view` opened it (any of ours with no view): a window's hide and
+--- the stand-down, the routes no outside press closes (LibKa0s-Widgets' CloseMenu). True when closed.
+--- @param view table|nil
+--- @return boolean
+function TN.CloseMenu(view)
+    if not menuFrom or (view ~= nil and view ~= menuFrom) then return false end
+    menuFrom = nil
+    if type(NS.Widgets.CloseMenu) == "function" then NS.Widgets.CloseMenu() end
+    return true
 end
 
 -- ── the history ─────────────────────────────────────────────────────────────────────────────

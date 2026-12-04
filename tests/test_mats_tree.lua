@@ -212,3 +212,18 @@ test("mats tree: test mode shows the used-in sample under the strip", function()
     assertEqual(MT.View():Node(), nil, "and the sample with it")
     c.done()
 end)
+
+test("mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too", function()
+    -- red under: 0, a negative or a fractional id pushed onto the history as a root
+    local c = setup()
+    local NS = c.NS
+    local MT, RT = NS.MatsTree, NS.RecipeTree
+    for _, bad in ipairs({ 0, -5, 1.5, "word", "0" }) do
+        assertFalse(MT.ShowItem(bad), "MT.ShowItem(" .. tostring(bad) .. ")")
+        assertFalse(RT.PinRecipe(bad), "RT.PinRecipe(" .. tostring(bad) .. ")")
+        if bad ~= "word" then assertFalse(RT.ShowItem(bad), "RT.ShowItem(" .. tostring(bad) .. ")") end
+    end
+    assertEqual(MT.ShownItem(), nil, "nothing shown")
+    assertFalse(MT.CanBack(), "nothing pushed")
+    c.done()
+end)

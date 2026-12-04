@@ -253,7 +253,10 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
 - **NAV-1. The hover mark.** Point at a reagent row in the Recipe tree → only that row shows a
   `Mats tree` mark at its right, in the link color; leave it → the mark goes. In the Mats tree a
   recipe row shows `Recipe tree`. An enchant's root and an herb no recipe makes (the Mats tree's
-  root) show no mark. Click a mark → the other tree opens on that row. Result:
+  root) show no mark. The mark sits after the name, which is cut before it (dock the Recipe tree to
+  check on its narrow pane), never over it, and the row keeps its hover wash and tooltip with the
+  pointer on the mark. Click a mark → the other tree opens on that row; right-click it → the row
+  menu; Shift-click it → the link. In test mode no row shows a mark. Result:
 - **NAV-2. Ctrl-click.** Ctrl-click a reagent in the Recipe tree → the Mats tree opens on it;
   Ctrl-click a recipe in the Mats tree → the Recipe tree shows that recipe and stops following the
   Professions window's selection until you click `Recipe tree ›` or pick another recipe there.
@@ -262,8 +265,11 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
   link is inserted and no window opens or changes. Result:
 - **NAV-4. The row menu.** Right-click a row → a skinned menu at the pointer: Open in the Mats tree
   (or Recipe tree; disabled with a tooltip when there is nothing to open), Show in Professions (only on
-  a recipe you know), Link to chat, and on a recipe row + Shopping list and Track. Each does what it
-  says; the menu closes on a pick or a click outside. Result:
+  a recipe you know), Link to chat, and on a recipe row + Shopping list and Track (also on a Recipe
+  tree item root, `/tc tree <item>`, live only while its maker is learned). Each does what it says;
+  the menu closes on a pick or a click outside. With the menu open, press Escape (or `/tc hide`, or
+  close the Professions window under the docked tree) → the menu closes with the window. In test
+  mode a right-click opens no menu. Result:
 - **NAV-5. The swap mark both ways.** In the Recipe tree select a reagent and click the swap mark
   (`‹›` until the owner restores `transfer`) → the Mats tree opens on it. In the Mats tree select a
   recipe and click its swap mark → the Recipe tree shows it. With nothing to open (an enchant, an
@@ -272,8 +278,9 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
   row → Show in Professions → the Professions window selects that recipe. Craft it at once → it
   crafts with no "blocked action" or taint error (`/console taintLog 1`, then check the log). In
   combat the menu has no such row, and a pick made just before combat says it waits. If the client
-  lacks `C_TradeSkillUI.OpenRecipe` (`/tc probe`), the row never appears. Record what the client
-  did in docs/forever-quirks.md. Result:
+  lacks `C_TradeSkillUI.OpenRecipe` (`/tc probe`), the row never appears, nor while the Professions
+  window shows another player's linked or the guild's profession. Record what the client did in
+  docs/forever-quirks.md. Result:
 
 ## Probe
 

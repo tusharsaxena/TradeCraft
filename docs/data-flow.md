@@ -239,12 +239,20 @@ and unregistered by the stand-down.
   tree only when `NS.RecipeFacts:MakersOf` names a maker. With none, the swap mark and the menu's
   first row are disabled and nothing opens.
 - **The row.** The row under the pointer shows the hover mark (`Mats tree` / `Recipe tree`) when the
-  node has a target; a click on it, or a Ctrl-click on the row, opens it. Shift-click links the
-  item (`NS.TreeNav.LinkItem`, the mats bar's too). A right-click opens LibKa0s-Widgets' shared
-  `ContextMenu` at the pointer: open in the other tree, Show in Professions (a learned recipe, the
-  API present, out of combat, `C.NAV.SHOW_IN_PROFESSIONS`; `C_TradeSkillUI.OpenRecipe` only, refused
-  in combat with one line), link to chat, then on a recipe row + Shopping list and Track. Without
-  the library the menu stub answers nil and a right-click does nothing.
+  node has a target; it is as wide as its text (at most `C.TREE.MARK_W`), the name is cut before it
+  and the note hides while it shows. A plain click on it, or a Ctrl-click on the row, opens the
+  target; on the mark a right-click or Shift-click is the row's, and entering it keeps the row's
+  hover and tooltip. Shift-click links the item (`NS.TreeNav.LinkItem`, the mats bar's too). A
+  right-click opens LibKa0s-Widgets' shared `ContextMenu` at the pointer: open in the other tree,
+  Show in Professions (a learned recipe, the API present, out of combat, no linked or guild
+  profession open, `C.NAV.SHOW_IN_PROFESSIONS`; `C_TradeSkillUI.OpenRecipe` only, refused in combat
+  with one line), link to chat, then on a recipe row (the Recipe tree's root, a recipe or an item
+  with a maker; a Mats tree recipe row) + Shopping list and Track, live where that tree's action bar
+  acts. The shared menu outlives the window, so each window's hide and the stand-down close it
+  (`NS.TreeNav.CloseMenu`), and a pick after the stand-down does nothing. Without the library the
+  menu stub answers nil and a right-click does nothing.
+- **Test mode** (any static sample) acts on nothing through these moves (`NS.TreeNav.Live`): no
+  menu, no Ctrl-click or Shift-click, no hover mark, and both swap marks are disabled.
 - **Swap.** Each title bar's swap mark opens the selected row (the root when none) in the other
   tree; its enabled state is repainted after every paint of the view.
 

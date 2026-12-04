@@ -7,12 +7,16 @@ local addonName, NS = ...
 -- to left, under the chrome's column labels). The row itself takes no click, so no button sits
 -- inside another. A third sibling, the hover mark (`row.mark`), names the other tree (`Mats tree` on the
 -- Recipe tree, `Recipe tree` on the Mats tree) on the row under the pointer alone, and only when the
--- node has a target there (NS.TreeNav.Target); a click on it opens that tree.
+-- node has a target there (NS.TreeNav.Target) and the view is live (NS.TreeNav.Live: never on test
+-- mode's sample). It is as wide as its text (at most C.TREE.MARK_W) and the name is cut before it, the
+-- note hiding while it shows, so it covers no name. It is part of the row: entering it keeps the row's
+-- wash and tooltip, a plain click on it opens the other tree, and a right-click, Shift-click or
+-- Ctrl-click there does what it does on the rest of the row. A repaint follows the row's new node.
 --
 -- THE CLICKS on the select button (v0.2.0's M4, its spec 7): a plain click selects the node, Ctrl-click
 -- opens it in the other tree, Shift-click links its item to chat (opening nothing), and a right-click
 -- opens the row menu (NS.TreeNav.OpenMenu). The view's `nav` ("recipe" or "mats") says which tree the
--- row is in.
+-- row is in. On a view that is not live (test mode) only the plain click works.
 --
 -- THE WASHES come from the skin's list rows (S.ListRow on the row frame): the stripe on every other
 -- row of the list, the hover while the pointer is on the row, the selection on the selected node.
@@ -28,7 +32,8 @@ local addonName, NS = ...
 --
 -- THE NAME is bounded: it never runs under the fixed cells. It takes its own width up to what the
 -- tree pane leaves after the indent, the toggle, the icon and the cells (the view tells the pane's
--- width, `view.treeWidth`), one line, cut with an ellipsis; the note takes what is left, or hides.
+-- width, `view.treeWidth`) and the hover mark while it shows, one line, cut with an ellipsis; the
+-- note takes what is left, or hides.
 --
 -- THE RECIPE TREE'S COLUMNS (NS.TreeRows.RecipeColumns): Reagent (flex) / Source / Have. The Source
 -- cell is the node's kind word in its `tc.badge*` token; the Have cell is v0.1.0's count text.
@@ -169,43 +174,51 @@ function TR.Tooltip(view, node)
     return node.name or "", lines
 end
 
--- ── the hover mark ──────────────────────────────────────────────────────────────────────────
+-- ── the hover mark and the clicks ───────────────────────────────────────────────────────────
 
 local function overMark(row) return row.mark ~= nil and row.mark:IsMouseOver() == true end
 local function overSelect(row) return row.select ~= nil and row.select:IsMouseOver() == true end
 
+local function textWidth(fs)
+    local fn = fs.GetUnboundedStringWidth or fs.GetStringWidth
+    return tonumber(fn and fn(fs)) or 0
+end
+
+local function hideMark(view, row)
+    if not row.mark:IsShown() and not row.markW then return end
+    row.mark:Hide()
+    row.markW = nil
+    TR.FitName(view, row)
+end
+
 local function showMark(view, row)
-    local target = row.node and NS.TreeNav.Target(row.node, view.nav)
-    if not target then return row.mark:Hide() end
+    local target = row.node and NS.TreeNav.Live(view) and NS.TreeNav.Target(row.node, view.nav)
+    if not target then return hideMark(view, row) end
     row.mark.text:SetText(target.tree == "mats" and L["Mats tree"] or L["Recipe tree"])
+    local w = textWidth(row.mark.text)
+    w = (w > 0) and math.min(TREE.MARK_W, w + TREE.GAP) or TREE.MARK_W
+    row.mark:SetWidth(w)
+    row.markW = w
     row.mark:Show()
+    TR.FitName(view, row)
 end
-
-local function buildMark(view, row)
-    local m = CreateFrame("Button", nil, row.frame)
-    m:SetHeight(TREE.ROW_H)
-    m:SetWidth(TREE.MARK_W)
-    m:SetFrameLevel((tonumber(row.frame:GetFrameLevel()) or 0) + C.LAYERS.LEVEL.CHROME)
-    m.text = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    m.text:SetPoint("RIGHT", m, "RIGHT", 0, 0)
-    m.text:SetJustifyH("RIGHT")
-    NS.Skin.Text(m.text, "link")
-    m:SetScript("OnClick", function() if row.node then NS.TreeNav.OpenOther(row.node, view.nav) end end)
-    m:SetScript("OnLeave", function() if not overSelect(row) then m:Hide() end end)
-    m:Hide()
-    row.mark = m
-end
-
--- ── the clicks ──────────────────────────────────────────────────────────────────────────────
 
 local function click(view, row, button)
     local node = row.node
     if not node then return end
     if button == "RightButton" then return NS.TreeNav.OpenMenu(view, row) end
     local _, shift, ctrl = NS.Compat.Modifiers()
-    if ctrl then return NS.TreeNav.OpenOther(node, view.nav) end
-    if shift then return NS.TreeNav.Link(node) end
+    local live = NS.TreeNav.Live(view)
+    if ctrl and live then return NS.TreeNav.OpenOther(node, view.nav) end
+    if shift and live then return NS.TreeNav.Link(node) end
     view:Select(node.key)
+end
+
+-- The mark's own click: a plain left-click opens the other tree; anything else is the row's click.
+local function markClick(view, row, button)
+    local _, shift = NS.Compat.Modifiers()
+    if button == "RightButton" or shift then return click(view, row, button) end
+    if row.node and NS.TreeNav.Live(view) then NS.TreeNav.OpenOther(row.node, view.nav) end
 end
 
 local function enter(view, row, tip)
@@ -220,9 +233,26 @@ end
 
 local function leave(view, row)
     row.hover, row.tipOn = false, false
-    if row.mark and not overMark(row) then row.mark:Hide() end
+    if row.mark and not overMark(row) then hideMark(view, row) end
     if row.node then wash(view, row) end
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, row.select) end
+end
+
+local function buildMark(view, row)
+    local m = CreateFrame("Button", nil, row.frame)
+    m:SetHeight(TREE.ROW_H)
+    m:SetWidth(TREE.MARK_W)
+    m:SetFrameLevel((tonumber(row.frame:GetFrameLevel()) or 0) + C.LAYERS.LEVEL.CHROME)
+    m.text = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    m.text:SetPoint("RIGHT", m, "RIGHT", 0, 0)
+    m.text:SetJustifyH("RIGHT")
+    NS.Skin.Text(m.text, "link")
+    m:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    m:SetScript("OnClick", function(_, button) markClick(view, row, button) end)
+    m:SetScript("OnEnter", function() enter(view, row, true) end)
+    m:SetScript("OnLeave", function() if not overSelect(row) then leave(view, row) end end)
+    m:Hide()
+    row.mark = m
 end
 
 -- ── building and painting ───────────────────────────────────────────────────────────────────
@@ -254,7 +284,7 @@ local function buildSelect(view, row)
     row.select:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.select:SetScript("OnClick", function(_, button) click(view, row, button) end)
     row.select:SetScript("OnEnter", function() enter(view, row, true) end)
-    row.select:SetScript("OnLeave", function() leave(view, row) end)
+    row.select:SetScript("OnLeave", function() if not overMark(row) then leave(view, row) end end)
     row.icon = row.select:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(TREE.ICON, TREE.ICON)
     row.icon:SetPoint("LEFT", row.select, "LEFT", 0, 0)
@@ -293,23 +323,19 @@ function TR.Build(view, i)
     return row
 end
 
-local function textWidth(fs)
-    local fn = fs.GetUnboundedStringWidth or fs.GetStringWidth
-    return tonumber(fn and fn(fs)) or 0
-end
-
---- Bound `row`'s name to what the tree pane leaves it at its depth (see the header); a no-op until
---- the view has told the pane's width. Answers the room the name had.
+--- Bound `row`'s name to what the tree pane leaves it at its depth, less the hover mark while it
+--- shows (see the header); a no-op until the view has told the pane's width. Answers the room the
+--- name had.
 --- @return number|nil
 function TR.FitName(view, row)
     local paneW = tonumber(view.treeWidth)
     if not paneW then return end
     local avail = paneW - (row.depth or 0) * TREE.INDENT - TREE.TOGGLE - 2 - TREE.ICON - TREE.GAP - (row.fixedRight or 0) - TREE.GAP
-    avail = math.max(0, avail)
+    avail = math.max(0, avail - (row.markW or 0))
     local w = textWidth(row.name)
     if w <= 0 or w > avail then w = avail end
     row.name:SetWidth(w)
-    row.note:SetShown(avail - w > 2 * TREE.GAP)
+    row.note:SetShown(not row.markW and avail - w > 2 * TREE.GAP)
     return avail
 end
 
@@ -318,6 +344,7 @@ function TR.Hide(view, row)
     if row.tipOn then leave(view, row) end
     row.hover, row.node = false, nil
     row.mark:Hide()
+    row.markW = nil
     row.frame:Hide()
 end
 
@@ -345,6 +372,6 @@ function TR.Paint(view, row, node, i)
     end
     wash(view, row)
     row.frame:Show()
-    if not overMark(row) then row.mark:Hide() end
+    if overMark(row) then showMark(view, row) else hideMark(view, row) end
     if row.tipOn then enter(view, row, true) end
 end
