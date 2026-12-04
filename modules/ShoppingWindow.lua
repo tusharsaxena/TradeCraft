@@ -18,8 +18,8 @@ local _, NS = ...
 -- row again before the first purchase lands.
 --
 -- The window is ours: anchored to MerchantFrame's right edge (an anchor, never a field written on
--- it, never a hook on it), at the window tier, closed by Escape (UISpecialFrames), and it takes
--- nothing protected, so it shows and hides in combat.
+-- it, never a hook on it), at the window tier (HIGH: opened on demand), closed by Escape
+-- (UISpecialFrames), and it takes nothing protected, so it shows and hides in combat.
 
 NS.ShoppingWindow = NS.ShoppingWindow or {}
 local SW = NS.ShoppingWindow

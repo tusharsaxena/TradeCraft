@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..11 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable |
+| TREE-1..12 | Mats tree | Toggle, the key binding, the item opener, the title-bar marks; the docked panel and its collapse tab, beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata |
 | BAR-1..13 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
@@ -27,7 +27,7 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's lines, Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
-| SHOP-1..7 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold |
+| SHOP-1..8 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata |
 | TRACK-1..4 | Tracker | Track xN, progress bars, the one toast, lock and drag |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
@@ -102,6 +102,11 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   reagents → any reagent the client has not cached reads "Loading item <id>" with a question mark,
   then its name within a moment. `/tc disable` → the docked panel, its tab and the window go;
   selecting a recipe or Alt+clicking a link opens nothing; `/tc enable` → they come back. Result:
+- **TREE-12. Strata.** Open the standalone window (`/tc tree 2589`) with the Professions window,
+  your bags and the Blizzard Settings panel open → the tree window draws over the Professions window
+  and the bags; clicking the Settings panel or the tree window brings that one to the front (both
+  are HIGH). The docked panel keeps the Professions window's strata: it never draws over a window
+  the Professions window sits under. Result:
 
 ## Mats bar
 
@@ -352,6 +357,9 @@ The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7.
   Forever; note what arrived in docs/forever-quirks.md). With less gold than the ticked total, Buy
   buys what the gold covers, one chat line says the rest stays listed, and nothing else leaves the
   list. Result:
+- **SHOP-8. Strata.** With "Buy missing mats" open beside a merchant, open your bags and drag a bag
+  over it → the shopping window stays on top (HIGH); open the Settings panel over it → clicking
+  either brings it to the front. Result:
 
 ## Tracker
 

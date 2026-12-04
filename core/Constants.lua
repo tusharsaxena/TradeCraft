@@ -30,10 +30,12 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
 --   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
 --              opens from, set once at build; a child of the bar at its level + OVERLAY
---   T4 window  the Mats tree window (modules/TreeWindow.lua), MEDIUM, toplevel, clamped; its
---              title-bar marks at + CHROME and its test strip at + OVERLAY over the window's level
---   T4 window  the shopping window (modules/ShoppingWindow.lua), MEDIUM, toplevel, clamped, beside
---              MerchantFrame; its close mark at + CHROME
+--   T4 window  the Mats tree window (modules/TreeWindow.lua), HIGH (opened on demand: the owner's
+--              ruling, 2026-12-04), toplevel, clamped; its title-bar marks at + CHROME and its test
+--              strip at + OVERLAY over the window's level
+--   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
+--              clamped, beside MerchantFrame; its close mark at + CHROME
+--   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
 --   docked     the Mats tree panel and its collapse tab (modules/TreePanel.lua), parented to
 --              ProfessionsFrame, so they take its strata; their level is its level + CONTENT
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
@@ -41,7 +43,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
 -- LibKa0s-Toast-1.0) and the waypoint arrow MEDIUM (LibKa0s-WaypointArrow-1.0).
 C.LAYERS = {
-    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "MEDIUM" },
+    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH" },
     LEVEL  = { CONTENT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 

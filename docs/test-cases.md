@@ -252,7 +252,7 @@ Total.
 - slash: on a library-absent load, /tc enable still lands through writeThrough
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 
-### test_tree_window.lua (7)
+### test_tree_window.lua (8)
 
 - tree window: show, hide and toggle
 - tree window: the body says what to do outside test mode
@@ -260,6 +260,7 @@ Total.
 - tree window: refused while disabled, with the disabled line
 - tree window: the drop point is saved and read back
 - tree window: strata from the layers table, closed by Escape
+- tree window: HIGH strata, a window opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)
 - tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 
 ### test_matsbar.lua (36)
@@ -337,7 +338,7 @@ Total.
 - tooltip: library-absent fallback skips comparison tooltips
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (27)
+### test_shopping.lua (28)
 
 - shopping only vendor leaves
 - shopping: adds merge, each recipe named once
@@ -355,6 +356,7 @@ Total.
 - shopping: auto-open only if the vendor sells something on the list (setting)
 - shopping: the window comes down with the addon
 - shopping: the window's total is the library Footer's status line
+- shopping: the window is HIGH strata, opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)
 - shopping: uncached item
 - shopping: ForeverDB missing, failing or reshaped lists nothing and raises nothing
 - shopping: one held stack counts once across adds
@@ -600,11 +602,11 @@ Total.
 | test_tree_model.lua | 18 |
 | test_tree_view.lua | 22 |
 | test_slash.lua | 7 |
-| test_tree_window.lua | 7 |
+| test_tree_window.lua | 8 |
 | test_matsbar.lua | 36 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 18 |
-| test_shopping.lua | 27 |
+| test_shopping.lua | 28 |
 | test_tracker.lua | 16 |
 | test_probe.lua | 7 |
 | test_test_mode.lua | 10 |
@@ -626,4 +628,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **448** |
+| **Total** | **450** |

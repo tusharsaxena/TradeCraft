@@ -59,6 +59,13 @@ test("tree window: strata from the layers table, closed by Escape", function()
     assertTrue(found, "in UISpecialFrames")
 end)
 
+test("tree window: HIGH strata, a window opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)", function()
+    -- red under: the window at MEDIUM, under other windows the player has open
+    local NS = T.enableAddon()
+    NS.TreeWindow.Show()
+    assertEqual(NS.TreeWindow.Frame():GetFrameStrata(), "HIGH")
+end)
+
 test("tree window: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage", function()
     -- red under: a shift-clicked link cleared without a word, or a bare `/tc tree` wiping the root
     local NS, _, m = T.enableAddon()

@@ -323,6 +323,16 @@ test("shopping: the window's total is the library Footer's status line", functio
     c.done()
 end)
 
+test("shopping: the window is HIGH strata, opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)", function()
+    -- red under: the window at MEDIUM, under the merchant and other windows
+    local c = setup({ items = { { id = F.ore } } })
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    assertTrue(c.NS.ShoppingWindow.IsShown())
+    assertEqual(c.NS.ShoppingWindow.Frame():GetFrameStrata(), "HIGH")
+    c.done()
+end)
+
 test("shopping: uncached item", function()
     -- Review Focus 2: a placeholder, then the name once ITEM_DATA_LOAD_RESULT says it loaded
     local c = setup({ items = { { id = F.ore } } })
