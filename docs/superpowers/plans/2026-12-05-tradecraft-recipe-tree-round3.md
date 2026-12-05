@@ -20,7 +20,7 @@ Mark a row when its milestone's last commit lands, either in a `docs(plan)` comm
 |---|---|---|
 | R1 Card polish: ItemTree skill bar, icon header on both cards, always-visible ↗ | [x] done (unpushed) | 9253900, 956b605, 8adb6a4 |
 | R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [x] done (unpushed) | 2eca67b, 3e0e753, 75e679e |
-| R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [ ] | |
+| R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [x] done (unpushed) | 7b412ff |
 | R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [ ] | |
 | R5 Docs sync, smoke rows, automated-test record (no bump) | [ ] | |
 
@@ -202,6 +202,23 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - `Chrome:SetTitleFit(narrow)`: narrow, the title gets two anchors (LEFT 8 px in, RIGHT 4 px left of `hb.right[#hb.right]`, the leftmost mark), LEFT justify and no word wrap; wide again, it is re-anchored CENTER and `S.TitleBar` with `place` runs again so the skin's own anchor and justify return. The fit is a `NS.SkinPaint` target (registered on first use), so after a skin switch's library re-anchor the narrow fit is put back.
   - `+ List` swaps in (with `SHOP_W_FOLDED`) only through `SetDetailShown`; the Mats tree's construction-time `noDetail` keeps `+ Shopping list`.
   - `FOLD_W` is computed after `C.TREE` in `core/Constants.lua` (`TREE_W + 2 * C.TREE.PAD`).
+- **R3 as built (the builder's calls where the plan left a choice):**
+  - New constants beside the plan's `C.CARD_LIST`: `TAB_W = 96` (each tab's width), `HEAD_H = 20` (the column header), `ROWS_MIN = 6` (a pane whose height reads 0 still lays this many), `INDENT = 16` (a source row under its band), `ICON = 16` (a Used in row's icon) and `PAD = 6`.
+  - The tab's state lives on the view (`view.cardTab`, `view.cardFolds`, `view.cardScroll`). `View:Select` compares against the row the card shows (the selection, else the root), so clicking the root row while nothing is selected keeps the tab; `SetRoot` and `ShowNode` clear all three. One scroll is kept for both tabs: `SetTab` to another tab starts it at the top. `NS.TreeCard.Tab(view)` reads the selection (not the last paint), so it answers while the pane is folded.
+  - Bands are header bands in `tc.headerBg` (the tree's band token, as the mockup's dark band), not washed by `S.ListRow` (it is called with `"normal"` on a band to clear a pooled row's wash). The stripe counts plain rows through the whole flattened list, so it does not jump on a scroll. The footer sits under a 1 px hairline in `tc.paneHairline` (the mockup's border-top); no new token.
+  - Without the library (`NS.Skin.IsEnabled()` false) a tab shows its selection with its own 2 px underline in `tab.onLine`, ItemSearch's fallback.
+  - A Crafted row reads its recipe's name in Source and `not learned` (muted) in Zone while unknown; its tooltip is its name and `not learned`; it has no location, so its click does nothing and Shift links.
+  - The source tooltip's facts line is `subname · level · zone`: ForeverDB's NPC record (`F.NPC`) carries `subname`, `minLevel` and `maxLevel` and no creature type, so `subname` stands for the type (`NS.ReagentCard.CreatureFacts`), and the level reads `Level 15` or `Level 15-16` (an ASCII hyphen, glyph-safe). The "gives" line is `Drops <item>`, `Gathered from <node>`, `Skinning gives <item>` or `Contains <item>`, with `: <rate>` when a chance is known; a vendor reads `Sells <item> for <coins>` then its stock (`Unlimited stock`, `N in stock` or `limited stock`, the mockup's second line).
+  - `Nearest: x, y (Zone)` shows only for a spot on this continent: Pick's `far` spot is not "nearest" (the Zone column still names it), but its click still sets the waypoint (the arrow shows no distance, as `NS.Waypoint:To` says).
+  - `RC.ZoneOf` keeps `{ name, far }` per `kind:id` in the gathered lines' cache, so a source is picked once for both readers; the gathered line still drops a far zone.
+  - The Used in tooltip's status line is `Known · you can make N` in `sem.good` (the mockup's green) or `Not learned` in `gtip.muted`; `Uses N <reagent>` is in `gtip.title`; the hint is one line (`wrap = false`). The key is `Uses %s %s` (a `?` per-craft amount is text).
+  - `RC.Reagent` keeps `unit` and `source` (only `sources`, `usedIn` and `known` were dropped); the price no longer shows on the card.
+  - The mat view's root (`{ itemID, mat = true }`) reads `<kind> · held N` in the header (a new key: "needed 0" read wrong for a mat on its own), `Held: N` in the Have column (as the used-in root), and counts its users in the model (`usedCount`, `usedKnown`), so the Footer reads `Used in N recipes · K known` with no extra build. `RT.Root()` is new (the suites read the mat root); `RT.ShowUsedIn` and `RT.ShowItem` share one argument reader (`itemArg`). In test mode `RT.ShowUsedIn` shows the sample and selects nothing.
+  - `TestMode.ReagentLists()` is Copper Ore's: a Kobold Tunneler under Drops and two Copper Veins under Gathering nodes, then Smelt Copper (known) and Rough Copper Bomb (not learned). Its rows carry no source record, so nothing in them can be waypointed even if the live check failed; a static view shows no footer hint and no tooltip hint.
+  - The tooltip library is read at call time (`LibStub("LibKa0s-Tooltip-1.0", true)`), not captured at file load, so the suites can spy on `ShowLines`.
+  - Existing cases rewritten for the new card: test_recipe_card's reagent-card case (header, a Sources waypoint row, the Used in counts), its skin-switch case (the Mats tree link half retired), test_recipe_card_layout's "the same section style" (now "the icon header, then the Sources and Used in tabs, with no line sections"), and test_tree_view's two source cases (the ordering case reads `TV.SourcesFor`, which still feeds the view's own source pane; the ForeverDB-missing case reads the Sources list). `L["Used in %d recipe(s), %d known"]` are retired; `Open in the Mats tree` stays for the menu until R4.
+  - `TV.SourcesFor` stays (the view's default source pane, no longer reached by the Recipe tree's card); R4 can drop it with the Mats tree if nothing else reads it.
+  - Smoke CARD-7 (the reagent card), NAV-1 (the mark's click) and TEST-1 (the sample reagent card) were rewritten; CARD-11, CARD-12 and NAV-7 land in R5. data-flow.md and ARCHITECTURE.md's overview name the card list and the mat view.
 - **Smoke IDs (R5):** TREE-27 (820 px and the separated pane), TREE-28 (the fold mark), CARD-9 (the bar against ItemTree's), CARD-10 (the icon header on both cards), CARD-11 (Sources tab), CARD-12 (Used in tab), NAV-7 (the ↗ states, tooltip and click), BAR-27 (a slot click opens the mat view). If an ID is taken by then, take the next free one and record it here.
 
 ---
@@ -333,7 +350,7 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - TreeModel root `{ itemID = id, mat = true }`;
   - `NS.TestMode.ReagentLists() -> { sources = <Sources shape>, usedIn = <UsedIn shape> }`.
 
-- [ ] Step 1, failing tests (`tests/test_reagent_card.lua` unless named):
+- [x] Step 1, failing tests (`tests/test_reagent_card.lua` unless named):
   - "reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first": fixture with 3 drops (30%, 72%, 5%), 1 vendor (price 38), 1 object, and 1 maker. Assert the band kinds `{ "drop", "vendor", "node", "crafted" }`, the drop chances in order `0.72, 0.30, 0.05`, and the vendor row's `price == 38` with `chance == nil`.
   - "reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent": select reagent A, and the tab is `"sources"` with labels `Sources` / `24` and `Used in` / `5`. Click Used in, then select reagent B, and the tab is `"sources"` again. Selecting the recipe row gives `NS.TreeCard.Tab(view) == nil` and the list hidden.
   - "reagent card: Sources rows show Source, Zone and Chance under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count": assert the header labels, `S.SortHeaderBar` called on the header (spy), row height 24, `S.ListRow` stripe on even plain rows only, the band text `Drops` with count `3`, and a click on the band hiding its rows and a second click showing them. A vendor row's Chance cell is the coin text, and a row with no chance has a blank cell.
@@ -346,16 +363,16 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - `tests/test_tree_nav.lua`: "tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item": assert `view:Selected()` and `NS.TreeCard.Tab(view) == "usedIn"`. For the root, `RT.Root()` equals `{ itemID = made, mat = true }`, with the view showing one band and the card on Used in.
   - `tests/test_tree_model.lua`: "tree model: a mat root is one band with no children, keyed m<id>".
   - `tests/test_test_mode.lua`: "test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing".
-- [ ] Step 2: run them red.
-- [ ] Step 3: implement the model, then the painter, then wire `TreeCard` (`build` dispatches to the list for a non-recipe node; `Card.Paint` paints the head, then the line list with `top = C.CARD.HEAD_H` for the recipe card or the list for a reagent), then `TN.ShowUsedIn`, `RT.ShowUsedIn` and the `mat` root. No function above CCN 15: split the tooltip-line builders per kind.
-- [ ] Step 4: run the gate green.
-- [ ] Step 5: docs ripple:
+- [x] Step 2: run them red.
+- [x] Step 3: implement the model, then the painter, then wire `TreeCard` (`build` dispatches to the list for a non-recipe node; `Card.Paint` paints the head, then the line list with `top = C.CARD.HEAD_H` for the recipe card or the list for a reagent), then `TN.ShowUsedIn`, `RT.ShowUsedIn` and the `mat` root. No function above CCN 15: split the tooltip-line builders per kind.
+- [x] Step 4: run the gate green.
+- [x] Step 5: docs ripple:
   - module-map: two new files, the TOC order;
   - `docs/data-flow.md`: the card's model and painter, and the mat view;
   - `docs/test-cases.md`, the README badge;
   - smoke rows CARD-2..7 sentences on the reagent card's Sources, Price and Recipes sections, rewritten;
   - TEST-1's reagent card line.
-- [ ] Step 6: commit `feat(card): Sources and Used in list tabs on the reagent card; the row ↗ shows where it's used`.
+- [x] Step 6: commit `feat(card): Sources and Used in list tabs on the reagent card; the row ↗ shows where it's used`.
 
 ## R4: Retire the Mats tree (spec 7)
 
