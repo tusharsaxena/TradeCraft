@@ -14,9 +14,11 @@ local addonName, NS = ...
 -- a target in the other tree (NS.TreeNav.Target: in the Recipe tree, every node with an item, so an
 -- enchant's root has none) while the view is live (NS.TreeNav.Live: never on test mode's sample).
 -- AT REST it is dimmed (`SetTint("icon.dim")`); HOT, while the pointer is on the row, the band or the
--- mark, the tint is lifted (the header mark's own `icon.tint`, and its `text.link` with the pointer
--- on the mark itself) and a soft ADD-blend glow lights behind it (`row.markGlow`, the same art in
--- `tc.markGlow`). TR.MarkState reads which. In the Recipe tree the mark has its own tooltip,
+-- mark, it takes the title-bar marks' hot color (`SetTint("text.link")`, the header mark's own paint
+-- with the pointer on it, so all three read alike) and a soft ADD-blend glow lights behind it
+-- (`row.markGlow`, the same art a little larger, in `tc.markGlow`). TR.MarkState reads which. Its
+-- visibility in the Recipe tree is read as `node.itemID ~= nil` (no target table built on each paint).
+-- In the Recipe tree the mark has its own tooltip,
 -- "Show where it's used" (the HeaderButton spec's `tip`): on the mark the row's item tooltip is not
 -- shown, and a repaint under a pointer resting on the mark leaves the mark's tooltip up (Review
 -- Focus 1). A plain click on it opens the other tree (until round 3's R3), and a right-click or
@@ -285,11 +287,13 @@ local function overSelect(row) return row.select ~= nil and row.select:IsMouseOv
 -- The mark's own tooltip, in the Recipe tree only (the Mats tree's mark keeps the row's tooltip).
 local function markTips(view) return view == nil or view.nav ~= "mats" end
 
--- Light the mark (hot: no rest tint, the glow up) or put it to rest (dimmed, no glow).
+-- Light the mark (hot: the title-bar marks' hot color, `text.link`, the glow up) or put it to rest
+-- (dimmed, no glow). The tint carries the lit color, so a row or band under the pointer lights the
+-- mark exactly as the pointer on the mark does (spec decision 4).
 local function lightMark(row, hot)
     row.markHot = hot == true
     local m = row.mark
-    if m.SetTint then m:SetTint(not row.markHot and "icon.dim" or nil) end
+    if m.SetTint then m:SetTint(row.markHot and "text.link" or "icon.dim") end
     row.markGlow:SetShown(row.markHot and m:IsShown())
 end
 
@@ -306,10 +310,17 @@ local function textWidth(fs)
     return tonumber(fn and fn(fs)) or 0
 end
 
+-- Whether `node` has a target in the other tree. In the Recipe tree that is exactly "the node has an
+-- item", read without building the target (this runs for every visible row on every paint).
+local function hasTarget(view, node)
+    if view.nav == "recipe" then return node.itemID ~= nil end
+    return NS.TreeNav.Target(node, view.nav) ~= nil
+end
+
 -- Show or hide the go mark: up when the node has a target in the other tree and the view is live,
 -- lit while `hot`.
 local function syncMark(view, row, hot)
-    local want = row.node ~= nil and NS.TreeNav.Live(view) and NS.TreeNav.Target(row.node, view.nav) ~= nil
+    local want = row.node ~= nil and NS.TreeNav.Live(view) and hasTarget(view, row.node)
     row.mark:SetShown(want == true)
     lightMark(row, hot)
 end
@@ -362,11 +373,15 @@ end
 -- or, with no library, a plain button with the glyph.
 local function markButton(view, row, onClick)
     local art = NS.TreeChrome.Art("external-link")
+    local tip = markTips(view) and L["Show where it's used"] or nil
     local m = NS.Widgets.HeaderButton and NS.Widgets.HeaderButton(row.frame, {
-        owner = addonName, icon = art, glyph = L[">"], onClick = onClick,
-        tip = markTips(view) and L["Show where it's used"] or nil,
+        owner = addonName, icon = art, glyph = L[">"], onClick = onClick, tip = tip,
     })
-    if m then return m end
+    if m then
+        row.markTip = tip ~= nil
+        return m
+    end
+    row.markTip = false
     m = CreateFrame("Button", nil, row.frame)
     m.label = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     m.label:SetPoint("CENTER", m, "CENTER", 0, 0)
@@ -378,15 +393,17 @@ end
 
 -- Onto the mark: in the Recipe tree its own tooltip is up (the header mark's OnEnter ran first and
 -- owns the game tooltip), so the row washes and lights the mark with no item tooltip, and drops its
--- claim on one (a repaint does not show it again over the mark's). The Mats tree shows the row's.
+-- claim on one (a repaint does not show it again over the mark's). The Mats tree shows the row's, and
+-- so does the plain fallback mark (no library: no tip of its own), keeping the row's claim tracked.
 local function markEnter(view, row)
-    if not markTips(view) then return enter(view, row, true) end
+    if not row.markTip then return enter(view, row, true) end
     row.tipOn = false
     enter(view, row, false)
 end
 
--- The glow behind the mark: the same art, larger, in `tc.markGlow`, additive (a square of the token
--- with no art). `glowArt` says which a glow is (weak-keyed).
+-- The glow behind the mark: the same art, C.TREE.GLOW square (1 px past the header mark's 12 px art
+-- each side, so it haloes the arrow rather than drawing a second, larger one), in `tc.markGlow`,
+-- additive (a square of the token with no art). `glowArt` says which a glow is (weak-keyed).
 local glowArt = setmetatable({}, { __mode = "k" })
 
 local function paintGlow(tex)
@@ -397,7 +414,7 @@ end
 
 local function buildGlow(row)
     local glow = row.frame:CreateTexture(nil, "OVERLAY")
-    glow:SetSize(TREE.ROW_H, TREE.ROW_H)
+    glow:SetSize(TREE.GLOW, TREE.GLOW)
     glow:SetPoint("CENTER", row.mark, "CENTER", 0, 0)
     local art = NS.Icon("external-link")
     if art then glow:SetTexture(art) end

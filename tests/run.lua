@@ -94,14 +94,14 @@ Kit.diagnostics = {
 -- The typed-value gate (skinning-§1): the owner tokens' Ka0s Default values are the only colors
 -- this addon writes, and they sit in core/SkinSetup.lua's NS.SKIN_TOKENS, which the gate reads as
 -- token declarations. No meaning color and no game art is carried as a value yet. The one row: the
--- skill bar's gloss (round 3 R1) is a white color texture its vertical gradient tints from the
--- `tc.barGlossHi` / `tc.barGlossLo` tokens (through Compat.SetGradient, which the scanner does not read
--- as a tint).
+-- skill bar's gloss, shade and needle glow (round 3 R1) are white color textures their gradients tint
+-- from the `tc.barGlossHi` / `tc.barGlossLo` / `tc.barNeedleGlow` tokens (through Compat.SetGradient,
+-- which the scanner does not read as a tint).
 Kit.skinValues = {
     calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
     rows  = {
-        { file = "modules/TreeCardBar.lua", substring = "g:SetColorTexture(1, 1, 1, 1)",
-          why = "the gloss's white base, tinted by its gradient in the tc.barGlossHi / tc.barGlossLo tokens",
+        { file = "modules/TreeCardBar.lua", substring = "base:SetColorTexture(1, 1, 1, 1)",
+          why = "the white base of the bar's gloss, shade and needle glow, tinted by its gradient in the tc.barGlossHi / tc.barGlossLo / tc.barNeedleGlow tokens",
           category = "white base for tinting" },
     },
 }

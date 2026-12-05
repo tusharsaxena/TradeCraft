@@ -851,7 +851,8 @@ end
 local function rgba(c) return c[1] or 1, c[2] or 1, c[3] or 1, c[4] or 1 end
 
 --- A gradient on texture `tex` from `top` to `bottom` ({ r, g, b, a } each) along `orientation`
---- ("VERTICAL": `top` at the top). The modern SetGradient with two CreateColor colors (its minimum is
+--- ("VERTICAL": `top` at the top; "HORIZONTAL": `top` at the right end, `bottom` at the left, the
+--- client's max and min). The modern SetGradient with two CreateColor colors (its minimum is
 --- the bottom), else the older SetGradientAlpha with the eight numbers. Answers whether one drew.
 --- @param tex table
 --- @param orientation string
@@ -879,22 +880,27 @@ local TRI_CORNERS = { DOWN = { 2, 4 }, UP = { 1, 3 } }
 local TRI_ART = { DOWN = "chevron-down", UP = "chevron-up" }
 
 --- Cut texture `tex` (a color texture, already sized) into a solid triangle pointing `dir` ("UP" or
---- "DOWN") through SetVertexOffset. Without that method, the declared chevron art pointing the same
---- way (NS.Icon). Answers true for the triangle, false for the art fallback.
+--- "DOWN") through SetVertexOffset. Without that method (or when either move raises, which puts the
+--- quad back square first), the declared chevron art pointing the same way (NS.Icon), sized square
+--- on the texture's width so it is not squashed. Answers true for the triangle, false for the art.
 --- @param tex table
 --- @param dir string
 --- @return boolean
 function Compat.Triangle(tex, dir)
+    if type(tex) ~= "table" then return false end
     local corners = TRI_CORNERS[dir] or TRI_CORNERS.DOWN
-    local offset = type(tex) == "table" and method(tex, "SetVertexOffset")
+    local offset = method(tex, "SetVertexOffset")
+    local w = tonumber(tex:GetWidth()) or 0
     if offset then
-        local half = (tonumber(tex:GetWidth()) or 0) / 2
-        local ok = pcall(offset, tex, corners[1], half, 0) and pcall(offset, tex, corners[2], -half, 0)
-        if ok then return true end
+        if pcall(offset, tex, corners[1], w / 2, 0) then
+            if pcall(offset, tex, corners[2], -w / 2, 0) then return true end
+            pcall(offset, tex, corners[1], 0, 0)
+        end
     end
     local art = NS.Icon and NS.Icon(TRI_ART[dir] or TRI_ART.DOWN)
-    local setTexture = type(tex) == "table" and method(tex, "SetTexture")
+    local setTexture, setSize = method(tex, "SetTexture"), method(tex, "SetSize")
     if art and setTexture then pcall(setTexture, tex, art) end
+    if setSize and w > 0 then pcall(setSize, tex, w, w) end
     return false
 end
 

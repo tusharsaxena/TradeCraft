@@ -407,8 +407,9 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
 
 - **NAV-1. The go mark.** Open the Recipe tree → every row with an item, plain rows and header bands
   alike, shows the ↗ mark (the `external-link` icon) in the last, 22 px column all the time, grayed
-  and dimmed at rest (round 3 R1). Point at a row → its mark brightens with a soft gold glow behind
-  it; leave the row → it dims again. In the Mats tree a recipe row shows the same mark. An enchant's
+  and dimmed at rest (round 3 R1). Point at a row → its mark lights in the same gold as a title-bar
+  mark under the pointer, with a soft gold halo round the arrow (not a second, larger arrow); point at
+  the mark itself → the same look; leave the row → it dims again. In the Mats tree a recipe row shows the same mark. An enchant's
   root and an herb no recipe makes (the Mats tree's root) show no mark. The mark sits in its own
   column after the Have cell, never over the name or the Source text. With the pointer on the mark
   the tooltip reads `Show where it's used` (not the item tooltip); move back onto the row → the item
@@ -455,14 +456,15 @@ apart, values right-aligned.
   `Spell.CreateFromSpellID`, `ContinueOnSpellLoad` and `Auctionator.API.v1` read as present. Result:
 - **CARD-2. The sections and the skill bar.** Select a recipe of the open profession → at the top a
   fixed header: the crafted item's 44 px icon, and right of it the recipe's name in gold, a size up,
-  with the craft counts muted under it (round 3 R1); then the sections `Skill`, `Skill-up chance`,
+  with the craft counts muted under it, the two lines centered on the icon's height (round 3 R1); then the sections `Skill`, `Skill-up chance`,
   `Use`, `Gathered` and `Cost`, each head in gold with a clear gap above it, scrolling under the
   header. Under `Skill`: `Skill range starts at N` (muted) only when the recipe's orange level is a
   real learn rank, then the bar across the pane's full width: four bands, orange, yellow, green and
-  gray, each as wide as its range, a dark line between two bands, each band glossed lighter at the
-  top and darker at the bottom, a dark border and a thin bronze edge round the bar, and a white
-  needle at your skill standing out above and below the bar with a small triangle at each end and a
-  soft glow; under the bar the four levels at their places and `You: N` under the needle. No text sits
+  gray, each as wide as its range, a crisp 1 px dark line between two bands, each band lit at the top
+  and shaded at the bottom with its middle its own clean color (not grayed), a dark border and a thin
+  bronze edge round the bar, and a thin white needle with a dark outline at your skill, standing out
+  above and below the bar with a small triangle at each end and a glow that fades out a few pixels
+  either side (not a bright bar round it); under the bar the four levels at their places and `You: N` under the needle. No text sits
   inside the bar. The levels come from the client's fields or, failing them, from LibKa0s-Recipes,
   whose orange level is 1 for nearly every recipe: then the orange band is about as wide as
   yellow..gray, its first number reads `<N`, and there is no range line. Pick a high recipe (yellow
@@ -505,8 +507,9 @@ apart, values right-aligned.
   and a loss take the new colors. Click the recipe's own row → the recipe card returns. Result:
 - **CARD-8. The bar against ItemTree's.** With ItemTree's tooltip for the same recipe beside it,
   compare the skill bars: the same four bands in the same proportions with the same dark gaps, gloss
-  and edge, the needle at the same place with its triangles and glow, the levels and `You: N` under
-  the bar. Note whether the needle's triangles drew as solid triangles or as small chevrons (the
+  and edge (the bands as saturated as ItemTree's in their middles), the needle at the same place, as
+  thin, with its outline, triangles and fading glow, the levels and `You: N` under the bar. On a
+  1 px separator that draws 0 or 2 px wide, or a blurred needle, note the UI scale. Note whether the needle's triangles drew as solid triangles or as small chevrons (the
   chevrons are the fallback where the client has no `SetVertexOffset`) here and in
   docs/forever-quirks.md, and any other difference for the owner. Result:
 

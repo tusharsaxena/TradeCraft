@@ -299,7 +299,8 @@ local function subLine(hd)
 end
 
 -- The header frame (built on first need): the icon at the left, the name right of it, the two
--- sub-lines under the name, each one line, cut at the pane's right edge.
+-- sub-lines under the name, each one line, cut at the pane's right edge. The name's top is set on each
+-- paint (centerHead), so the text block sits centered on the icon.
 local function buildHead(pane)
     local CARD = C.CARD
     local hd = CreateFrame("Frame", nil, pane)
@@ -311,17 +312,35 @@ local function buildHead(pane)
     hd.icon:SetPoint("LEFT", hd, "LEFT", 1, 0)
     NS.Skin.IconBorder(hd.icon)
     hd.title = hd:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    hd.title:SetPoint("TOPLEFT", hd.icon, "TOPRIGHT", CARD.ICON_GAP, -2)
-    hd.title:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
     hd.title:SetJustifyH("LEFT")
     hd.title:SetWordWrap(false)
     NS.Skin.Text(hd.title, "heading")
     hd.sub = { subLine(hd), subLine(hd) }
-    hd.sub[1]:SetPoint("TOPLEFT", hd.title, "BOTTOMLEFT", 0, -3)
+    hd.sub[1]:SetPoint("TOPLEFT", hd.title, "BOTTOMLEFT", 0, -CARD.HEAD_SUB_GAP)
     hd.sub[1]:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
-    hd.sub[2]:SetPoint("TOPLEFT", hd.sub[1], "BOTTOMLEFT", 0, -2)
+    hd.sub[2]:SetPoint("TOPLEFT", hd.sub[1], "BOTTOMLEFT", 0, -CARD.HEAD_SUB_GAP)
     hd.sub[2]:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
     return hd
+end
+
+-- A header string's height: the client's measure, else `fallback` (a string not measured yet).
+local function heightOf(fs, fallback)
+    local h = tonumber(fs:GetStringHeight()) or 0
+    return h > 0 and h or fallback
+end
+
+-- Put the name's top where the name and its shown sub-lines, as one block, sit centered on the icon
+-- (the mockup's and ItemTree's header): one sub-line sits lower than two.
+local function centerHead(hd)
+    local CARD = C.CARD
+    local block = heightOf(hd.title, CARD.HEAD_TITLE_H)
+    for _, fs in ipairs(hd.sub) do
+        if fs:IsShown() then block = block + CARD.HEAD_SUB_GAP + heightOf(fs, CARD.HEAD_SUB_H) end
+    end
+    local y = -math.floor(math.max(0, CARD.ICON - block) / 2 + 0.5)
+    hd.title:ClearAllPoints()
+    hd.title:SetPoint("TOPLEFT", hd.icon, "TOPRIGHT", CARD.ICON_GAP, y)
+    hd.title:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
 end
 
 -- Show `lines` (Card.HeadLines' shape, with its icon) in the header, or hide it with none. Answers the
@@ -339,6 +358,7 @@ local function paintHead(view, pane, lines)
         fs:SetText(lines[i] or "")
         fs:SetShown(lines[i] ~= nil)
     end
+    centerHead(hd)
     hd:Show()
     return C.CARD.HEAD_H
 end

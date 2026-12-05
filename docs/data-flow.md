@@ -313,9 +313,9 @@ and unregistered by the stand-down.
   first row are disabled and nothing opens.
 - **The row.** The go mark (an `external-link` header mark in the row's 22 px go column, after every
   cell, so it never covers the name or the Source text) shows when the node has a target and the view
-  is live, on every such row at all times (round 3 R1): dimmed in `icon.dim` at rest, lit (its rest
-  tint lifted, an ADD-blend glow in `tc.markGlow` behind it) while the pointer is on the row, the band
-  or the mark (`NS.TreeRows.MarkState`). In the Recipe tree the mark has its own tooltip, `Show where
+  is live, on every such row at all times (round 3 R1): dimmed in `icon.dim` at rest, lit (tinted
+  `text.link`, the title-bar marks' hot color, an ADD-blend glow in `tc.markGlow` behind it) while the
+  pointer is on the row, the band or the mark (`NS.TreeRows.MarkState`). In the Recipe tree the mark has its own tooltip, `Show where
   it's used`; on the mark the row's item tooltip is not shown, and a repaint under a pointer resting
   on the mark keeps the mark's. A plain click on it, or a Ctrl-click on the row, opens the target; on
   the mark a right-click or Shift-click is the row's, and entering it keeps the row's hover. Shift-click links the item (`NS.TreeNav.LinkItem`, the mats bar's too). A

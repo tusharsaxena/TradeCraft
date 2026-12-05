@@ -675,7 +675,7 @@ test("tree rows: the ↗ mark shows on every live row with an item, dim at rest,
     pointer(herb, true, false)
     herb.select:__fire("OnEnter")
     assertEqual(TR.MarkState(herb), "hot", "the row under the pointer lights its mark")
-    assertEqual(herb.mark:GetTint(), nil, "its rest tint lifted")
+    assertEqual(herb.mark:GetTint(), "text.link", "lit in the title-bar marks' hot color (spec decision 4)")
     assertTrue(herb.markGlow:IsShown(), "with the glow")
     assertEqual(herb.markGlow:GetBlendMode(), "ADD", "an additive glow")
     pointer(herb, false, false)
@@ -694,6 +694,7 @@ test("tree rows: the ↗ mark shows on every live row with an item, dim at rest,
     local root = view:Rows()[1]
     root.select:__fire("OnEnter")
     assertEqual(TR.MarkState(root), "hot", "a band under the pointer lights its mark")
+    assertEqual(root.mark:GetTint(), "text.link", "in the same hot color")
     root.select:__fire("OnLeave")
     -- no item, no mark: an enchant's root
     RT.ShowRecipe(I.enchant)
@@ -756,5 +757,41 @@ test("tree rows: the mark's own tooltip reads Show where it's used, the row's it
     end
     walk(false)
     walk(true)
+    c.done()
+end)
+
+test("tree rows: with no header-mark widget the plain mark keeps the row's item tooltip up and tracked", function()
+    -- red under: the plain fallback mark (no tip of its own) dropping the row's claim on its tooltip,
+    -- so the item tooltip stays up untracked, or no tooltip at all on the mark
+    local c = setup()
+    local NS, m = c.NS, c.m
+    -- the row marks alone get no header mark (the title bar keeps its own)
+    local header = NS.Widgets.HeaderButton
+    NS.Widgets.HeaderButton = function(parent, spec)
+        if spec.glyph == NS.L[">"] then return nil end
+        return header(parent, spec)
+    end
+    local gt = m.GameTooltip
+    gt.lines = {}
+    rawset(gt, "SetOwner", function(self, owner) self.__owner = owner end)
+    rawset(gt, "GetOwner", function(self) return self.__owner end)
+    rawset(gt, "IsOwned", function(self, owner) return self.__owner == owner end)
+    rawset(gt, "SetItemByID", function(self, id) self.lines = { "item " .. id } end)
+    rawset(gt, "AddLine", function(self, text) self.lines[#self.lines + 1] = tostring(text) end)
+    rawset(gt, "AddDoubleLine", function(self, l) self.lines[#self.lines + 1] = tostring(l) end)
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
+    local herb = rowFor(view, I.herb)
+    assertTrue(herb.markTip == false, "the plain fallback mark carries no tip of its own")
+    pointer(herb, false, true)
+    herb.mark:__fire("OnEnter")
+    assertTrue(herb.tipOn == true, "the row keeps its claim on the tooltip")
+    assertTrue(gt:IsShown() and gt:GetOwner() == herb.select, "the row's item tooltip is up")
+    assertEqual(NS.TreeRows.MarkState(herb), "hot", "the mark lit")
+    pointer(herb, false, false)
+    herb.mark:__fire("OnLeave")
+    assertFalse(gt:IsShown(), "away: no tooltip")
+    assertTrue(herb.tipOn == false, "and no claim left")
+    NS.Widgets.HeaderButton = header
     c.done()
 end)

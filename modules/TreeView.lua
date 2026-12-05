@@ -242,11 +242,10 @@ local function lineClick(self)
 end
 
 -- A line's strings by font name: "small" (the source list's, and a line's note), "normal" (the
--- card's body), "head" (a card section's head) and "title" (a card's title). Each part (left, note,
--- right) keeps one string per font it has used: a skin keeps a string's stock size, so a size is
--- never changed on a string in place.
-local LINE_FONT = { small = "GameFontHighlightSmall", normal = "GameFontHighlight", head = "GameFontNormal",
-                    title = "GameFontNormalLarge" }
+-- card's body) and "head" (a card section's head; the card's title is its fixed header's since round
+-- 3 R1). Each part (left, note, right) keeps one string per font it has used: a skin keeps a string's
+-- stock size, so a size is never changed on a string in place.
+local LINE_FONT = { small = "GameFontHighlightSmall", normal = "GameFontHighlight", head = "GameFontNormal" }
 local LINE_GAP = 6   -- px between a line's name, its note and its right-hand text
 
 -- The text role last given to each of the line list's strings (NS.Skin.Text keeps a role across skin
@@ -365,11 +364,12 @@ local function room(view, top)
     return math.max(TREE.LINES_MIN * TREE.LINE_H, (tonumber(view.srcPane:GetHeight()) or 0) - top)
 end
 
+-- Counted from the end as the paint lays them: the first line in view takes no gap above it.
 local function maxOffset(lines, space)
     local used = 0
     for i = #lines, 1, -1 do
         used = used + lineSpan(lines[i])
-        if used > space then return i end
+        if used - (lines[i].gap or 0) > space then return i end
     end
     return 0
 end
@@ -392,11 +392,12 @@ function TV.PaintLines(view, lines, top)
     local y, n = 0, 0
     for i = view.srcOffset + 1, #lines do
         local line = lines[i]
-        if y + lineSpan(line) > space then break end
+        local span = y > 0 and lineSpan(line) or lineH(line)
+        if y + span > space then break end
         n = n + 1
         view.lines[n] = view.lines[n] or buildLine(view)
         paintLine(view, view.lines[n], line, y, top)
-        y = y + (y > 0 and lineSpan(line) or lineH(line))
+        y = y + span
     end
     for i = n + 1, #view.lines do
         local b = view.lines[i]

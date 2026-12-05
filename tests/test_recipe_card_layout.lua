@@ -79,15 +79,16 @@ test("recipe card: the bar has four segments sized by orange..yellow..green..gra
     for i, w in ipairs(want) do
         local seg = bar.segs[i]
         local gap = i > 1 and 1 or 0   -- round 3 R1: 1 px of the backing between two segments
-        assertTrue(math.abs(seg:GetWidth() - ((w[2] - w[1]) / span * 300 - gap)) < 0.01, w[3] .. ": sized by its range")
+        -- within a pixel: round 3 R1 rounds every edge to a whole pixel
+        assertTrue(math.abs(seg:GetWidth() - ((w[2] - w[1]) / span * 300 - gap)) < 1, w[3] .. ": sized by its range")
         local _, _, _, x = seg:GetPoint(1)
-        assertTrue(math.abs(x - ((w[1] - 40) / span * 300 + gap)) < 0.01, w[3] .. ": starts at its threshold")
+        assertTrue(math.abs(x - ((w[1] - 40) / span * 300 + gap)) <= 0.5, w[3] .. ": starts at its threshold (rounded)")
         local r, g, b = NS.SkinColor(w[3])
         local got = m.__paint(seg).color
         assertTrue(got[1] == r and got[2] == g and got[3] == b, w[3] .. ": in its token")
     end
     local _, _, _, mx = bar.marker:GetPoint(1)
-    assertTrue(math.abs(mx - 26 / span * 300) < 0.01, "the marker at the skill")
+    assertTrue(math.abs(mx - 26 / span * 300) <= 1, "the marker at the skill (on whole pixels)")
     local texts_ = {}
     for i, fs in ipairs(bar.ticks) do
         texts_[i] = fs:GetText()
@@ -506,13 +507,47 @@ test("recipe card: the skill bar has an outer edge in tc.barOuter, a dark border
         assertTrue(math.abs(bx - (ax + a:GetWidth() + 1)) < 0.01, ("segment %d starts 1 px past segment %d"):format(i + 1, i))
     end
     assertEqual(#bar.gloss, 4, "a gloss per segment")
+    assertEqual(#bar.shade, 4, "a shade per segment")
     for i, g in ipairs(bar.gloss) do
+        -- the light fades out by the segment's middle and the shade fades in from it, so the middle
+        -- keeps the band's own color (a single light-to-shade gradient grays every band)
         local grad = m.__paint(g).gradient
         assertTrue(grad ~= nil and grad.orientation == "VERTICAL", "gloss " .. i .. ": a vertical gradient")
         assertTrue(sameColor(NS, grad.max, "tc.barGlossHi"), "gloss " .. i .. ": tc.barGlossHi at the top")
-        assertTrue(sameColor(NS, grad.min, "tc.barGlossLo"), "gloss " .. i .. ": tc.barGlossLo at the bottom")
+        assertEqual(grad.min.a, 0, "gloss " .. i .. ": clear at the middle")
+        local sh = m.__paint(bar.shade[i]).gradient
+        assertTrue(sh ~= nil and sh.orientation == "VERTICAL", "shade " .. i .. ": a vertical gradient")
+        assertTrue(sameColor(NS, sh.min, "tc.barGlossLo"), "shade " .. i .. ": tc.barGlossLo at the bottom")
+        assertEqual(sh.max.a, 0, "shade " .. i .. ": clear at the middle")
+        local gb = { g:GetPoint(2) }
+        local st = { bar.shade[i]:GetPoint(1) }
+        assertTrue(gb[2] == bar.segs[i] and gb[3] == "RIGHT", "gloss " .. i .. ": the top half")
+        assertTrue(st[2] == bar.segs[i] and st[3] == "LEFT", "shade " .. i .. ": the bottom half")
         assertEqual(g:IsShown(), bar.segs[i]:IsShown(), "gloss " .. i .. ": shown with its segment")
+        assertEqual(bar.shade[i]:IsShown(), bar.segs[i]:IsShown(), "shade " .. i .. ": shown with its segment")
+        local x0 = select(4, bar.segs[i]:GetPoint(1))
+        assertEqual(x0, math.floor(x0), "segment " .. i .. ": on a whole pixel")
     end
+    c.done()
+end)
+
+test("recipe card: a client that draws no gradient hides the gloss rather than covering the bands in white", function()
+    -- red under: the gloss's white base left opaque over every segment when Compat.SetGradient draws
+    -- nothing (no CreateColor and no SetGradientAlpha), or the needle's glow left a white block
+    local c = setup()
+    local m = c.m
+    local saved = m.CreateColor
+    m.CreateColor = nil
+    local bar = laidBar(c)
+    m.CreateColor = saved
+    for i = 1, 4 do
+        assertFalse(bar.gloss[i]:IsShown(), "gloss " .. i .. ": hidden")
+        assertFalse(bar.shade[i]:IsShown(), "shade " .. i .. ": hidden")
+    end
+    assertFalse(bar.needleGlow.left:IsShown(), "no glow block left of the needle")
+    assertFalse(bar.needleGlow.right:IsShown(), "nor right of it")
+    assertTrue(bar.needle:IsShown(), "the needle itself still shows")
+    assertTrue(m.__paint(bar.segs[1]).color ~= nil, "the bands keep their colors")
     c.done()
 end)
 
@@ -522,7 +557,8 @@ test("recipe card: the needle is 3 px wide, taller than the bar, with a triangle
     local NS, m, L = c.NS, c.m, c.NS.L
     local CARD = NS.Constants.CARD
     local bar = laidBar(c)
-    assertEqual(bar.needle:GetWidth(), 3, "3 px wide")
+    assertEqual(CARD.NEEDLE_W, 3)
+    assertEqual(bar.needle:GetWidth(), CARD.NEEDLE_W, "3 px wide")
     assertEqual(bar.needle:GetHeight(), CARD.NEEDLE_H, "C.CARD.NEEDLE_H tall")
     assertTrue(CARD.NEEDLE_H > CARD.BAR_H, "taller than the bar")
     assertTrue(sameColor(NS, m.__paint(bar.needle).color, "tc.barMarker"), "in tc.barMarker")
@@ -532,9 +568,24 @@ test("recipe card: the needle is 3 px wide, taller than the bar, with a triangle
     assertTrue(up[2] == bar and up[3] == "TOPLEFT" and up[5] > 0, "the top triangle above the bar's top")
     assertTrue(down[2] == bar and down[3] == "BOTTOMLEFT" and down[5] < 0, "the bottom triangle below its bottom")
     assertTrue(math.abs(up[4] - nx) < 0.01 and math.abs(down[4] - nx) < 0.01, "both on the needle")
-    assertTrue(bar.needleGlow:IsShown(), "the glow shows")
-    assertEqual(bar.needleGlow:GetBlendMode(), "ADD", "an additive glow")
-    assertTrue(sameColor(NS, m.__paint(bar.needleGlow).color, "tc.barNeedleGlow"), "in tc.barNeedleGlow")
+    local left = nx - CARD.NEEDLE_W / 2
+    assertEqual(left, math.floor(left), "the needle's edges on whole pixels")
+    -- a dark outline round the needle, so it reads on the light bands
+    assertEqual(bar.needleEdge:GetWidth(), CARD.NEEDLE_W + 2, "the outline 1 px each side")
+    assertEqual(bar.needleEdge:GetHeight(), CARD.NEEDLE_H + 2, "and 1 px past each end")
+    assertTrue(sameColor(NS, m.__paint(bar.needleEdge).color, "tc.barEdge"), "in tc.barEdge")
+    -- the glow falls off either side of the needle (two horizontal gradients, clear at the outer edge)
+    local glow = bar.needleGlow
+    for side, g in pairs({ left = glow.left, right = glow.right }) do
+        assertTrue(g:IsShown(), side .. ": the glow shows")
+        assertEqual(g:GetBlendMode(), "ADD", side .. ": an additive glow")
+        local grad = m.__paint(g).gradient
+        assertTrue(grad ~= nil and grad.orientation == "HORIZONTAL", side .. ": a horizontal gradient")
+        local inner, outer = grad.max, grad.min
+        if side == "right" then inner, outer = grad.min, grad.max end
+        assertTrue(sameColor(NS, inner, "tc.barNeedleGlow"), side .. ": tc.barNeedleGlow next to the needle")
+        assertEqual(outer.a, 0, side .. ": clear at its outer edge")
+    end
     for i, fs in ipairs(bar.ticks) do
         local _, rel, relPoint, _, y = fs:GetPoint(1)
         assertTrue(rel == bar and relPoint:find("^BOTTOM") and y < 0, "threshold " .. i .. " still under the bar")
@@ -557,8 +608,21 @@ test("compat: Triangle cuts a color texture into a triangle where the client off
     assertEqual(#offsets, 2, "two vertices moved")
     for _, o in ipairs(offsets) do assertTrue(o[1] == 2 or o[1] == 4, "the lower corners meet: DOWN points down") end
     assertEqual(offsets[1][2] + offsets[2][2], 0, "to the middle")
+    -- a second offset that raises: the first is put back before the art, which is drawn square
+    local moved, size, art = {}, nil, nil
+    local half = { GetWidth = function() return 9 end,
+                   SetVertexOffset = function(_, i, x)
+                       if i == 4 then error("no") end
+                       moved[i] = x
+                   end,
+                   SetSize = function(_, w, h) size = { w, h } end,
+                   SetTexture = function(_, path) art = path end }
+    assertTrue(NS.Compat.Triangle(half, "DOWN") == false, "fell back to the art")
+    assertEqual(moved[2], 0, "the corner already moved is put back")
+    assertEqual(art, NS.Icon("chevron-down"), "the chevron art")
+    assertTrue(size ~= nil and size[1] == 9 and size[2] == 9, "drawn square, not squashed")
     local bar = laidBar(c)
-    assertTrue(bar.triArt == true, "the kit's texture has no SetVertexOffset: the art")
+    assertTrue(bar.triArt.up == true and bar.triArt.down == true, "the kit's texture has no SetVertexOffset: the art, per triangle")
     assertEqual(m.__paint(bar.tri.up).texture, NS.Icon("chevron-down"), "the top triangle points down")
     assertEqual(m.__paint(bar.tri.down).texture, NS.Icon("chevron-up"), "the bottom one points up")
     c.done()
@@ -597,6 +661,10 @@ test("card header: a 44 px icon left of the name and the craft counts on the rec
     assertEqual(head.sub[1]:GetText(), L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0))
     local tp = { head.title:GetPoint(1) }
     assertTrue(tp[2] == head.icon and tp[3]:find("RIGHT$"), "the name right of the icon")
+    -- the text block is centered on the icon: one sub-line sits it lower than two would
+    assertTrue(not head.sub[2]:IsShown(), "the recipe card has one sub-line")
+    local oneY = tp[5]
+    assertTrue(oneY < -2, "one sub-line: the name lowered toward the icon's middle")
     local first = view:LineButtons()[1]
     assertEqual(select(5, first:GetPoint(1)), -CARD.HEAD_H, "the line list starts under the header")
     local holder
@@ -639,5 +707,10 @@ test("card header: an enchant's recipe card shows the recipe's spell icon; a rea
     local lines_ = NS.TreeCard.HeadLines(view)
     assertEqual(lines_[3], node.note, "HeadLines lists it third")
     assertEqual(NS.TreeCard.Lines(view)[3], node.note, "and Card.Lines reads the header first")
+    local twoY = select(5, head.title:GetPoint(1))
+    view:Rows()[1].select:__fire("OnClick")   -- the root: the recipe card, one sub-line
+    assertFalse(head.sub[2]:IsShown(), "the recipe card: one sub-line")
+    local oneY = select(5, NS.TreeCard.Head(view).title:GetPoint(1))
+    assertTrue(oneY < twoY, "a one-sub-line header's name sits lower than a two-sub-line one's (both centered)")
     c.done()
 end)

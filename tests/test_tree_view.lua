@@ -283,3 +283,23 @@ test("tree view: a recipe root's craft counts lead its card, not the one-line st
         "a selected reagent lists its own sources")
     c.done()
 end)
+
+test("tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line", function()
+    -- red under: the scroll clamp counting the first visible line's gap, which the paint never draws,
+    -- so the list stops one line early with an empty band under it
+    local c = setup()
+    local NS = c.NS
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(390, 295)
+    local lines = {}
+    for i = 1, 20 do lines[i] = { text = "line " .. i, h = 20, gap = 10 } end
+    view.srcOffset = 99
+    NS.TreeView.PaintLines(view, lines)
+    -- 10 lines take 20 + 9 * 30 = 290 px with no gap above the first: they fit the 295 px pane
+    assertEqual(view.srcOffset, 10, "the clamp leaves the last ten lines in view")
+    local last
+    for _, b in ipairs(view.lines) do if b:IsShown() then last = b end end
+    assertTrue(last ~= nil and last.entry == lines[20], "the last line is painted")
+    c.done()
+end)

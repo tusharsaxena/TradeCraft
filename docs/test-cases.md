@@ -227,7 +227,7 @@ Total.
 - tree model: one recipe using the item reads in the singular
 - tree model: an item no recipe uses has an empty used-in root
 
-### test_tree_view.lua (14)
+### test_tree_view.lua (15)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -243,6 +243,7 @@ Total.
 - tree view: a limited vendor line carries its stock
 - tree view: the Mats tree's used-in root lists the recipes using the item, with no action on the root
 - tree view: a recipe root's craft counts lead its card, not the one-line status
+- tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line
 
 ### test_slash.lua (8)
 
@@ -346,7 +347,7 @@ Total.
 - mats tree: test mode shows the used-in sample under the strip
 - mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
 
-### test_tree_nav.lua (19)
+### test_tree_nav.lua (20)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
@@ -367,6 +368,7 @@ Total.
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
 - tree rows: the ↗ mark shows on every live row with an item, dim at rest, and lights with a glow under the pointer on the row or on the mark
 - tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none
+- tree rows: with no header-mark widget the plain mark keeps the row's item tooltip up and tracked
 
 ### test_recipe_card.lua (22)
 
@@ -393,7 +395,7 @@ Total.
 - recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
 
-### test_recipe_card_layout.lua (18)
+### test_recipe_card_layout.lua (19)
 
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
 - recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
@@ -409,6 +411,7 @@ Total.
 - recipe card: a gathered reagent found only far away names no zone, and the zone is looked up once per zone change
 - recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted
 - recipe card: the skill bar has an outer edge in tc.barOuter, a dark border, a 1 px gap between segments, and a gloss over each segment from tc.barGlossHi to tc.barGlossLo
+- recipe card: a client that draws no gradient hides the gloss rather than covering the bands in white
 - recipe card: the needle is 3 px wide, taller than the bar, with a triangle above and below and a glow
 - compat: Triangle cuts a color texture into a triangle where the client offsets vertices, else falls back to the chevron art
 - card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
@@ -846,15 +849,15 @@ Total.
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 19 |
-| test_tree_view.lua | 14 |
+| test_tree_view.lua | 15 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 41 |
 | test_tree_reopen.lua | 14 |
 | test_tree_chrome.lua | 16 |
 | test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 19 |
+| test_tree_nav.lua | 20 |
 | test_recipe_card.lua | 22 |
-| test_recipe_card_layout.lua | 18 |
+| test_recipe_card_layout.lua | 19 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
@@ -885,4 +888,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **663** |
+| **Total** | **666** |

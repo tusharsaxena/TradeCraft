@@ -45,7 +45,7 @@ end)
 test("skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none", function()
     -- red under: a token missing from the owner table, one that keeps Ka0s Default's color under every
     -- skin, or a gloss that turns into a skin's color (it is a light and a shade, not a hue)
-    local follows = { ["tc.barOuter"] = "win.border", ["tc.barNeedleGlow"] = "text.body", ["tc.markGlow"] = "text.link" }
+    local follows = { ["tc.barOuter"] = "win.border", ["tc.barNeedleGlow"] = "text.body", ["tc.markGlow"] = "glow.color" }
     local function rgba(r, g, b, a) return ("%.3f,%.3f,%.3f,%.3f"):format(r or -1, g or -1, b or -1, a or 1) end
     for token, lib in pairs(follows) do
         assertEqual(NS.SKIN_TOKENS[token] and NS.SKIN_TOKENS[token].follow, lib, token .. " follows " .. lib)
