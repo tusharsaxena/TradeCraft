@@ -12,11 +12,11 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..26 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26) |
+| TREE-1..28 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
-| NAV-1..6 | A row's moves | The ↗ mark, Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-5 retired) |
-| CARD-1..8 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, a potion's Use text, a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's |
-| BAR-1..26 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's four tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and when to show; Always show, Never show's add box, category moves and your own categories, the right-click menus |
+| NAV-1..7 | A row's moves | The ↗ mark, Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-5 retired), the ↗ at rest and hot with its own tooltip |
+| CARD-1..12 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, a potion's Use text, a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab |
+| BAR-1..27 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's four tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and when to show; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..6 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever |
@@ -206,11 +206,12 @@ plan's M4, and CARD with its M5.
   and the band shows the list's selection (its outline); click again → it unfolds. Select a reagent
   row, then click the recipe's band → the recipe card is back and the tree stays open (the root band
   only selects; its chevron folds it). Ctrl-click a band → its card opens on `Used in`; right-click →
-  the row menu; Shift-click → the link; none of these folds it. Point at a plain reagent row → its ↗ shows in the last column and goes when the pointer
-  leaves; the ↗ never sits on the name or the Source text. Switch the skin with the tree open → the
+  the row menu; Shift-click → the link; none of these folds it. Every row with an item shows its ↗ in the last column all the time,
+  dimmed at rest and lit while the pointer is on its row (round 3 R1, NAV-7); the ↗ never sits on
+  the name or the Source text. Switch the skin with the tree open → the
   bands repaint with no `/reload`. Result:
 - **TREE-25. The shop mark** (the window redo's decision 10). Click the Recipe tree's shop mark (the
-  cart icon between swap and dock) with no vendor open → the shopping list opens; click it again →
+  cart icon, the first mark, left of the fold mark since round 3 R2) with no vendor open → the shopping list opens; click it again →
   it closes. Open a vendor that sells something on the list → the list opens beside the vendor; the
   shop mark then closes it and opens it again beside the vendor. Result:
 - **TREE-26. The reopen tab.** Open a profession with the tree docked → no tab beside it. Close the
@@ -223,6 +224,26 @@ plan's M4, and CARD with its M5.
   closed. Float the tree, close it → the tab shows; click it → the tree opens floating. Switch the
   skin with the tab showing → it repaints with no `/reload`. `/tc disable` → the tab goes; `/tc
   enable` → it is back. `/tc test` → the sample window covers it. Result:
+- **TREE-27. 820 px and the separated right pane** (Recipe Tree round 3, spec 1). Open a profession
+  with the tree docked → the window is 820 px wide; the tree pane on the left is 330 px and the right
+  pane takes the rest. The right pane sits on a darker fill than the tree pane, behind a 2 px black
+  divider with a 1 px bronze hairline on its right, and the fill, divider and hairline run up beside
+  the column header to the title bar; the column header band spans the tree pane alone. Float the
+  tree → the same width and the same split. Switch to a second skin with the tree open → the fill,
+  divider and hairline take that skin's colors with no `/reload`; switch back. At the default UI
+  scale on a 16:9 screen, note how far the docked window runs past the right edge of the screen, if
+  at all (known-limitations.md: the docked tree is not clamped). Result:
+- **TREE-28. The fold mark** (Recipe Tree round 3, spec 5). Click the fold mark (the left chevron,
+  between the shop and dock marks) → the right pane folds away and the window is 342 px wide, its
+  left edge where it was (docked: still against the Professions window; floating: not moved); the
+  mark turns to a right chevron and its tooltip reads `Show the details pane`. Folded, the title
+  `TradeCraft - Recipe Tree` sits at the left and is cut short with an ellipsis before the marks,
+  never under them, and the shopping button reads `+ List`. Click a reagent row while folded → it is
+  selected and the pane stays folded. Click the fold mark again → 820 px, the title centered, `+
+  Shopping list` back, and the card shows the reagent you selected. Fold it, `/reload` and open the
+  tree → it is still folded. Log in a second character → its tree opens unfolded (the fold is kept
+  per character); switch, copy or reset the profile on the first character → its fold is unchanged.
+  Result:
 
 ## Mats bar
 
@@ -383,6 +404,15 @@ plan's M4, and CARD with its M5.
   picks work, with no taint or blocked-action message, and Mats bar settings is grayed out with a
   tooltip saying the settings open out of combat; with the menu still open, leave combat → it is
   live again. Result:
+- **BAR-27. A slot click opens the mat view** (Recipe Tree round 3, spec 7). With the Professions
+  window closed, click a mat on the mats bar → the Recipe tree opens floating on the mat alone, one
+  band with its icon and `Held: N`, and the card on `Used in` listing the recipes that use it, the
+  ones you know first, with the Footer reading `Used in N recipes · K known`. Open a profession and
+  click another mat → the tree is docked and shows that mat. Fold the details pane, then click a mat
+  → the pane unfolds on its `Used in` tab. Click a recipe in the list → its full tree opens. Enter
+  combat (a training dummy) and click a mat → the mat view opens with no taint or blocked-action
+  message. `/tc disable`, then click where the bar was → nothing; `/tc enable`. The slot's hint line
+  reads `Click: where it's used · Shift-click: link · Alt-click: hide · Right-click: menu`. Result:
 
 ## Mats tree
 
@@ -440,6 +470,14 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   lacks `C_TradeSkillUI.OpenRecipe` (`/tc probe`), the row never appears, nor while the Professions
   window shows another player's linked or the guild's profession. Record what the client did in
   docs/forever-quirks.md. Result:
+- **NAV-7. The ↗ at rest and hot** (Recipe Tree round 3, spec 4). Open a recipe with reagents and a
+  crafted reagent band → every row with an item, plain rows and bands, shows its ↗ dimmed in the last
+  column. Point at a row's name → its ↗ lights gold with a soft halo, and the item tooltip shows; move
+  onto the ↗ → the tooltip changes to `Show where it's used` and the ↗ stays lit; move back onto the
+  row → the item tooltip returns; move off the row → no tooltip is left and the ↗ dims. Rest the
+  pointer on the ↗ while the bags change (loot or split a stack) → its tooltip stays and it stays
+  lit. Click a reagent's ↗ → the reagent is selected and the card opens on `Used in`; click the
+  recipe band's ↗ → the mat view of the crafted item. An enchant's band shows no ↗. Result:
 
 ## Recipe card
 
@@ -517,6 +555,41 @@ apart, values right-aligned.
   1 px separator that draws 0 or 2 px wide, or a blurred needle, note the UI scale. Note whether the needle's triangles drew as solid triangles or as small chevrons (the
   chevrons are the fallback where the client has no `SetVertexOffset`) here and in
   docs/forever-quirks.md, and any other difference for the owner. Result:
+- **CARD-9. The round 3 card beside ItemTree's** (Recipe Tree round 3, spec 2). With ItemTree loaded,
+  open the same recipe in both and set the cards side by side (the owner's screenshot 37 is the
+  target): the skill bar 16 px tall with a thin bronze outer edge, a dark border, a 1 px dark gap
+  between bands and each band glossed at the top, the needle taller than the bar with a triangle
+  above and below. The icon header's icon is the same size as ItemTree's, and the name and the sub
+  line sit beside it as ItemTree's do. Note any difference in the bar's colors, the needle's height
+  or the header's spacing for the owner. Result:
+- **CARD-10. The icon header on both cards** (Recipe Tree round 3, spec 3). Select a crafted recipe →
+  a fixed header at the top of the card: the crafted item's 44 px icon with the skin's icon border,
+  the recipe's name in gold beside it, `Craft now: N · after sub-crafts: +N` muted under it; scroll
+  the card → the header stays and the sections scroll under it. Select an enchant recipe → the icon
+  is the enchant's spell icon. Click a reagent row → the reagent's icon, its name, `<kind> · held N ·
+  needed N` and, for a reagent with a note (`Made by X`, `not learned`), the note on a second line.
+  Click a mat on the mats bar → the header reads `<kind> · held N`. Result:
+- **CARD-11. The Sources tab** (Recipe Tree round 3, spec 6). Click a reagent with drops, a vendor
+  and a node (Copper Ore, Linen Cloth, a herb) → the card opens on `Sources` with its count. The
+  list has Source, Zone and Chance columns under the skin's header band, rows 24 px high and
+  striped, and a band per kind (Drops, Vendors, Gathering nodes, Crafted, Other) with its count, in
+  that order, only the kinds present; drops read highest chance first. Click a band → its rows fold;
+  again → they return. A vendor priced at a gold or more shows the whole price in Chance. On a
+  reagent with many drops (Linen Cloth), scroll with the wheel → the list scrolls inside the pane
+  and stops at both ends. Hover a drop row → a tooltip with the creature's name, `<subname> · Level
+  N · <zone>` where known, `Drops <item>: N%`, `Nearest: x, y (Zone)` on this continent, then the
+  hint. Click a row with a known spot → the waypoint arrow points at it; Shift-click → the reagent's
+  link in chat. A reagent with no source reads one line (`No source recorded`), and its tab still
+  reads `Sources 0`. Result:
+- **CARD-12. The Used in tab** (Recipe Tree round 3, spec 6, 7). On a reagent's card click `Used in`
+  → the recipes that use it, the ones you know first, with Recipe, Uses, Status and Can columns:
+  `Known` in green, `Not learned` muted, Can `-` for a recipe you do not know and in gold otherwise;
+  the hint reads `Used in N recipes · K known · click one to open it`. Hover a row → the crafted
+  item's game tooltip with `Known · you can make N` (or `Not learned`), `Uses N <reagent>` and the
+  click hint. Click a row → the Recipe tree opens that recipe's full tree, and selecting another
+  recipe in the Professions list moves the tree to it; Shift-click → the crafted item's link. Loot
+  or move a stack while on `Used in` → the tab and the scroll stay; fold and unfold the pane → still
+  on `Used in`. This and BAR-27 cover what v0.2.0's used-in window (MATS-1..5) did. Result:
 
 ## Probe
 
@@ -803,3 +876,4 @@ apart, values right-aligned.
 | TREE-14, TREE-17, TREE-22..25, NAV-1, CARD-2..8, TOOLTIP-1..3, BAR-7, BAR-9, BAR-10, BAR-15, BAR-16, BAR-18..26, TRACK-1..6, TEST-1 | the window redo round (R1 to R6, gathered at R7) | every check the round added or rewrote, in one list for the owner's pre-merge pass on WoW Forever: the Recipe tree's one width, bands, go column and shop mark, the card, the tooltips, the tracker HUD and the mats bar's settings, items and menus have only the headless suite behind them; the per-milestone rows above say what each leaves unverified |
 | TREE-26, TREE-15 | the reopen tab (2026-12-05, branch `feat/2026-12-05-tree-reopen-tab`) | the tab's edge, size, look, hover and tooltip, and its show and hide around the tree and the Professions window, have only the headless suite (`test_tree_reopen`) behind them |
 | BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |
+| TREE-14, TREE-17, TREE-18, TREE-22..25, TREE-27, TREE-28, NAV-1..4, NAV-7, CARD-2, CARD-3, CARD-7..12, BAR-8, BAR-12, BAR-16, BAR-27, TEST-1 | Recipe Tree round 3 (R1 to R4, gathered at R5; branch `feat/2026-12-05-recipe-tree-round3`) | every check the round added or rewrote, in one list for the owner's pre-merge pass on WoW Forever: R1 the ItemTree skill bar, the icon header and the always-visible ↗ (CARD-2, CARD-8, CARD-9, CARD-10, NAV-1, NAV-7, TREE-24); R2 the 820 px window, the separated right pane and the fold mark (TREE-14, TREE-17, TREE-18, TREE-23, TREE-25, TREE-27, TREE-28); R3 the reagent card's Sources and Used in tabs (CARD-7, CARD-11, CARD-12, TEST-1); R4 the Mats tree retired, its job in the mat view (NAV-2..4, TREE-22, BAR-8, BAR-12, BAR-16, CARD-3, BAR-27; MATS-1..5 and NAV-5 retired). All have only the headless suite behind them; `SetVertexOffset` (the needle's triangles), the char-scope fold store across a `/reload` and ForeverDB's NPC `subname` and levels are unverified on WoW Forever |

@@ -51,7 +51,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   runs past the right edge (at the default scale on a 16:9 screen, about 1365 units across, a
   Professions window ending near 1040 leaves room for less than half of it); floating, it clamps. A
   fallback (float, or dock on the host's left, when the host's right edge plus 820 passes the screen)
-  waits on the owner's ruling after the in-game check (smoke rows TREE-14, TREE-23). The fold mark
+  waits on the owner's ruling after the in-game check (smoke rows TREE-14, TREE-23, TREE-27). The fold mark
   (342 px folded) is the player's own way to keep it on a narrow screen.
 - The Recipe tree's fold mark draws the declared `chevron-left` (open) and `chevron-right` (folded):
   the mockup's split-pane icon is not in the LibKa0s icon catalog, so the chevrons stand in, pending
@@ -59,6 +59,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - `transfer` stays declared on CLAUDE.md's icons line and shipped under `libs/` after the Recipe
   tree's swap mark went (round 3 R2) and the used-in window with its own swap mark retired (R4):
   nothing draws it now, but pruning `media/icons` is a `libs/` edit, left to the next re-vendor.
+  Dropping it from the declaration then is pending the owner.
 - The Recipe tree has no back and forward marks. Spec decision 7 keeps TreeNav's history "where it
   still has a meaning (stepping between items shown), removed otherwise"; round 3 R4 read that as
   removed, since no back or forward mark exists to step with, and retired v0.2.0's history with the

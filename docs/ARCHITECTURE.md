@@ -23,7 +23,9 @@ its item resolver and its right-click menus) is
 and [docs/superpowers/plans/2026-12-04-tradecraft-window-redo.md](superpowers/plans/2026-12-04-tradecraft-window-redo.md).
 Recipe Tree round 3 (an ItemTree skill bar, an icon header on both cards and an always-visible row
 ↗; then the 820 px window with a foldable right pane, the reagent card's Sources and Used in tabs and
-the retirement of v0.2.0's used-in tree window, whose job the mat view and the Used in tab took) is
+the retirement of v0.2.0's used-in tree window, whose job the mat view and the Used in tab took:
+the card list, `NS.TreeCardList` painting `NS.ReagentCard`'s model under the header, and the mat view,
+`NS.RecipeTree.ShowUsedIn`'s one-band root that a mats-bar slot click opens) is
 [docs/superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md](superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md)
 and [docs/superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md](superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md).
 
