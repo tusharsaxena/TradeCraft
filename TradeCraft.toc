@@ -137,6 +137,9 @@ modules\TreeView.lua
 # bus target and appends stand-down and stand-up steps at FILE SCOPE, so it follows core\Bus.lua and
 # core\TradeCraft.lua.
 modules\RecipeTree.lua
+# Conventional: NS.TreeReopen (the Recipe tree's reopen tab on the Professions window's right edge,
+# shown while the tree is closed), built on first need and called by NS.RecipeTree at call time.
+modules\TreeReopen.lua
 # Conventional: NS.MatsTree (a mat and the recipes that use it, a floating window built on first open),
 # read by the mats bar, NS.TreeNav, test mode and the lifecycle at call time.
 modules\MatsTree.lua

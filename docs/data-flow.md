@@ -267,6 +267,13 @@ and unregistered by the stand-down.
   again rebuilds in place, keeping its folds). `TREE_TOGGLE(recipeID)` (the `Recipe tree ›` button)
   hides the tree when it is shown, following and on that recipe; otherwise it shows that recipe and
   follows again.
+- **The reopen tab** (`NS.TreeReopen`). The tree window's OnShow / OnHide, the follower's OnShow /
+  OnHide (again on the next frame, the edge re-read), `RT.ApplySettings` and the stand-down call
+  `NS.TreeReopen.Update` (or `Hide`): the tab shows exactly while the addon stands up, the follower
+  is visible and the tree is not shown, placed at `RT.DockX()` past other addons' side tabs; nothing
+  polls. Its click is `RT.ShowRecipe(NS.ReagentBadges.Current())` (else `RT.Show()`), a show the
+  player asked for: `tree.open = true`, docked while `tree.dock`; the window's OnShow then hides the
+  tab.
 - **The title bar.** Dragging the docked title bar floats the window where it was (`RT.Float`:
   `tree.point` takes its screen spot, `tree.dock = false` through the seam) and moves it; the drag
   stop saves `tree.point` and clears the client's user-placed flag (`SetUserPlaced(false)`), so

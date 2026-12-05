@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..25 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25) |
+| TREE-1..26 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26) |
 | MATS-1..5 | Mats tree | A bar slot opens it with its four columns, back and forward, the drop point and the lock, its strata over the Professions window, the action bar on the selected recipe row |
 | NAV-1..6 | Moving between the trees | The go mark, Ctrl-click, Shift-click links, the row menu, the swap mark both ways, Show in Professions then a craft with no taint |
 | CARD-1..8 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, a potion's Use text, a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's sections, waypoint and Mats tree link, the bar against ItemTree's |
@@ -131,7 +131,8 @@ plan's M4, and CARD with its M5.
   Float it and press Alt+Z twice, then close and reopen the Professions window with the dock on → it
   still comes back. Result:
 - **TREE-15. Docked clear of side tabs and pushed panels.** With ForeverCore and WhatsTraining
-  enabled, open a profession → the docked tree sits past their side tabs and there is no ‹ tab. Open
+  enabled, open a profession → the docked tree sits past their side tabs and there is no ‹ tab beside it
+  (the reopen tab shows only while the tree is closed: TREE-26). Open
   the character pane (C) with the Professions window open → the pushed panel and the side tabs are
   not covered by the docked tree. Result:
 - **TREE-16. The binding with Professions closed, and the lock mark.** With the Professions window
@@ -208,6 +209,16 @@ plan's M4, and CARD with its M5.
   cart icon between swap and dock) with no vendor open → the shopping list opens; click it again →
   it closes. Open a vendor that sells something on the list → the list opens beside the vendor; the
   shop mark then closes it and opens it again beside the vendor. Result:
+- **TREE-26. The reopen tab.** Open a profession with the tree docked → no tab beside it. Close the
+  tree with its close mark → a slim tab (about 24 x 96, a right chevron) appears on the Professions
+  window's right edge, level with where the tree's title bar was, clear of ForeverCore's and
+  WhatsTraining's side tabs; hover it → it lightens in the skin's hover color and its tooltip reads
+  Open the Recipe Tree; click it → the tree docks again on the selected recipe and the tab goes.
+  Close the tree with Escape (the tree alone) and with `/tc hide` → the tab each time. Close the
+  Professions window → the tab goes with it; open it again → the tab is back while the tree stays
+  closed. Float the tree, close it → the tab shows; click it → the tree opens floating. Switch the
+  skin with the tab showing → it repaints with no `/reload`. `/tc disable` → the tab goes; `/tc
+  enable` → it is back. `/tc test` → the sample window covers it. Result:
 
 ## Mats bar
 
@@ -768,4 +779,5 @@ apart, values right-aligned.
 | BAR-23..26, BAR-16 | the window redo (R6) | Always show at 0 grayed, the one-line hint, the add boxes' name, id and link resolution, the overrides, the player's own categories on the bar and the Order tab, and the slot and category right-click menus (in combat too) have only the headless suite behind them; `SetDesaturated` on the slot icon and the ContextMenu's submenu at the pointer on WoW Forever are unverified |
 | TOOLTIP-1..3, BAR-16, TREE-22 | the window redo (R3) | the two-line block elsewhere and no block on the slots and the tree rows (the owner check in the post call) have only the headless suite behind them; a `TOOLTIP_DATA_UPDATE` refresh of our own tooltip on WoW Forever is unverified |
 | TREE-14, TREE-17, TREE-22..25, NAV-1, CARD-2..8, TOOLTIP-1..3, BAR-7, BAR-9, BAR-10, BAR-15, BAR-16, BAR-18..26, TRACK-1..6, TEST-1 | the window redo round (R1 to R6, gathered at R7) | every check the round added or rewrote, in one list for the owner's pre-merge pass on WoW Forever: the Recipe tree's one width, bands, go column and shop mark, the card, the tooltips, the tracker HUD and the mats bar's settings, items and menus have only the headless suite behind them; the per-milestone rows above say what each leaves unverified |
+| TREE-26, TREE-15 | the reopen tab (2026-12-05, branch `feat/2026-12-05-tree-reopen-tab`) | the tab's edge, size, look, hover and tooltip, and its show and hide around the tree and the Professions window, have only the headless suite (`test_tree_reopen`) behind them |
 | BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |

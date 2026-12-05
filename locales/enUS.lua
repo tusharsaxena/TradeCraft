@@ -297,6 +297,7 @@ L["Open at a vendor"] = true
 L["Open in the Mats tree"] = true
 L["Open in the Recipe tree"] = true
 L["Open in the other tree"] = true   -- the swap mark's tooltip
+L["Open the Recipe Tree"] = true   -- the reopen tab's tooltip
 L["Open the Recipe tree on an item \226\128\148 `/tc tree <item id>`"] = true
 L["Open the Recipe tree with the Professions window"] = true
 L["Open the chat box to link %s."] = true

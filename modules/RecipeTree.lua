@@ -17,9 +17,13 @@ local _, NS = ...
 -- ever written to it; the window only anchors to it. Its shown flag never changes, so only its
 -- IsVisible tracks the host.
 --
--- THE OPENERS. The `Recipe tree ›` button (TREE_TOGGLE: RT.ToggleFromButton), the launcher's Show
--- window, `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode,
--- and a jump from the Mats tree (NS.TreeNav: PinRecipe or ShowItem, pinned; v0.2.0's M4).
+-- THE OPENERS. The `Recipe tree ›` button (TREE_TOGGLE: RT.ToggleFromButton), the reopen tab on the
+-- Professions window's right edge while the tree is closed (NS.TreeReopen, modules/TreeReopen.lua:
+-- RT.ShowRecipe on the current recipe, else RT.Show), the launcher's Show window,
+-- `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode, and a
+-- jump from the Mats tree (NS.TreeNav: PinRecipe or ShowItem, pinned; v0.2.0's M4). The reopen tab
+-- follows this file's window and follower: their OnShow / OnHide, ApplySettings and the stand-down
+-- call NS.TreeReopen (Update, Hide) at call time.
 --
 -- THE REMEMBERED OPEN STATE: tree.open, a bool schema row drawn by no control (skipRender), written
 -- through NS.SetByPath by this file alone. A show the player asked for writes true; a hide the host
@@ -142,9 +146,17 @@ local function placeFloating()
     if view then view:Layout(WIN.W) end
 end
 
+--- How far past ProfessionsFrame's right edge a docked surface starts: other addons' side tabs (the
+--- follower skipped), re-read now, plus C.RECIPE_TREE.GAP. The docked window and the reopen tab
+--- (NS.TreeReopen) both stand there. 0 + GAP with no host.
+--- @return number
+function RT.DockX()
+    offset = pf and Compat.RightEdgeTabs(pf, { [follower] = true }) or 0
+    return offset + WIN.GAP
+end
+
 local function placeDocked()
-    offset = Compat.RightEdgeTabs(pf, { [follower] = true })
-    local x = offset + WIN.GAP
+    local x = RT.DockX()
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, 0)
     frame:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", x, 0)
@@ -290,7 +302,11 @@ local function build()
         onDragStart = dragStart, onDragStop = dragStop,
     })
     buildBody(f)
-    f:SetScript("OnHide", onWindowHide)
+    f:SetScript("OnShow", function() NS.TreeReopen.Update() end)
+    f:SetScript("OnHide", function()
+        onWindowHide()
+        NS.TreeReopen.Update()   -- the way back in (modules/TreeReopen.lua)
+    end)
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     place()
     return f
@@ -449,9 +465,18 @@ function RT.Dock()
     place()
 end
 
---- The follower's OnShow (true) and OnHide (false): the docked window follows its host.
+local hostShown   -- defined below: the docked window follows its host
+
+--- The follower's OnShow (true) and OnHide (false): the docked window follows its host, then the
+--- reopen tab follows both (now, and on the next frame with the edge re-read, as placeSoon does).
 --- @param shown boolean
 function RT.OnHostShown(shown)
+    hostShown(shown)
+    NS.TreeReopen.Update()
+    if shown then NS.addon:ScheduleTimer(function() NS.TreeReopen.Update() end, 0) end
+end
+
+hostShown = function(shown)
     if frame then paintMarks() end   -- the dock mark's tooltip follows the host on both edges
     if not shown then
         local t = now()
@@ -471,10 +496,10 @@ end
 
 --- Re-place and repaint (a setting changed, a profile switch, the stand-up): a docked tree follows
 --- tree.open, back with its host while it holds and down when it does not (test mode's own show
---- aside).
+--- aside). The reopen tab follows (NS.TreeReopen.Update), window or none.
 function RT.ApplySettings()
     if running() and RT.Placement() == "docked" and openWanted() then ensureFrame() end
-    if not frame then return end
+    if not frame then return NS.TreeReopen.Update() end
     place()
     local docked = running() and placed == "docked"
     if docked and openWanted() and not frame:IsShown() then
@@ -483,11 +508,13 @@ function RT.ApplySettings()
         quietly(function() frame:Hide() end)
     end
     RT.Refresh()
+    NS.TreeReopen.Update()
 end
 
 --- The stand-down: the window comes down with the addon (slash-commands-§7), writing nothing.
 function RT.StandDown()
     if frame then quietly(function() frame:Hide() end) end
+    NS.TreeReopen.Hide()
 end
 
 -- ── the follower ────────────────────────────────────────────────────────────────────────────

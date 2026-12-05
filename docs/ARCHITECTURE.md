@@ -43,7 +43,9 @@ Every surface the two designs name ships, in five layers:
   view (`NS.TreeView`) in one window, the Recipe tree (`NS.RecipeTree`, v0.2.0's M2), a child of
   UIParent with two placements: docked beside the Professions window's right edge (past other
   addons' side tabs, following the window through a follower frame of ours) or floating. Its
-  `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); dragging the
+  `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); while it is
+  closed with the Professions window open, a slim reopen tab on the window's right edge
+  (`NS.TreeReopen`) opens it again; dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
   `TradeCraft - Recipe Tree` (720 px wide in both placements, its marks swap, shop, dock, lock,
