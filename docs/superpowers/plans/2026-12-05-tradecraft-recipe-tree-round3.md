@@ -22,7 +22,7 @@ Mark a row when its milestone's last commit lands, either in a `docs(plan)` comm
 | R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [x] done (unpushed) | 2eca67b, 3e0e753, 75e679e |
 | R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [x] done (unpushed) | 7b412ff, 70375fb, 70c2b6a |
 | R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [x] done (unpushed) | 34c95d6, ebdb443, 7dd7812 |
-| R5 Docs sync, smoke rows, automated-test record (no bump) | [ ] | |
+| R5 Docs sync, smoke rows, automated-test record (no bump) | [x] done (unpushed) | 34e3191, 3f820d3, f1e6a58 |
 
 Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, then restart at the first unchecked row.
 
@@ -248,6 +248,16 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - The retirement scan matches on lowercased lines; TestMode.lua's comment says "docked tree board".
   - TreeView's default source pane and `TV.SourcesFor` are kept and documented as unused by the addon (the module-map row and the file header), rather than deleted, as the plan allowed.
   - Skipped: re-pointing MATS-1..5's retirement text away from CARD-12 and BAR-27. The plan's R4 section prescribes that wording, and R5 writes both rows. R5's "pending sign-off" docs case should also check that every ID a retired row names exists.
+- **R5 as built (the builder's calls where the plan left a choice):**
+  - The smoke IDs are the plan's: TREE-27, TREE-28, CARD-9..12, NAV-7 and BAR-27 were all free. CARD-9 ("the round 3 card beside ItemTree's", screenshot 37) covers the bar's build and the icon header's size and spacing against ItemTree, which CARD-8 (the bar's proportions, needle and triangles) does not.
+  - TREE-24 (the ↗ "goes when the pointer leaves") and TREE-25 (the cart "between swap and dock") still described the pre-round-3 marks, so their sentences were rewritten. TREE-25 joins the round's list.
+  - The round's sign-off row owes TREE-14, TREE-17, TREE-18, TREE-22..25, TREE-27, TREE-28, NAV-1..4, NAV-7, CARD-2, CARD-3, CARD-7..12, BAR-8, BAR-12, BAR-16, BAR-27 and TEST-1 (from the git diff of the smoke page since the branch base), grouped per milestone in its Why cell. `test_docs.lua`'s window redo case and the new round 3 case share one helper (`assertOwed`).
+  - The "no live check sends the tester to the Mats tree" case also checks that every ID a retired row names exists (the R4 review's ask). CARD-12 says "v0.2.0's used-in window (MATS-1..5)" rather than naming the Mats tree.
+  - A fourth docs case pins the README: the FAQ's "Where did the Mats tree go?", and Usage names the fold mark, Sources and Used in and no longer the Mats tree. The round 3 spec and plan joined `KNOWN_DESIGNS`, the hub case's floor list.
+  - The README badge is 691/691 (`docs/test-cases.md`'s Total). The suite reads 689 passed / 3 skipped without the sibling `../LibKa0s` link and 691 / 1 with it.
+  - **The sighted complexity pass found two functions above CCN 15 that the gate's bare `lizard` missed.** The automated-test runner's first run (at `34e3191`) measured `givesLines` (`modules/TreeCardList.lua`, R3) at 18 and the bar case in `tests/test_recipe_card_layout.lua` (R1) at 16. The bare `lizard` is blind past `#`, and `test_lizard_sighted` passed. `3f820d3` split both: `vendorLines`, and two assertion helpers, with no change in behavior. That first bundle was never committed and measured a tree this commit changed, so it was deleted along with its RESULTS.md row. The recorded run (`20261205-144629`, at `3f820d3`) reads max CCN 15 with 0 warnings. Future gate lines should quote `bash tests/_kit/run-automated-tests.sh --suite complexity` (automated-tests-§3), not the bare `lizard`.
+  - The `../LibKa0s` link was absent, so R5 created it for the record and removed it afterwards.
+
 - **Smoke IDs (R5):** TREE-27 (820 px and the separated pane), TREE-28 (the fold mark), CARD-9 (the bar against ItemTree's), CARD-10 (the icon header on both cards), CARD-11 (Sources tab), CARD-12 (Used in tab), NAV-7 (the ↗ states, tooltip and click), BAR-27 (a slot click opens the mat view). If an ID is taken by then, take the next free one and record it here.
 
 ---
@@ -461,12 +471,12 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
 - Modify: `docs/smoke-tests.md`, `README.md` (Usage, FAQ, badge), `docs/ARCHITECTURE.md` (overview links this spec and plan), `docs/known-limitations.md`, `docs/module-map.md`, `tests/test_docs.lua`.
 - Create: `docs/automated-tests/<YYYYMMDD-HHMMSS>/` (the record bundle).
 
-- [ ] Step 1, failing tests (`tests/test_docs.lua`):
+- [x] Step 1, failing tests (`tests/test_docs.lua`):
   - "docs: the pending sign-off owes every smoke check round 3 added or rewrote": a row whose Origin names `Recipe Tree round 3` lists TREE-27, TREE-28, CARD-9..12, NAV-7, BAR-27 and every row R1..R4 rewrote. Red until the row exists.
   - "docs: no live smoke check sends the tester to the Mats tree": every check that names the Mats tree is marked retired. Red until R4's sweep is complete.
   - The existing hub case goes red until `docs/ARCHITECTURE.md` links this spec and plan.
-- [ ] Step 2: run them red.
-- [ ] Step 3: add the smoke rows (IDs per the builder decisions):
+- [x] Step 2: run them red.
+- [x] Step 3: add the smoke rows (IDs per the builder decisions):
   - **TREE-27**: 820 px docked and floating; the separated pane in two skins.
   - **TREE-28**: the fold mark folds and unfolds; the title fits; `/reload` and a second character.
   - **CARD-9**: the bar beside ItemTree's (screenshot 37's look).
@@ -477,12 +487,12 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - **BAR-27**: a slot click opens the mat view.
 
   Update the index ranges, then the round's pending sign-off row. README: Usage names the tabs and the fold mark, and drops the Mats tree; the FAQ gets "Where did the Mats tree go?"; the badge is updated. known-limitations: the 820 px docked overflow, the chevron fold art and `transfer` left declared are pending the owner. ARCHITECTURE: the overview names the card list and the mat view and links the round 3 spec and plan.
-- [ ] Step 4: run the gate green.
-- [ ] Step 5: the automated-test record. Follow the dev-copilot `wow-automated-tests` playbook (non-release run, `forever` profile, on a clean tree):
+- [x] Step 4: run the gate green.
+- [x] Step 5: the automated-test record. Follow the dev-copilot `wow-automated-tests` playbook (non-release run, `forever` profile, on a clean tree):
   - `test -e "/mnt/d/Profile/Users/Tushar/Documents/GIT/#Worktrees/LibKa0s" || { ln -s ../LibKa0s "/mnt/d/Profile/Users/Tushar/Documents/GIT/#Worktrees/LibKa0s"; MADE_LINK=1; }`;
   - run the battery and write the bundle, RESULTS.md and ANALYSIS.md;
   - `[ "$MADE_LINK" = 1 ] && rm "/mnt/d/Profile/Users/Tushar/Documents/GIT/#Worktrees/LibKa0s"` (remove the link only if this step created it).
-- [ ] Step 6: commit the docs `docs: round 3 smoke rows, sign-off and doc sync`, then the bundle `test(record): automated-test record for Recipe Tree round 3`, then mark every ledger row in `docs(plan): round 3 ledger`.
+- [x] Step 6: commit the docs `docs: round 3 smoke rows, sign-off and doc sync`, then the bundle `test(record): automated-test record for Recipe Tree round 3`, then mark every ledger row in `docs(plan): round 3 ledger`.
 
 ## Open questions and risks
 
