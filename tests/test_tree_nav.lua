@@ -807,5 +807,32 @@ test("tree rows: a reagent's ↗ selects it and opens its Used in tab; on the al
     assertEqual(#view:Rows(), 1, "one band")
     assertTrue(NS.TreeRows.IsBand(view, view:Rows()[1].node), "a header band")
     assertEqual(NS.TreeCard.Tab(view), "usedIn", "the card on Used in")
+    local have = view:Rows()[1].node.have or 0
+    assertEqual(NS.TreeRows.ItemExtras(view, view:Rows()[1].node)[1].left, NS.L["Held: %d"]:format(have),
+        "the mat root's tooltip reads what is held, as its row and header do")
+    c.done()
+end)
+
+test("tree rows: folded, a reagent's ↗ and the mat view unfold the right pane and show the Used in list", function()
+    -- red under: the ↗ only moving the selection while the pane is folded away (a dead click), or the
+    -- mat view coming up as one band with no card
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    RT.Fold(true)
+    assertFalse(view:DetailShown(), "folded")
+    rowFor(view, I.herb).mark:__fire("OnClick", "LeftButton")
+    assertTrue(view:DetailShown(), "the ↗ unfolds the pane")
+    assertEqual(NS.GetSetting("char.treeFolded"), false, "through the fold's own seam")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "on Used in")
+    assertTrue(view.cardList ~= nil and view.cardList:IsShown(), "and the list is shown")
+    RT.Fold(true)
+    RT.ShowUsedIn(I.herb)
+    view = RT.View()
+    assertTrue(view:DetailShown(), "the mat view unfolds the pane")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "on Used in")
+    assertTrue(view.cardList ~= nil and view.cardList:IsShown(), "with its list")
     c.done()
 end)

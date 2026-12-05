@@ -180,7 +180,8 @@ same ruling: `tc.badgeGathered`, `tc.badgeVendor` and `tc.badgeCrafted` are skin
 the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi`,
 `tc.barGlossLo` and `tc.barNeedleGlow`, the row ↗ mark's `tc.markGlow`) are owner tokens too and add
 no row; R1 stores nothing new. R2's pane colors (`tc.paneBg`, `tc.paneDivider`, `tc.paneHairline`)
-are owner tokens and add no row.
+are owner tokens and add no row, and so is R3's `tc.tabLine` (the reagent card's tab underline
+without the library).
 
 ## Migrations
 

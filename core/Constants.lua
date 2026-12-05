@@ -142,8 +142,11 @@ C.CARD = { SECTION_GAP = 12, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF =
 -- Used in columns (Uses, Status, Can), the footer's height, the rows the list keeps at least (a pane
 -- whose height reads 0 still lays this many), a source row's indent under its band, the Used in
 -- row's icon and the list's inner margin. They replace C.MATS_COLS once the Mats tree goes (R4).
-C.CARD_LIST = { ROW_H = 24, TAB_H = 22, TAB_W = 96, HEAD_H = 20, ZONE_W = 120, CHANCE_W = 64, USES = 44,
-                STATUS = 80, CAN = 44, FOOT_H = 18, ROWS_MIN = 6, INDENT = 16, ICON = 16, PAD = 6 }
+-- Chance is 88 wide (R3 review): a vendor's price in coin icons ("1 g 25 s 30 c") takes about 80 px,
+-- and the 24 px come out of Zone, so the fixed columns are as wide as before. Status keeps
+-- STATUS_INSET px clear at its left (the mockup's padding).
+C.CARD_LIST = { ROW_H = 24, TAB_H = 22, TAB_W = 96, HEAD_H = 20, ZONE_W = 100, CHANCE_W = 88, USES = 44,
+                STATUS = 80, STATUS_INSET = 10, CAN = 44, FOOT_H = 18, ROWS_MIN = 6, INDENT = 16, ICON = 16, PAD = 6 }
 
 -- The client's recipe-info fields that carry a recipe's skill thresholds, by band: { orange = "<field>",
 -- yellow = ..., green = ..., gray = ... } (core/Compat.lua RecipeSkillThresholds). EMPTY until `/tc probe`

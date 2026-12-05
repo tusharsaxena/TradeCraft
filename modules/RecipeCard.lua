@@ -24,8 +24,8 @@ local _, NS = ...
 -- tree); a Use spell whose description is not loaded yet is `useSpell` (the painter waits on it
 -- through Compat.OnSpellLoad).
 --
--- THE REAGENT CARD (RC.Reagent) answers held and needed and its unit price; its Sources and Used in
--- lists are modules/ReagentCard.lua's (round 3 R3), whose source rows ask RC.ZoneOf for their zone.
+-- THE REAGENT CARD (RC.Reagent) answers held and needed (no price since round 3 R3); its Sources
+-- and Used in lists are modules/ReagentCard.lua's, whose source rows ask RC.ZoneOf for their zone.
 -- Nothing here loads ForeverDB, and nothing is stored but the sources' zones (a session cache shared
 -- by the gathered lines and RC.ZoneOf, dropped on ZONE_CHANGED_NEW_AREA and FDB_LOADED:
 -- RC.ForgetZones).
@@ -274,14 +274,12 @@ function RC.Recipe(recipeID)
     return card
 end
 
---- The reagent card's header facts for a tree node: { itemID, name, have, need, unit, source }. Its
---- Sources and Used in lists are NS.ReagentCard's (round 3 R3).
+--- The reagent card's header facts for a tree node: { itemID, name, have, need }. Its Sources and
+--- Used in lists are NS.ReagentCard's (round 3 R3); the card shows no price since R3, so none is read.
 --- @param node table a NS.TreeModel node
 --- @return table
 function RC.Reagent(node)
-    local card = { itemID = node.itemID, name = node.name, have = node.have or 0, need = node.need or 0 }
-    if node.itemID then card.unit, card.source = NS.Prices.Unit(node.itemID) end
-    return card
+    return { itemID = node.itemID, name = node.name, have = node.have or 0, need = node.need or 0 }
 end
 
 local target = NS.NewBusTarget()

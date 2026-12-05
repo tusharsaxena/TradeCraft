@@ -89,13 +89,17 @@ end
 --- A row's ↗ (round 3 R3, spec decision 4): where `node`'s item is used. A reagent (or the mat view's
 --- root) is selected and its card opens on Used in (the already-selected one switches to it); the
 --- recipe root, whose card has no tabs, opens the mat view of its made item (NS.RecipeTree.ShowUsedIn).
---- False with no item or a view that is not live.
+--- The ↗ asks for the card, so a Recipe tree folded to its tree pane unfolds first (RT.Fold, the fold
+--- mark's own seam; a plain row selection still never unfolds). False with no item or a view that is
+--- not live.
 --- @param view table
 --- @param node table|nil
 --- @return boolean
 function TN.ShowUsedIn(view, node)
     if not (TN.Live(view) and type(node) == "table" and node.itemID) then return false end
     if node.depth == -1 and node.recipeID and not node.mat then return NS.RecipeTree.ShowUsedIn(node.itemID) end
+    local RT = NS.RecipeTree
+    if view == RT.View() and not view:DetailShown() then RT.Fold(false) end
     view:Select(node.key)
     NS.TreeCard.SetTab(view, "usedIn")
     return true

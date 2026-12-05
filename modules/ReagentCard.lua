@@ -20,7 +20,9 @@ local _, NS = ...
 -- USED IN (RCard.UsedIn) is the Mats tree's list moved here: NS.TreeModel's used-in children in their
 -- own order (the known recipes first), each with how many a craft takes (`uses`, "?" when unknown),
 -- whether it is known, how many the player can make of a known one (NS.Craft:Possible) and the item
--- it makes (an enchant's nil).
+-- it makes (an enchant's nil). The rows cost a used-in tree, so the card builds them only when its
+-- Used in tab paints (R3 review); until then it holds RCard.UsedInCount, the counts alone
+-- (LibKa0s-Recipes-1.0's ByReagent and the known ones, the same count UsedIn's rows make).
 --
 -- RATE (RCard.Rate) is a chance as text, "~" while only the base ForeverDB answered (moved here from
 -- modules/TreeView.lua, which still calls it for its own source list).
@@ -117,6 +119,21 @@ function RCard.Sources(node)
         out.status = "noFdb"
     elseif out.count == 0 then
         out.status = "none"
+    end
+    return out
+end
+
+--- How many recipes use `itemID` and how many of them are known, without the rows: { itemID, count,
+--- known } (no `rows`: the card fills them with RCard.UsedIn when its Used in tab paints).
+--- @param itemID number|nil
+--- @return table
+function RCard.UsedInCount(itemID)
+    local out = { itemID = itemID, count = 0, known = 0 }
+    if type(itemID) ~= "number" then return out end
+    local list = NS.Recipes.ByReagent(itemID) or {}
+    out.count = #list
+    for _, spell in ipairs(list) do
+        if NS.Known:IsKnown(spell) then out.known = out.known + 1 end
     end
     return out
 end

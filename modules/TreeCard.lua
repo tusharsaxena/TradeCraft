@@ -38,7 +38,8 @@ local _, NS = ...
 -- it has one. Under the header (round 3 R3, spec decision 6) two tabs, Sources and Used in, each a
 -- list (modules/TreeCardList.lua over modules/ReagentCard.lua's models, built with the header):
 -- Sources is the tab on each new reagent (NS.TreeView's Select clears `view.cardTab`), a rebuild of
--- the same reagent and a fold of the pane keep it, and Card.SetTab moves it. The recipe card has no
+-- the same reagent and a fold of the pane keep it, and Card.SetTab moves it. A build reads the Used in
+-- counts alone (NS.ReagentCard.UsedInCount); its rows are built when the Used in tab first paints. The recipe card has no
 -- tabs: the list hides on it. The Recipe tree's mat view root (a mat alone, NS.RecipeTree.ShowUsedIn)
 -- is a reagent card too, its sub-line "<kind> · held N".
 --
@@ -266,7 +267,7 @@ local function build(view, node)
     end
     if not isRecipeRow(node) then
         local card = RC.Reagent(node)
-        local model = { sources = NS.ReagentCard.Sources(node), usedIn = NS.ReagentCard.UsedIn(node.itemID) }
+        local model = { sources = NS.ReagentCard.Sources(node), usedIn = NS.ReagentCard.UsedInCount(node.itemID) }
         return {}, reagentHead(node, card.name, card.have, card.need), model
     end
     local card = NS.RecipeCard.Recipe(node.recipeID)
@@ -378,7 +379,10 @@ local function paintList(view, pane)
     end
     view.cardList = view.cardList or NS.TreeCardList.Create(view, pane)
     view.cardList:Show()
-    NS.TreeCardList.Paint(view, view.cardList, view.cardModel, view.cardTab or "sources")
+    local tab, model = view.cardTab or "sources", view.cardModel
+    -- the Used in rows are a used-in tree: built when that tab paints, once per card build
+    if tab == "usedIn" and not model.usedIn.rows then model.usedIn = NS.ReagentCard.UsedIn(model.usedIn.itemID) end
+    NS.TreeCardList.Paint(view, view.cardList, model, tab)
 end
 
 -- Register the pane with NS.SkinPaint once: a skin switch drops the cached lines (a loss's escape is

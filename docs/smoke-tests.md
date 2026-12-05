@@ -421,7 +421,9 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
   tooltip returns; move off the row → no tooltip is left up. Click a reagent's mark → that reagent
   is selected and its card opens on `Used in` (on the reagent already selected, the card switches
   to `Used in`); click the recipe band's mark → the Recipe tree shows the made item alone as its one
-  band, with the card on `Used in`, and clicking a recipe there opens its full tree (round 3 R3). In
+  band, with the card on `Used in`, and clicking a recipe there opens its full tree (round 3 R3).
+  Fold the details pane, then click a reagent's mark → the pane unfolds on that reagent's `Used in`
+  (selecting a row by its name still leaves the pane folded). In
   the Mats tree a recipe row's mark still opens the Recipe tree on that recipe. Right-click a mark →
   the row menu; Shift-click it → the link. In test mode no row shows a mark. Result:
 - **NAV-2. Ctrl-click.** Ctrl-click a reagent in the Recipe tree → the Mats tree opens on it;
@@ -512,8 +514,10 @@ apart, values right-aligned.
   note (`Made by X`, `not learned`, …) on a second muted line, then two tabs, `Sources` (selected)
   and `Used in`, each with a muted count (round 3 R3; the old `Sources`, `Price` and `Recipes` line
   sections and the `Open in the Mats tree` link are gone). Under them the list's column header in the
-  skin's list-header band, the rows striped, and a gray hint line at the bottom. Click `Used in` →
-  the recipes using it; click another reagent → its card opens on `Sources` again. Switch skins with
+  skin's list-header band, the rows striped, and a gray hint line at the bottom (the waypoint hint
+  only when a row has a place; a crafted-only reagent reads `Shift-click a source to link`). A vendor
+  priced at a gold or more shows its whole price in Chance, not cut short. Click `Used in` → the
+  recipes using it, `Can` in gold; click another reagent → its card opens on `Sources` again. Switch skins with
   the card open → the header, the tabs, the bands and the rows take the new colors. Click the
   recipe's own row → the recipe card returns with no tabs. Result:
 - **CARD-8. The bar against ItemTree's.** With ItemTree's tooltip for the same recipe beside it,

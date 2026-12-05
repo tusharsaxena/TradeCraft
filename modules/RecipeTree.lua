@@ -455,6 +455,8 @@ end
 --- The mat view (round 3 R3): the window on one item alone, its only header band, with the card on
 --- its Used in tab, pinned. The recipe root's ↗ opens it (NS.TreeNav.ShowUsedIn); clicking a recipe
 --- in the card's Used in list opens that recipe's full tree. Its argument and refusals are ShowItem's.
+--- It asks for the card, so a folded window unfolds (RT.Fold, after the show: the sample's testShown
+--- is cleared by then); test mode's sample stays as it is.
 --- @param item number|string|nil
 --- @return boolean shown
 function RT.ShowUsedIn(item)
@@ -465,6 +467,7 @@ function RT.ShowUsedIn(item)
     root = { itemID = id, mat = true }
     if not RT.Show() then return false end
     if not NS.IsTestMode() then
+        if folded() then RT.Fold(false) end
         view:Select("m" .. id)
         NS.TreeCard.SetTab(view, "usedIn")
     end

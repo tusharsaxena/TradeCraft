@@ -5,7 +5,7 @@ local addonName, NS = ...
 --
 -- THE LOOK (the owner's mockup board, the Mats tree's list moved into the card):
 --   two tabs, Sources and Used in, each its label and a muted count (S.Tab, S.SetTabSelection; without
---   the library, an underline in `tab.onLine` under the selected one);
+--   the library, an underline in the owner token `tc.tabLine` under the selected one);
 --   a column header painted by S.SortHeaderBar, labels only (nothing sorts): Source / Zone / Chance,
 --   or Recipe / Uses / Status / Can;
 --   pooled rows C.CARD_LIST.ROW_H (24) high, washed by S.ListRow (a stripe on every other plain row,
@@ -15,13 +15,15 @@ local addonName, NS = ...
 --   the list scrolls by the mouse wheel a row at a time, clamped at both ends (`view.cardScroll`,
 --   kept across rebuilds of the same reagent, NS.TreeView's Select clears it), and only the rows on
 --   screen are painted, so only they look up a zone (NS.RecipeCard.ZoneOf; a vendor carries
---   RankVendors' zone); a one-line muted footer hint under a hairline.
+--   RankVendors' zone); a one-line muted footer hint under a hairline (on Sources, the waypoint hint
+--   only while a row has a place, the link hint alone over crafted rows, none under a message).
 --
 -- THE ROWS. A source row: Source (indented under its band), Zone (muted), Chance (the rate, "~" while
 -- only the base ForeverDB answered; a vendor's price in coins; blank with neither). A Crafted row
 -- names its recipe and reads "not learned", muted, in Zone while the recipe is not known. A Used in
 -- row: Recipe (the made item's icon and the recipe's name), Uses, Status (Known in `sem.good`, Not
--- learned in `text.muted`) and Can (how many the player can make; `-` for a recipe not learned).
+-- learned in `text.muted`, both kept 10 px off the Uses column) and Can (how many the player can make;
+-- `-` for a recipe not learned; gold, `text.heading`, the mockup's).
 --
 -- TOOLTIPS AND CLICKS. A source row shows the Ka0s line tooltip: the source's name, then its type,
 -- level and zone where known (ForeverDB's NPC record: its subname and its levels), then what it gives
@@ -31,6 +33,8 @@ local addonName, NS = ...
 -- (NS.Tooltip.ShowItem; an enchant, which makes no item, the line tooltip under the recipe's name)
 -- with "Known · you can make N" or "Not learned", "Uses N <reagent>" and the hint; a click opens the
 -- recipe in the Recipe tree, pinned (NS.RecipeTree.PinRecipe), and Shift-click links the made item.
+-- A repaint (a scroll, a rebuild) shows a row's tooltip only while the pointer is over that row: a
+-- pooled row's hover flag is cleared otherwise, as NS.TreeRows does (Review Focus 1).
 -- A view that is not live (test mode's sample) acts on nothing and shows no hints; its bands still
 -- fold and its tabs still switch (they move nothing but the view).
 
@@ -54,14 +58,15 @@ local function text(parent, template, role, justify)
     return fs
 end
 
--- Each tab's columns: the flex column's title, then the fixed ones left to right.
+-- Each tab's columns: the flex column's title, then the fixed ones left to right (`inset`: px kept
+-- clear at the column's left, the mockup's Status padding).
 local COLS = {
     sources = { title = L["Source"],
                 { title = L["Zone"], w = CL.ZONE_W, justify = "LEFT" },
                 { title = L["Chance"], w = CL.CHANCE_W, justify = "RIGHT" } },
     usedIn = { title = L["Recipe"],
                { title = L["Uses"], w = CL.USES, justify = "RIGHT" },
-               { title = L["Status"], w = CL.STATUS, justify = "LEFT" },
+               { title = L["Status"], w = CL.STATUS, justify = "LEFT", inset = CL.STATUS_INSET },
                { title = L["Can"], w = CL.CAN, justify = "RIGHT" } },
 }
 
@@ -76,7 +81,7 @@ local function layCells(parent, strings, cols)
         x = x - col.w
         fs:ClearAllPoints()
         fs:SetPoint("RIGHT", parent, "RIGHT", -(x + CL.PAD), 0)
-        fs:SetWidth(col.w - CL.PAD)
+        fs:SetWidth(col.w - CL.PAD - (col.inset or 0))
         fs:SetJustifyH(col.justify)
         fs:Show()
     end
@@ -129,7 +134,7 @@ local function usedCells(item)
     local status, token = L["Not learned"], "text.muted"
     if r.known then status, token = L["Known"], "sem.good" end
     local can = r.known and tostring(r.can or 0) or L["-"]
-    return { tostring(r.uses or L["?"]), status, can }, { "text.body", token, "text.body" }
+    return { tostring(r.uses or L["?"]), status, can }, { "text.body", token, "text.heading" }
 end
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
@@ -240,7 +245,8 @@ local function paintRow(view, list, b, item, plainIndex)
     if item.band then cells, tokens = paintBand(view, b, item) else cells, tokens = paintPlain(list, b, item) end
     wash(b)
     b:Show()
-    if b.hover then enter(view, list, b) end
+    -- a pooled row's hover flag can outlive the pointer (a scroll, a hidden list): the pointer decides
+    if b:IsMouseOver() == true then enter(view, list, b) elseif b.hover then leave(b) end
     return { text = item.text, cells = cells, tokens = tokens, band = item.band == true, message = item.message == true,
              count = item.band and tostring(item.count) or nil, entry = item.source or item.used, button = b }
 end
@@ -383,7 +389,7 @@ end
 -- ── the frame ───────────────────────────────────────────────────────────────────────────────
 
 local function paintUnderline(tex)
-    local r, g, b, a = NS.SkinColor("tab.onLine")
+    local r, g, b, a = NS.SkinColor("tc.tabLine")
     if r then tex:SetColorTexture(r, g, b, a or 1) end
 end
 
@@ -488,9 +494,23 @@ local function paintHeader(list, tab)
     for i, col in ipairs(cols) do list.headTexts[i + 1]:SetText(col.title) end
 end
 
+-- The Sources hint as the rows can answer it: a waypoint while some row has a place (a source record
+-- that is not a recipe; Pick is asked on the click, not here), the link alone over crafted rows, and
+-- nothing under a message alone.
+local function sourcesHint(m)
+    local any = false
+    for _, band in ipairs(m.bands) do
+        for _, r in ipairs(band.rows) do
+            if r.src and r.kind ~= "crafted" then return L["Click a source for a waypoint · Shift-click to link"] end
+            any = true
+        end
+    end
+    return any and L["Shift-click a source to link"] or ""
+end
+
 local function footText(view, model, tab)
     if view.static then return "" end
-    if tab == "sources" then return L["Click a source for a waypoint · Shift-click to link"] end
+    if tab == "sources" then return sourcesHint(model.sources) end
     local m = model.usedIn
     local fmt = m.count == 1 and L["Used in %d recipe · %d known · click one to open it"]
         or L["Used in %d recipes · %d known · click one to open it"]
@@ -526,7 +546,7 @@ function TCL.Paint(view, list, model, tab)
             list.shown[#list.shown + 1] = paintRow(view, list, list.rows[i], item, idx[at])
         elseif list.rows[i] then
             local b = list.rows[i]
-            if b.tipOn then leave(b) end
+            if b.hover or b.tipOn then leave(b) end
             b.item = nil
             b:Hide()
         end

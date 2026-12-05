@@ -100,6 +100,7 @@ test("reagent card: the card is the icon header, then Sources and Used in tabs w
     local used = {}
     for i = 1, 5 do used[i] = { recipeID = 990800 + i, name = "Fixture Recipe " .. i, uses = 1, known = false } end
     NS.ReagentCard.UsedIn = function() return { rows = used, count = 5, known = 0 } end
+    NS.ReagentCard.UsedInCount = function() return { count = 5, known = 0 } end
     local view, list = onBlade(c, drops(24))
     assertTrue(NS.TreeCard.Head(view):IsShown(), "the icon header")
     assertTrue(list ~= nil and list:IsShown(), "the list under it")
@@ -198,6 +199,10 @@ test("reagent card: Used in rows show Recipe, Uses, Status and Can in the Mats t
     assertEqual(known.tokens[2], "sem.good", "Known in the good color")
     assertEqual(unknown.tokens[2], "text.muted", "Not learned muted")
     assertEqual(unknown.cells[3], L["-"], "no Can count for a recipe not learned")
+    assertEqual(known.tokens[3], "text.heading", "Can in gold, the mockup's")
+    local CL = NS.Constants.CARD_LIST
+    assertEqual(list.headTexts[3]:GetWidth(), CL.STATUS - CL.PAD - CL.STATUS_INSET, "Status kept clear of Uses")
+    assertEqual(known.button.cells[2]:GetWidth(), CL.STATUS - CL.PAD - CL.STATUS_INSET, "on its rows too")
     local m = NS.ReagentCard.UsedIn(I.herb)
     assertEqual(list.foot:GetText(), L["Used in %d recipes · %d known · click one to open it"]:format(m.count, m.known))
     assertEqual(m.known, 2, "two known")
@@ -388,5 +393,98 @@ test("reagent card: a rebuild keeps the tab and the scroll for the same reagent;
     NS.RecipeTree.Fold(false)
     assertEqual(NS.TreeCard.Tab(view), "usedIn", "the fold keeps the tab")
     assertTrue(list:IsShown(), "the list back with the pane")
+    c.done()
+end)
+
+test("reagent card: on Sources only the Used in count is read; its rows are built when the tab opens, not on each rebuild", function()
+    -- red under: a full used-in tree (facts and craft counts per user) built on every card build and
+    -- every bag or known-recipe rebuild while the Sources tab shows
+    local c = setup()
+    local NS = c.NS
+    c.learn(I.dagger, I.potion)
+    local builds, build = 0, NS.TreeModel.Build
+    NS.TreeModel.Build = function(self, root, qty)
+        if type(root) == "table" and root.usedIn then builds = builds + 1 end
+        return build(self, root, qty)
+    end
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(480, 900)
+    rowFor(view, I.herb).select:__fire("OnClick")
+    NS.bus:SendMessage(NS.MSG.BAGS_CHANGED)
+    NS.bus:SendMessage(NS.MSG.KNOWN_CHANGED)
+    assertEqual(builds, 0, "no used-in build while Sources shows")
+    local list = view.cardList
+    local want = NS.ReagentCard.UsedIn(I.herb)
+    builds = 0
+    assertEqual(NS.TreeCardList.Tabs(list).usedIn.count:GetText(), tostring(want.count), "the tab still counts its users")
+    NS.TreeCard.SetTab(view, "usedIn")
+    assertEqual(builds, 1, "the rows built once the tab opens")
+    assertEqual(#plainRows(list, NS), want.count, "every user listed")
+    assertEqual(list.foot:GetText(), NS.L["Used in %d recipes · %d known · click one to open it"]:format(want.count, want.known))
+    c.done()
+end)
+
+test("reagent card: a repaint shows a row's tooltip only while the pointer is over it", function()
+    -- red under: a pooled row keeping its hover flag through a scroll and putting a tooltip up for the
+    -- row painted into it when the pointer is elsewhere
+    local c = setup()
+    local NS = c.NS
+    local spy = spyTips(c)
+    local view, list = onBlade(c, drops(40))
+    local band = NS.TreeCardList.Rows(list)[1].button
+    band:__fire("OnEnter")
+    rawset(band, "IsMouseOver", function() return false end)
+    local before = #spy.lines
+    wheel(list, -1)
+    assertEqual(#spy.lines, before, "no tooltip for the row scrolled under a pointer that left")
+    assertFalse(band.hover == true, "the stale hover is cleared")
+    rawset(band, "IsMouseOver", function() return true end)
+    view:PaintDetail()
+    assertEqual(#spy.lines, before + 1, "under the pointer, the repaint shows the row's tooltip")
+    spy.restore()
+    c.done()
+end)
+
+test("reagent card: the Sources footer offers a waypoint only when a row can set one, the link alone for crafted rows, and nothing under a message", function()
+    -- red under: the waypoint hint under a list of crafted rows or under "No source recorded"
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local view, list = onBlade(c, drops(2))
+    assertEqual(list.foot:GetText(), L["Click a source for a waypoint · Shift-click to link"], "rows with a place")
+    NS.Classify.Sources = function() return {} end
+    NS.RecipeFacts.MakersOf = function() return { I.dagger } end
+    view:Refresh()
+    assertEqual(list.foot:GetText(), L["Shift-click a source to link"], "crafted rows: the link alone")
+    NS.RecipeFacts.MakersOf = function() return {} end
+    view:Refresh()
+    assertEqual(list.foot:GetText(), "", "a message alone: no hint")
+    c.done()
+end)
+
+test("reagent card: the Chance column fits a gold, silver and copper price, and the zone gives it the room", function()
+    -- red under: a column 64 px wide, which cuts "1 g 25 s 30 c" (about 80 px) to an ellipsis
+    local c = setup()
+    local CL = c.NS.Constants.CARD_LIST
+    assertTrue(CL.CHANCE_W - CL.PAD >= 80, "room for three coin groups: " .. (CL.CHANCE_W - CL.PAD))
+    assertEqual(CL.ZONE_W + CL.CHANCE_W, 188, "taken from Zone, the row's fixed columns as wide as before")
+    c.done()
+end)
+
+test("reagent card: without the library a tab marks its selection with an underline in an owner token", function()
+    -- red under: the underline painted in a library token the fallback facade cannot resolve, so it
+    -- never draws
+    local c = setup()
+    local NS = c.NS
+    local tok = NS.SKIN_TOKENS["tc.tabLine"]
+    assertTrue(tok ~= nil and tok.default ~= nil, "an owner token with a default the facade answers")
+    assertEqual(tok.follow, "tab.onLine", "following the library's selected-tab line")
+    NS.Skin.IsEnabled = function() return false end
+    local _, list = onBlade(c, drops(2))
+    local tab = NS.TreeCardList.Tabs(list).sources
+    assertTrue(tab.underline ~= nil, "the fallback underline")
+    local got, want = rawget(tab.underline, "__color"), { NS.SkinColor("tc.tabLine") }
+    assertTrue(type(got) == "table" and got[1] == want[1] and got[2] == want[2] and got[3] == want[3], "colored in tc.tabLine")
+    assertTrue(tab.underline:IsShown(), "under the selected tab")
     c.done()
 end)

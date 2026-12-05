@@ -222,12 +222,14 @@ and unregistered by the stand-down.
   withheld); "No auction data" without Auctionator or a scan. Any other row draws
   the reagent card: the icon header (`NS.RecipeCard.Reagent(node)`: the name, `<kind> · held N ·
   needed N`, the row's note in `text.muted`), then (round 3 R3) two tabs over one list,
-  `NS.TreeCardList` painting `NS.ReagentCard`'s models, both built with the header once per rebuild
-  and selection: **Sources** (`NS.ReagentCard.Sources(node)`: `Classify:Sources` folded into Drops by
+  `NS.TreeCardList` painting `NS.ReagentCard`'s models, built with the header once per rebuild
+  and selection (Used in's counts alone, `NS.ReagentCard.UsedInCount`, until its tab paints):
+  **Sources** (`NS.ReagentCard.Sources(node)`: `Classify:Sources` folded into Drops by
   chance, Vendors in `RankVendors` order with their price and zone, Gathering nodes, Crafted (the
   makers) and Other, only the kinds present; "Source needs ForeverDB" before it loads, "No source
   recorded" with none) and **Used in** (`NS.ReagentCard.UsedIn(itemID)`: `NS.TreeModel:Build({ itemID,
-  usedIn = true })`'s children in their order, with `NS.Craft:Possible` for a known one). Only the
+  usedIn = true })`'s children in their order, with `NS.Craft:Possible` for a known one, built
+  when the Used in tab first paints for that build). Only the
   rows painted look up a zone (`NS.RecipeCard.ZoneOf`, the kept-zone cache). The tab
   (`view.cardTab`), the band folds (`view.cardFolds`) and the list scroll (`view.cardScroll`) are
   the view's: `View:Select` of another row clears them (Sources is the default), a rebuild and a fold
@@ -317,7 +319,9 @@ and unregistered by the stand-down.
   with no children (its users counted for the Footer's "Used in N recipes · K known"), and the view
   selects it with the card on Used in. A row's ↗ (`NS.TreeNav.ShowUsedIn`) selects a reagent on its
   Used in tab, and the recipe root's ↗ opens the mat view of its made item; a recipe clicked in the
-  Used in list opens its full tree (`PinRecipe`).
+  Used in list opens its full tree (`PinRecipe`). Both ask for the card, so a folded window unfolds
+  first (`RT.Fold(false)`, writing `char.treeFolded` through the seam); a plain row selection never
+  unfolds.
 
 ## The Mats tree and moving between the trees (v0.2.0's M4)
 

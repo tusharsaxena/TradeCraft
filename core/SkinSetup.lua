@@ -72,7 +72,10 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- `glow.color`, elsewhere). Round 3 R2 (the separated right pane): the right pane's fill in
 -- `tc.paneBg` (the mockup's #0f0d0a, the skin's inset fill, `input.bg`, elsewhere), behind a 2 px
 -- divider in `tc.paneDivider` (black, the skin's bar border elsewhere) and a 1 px hairline in
--- `tc.paneHairline` (the mockup's #3a3122, the skin's window border elsewhere).
+-- `tc.paneHairline` (the mockup's #3a3122, the skin's window border elsewhere). Round 3 R3: the
+-- reagent card's tab underline drawn without the library (modules/TreeCardList.lua) in `tc.tabLine`
+-- (gold, the library's selected-tab line, `tab.onLine`, when it is there): an owner token, so the
+-- fallback facade, which resolves owner tokens alone, still answers it.
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -103,6 +106,7 @@ NS.SKIN_TOKENS = {
     ["tc.paneBg"]       = { default = { 0.059, 0.051, 0.039, 1 }, follow = "input.bg" },
     ["tc.paneDivider"]  = { default = { 0, 0, 0, 1 }, follow = "bar.border" },
     ["tc.paneHairline"] = { default = { 0.227, 0.192, 0.133, 1 }, follow = "win.border" },
+    ["tc.tabLine"]      = { default = { 1, 0.82, 0, 1 }, follow = "tab.onLine" },
     ["tc.catHerb"]      = { default = { 0.435, 0.827, 0.478, 1 } },
     ["tc.catMetal"]     = { default = { 0.620, 0.659, 0.718, 1 } },
     ["tc.catHide"]      = { default = { 0.800, 0.620, 0.400, 1 } },

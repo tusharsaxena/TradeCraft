@@ -361,7 +361,7 @@ Total.
 - mats tree: test mode shows the used-in sample under the strip
 - mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
 
-### test_tree_nav.lua (21)
+### test_tree_nav.lua (22)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
@@ -384,6 +384,7 @@ Total.
 - tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none
 - tree rows: with no header-mark widget the plain mark keeps the row's item tooltip up and tracked
 - tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item
+- tree rows: folded, a reagent's ↗ and the mat view unfold the right pane and show the Used in list
 
 ### test_recipe_card.lua (22)
 
@@ -432,7 +433,7 @@ Total.
 - card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
 - card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line
 
-### test_reagent_card.lua (9)
+### test_reagent_card.lua (14)
 
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
 - reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
@@ -443,6 +444,11 @@ Total.
 - reagent card: 200 drops scroll inside the pane, the wheel stops at both ends, and only painted rows look up a zone
 - reagent card: a reagent with no sources reads one line in the list and its tab reads Sources 0; before ForeverDB loads it reads Source needs ForeverDB
 - reagent card: a rebuild keeps the tab and the scroll for the same reagent; folding and unfolding the pane keeps the tab
+- reagent card: on Sources only the Used in count is read; its rows are built when the tab opens, not on each rebuild
+- reagent card: a repaint shows a row's tooltip only while the pointer is over it
+- reagent card: the Sources footer offers a waypoint only when a row can set one, the link alone for crafted rows, and nothing under a message
+- reagent card: the Chance column fits a gold, silver and copper price, and the zone gives it the room
+- reagent card: without the library a tab marks its selection with an underline in an owner token
 
 ### test_prices.lua (5)
 
@@ -885,10 +891,10 @@ Total.
 | test_tree_chrome.lua | 16 |
 | test_tree_fold.lua | 9 |
 | test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 21 |
+| test_tree_nav.lua | 22 |
 | test_recipe_card.lua | 22 |
 | test_recipe_card_layout.lua | 19 |
-| test_reagent_card.lua | 9 |
+| test_reagent_card.lua | 14 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
@@ -919,4 +925,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **689** |
+| **Total** | **695** |

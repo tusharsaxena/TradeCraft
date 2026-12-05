@@ -58,8 +58,8 @@ local addonName, NS = ...
 -- tooltip: it names the node and gives its note, its source kind, its count and the click hint. A
 -- reagent or mat row (TR.IsItemRow) is the game's item tooltip since v0.2.0's M7 (owner ruling 8,
 -- NS.Tooltip.ShowItem), with other addons' lines but never TradeCraft's block (the window redo's spec
--- 6), then the row's extras (TR.ItemExtras): one need line, `Need N · Have N` (the Mats tree's mat:
--- what is held), then one hint line (none in a view that is not live). The note ("not learned", a cycle, the depth cap) is on the card,
+-- 6), then the row's extras (TR.ItemExtras): one need line, `Need N · Have N` (the Mats tree's mat
+-- and the Recipe tree's mat view root: `Held: N`), then one hint line (none in a view that is not live). The note ("not learned", a cycle, the depth cap) is on the card,
 -- the Source in its column.
 -- The tooltip handle is file-local and nil-safe, as the mats bar's is (there is no NS.Tip). Its
 -- `skin` is our registered skin OWNER NAME (the library resolves the facade from it), never NS.Skin.
@@ -266,7 +266,7 @@ end
 --- @return table lines
 function TR.ItemExtras(view, node)
     local need
-    if node.usedIn then
+    if node.usedIn or node.mat then
         need = L["Held: %d"]:format(node.have or 0)
     elseif node.unknownNeed then
         need = L["Need ? · Have %d"]:format(node.have or 0)
