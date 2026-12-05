@@ -171,7 +171,7 @@ Kit.run{
         "test_tree_view",
         "test_slash",
         "test_recipe_tree",
-        -- the Recipe tree's reopen tab on the Professions window's right edge
+        -- the Recipe tree's side button in the Professions window's side-tab column
         "test_tree_reopen",
         "test_tree_chrome",
         -- the round 3 window: the separated right pane and the fold mark (char.treeFolded)

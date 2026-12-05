@@ -438,8 +438,8 @@ local function actionButton(view, label, width, onClick)
     return b
 end
 
--- What the action bar acts on: (recipeID, crafts). A recipe root: its recipe at the stepper's count.
--- An item root (whose stepper counts items): its maker at ceil(qty / madeMin) crafts, and only while
+-- What the action bar acts on: (recipeID, crafts). A recipe root: its recipe at the view's quantity.
+-- An item root (whose quantity counts items): its maker at ceil(qty / madeMin) crafts, and only while
 -- the maker is learned. Nil in test mode and with nothing to act on.
 local function rootAction(view)
     local node = not view.static and view.node

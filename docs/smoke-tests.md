@@ -132,7 +132,7 @@ plan's M4, and CARD with its M5.
   still comes back. Result:
 - **TREE-15. Docked clear of side tabs and pushed panels.** With ForeverCore and WhatsTraining
   enabled, open a profession → the docked tree sits past their side tabs and there is no ‹ tab beside it
-  (the reopen tab shows only while the tree is closed: TREE-26). Open
+  (the side button shows only while the tree is closed: TREE-26). Open
   the character pane (C) with the Professions window open → the pushed panel and the side tabs are
   not covered by the docked tree. Result:
 - **TREE-16. The binding with Professions closed, and the lock mark.** With the Professions window

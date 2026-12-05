@@ -29,13 +29,13 @@ local _, NS = ...
 -- ever written to it; the window only anchors to it. Its shown flag never changes, so only its
 -- IsVisible tracks the host.
 --
--- THE OPENERS. The `Recipe tree ›` button (TREE_TOGGLE: RT.ToggleFromButton), the reopen tab on the
--- Professions window's right edge while the tree is closed (NS.TreeReopen, modules/TreeReopen.lua:
+-- THE OPENERS. The `Recipe tree ›` button (TREE_TOGGLE: RT.ToggleFromButton), the side button in the
+-- Professions window's side-tab column while the tree is closed (NS.TreeReopen, modules/TreeReopen.lua:
 -- RT.ShowRecipe on the current recipe, else RT.Show), the launcher's Show window,
 -- `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode, the
 -- mat view (RT.ShowUsedIn, round 3 R3: the recipe root's Ctrl-click and the menu's first row, and
 -- since R4 a mats-bar slot's click: an item alone with the card on Used in, pinned) and a Used in
--- row's click on the reagent card (PinRecipe). The reopen tab
+-- row's click on the reagent card (PinRecipe). The side button
 -- follows this file's window and follower: their OnShow / OnHide, ApplySettings and the stand-down
 -- call NS.TreeReopen (Update, Hide) at call time.
 --
@@ -59,8 +59,8 @@ local _, NS = ...
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
 -- placements, the marks shop · fold · dock · lock · settings · close (round 3 R2 removed the swap mark;
 -- R4 retired the second tree it opened), the test strip, the column header
--- Reagent / Source / Have (modules/TreeRows.lua), the action bar (the stepper,
--- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The shop
+-- Reagent / Source / Have (modules/TreeRows.lua), the action bar (Track and
+-- + Shopping list; round 4 took the stepper off it) and the library Footer (the roll-up left, the version right). The shop
 -- mark (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle);
 -- its art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
 -- The fold mark (round 3 R2) folds the right pane away and back (RT.Fold); its art is the declared
@@ -167,8 +167,8 @@ local function placeFloating(w)
 end
 
 --- How far past ProfessionsFrame's right edge a docked surface starts: other addons' side tabs (the
---- follower skipped), re-read now, plus C.RECIPE_TREE.GAP. The docked window and the reopen tab
---- (NS.TreeReopen) both stand there. 0 + GAP with no host.
+--- follower skipped), re-read now, plus C.RECIPE_TREE.GAP. The docked window stands there, and so
+--- does the side button (NS.TreeReopen) when the side-tab column has no slot for it. 0 + GAP with no host.
 --- @return number
 function RT.DockX()
     offset = pf and Compat.RightEdgeTabs(pf, { [follower] = true }) or 0
@@ -563,7 +563,7 @@ end
 local hostShown   -- defined below: the docked window follows its host
 
 --- The follower's OnShow (true) and OnHide (false): the docked window follows its host, then the
---- reopen tab follows both (now, and on the next frame with the edge re-read, as placeSoon does).
+--- side button follows both (now, and on the next frame with the edge re-read, as placeSoon does).
 --- @param shown boolean
 function RT.OnHostShown(shown)
     hostShown(shown)
@@ -591,7 +591,7 @@ end
 
 --- Re-place and repaint (a setting changed, a profile switch, the stand-up): a docked tree follows
 --- tree.open, back with its host while it holds and down when it does not (test mode's own show
---- aside). The reopen tab follows (NS.TreeReopen.Update), window or none.
+--- aside). The side button follows (NS.TreeReopen.Update), window or none.
 function RT.ApplySettings()
     if running() and RT.Placement() == "docked" and openWanted() then ensureFrame() end
     if not frame then return NS.TreeReopen.Update() end

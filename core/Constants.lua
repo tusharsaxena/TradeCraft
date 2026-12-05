@@ -91,8 +91,8 @@ C.ICONS_PENDING = {}
 
 -- The Recipe tree's view (modules/TreeView.lua), in both hosts: a node row's height and its indent per
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
--- 0 still lays this many), the source pane's line height, the action bar's buttons, the stepper's
--- range, and the margin and gap inside the view; and the chrome's (modules/TreeChrome.lua): the Source
+-- 0 still lays this many), the source pane's line height, the action bar's buttons, the quantity's
+-- range (View:SetQty), and the margin and gap inside the view; and the chrome's (modules/TreeChrome.lua): the Source
 -- and Have columns' widths, the action bar's and the column header band's heights; the selected row's
 -- accent edge at its left (modules/TreeRows.lua, round 4; the window redo's go column and its ↗ mark
 -- went with round 4 too); and the least width
