@@ -313,9 +313,12 @@ and unregistered by the stand-down.
   first row are disabled and nothing opens.
 - **The row.** The go mark (an `external-link` header mark in the row's 22 px go column, after every
   cell, so it never covers the name or the Source text) shows when the node has a target and the view
-  is live: on a plain row while the pointer is on it, on a header band always. A plain click on it, or a Ctrl-click on the row, opens the
-  target; on the mark a right-click or Shift-click is the row's, and entering it keeps the row's
-  hover and tooltip. Shift-click links the item (`NS.TreeNav.LinkItem`, the mats bar's too). A
+  is live, on every such row at all times (round 3 R1): dimmed in `icon.dim` at rest, lit (its rest
+  tint lifted, an ADD-blend glow in `tc.markGlow` behind it) while the pointer is on the row, the band
+  or the mark (`NS.TreeRows.MarkState`). In the Recipe tree the mark has its own tooltip, `Show where
+  it's used`; on the mark the row's item tooltip is not shown, and a repaint under a pointer resting
+  on the mark keeps the mark's. A plain click on it, or a Ctrl-click on the row, opens the target; on
+  the mark a right-click or Shift-click is the row's, and entering it keeps the row's hover. Shift-click links the item (`NS.TreeNav.LinkItem`, the mats bar's too). A
   right-click opens LibKa0s-Widgets' shared `ContextMenu` at the pointer: open in the other tree,
   Show in Professions (a learned recipe, the API present, out of combat, no linked or guild
   profession open, `C.NAV.SHOW_IN_PROFESSIONS`; `C_TradeSkillUI.OpenRecipe` only, refused in combat
@@ -325,7 +328,7 @@ and unregistered by the stand-down.
   (`NS.TreeNav.CloseMenu`), and a pick after the stand-down does nothing. Without the library the
   menu stub answers nil and a right-click does nothing.
 - **Test mode** (any static sample) acts on nothing through these moves (`NS.TreeNav.Live`): no
-  menu, no Ctrl-click or Shift-click, no hover mark, and both swap marks are disabled.
+  menu, no Ctrl-click or Shift-click, no go mark, and both swap marks are disabled.
 - **Swap.** Each title bar's swap mark opens the selected row (the root when none) in the other
   tree; its enabled state is repainted after every paint of the view.
 

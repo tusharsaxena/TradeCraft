@@ -125,9 +125,9 @@ test("tree rows: a plain click on the root band shows the recipe card and folds 
     c.done()
 end)
 
-test("tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name", function()
-    -- red under: v0.2.0's "Mats tree" word over the name, a mark under the Have cell, a mark on every
-    -- row, or a band whose mark hides until hovered
+test("tree rows: the go mark sits in its own 22 px column on every row with an item, and never overlaps the name", function()
+    -- red under: v0.2.0's "Mats tree" word over the name, a mark under the Have cell, or a row whose
+    -- mark hides until hovered (round 3 R1: the mark is always up, dim at rest)
     local c = setup()
     local NS = c.NS
     local RT, TR = NS.RecipeTree, NS.TreeRows
@@ -161,18 +161,12 @@ test("tree rows: the go mark sits in its own 22 px column, shown on the hovered 
         local nameRight = depth * TREE.INDENT + TREE.TOGGLE + 2 + TREE.ICON + TREE.GAP + row.name:GetWidth()
         assertTrue(nameRight <= view.treeWidth - TR.GO_W - TREE.GAP, "the name ends before the go column")
     end
-    assertTrue(root.mark:IsShown(), "a band's mark is always up")
-    assertFalse(herb.mark:IsShown(), "a row's mark waits for the pointer")
-    herb.select:__fire("OnEnter")
-    assertTrue(herb.mark:IsShown(), "the hovered row's mark")
+    assertTrue(root.mark:IsShown(), "a band's mark is up")
+    assertTrue(herb.mark:IsShown(), "a plain row's mark is up before any hover")
     assertTrue(herb.mark.text == nil, "an arrow, not the other tree's name")
-    herb.select:__fire("OnLeave")
-    assertFalse(herb.mark:IsShown(), "gone with the pointer")
-    assertTrue(root.mark:IsShown(), "the band's stays")
-    -- a pointer entering from the card pane's side lands on the select button, under the hidden mark
     herb.select:__fire("OnEnter")
-    assertTrue(herb.mark:IsShown(), "entering at the far right shows the mark")
     herb.select:__fire("OnLeave")
+    assertTrue(herb.mark:IsShown(), "and stays up after the pointer leaves")
     c.done()
 end)
 
@@ -279,33 +273,25 @@ end)
 
 -- ── the row: the hover mark, Ctrl-click, Shift-click ────────────────────────────────────────
 
-test("tree nav: the row under the pointer alone shows the other tree's mark", function()
-    -- red under: a mark drawn on every plain row, a mark inside the select button, or one left up on
-    -- leave (a header band's mark is always up: the window redo's decision 4)
+test("tree nav: every live row with a target shows its mark, a sibling of the select button", function()
+    -- red under: a mark inside the select button, a row with an item and no mark, or a Mats tree row
+    -- that lost its mark (round 3 R1: the mark is always up; the Mats tree keeps its own until R4)
     local c = setup()
     local NS = c.NS
-    local RT, MT, TR = NS.RecipeTree, NS.MatsTree, NS.TreeRows
+    local RT, MT = NS.RecipeTree, NS.MatsTree
     RT.ShowRecipe(I.dagger)
     local view = RT.View()
     local rows = view:Rows()
     assertTrue(#rows >= 3, "the root and its reagents")
     for i, row in ipairs(rows) do
-        assertEqual(row.mark:IsShown(), TR.IsBand(view, row.node), "row " .. i .. ": only the bands' marks before a hover")
+        assertEqual(row.mark:IsShown(), row.node.itemID ~= nil, "row " .. i .. ": a mark on every row with an item")
     end
     local herb = rowFor(view, I.herb)
-    herb.select:__fire("OnEnter")
-    assertTrue(herb.mark:IsShown(), "the herb's mark")
     assertTrue(herb.mark:GetParent() == herb.frame, "a sibling of the select button, in the row frame")
-    for i, row in ipairs(rows) do
-        if row ~= herb and not TR.IsBand(view, row.node) then assertFalse(row.mark:IsShown(), "row " .. i .. " has none") end
-    end
-    herb.select:__fire("OnLeave")
-    assertFalse(herb.mark:IsShown(), "the leave hides it")
     MT.ShowItem(I.herb)
     local potion = recipeRow(MT.View(), I.potion)
-    assertFalse(potion.mark:IsShown(), "the Mats tree draws no bands: no mark before a hover")
+    assertTrue(potion.mark:IsShown(), "the Mats tree's recipe row keeps its mark")
     potion.select:__fire("OnEnter")
-    assertTrue(potion.mark:IsShown(), "the Mats tree's hovered row's mark")
     potion.mark:__fire("OnClick", "LeftButton")
     assertEqual(RT.Current(), I.potion, "the mark opens the other tree")
     c.done()
@@ -523,7 +509,7 @@ test("tree nav: test mode acts on nothing through the menu, Ctrl-click, the hove
     c.done()
 end)
 
-test("tree nav: the hover mark leaves the name its room, keeps the row's hover and routes the row's clicks", function()
+test("tree nav: the go mark leaves the name its room, keeps the row's hover and routes the row's clicks", function()
     -- red under: a mark drawn over the name, a mark that drops the row's wash, or a mark that eats a
     -- right-click or a Shift-click
     local c, P = setup()
@@ -560,11 +546,11 @@ test("tree nav: the hover mark leaves the name its room, keeps the row's hover a
     assertFalse(MT.IsShown(), "and opens nothing")
     rawset(row.mark, "IsMouseOver", function() return false end)
     row.mark:__fire("OnLeave")
-    assertFalse(row.mark:IsShown(), "off the row: the mark goes")
+    assertEqual(NS.TreeRows.MarkState(row), "rest", "off the row: the mark rests")
     assertFalse(row.hover == true, "with the hover")
     row.select:__fire("OnEnter")
     row.select:__fire("OnLeave")
-    assertFalse(row.mark:IsShown(), "the mark gone with the pointer")
+    assertEqual(NS.TreeRows.MarkState(row), "rest", "the mark at rest with the pointer gone")
     c.done()
 end)
 
@@ -661,5 +647,114 @@ test("tree nav: a Recipe tree item root offers Track and + Shopping list on its 
     assertFalse(isDisabled(shop), "a learned maker: live")
     shop.onClick("shop", shop)
     assertEqual(c.got.SHOP_ADD[1][1], maker, "lists the maker")
+    c.done()
+end)
+
+-- ── round 3 R1: the always-visible ↗, its states, its glow and its own tooltip ──────────────
+
+-- Put the pointer over `row`'s select button, its mark, both or neither (the IsMouseOver the row reads).
+local function pointer(row, onSelect, onMark)
+    rawset(row.select, "IsMouseOver", function() return onSelect end)
+    rawset(row.mark, "IsMouseOver", function() return onMark end)
+end
+
+test("tree rows: the ↗ mark shows on every live row with an item, dim at rest, and lights with a glow under the pointer on the row or on the mark", function()
+    -- red under: a mark that hides at rest, one at full brightness at rest, a hot mark with no glow,
+    -- or a mark on an enchant root (no item) or on test mode's sample
+    local c = setup()
+    local NS = c.NS
+    local RT, TR = NS.RecipeTree, NS.TreeRows
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    for i, row in ipairs(view:Rows()) do
+        assertEqual(TR.MarkState(row), "rest", "row " .. i .. ": at rest")
+        assertEqual(row.mark:GetTint(), "icon.dim", "row " .. i .. ": tinted icon.dim")
+        assertFalse(row.markGlow:IsShown(), "row " .. i .. ": no glow at rest")
+    end
+    local herb = rowFor(view, I.herb)
+    pointer(herb, true, false)
+    herb.select:__fire("OnEnter")
+    assertEqual(TR.MarkState(herb), "hot", "the row under the pointer lights its mark")
+    assertEqual(herb.mark:GetTint(), nil, "its rest tint lifted")
+    assertTrue(herb.markGlow:IsShown(), "with the glow")
+    assertEqual(herb.markGlow:GetBlendMode(), "ADD", "an additive glow")
+    pointer(herb, false, false)
+    herb.select:__fire("OnLeave")
+    assertEqual(TR.MarkState(herb), "rest", "back to rest")
+    assertEqual(herb.mark:GetTint(), "icon.dim")
+    assertFalse(herb.markGlow:IsShown(), "the glow gone")
+    -- straight onto the mark (from the card pane's side)
+    pointer(herb, false, true)
+    herb.mark:__fire("OnEnter")
+    assertEqual(TR.MarkState(herb), "hot", "the mark under the pointer lights")
+    pointer(herb, false, false)
+    herb.mark:__fire("OnLeave")
+    assertEqual(TR.MarkState(herb), "rest")
+    -- a band lights the same way
+    local root = view:Rows()[1]
+    root.select:__fire("OnEnter")
+    assertEqual(TR.MarkState(root), "hot", "a band under the pointer lights its mark")
+    root.select:__fire("OnLeave")
+    -- no item, no mark: an enchant's root
+    RT.ShowRecipe(I.enchant)
+    assertEqual(TR.MarkState(RT.View():Rows()[1]), nil, "an enchant root has no mark")
+    -- test mode's sample acts on nothing: no mark
+    NS.ToggleTestMode()
+    for i, row in ipairs(RT.View():Rows()) do assertEqual(TR.MarkState(row), nil, "sample row " .. i .. ": no mark") end
+    NS.ToggleTestMode()
+    c.done()
+end)
+
+test("tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none", function()
+    -- red under: two tooltips fighting over the pointer (the item tooltip re-shown over the mark's on a
+    -- repaint), a tooltip left up after the pointer leaves, or the mark left lit (Review Focus 1)
+    local c = setup()
+    local NS, L, m = c.NS, c.NS.L, c.m
+    local RT, TR = NS.RecipeTree, NS.TreeRows
+    local gt = m.GameTooltip
+    gt.lines = {}
+    rawset(gt, "SetOwner", function(self, owner) self.__owner = owner end)
+    rawset(gt, "GetOwner", function(self) return self.__owner end)
+    rawset(gt, "IsOwned", function(self, owner) return self.__owner == owner end)
+    rawset(gt, "SetItemByID", function(self, id) self.lines = { "item " .. id } end)
+    rawset(gt, "SetText", function(self, text) self.lines = { tostring(text) } end)
+    rawset(gt, "AddLine", function(self, text) self.lines[#self.lines + 1] = tostring(text) end)
+    rawset(gt, "AddDoubleLine", function(self, l) self.lines[#self.lines + 1] = tostring(l) end)
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    local herb = rowFor(view, I.herb)
+    local id = herb.node.itemID
+    local itemLine = NS.Compat.ItemName(id) and ("item " .. id) or L["Loading item %d"]:format(id)
+    local function at(owner, first, what)
+        assertTrue(gt:IsShown(), what .. ": a tooltip is up")
+        assertTrue(gt:GetOwner() == owner, what .. ": owned by the right element")
+        assertEqual(gt.lines[1], first, what .. ": its first line")
+    end
+    local function walk(repaint)
+        pointer(herb, true, false)
+        herb.select:__fire("OnEnter")
+        at(herb.select, itemLine, "on the row")
+        pointer(herb, false, true)
+        herb.select:__fire("OnLeave")
+        herb.mark:__fire("OnEnter")
+        at(herb.mark, L["Show where it's used"], "on the mark")
+        assertEqual(TR.MarkState(herb), "hot", "the mark lit")
+        if repaint then
+            view:Paint()
+            herb = rowFor(view, I.herb)
+            at(herb.mark, L["Show where it's used"], "a repaint on the mark keeps its tooltip")
+            assertEqual(TR.MarkState(herb), "hot", "and the mark lit")
+        end
+        pointer(herb, true, false)
+        herb.mark:__fire("OnLeave")
+        herb.select:__fire("OnEnter")
+        at(herb.select, itemLine, "back on the row")
+        pointer(herb, false, false)
+        herb.select:__fire("OnLeave")
+        assertFalse(gt:IsShown(), "away: no tooltip")
+        assertEqual(TR.MarkState(herb), "rest", "away: the mark rests")
+    end
+    walk(false)
+    walk(true)
     c.done()
 end)

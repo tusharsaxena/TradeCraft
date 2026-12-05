@@ -21,6 +21,11 @@ two lines elsewhere; the tracker as a Ka0s HUD; the mats bar's Layout, Look, Ite
 its item resolver and its right-click menus) is
 [docs/superpowers/specs/2026-12-04-tradecraft-window-redo-design.md](superpowers/specs/2026-12-04-tradecraft-window-redo-design.md)
 and [docs/superpowers/plans/2026-12-04-tradecraft-window-redo.md](superpowers/plans/2026-12-04-tradecraft-window-redo.md).
+Recipe Tree round 3 (an ItemTree skill bar, an icon header on both cards and an always-visible row
+↗; then the 820 px window with a foldable right pane, the reagent card's Sources and Used in tabs and
+the Mats tree's retirement, in progress) is
+[docs/superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md](superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md)
+and [docs/superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md](superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.

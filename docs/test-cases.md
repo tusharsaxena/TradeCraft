@@ -346,25 +346,27 @@ Total.
 - mats tree: test mode shows the used-in sample under the strip
 - mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
 
-### test_tree_nav.lua (17)
+### test_tree_nav.lua (19)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
-- tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name
+- tree rows: the go mark sits in its own 22 px column on every row with an item, and never overlaps the name
 - tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
 - tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20
-- tree nav: the row under the pointer alone shows the other tree's mark
+- tree nav: every live row with a target shows its mark, a sibling of the select button
 - tree nav: ctrl-click opens the other tree; shift-click links to chat and opens nothing
 - tree nav: the right-click menu offers open in the other tree, Show in Professions, link to chat, + Shopping list, Track
 - tree nav: no other-tree target for an enchant or an unmade item; swap and the menu row are disabled; back at the start is a no-op
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
 - tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; from the Mats Tree's selected recipe opens the Recipe Tree on it
 - tree nav: test mode acts on nothing through the menu, Ctrl-click, the hover mark or the swap
-- tree nav: the hover mark leaves the name its room, keeps the row's hover and routes the row's clicks
+- tree nav: the go mark leaves the name its room, keeps the row's hover and routes the row's clicks
 - tree nav: a repaint under a resting pointer keeps the hover mark on the row's new node
 - tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
 - tree nav: Show in Professions is absent while a linked or guild profession is open
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
+- tree rows: the ↗ mark shows on every live row with an item, dim at rest, and lights with a glow under the pointer on the row or on the mark
+- tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none
 
 ### test_recipe_card.lua (22)
 
@@ -391,7 +393,7 @@ Total.
 - recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
 
-### test_recipe_card_layout.lua (13)
+### test_recipe_card_layout.lua (18)
 
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
 - recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
@@ -406,6 +408,11 @@ Total.
 - recipe card: a long right-hand value is cut before the name is lost, and a gathered line's where is small and muted
 - recipe card: a gathered reagent found only far away names no zone, and the zone is looked up once per zone change
 - recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted
+- recipe card: the skill bar has an outer edge in tc.barOuter, a dark border, a 1 px gap between segments, and a gloss over each segment from tc.barGlossHi to tc.barGlossLo
+- recipe card: the needle is 3 px wide, taller than the bar, with a triangle above and below and a glow
+- compat: Triangle cuts a color texture into a triangle where the client offsets vertices, else falls back to the chevron art
+- card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
+- card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line
 
 ### test_prices.lua (5)
 
@@ -649,13 +656,14 @@ Total.
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 
-### test_skinsetup.lua (5)
+### test_skinsetup.lua (6)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
 - skin: the picker's preview is the test mode (skinning-§10)
 - skin: /tc skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+- skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none
 
 ### test_perf.lua (7)
 
@@ -844,9 +852,9 @@ Total.
 | test_tree_reopen.lua | 14 |
 | test_tree_chrome.lua | 16 |
 | test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 17 |
+| test_tree_nav.lua | 19 |
 | test_recipe_card.lua | 22 |
-| test_recipe_card_layout.lua | 13 |
+| test_recipe_card_layout.lua | 18 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
@@ -860,7 +868,7 @@ Total.
 | test_test_mode.lua | 11 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 5 |
+| test_skinsetup.lua | 6 |
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 13 |
 | test_vendor_sync.lua | 3 |
@@ -877,4 +885,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **655** |
+| **Total** | **663** |

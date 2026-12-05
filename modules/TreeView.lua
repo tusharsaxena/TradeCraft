@@ -334,9 +334,9 @@ end
 local function lineH(line) return line.h or TREE.LINE_H end
 local function lineSpan(line) return (line.gap or 0) + lineH(line) end
 
-local function paintLine(view, b, line, y)
+local function paintLine(view, b, line, y, inset)
     b.entry, b.src, b.onClick = line, line.src, line.onClick
-    local top = -(y + (line.gap or 0))
+    local top = -(inset + y + (y > 0 and line.gap or 0))
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", view.srcPane, "TOPLEFT", 0, top)
     b:SetPoint("TOPRIGHT", view.srcPane, "TOPRIGHT", 0, top)
@@ -359,10 +359,10 @@ local function sourceLines(view)
     return view.srcCache
 end
 
--- The pane's height to paint into (at least C.TREE.LINES_MIN plain lines' worth), and the furthest
--- offset that still fills it from there to the last line.
-local function room(view)
-    return math.max(TREE.LINES_MIN * TREE.LINE_H, tonumber(view.srcPane:GetHeight()) or 0)
+-- The pane's height to paint into under a top inset of `top` px (at least C.TREE.LINES_MIN plain
+-- lines' worth), and the furthest offset that still fills it from there to the last line.
+local function room(view, top)
+    return math.max(TREE.LINES_MIN * TREE.LINE_H, (tonumber(view.srcPane:GetHeight()) or 0) - top)
 end
 
 local function maxOffset(lines, space)
@@ -381,10 +381,13 @@ end
 --- px above it and `h` its height (C.TREE.LINE_H by default); `right` is right-aligned text (in
 --- `rightRole`, `rightFont`) and `note` small muted text just before it. Each part is one line of text,
 --- cut at the pane's width. The source list and the cards (modules/TreeCard.lua) both paint through
---- it; each painted line button carries its entry as `b.entry`.
-function TV.PaintLines(view, lines)
+--- it; each painted line button carries its entry as `b.entry`. `top` (round 3 R1, default 0) is a
+--- top inset in px: the list paints under it (the card's fixed icon header) and its room loses it. The
+--- first painted line takes no gap: it starts at the inset.
+function TV.PaintLines(view, lines, top)
     view.sourceText = {}
-    local space = room(view)
+    top = tonumber(top) or 0
+    local space = room(view, top)
     view.srcOffset = math.max(0, math.min(view.srcOffset, maxOffset(lines, space)))
     local y, n = 0, 0
     for i = view.srcOffset + 1, #lines do
@@ -392,8 +395,8 @@ function TV.PaintLines(view, lines)
         if y + lineSpan(line) > space then break end
         n = n + 1
         view.lines[n] = view.lines[n] or buildLine(view)
-        paintLine(view, view.lines[n], line, y)
-        y = y + lineSpan(line)
+        paintLine(view, view.lines[n], line, y, top)
+        y = y + (y > 0 and lineSpan(line) or lineH(line))
     end
     for i = n + 1, #view.lines do
         local b = view.lines[i]

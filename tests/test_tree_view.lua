@@ -268,13 +268,17 @@ test("tree view: a recipe root's craft counts lead its card, not the one-line st
     local NS, L = c.NS, c.NS.L
     NS.RecipeTree.ShowRecipe(I.dagger)
     local view = NS.RecipeTree.View()
-    assertEqual(view:SourceLines()[1], "Fixture Dagger", "the card's name first")
-    local first = view:SourceLines()[2] or ""
+    -- round 3 R1: the name and the craft counts are the card's icon header, over its line list
+    local head = NS.TreeCard.HeadLines(view)
+    assertEqual(head[1], "Fixture Dagger", "the card's name first")
+    local first = head[2] or ""
     assertTrue(first:find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == 1, first)
+    assertTrue((view:SourceLines()[1] or ""):find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
+        "not repeated in the line list")
     assertTrue(view:Status():find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
         "not in the status line")
     rowFor(view, I.herb).select:__fire("OnClick")
-    first = view:SourceLines()[1] or ""
+    first = table.concat(NS.TreeCard.Lines(view), "\n")
     assertTrue(first:find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
         "a selected reagent lists its own sources")
     c.done()

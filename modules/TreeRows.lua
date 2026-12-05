@@ -9,13 +9,19 @@ local addonName, NS = ...
 -- what v0.2.0's gray note said, and the detail is in the tooltip. A third sibling, the GO MARK
 -- (`row.mark`, the window redo's decision 4), opens the node in the other tree. It sits in its own
 -- go column (C.TREE.GO_W, 22 px) at the row's far right, after every cell, so it never covers the
--- name or the Source text: an `external-link` header mark (LibKa0s-Widgets' HeaderButton, painted
--- `icon.tint` at rest and `text.link` under the pointer by the skin) with a glyph when its art is
--- pending. It shows only when the node has a target in the other tree (NS.TreeNav.Target) and the view
--- is live (NS.TreeNav.Live: never on test mode's sample): on a plain row while the pointer is on the
--- row, on a header band always. It is part of the row: entering it keeps the row's tooltip, a plain
--- click on it opens the other tree, and a right-click or Shift-click there does what it does on the
--- rest of the row. A repaint follows the row's new node.
+-- name or the Source text: an `external-link` header mark (LibKa0s-Widgets' HeaderButton) with a
+-- glyph when its art is pending. Round 3 R1 (spec 4) keeps it ALWAYS UP on every row whose node has
+-- a target in the other tree (NS.TreeNav.Target: in the Recipe tree, every node with an item, so an
+-- enchant's root has none) while the view is live (NS.TreeNav.Live: never on test mode's sample).
+-- AT REST it is dimmed (`SetTint("icon.dim")`); HOT, while the pointer is on the row, the band or the
+-- mark, the tint is lifted (the header mark's own `icon.tint`, and its `text.link` with the pointer
+-- on the mark itself) and a soft ADD-blend glow lights behind it (`row.markGlow`, the same art in
+-- `tc.markGlow`). TR.MarkState reads which. In the Recipe tree the mark has its own tooltip,
+-- "Show where it's used" (the HeaderButton spec's `tip`): on the mark the row's item tooltip is not
+-- shown, and a repaint under a pointer resting on the mark leaves the mark's tooltip up (Review
+-- Focus 1). A plain click on it opens the other tree (until round 3's R3), and a right-click or
+-- Shift-click there does what it does on the rest of the row. The Mats tree's mark keeps the row's
+-- tooltip (it retires in R4). A repaint follows the row's new node.
 --
 -- HEADER BANDS (the window redo's decision 2, Character Ledger's buildHeader): in the Recipe tree the
 -- root row, and every crafted reagent with children (TR.IsBand), draws as a band: a fill in
@@ -276,17 +282,36 @@ end
 local function overMark(row) return row.mark ~= nil and row.mark:IsMouseOver() == true end
 local function overSelect(row) return row.select ~= nil and row.select:IsMouseOver() == true end
 
+-- The mark's own tooltip, in the Recipe tree only (the Mats tree's mark keeps the row's tooltip).
+local function markTips(view) return view == nil or view.nav ~= "mats" end
+
+-- Light the mark (hot: no rest tint, the glow up) or put it to rest (dimmed, no glow).
+local function lightMark(row, hot)
+    row.markHot = hot == true
+    local m = row.mark
+    if m.SetTint then m:SetTint(not row.markHot and "icon.dim" or nil) end
+    row.markGlow:SetShown(row.markHot and m:IsShown())
+end
+
+--- The ↗ mark's state on `row`: "hot" under the pointer, "rest" otherwise, nil with no mark shown (the
+--- suites read it).
+--- @return string|nil
+function TR.MarkState(row)
+    if not (row.mark and row.mark:IsShown()) then return nil end
+    return row.markHot and "hot" or "rest"
+end
+
 local function textWidth(fs)
     local fn = fs.GetUnboundedStringWidth or fs.GetStringWidth
     return tonumber(fn and fn(fs)) or 0
 end
 
--- Show or hide the go mark: up when the node has a target in the other tree and the view is live, on
--- a band always, on a plain row only while `hovered`.
-local function syncMark(view, row, hovered)
-    local want = (hovered or row.isBand) and row.node ~= nil and NS.TreeNav.Live(view)
-        and NS.TreeNav.Target(row.node, view.nav) ~= nil
+-- Show or hide the go mark: up when the node has a target in the other tree and the view is live,
+-- lit while `hot`.
+local function syncMark(view, row, hot)
+    local want = row.node ~= nil and NS.TreeNav.Live(view) and NS.TreeNav.Target(row.node, view.nav) ~= nil
     row.mark:SetShown(want == true)
+    lightMark(row, hot)
 end
 
 local function click(view, row, button)
@@ -312,7 +337,7 @@ end
 local function enter(view, row, tip)
     row.hover = true
     if row.node then wash(view, row) end
-    if tip and row.mark then syncMark(view, row, true) end
+    if row.mark then lightMark(row, true) end
     if not (tip and row.node) then return end
     local node, group = row.node, view.tipGroup or view.frame
     if TR.IsItemRow(view, node) then
@@ -328,17 +353,18 @@ end
 
 local function leave(view, row)
     row.hover, row.tipOn = false, false
-    if row.mark and not overMark(row) then syncMark(view, row, false) end
+    if row.mark and not overMark(row) then lightMark(row, false) end
     if row.node then wash(view, row) end
     NS.Tooltip.HideItem(row.select)   -- either tooltip: both are GameTooltip, owned by the row
 end
 
--- The mark's face: the `external-link` header mark (no tip of its own: the row's tooltip is up), or,
--- with no library, a plain button with the glyph.
-local function markButton(row, onClick)
+-- The mark's face: the `external-link` header mark (its own tip in the Recipe tree, see the header),
+-- or, with no library, a plain button with the glyph.
+local function markButton(view, row, onClick)
     local art = NS.TreeChrome.Art("external-link")
     local m = NS.Widgets.HeaderButton and NS.Widgets.HeaderButton(row.frame, {
         owner = addonName, icon = art, glyph = L[">"], onClick = onClick,
+        tip = markTips(view) and L["Show where it's used"] or nil,
     })
     if m then return m end
     m = CreateFrame("Button", nil, row.frame)
@@ -350,18 +376,53 @@ local function markButton(row, onClick)
     return m
 end
 
+-- Onto the mark: in the Recipe tree its own tooltip is up (the header mark's OnEnter ran first and
+-- owns the game tooltip), so the row washes and lights the mark with no item tooltip, and drops its
+-- claim on one (a repaint does not show it again over the mark's). The Mats tree shows the row's.
+local function markEnter(view, row)
+    if not markTips(view) then return enter(view, row, true) end
+    row.tipOn = false
+    enter(view, row, false)
+end
+
+-- The glow behind the mark: the same art, larger, in `tc.markGlow`, additive (a square of the token
+-- with no art). `glowArt` says which a glow is (weak-keyed).
+local glowArt = setmetatable({}, { __mode = "k" })
+
+local function paintGlow(tex)
+    local r, g, b, a = NS.SkinColor("tc.markGlow")
+    if not r then return end
+    if glowArt[tex] then tex:SetVertexColor(r, g, b, a or 1) else tex:SetColorTexture(r, g, b, a or 1) end
+end
+
+local function buildGlow(row)
+    local glow = row.frame:CreateTexture(nil, "OVERLAY")
+    glow:SetSize(TREE.ROW_H, TREE.ROW_H)
+    glow:SetPoint("CENTER", row.mark, "CENTER", 0, 0)
+    local art = NS.Icon("external-link")
+    if art then glow:SetTexture(art) end
+    glow:SetBlendMode("ADD")
+    glow:Hide()
+    row.markGlow = glow
+    glowArt[glow] = art ~= nil
+    NS.SkinPaint(glow, paintGlow)
+end
+
 -- The mark's click goes through the header mark's own spec (onClick), and its enter and leave run
--- after the header mark's own (its hover paint), by HookScript: nothing the widget set is replaced.
+-- after the header mark's own (its hover paint and its tip), by HookScript: nothing the widget set is
+-- replaced.
 local function buildMark(view, row)
-    local m = markButton(row, function(_, button) markClick(view, row, button) end)
+    local m = markButton(view, row, function(_, button) markClick(view, row, button) end)
     m:SetSize(TREE.GO_W, TREE.ROW_H)
     m:SetPoint("RIGHT", row.frame, "RIGHT", 0, 0)
     m:SetFrameLevel((tonumber(row.frame:GetFrameLevel()) or 0) + C.LAYERS.LEVEL.CHROME)
     m:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    m:HookScript("OnEnter", function() enter(view, row, true) end)
+    m:HookScript("OnEnter", function() markEnter(view, row) end)
     m:HookScript("OnLeave", function() if not overSelect(row) then leave(view, row) end end)
     m:Hide()
     row.mark = m
+    buildGlow(row)
+    lightMark(row, false)
 end
 
 -- ── building and painting ───────────────────────────────────────────────────────────────────
@@ -498,6 +559,7 @@ function TR.Hide(view, row)
     if row.tipOn then leave(view, row) end
     row.hover, row.node = false, nil
     row.mark:Hide()
+    lightMark(row, false)
     row.frame:Hide()
 end
 
@@ -528,6 +590,6 @@ function TR.Paint(view, row, node, i)
     paintCells(view, row, node)
     wash(view, row)
     row.frame:Show()
-    syncMark(view, row, overMark(row))
+    syncMark(view, row, row.hover == true or overMark(row))
     if row.tipOn then enter(view, row, true) end
 end

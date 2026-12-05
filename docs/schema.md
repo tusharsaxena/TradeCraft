@@ -165,7 +165,9 @@ skin owner tokens (`tc.pipFull` / `tc.pipFullBg`, `tc.pipPartial` / `tc.pipParti
 `tc.pipSubBg`, `tc.dim`; `core/SkinSetup.lua`), so each skin draws them in its own palette and no
 color row or class-color companion is stored. The reagent badges' colors (the plan's M4) follow the
 same ruling: `tc.badgeGathered`, `tc.badgeVendor` and `tc.badgeCrafted` are skin owner tokens, and
-the badges add no row.
+the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi`,
+`tc.barGlossLo` and `tc.barNeedleGlow`, the row ↗ mark's `tc.markGlow`) are owner tokens too and add
+no row; R1 stores nothing new.
 
 ## Migrations
 

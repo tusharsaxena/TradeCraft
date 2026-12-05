@@ -41,7 +41,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              host's own strata (Compat.FrameStrata, MEDIUM when unreadable: v0.2.0 plan D10);
 --              toplevel, clamped; its title-bar marks at + CHROME and its test strip at + OVERLAY
 --   T4 window  the Mats tree (modules/MatsTree.lua), a child of UIParent, HIGH, toplevel, clamped;
---              its title-bar marks at + CHROME and its test strip at + OVERLAY; a row's hover mark
+--              its title-bar marks at + CHROME and its test strip at + OVERLAY; a row's go mark
 --              (modules/TreeRows.lua) at its row's level + CHROME
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
 --              clamped, beside MerchantFrame; its close mark at + CHROME
@@ -114,9 +114,14 @@ C.TREE = {
 -- label is kept inside the bar by, the most characters of the Use text on one line (the pane's lines
 -- never wrap; about what the 390 px card pane holds in the body font), the least gap between two
 -- threshold numbers under the bar (closer, the later one hides), and the width a number is taken to
--- have a character before the client has measured it.
-C.CARD = { SECTION_GAP = 12, BAR_H = 14, BAR_LINE_H = 44, TITLE_H = 22, TAIL = 0.1, YOU_HALF = 24, WRAP = 52,
-           TICK_GAP = 4, CHAR_W = 6 }
+-- have a character before the client has measured it. Round 3 R1 (ItemTree's bar and the icon
+-- header): the bar is 16 px; its needle is NEEDLE_H tall (it stands out of the bar by half the
+-- difference above and below), with a triangle TRI_W wide and TRI_H tall at each end and a glow GLOW_W
+-- wide behind it; the card's fixed header is HEAD_H high with an ICON px icon, its name ICON_GAP px
+-- right of the icon; the bar's "You: N" row sits YOU_ROW px under its threshold row.
+C.CARD = { SECTION_GAP = 12, BAR_H = 16, BAR_LINE_H = 50, TITLE_H = 22, TAIL = 0.1, YOU_HALF = 24, WRAP = 52,
+           TICK_GAP = 4, CHAR_W = 6, NEEDLE_H = 24, TRI_W = 9, TRI_H = 6, GLOW_W = 7, HEAD_H = 52, ICON = 44,
+           ICON_GAP = 10, YOU_ROW = 12 }
 
 -- The client's recipe-info fields that carry a recipe's skill thresholds, by band: { orange = "<field>",
 -- yellow = ..., green = ..., gray = ... } (core/Compat.lua RecipeSkillThresholds). EMPTY until `/tc probe`

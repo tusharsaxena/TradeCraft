@@ -405,14 +405,16 @@ The Mats tree window arrived with the v0.2.0 plan's M4: a mat and the recipes th
 
 The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan's M4.
 
-- **NAV-1. The go mark.** Point at a plain reagent row in the Recipe tree → only that row shows the
-  ↗ mark (the `external-link` icon) in the last, 22 px column, in the marks' color, lit under the
-  pointer; leave it → the mark goes. A header band's mark (the recipe row, a crafted reagent with
-  mats) shows all the time (TREE-24). In the Mats tree a recipe row shows the same mark under the
-  pointer. An enchant's root and an herb no recipe makes (the Mats tree's root) show no mark. The
-  mark sits in its own column after the Have cell, never over the name or the Source text, and the
-  row keeps its tooltip with the pointer on the mark. Click a mark → the other tree opens on that row; right-click it → the row
-  menu; Shift-click it → the link. In test mode no row shows a mark. Result:
+- **NAV-1. The go mark.** Open the Recipe tree → every row with an item, plain rows and header bands
+  alike, shows the ↗ mark (the `external-link` icon) in the last, 22 px column all the time, grayed
+  and dimmed at rest (round 3 R1). Point at a row → its mark brightens with a soft gold glow behind
+  it; leave the row → it dims again. In the Mats tree a recipe row shows the same mark. An enchant's
+  root and an herb no recipe makes (the Mats tree's root) show no mark. The mark sits in its own
+  column after the Have cell, never over the name or the Source text. With the pointer on the mark
+  the tooltip reads `Show where it's used` (not the item tooltip); move back onto the row → the item
+  tooltip returns; move off the row → no tooltip is left up. Click a mark → the other tree opens on
+  that row; right-click it → the row menu; Shift-click it → the link. In test mode no row shows a
+  mark. Result:
 - **NAV-2. Ctrl-click.** Ctrl-click a reagent in the Recipe tree → the Mats tree opens on it;
   Ctrl-click a recipe in the Mats tree → the Recipe tree shows that recipe and stops following the
   Professions window's selection until you click `Recipe tree ›` or pick another recipe there.
@@ -451,12 +453,16 @@ apart, values right-aligned.
   docs/forever-quirks.md (filling `C.SKILL_THRESHOLD_FIELDS` is the follow-up). Also record whether
   `C_TradeSkillUI.GetProfessionInfoByRecipeID`, `C_Item.GetItemSpell`, `C_Spell.GetSpellDescription`,
   `Spell.CreateFromSpellID`, `ContinueOnSpellLoad` and `Auctionator.API.v1` read as present. Result:
-- **CARD-2. The sections and the skill bar.** Select a recipe of the open profession → the recipe's
-  name in gold, a size up, then the craft counts muted; then the sections `Skill`, `Skill-up chance`,
-  `Use`, `Gathered` and `Cost`, each head in gold with a clear gap above it. Under `Skill`: `Skill
-  range starts at N` (muted) only when the recipe's orange level is a real learn rank, then a bar of
-  four bands, orange, yellow, green and gray, each as wide as its range, with a light vertical mark at
-  your skill; under the bar the four levels at their places and `You: N` under the mark. No text sits
+- **CARD-2. The sections and the skill bar.** Select a recipe of the open profession → at the top a
+  fixed header: the crafted item's 44 px icon, and right of it the recipe's name in gold, a size up,
+  with the craft counts muted under it (round 3 R1); then the sections `Skill`, `Skill-up chance`,
+  `Use`, `Gathered` and `Cost`, each head in gold with a clear gap above it, scrolling under the
+  header. Under `Skill`: `Skill range starts at N` (muted) only when the recipe's orange level is a
+  real learn rank, then the bar across the pane's full width: four bands, orange, yellow, green and
+  gray, each as wide as its range, a dark line between two bands, each band glossed lighter at the
+  top and darker at the bottom, a dark border and a thin bronze edge round the bar, and a white
+  needle at your skill standing out above and below the bar with a small triangle at each end and a
+  soft glow; under the bar the four levels at their places and `You: N` under the needle. No text sits
   inside the bar. The levels come from the client's fields or, failing them, from LibKa0s-Recipes,
   whose orange level is 1 for nearly every recipe: then the orange band is about as wide as
   yellow..gray, its first number reads `<N`, and there is no range line. Pick a high recipe (yellow
@@ -491,14 +497,18 @@ apart, values right-aligned.
   the caption says how many mats have no price. Disable Auctionator and `/reload` → `No auction
   data`, and mats only a vendor sells still priced. Nothing new appears in the SavedVariables.
   Result:
-- **CARD-7. The reagent card.** Click a reagent row → its card in the same style: the name in gold,
-  held and needed muted, then `Sources` (click one → the waypoint), `Price` (the price at the right),
+- **CARD-7. The reagent card.** Click a reagent row → its card in the same style: the header with
+  the reagent's icon, its name in gold, `<kind> · held N · needed N` muted under it and the row's
+  note (`Made by X`, `not learned`, …) on a second muted line, then `Sources` (click one → the waypoint), `Price` (the price at the right),
   and `Recipes` with `Used in N recipes, K known` and `Open in the Mats tree` (in the skin's link
   color) → the Mats tree opens on it. Switch skins with the card open → the heads, the bar's bands
   and a loss take the new colors. Click the recipe's own row → the recipe card returns. Result:
 - **CARD-8. The bar against ItemTree's.** With ItemTree's tooltip for the same recipe beside it,
-  compare the skill bars: the same four bands in the same proportions, the mark at the same place,
-  the levels and `You: N` under the bar. Note any difference for the owner. Result:
+  compare the skill bars: the same four bands in the same proportions with the same dark gaps, gloss
+  and edge, the needle at the same place with its triangles and glow, the levels and `You: N` under
+  the bar. Note whether the needle's triangles drew as solid triangles or as small chevrons (the
+  chevrons are the fallback where the client has no `SetVertexOffset`) here and in
+  docs/forever-quirks.md, and any other difference for the owner. Result:
 
 ## Probe
 

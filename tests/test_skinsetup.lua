@@ -41,3 +41,25 @@ test("skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-
     assertEqual(NS.defaults.profile.skin.ignorePanel, true, "defaults: ignorePanel")
     assertEqual(NS.defaults.profile.skin.ignoreFonts, false, "defaults: ignoreFonts")
 end)
+
+test("skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none", function()
+    -- red under: a token missing from the owner table, one that keeps Ka0s Default's color under every
+    -- skin, or a gloss that turns into a skin's color (it is a light and a shade, not a hue)
+    local follows = { ["tc.barOuter"] = "win.border", ["tc.barNeedleGlow"] = "text.body", ["tc.markGlow"] = "text.link" }
+    local function rgba(r, g, b, a) return ("%.3f,%.3f,%.3f,%.3f"):format(r or -1, g or -1, b or -1, a or 1) end
+    for token, lib in pairs(follows) do
+        assertEqual(NS.SKIN_TOKENS[token] and NS.SKIN_TOKENS[token].follow, lib, token .. " follows " .. lib)
+    end
+    for _, token in ipairs({ "tc.barGlossHi", "tc.barGlossLo" }) do
+        assertTrue(NS.SKIN_TOKENS[token] ~= nil, token .. " is an owner token")
+        assertEqual(NS.SKIN_TOKENS[token].follow, nil, token .. " follows none")
+    end
+    assertEqual(rgba(unpack(NS.SKIN_TOKENS["tc.barOuter"].default)), rgba(0.290, 0.247, 0.173, 1), "the mockup's #4a3f2c")
+    NS.SetByPath("skin.skin", "wow")
+    for token, lib in pairs(follows) do
+        assertEqual(rgba(NS.Skin.Color(token)), rgba(NS.Skin.Color(lib)), token .. " under a second skin")
+    end
+    assertEqual(rgba(NS.Skin.Color("tc.barGlossHi")), rgba(1, 1, 1, 0.28), "the light keeps its default")
+    assertEqual(rgba(NS.Skin.Color("tc.barGlossLo")), rgba(0, 0, 0, 0.35), "the shade keeps its default")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)

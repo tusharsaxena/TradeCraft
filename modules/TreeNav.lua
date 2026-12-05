@@ -25,7 +25,7 @@ local addonName, NS = ...
 -- a no-op once the addon stands down.
 --
 -- TEST MODE (and any static view, a sample shown with View:ShowNode) acts on nothing: no menu, no
--- Ctrl-click, no hover mark, no swap (TreeNav.Live). The sample is not the player's data.
+-- Ctrl-click, no go mark, no swap (TreeNav.Live). The sample is not the player's data.
 --
 -- THE HISTORY (TreeNav.NewHistory): the roots a window opened, newest last, capped (oldest dropped);
 -- a new open drops the forward entries, and opening the root already current adds nothing.
@@ -79,7 +79,7 @@ function TN.Open(target)
     return NS.RecipeTree.ShowItem(root.itemID)
 end
 
---- Open `node` in the other tree (Ctrl-click, the hover mark).
+--- Open `node` in the other tree (Ctrl-click, the row's go mark).
 --- @return boolean
 function TN.OpenOther(node, from)
     return TN.Open(TN.Target(node, from))

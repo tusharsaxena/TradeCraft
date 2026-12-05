@@ -356,7 +356,8 @@ test("recipe card: the reagent card shows held and needed, sources with waypoint
     assertTrue(#card.sources > 0, "its sources")
     assertTrue(type(card.unit) == "number" and card.source == "vendor", "its vendor price")
     local text = lines(NS)
-    assertTrue(has(text, L["Held %d · needed %d"]:format(1, 1)), "held and needed:\n" .. text)
+    local kind = NS.TreeRows.KindText(view:SelectedNode())
+    assertTrue(has(text, L["%s · held %d · needed %d"]:format(kind, 1, 1)), "kind, held and needed:\n" .. text)
     assertTrue(has(text, L["Used in %d recipe, %d known"]:format(1, 0)), "used in:\n" .. text)
     assertTrue(has(text, NS.Format.Money(card.unit)), "the price:\n" .. text)
     local waypoint, link
@@ -390,12 +391,16 @@ test("recipe card: the pane follows the selected row: a recipe row draws the rec
     rowFor(view, I.herb).select:__fire("OnClick")
     shown = NS.TreeCard.Lines(view)
     assertEqual(shown[1], "Fixture herb", "the reagent card's name")
-    assertTrue(has(texts(shown), stem(L["Held %d · needed %d"])), "held and needed")
+    local herb = view:SelectedNode()
+    assertTrue(has(texts(shown), L["%s · held %d · needed %d"]:format(NS.TreeRows.KindText(herb), herb.have, herb.need)),
+        "kind, held and needed")
     assertFalse(has(texts(shown), stem(L["Craft now: %d · after sub-crafts: +%d"])), "no craft counts")
     view:Rows()[1].select:__fire("OnClick")
     assertEqual(NS.TreeCard.Lines(view)[1], "Fixture Dagger", "back on the recipe card")
     c.done()
 end)
+
+local roleOf = {}
 
 test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card", function()
     -- red under: the window redo's decision 3 taking v0.2.0's gray row text off the row and putting it
@@ -404,6 +409,12 @@ test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its 
     local c = setup()
     local NS, L = c.NS, c.NS.L
     local TR = NS.TreeRows
+    roleOf = {}
+    local text = NS.Skin.Text
+    NS.Skin.Text = function(fs, role)
+        roleOf[fs] = role
+        return text(fs, role)
+    end
     assertTrue(NS.db.profile.tooltip.enabled, "the block is on by default")
     NS.RecipeTree.ShowRecipe(I.dagger)
     local view = NS.RecipeTree.View()
@@ -415,9 +426,11 @@ test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its 
         local row = rowFor(view, case.id)
         row.node.note = case.note
         row.select:__fire("OnClick", "LeftButton")
-        local es = NS.TreeCard.Entries(view)
-        assertEqual(es[2] and es[2].text, case.note, case.note .. ": under the card's name")
-        assertEqual(es[2].role, "muted", case.note .. ": in text.muted")
+        -- round 3 R1: the header's second sub-line, muted
+        assertEqual(NS.TreeCard.HeadLines(view)[3], case.note, case.note .. ": under the card's name")
+        local sub = NS.TreeCard.Head(view).sub[2]
+        assertTrue(sub:IsShown() and sub:GetText() == case.note, case.note .. ": painted")
+        assertEqual(roleOf[sub], "muted", case.note .. ": in text.muted")
         for _, l in ipairs(TR.ItemExtras(view, row.node)) do
             assertFalse(type(l) == "table" and l.left == case.note, case.note .. ": not repeated in the tooltip")
         end
