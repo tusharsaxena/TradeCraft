@@ -130,4 +130,14 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - In a linked or guild view the card shows no skill, bar or chance: whether
   `GetProfessionInfoByRecipeID` follows the viewed player there is unverified, so neither skill read
   is trusted.
+- Round 3 roughly doubled the API calls of a Recipe tree repaint in the offline perf scenarios
+  (`tests/perf.lua`: `treeRefreshOff` 62 to 118 per iteration, `treeBuild4Off` 78 to 120; record
+  `docs/automated-tests/20261205-144629/`). A counting pass traced most of it to work redone on every
+  `RecipeTree.Refresh` though nothing changed: about 98 `GetLocale` calls (62 before the round) from
+  LibKa0s Skin's font resolution (`libs/LibKa0s/Skin.lua:770`) for every font set on a repaint, and
+  about 20 `CreateColor` calls (none before) from `NS.Compat.SetGradient` re-applying the skill bar's
+  gloss (`modules/TreeCardBar.lua:86`). Perf gates the tag (automated-tests-§3), so before the next
+  release: paint the bar's gloss and the icon header and card list fonts when built and on a skin
+  switch (the `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile
+  `treeRefresh` and `treeBuild4` again.
 - Nothing has been run in the client: every smoke check is pending ([smoke-tests.md](smoke-tests.md)).

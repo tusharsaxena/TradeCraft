@@ -472,7 +472,8 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   docs/forever-quirks.md. Result:
 - **NAV-7. The ↗ at rest and hot** (Recipe Tree round 3, spec 4). Open a recipe with reagents and a
   crafted reagent band → every row with an item, plain rows and bands, shows its ↗ dimmed in the last
-  column. Point at a row's name → its ↗ lights gold with a soft halo, and the item tooltip shows; move
+  column. Point at a row's name → its ↗ lights in the skin's link color (orange on Ka0s Default) with a soft
+  gold halo, and the item tooltip shows; move
   onto the ↗ → the tooltip changes to `Show where it's used` and the ↗ stays lit; move back onto the
   row → the item tooltip returns; move off the row → no tooltip is left and the ↗ dims. Rest the
   pointer on the ↗ while the bags change (loot or split a stack) → its tooltip stays and it stays
@@ -580,16 +581,21 @@ apart, values right-aligned.
   N · <zone>` where known, `Drops <item>: N%`, `Nearest: x, y (Zone)` on this continent, then the
   hint. Click a row with a known spot → the waypoint arrow points at it; Shift-click → the reagent's
   link in chat. A reagent with no source reads one line (`No source recorded`), and its tab still
-  reads `Sources 0`. Result:
+  reads `Sources 0`. Disable ForeverDB in the AddOns list and `/reload` → a reagent that is not
+  crafted (Copper Ore) reads one line on `Sources` (`Source needs ForeverDB`), its tab reads
+  `Sources 0` and still opens; enable it and `/reload` → the bands return. Result:
 - **CARD-12. The Used in tab** (Recipe Tree round 3, spec 6, 7). On a reagent's card click `Used in`
   → the recipes that use it, the ones you know first, with Recipe, Uses, Status and Can columns:
   `Known` in green, `Not learned` muted, Can `-` for a recipe you do not know and in gold otherwise;
   the hint reads `Used in N recipes · K known · click one to open it`. Hover a row → the crafted
   item's game tooltip with `Known · you can make N` (or `Not learned`), `Uses N <reagent>` and the
-  click hint. Click a row → the Recipe tree opens that recipe's full tree, and selecting another
-  recipe in the Professions list moves the tree to it; Shift-click → the crafted item's link. Loot
-  or move a stack while on `Used in` → the tab and the scroll stay; fold and unfold the pane → still
-  on `Used in`. This and BAR-27 cover what v0.2.0's used-in window (MATS-1..5) did. Result:
+  click hint. Click a row → the Recipe tree opens that recipe's full tree, pinned: selecting another
+  recipe in the Professions list leaves the tree where it is, and `Recipe tree ›` on a recipe makes
+  it follow the list again; Shift-click → the crafted item's link. Loot or move a stack while on
+  `Used in` → the tab and the scroll stay; fold and unfold the pane → still on `Used in`. Open a
+  linked or guild profession, then a reagent's `Used in` tab → Status and Can reflect your own
+  recipes, and clicking a row opens its tree with no taint. This and BAR-27 cover what v0.2.0's
+  used-in window (MATS-1..5) did. Result:
 
 ## Probe
 

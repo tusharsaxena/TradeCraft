@@ -134,16 +134,19 @@ test("docs: the pending sign-off owes every smoke check round 3 added or rewrote
     assertOwed("Recipe Tree round 3", ROUND3_CHECKS)
 end)
 
--- the smoke page's checks as blocks: { id = "PFX-N", text = <the check's lines> }, a block running to
--- the next check or heading
+-- the smoke page's checks as blocks: { id = "PFX-N", text = <the check's lines>, retired = bool }, a
+-- block running to the next check, heading, blank line or table row; retired only when its first line
+-- opens `- **PFX-N.** Retired in`
 local function smokeBlocks(smoke)
     local out, cur = {}, nil
-    for _, line in ipairs(lines(smoke)) do
+    -- split here rather than with lines(): its gmatch also yields an empty match between lines, which
+    -- would read as a blank line and end every block after its first line
+    for line in (smoke .. "\n"):gmatch("(.-)\r?\n") do
         local id = line:match("^%- %*%*(%u+%-%d+)%.")
         if id then
-            cur = { id = id, text = line }
+            cur = { id = id, text = line, retired = line:find("^%- %*%*%u+%-%d+%.%*%* Retired in") ~= nil }
             out[#out + 1] = cur
-        elseif line:find("^#") then
+        elseif line:find("^#") or line:find("^%s*$") or line:find("^|") then
             cur = nil
         elseif cur then
             cur.text = cur.text .. "\n" .. line
@@ -157,13 +160,15 @@ test("docs: no live smoke check sends the tester to the Mats tree", function()
     local _, defined = smokeChecks(smoke)
     local live, dangling = {}, {}
     for _, b in ipairs(smokeBlocks(smoke)) do
-        local retired = b.text:find("Retired in", 1, true) ~= nil
         -- red under: a check still walking the tester through the retired window
-        if b.text:lower():find("mats tree", 1, true) and not retired then live[#live + 1] = b.id end
-        if retired then
-            -- red under: a retired row pointing at a check that does not exist (CARD-12, BAR-27)
-            for ref in b.text:gmatch("(%u+%-%d+)") do
-                if ref ~= b.id and not defined[ref] then dangling[#dangling + 1] = b.id .. " -> " .. ref end
+        if b.text:lower():find("mats tree", 1, true) and not b.retired then live[#live + 1] = b.id end
+        if b.retired then
+            -- red under: a retired row pointing at a check that does not exist (CARD-12, BAR-27), each
+            -- ID of a range (`CARD-9..12`) checked, not only its first
+            for token in b.text:gmatch("%u+%-%d+[%.%d]*") do
+                for ref in pairs(expandIds((token:gsub("%.+$", "")))) do
+                    if ref ~= b.id and not defined[ref] then dangling[#dangling + 1] = b.id .. " -> " .. ref end
+                end
             end
         end
     end
