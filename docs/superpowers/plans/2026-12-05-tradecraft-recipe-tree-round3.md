@@ -19,7 +19,7 @@ Mark a row when its milestone's last commit lands, either in a `docs(plan)` comm
 | Milestone | Status | Commits |
 |---|---|---|
 | R1 Card polish: ItemTree skill bar, icon header on both cards, always-visible ↗ | [x] done (unpushed) | 9253900, 956b605, 8adb6a4 |
-| R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [ ] | |
+| R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [x] done (unpushed) | 2eca67b and the docs(plan) commit after it |
 | R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [ ] | |
 | R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [ ] | |
 | R5 Docs sync, smoke rows, automated-test record (no bump) | [ ] | |
@@ -191,6 +191,16 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - Both lenses' findings were taken: the hot tint (`text.link`, not `icon.hot`: spec decision 4 names the title-bar marks' hot state, which is `text.link`; the mockup's white is the look board's stand-in), the gloss split into a top light (`bar.gloss[i]`) and a bottom shade (`bar.shade[i]`) so the band's middle stays clean, the needle outline and fading glow (lens 1 offered a lower glow alpha as the alternative; the gradient halves are taken, and `tc.barNeedleGlow` keeps its 0.7 since it now falls off), every gradient texture hidden when no gradient draws or a token is unresolved (both lenses' robustness findings), `Compat.Triangle` putting a half-moved quad back and drawing the art square, `bar.triArt` per triangle, the segment edges and needle on whole pixels with the textures snapped, the header block centered on the icon, the plain fallback mark keeping the row's tooltip, `tc.markGlow` following `glow.color`, the `S.BarGloss` deviation recorded (file header and docs/ARCHITECTURE.md's register), the dead `C.CARD.TITLE_H` and `LINE_FONT.title` dropped with `C.CARD.NEEDLE_W` and `OUTER` added, and the scroll clamp counting the first line without its gap.
   - `CB.Set` paints only for a new model (the card keeps one model per build; NS.SkinPaint repaints on a skin switch), so a wheel scroll no longer re-runs the gradients.
   - Skipped: the optional 1 px dark copy behind each triangle (lens 1 marked it optional; the needle's outline gives the contrast, and CARD-8 judges it).
+- **R2 as built (the builder's calls where the plan left a choice):**
+  - The window cases live in a new suite, `tests/test_tree_fold.lua` (run after `test_tree_chrome`), not in `tests/test_recipe_tree.lua`: that file was at 822 lines and the six cases would have pushed it past the layout band's 1000-line notice. Only the width case was rewritten in place ("docked and floating are 820 px wide, the tree pane is 330 and the right pane 490"). `View:SetDetailShown` is exercised there rather than in `tests/test_tree_view.lua`.
+  - The pane's three textures are on the view's frame, anchored to the right pane's TOPLEFT and out into the PAD gap: the divider at −PAD (2 px, `C.TREE.DIVIDER_W`), the hairline at −PAD + 2 (1 px, `C.TREE.HAIRLINE_W`), and the fill from −PAD + 3 to the pane's BOTTOMRIGHT + PAD (the view's right edge, so the pane's own margin is on the fill). They show and hide with the right pane. `tc.paneBg` follows `input.bg`, the token `S.Inset` (the library's recessed area) fills with; the library has no other inset background token.
+  - The column header band still spans the whole window; the pane's fill starts under it (recorded in docs/known-limitations.md). Splitting the shared chrome's header was left out as past the spec.
+  - Folded, the tree pane is `width − 2·PAD` (the same rule the Mats tree's one-pane view used, now driven by the settable flag), so `FOLD_W` 342 gives the 330 px pane in the suite. In game the body is 2 px narrower than the frame (the title inset and the body's right inset), so the folded pane draws 328 px; the columns are laid right to left and are unaffected.
+  - `RT.Fold` refuses while stood down (the window is down then anyway), writes `char.treeFolded` through the seam and calls `place()` itself; the row carries no `onChange` (as `tree.open`). The fold re-anchors only a shown floating window that actually changes state (`keepTopLeft`, shared with `RT.Float`).
+  - The row's label and description are `L["Fold the Recipe tree's details pane"]` and a matching description. The Recipe tree page's own Defaults button resets it with the page's rows (as it resets `tree.open`); a profile switch, copy or reset and Reset all settings never reach it.
+  - `Chrome:SetTitleFit(narrow)`: narrow, the title gets two anchors (LEFT 8 px in, RIGHT 4 px left of `hb.right[#hb.right]`, the leftmost mark), LEFT justify and no word wrap; wide again, it is re-anchored CENTER and `S.TitleBar` with `place` runs again so the skin's own anchor and justify return. The fit is a `NS.SkinPaint` target (registered on first use), so after a skin switch's library re-anchor the narrow fit is put back.
+  - `+ List` swaps in (with `SHOP_W_FOLDED`) only through `SetDetailShown`; the Mats tree's construction-time `noDetail` keeps `+ Shopping list`.
+  - `FOLD_W` is computed after `C.TREE` in `core/Constants.lua` (`TREE_W + 2 * C.TREE.PAD`).
 - **Smoke IDs (R5):** TREE-27 (820 px and the separated pane), TREE-28 (the fold mark), CARD-9 (the bar against ItemTree's), CARD-10 (the icon header on both cards), CARD-11 (Sources tab), CARD-12 (Used in tab), NAV-7 (the ↗ states, tooltip and click), BAR-27 (a slot click opens the mat view). If an ID is taken by then, take the next free one and record it here.
 
 ---
@@ -260,7 +270,7 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - the title-bar extra key `fold`;
   - `view.paneBg`, `view.paneDivider` and `view.paneHairline` (textures, for the suites).
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - "recipe tree: docked and floating are 820 px wide, the tree pane is 330 and the right pane 490": assert `RT.Width() == 820` in both placements, `view.treeWidth == 330`, and the src pane's width is 820 − 330 − 3·PAD within 1 px.
   - "recipe tree: the right pane sits on tc.paneBg behind a 2 px tc.paneDivider and a 1 px tc.paneHairline": assert the textures' tokens and their anchors on the src pane's left edge, and that a skin switch repaints all three.
   - "tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark": assert `hb.order` and `hb.extras.swap == nil`.
@@ -270,16 +280,16 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - Review Focus 2: "tree chrome: folded at 342 px the title never overlaps the marks": assert the title's right edge ≤ the leftmost mark's left − 4, the title is left-anchored at 8 px, it reads `TradeCraft - Recipe Tree` (truncated by width, not reworded), and the shopping button reads `+ List`. Unfolded, the title is centered again and the button reads `+ Shopping list`.
   - "schema: char.treeFolded is a char-scope bool row with a default, drawn by no control": assert the row exists with `skipRender`, `NS.SetByPath("char.treeFolded", true)` writes `NS.db.char.treeFolded`, and `NS.db.profile.char` stays nil.
   - Update "tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; ..." to keep only the Mats tree's half.
-- [ ] Step 2: run them red.
-- [ ] Step 3: implement per the builder decisions. `place()` uses `RT.IsFolded() and WIN.FOLD_W or WIN.W` in both placements and calls `view:SetDetailShown(not folded)` and `chrome:SetTitleFit(folded)`. Drop the swap mark's `SetMarkEnabled` from `paintMarks`.
-- [ ] Step 4: run the gate green.
-- [ ] Step 5: docs ripple:
+- [x] Step 2: run them red.
+- [x] Step 3: implement per the builder decisions. `place()` uses `RT.IsFolded() and WIN.FOLD_W or WIN.W` in both placements and calls `view:SetDetailShown(not folded)` and `chrome:SetTitleFit(folded)`. Drop the swap mark's `SetMarkEnabled` from `paintMarks`.
+- [x] Step 4: run the gate green.
+- [x] Step 5: docs ripple:
   - `docs/schema.md`: `char.treeFolded`, and the char branch;
   - `docs/settings-panel.md`: the row is undrawn;
   - module-map, `docs/known-limitations.md`: 820 px docked and unclamped replaces the 720 entry; the chevron fold art is pending the owner;
   - `docs/test-cases.md`, the README badge;
   - smoke TREE-17 (the marks), TREE-23 (one width, now 820) and NAV-5 (the Recipe Tree's half of the swap retired) rewritten.
-- [ ] Step 6: commit `feat(tree): 820 px with a separated right pane, a fold mark remembered per character, and no swap mark`.
+- [x] Step 6: commit `feat(tree): 820 px with a separated right pane, a fold mark remembered per character, and no swap mark`.
 
 ## R3: Reagent card tabs — Sources and Used in (spec 6, the click half of spec 4)
 
