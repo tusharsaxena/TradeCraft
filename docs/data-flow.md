@@ -247,9 +247,17 @@ and unregistered by the stand-down.
   ProfessionsFrame. `Placement()` is "docked" while `tree.dock` is on and the follower is visible,
   else "floating". Docked, the window is anchored to ProfessionsFrame's right edge past the widest of
   its shown children there (other addons' side tabs, read on every host show, now and on the next
-  frame), `W` (720 px) wide, at the host's strata and not clamped to the screen (so it never slides
-  over the host); floating, it sits at `tree.point`, `W` x `FLOAT_H`, HIGH, clamped. One width in both
-  placements (the window redo's decision 1, `RT.Width()`).
+  frame), `W` (820 px since round 3 R2) wide, at the host's strata and not clamped to the screen (so
+  it never slides over the host); floating, it sits at `tree.point`, `W` x `FLOAT_H`, HIGH, clamped.
+  One width in both placements (the window redo's decision 1, `RT.Width()`).
+- **The fold** (round 3 R2). The fold mark calls `RT.Fold()`, which writes `char.treeFolded` through
+  `NS.SetByPath` (the schema's `char` branch: AceDB's per-character store) and re-places the window:
+  `FOLD_W` (342 px) in both placements, the view's right pane off (`View:SetDetailShown(false)`: the
+  rows take the width, a selection still moves but paints no card) and the title fitted between the
+  left edge and the leftmost mark (`Chrome:SetTitleFit`). A floating window is re-anchored TOPLEFT
+  where it stands first (its `tree.point`), so its left edge stays; docked, the left edge is anchored
+  to the host either way. Every `place()` reads the fold, so a `/reload` keeps it, and a profile
+  switch, copy or reset (which re-place through `ApplySettings`) never touches the char store.
 - **Following the host.** The follower's OnShow brings the docked window up while `tree.open` holds
   (or re-places a tree the binding opened floating with `tree.dock` on) and repaints it; its OnHide
   hides a docked window quietly, writing nothing. A floating window ignores the host, but both edges
@@ -309,8 +317,8 @@ and unregistered by the stand-down.
 - **Targets.** `NS.TreeNav.Target(node, from)`: from the Recipe tree, any node with an item (the
   root's made item included) → that item's used-in in the Mats tree, none for an enchant; from the
   Mats tree, a recipe row → that recipe in the Recipe tree (pinned), the item root → its crafting
-  tree only when `NS.RecipeFacts:MakersOf` names a maker. With none, the swap mark and the menu's
-  first row are disabled and nothing opens.
+  tree only when `NS.RecipeFacts:MakersOf` names a maker. With none, the Mats tree's swap mark and
+  the menu's first row are disabled and nothing opens.
 - **The row.** The go mark (an `external-link` header mark in the row's 22 px go column, after every
   cell, so it never covers the name or the Source text) shows when the node has a target and the view
   is live, on every such row at all times (round 3 R1): dimmed in `icon.dim` at rest, lit (tinted
@@ -328,9 +336,11 @@ and unregistered by the stand-down.
   (`NS.TreeNav.CloseMenu`), and a pick after the stand-down does nothing. Without the library the
   menu stub answers nil and a right-click does nothing.
 - **Test mode** (any static sample) acts on nothing through these moves (`NS.TreeNav.Live`): no
-  menu, no Ctrl-click or Shift-click, no go mark, and both swap marks are disabled.
-- **Swap.** Each title bar's swap mark opens the selected row (the root when none) in the other
-  tree; its enabled state is repainted after every paint of the view.
+  menu, no Ctrl-click or Shift-click, no go mark, and the Mats tree's swap mark is disabled.
+- **Swap.** The Mats tree's swap mark opens the selected row (the root when none) in the Recipe
+  tree; its enabled state is repainted after every paint of the view. The Recipe tree has no swap
+  mark since round 3 R2 (its job ends with the Mats tree); its rows' ↗ marks, Ctrl-click and the
+  menu still reach the Mats tree until R4.
 
 ## The extras (the plan's M7)
 

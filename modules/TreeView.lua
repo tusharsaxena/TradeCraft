@@ -6,7 +6,12 @@ local _, NS = ...
 -- LAYOUT (the mockup's 2A, on v0.2.0's chrome, modules/TreeChrome.lua). Left, the node rows of
 -- NS.TreeModel's tree under the host's columns (opts.columns; the rows are modules/TreeRows.lua's), in
 -- a tree pane of a fixed width (opts.treeWidth, C.RECIPE_TREE.TREE_W: 330 px in both placements, the
--- window redo's decision 1); the right pane takes the rest.
+-- window redo's decision 1); the right pane takes the rest. Round 3 R2: the right pane is visibly
+-- separate, on its own fill (`view.paneBg`, tc.paneBg) behind a 2 px divider (`view.paneDivider`,
+-- tc.paneDivider) and a 1 px hairline (`view.paneHairline`, tc.paneHairline) in the gap between the
+-- panes, all three NS.SkinPaint targets; and it can be folded away (View:SetDetailShown, the Recipe
+-- tree's fold mark): folded, the rows take the width, the selection still moves, nothing is painted
+-- in the right pane, and the `+ Shopping list` button reads `+ List`.
 -- Right, the detail pane: the host's painter (opts.detail) or, without one, the selected node's
 -- sources, grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
 -- unlimited, nearest, cheapest), then drops, nodes, skinning and containers by chance; a rate read
@@ -19,8 +24,8 @@ local _, NS = ...
 -- collapsed by default and a short one open; the root always is. A "used in" root (the Mats tree,
 -- modules/MatsTree.lua, v0.2.0's M4) lists the recipes taking the item under it, its count reads
 -- what the bags hold, and its status counts the recipes. The Mats tree's view has no right pane
--- (opts.noDetail: the rows take the width) and its action bar acts on the selected recipe row
--- (opts.actOn = "selected": no stepper, one craft of a learned recipe row, NS.TreeNav.Action).
+-- (opts.noDetail starts the detail pane off: the rows take the width) and its action bar acts on
+-- the selected recipe row (opts.actOn = "selected": no stepper, one craft of a learned recipe row, NS.TreeNav.Action).
 -- `opts.nav` names the tree ("recipe" or "mats") for the rows' moves to the other one, and
 -- `opts.onPaint(view)` tells the host after every paint (its swap and history marks follow).
 --
@@ -523,6 +528,40 @@ end
 
 -- ── the view ────────────────────────────────────────────────────────────────────────────────
 
+-- The right pane's fill, divider and hairline (round 3 R2), each painted from its token now and on
+-- every skin switch. They stand in the gap left of the pane: the divider from its start, the hairline
+-- right of it, and the fill from there to the view's right edge (the pane's margin included).
+local PANE_PARTS = {
+    { key = "paneDivider", token = "tc.paneDivider", x = 0, layer = "BORDER" },
+    { key = "paneHairline", token = "tc.paneHairline", x = TREE.DIVIDER_W, layer = "BORDER" },
+    { key = "paneBg", token = "tc.paneBg", x = TREE.DIVIDER_W + TREE.HAIRLINE_W, layer = "BACKGROUND" },
+}
+
+local tokenOf = setmetatable({}, { __mode = "k" })   -- each pane texture's token
+
+local function paintPaneTex(tex)
+    local r, g, b, a = NS.SkinColor(tokenOf[tex])
+    if r then tex:SetColorTexture(r, g, b, a or 1) end
+end
+
+local function buildPaneFill(view)
+    local pane = view.srcPane
+    for _, part in ipairs(PANE_PARTS) do
+        local tex = view.frame:CreateTexture(nil, part.layer)
+        local x = part.x - TREE.PAD
+        tex:SetPoint("TOPLEFT", pane, "TOPLEFT", x, 0)
+        if part.key == "paneBg" then
+            tex:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", TREE.PAD, 0)
+        else
+            tex:SetPoint("BOTTOMLEFT", pane, "BOTTOMLEFT", x, 0)
+            tex:SetWidth(part.key == "paneDivider" and TREE.DIVIDER_W or TREE.HAIRLINE_W)
+        end
+        tokenOf[tex] = part.token
+        NS.SkinPaint(tex, paintPaneTex)
+        view[part.key] = tex
+    end
+end
+
 local function buildPanes(view)
     local f = view.frame
     view.treePane = CreateFrame("Frame", nil, f)
@@ -541,6 +580,7 @@ local function buildPanes(view)
         view.srcOffset = math.max(0, view.srcOffset - (tonumber(delta) or 0))
         view:PaintDetail()
     end)
+    buildPaneFill(view)
     view.empty = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     view.empty:SetPoint("TOPLEFT", f, "TOPLEFT", TREE.PAD, -TREE.PAD)
     view.empty:SetPoint("TOPRIGHT", f, "TOPRIGHT", -TREE.PAD, -TREE.PAD)
@@ -563,7 +603,7 @@ function TV:Create(parent, opts)
                                 isOpen = opts.isOpen, sourceText = {},
                                 columns = opts.columns or NS.TreeRows.RecipeColumns(), detail = opts.detail,
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
-                                tipGroup = opts.tipGroup, nav = opts.nav, noDetail = opts.noDetail == true,
+                                tipGroup = opts.tipGroup, nav = opts.nav, detailShown = opts.noDetail ~= true,
                                 actOn = opts.actOn, onPaint = opts.onPaint,
                                 fixedTree = tonumber(opts.treeWidth) or C.RECIPE_TREE.TREE_W }, View)
     local f = CreateFrame("Frame", nil, parent)
@@ -580,12 +620,13 @@ function TV:Create(parent, opts)
 end
 
 --- Lay the tree pane in `width`: its fixed width (never more than the window leaves it), or the whole
---- width with no right pane (the rows' names are bounded by it: NS.TreeRows.FitName).
+--- width with the right pane off (the rows' names are bounded by it: NS.TreeRows.FitName).
 function View:Layout(width)
     width = tonumber(width)
     if not (width and width > 0) then return end
+    self.laidWidth = width
     local w = math.min(self.fixedTree, math.floor(width - 3 * TREE.PAD))
-    if self.noDetail then w = math.floor(width - 2 * TREE.PAD) end
+    if not self.detailShown then w = math.floor(width - 2 * TREE.PAD) end
     self.treePane:SetWidth(w)
     self.treeWidth = w
     for _, row in ipairs(self.active) do NS.TreeRows.FitName(self, row) end
@@ -648,7 +689,9 @@ function View:Paint()
     self.empty:SetShown(not has)
     self.empty:SetText(self.emptyText or "")
     self.treePane:SetShown(has)
-    self.srcPane:SetShown(has and not self.noDetail)
+    local pane = has and self.detailShown
+    self.srcPane:SetShown(pane)
+    for _, part in ipairs(PANE_PARTS) do self[part.key]:SetShown(pane) end
     paintRows(self)
     self:PaintDetail()
     paintActions(self)
@@ -658,11 +701,36 @@ end
 --- Paint the right pane: the host's detail painter with the selected node (the root when none), or
 --- the source list.
 function View:PaintDetail()
-    if self.noDetail then return end
+    if not self.detailShown then return end
     if not self.detail then return paintSources(self) end
     local node = self.byKey and self.byKey[self.selected or ""] or self.node
     self.detail(self, self.srcPane, node)
 end
+
+-- The `+ Shopping list` button's face for the pane: `+ List` at C.TREE.SHOP_W_FOLDED while it is off.
+local function fitShop(view)
+    local shop = view.actions and view.actions.shop
+    if not shop then return end
+    shop.Text:SetText(view.detailShown and L["+ Shopping list"] or L["+ List"])
+    shop:SetWidth(view.detailShown and TREE.SHOP_W or TREE.SHOP_W_FOLDED)
+end
+
+--- Show or fold away the right pane (round 3 R2, the Recipe tree's fold mark). Off, the rows take the
+--- width, the selection still moves and nothing is painted in the pane; back on, the pane paints the
+--- selected row. Relays the tree pane at the last width and repaints, only when it changes.
+--- @param on boolean
+function View:SetDetailShown(on)
+    on = on == true
+    if on == self.detailShown then return end
+    self.detailShown = on
+    fitShop(self)
+    if self.laidWidth then self:Layout(self.laidWidth) end
+    self:Paint()
+end
+
+--- Whether the right pane is shown (false while folded away, and in the Mats tree).
+--- @return boolean
+function View:DetailShown() return self.detailShown == true end
 
 --- Fold or unfold `key`; `andSelect` selects it too (a plain click on a header band), in one paint.
 function View:Toggle(key, andSelect)

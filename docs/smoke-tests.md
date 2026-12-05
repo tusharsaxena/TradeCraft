@@ -125,7 +125,7 @@ plan's M4, and CARD with its M5.
   while floating; floating with Dock beside the Professions window off, close and open the
   Professions window → the tooltip reads Docks beside the Professions window when it opens, then Dock
   beside the Professions window. `/reload` with it floating, then docked → the placement survives each
-  time. On a narrow screen (or with the Professions window moved right) the docked tree (720 px wide,
+  time. On a narrow screen (or with the Professions window moved right) the docked tree (820 px wide,
   as floating: TREE-23) runs off the edge rather than sliding over the window (known-limitations.md;
   note how much of the card pane is cut at the default UI scale, for the owner's fallback ruling).
   Float it and press Alt+Z twice, then close and reopen the Professions window with the dock on → it
@@ -143,11 +143,11 @@ plan's M4, and CARD with its M5.
   lock mark again → both drags work. Result:
 - **TREE-17. The title band and its marks.** Docked and floating, the title band reads
   `TradeCraft - Recipe Tree` (never "Ka0s", no other title in either placement), centered, in the
-  skin's title font. Its marks, left to right: swap (the `transfer` icon; dimmed with no recipe shown or on an enchant, live otherwise: NAV-5), shop
-  (the `cart` icon: TREE-25), dock, lock, settings and close. Hover each →
-  its tooltip opens above it (Open in the other tree, Show or hide the shopping list, Undock or Dock
-  beside the Professions window, Lock or unlock the window, Open the settings panel, Close).
-  Result:
+  skin's title font. Its marks, left to right (round 3 R2: no swap mark): shop (the `cart` icon:
+  TREE-25), fold (the `chevron-left` icon, `chevron-right` while folded), dock, lock, settings and
+  close. Hover each → its tooltip opens above it (Show or hide the shopping list, Hide the details
+  pane or Show the details pane, Undock or Dock beside the Professions window, Lock or unlock the
+  window, Open the settings panel, Close). Result:
 - **TREE-18. The column header and the rows, in two skins.** Under Ka0s Default, then a second skin
   (WoW Forever), open the tree on a recipe → a darker header band reads Reagent / Source / Have over
   the left pane, the Source and Have labels over their cells; every other row is striped; the
@@ -183,9 +183,9 @@ plan's M4, and CARD with its M5.
   A recipe row in either tree keeps the TradeCraft tooltip (name, note, Source or Status, click
   hints). Result:
 - **TREE-23. One width in both placements** (the window redo's decision 1). Open a profession with
-  the tree docked → the window is 720 px wide (about three quarters of the Professions window's
-  width at the default scale) and takes the Professions window's height; the tree pane on the left
-  is 330 px and the card takes the rest. Float it with the dock mark → the same width and the same
+  the tree docked → the window is 820 px wide (round 3 R2; a little less than the Professions
+  window's width at the default scale) and takes the Professions window's height; the tree pane on
+  the left is 330 px and the card takes the rest (490 px with its margins). Float it with the dock mark → the same width and the same
   split, its own height. Dock it again → unchanged. At the default UI scale on a 16:9 screen, note
   whether the docked window's right edge (the card pane) runs past the screen (known-limitations.md).
   Under either placement a reagent row's name never runs under the Source column, and no row carries
@@ -429,10 +429,10 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
   the menu closes on a pick or a click outside. With the menu open, press Escape (or `/tc hide`, or
   close the Professions window under the docked tree) → the menu closes with the window. In test
   mode a right-click opens no menu. Result:
-- **NAV-5. The swap mark both ways.** In the Recipe tree select a reagent and click the swap mark
-  (the `transfer` icon) → the Mats tree opens on it. In the Mats tree select a
-  recipe and click its swap mark → the Recipe tree shows it. With nothing to open (an enchant, an
-  herb no one crafts) the mark is dimmed and does nothing. Result:
+- **NAV-5. The Mats tree's swap mark.** (Its Recipe tree half is retired: round 3 R2 removed the
+  Recipe tree's swap mark, whose job ends with the Mats tree.) In the Mats tree select a recipe and
+  click its swap mark (the `transfer` icon) → the Recipe tree shows it. With nothing to open (an herb
+  no one crafts) the mark is dimmed and does nothing. Result:
 - **NAV-6. Show in Professions, then craft.** With the profession open, right-click a known recipe's
   row → Show in Professions → the Professions window selects that recipe. Craft it at once → it
   crafts with no "blocked action" or taint error (`/console taintLog 1`, then check the log). In

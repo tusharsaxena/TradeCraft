@@ -46,12 +46,21 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   on the next frame); a tab parented elsewhere, or one that appears while the window is already
   shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
   `Recipe tree ›` button opens and closes the tree.
-- Docked, the Recipe tree is 720 px wide (the window redo's decision 1) and not clamped to the screen,
+- Docked, the Recipe tree is 820 px wide (round 3 R2; 720 since the window redo's decision 1) and not clamped to the screen,
   so it never covers the Professions window. On a narrow screen or at a large UI scale its card pane
   runs past the right edge (at the default scale on a 16:9 screen, about 1365 units across, a
   Professions window ending near 1040 leaves room for less than half of it); floating, it clamps. A
-  fallback (float, or dock on the host's left, when the host's right edge plus 720 passes the screen)
-  waits on the owner's ruling after the in-game check (smoke rows TREE-14, TREE-23).
+  fallback (float, or dock on the host's left, when the host's right edge plus 820 passes the screen)
+  waits on the owner's ruling after the in-game check (smoke rows TREE-14, TREE-23). The fold mark
+  (342 px folded) is the player's own way to keep it on a narrow screen.
+- The Recipe tree's fold mark draws the declared `chevron-left` (open) and `chevron-right` (folded):
+  the mockup's split-pane icon is not in the LibKa0s icon catalog, so the chevrons stand in, pending
+  the owner's ruling (round 3 R2). With the pane folded the `+ Shopping list` button reads `+ List`.
+- The Recipe tree's column header band spans the whole window over both panes; the right pane's own
+  fill, divider and hairline start under it (round 3 R2), so the header does not show the split.
+- `transfer` stays declared on CLAUDE.md's icons line and shipped under `libs/` after the Recipe
+  tree's swap mark went (round 3 R2): the Mats tree's swap mark still draws it until R4 retires that
+  window, and pruning `media/icons` is a `libs/` edit, left to the next re-vendor.
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).

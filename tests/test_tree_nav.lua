@@ -368,9 +368,9 @@ end)
 
 -- ── Review Focus 2 ──────────────────────────────────────────────────────────────────────────
 
-test("tree nav: no other-tree target for an enchant or an unmade item; swap and the menu row are disabled; back at the start is a no-op", function()
+test("tree nav: no other-tree target for an enchant or an unmade item; the Mats tree's swap and the menu row are disabled; back at the start is a no-op", function()
     -- red under: a jump to a nil item, an enabled swap with nowhere to go, or Back erroring before
-    -- anything was opened
+    -- anything was opened (the Recipe tree has no swap mark since round 3 R2)
     local c = setup()
     local NS = c.NS
     local RT, MT, TN = NS.RecipeTree, NS.MatsTree, NS.TreeNav
@@ -380,11 +380,7 @@ test("tree nav: no other-tree target for an enchant or an unmade item; swap and 
     assertFalse(MT.CanBack())
     RT.ShowRecipe(I.enchant)
     assertTrue(TN.Target(RT.View():Node(), "recipe") == nil, "an enchant makes no item")
-    local swap = RT.Chrome().hb.extras.swap
-    assertFalse(swap:IsEnabled(), "the Recipe tree's swap is off")
-    assertEqual(swap:GetTint(), "icon.dim")
-    assertTrue(pcall(swap.__fire, swap, "OnClick", "LeftButton"), "a click never errors")
-    assertFalse(MT.IsShown(), "and opens nothing")
+    assertTrue(RT.Chrome().hb.extras.swap == nil, "the Recipe tree has no swap mark")
     rightClick(RT.View():Rows()[1])
     assertEqual(menus[1].rows[1].value, "other")
     assertTrue(isDisabled(menus[1].rows[1]), "the menu's other-tree row is disabled")
@@ -397,9 +393,6 @@ test("tree nav: no other-tree target for an enchant or an unmade item; swap and 
     assertTrue(isDisabled(menus[2].rows[1]), "and the menu row")
     assertFalse(MT.Back(), "one entry: back is a no-op")
     assertEqual(MT.View():Root().itemID, I.herb)
-    RT.ShowRecipe(I.dagger)
-    assertTrue(swap:IsEnabled(), "a recipe that makes an item: the swap is live")
-    assertEqual(swap:GetTint(), nil, "and not dimmed")
     MT.ShowItem(I.bar)
     assertTrue(TN.Target(MT.View():Node(), "mats").tree == "recipe", "two smelts make the bar")
     assertTrue(mswap:IsEnabled())
@@ -449,19 +442,14 @@ end)
 
 -- ── the swap mark ───────────────────────────────────────────────────────────────────────────
 
-test("tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; from the Mats Tree's selected recipe opens the Recipe Tree on it", function()
-    -- red under: the swap acting on the root while a row is selected, or opening the same tree
+test("tree nav: swap from the Mats Tree's selected recipe opens the Recipe Tree on it", function()
+    -- red under: the swap acting on the root while a row is selected, or opening the same tree (the
+    -- Recipe tree's half retired with its swap mark, round 3 R2)
     local c = setup()
     local NS = c.NS
     local RT, MT = NS.RecipeTree, NS.MatsTree
-    RT.ShowRecipe(I.dagger)
-    local swap = RT.Chrome().hb.extras.swap
-    swap:__fire("OnClick", "LeftButton")
-    assertEqual(MT.View():Root().itemID, I.daggerItem, "no selection: the root's made item")
-    rowFor(RT.View(), I.herb).select:__fire("OnClick", "LeftButton")
-    swap:__fire("OnClick", "LeftButton")
+    MT.ShowItem(I.herb)
     assertTrue(MT.IsShown())
-    assertEqual(MT.View():Root().itemID, I.herb, "the selected reagent's used-in")
     recipeRow(MT.View(), I.potion).select:__fire("OnClick", "LeftButton")
     MT.Chrome().hb.extras.swap:__fire("OnClick", "LeftButton")
     assertEqual(RT.Current(), I.potion, "the selected recipe in the Recipe tree")
@@ -495,9 +483,7 @@ test("tree nav: test mode acts on nothing through the menu, Ctrl-click, the hove
     rows[2].select:__fire("OnEnter")
     assertFalse(rows[2].mark:IsShown(), "no hover mark on a sample row")
     rows[2].select:__fire("OnLeave")
-    local swap = RT.Chrome().hb.extras.swap
-    assertFalse(swap:IsEnabled(), "the Recipe tree's swap is off in test mode")
-    assertFalse(NS.TreeNav.Swap(RT.View(), "recipe"), "and Swap refuses")
+    assertFalse(NS.TreeNav.Swap(RT.View(), "recipe"), "Swap refuses on the Recipe tree's sample")
     MT.Show()
     local mrows = MT.View():Rows()
     assertTrue(#mrows >= 2, "the Mats tree's sample")

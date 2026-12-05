@@ -49,6 +49,11 @@ local function treeRows()
     M.bool("tree.open", P.tree.open, L["Open the Recipe tree with the Professions window"],
         L["Whether the docked Recipe tree comes back when the Professions window opens. The Recipe tree button, the close mark and Escape set it."],
         { page = "tree", group = L["Recipe tree"], skipRender = true })
+    -- Whether the right pane is folded away (round 3 R2): the fold mark writes it (modules/RecipeTree.lua,
+    -- its one writer) into this character's store, so no profile switch, copy or reset reaches it.
+    M.bool("char.treeFolded", NS.defaults.char.treeFolded, L["Fold the Recipe tree's details pane"],
+        L["Whether the Recipe tree shows its tree alone, with the details pane folded away. The fold mark on its title bar sets it, for this character."],
+        { page = "tree", group = L["Recipe tree"], skipRender = true })
     M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],
         L["How many levels of sub-recipes the Recipe tree expands."], M.with(at, { validate = M.wholeIn(1, 4) }))
     M.pick("tree.fullDB", P.tree.fullDB,

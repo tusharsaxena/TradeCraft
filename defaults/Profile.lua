@@ -98,5 +98,7 @@ NS.defaults = {
     -- (modules/Shopping.lua), { { itemID, n, for = { recipeID, ... } } }; the tracked recipes
     -- (modules/Tracker.lua), { { recipeID, qty, done } }. The tracker's drop point (`trackerPoint`)
     -- is drag-only state no control sets, written by modules/Tracker.lua alone, with no default.
-    char = { known = {}, shopping = {}, tracked = {} },
+    -- Whether the Recipe tree's right pane is folded away (round 3 R2, `treeFolded`, its fold mark;
+    -- a schema row drawn by no control, written by modules/RecipeTree.lua through NS.SetByPath).
+    char = { known = {}, shopping = {}, tracked = {}, treeFolded = false },
 }

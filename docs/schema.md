@@ -25,6 +25,9 @@ TradeCraftDB
                                  --   only: need summed over every add, n = need less the bags
     tracked = {}                 -- the tracked recipes (modules/Tracker.lua): { { recipeID, qty, done } },
                                  --   done set on the edge into craftable (the one toast), cleared below it
+    treeFolded = false           -- the Recipe tree's right pane folded away (round 3 R2): a bool
+                                 --   row with skipRender, written through NS.SetByPath by the fold
+                                 --   mark (modules/RecipeTree.lua, its one writer)
                                  -- drag-only, no default: trackerPoint
   profiles.<name>
     enabled    = true            -- Enable Ka0s TradeCraft; /tc enable, /tc disable
@@ -153,7 +156,14 @@ reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySett
 `NS.SetByPath` (true on a show the player asked for, false on a close the host did not cause; the
 host's own hide, the stand-down and test mode write nothing), and `/tc set` and the resets reach it
 as rows. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and
-the Recipe tree page's row.
+the Recipe tree page's row. `char.treeFolded` (round 3 R2) is the schema's one char-scope row: the
+schema's `resolveRoot` sends a `char.*` path to AceDB's per-character store (`NS.db.char`, as
+`global.*` goes to `NS.db.global`), so `NS.SetByPath("char.treeFolded", v)` never writes the profile,
+and `NS.GetSetting` falls back to `NS.defaults.char`. Its one writer is the Recipe tree's fold mark
+(`RT.Fold`); it is a `bool` row drawn by no control (`skipRender`). A profile switch, copy or reset
+never reaches it (AceDB's profile reset leaves the char store, and Reset all settings only walks
+session rows), so the fold is per character, as the spec asks; the Recipe tree page's own Defaults
+button does reset it with that page's rows, as it does `tree.open`.
 
 ## Deferred rows
 
@@ -167,7 +177,8 @@ color row or class-color companion is stored. The reagent badges' colors (the pl
 same ruling: `tc.badgeGathered`, `tc.badgeVendor` and `tc.badgeCrafted` are skin owner tokens, and
 the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi`,
 `tc.barGlossLo` and `tc.barNeedleGlow`, the row ↗ mark's `tc.markGlow`) are owner tokens too and add
-no row; R1 stores nothing new.
+no row; R1 stores nothing new. R2's pane colors (`tc.paneBg`, `tc.paneDivider`, `tc.paneHairline`)
+are owner tokens and add no row.
 
 ## Migrations
 
@@ -185,4 +196,5 @@ empty default, so no stored shape changed and no step was needed. `char.shopping
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never
 shipped, so the review's move of the lock from `char.trackerLocked` to the row needs none either).
 `waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step. `tree.open` and
-`tree.locked` (v0.2.0's M2) are new keys with defaults: no step.
+`tree.locked` (v0.2.0's M2) are new keys with defaults: no step. `char.treeFolded` (round 3 R2) is a
+new char key with a default: no step.

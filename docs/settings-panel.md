@@ -49,7 +49,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
   `tree.open` (whether the docked tree comes back with the Professions window) is a schema row drawn
   by no control (`skipRender`): the `Recipe tree ›` button, the close mark and Escape write it, and
-  `/tc set` and the resets reach it like any row.
+  `/tc set` and the resets reach it like any row. `char.treeFolded` (round 3 R2: whether the right
+  pane is folded away) is a char-scope row drawn by no control (`skipRender`) on the same page: the
+  fold mark on the Recipe tree's title bar writes it, for this character; a profile switch, copy or
+  reset leaves it, and the page's Defaults button unfolds it.
 
 ## Mats bar
 

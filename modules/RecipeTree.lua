@@ -9,8 +9,15 @@ local _, NS = ...
 --             frame on every host show), W wide, at the host's strata (Compat.FrameStrata).
 --   floating  at tree.point (drag-only state, written by the title bar's drag stop alone),
 --             W x FLOAT_H, HIGH (LAYERS.STRATA.WINDOW).
--- ONE WIDTH (the window redo's decision 1): C.RECIPE_TREE.W (720) in both placements, the tree pane
--- C.RECIPE_TREE.TREE_W (330) and the card pane the rest; RT.Width() answers the width laid out.
+-- ONE WIDTH (the window redo's decision 1): C.RECIPE_TREE.W (820 since round 3 R2) in both placements,
+-- the tree pane C.RECIPE_TREE.TREE_W (330) and the card pane the rest; RT.Width() answers the width
+-- laid out. FOLDED (round 3 R2, the fold mark): C.RECIPE_TREE.FOLD_W (342, the tree pane and its two
+-- margins) in both placements, the right pane off (the view's SetDetailShown) and the title fitted
+-- between the left edge and the marks (the chrome's SetTitleFit). The fold is char.treeFolded, a
+-- char-scope bool row drawn by no control and written here alone, so a profile switch, copy or reset
+-- never reaches it and a /reload keeps it. A selection while folded does not unfold it. Folding a
+-- floating window re-anchors it TOPLEFT where it stands first (as RT.Float does), so its left edge
+-- stays; docked, the window's left edge is anchored to the host either way.
 -- Placement() is "docked" exactly when tree.dock is true and the follower IsVisible(); otherwise
 -- "floating". THE FOLLOWER is a 1x1 frame of ours parented to ProfessionsFrame: its OnShow / OnHide
 -- drive the docked window (RT.OnHostShown). Nothing is hooked on ProfessionsFrame and no field is
@@ -43,13 +50,15 @@ local _, NS = ...
 -- un-pin it. A re-fired selection of the same recipe keeps its folds.
 --
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
--- placements, the marks swap · shop · dock · lock · settings · close, the test strip, the column header
+-- placements, the marks shop · fold · dock · lock · settings · close (round 3 R2 removed the swap mark:
+-- its "open in the other tree" job ends with the Mats tree), the test strip, the column header
 -- Reagent / Source / Have (and the go column, modules/TreeRows.lua), the action bar (the stepper,
--- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The swap mark (`transfer`, v0.2.0's M4) opens the
--- selected row (the root when none) in the Mats tree (NS.TreeNav.Swap); with no target there (no
--- recipe, an enchant) it is disabled and dimmed, repainted after every paint of the view. The shop mark
--- (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle); its
--- art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
+-- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The shop
+-- mark (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle);
+-- its art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
+-- The fold mark (round 3 R2) folds the right pane away and back (RT.Fold); its art is the declared
+-- `chevron-left` while open and `chevron-right` while folded (the mockup's split-pane icon is not in
+-- the catalog: pending the owner, docs/known-limitations.md), its glyph `«`.
 --
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while
@@ -97,6 +106,7 @@ local function openWanted() return NS.GetSetting("tree.open") == true end
 local function locked() return NS.GetSetting("tree.locked") == true end
 local function now() return Compat.FrameTime() end
 local function setOpen(v) NS.SetByPath("tree.open", v) end
+local function folded() return NS.GetSetting("char.treeFolded") == true end
 
 -- A refusal while stood down, printed: true when refused (before any state moves).
 local function refused()
@@ -130,7 +140,7 @@ local function savePoint()
     if store and point then store.point = { point, relativePoint, x, y } end
 end
 
-local function placeFloating()
+local function placeFloating(w)
     local store = treeStore()
     local pt = store and store.point
     frame:ClearAllPoints()
@@ -139,11 +149,11 @@ local function placeFloating()
     else
         frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end
-    frame:SetSize(WIN.W, WIN.FLOAT_H)
-    laidW = WIN.W
+    frame:SetSize(w, WIN.FLOAT_H)
+    laidW = w
     frame:SetClampedToScreen(true)
     frame:SetFrameStrata(LAYERS.STRATA.WINDOW)
-    if view then view:Layout(WIN.W) end
+    if view then view:Layout(w) end
 end
 
 --- How far past ProfessionsFrame's right edge a docked surface starts: other addons' side tabs (the
@@ -155,21 +165,26 @@ function RT.DockX()
     return offset + WIN.GAP
 end
 
-local function placeDocked()
+local function placeDocked(w)
     local x = RT.DockX()
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, 0)
     frame:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", x, 0)
-    frame:SetWidth(WIN.W)
-    laidW = WIN.W
+    frame:SetWidth(w)
+    laidW = w
     frame:SetClampedToScreen(false)   -- clamped, a narrow screen would push it over the host
     frame:SetFrameStrata(Compat.FrameStrata(pf))
-    if view then view:Layout(WIN.W) end
+    if view then view:Layout(w) end
 end
 
---- The width the window was laid out at: C.RECIPE_TREE.W in both placements (decision 1).
+--- The width the window was laid out at: C.RECIPE_TREE.W in both placements (decision 1), or
+--- C.RECIPE_TREE.FOLD_W while folded (round 3 R2).
 --- @return number
 function RT.Width() return laidW or WIN.W end
+
+--- Whether the right pane is folded away (char.treeFolded).
+--- @return boolean
+function RT.IsFolded() return folded() end
 
 local paintMarks   -- defined with the marks below
 
@@ -177,7 +192,11 @@ local paintMarks   -- defined with the marks below
 local function place()
     if not frame then return end
     placed = RT.Placement()
-    if placed == "docked" then placeDocked() else placeFloating() end
+    local fold = folded()
+    local w = fold and WIN.FOLD_W or WIN.W
+    if placed == "docked" then placeDocked(w) else placeFloating(w) end
+    if view then view:SetDetailShown(not fold) end
+    chrome:SetTitleFit(fold)
     paintMarks()
 end
 
@@ -187,7 +206,7 @@ local function placeSoon()
     NS.addon:ScheduleTimer(function() place() end, 0)
 end
 
--- ── the marks: swap, shop, dock, lock, settings, close ─────────────────────────────────────
+-- ── the marks: shop, fold, dock, lock, settings, close ─────────────────────────────────────
 
 local function marks() return chrome and chrome.hb end
 
@@ -195,6 +214,15 @@ local function dockTip()
     if RT.Placement() == "docked" then return L["Undock"] end
     if Compat.Shown(pf) then return L["Dock beside the Professions window"] end
     return L["Docks beside the Professions window when it opens"]
+end
+
+-- The fold mark's face: the chevron that points the pane away while open, back while folded.
+local function paintFold(fold)
+    if not fold then return end
+    local isFolded = folded()
+    local foldArt = isFolded and art("chevron-right") or art("chevron-left")
+    if foldArt and type(fold.SetArt) == "function" then fold:SetArt(foldArt) end
+    fold.__tip = isFolded and L["Show the details pane"] or L["Hide the details pane"]
 end
 
 paintMarks = function()
@@ -209,8 +237,7 @@ paintMarks = function()
     -- docs/ARCHITECTURE.md until LibKa0s publishes a setter).
     if dock then dock.__tip = dockTip() end
     if lock and type(lock.SetArt) == "function" then lock:SetArt(locked() and "lock" or "unlock") end
-    local live = view ~= nil and NS.TreeNav.Live(view)
-    NS.TreeChrome.SetMarkEnabled(extras.swap, live and NS.TreeNav.Target(view:SelectedNode(), "recipe") ~= nil)
+    paintFold(extras.fold)
     frame:SetMovable(not locked())
 end
 
@@ -221,13 +248,13 @@ local function dockClick()
 end
 
 -- The title-bar extras (standalone-windows, *Title-bar controls*), inward of settings and close:
--- swap · shop · dock · lock, catalog art names resolved by LibKa0s-Media.
+-- shop · fold · dock · lock, catalog art names resolved by LibKa0s-Media.
 local function extras()
     return {
-        { key = "swap", icon = art("transfer"), glyph = L["‹›"], onClick = function() NS.TreeNav.Swap(view, "recipe") end,
-          tip = L["Open in the other tree"] },
         { key = "shop", icon = art("cart"), glyph = L["$"], onClick = function() NS.ShoppingWindow.Toggle() end,
           tip = L["Show or hide the shopping list"] },
+        { key = "fold", icon = art("chevron-left"), glyph = L["«"], onClick = function() RT.Fold() end,
+          tip = L["Hide the details pane"] },
         { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
         { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
     }
@@ -447,15 +474,36 @@ function RT.ToggleFromButton(recipeID)
     return RT.ShowRecipe(recipeID)
 end
 
+-- tree.point takes the window's current screen spot by its top left (a window not yet on screen
+-- has none to take, and keeps its point).
+local function keepTopLeft(f)
+    local store = treeStore()
+    local left, top = tonumber(f:GetLeft()), tonumber(f:GetTop())
+    if store and left and top then store.point = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+end
+
 --- Float the window where it is now (the docked title bar's drag, the dock mark): tree.point takes
 --- its current screen spot, then tree.dock = false through the seam.
 function RT.Float()
     local f = ensureFrame()
-    local store = treeStore()
-    local left, top = tonumber(f:GetLeft()), tonumber(f:GetTop())
-    if store and left and top then store.point = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+    keepTopLeft(f)
     NS.SetByPath("tree.dock", false)
     place()
+end
+
+--- Fold the right pane away (true), bring it back (false) or toggle it (nil): the fold mark. Writes
+--- char.treeFolded through the seam and re-places the window; a floating window keeps its left edge
+--- (re-anchored TOPLEFT where it stands first). Refused while stood down.
+--- @param on boolean|nil
+--- @return boolean folded
+function RT.Fold(on)
+    if refused() then return folded() end
+    if on == nil then on = not folded() end
+    on = on == true
+    if frame and placed == "floating" and on ~= folded() then keepTopLeft(frame) end
+    NS.SetByPath("char.treeFolded", on)
+    place()
+    return on
 end
 
 --- Dock the window (the dock mark): tree.dock = true through the seam. With the Professions window

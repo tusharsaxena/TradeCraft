@@ -69,7 +69,10 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- 0.35), a light and a shade rather than a hue, so they follow no library token; and the needle's
 -- glow in `tc.barNeedleGlow` (white at 0.7, the skin's body text elsewhere, as `tc.barMarker`). The
 -- row ↗ mark's glow under the pointer is `tc.markGlow` (gold at 0.6, the skin's own glow color,
--- `glow.color`, elsewhere).
+-- `glow.color`, elsewhere). Round 3 R2 (the separated right pane): the right pane's fill in
+-- `tc.paneBg` (the mockup's #0f0d0a, the skin's inset fill, `input.bg`, elsewhere), behind a 2 px
+-- divider in `tc.paneDivider` (black, the skin's bar border elsewhere) and a 1 px hairline in
+-- `tc.paneHairline` (the mockup's #3a3122, the skin's window border elsewhere).
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -97,6 +100,9 @@ NS.SKIN_TOKENS = {
     ["tc.barGlossLo"]   = { default = { 0, 0, 0, 0.35 } },
     ["tc.barNeedleGlow"] = { default = { 1, 1, 1, 0.7 }, follow = "text.body" },
     ["tc.markGlow"]     = { default = { 1, 0.82, 0, 0.6 }, follow = "glow.color" },
+    ["tc.paneBg"]       = { default = { 0.059, 0.051, 0.039, 1 }, follow = "input.bg" },
+    ["tc.paneDivider"]  = { default = { 0, 0, 0, 1 }, follow = "bar.border" },
+    ["tc.paneHairline"] = { default = { 0.227, 0.192, 0.133, 1 }, follow = "win.border" },
     ["tc.catHerb"]      = { default = { 0.435, 0.827, 0.478, 1 } },
     ["tc.catMetal"]     = { default = { 0.620, 0.659, 0.718, 1 } },
     ["tc.catHide"]      = { default = { 0.800, 0.620, 0.400, 1 } },

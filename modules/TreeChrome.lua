@@ -42,6 +42,8 @@ local TREE, LAYERS = C.TREE, C.LAYERS
 
 -- What a centered title keeps clear of at each edge, the table S.TitleBar's `place` is given.
 local TITLE_PLACE = { left = 8, right = 8 }
+-- A fitted title's gap to the leftmost mark (Chrome:SetTitleFit, the folded Recipe tree).
+local TITLE_GAP = 4
 -- The title bar's inset from the window's top edge, and the body's gap under the column header.
 local TITLE_INSET, BODY_GAP = 1, 2
 -- Read by NS.TrackerRows: the tracker's rows hang from the title bar, this far in from each side.
@@ -287,6 +289,47 @@ function Chrome:HeightFor(bodyH)
 end
 
 function Chrome:SetTitle(text) self.title:SetText(text or "") end
+
+-- The narrow title: LEFT at TITLE_PLACE.left, its right bound TITLE_GAP px left of the leftmost mark
+-- (`hb.right` is outermost first), one line, so the client cuts it with an ellipsis. Wide again, the
+-- skin's own anchor and alignment come back through S.TitleBar.
+local function fitTitle(chrome)
+    local fs, bar = chrome.title, chrome.titleBar
+    if not chrome.titleNarrow then
+        if not chrome.titleFitted then return end
+        chrome.titleFitted = false
+        fs:ClearAllPoints()
+        fs:SetPoint("CENTER", bar, "CENTER", 0, 0)
+        NS.Skin.TitleBar(bar, { text = fs, place = TITLE_PLACE })
+        return
+    end
+    local right = chrome.hb and chrome.hb.right or {}
+    local leftmost = right[#right] and right[#right].frame
+    fs:ClearAllPoints()
+    fs:SetPoint("LEFT", bar, "LEFT", TITLE_PLACE.left, 0)
+    if leftmost then
+        fs:SetPoint("RIGHT", leftmost, "LEFT", -TITLE_GAP, 0)
+    else
+        fs:SetPoint("RIGHT", bar, "RIGHT", -TITLE_PLACE.right, 0)
+    end
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    chrome.titleFitted = true
+end
+
+--- Fit the title to a narrow window (round 3 R2: the Recipe tree folded to its tree pane, about
+--- 342 px): left-anchored and bounded by the leftmost mark, so it shortens rather than runs under the
+--- marks. Off, it is placed by the skin again (centered under every skin today). A skin switch's
+--- re-anchor (S.TitleBar's `place`) is undone after it: the fit is a NS.SkinPaint target.
+--- @param narrow boolean
+function Chrome:SetTitleFit(narrow)
+    self.titleNarrow = narrow == true
+    if not self.fitPainted then
+        self.fitPainted = true
+        NS.SkinPaint(self.title, function() if self.titleNarrow then fitTitle(self) end end)
+    end
+    fitTitle(self)
+end
 
 --- The Footer's left line (the host's status: a roll-up, a count, a total).
 function Chrome:SetStatus(text) self.footer:SetLeft(text or "") end

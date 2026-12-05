@@ -187,6 +187,8 @@ Kit.run{
         -- the Recipe tree's reopen tab on the Professions window's right edge
         "test_tree_reopen",
         "test_tree_chrome",
+        -- the round 3 window: the separated right pane and the fold mark (char.treeFolded)
+        "test_tree_fold",
         -- the Mats tree window and moving between the trees (v0.2.0's M4)
         "test_mats_tree",
         "test_tree_nav",

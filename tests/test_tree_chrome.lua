@@ -53,25 +53,23 @@ test("tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating
     c.done()
 end)
 
-test("tree chrome: the header marks are extras, then settings, then close", function()
-    -- red under: marks in another order, the swap mark missing, or live with nothing to swap to
+test("tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark", function()
+    -- red under: the round 3 swap mark still there (its job ends with the Mats tree), the fold mark
+    -- missing, or marks in another order
     local c, P = setup()
     local NS, L = c.NS, c.NS.L
     local RT = NS.RecipeTree
     openHost(c, P)
     local hb = RT.Chrome().hb
-    assertEqual(table.concat(hb.order, ","), "swap,shop,dock,lock,settings,close")
-    local swap = hb.extras.swap
-    assertEqual(NS.Constants.ICONS_PENDING["transfer"], nil, "transfer is restored (D6)")
-    assertEqual(swap:GetArt(), "transfer", "the swap mark draws its icon")
-    assertFalse(swap:IsEnabled(), "disabled with no recipe shown (M4 wires it)")
-    assertEqual(swap:GetTint(), "icon.dim", "and dimmed")
-    assertEqual(swap.__tip, L["Open in the other tree"], "its tooltip")
-    assertTrue(pcall(swap.__fire, swap, "OnClick", "LeftButton"), "a click does nothing and never errors")
+    assertEqual(table.concat(hb.order, ","), "shop,fold,dock,lock,settings,close")
+    assertTrue(hb.extras.swap == nil, "no swap mark")
+    local fold = hb.extras.fold
+    assertEqual(fold:GetArt(), "chevron-left", "the fold mark draws a declared chevron")
+    assertEqual(fold.__tip, L["Hide the details pane"], "its tooltip")
     c.done()
 end)
 
-test("tree chrome: the title marks are swap, shop, dock, lock, settings, close; shop toggles the shopping list", function()
+test("tree chrome: the shop mark toggles the shopping list", function()
     -- red under: no way to the shopping list from the tree (the owner could not find it), or the mark
     -- drawn with art no shipped file backs (cart is not on CLAUDE.md's icons line)
     local c, P = setup()
@@ -79,7 +77,7 @@ test("tree chrome: the title marks are swap, shop, dock, lock, settings, close; 
     local RT, SW = NS.RecipeTree, NS.ShoppingWindow
     openHost(c, P)
     local hb = RT.Chrome().hb
-    assertEqual(table.concat(hb.order, ","), "swap,shop,dock,lock,settings,close")
+    assertEqual(table.concat(hb.order, ","), "shop,fold,dock,lock,settings,close")
     local shop = hb.extras.shop
     assertEqual(NS.Constants.ICONS_PENDING.cart, nil, "cart is restored (owner ruling, window redo)")
     assertEqual(shop:GetArt(), "cart", "the shop mark draws its cart art")

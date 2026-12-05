@@ -20,7 +20,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
 
-### test_schema.lua (8)
+### test_schema.lua (9)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -30,6 +30,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: every page the plan lists carries its rows, the pages in the plan's order
 - schema: every schema row has defaults + enUS
+- schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
 
 ### test_locale.lua (8)
 
@@ -259,7 +260,7 @@ Total.
 ### test_recipe_tree.lua (41)
 
 - recipe tree: one frame, a child of UIParent in both placements
-- recipe tree: docked and floating are the same width (720) and the tree pane is 330
+- recipe tree: docked and floating are 820 px wide, the tree pane is 330 and the right pane 490
 - recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
 - recipe tree: never writes to ProfessionsFrame
 - recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
@@ -320,8 +321,8 @@ Total.
 ### test_tree_chrome.lua (16)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
-- tree chrome: the header marks are extras, then settings, then close
-- tree chrome: the title marks are swap, shop, dock, lock, settings, close; shop toggles the shopping list
+- tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark
+- tree chrome: the shop mark toggles the shopping list
 - tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
 - tree rows: no row carries sub-text under its name
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
@@ -335,6 +336,14 @@ Total.
 - tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
 - tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
+
+### test_tree_fold.lua (5)
+
+- recipe tree: the right pane sits on tc.paneBg behind a 2 px tc.paneDivider and a 1 px tc.paneHairline
+- recipe tree: the fold mark folds the right pane away to 342 px and back; a row selected while folded does not unfold it
+- recipe tree: folding a floating window keeps its left edge; docked, the left edge stays on the host
+- recipe tree: the fold survives a reload and a profile switch, copy or reset leaves it alone
+- tree chrome: folded at 342 px the title never overlaps the marks
 
 ### test_mats_tree.lua (8)
 
@@ -357,9 +366,9 @@ Total.
 - tree nav: every live row with a target shows its mark, a sibling of the select button
 - tree nav: ctrl-click opens the other tree; shift-click links to chat and opens nothing
 - tree nav: the right-click menu offers open in the other tree, Show in Professions, link to chat, + Shopping list, Track
-- tree nav: no other-tree target for an enchant or an unmade item; swap and the menu row are disabled; back at the start is a no-op
+- tree nav: no other-tree target for an enchant or an unmade item; the Mats tree's swap and the menu row are disabled; back at the start is a no-op
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
-- tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; from the Mats Tree's selected recipe opens the Recipe Tree on it
+- tree nav: swap from the Mats Tree's selected recipe opens the Recipe Tree on it
 - tree nav: test mode acts on nothing through the menu, Ctrl-click, the hover mark or the swap
 - tree nav: the go mark leaves the name its room, keeps the row's hover and routes the row's clicks
 - tree nav: a repaint under a resting pointer keeps the hover mark on the row's new node
@@ -836,7 +845,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 9 |
-| test_schema.lua | 8 |
+| test_schema.lua | 9 |
 | test_locale.lua | 8 |
 | test_database.lua | 5 |
 | test_bus.lua | 5 |
@@ -854,6 +863,7 @@ Total.
 | test_recipe_tree.lua | 41 |
 | test_tree_reopen.lua | 14 |
 | test_tree_chrome.lua | 16 |
+| test_tree_fold.lua | 5 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 20 |
 | test_recipe_card.lua | 22 |
@@ -888,4 +898,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **666** |
+| **Total** | **672** |

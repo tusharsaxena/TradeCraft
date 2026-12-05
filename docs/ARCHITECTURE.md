@@ -53,8 +53,10 @@ Every surface the two designs name ships, in five layers:
   (`NS.TreeReopen`) opens it again; dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
-  `TradeCraft - Recipe Tree` (720 px wide in both placements, its marks swap, shop, dock, lock,
-  settings and close), the column header, Character Ledger-style header bands for the recipe and its
+  `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, fold, dock, lock,
+  settings and close; the fold mark folds the right pane away to the 342 px tree pane alone,
+  remembered per character in `char.treeFolded`; the right pane sits on its own darker fill behind a
+  black divider and a hairline), the column header, Character Ledger-style header bands for the recipe and its
   crafted reagents, striped rows with tooltips and a go column (`NS.TreeRows`), an
   action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
   `NS.TreeCard` over the pure `NS.RecipeCard`, laid out as ItemTree's tooltip by the window redo's R2:
@@ -79,8 +81,8 @@ Every surface the two designs name ships, in five layers:
   mat (Used in / Uses / Status / Can), with back and forward through what it opened. The two trees
   link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,
   Shift-click links the item, a right-click opens the row menu (open in the other tree, Show in
-  Professions, link, + Shopping list, Track) and each title bar's swap mark opens the selected row
-  in the other tree. Test mode's sample acts on nothing through any of them (`NS.TreeNav.Live`).
+  Professions, link, + Shopping list, Track) and the Mats tree's swap mark opens its selected row
+  in the Recipe tree (the Recipe tree's swap mark went with round 3 R2). Test mode's sample acts on nothing through any of them (`NS.TreeNav.Live`).
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
   window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`, `TradeCraft - Shopping List` on the
   shared chrome since v0.2.0's M6), the tracker

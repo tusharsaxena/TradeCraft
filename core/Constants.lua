@@ -63,13 +63,14 @@ C.LAYERS = {
 C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 
 -- The Recipe tree (modules/RecipeTree.lua), one window in two placements: its global name (the
--- UISpecialFrames entry), its ONE width in both placements and its tree pane's width (the card pane
--- takes the rest; the window redo's decision 1), its height while floating (docked, it takes the
--- host's), its gap past ProfessionsFrame's right edge (and past any side tab another addon hangs
--- there). The title bar's height is the skin's title.height, read by S.TitleBar's `place`
+-- UISpecialFrames entry), its ONE width in both placements (820 since round 3 R2, so the reagent
+-- card's Used in columns fit) and its tree pane's width (the card pane takes the rest, 490 with its
+-- margins; the window redo's decision 1), its height while floating (docked, it takes the host's),
+-- its gap past ProfessionsFrame's right edge (and past any side tab another addon hangs there), and
+-- its width with the right pane folded away (round 3 R2: the tree pane and its two margins). The title bar's height is the skin's title.height, read by S.TitleBar's `place`
 -- (modules/TreeChrome.lua). The reopen tab (modules/TreeReopen.lua), shown on the same edge while the
 -- tree is closed: TAB_W x TAB_H, its chevron TAB_ICON square.
-C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 720, TREE_W = 330, FLOAT_H = 480, GAP = 2,
+C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 820, TREE_W = 330, FLOAT_H = 480, GAP = 2,
     TAB_W = 24, TAB_H = 96, TAB_ICON = 16 }
 
 -- The Mats tree (modules/MatsTree.lua), a floating window of one pane (a mat and the recipes that use
@@ -101,13 +102,18 @@ C.ICONS_PENDING = {}
 -- window redo's decision 4), and the square of that mark's glow under the pointer (round 3 R1: the
 -- header mark's 12 px art plus 1 px each side, a halo rather than a second arrow); and the least width
 -- a detail line keeps for its name, so a long right-hand value and note are cut before the name is
--- (modules/TreeView.lua).
+-- (modules/TreeView.lua). Round 3 R2: the `+ Shopping list` button's width while the right pane is
+-- folded away (it reads `+ List`), and the right pane's divider (black) and hairline (the border
+-- color) widths, between the panes.
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14,
     LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
     QTY_MAX = 99, PAD = 6, GAP = 4,
     COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, GO_W = 22, GLOW = 14, NAME_MIN_W = 120,
+    SHOP_W_FOLDED = 60, DIVIDER_W = 2, HAIRLINE_W = 1,
 }
+-- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px.
+C.RECIPE_TREE.FOLD_W = C.RECIPE_TREE.TREE_W + 2 * C.TREE.PAD
 
 -- The recipe card (modules/TreeCard.lua and modules/TreeCardBar.lua, the window redo's R2): the gap
 -- above each section's head, the skill bar's height, the height of the bar's line (the bar, then its
