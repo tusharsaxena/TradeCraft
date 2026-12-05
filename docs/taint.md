@@ -10,14 +10,19 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
   texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
   (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
-  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. The Recipe tree
+  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. Round 4's row tooltip
+  post-hooks each pooled recipe row's own OnEnter and OnLeave (`HookScript`, once per row, when its
+  decoration is made): the row's scripts run first and untouched, nothing is written to the row, and
+  the hooks only call LibKa0s-Tooltip-1.0 (they do nothing while stood down or with no pip shown). The Recipe tree
   (v0.2.0's M2) is one window of ours, always parented to UIParent; docked, it is only anchored to
   ProfessionsFrame's right edge (past other addons' side tabs, read on every host show through
   pcall-guarded geometry reads). A 1x1 follower frame of ours, parented to ProfessionsFrame, drives
   the docked window through its own OnShow / OnHide; nothing is hooked on ProfessionsFrame and
-  nothing is written to it. The reopen tab (`NS.TreeReopen`), shown on that edge while the tree is
+  nothing is written to it. The side button (`NS.TreeReopen`), shown on that edge while the tree is
   closed, is a plain Button of ours parented to UIParent and only anchored to ProfessionsFrame; it
-  follows the same follower and the window's own OnShow / OnHide, with no hook and no OnUpdate.
+  follows the same follower and the window's own OnShow / OnHide, with no hook and no OnUpdate. To
+  find its slot it only reads other addons' side tabs (`Compat.EdgeColumn`: shown, non-forbidden
+  frames, every geometry read pcall- and secret-guarded); it never writes to or hooks them.
   The window's library Footer runs LibKa0s-Core's pixel watch, which
   post-hooks `SetScale` on the window and each ancestor; the window is UIParent's in both
   placements, so the walk is window → UIParent and never reaches ProfessionsFrame (v0.2.0's M3,

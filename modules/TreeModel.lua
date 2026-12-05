@@ -292,7 +292,7 @@ local function usedInRoot(itemID, ctx)
     return node
 end
 
--- The root of the Recipe tree's mat view (round 3 R3: a mats-bar slot, the recipe root's ↗): the item
+-- The root of the Recipe tree's mat view (round 3 R3: a mats-bar slot, the recipe root's Ctrl-click): the item
 -- alone, one header band with no children; the recipes using it are the reagent card's Used in tab.
 -- It counts them (the status line's "Used in N recipes · K known").
 local function matRoot(itemID, ctx)

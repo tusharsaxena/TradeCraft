@@ -6,49 +6,41 @@ local addonName, NS = ...
 -- children) and a select button (icon, name, then one cell per fixed column, right to left, under the
 -- chrome's column labels). The row itself takes no click, so no button sits inside another. No row
 -- carries sub-text under or beside its name (the window redo's decision 3): the Source column says
--- what v0.2.0's gray note said, and the detail is in the tooltip. A third sibling, the ↗ MARK
--- (`row.mark`, the window redo's decision 4), shows where the node's item is used. It sits in its own
--- go column (C.TREE.GO_W, 22 px) at the row's far right, after every cell, so it never covers the
--- name or the Source text: an `external-link` header mark (LibKa0s-Widgets' HeaderButton) with a
--- glyph when its art is pending. Round 3 R1 (spec 4) keeps it ALWAYS UP on every row whose node has
--- an item (NS.TreeNav.UsedInTarget; an enchant's root has none) while the view is live
--- (NS.TreeNav.Live: never on test mode's sample).
--- AT REST it is dimmed (`SetTint("icon.dim")`); HOT, while the pointer is on the row, the band or the
--- mark, it takes the title-bar marks' hot color (`SetTint("text.link")`, the header mark's own paint
--- with the pointer on it, so all three read alike) and a soft ADD-blend glow lights behind it
--- (`row.markGlow`, the same art a little larger, in `tc.markGlow`). TR.MarkState reads which. The mark
--- has its own tooltip, "Show where it's used" (the HeaderButton spec's `tip`): on the mark the row's
--- item tooltip is not shown, and a repaint under a pointer resting on the mark leaves the mark's
--- tooltip up (Review Focus 1). A plain click on it shows where the item is used (round 3 R3,
--- NS.TreeNav.ShowUsedIn: a reagent's card on its Used in tab, the recipe root's made item in the mat
--- view), and a right-click or Shift-click there does what it does on the rest of the row. A repaint
--- follows the row's new node.
+-- what v0.2.0's gray note said, and the detail is in the tooltip. Round 4 (the owner's feedback)
+-- took the row's ↗ mark and its go column away: Ctrl-click and the row menu's first row show where
+-- the item is used, and a reagent card's Used in tab lists it.
 --
 -- HEADER BANDS (the window redo's decision 2, Character Ledger's buildHeader): the root row (the mat
 -- view's mat too), and every crafted reagent with children (TR.IsBand), draws as a band: a fill in
 -- `tc.headerBg` (which follows `list.header.bg`; no hairline, no stripe, no hover wash), inset by the
 -- band's depth so a nested band indents; the chevron at its left; the name in the `heading` text token
 -- on its own GameFontNormal string (`row.bandName`, a size up from a plain row's, as Character Ledger's
--- header reads); the Have cell (the root's craft count `×N`, a reagent's have/need) and the ↗ mark at
--- its right. The Source cell is hidden on a band and the name runs up to the count. The band's fill is
+-- header reads); the Have cell (the root's craft count `×N`, a reagent's have/need) at its right. The Source cell is hidden on a band and the name runs up to the count. The band's fill is
 -- a NS.SkinPaint target, so a skin switch repaints it with no rebuild. A band can be selected (its card
--- shows), so a selected band takes the list's selection (S.ListRow's `selected`: the wash and the
--- `list.selOutline` edge), and nothing else of the row washes.
+-- shows), so a selected band takes the selection's wash and edge (below), and no stripe or hover.
 --
 -- THE CLICKS on the select button (v0.2.0's M4, its spec 7): a plain click selects the node (on a
 -- nested band it also folds or unfolds it: the view's expand state, View:Toggle), Ctrl-click shows
--- where its item is used (NS.TreeNav.ShowUsedIn, as the ↗ does; round 3 R4), Shift-click links its
+-- where its item is used (NS.TreeNav.ShowUsedIn; round 3 R4), Shift-click links its
 -- item to chat (opening nothing), and a right-click opens the row menu (NS.TreeNav.OpenMenu). Only a
 -- plain click folds. The ROOT band's plain click only selects it (its recipe card shows, the tree stays
 -- open): it is the way back to the recipe card, and folding the root would empty the tree; its chevron
--- folds it (R1 review ruling, pending the owner). On a view that is not live (test mode) only the plain
+-- folds it (R1 review ruling), and so does a double-click on it (round 4, the owner). The client sends
+-- a double-click's second click as OnDoubleClick in place of OnClick, so on a nested band, whose
+-- first click already folded it, a double-click does nothing more. On a view that is not live (test mode) only the plain
 -- click works.
 --
--- THE WASHES come from the skin's list rows (S.ListRow on the row frame): the stripe on every other
--- row of the list, the hover while the pointer is on the row, the selection on the selected node. A
--- band takes the selection alone (Character Ledger's headers take no stripe or hover either). The
--- state is a table, re-sent on every paint and every enter and leave, so a skin switch repaints the
--- latest one.
+-- THE WASHES. The stripe on every other plain row is the skin's (S.ListRow on the row frame, its
+-- state re-sent on every paint, enter and leave, so a skin switch repaints the latest one). Round 4
+-- (the owner: "make it more obvious which one is selected and which one is hovered") draws the hover
+-- and the selection itself, so the two never read alike: the hover is a light wash in `tc.rowHover`
+-- (`row.hoverFill`, the skin's `list.hover` elsewhere) on a plain row; the selection is a stronger
+-- wash in `tc.rowSel` (`row.selFill`, gold under Ka0s Default, `list.sel` elsewhere) with a
+-- C.TREE.SEL_EDGE px accent at its left edge in `tc.rowSelEdge` (`row.selEdge`, gold, the selected
+-- tab's line, `tab.onLine`, elsewhere) on a plain row. A selected row under the pointer shows both. A
+-- band takes the selection's wash alone, inset with its depth: no edge (the owner, round 4: "the
+-- yellow bar on the left of the section header looks weird"), and no stripe or hover (Character
+-- Ledger's headers take neither). TR.WashState reads which a row shows.
 --
 -- THE TOOLTIP (LibKa0s-Tooltip-1.0's body placement, beside the window: standalone-windows *Tooltip
 -- placement*). The recipe root keeps the Ka0s line tooltip: it names the node and gives its note, its
@@ -62,17 +54,16 @@ local addonName, NS = ...
 -- A paint under a pointer that has not moved (a wheel scroll, a rebuild) re-shows it for the node
 -- now under the pointer.
 --
--- THE NAME is bounded: it never runs under the fixed cells or the go column. It takes its own width up
+-- THE NAME is bounded: it never runs under the fixed cells. It takes its own width up
 -- to what the tree pane leaves after the indent, the toggle, the icon and the cells (the view tells the
--- pane's width, `view.treeWidth`; a band's cells are the count and the go column alone), one line, cut
+-- pane's width, `view.treeWidth`; a band's cell is the count alone), one line, cut
 -- with an ellipsis. `row.name` is the string in use: `row.plainName` (GameFontHighlightSmall, `body`)
 -- on a plain row, `row.bandName` (GameFontNormal, `heading`) on a band; the other is hidden.
 --
--- THE SELECT BUTTON spans the row to its right edge, under the go column, so a pointer that enters the
--- row from the card pane's side gets the hover, the tooltip and the mark at once; the mark sits a
--- frame level above it and takes its own clicks while it shows.
+-- THE SELECT BUTTON spans the row to its right edge, so a pointer that enters the row from the card
+-- pane's side gets the hover and the tooltip at once.
 --
--- THE COLUMNS (NS.TreeRows.RecipeColumns): Reagent (flex) / Source / Have / the go column (no label).
+-- THE COLUMNS (NS.TreeRows.RecipeColumns): Reagent (flex) / Source / Have.
 -- The Source cell is the node's kind word in its `tc.badge*` token; the Have cell is v0.1.0's count
 -- text.
 
@@ -81,12 +72,6 @@ local TR = NS.TreeRows
 local L, C = NS.L, NS.Constants
 local TREE = C.TREE
 local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
-
---- The go column's width (C.TREE.GO_W): the ↗ mark's own column.
-TR.GO_W = TREE.GO_W
-
--- The go column, last in the columns: no label and no cell (the mark sits in it).
-local GO_COLUMN = { key = "go", title = "", width = TREE.GO_W, justify = "CENTER" }
 
 local KIND = {
     crafted  = { word = L["Crafted"], token = "tc.badgeCrafted" },
@@ -131,19 +116,29 @@ function TR.RecipeColumns()
         { key = "name", title = L["Reagent"], justify = "LEFT" },
         { key = "source", title = L["Source"], width = TREE.COL_SOURCE, justify = "LEFT", cell = sourceCell },
         { key = "have", title = L["Have"], width = TREE.COL_HAVE, justify = "RIGHT", cell = haveCell },
-        GO_COLUMN,
     }
 end
 
 -- ── the washes and the tooltip ──────────────────────────────────────────────────────────────
 
+local function isSelected(view, row)
+    return row.node ~= nil and view.selected == row.node.key   -- a band too: its card is up
+end
+
 local function wash(view, row)
-    local node, plainRow = row.node, not row.isBand
-    NS.Skin.ListRow(row.frame, {
-        stripe = plainRow and (row.index or 0) % 2 == 0,
-        hover = plainRow and row.hover == true,
-        selected = node ~= nil and view.selected == node.key,   -- a band too: its card is up
-    })
+    local plainRow = row.isBand ~= true
+    NS.Skin.ListRow(row.frame, { stripe = plainRow and (row.index or 0) % 2 == 0 })
+    local sel = isSelected(view, row)
+    row.selFill:SetShown(sel)
+    row.selEdge:SetShown(sel and plainRow)   -- a band takes the wash alone (the owner: no bar on a header)
+    row.hoverFill:SetShown(plainRow and row.hover == true and row.node ~= nil)
+end
+
+--- What `row` shows of the hover and the selection: { selected = bool, hover = bool } (the suites read
+--- it).
+--- @return table
+function TR.WashState(row)
+    return { selected = row.selFill:IsShown() == true, hover = row.hoverFill:IsShown() == true }
 end
 
 --- Whether `node` draws as a header band (the window redo's decision 2): the root, and a crafted
@@ -159,7 +154,7 @@ end
 local function hints(view, node, lines, wrap)
     local first
     if node.depth == -1 then
-        first = L["Click: show its card · the arrow folds or unfolds it"]
+        first = L["Click: show its card · Double-click or the arrow: fold or unfold it"]
     elseif TR.IsBand(view, node) then
         first = L["Click: fold or unfold it, and show its card"]
     else
@@ -216,39 +211,11 @@ function TR.ItemExtras(view, node)
     return lines
 end
 
--- ── the go mark and the clicks ──────────────────────────────────────────────────────────────
-
-local function overMark(row) return row.mark ~= nil and row.mark:IsMouseOver() == true end
-local function overSelect(row) return row.select ~= nil and row.select:IsMouseOver() == true end
-
--- Light the mark (hot: the title-bar marks' hot color, `text.link`, the glow up) or put it to rest
--- (dimmed, no glow). The tint carries the lit color, so a row or band under the pointer lights the
--- mark exactly as the pointer on the mark does (spec decision 4).
-local function lightMark(row, hot)
-    row.markHot = hot == true
-    local m = row.mark
-    if m.SetTint then m:SetTint(row.markHot and "text.link" or "icon.dim") end
-    row.markGlow:SetShown(row.markHot and m:IsShown())
-end
-
---- The ↗ mark's state on `row`: "hot" under the pointer, "rest" otherwise, nil with no mark shown (the
---- suites read it).
---- @return string|nil
-function TR.MarkState(row)
-    if not (row.mark and row.mark:IsShown()) then return nil end
-    return row.markHot and "hot" or "rest"
-end
+-- ── the clicks ──────────────────────────────────────────────────────────────────────────────
 
 local function textWidth(fs)
     local fn = fs.GetUnboundedStringWidth or fs.GetStringWidth
     return tonumber(fn and fn(fs)) or 0
-end
-
--- Show or hide the go mark: up when the node has an item and the view is live, lit while `hot`.
-local function syncMark(view, row, hot)
-    local want = row.node ~= nil and NS.TreeNav.Live(view) and NS.TreeNav.UsedInTarget(row.node) ~= nil
-    row.mark:SetShown(want == true)
-    lightMark(row, hot)
 end
 
 local function click(view, row, button)
@@ -264,19 +231,19 @@ local function click(view, row, button)
     view:Select(node.key)
 end
 
--- The mark's own click: a plain left-click shows where the item is used (its Used in tab or the mat
--- view, NS.TreeNav.ShowUsedIn, round 3 R3); anything else is the row's click.
-local function markClick(view, row, button)
-    local _, shift = NS.Compat.Modifiers()
-    if button == "RightButton" or shift then return click(view, row, button) end
-    if not (row.node and NS.TreeNav.Live(view)) then return end
-    NS.TreeNav.ShowUsedIn(view, row.node)
+-- A double-click: the root band folds or unfolds (its first click selected it); anything else has
+-- done its work on the first click.
+local function doubleClick(view, row, button)
+    local node = row.node
+    if button ~= "LeftButton" or not node or node.depth ~= -1 or not row.isBand then return end
+    local _, shift, ctrl = NS.Compat.Modifiers()
+    if shift or ctrl then return end
+    view:Toggle(node.key)
 end
 
 local function enter(view, row, tip)
     row.hover = true
     if row.node then wash(view, row) end
-    if row.mark then lightMark(row, true) end
     if not (tip and row.node) then return end
     local node, group = row.node, view.tipGroup or view.frame
     if TR.IsItemRow(view, node) then
@@ -292,88 +259,13 @@ end
 
 local function leave(view, row)
     row.hover, row.tipOn = false, false
-    if row.mark and not overMark(row) then lightMark(row, false) end
     if row.node then wash(view, row) end
     NS.Tooltip.HideItem(row.select)   -- either tooltip: both are GameTooltip, owned by the row
 end
 
--- The mark's face: the `external-link` header mark (its own tip, see the header), or, with no
--- library, a plain button with the glyph.
-local function markButton(row, onClick)
-    local art = NS.TreeChrome.Art("external-link")
-    local tip = L["Show where it's used"]
-    local m = NS.Widgets.HeaderButton and NS.Widgets.HeaderButton(row.frame, {
-        owner = addonName, icon = art, glyph = L[">"], onClick = onClick, tip = tip,
-    })
-    if m then
-        row.markTip = true
-        return m
-    end
-    row.markTip = false
-    m = CreateFrame("Button", nil, row.frame)
-    m.label = m:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    m.label:SetPoint("CENTER", m, "CENTER", 0, 0)
-    m.label:SetText(L[">"])
-    NS.Skin.Text(m.label, "link")
-    m:SetScript("OnClick", onClick)
-    return m
-end
-
--- Onto the mark: its own tooltip is up (the header mark's OnEnter ran first and owns the game
--- tooltip), so the row washes and lights the mark with no item tooltip, and drops its claim on one (a
--- repaint does not show it again over the mark's). The plain fallback mark (no library: no tip of its
--- own) shows the row's, keeping the row's claim tracked.
-local function markEnter(view, row)
-    if not row.markTip then return enter(view, row, true) end
-    row.tipOn = false
-    enter(view, row, false)
-end
-
--- The glow behind the mark: the same art, C.TREE.GLOW square (1 px past the header mark's 12 px art
--- each side, so it haloes the arrow rather than drawing a second, larger one), in `tc.markGlow`,
--- additive (a square of the token with no art). `glowArt` says which a glow is (weak-keyed).
-local glowArt = setmetatable({}, { __mode = "k" })
-
-local function paintGlow(tex)
-    local r, g, b, a = NS.SkinColor("tc.markGlow")
-    if not r then return end
-    if glowArt[tex] then tex:SetVertexColor(r, g, b, a or 1) else tex:SetColorTexture(r, g, b, a or 1) end
-end
-
-local function buildGlow(row)
-    local glow = row.frame:CreateTexture(nil, "OVERLAY")
-    glow:SetSize(TREE.GLOW, TREE.GLOW)
-    glow:SetPoint("CENTER", row.mark, "CENTER", 0, 0)
-    local art = NS.Icon("external-link")
-    if art then glow:SetTexture(art) end
-    glow:SetBlendMode("ADD")
-    glow:Hide()
-    row.markGlow = glow
-    glowArt[glow] = art ~= nil
-    NS.SkinPaint(glow, paintGlow)
-end
-
--- The mark's click goes through the header mark's own spec (onClick), and its enter and leave run
--- after the header mark's own (its hover paint and its tip), by HookScript: nothing the widget set is
--- replaced.
-local function buildMark(view, row)
-    local m = markButton(row, function(_, button) markClick(view, row, button) end)
-    m:SetSize(TREE.GO_W, TREE.ROW_H)
-    m:SetPoint("RIGHT", row.frame, "RIGHT", 0, 0)
-    m:SetFrameLevel((tonumber(row.frame:GetFrameLevel()) or 0) + C.LAYERS.LEVEL.CHROME)
-    m:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    m:HookScript("OnEnter", function() markEnter(view, row) end)
-    m:HookScript("OnLeave", function() if not overSelect(row) then leave(view, row) end end)
-    m:Hide()
-    row.mark = m
-    buildGlow(row)
-    lightMark(row, false)
-end
-
 -- ── building and painting ───────────────────────────────────────────────────────────────────
 
--- One cell per fixed column with a cell, right to left from the row's right edge; the go column takes
--- its width and no cell. The rightmost cell is the band's count (`row.countKey`), and `row.countRight`
+-- One cell per fixed column with a cell, right to left from the row's right edge. The rightmost cell is the band's count (`row.countKey`), and `row.countRight`
 -- what a band keeps clear of: that cell and everything right of it.
 local function buildCells(view, row)
     row.cells = {}
@@ -394,9 +286,34 @@ local function buildCells(view, row)
     return right
 end
 
-local function paintBandFill(tex)
-    local r, g, b, a = NS.SkinColor("tc.headerBg")
+-- Each fill texture's token (weak-keyed): the band's, the hover's, the selection's and its edge's.
+local fillToken = setmetatable({}, { __mode = "k" })
+
+local function paintFill(tex)
+    local r, g, b, a = NS.SkinColor(fillToken[tex])
     if r then tex:SetColorTexture(r, g, b, a or 1) end
+end
+
+-- A fill of `row.frame` on `layer` in `token`, hidden, repainted on every skin switch.
+local function fill(row, layer, sub, token)
+    local tex = row.frame:CreateTexture(nil, layer, nil, sub)
+    tex:Hide()
+    fillToken[tex] = token
+    NS.SkinPaint(tex, paintFill)
+    return tex
+end
+
+-- Lay the hover and the selection's wash and edge from `x` px in (a band's depth inset).
+local function placeWashes(row, x)
+    for _, tex in ipairs({ row.hoverFill, row.selFill }) do
+        tex:ClearAllPoints()
+        tex:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, 0)
+        tex:SetPoint("BOTTOMRIGHT", row.frame, "BOTTOMRIGHT", 0, 0)
+    end
+    row.selEdge:ClearAllPoints()
+    row.selEdge:SetPoint("TOPLEFT", row.frame, "TOPLEFT", x, 0)
+    row.selEdge:SetPoint("BOTTOMLEFT", row.frame, "BOTTOMLEFT", x, 0)
+    row.selEdge:SetWidth(TREE.SEL_EDGE)
 end
 
 -- A name string in `font`, its text role set once (NS.Skin.Text keeps it across skin switches).
@@ -414,11 +331,12 @@ local function buildSelect(view, row)
     row.select = CreateFrame("Button", nil, f)
     row.select:SetHeight(TREE.ROW_H)
     row.select:SetPoint("LEFT", row.toggle, "RIGHT", 2, 0)
-    row.select:SetPoint("RIGHT", f, "RIGHT", 0, 0)   -- under the go column too (see the header)
+    row.select:SetPoint("RIGHT", f, "RIGHT", 0, 0)
     row.select:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row.select:SetScript("OnClick", function(_, button) click(view, row, button) end)
+    row.select:SetScript("OnDoubleClick", function(_, button) doubleClick(view, row, button) end)
     row.select:SetScript("OnEnter", function() enter(view, row, true) end)
-    row.select:SetScript("OnLeave", function() if not overMark(row) then leave(view, row) end end)
+    row.select:SetScript("OnLeave", function() leave(view, row) end)
     row.icon = row.select:CreateTexture(nil, "ARTWORK")
     row.icon:SetSize(TREE.ICON, TREE.ICON)
     row.icon:SetPoint("LEFT", row.select, "LEFT", 0, 0)
@@ -427,7 +345,6 @@ local function buildSelect(view, row)
     row.bandName = nameString(row, "GameFontNormal", "heading")
     row.bandName:Hide()
     row.name = row.plainName
-    buildMark(view, row)
 end
 
 --- Build row `i` of `view`'s tree pane (pooled by index).
@@ -439,9 +356,11 @@ function TR.Build(view, i)
     f:SetPoint("TOPLEFT", view.treePane, "TOPLEFT", 0, -(i - 1) * TREE.ROW_H)
     f:SetPoint("TOPRIGHT", view.treePane, "TOPRIGHT", 0, -(i - 1) * TREE.ROW_H)
     row.frame = f
-    row.bandBg = f:CreateTexture(nil, "BACKGROUND")
-    row.bandBg:Hide()
-    NS.SkinPaint(row.bandBg, paintBandFill)   -- a skin switch repaints the band's fill
+    row.bandBg = fill(row, "BACKGROUND", 0, "tc.headerBg")   -- a skin switch repaints the band's fill
+    row.hoverFill = fill(row, "BORDER", 0, "tc.rowHover")
+    row.selFill = fill(row, "BORDER", 1, "tc.rowSel")
+    row.selEdge = fill(row, "BORDER", 2, "tc.rowSelEdge")
+    placeWashes(row, 0)
     row.toggle = CreateFrame("Button", nil, f)
     row.toggle:SetSize(TREE.TOGGLE, TREE.TOGGLE)
     row.chevron = row.toggle:CreateTexture(nil, "ARTWORK")
@@ -485,8 +404,9 @@ function TR.PaintBand(row, node, depth)
     row.bandBg:ClearAllPoints()
     row.bandBg:SetPoint("TOPLEFT", row.frame, "TOPLEFT", (depth or 0) * TREE.INDENT, 0)
     row.bandBg:SetPoint("BOTTOMRIGHT", row.frame, "BOTTOMRIGHT", 0, 0)
-    paintBandFill(row.bandBg)
+    paintFill(row.bandBg)
     row.bandBg:Show()
+    placeWashes(row, (depth or 0) * TREE.INDENT)
     useName(row, row.bandName, node)
     for key, fs in pairs(row.cells) do fs:SetShown(key == row.countKey) end
 end
@@ -495,6 +415,7 @@ end
 local function paintPlain(row, node)
     row.isBand = false
     row.bandBg:Hide()
+    placeWashes(row, 0)
     useName(row, row.plainName, node)
     for _, fs in pairs(row.cells) do fs:Show() end
 end
@@ -503,8 +424,6 @@ end
 function TR.Hide(view, row)
     if row.tipOn then leave(view, row) end
     row.hover, row.node = false, nil
-    row.mark:Hide()
-    lightMark(row, false)
     row.frame:Hide()
 end
 
@@ -535,6 +454,5 @@ function TR.Paint(view, row, node, i)
     paintCells(view, row, node)
     wash(view, row)
     row.frame:Show()
-    syncMark(view, row, row.hover == true or overMark(row))
     if row.tipOn then enter(view, row, true) end
 end

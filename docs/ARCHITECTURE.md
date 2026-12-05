@@ -28,6 +28,12 @@ the card list, `NS.TreeCardList` painting `NS.ReagentCard`'s model under the hea
 `NS.RecipeTree.ShowUsedIn`'s one-band root that a mats-bar slot click opens) is
 [docs/superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md](superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md)
 and [docs/superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md](superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md).
+Recipe Tree round 4 (the owner's feedback on round 3: the right pane on the window's fill, the card's
+sections as header bands with striped rows, the card icon's item tooltip, a slimmer skill-bar pin,
+the Sources list's Chance / Price column, no row ↗, a distinct hover and selection, the recipe
+row's reagent tooltip, the side button in the side-tab column, one border-width split to the
+footer, no qty stepper and the root band's double-click fold) is
+[docs/superpowers/specs/2026-12-06-tradecraft-recipe-tree-round4-design.md](superpowers/specs/2026-12-06-tradecraft-recipe-tree-round4-design.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
@@ -51,15 +57,17 @@ Every surface the two designs name ships, in five layers:
   UIParent with two placements: docked beside the Professions window's right edge (past other
   addons' side tabs, following the window through a follower frame of ours) or floating. Its
   `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); while it is
-  closed with the Professions window open, a slim reopen tab on the window's right edge
-  (`NS.TreeReopen`) opens it again; dragging the
+  closed with the Professions window open, a square side button (an in-game tree icon) in the column
+  of side tabs on the window's right edge, in the first slot no other addon's tab takes
+  (`NS.TreeReopen`), opens it again; dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
   `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, fold, dock, lock,
   settings and close; the fold mark folds the right pane away to the 342 px tree pane alone,
-  remembered per character in `char.treeFolded`; the right pane sits on its own darker fill behind a
-  black divider and a hairline), the column header, Character Ledger-style header bands for the recipe and its
-  crafted reagents, striped rows with tooltips and a go column (`NS.TreeRows`), an
+  remembered per character in `char.treeFolded`; the right pane sits on the window's own fill, as the
+  tree pane does, behind a black divider and a hairline, round 4), the column header, Character
+  Ledger-style header bands for the recipe and its crafted reagents, striped rows with tooltips, a
+  neutral hover and a gold selection with a left edge (`NS.TreeRows`, round 4; the go column went), an
   action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
   `NS.TreeCard` over the pure `NS.RecipeCard`, laid out as ItemTree's tooltip by the window redo's R2:
   a gold title, gold section heads 12 px apart, right-aligned values in coins): the recipe row shows
@@ -70,8 +78,10 @@ Every surface the two designs name ships, in five layers:
   auction lines with profit per skill-up); a reagent row shows the reagent card (held and needed
   under its icon header, then round 3 R3's Sources and Used in tabs: `NS.TreeCardList` painting
   `NS.ReagentCard`'s models, the sources in folding bands by kind with waypoints, the recipes using
-  it with a click that opens one). A row's ↗ shows where its item is used (its card's Used in tab,
-  or for the recipe root the mat view, `NS.RecipeTree.ShowUsedIn`: the made item alone).
+  it with a click that opens one). A row's Ctrl-click shows where its item is used (its card's Used in
+  tab, or for the recipe root the mat view, `NS.RecipeTree.ShowUsedIn`: the made item alone). Round 4
+  gave the card's sections the card list's look (header bands, striped rows), the icon its item
+  tooltip, the skill bar a slim pin under one caret, and the Sources list a Chance / Price column.
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`), deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
@@ -85,7 +95,7 @@ Every surface the two designs name ships, in five layers:
   (`NS.RecipeTree.ShowUsedIn`, round 3 R4), the mat alone as one band with the card on its Used in
   tab (Recipe / Uses / Status / Can), floating, or docked while the Professions window is open. v0.2.0's
   separate used-in window (M4) and its back and forward retired with round 3 R4. A Recipe tree row's
-  moves (`NS.TreeNav`): the always-visible ↗, Ctrl-click and the row menu's first row show where its
+  moves (`NS.TreeNav`): Ctrl-click and the row menu's first row show where its
   item is used (`TN.ShowUsedIn`), Shift-click links the item, and the menu offers Show where it's used,
   Show in Professions, Link to chat, + Shopping list and Track. Test mode's sample acts on nothing
   through any of them (`NS.TreeNav.Live`).

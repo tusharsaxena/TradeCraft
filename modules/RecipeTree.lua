@@ -33,7 +33,7 @@ local _, NS = ...
 -- Professions window's right edge while the tree is closed (NS.TreeReopen, modules/TreeReopen.lua:
 -- RT.ShowRecipe on the current recipe, else RT.Show), the launcher's Show window,
 -- `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode, the
--- mat view (RT.ShowUsedIn, round 3 R3: the recipe root's ↗, Ctrl-click and the menu's first row, and
+-- mat view (RT.ShowUsedIn, round 3 R3: the recipe root's Ctrl-click and the menu's first row, and
 -- since R4 a mats-bar slot's click: an item alone with the card on Used in, pinned) and a Used in
 -- row's click on the reagent card (PinRecipe). The reopen tab
 -- follows this file's window and follower: their OnShow / OnHide, ApplySettings and the stand-down
@@ -59,7 +59,7 @@ local _, NS = ...
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
 -- placements, the marks shop · fold · dock · lock · settings · close (round 3 R2 removed the swap mark;
 -- R4 retired the second tree it opened), the test strip, the column header
--- Reagent / Source / Have (and the go column, modules/TreeRows.lua), the action bar (the stepper,
+-- Reagent / Source / Have (modules/TreeRows.lua), the action bar (the stepper,
 -- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The shop
 -- mark (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle);
 -- its art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
@@ -305,6 +305,7 @@ local function buildBody(f)
         onPaint = function() paintMarks() end,
         onStatus = function(text) chrome:SetStatus(text) end,
         onLayout = function(w) chrome:SetColumnsWidth(w) end, paneRise = chrome:HeaderRise(),
+        paneDrop = chrome:BodyDrop(),
     })
     f.body = view.empty
 end
@@ -453,7 +454,7 @@ function RT.ShowItem(item)
 end
 
 --- The mat view (round 3 R3): the window on one item alone, its only header band, with the card on
---- its Used in tab, pinned. The recipe root's ↗ opens it (NS.TreeNav.ShowUsedIn); clicking a recipe
+--- its Used in tab, pinned. The recipe root's Ctrl-click opens it (NS.TreeNav.ShowUsedIn); clicking a recipe
 --- in the card's Used in list opens that recipe's full tree. Its argument and refusals are ShowItem's.
 --- A mats-bar slot's click opens it too (round 3 R4, NS.MatsBar.ClickItem: the retired used-in window's
 --- job). It asks for the card, so a folded window unfolds (RT.Fold, after the show: the sample's testShown

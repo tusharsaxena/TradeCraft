@@ -40,7 +40,6 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              on demand: the owner's ruling, 2026-12-04); docked beside ProfessionsFrame, the
 --              host's own strata (Compat.FrameStrata, MEDIUM when unreadable: v0.2.0 plan D10);
 --              toplevel, clamped; its title-bar marks at + CHROME and its test strip at + OVERLAY;
---              a row's ↗ mark (modules/TreeRows.lua) at its row's level + CHROME
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
 --              clamped, beside MerchantFrame; its close mark at + CHROME
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
@@ -67,10 +66,16 @@ C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 -- its gap past ProfessionsFrame's right edge (and past any side tab another addon hangs there), and
 -- its width with the right pane folded away (round 3 R2: the tree pane and its two margins). The
 -- title bar's height is the skin's title.height, read by S.TitleBar's `place`
--- (modules/TreeChrome.lua). The reopen tab (modules/TreeReopen.lua), shown on the same edge while the
--- tree is closed: TAB_W x TAB_H, its chevron TAB_ICON square.
+-- (modules/TreeChrome.lua). The side button (modules/TreeReopen.lua, round 4), shown in the column of
+-- side tabs on the same edge while the tree is closed: SIDE_DEFAULT square with no column to join,
+-- else the column's size kept within SIDE_MIN..SIDE_MAX (a frame larger than SIDE_MAX either way is no
+-- side tab), its spacing the column's kept within SIDE_GAP_MIN..SIDE_GAP_MAX (SIDE_GAP with one tab),
+-- and one recheck of the slot SIDE_RECHECK s after a show; its icon the first of SIDE_ICONS the client
+-- loads (a tree, the client's own art; a herb should the tree be missing).
 C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 820, TREE_W = 330, FLOAT_H = 480, GAP = 2,
-    TAB_W = 24, TAB_H = 96, TAB_ICON = 16 }
+    SIDE_DEFAULT = 36, SIDE_MIN = 24, SIDE_MAX = 64, SIDE_GAP = 8, SIDE_GAP_MIN = 2, SIDE_GAP_MAX = 24,
+    SIDE_RECHECK = 0.2,
+    SIDE_ICONS = { "Interface\\Icons\\Spell_Nature_ProtectionformNature", "Interface\\Icons\\INV_Misc_Herb_19" } }
 
 -- A row's moves (modules/TreeNav.lua): the kill switch for the row menu's Show in Professions
 -- (C_TradeSkillUI.OpenRecipe; set false if smoke row NAV-6 sees taint, v0.2.0 plan D9).
@@ -88,20 +93,19 @@ C.ICONS_PENDING = {}
 -- level, the toggle and icon squares, the rows the list keeps at least (a host whose height reads
 -- 0 still lays this many), the source pane's line height, the action bar's buttons, the stepper's
 -- range, and the margin and gap inside the view; and the chrome's (modules/TreeChrome.lua): the Source
--- and Have columns' widths, the action bar's and the column header band's heights; and the go column's
--- width at every row's far right, the ↗ mark's (modules/TreeRows.lua, the
--- window redo's decision 4), and the square of that mark's glow under the pointer (round 3 R1: the
--- header mark's 12 px art plus 1 px each side, a halo rather than a second arrow); and the least width
+-- and Have columns' widths, the action bar's and the column header band's heights; the selected row's
+-- accent edge at its left (modules/TreeRows.lua, round 4; the window redo's go column and its ↗ mark
+-- went with round 4 too); and the least width
 -- a detail line keeps for its name, so a long right-hand value and note are cut before the name is
 -- (modules/TreeView.lua). Round 3 R2: the `+ Shopping list` button's width while the right pane is
--- folded away (it reads `+ List`), and the right pane's divider (black) and hairline (the border
--- color) widths, between the panes.
+-- folded away (it reads `+ List`). Round 4: the right pane's hairline (the window border's width
+-- and color) between the panes, SPLIT_GAP px clear each side; R2's 2 px black divider is gone.
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14,
-    LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112, STEP_W = 20,
-    QTY_MAX = 99, PAD = 6, GAP = 4,
-    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, GO_W = 22, GLOW = 14, NAME_MIN_W = 120,
-    SHOP_W_FOLDED = 60, DIVIDER_W = 2, HAIRLINE_W = 1,
+    LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112,
+    QTY_MAX = 99, PAD = 6, GAP = 4, SPLIT_GAP = 8,
+    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, SEL_EDGE = 3, NAME_MIN_W = 120,
+    SHOP_W_FOLDED = 60, HAIRLINE_W = 1,
 }
 -- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px. The body is
 -- 1 px in from each side (the chrome's BodyWidth), so the folded pane draws 328 px with PAD each side.
@@ -117,15 +121,17 @@ C.RECIPE_TREE.FOLD_W = C.RECIPE_TREE.TREE_W + 2 * C.TREE.PAD
 -- have a character before the client has measured it. Round 3 R1 (ItemTree's bar and the icon
 -- header): the bar is 16 px inside a 2 px frame (OUTER: its dark border, then its outer edge); its
 -- needle is NEEDLE_W wide and NEEDLE_H tall (it stands out of the bar by half the difference above and
--- below), outlined 1 px, with a triangle TRI_W wide and TRI_H tall at each end and a glow fading out
--- over GLOW_W px either side of the outline; the card's fixed header is HEAD_H high with an ICON px
+-- below), outlined 1 px, under one caret TRI_W wide and TRI_H tall on the bar's outer edge (round 4's
+-- slimmer pin: round 3's second triangle and glow are gone); the card's fixed header is HEAD_H high with an ICON px
 -- icon, its name ICON_GAP px right of the icon, the name and its sub-lines centered on the icon by
 -- their heights (HEAD_TITLE_H and HEAD_SUB_H while the client has not measured them, HEAD_SUB_GAP
--- between two lines); the bar's "You: N" row sits YOU_ROW px under its threshold row.
-C.CARD = { SECTION_GAP = 12, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF = 24, WRAP = 52,
-           TICK_GAP = 4, CHAR_W = 6, OUTER = 2, NEEDLE_W = 3, NEEDLE_H = 24, TRI_W = 9, TRI_H = 6, GLOW_W = 4,
+-- between two lines); the bar's "You: N" row sits YOU_ROW px under its threshold row. Round 4 (the card's
+-- sections as the card list's): a section's head band is BAND_H high, a section's striped row ROW_H,
+-- and every line keeps PAD px clear at both ends (the bar too).
+C.CARD = { SECTION_GAP = 8, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF = 24, WRAP = 52,
+           TICK_GAP = 4, CHAR_W = 6, OUTER = 2, NEEDLE_W = 2, NEEDLE_H = 18, TRI_W = 11, TRI_H = 7,
            HEAD_H = 52, ICON = 44, ICON_GAP = 10, HEAD_TITLE_H = 16, HEAD_SUB_H = 12, HEAD_SUB_GAP = 2,
-           YOU_ROW = 12 }
+           YOU_ROW = 12, BAND_H = 22, ROW_H = 20, PAD = 6 }
 
 -- The reagent card's list (modules/TreeCardList.lua, round 3 R3): its rows' height, the tab strip's
 -- height and each tab's width, the column header's height, the Sources columns (Zone, Chance) and the

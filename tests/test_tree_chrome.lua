@@ -137,18 +137,20 @@ test("tree rows: a recipe root and a crafted reagent with children draw as heade
         if name == "tc.headerBg" then return 0.1, 0.2, 0.3, 0.5 end
         return color(name, ...)
     end
-    -- a selected band shows it (its card is up): the list's selection, still no stripe or hover
-    assertFalse(on(last[root.frame], "selected"), "nothing selected yet")
+    -- a selected band shows it (its card is up): the selection's wash and edge, still no stripe or hover
+    assertFalse(TR.WashState(root).selected, "nothing selected yet")
     root.select:__fire("OnClick", "LeftButton")
     root = view:Rows()[1]
-    assertTrue(on(last[root.frame], "selected"), "the selected band takes the list's selection")
-    assertFalse(on(last[root.frame], "stripe") or on(last[root.frame], "hover"), "and nothing else of the wash")
-    assertFalse(on(last[rowFor(view, I.herb).frame], "selected"), "no other row looks selected")
+    assertTrue(TR.WashState(root).selected, "the selected band takes the selection")
+    assertFalse(root.selEdge:IsShown(), "with no edge: a band takes the wash alone (round 4, the owner)")
+    assertEqual(select(4, root.selFill:GetPoint(1)), select(4, root.bandBg:GetPoint(1)), "the wash inset with the band")
+    assertFalse(on(last[root.frame], "stripe") or TR.WashState(root).hover, "and nothing else of the wash")
+    assertFalse(TR.WashState(rowFor(view, I.herb)).selected, "no other row looks selected")
     NS.SkinRepaint()
     local got = rawget(root.bandBg, "__color")
     assertTrue(math.abs(got[3] - 0.3) < 1e-6 and math.abs(got[4] - 0.5) < 1e-6, "the switch repainted the band")
     view:Paint()
-    assertTrue(on(last[view:Rows()[1].frame], "selected"), "a repaint after the switch re-sends the selection")
+    assertTrue(TR.WashState(view:Rows()[1]).selected, "a repaint after the switch keeps the selection")
     NS.Skin.Color, NS.Skin.Text = color, text
     restore()
     c.done()
@@ -202,12 +204,23 @@ test("tree chrome: the column header reads Reagent / Source / Have, painted by S
     c.done()
 end)
 
-test("tree chrome: rows stripe every other row, and hover and selection go through ListRow", function()
-    -- red under: the v0.1.0 tc.pipSubBg selection mark, no stripe, or no hover wash (the header bands,
+test("tree chrome: rows stripe every other row through ListRow; the hover and the selection are distinct washes, the selection with a gold edge", function()
+    -- red under: no stripe, no hover wash, a selection that reads as a hover (round 4, the owner: "make it
+    -- more obvious which one is selected and which one is hovered": the skin's list.hover and list.sel
+    -- are both gold under Ka0s Default), a selection with no edge, or a literal color (the header bands,
     -- rows 1 and 2 here, take no stripe or hover: the window redo's decision 2)
     local c = setup()
     local NS = c.NS
-    local RT = NS.RecipeTree
+    local RT, TR = NS.RecipeTree, NS.TreeRows
+    local follows = { ["tc.rowHover"] = "list.hover", ["tc.rowSel"] = "list.sel", ["tc.rowSelEdge"] = "tab.onLine" }
+    for token, lib in pairs(follows) do
+        assertEqual(NS.SKIN_TOKENS[token] and NS.SKIN_TOKENS[token].follow, lib, token .. " follows " .. lib)
+    end
+    local hover, sel = NS.SKIN_TOKENS["tc.rowHover"].default, NS.SKIN_TOKENS["tc.rowSel"].default
+    assertTrue(hover[1] == hover[3], "Ka0s Default's hover is a neutral light, not gold")
+    assertTrue(sel[3] < sel[1] and sel[4] > hover[4], "its selection gold, and stronger than the hover")
+    -- skinning-§7: an owner hover or selection token never defaults fainter than the library's list.* own
+    assertTrue(hover[4] >= 0.16 and sel[4] >= 0.26, "no fainter than Ka0s Default's list.hover (.16) and list.sel (.26)")
     local last, restore = spyWashes(NS)
     RT.ShowRecipe(I.dagger)
     local rows = RT.View():Rows()
@@ -217,15 +230,23 @@ test("tree chrome: rows stripe every other row, and hover and selection go throu
     assertFalse(on(last[rows[2].frame], "stripe"), "a band: no stripe on an even row either")
     assertFalse(on(last[rows[3].frame], "stripe"), "row 3 plain")
     assertTrue(on(last[rows[4].frame], "stripe"), "row 4 striped")
+    assertFalse(on(last[rows[4].frame], "hover") or on(last[rows[4].frame], "selected"), "ListRow paints the stripe alone")
     rows[4].select:__fire("OnClick")
     rows = RT.View():Rows()
-    assertTrue(on(last[rows[4].frame], "selected"), "the selected row")
-    assertFalse(on(last[rows[3].frame], "selected"), "only that one")
+    assertTrue(TR.WashState(rows[4]).selected, "the selected row")
+    assertTrue(rows[4].selEdge:IsShown() and rows[4].selEdge:GetWidth() == NS.Constants.TREE.SEL_EDGE, "with its edge")
+    assertTrue(rawget(rows[4].selFill, "__color") ~= nil, "painted from its token")
+    assertFalse(TR.WashState(rows[3]).selected, "only that one")
     rows[3].select:__fire("OnEnter")
-    assertTrue(on(last[rows[3].frame], "hover"), "hover")
+    assertTrue(TR.WashState(rows[3]).hover, "hover")
+    assertFalse(TR.WashState(rows[3]).selected or rows[3].selEdge:IsShown(), "a hover is no selection")
     rows[3].select:__fire("OnLeave")
-    assertFalse(on(last[rows[3].frame], "hover"), "the leave restores it")
+    assertFalse(TR.WashState(rows[3]).hover, "the leave restores it")
     assertFalse(on(last[rows[3].frame], "stripe"), "to its own state")
+    rows[4].select:__fire("OnEnter")
+    local both = TR.WashState(rows[4])
+    assertTrue(both.selected and both.hover, "the selected row under the pointer shows both")
+    rows[4].select:__fire("OnLeave")
     restore()
     c.done()
 end)
@@ -429,7 +450,7 @@ test("tree chrome: a row's name never runs under the Source and Have cells", fun
     local paneW = view.treeWidth
     assertTrue(type(paneW) == "number" and paneW > 0, "the view knows its tree pane's width")
     for i, row in ipairs(view:Rows()) do
-        local fixed = row.isBand and (TREE.COL_HAVE + TREE.GO_W) or (TREE.COL_SOURCE + TREE.COL_HAVE + TREE.GO_W)
+        local fixed = row.isBand and TREE.COL_HAVE or (TREE.COL_SOURCE + TREE.COL_HAVE)
         local depth = (tonumber(row.node.depth) or -1) + 1
         local avail = paneW - depth * TREE.INDENT - TREE.TOGGLE - 2 - TREE.ICON - TREE.GAP - fixed - TREE.GAP
         local w = row.name:GetWidth()
@@ -476,9 +497,9 @@ test("tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-0
     c.done()
 end)
 
-test("tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD", function()
-    -- red under: a stepper that rebuilds nothing, messages without the qty, or the buttons left in
-    -- a host-built footer
+test("tree chrome: the action bar holds Track ×N and + Shopping list, no stepper, sending TRACK_ADD and SHOP_ADD", function()
+    -- red under: the stepper back on the bar (round 4, the owner: "remove this from the recipe tree
+    -- window"), messages without the qty, or the buttons left in a host-built footer
     local c = setup()
     local NS = c.NS
     local RT = NS.RecipeTree
@@ -486,14 +507,13 @@ test("tree chrome: the action bar holds the stepper, Track ×N and + Shopping li
     local view = RT.View()
     local bar = RT.Chrome().actionBar
     local act = view:Actions()
-    for _, k in ipairs({ "minus", "plus", "track", "shop" }) do
+    for _, k in ipairs({ "track", "shop" }) do
         assertTrue(act[k]:GetParent() == bar, k .. " sits in the chrome's action bar")
     end
-    act.plus:__fire("OnClick")
-    act.plus:__fire("OnClick")
+    for _, k in ipairs({ "minus", "plus", "qty" }) do assertEqual(act[k], nil, "no stepper: " .. k) end
+    view:SetQty(3)
     assertEqual(view:Qty(), 3)
-    assertEqual(act.qty:GetText(), "3")
-    assertEqual(rowFor(view, I.bar).node.need, 6, "scaled")
+    assertEqual(rowFor(view, I.bar).node.need, 6, "SetQty still scales the tree")
     assertEqual(act.track.Text:GetText(), NS.L["Track ×%d"]:format(3))
     act.track:__fire("OnClick")
     act.shop:__fire("OnClick")
@@ -501,8 +521,6 @@ test("tree chrome: the action bar holds the stepper, Track ×N and + Shopping li
     assertEqual(c.got.TRACK_ADD[1][2], 3)
     assertEqual(c.got.SHOP_ADD[1][1], I.dagger, "SHOP_ADD(recipeID, qty)")
     assertEqual(c.got.SHOP_ADD[1][2], 3)
-    act.minus:__fire("OnClick")
-    assertEqual(view:Qty(), 2)
     view:SetQty(0)
     assertEqual(view:Qty(), 1, "never below one")
     c.done()

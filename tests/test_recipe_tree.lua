@@ -80,12 +80,15 @@ test("recipe tree: docked and floating are 820 px wide, the tree pane is 330 and
     assertEqual(widths[#widths], 820, "the frame was sized 820 docked")
     local view = RT.View()
     assertEqual(view.treeWidth, 330, "docked: the tree pane is 330")
-    -- the right pane: from the tree pane's right edge plus the gap to the view's right margin
+    -- the right pane: from the tree pane's right edge past the split (a gap, the hairline, a gap;
+    -- round 4) to the view's right margin
+    local TREE = NS.Constants.TREE
+    local split = 2 * TREE.SPLIT_GAP + TREE.HAIRLINE_W
     local p1, rel1, rp1, x1 = view.srcPane:GetPoint(1)
-    assertTrue(p1 == "TOPLEFT" and rel1 == view.treePane and rp1 == "TOPRIGHT" and x1 == PAD, "past the tree pane by PAD")
+    assertTrue(p1 == "TOPLEFT" and rel1 == view.treePane and rp1 == "TOPRIGHT" and x1 == split, "past the tree pane by the split")
     local p2, rel2, rp2, x2 = view.srcPane:GetPoint(2)
     assertTrue(p2 == "BOTTOMRIGHT" and rel2 == view:Frame() and rp2 == "BOTTOMRIGHT" and x2 == -PAD, "to the right margin")
-    assertTrue(math.abs((RT.Width() - view.treeWidth - 3 * PAD) - (820 - 330 - 3 * PAD)) <= 1, "the right pane's width")
+    assertTrue(math.abs((RT.Width() - view.treeWidth - 2 * PAD - split) - (820 - 330 - 2 * PAD - split)) <= 1, "the right pane's width")
     assertEqual(820 - 330, 490, "the right pane's share is 490 with its margins")
     rawset(f, "SetWidth", nil)
     rawset(f, "SetSize", nil)

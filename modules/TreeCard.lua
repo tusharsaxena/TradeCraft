@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- modules/TreeCard.lua — NS.TreeCard, the Recipe tree's right pane (v0.2.0's M5; the window redo's
 -- R2 lays it out as ItemTree's tooltip, spec decision 5): the host's detail painter
 -- (modules/RecipeTree.lua hands NS.TreeView `detail = NS.TreeCard.Paint`). It follows the selected
@@ -9,11 +9,19 @@ local _, NS = ...
 -- (NS.TreeCard.Head), not part of the scrolling line list: a C.CARD.ICON px icon edged by
 -- S.IconBorder, then right of it the name (a size up, in the `heading` token) and up to two muted
 -- sub-lines (Card.HeadLines). The line list paints under it (NS.TreeView.PaintLines' top inset), so
--- the skill bar runs the pane's full width under the icon and the name.
+-- the skill bar runs the pane's full width under the icon and the name. Round 4: the icon shows the
+-- item's game tooltip under the pointer (`hd.iconHit`, NS.Tooltip.ShowItem: the crafted item, or the
+-- reagent; an enchant's recipe, which makes no item, the Ka0s line tooltip under its name).
 --
--- THE LAYOUT under the header: sections, each opening with a head in `heading` (GameFontNormal)
--- C.CARD.SECTION_GAP px under the line above. Body lines are GameFontHighlight; a line may carry a right-aligned value and a small
--- muted note just before it, so a long name is cut before either.
+-- THE LAYOUT under the header (round 4, the owner's "the same header and alternating row pattern" as
+-- the card list): sections, each opening with a head band C.CARD.BAND_H high, in `tc.headerBg` as the
+-- card list's and the tree's bands, its title in `heading` (GameFontNormal), C.CARD.SECTION_GAP px
+-- under the line above. A section's rows (a gathered reagent, a cost row and the totals) are
+-- C.CARD.ROW_H high and striped as the card list's rows (the skin's list stripe on every other row of
+-- the section, the first plain); the Skill range note, the skill bar, the Use text and the caption
+-- take no stripe. Every line keeps C.CARD.PAD px clear at both ends. Body lines are GameFontHighlight;
+-- a line may carry a right-aligned value and a small muted note just before it, so a long name is
+-- cut before either.
 --
 -- THE RECIPE CARD: the header's icon is the crafted item's (an enchant's, which makes no item, the
 -- recipe spell's, Compat.SpellIcon), its name the recipe's, its sub-line "Craft now: N · after
@@ -95,11 +103,33 @@ local function add(out, text, extra)
     return e
 end
 
--- A section's head: `heading`, the head font, C.CARD.SECTION_GAP px above it.
+-- A section's head: a band (C.CARD.BAND_H, tc.headerBg) in `heading`, the head font, C.CARD.SECTION_GAP
+-- px above it.
 local function head(out, text, extra)
     local e = extra or {}
-    e.head, e.role, e.font, e.gap = true, "heading", "head", C.CARD.SECTION_GAP
+    e.head, e.role, e.font, e.gap, e.band, e.h = true, "heading", "head", C.CARD.SECTION_GAP, true, C.CARD.BAND_H
     return add(out, text, e)
+end
+
+-- A section's row: C.CARD.ROW_H high, striped by its place in the section (stripes, below).
+local function row(out, text, extra)
+    local e = extra or {}
+    e.row, e.h = true, C.CARD.ROW_H
+    return add(out, text, e)
+end
+
+-- Stripe every other row of each section (the first plain, as the card list's), and pad every line.
+local function stripes(out)
+    local n = 0
+    for _, e in ipairs(out) do
+        e.pad = C.CARD.PAD
+        if e.head then n = 0 end
+        if e.row then
+            n = n + 1
+            e.stripe = n % 2 == 0
+        end
+    end
+    return out
 end
 
 -- `text` word-wrapped into lines of at most `width` characters (a longer word stands alone), its line
@@ -145,14 +175,14 @@ end
 local function gatheredLines(out, sources)
     if #sources == 0 then return end
     head(out, L["Gathered"])
-    for _, s in ipairs(sources) do add(out, s.name, { right = s.where, rightRole = "muted", rightFont = "small", src = s.src }) end
+    for _, s in ipairs(sources) do row(out, s.name, { right = s.where, rightRole = "muted", rightFont = "small", src = s.src }) end
 end
 
-local function costRow(out, row)
-    local name = row.name or itemName(row.itemID)   -- row.name: test mode's sample
-    if row.count ~= 1 then name = L["%s ×%d"]:format(name, row.count) end
-    if not row.unit then return add(out, name, { right = L["no price"], rightRole = "muted" }) end
-    add(out, name, { note = sourceWord(row.source), right = Card.Coins(row.total) })
+local function costRow(out, r)
+    local name = r.name or itemName(r.itemID)   -- r.name: test mode's sample
+    if r.count ~= 1 then name = L["%s ×%d"]:format(name, r.count) end
+    if not r.unit then return row(out, name, { right = L["no price"], rightRole = "muted" }) end
+    row(out, name, { note = sourceWord(r.source), right = Card.Coins(r.total) })
 end
 
 -- The profit shown after a sale's value: per skill-up with a chance, else per craft; none while partial.
@@ -186,13 +216,13 @@ end
 local function costLines(out, card)
     local k = card.costs
     head(out, L["Cost"])
-    for _, row in ipairs(k.rows) do costRow(out, row) end
+    for _, r in ipairs(k.rows) do costRow(out, r) end
     local total = Card.Coins(k.total)
-    add(out, L["Reagents"], { role = "heading", right = k.partial and L["%s (partial)"]:format(total) or total })
+    row(out, L["Reagents"], { role = "heading", right = k.partial and L["%s (partial)"]:format(total) or total })
     if not card.made then return end
-    add(out, L["Vendor sell price"], { role = "heading", right = k.sell and saleText(card, k.sell) or L["no price"],
+    row(out, L["Vendor sell price"], { role = "heading", right = k.sell and saleText(card, k.sell) or L["no price"],
                                        rightRole = not k.sell and "muted" or nil })
-    add(out, L["Auction price"], { role = "heading",
+    row(out, L["Auction price"], { role = "heading",
                                    right = k.auction and saleText(card, k.auction) or L["No auction data"],
                                    rightRole = not k.auction and "muted" or nil })
     if k.sell or k.auction then add(out, "", { right = caption(card), rightRole = "muted", rightFont = "small" }) end
@@ -207,7 +237,7 @@ function Card.RecipeLines(card)
     if card.useText then useLines(out, card.useText) end
     gatheredLines(out, card.sources)
     costLines(out, card)
-    return out
+    return stripes(out)
 end
 
 -- ── the header ──────────────────────────────────────────────────────────────────────────────
@@ -222,6 +252,7 @@ local function recipeHead(node, card)
     local icon = node.icon
     if not node.itemID then icon = NS.Compat.SpellIcon(node.recipeID) or icon end
     return { icon = icon or NS.TreeModel.PLACEHOLDER_ICON, title = card.name or node.name or L["Unknown"],
+             itemID = node.itemID,
              L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0) }
 end
 
@@ -231,7 +262,8 @@ local function reagentHead(node, name, have, need)
     local word = NS.TreeRows.KindText(node)
     local sub = node.mat and L["%s · held %d"]:format(word, have or 0)
         or L["%s · held %d · needed %d"]:format(word, have or 0, need or 0)
-    local hd = { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = name or node.name or L["Unknown"], sub }
+    local hd = { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = name or node.name or L["Unknown"],
+                 itemID = node.itemID, sub }
     if node.note and node.note ~= "" then hd[2] = node.note end
     return hd
 end
@@ -284,10 +316,23 @@ local function subLine(hd)
     return fs
 end
 
+-- The icon's tooltip (round 4): the item's game tooltip, or the Ka0s line tooltip under the title with
+-- no item (an enchant's recipe).
+local function iconEnter(view, hit)
+    local lines = view.cardHeadLines
+    if not lines then return end
+    local group = view.tipGroup or view.frame
+    if type(lines.itemID) == "number" then return NS.Tooltip.ShowItem(hit, lines.itemID, nil, group) end
+    local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
+    if Tip and type(Tip.ShowLines) == "function" then
+        Tip.ShowLines(hit, lines.title or "", {}, "body", { skin = addonName, group = group })
+    end
+end
+
 -- The header frame (built on first need): the icon at the left, the name right of it, the two
 -- sub-lines under the name, each one line, cut at the pane's right edge. The name's top is set on each
 -- paint (centerHead), so the text block sits centered on the icon.
-local function buildHead(pane)
+local function buildHead(view, pane)
     local CARD = C.CARD
     local hd = CreateFrame("Frame", nil, pane)
     hd:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
@@ -297,6 +342,11 @@ local function buildHead(pane)
     hd.icon:SetSize(CARD.ICON, CARD.ICON)
     hd.icon:SetPoint("LEFT", hd, "LEFT", 1, 0)
     NS.Skin.IconBorder(hd.icon)
+    hd.iconHit = CreateFrame("Frame", nil, hd)
+    hd.iconHit:SetAllPoints(hd.icon)
+    hd.iconHit:EnableMouse(true)
+    hd.iconHit:SetScript("OnEnter", function(self) iconEnter(view, self) end)
+    hd.iconHit:SetScript("OnLeave", function(self) NS.Tooltip.HideItem(self) end)
     hd.title = hd:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     hd.title:SetJustifyH("LEFT")
     hd.title:SetWordWrap(false)
@@ -336,7 +386,7 @@ local function paintHead(view, pane, lines)
         if view.cardHead then view.cardHead:Hide() end
         return 0
     end
-    view.cardHead = view.cardHead or buildHead(pane)
+    view.cardHead = view.cardHead or buildHead(view, pane)
     local hd = view.cardHead
     hd.icon:SetTexture(lines.icon)
     hd.title:SetText(lines.title or "")
@@ -362,10 +412,10 @@ local function placeBar(view, pane)
     end
     view.cardBar = view.cardBar or NS.TreeCardBar.Create(pane)
     local bar = view.cardBar
-    local top = -((C.CARD.NEEDLE_H - C.CARD.BAR_H) / 2 + 1)   -- the needle's top triangle inside the line
+    local top = -(C.CARD.OUTER + C.CARD.TRI_H + 1)   -- the needle's caret inside the line
     bar:ClearAllPoints()
-    bar:SetPoint("TOPLEFT", holder, "TOPLEFT", 2, top)
-    bar:SetPoint("TOPRIGHT", holder, "TOPRIGHT", -2, top)
+    bar:SetPoint("TOPLEFT", holder, "TOPLEFT", C.CARD.PAD, top)
+    bar:SetPoint("TOPRIGHT", holder, "TOPRIGHT", -C.CARD.PAD, top)
     NS.TreeCardBar.Set(bar, holder.entry.bar)
     bar:Show()
 end
@@ -447,7 +497,8 @@ function Card.HeadLines(view)
     return out
 end
 
---- The header frame (`.icon`, `.title`, `.sub` = { two font strings }), or nil before the first paint.
+--- The header frame (`.icon`, `.iconHit`, `.title`, `.sub` = { two font strings }), or nil before the
+--- first paint.
 --- @return table|nil
 function Card.Head(view) return view.cardHead or nil end
 

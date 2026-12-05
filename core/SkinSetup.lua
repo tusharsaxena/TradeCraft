@@ -66,13 +66,19 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- Round 3 R1 (ItemTree's skill bar): a 1 px outer edge in `tc.barOuter` (the mockup's #4a3f2c, the
 -- skin's window border elsewhere) round the `tc.barEdge` border; a gloss on each band, a light at the
 -- top in `tc.barGlossHi` (white at 0.28) fading to a shade at the bottom in `tc.barGlossLo` (black at
--- 0.35), a light and a shade rather than a hue, so they follow no library token; and the needle's
--- glow in `tc.barNeedleGlow` (white at 0.7, the skin's body text elsewhere, as `tc.barMarker`). The
--- row ↗ mark's glow under the pointer is `tc.markGlow` (gold at 0.6, the skin's own glow color,
--- `glow.color`, elsewhere). Round 3 R2 (the separated right pane): the right pane's fill in
--- `tc.paneBg` (the mockup's #0f0d0a, the skin's inset fill, `input.bg`, elsewhere), behind a 2 px
--- divider in `tc.paneDivider` (black, the skin's bar border elsewhere) and a 1 px hairline in
--- `tc.paneHairline` (the mockup's #3a3122, the skin's window border elsewhere). Round 3 R3: the
+-- 0.35), a light and a shade rather than a hue, so they follow no library token. Round 3 R2 (the
+-- separated right pane): a 1 px hairline in `tc.paneHairline` (the mockup's #3a3122, the skin's
+-- window border elsewhere) between the panes; round 4 took R2's 2 px black divider
+-- (`tc.paneDivider`) away (the owner: the split "the same as the window border"). Round 4 took R2's own right-pane fill away (the pane sits on the window's fill,
+-- as the tree pane does: the owner's "match the left pane"), and with the row ↗ mark and the needle's
+-- glow went `tc.markGlow` and `tc.barNeedleGlow`. Round 4's tree-row washes: the hover in
+-- `tc.rowHover` (white at 0.16, the skin's `list.hover` elsewhere), the selection in `tc.rowSel` (gold
+-- at 0.30, `list.sel` elsewhere) with its left accent in `tc.rowSelEdge` (gold, the selected tab's
+-- line, `tab.onLine`, elsewhere). Under Ka0s Default the library's own hover and selection are
+-- both gold (.16 and .26), which the owner could not tell apart; a neutral hover and a stronger gold
+-- selection with an edge read apart, and neither is fainter than the library's (skinning-§7's hover,
+-- stripe and selection floors: the hover 18 L* off the window and 16 off a stripe, the selection 9
+-- off the hover). Round 3 R3: the
 -- reagent card's tab underline drawn without the library (modules/TreeCardList.lua) in `tc.tabLine`
 -- (gold, the library's selected-tab line, `tab.onLine`, when it is there): an owner token, so the
 -- fallback facade, which resolves owner tokens alone, still answers it.
@@ -101,10 +107,9 @@ NS.SKIN_TOKENS = {
     ["tc.barOuter"]     = { default = { 0.290, 0.247, 0.173, 1 }, follow = "win.border" },
     ["tc.barGlossHi"]   = { default = { 1, 1, 1, 0.28 } },
     ["tc.barGlossLo"]   = { default = { 0, 0, 0, 0.35 } },
-    ["tc.barNeedleGlow"] = { default = { 1, 1, 1, 0.7 }, follow = "text.body" },
-    ["tc.markGlow"]     = { default = { 1, 0.82, 0, 0.6 }, follow = "glow.color" },
-    ["tc.paneBg"]       = { default = { 0.059, 0.051, 0.039, 1 }, follow = "input.bg" },
-    ["tc.paneDivider"]  = { default = { 0, 0, 0, 1 }, follow = "bar.border" },
+    ["tc.rowHover"]     = { default = { 1, 1, 1, 0.16 }, follow = "list.hover" },
+    ["tc.rowSel"]       = { default = { 1, 0.82, 0, 0.30 }, follow = "list.sel" },
+    ["tc.rowSelEdge"]   = { default = { 1, 0.82, 0, 1 }, follow = "tab.onLine" },
     ["tc.paneHairline"] = { default = { 0.227, 0.192, 0.133, 1 }, follow = "win.border" },
     ["tc.tabLine"]      = { default = { 1, 0.82, 0, 1 }, follow = "tab.onLine" },
     ["tc.catHerb"]      = { default = { 0.435, 0.827, 0.478, 1 } },

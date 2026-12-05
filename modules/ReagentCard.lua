@@ -7,7 +7,7 @@ local _, NS = ...
 -- kinds present, in this order:
 --   Drops            `drop` rows, by chance, highest first;
 --   Vendors          `vendor` rows in NS.Classify:RankVendors' order (unlimited, nearest, cheapest),
---                    each with its price (the Chance column shows it) and RankVendors' zone;
+--                    each with its price (the Chance / Price column shows it) and RankVendors' zone;
 --   Gathering nodes  `object` rows, by chance;
 --   Crafted          the item's makers (NS.RecipeFacts:MakersOf, else the node's own recipe), each by
 --                    its recipe's name, `known` telling the painter to mute "not learned";
