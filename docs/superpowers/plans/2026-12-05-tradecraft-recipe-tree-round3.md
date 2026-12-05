@@ -18,7 +18,7 @@ Mark a row when its milestone's last commit lands, either in a `docs(plan)` comm
 
 | Milestone | Status | Commits |
 |---|---|---|
-| R1 Card polish: ItemTree skill bar, icon header on both cards, always-visible ↗ | [ ] | |
+| R1 Card polish: ItemTree skill bar, icon header on both cards, always-visible ↗ | [x] done (unpushed) | 9253900 |
 | R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [ ] | |
 | R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [ ] | |
 | R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [ ] | |
@@ -172,6 +172,21 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
 - **Verbs and launcher (R4).** No `/tc` verb and no launcher entry opens the Mats tree today (`modules/MatsTree.lua`'s header: "No slash verb opens it"; `core/LauncherSetup.lua` opens the Recipe Tree and the Mats bar page). So nothing is aliased and no verb is added. A suite case pins that no source file names `NS.MatsTree`.
 - **Migration 2 → 3 (R4).** Per profile, drop `profile.tree.matsPoint` (the only stored key only the Mats tree read) and leave every other `tree.*` key. `NS.SCHEMA_VERSION = 3`. `tree.locked`'s label and description lose "tree windows" and become `L["Lock the Recipe tree"]` with a matching description.
 - **Test mode (R3, R4).** R3 adds `NS.TestMode.ReagentLists()`, a static sample: three source rows in two bands and two Used in rows that act on nothing, with no hints. A static view's reagent card shows the header, the tabs and that sample. R4 deletes `TestMode.MatsRoot` and `TestMode.MatsStatus`.
+- **R1 as built (the builder's calls where the plan left a choice):**
+  - `bar.tri.up` is the triangle above the bar (it points down at it, `Compat.Triangle(tex, "DOWN")`) and `bar.tri.down` the one below (pointing up). Both are anchored to the bar at the needle's x, out by the needle's overhang ((NEEDLE_H − BAR_H) / 2 = 4 px).
+  - New constants beside the plan's: `C.CARD.TRI_W = 9`, `TRI_H = 6`, `GLOW_W = 7`, `ICON_GAP = 10` (name right of the icon) and `YOU_ROW = 12` (the "You: N" row under the threshold row, now a constant). The threshold row sits 1 px under the needle's bottom end (−5), and the bar sits 5 px into its 50 px line, so neither triangle leaves the line.
+  - The needle's glow is a plain color texture `GLOW_W` wide in `tc.barNeedleGlow` with ADD blend: the catalog has no soft glow art. CARD-8 (and CARD-9 in R5) judge it against ItemTree's.
+  - The row mark's glow is the mark's own `external-link` art, `C.TREE.ROW_H` square, ADD blend, vertex-colored `tc.markGlow` (a square of the token if the art were missing), so it reads as a glowing arrow rather than a box.
+  - "Hot" lifts the rest tint (`SetTint(nil)`: the mark's `icon.tint`); the HeaderButton's own `text.link` paint comes only with the pointer on the mark itself (its `__hot`). That is the widget's rule, and it is not overridden.
+  - The mark's visibility keeps `TN.Target(node, view.nav)`, which in the Recipe tree is exactly "the node has an item". The Mats tree keeps its marks (always up now, too). Until R4, a Mats tree mark has no tooltip of its own and shows the row's tooltip, because "Show where it's used" would be wrong there (that mark opens the Recipe tree).
+  - The enchant's icon comes from a new `Compat.SpellIcon(spellID)` (`C_Spell.GetSpellTexture`, pcall- and secret-guarded); the plan's Compat list did not name it.
+  - The recipe header's title is `card.name` (the recipe's name, as the old title line read), not the root node's item name.
+  - `TV.PaintLines` paints its first line with no gap above it, so the line list starts exactly at the inset (the recipe card's first line is the `Skill` head, which carries a 12 px gap).
+  - The gloss's white base (`SetColorTexture(1, 1, 1, 1)`, tinted by the gradient) is a `Kit.skinValues` host row in `tests/run.lua` under the kit's "white base for tinting" category: the scanner does not read `Compat.SetGradient` as a tint. `CreateColor` joins `.luacheckrc`'s read_globals (guarded in Compat).
+  - `L["Held %d · needed %d"]` is retired (the header's `%s · held %d · needed %d` replaces it).
+  - The hub test ("docs: the hub links every design spec and plan") was already red at the branch's start, because the round 3 spec and plan had landed unlinked. R1 adds the one-sentence link in docs/ARCHITECTURE.md's overview so the gate is green. R5 still writes the overview's full round 3 text.
+  - Existing cases rewritten for the new behavior beyond the one the plan named: "tree nav: the row under the pointer alone shows the other tree's mark" became "every live row with a target shows its mark", "the hover mark leaves the name its room" ends at rest rather than hidden, and the card cases that read the title or `Held N · needed N` from the line list (test_recipe_card_layout, test_recipe_card, test_tree_view) read the header.
+  - Smoke CARD-7's opening sentence (the reagent card's header) was rewritten with CARD-2, CARD-8 and NAV-1.
 - **Smoke IDs (R5):** TREE-27 (820 px and the separated pane), TREE-28 (the fold mark), CARD-9 (the bar against ItemTree's), CARD-10 (the icon header on both cards), CARD-11 (Sources tab), CARD-12 (Used in tab), NAV-7 (the ↗ states, tooltip and click), BAR-27 (a slot click opens the mat view). If an ID is taken by then, take the next free one and record it here.
 
 ---
@@ -201,7 +216,7 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - `NS.TreeRows.MarkState(row) -> "rest"|"hot"|nil` (nil: no mark), for the suites;
   - the bar fields `bar.outer`, `bar.backing`, `bar.gloss[i]`, `bar.needle`, `bar.needleGlow`, `bar.tri` (`{ up, down }`).
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - "recipe card: the skill bar has an outer edge in tc.barOuter, a dark border, a 1 px gap between segments, and a gloss over each segment from tc.barGlossHi to tc.barGlossLo": assert `bar.outer` points 2 px outside the bar, segment i+1's left = segment i's right + 1, `#bar.gloss == 4`, and each gloss's recorded gradient colours equal the two tokens.
   - "recipe card: the needle is 3 px wide, taller than the bar, with a triangle above and below and a glow": assert `bar.needle` width 3, height `C.CARD.NEEDLE_H` > `C.CARD.BAR_H`, `bar.tri.up` is anchored above the bar's top and `bar.tri.down` below its bottom, and `bar.needleGlow` is shown with blend mode `ADD`. The thresholds and `You: N` still sit under the bar.
   - "card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card": assert the head frame is `C.CARD.HEAD_H` high and its icon is 44×44 with the crafted item's texture. On the recipe card the title is the recipe name and `sub[1]` is `Craft now: N · after sub-crafts: +N`; on a reagent card it is `Gathered · held 0 · needed 1`. The first line-list button's top is at `-C.CARD.HEAD_H`, and the bar line spans the pane's full width (not beside the icon).
@@ -210,11 +225,11 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - Review Focus 1: "tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none". Walk the pointer row → mark → row → away. Assert the GameTooltip owner and first line at each step: the item name, then `Show where it's used`, then the item name, then hidden. Repeat with a repaint (`view:Paint()`) while on the mark, and the mark's tooltip stays.
   - "skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none": `tc.barOuter`, `tc.barNeedleGlow` and `tc.markGlow` resolve under a second skin to that skin's followed value; `tc.barGlossHi` and `tc.barGlossLo` keep their defaults.
   - Update "tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, ..." to "tree rows: the go mark sits in its own 22 px column on every row with an item, and never overlaps the name". Delete its "only while hovered" assertion.
-- [ ] Step 2: run them red (`KA0S_KIT_CLIENT=forever lua tests/run.lua`; the new cases fail on the missing fields, tokens and state).
-- [ ] Step 3: implement the Interfaces above per the builder decisions. Keep `CB.Layout`'s tick placement (gray first, then the first, yellow, green) unchanged.
-- [ ] Step 4: run the gate green.
-- [ ] Step 5: docs ripple: module-map (TreeCardBar, TreeCard and TreeRows lines), `docs/test-cases.md`, the README badge, and the smoke rows these changes make wrong. CARD-2 and CARD-8 describe the old bar and header; NAV-1 says the mark shows only under the pointer. Rewrite those sentences.
-- [ ] Step 6: commit `feat(card): ItemTree skill bar, an icon header on both cards, and an always-visible ↗`.
+- [x] Step 2: run them red (`KA0S_KIT_CLIENT=forever lua tests/run.lua`; the new cases fail on the missing fields, tokens and state).
+- [x] Step 3: implement the Interfaces above per the builder decisions. Keep `CB.Layout`'s tick placement (gray first, then the first, yellow, green) unchanged.
+- [x] Step 4: run the gate green.
+- [x] Step 5: docs ripple: module-map (TreeCardBar, TreeCard and TreeRows lines), `docs/test-cases.md`, the README badge, and the smoke rows these changes make wrong. CARD-2 and CARD-8 describe the old bar and header; NAV-1 says the mark shows only under the pointer. Rewrite those sentences.
+- [x] Step 6: commit `feat(card): ItemTree skill bar, an icon header on both cards, and an always-visible ↗`.
 
 ## R2: Window — 820 px, separated right pane, collapse mark, ⇄ removed (spec 1, 5)
 
