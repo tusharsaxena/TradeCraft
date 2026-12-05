@@ -782,18 +782,89 @@ test("mats bar: the mat view opens floating with the Professions window closed a
     assertEqual(RT.Placement(), "docked", "docked with the Professions window open")
     assertEqual(RT.Root().itemID, I.bar, "on the bar")
     RT.Hide()
+    m.inCombat = true
+    MB.ClickItem(I.herb)
+    assertTrue(RT.IsShown(), "in combat it opens docked too")
+    assertEqual(RT.Placement(), "docked", "docked on the open Professions window")
+    assertFalse(secureUnder(RT.Frame()), "with no secure template in its frame tree")
+    m.inCombat = false
+    RT.Hide()
     P.pf:Hide()
     m.inCombat = true
     MB.ClickItem(I.herb)
     assertTrue(RT.IsShown(), "in combat it still opens")
+    assertEqual(RT.Placement(), "floating", "floating with the Professions window closed")
     assertFalse(secureUnder(RT.Frame()), "with no secure template in its frame tree")
     m.inCombat = false
     RT.Hide()
     NS.SetByPath("enabled", false)
+    local closes, close = 0, NS.MatsBarBar.Close
+    NS.MatsBarBar.Close = function(...) closes = closes + 1 return close(...) end
     local printed = #m.__printed()
     MB.ClickItem(I.ore)
+    NS.MatsBarBar.Close = close
     assertFalse(RT.IsShown(), "stood down it opens nothing")
     assertEqual(#m.__printed(), printed + 1, "with one line")
     assertEqual(RT.Root().itemID, I.herb, "and moves no state")
+    assertEqual(closes, 0, "not even the flyout's")
+    c.done()
+end)
+
+test("mats bar: a recipe picked in the Professions list takes the tree back from the mat view", function()
+    -- red under: a slot click that pins the Recipe tree on the mat view against the player's next
+    -- recipe pick, docked on the next Professions session or replacing the recipe being read
+    local c, P = setup()
+    local NS, m = c.NS, c.m
+    local RT, MB = NS.RecipeTree, NS.MatsBar
+    MB.ClickItem(I.herb)
+    assertEqual(RT.Placement(), "floating", "the slot click out in the world floats the mat view")
+    P.pf:Show()
+    m.__fireTimers()
+    assertEqual(RT.Placement(), "docked", "it docks with the Professions window")
+    P.select(I.dagger)
+    assertEqual(RT.Current(), I.dagger, "the recipe pick shows the dagger")
+    assertTrue(RT.IsFollowing(), "and the tree follows the list again")
+    MB.ClickItem(I.bar)
+    assertTrue(RT.Root().mat == true, "a slot click with the window open shows the mat view")
+    P.select(I.potion)
+    assertEqual(RT.Current(), I.potion, "the next pick leaves it")
+    RT.ShowItem(I.herb)
+    P.select(I.dagger)
+    assertEqual(RT.Root().itemID, I.herb, "an item root (not a mat view) stays pinned")
+    c.done()
+end)
+
+test("mats bar: in test mode a slot click leaves the tree's real state alone", function()
+    -- red under: the sample-showing bar's click moving the root, the pin or the item behind the sample
+    local c = setup()
+    local NS = c.NS
+    local RT, MB = NS.RecipeTree, NS.MatsBar
+    RT.ShowRecipe(I.dagger)
+    NS.ToggleTestMode()
+    MB.ClickItem(I.herb)
+    assertTrue(RT.IsShown(), "the window still shows the sample")
+    NS.ToggleTestMode()
+    assertEqual(RT.Current(), I.dagger, "the root is still the dagger")
+    assertTrue(RT.Root().mat == nil, "no mat view behind the sample")
+    assertTrue(RT.IsFollowing(), "and the tree still follows")
+    c.done()
+end)
+
+test("tree rows: a row with no item hints only its menu, never Ctrl-click or Shift-click", function()
+    -- red under: an enchant root's tooltip promising Ctrl-click and Shift-click, which do nothing there
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT, TR = NS.RecipeTree, NS.TreeRows
+    local function has(lines, text)
+        for _, l in ipairs(lines) do if l == text then return true end end
+        return false
+    end
+    RT.ShowRecipe(I.enchant)
+    local _, lines = TR.Tooltip(RT.View(), RT.View():Rows()[1].node)
+    assertFalse(has(lines, L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"]), "no Ctrl-click hint")
+    assertTrue(has(lines, L["Right-click: menu"]), "only the menu's")
+    RT.ShowRecipe(I.dagger)
+    _, lines = TR.Tooltip(RT.View(), rowFor(RT.View(), I.herb).node)
+    assertTrue(has(lines, L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"]), "a reagent keeps the full hint")
     c.done()
 end)

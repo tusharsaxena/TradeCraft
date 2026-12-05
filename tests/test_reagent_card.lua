@@ -1,6 +1,6 @@
 -- tests/test_reagent_card.lua — round 3 R3 (its spec decision 6): the reagent card's Sources and Used
 -- in tabs. The pure model (modules/ReagentCard.lua: the source kinds and their order, the drops by
--- chance, a vendor's price, the recipes using the reagent in the Mats tree's order) and its painter
+-- chance, a vendor's price, the recipes using the reagent in the used-in tree's order) and its painter
 -- (modules/TreeCardList.lua under modules/TreeCard.lua's icon header: the tabs and their counts, the
 -- SortHeaderBar column header, the 24 px striped rows, the folding bands, the scroll, the footer, the
 -- row tooltips and clicks). Review Focus 3 (extreme source lists) and 4 (the tab across selections,
@@ -172,7 +172,7 @@ test("reagent card: Sources rows show Source, Zone and Chance under a SortHeader
     c.done()
 end)
 
-test("reagent card: Used in rows show Recipe, Uses, Status and Can in the Mats tree's order, Known in sem.good and Not learned in text.muted", function()
+test("reagent card: Used in rows show Recipe, Uses, Status and Can in the used-in tree's order (known first), Known in sem.good and Not learned in text.muted", function()
     -- red under: a sort of its own, Status in one color, a Can count for a recipe not learned, or a
     -- footer that does not count
     local c = setup()
@@ -187,7 +187,7 @@ test("reagent card: Used in rows show Recipe, Uses, Status and Can in the Mats t
     local want = {}
     for _, ch in ipairs(NS.TreeModel:Build({ itemID = I.herb, usedIn = true }).children) do want[#want + 1] = ch.name end
     local rows = plainRows(list, NS)
-    assertEqual(table.concat(rowTexts(list, NS), "|"), table.concat(want, "|"), "the Mats tree's order")
+    assertEqual(table.concat(rowTexts(list, NS), "|"), table.concat(want, "|"), "the used-in tree's order")
     local heads = {}
     for _, fs in ipairs(list.headTexts) do if fs:IsShown() then heads[#heads + 1] = fs:GetText() end end
     assertEqual(table.concat(heads, ","), table.concat({ L["Recipe"], L["Uses"], L["Status"], L["Can"] }, ","))

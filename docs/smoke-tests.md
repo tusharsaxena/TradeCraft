@@ -15,7 +15,7 @@ free number in its theme, and a retired number is never reused.
 | TREE-1..26 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and the remembered open state, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..6 | A row's moves | The ↗ mark, Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-5 retired) |
-| CARD-1..8 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, a potion's Use text, a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's sections, waypoint and Mats tree link, the bar against ItemTree's |
+| CARD-1..8 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, a potion's Use text, a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's |
 | BAR-1..26 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's four tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and when to show; Always show, Never show's add box, category moves and your own categories, the right-click menus |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
@@ -258,7 +258,9 @@ plan's M4, and CARD with its M5.
   rows into columns, each name clipped to its column. Switch back and forth a few times → no stray button is left on screen. Result:
 - **BAR-8. Clicks** (rewritten in round 3 R4). Click a mat → the Recipe tree opens on its mat view
   (the mat alone as one band, the card on `Used in`: the recipes using it, the ones you know first;
-  its Footer reads "Used in N recipes · K known"); no other window opens. Shift+click
+  its Footer reads "Used in N recipes · K known"); no other window opens. Open the Professions
+  window and pick a recipe in its list → the tree leaves the mat view and shows that recipe (the
+  slot click never holds the tree against the list). Shift+click
   with the chat box open → the mat's link is inserted; with it closed → chat says to open it. Alt+click → the mat leaves the bar and chat says where to bring it back. Result:
 - **BAR-9. Category order.** Mats bar → Order → each category is a boxed row with the
   move handle at its left; pointing at the handle says "Drag to reorder". Drag Cloth above Herb → a
@@ -417,7 +419,8 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   the made item alone as the tree's one band, the card on `Used in`, and the tree stops following the
   Professions window's selection until you click `Recipe tree ›` or pick another recipe there. A
   row's tooltip hint reads `Ctrl-click: where it's used · Shift-click: link · Right-click: menu`.
-  Ctrl-click an enchant's band → nothing happens. Result:
+  Ctrl-click an enchant's band → nothing happens, and its tooltip hint reads only
+  `Right-click: menu`. Result:
 - **NAV-3. Shift-click links.** With the chat box open, Shift-click a row in the Recipe tree → the item's
   link is inserted and no window opens or changes. Result:
 - **NAV-4. The row menu** (rewritten in round 3 R4). Right-click a row → a skinned menu at the

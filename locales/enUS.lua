@@ -136,6 +136,7 @@ L["Count position"] = true
 L["Craft now: %d · after sub-crafts: +%d"] = true
 L["Crafted"] = true
 L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"] = true   -- a Recipe tree row's hint (round 3 R4)
+L["Right-click: menu"] = true   -- the hint of a Recipe tree row with no item (an enchant root)
 L["D"] = true   -- the dock mark's one-character glyph, drawn when its art is absent
 L["Debug"] = true
 L["Debug console"] = true

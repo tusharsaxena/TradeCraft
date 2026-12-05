@@ -25,7 +25,8 @@ local addonName, NS = ...
 -- cached the item, whose data is asked for once a session here; ITEM_DATA_LOAD_RESULT for an item the
 -- painted bar waits on repaints it once, next frame: Review Focus 2), its count, and the game's item
 -- tooltip. A click shows where the item is used: the Recipe tree's mat view (NS.RecipeTree.ShowUsedIn,
--- round 3 R4: the item alone, its card on Used in), Shift+click puts its link in chat, Alt+click hides it, a right-click opens its menu (modules/MatsBarSlot.lua).
+-- round 3 R4: the item alone, its card on Used in), Shift+click puts its link in chat, Alt+click
+-- hides it, a right-click opens its menu (modules/MatsBarSlot.lua).
 --
 -- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7), set by the Mats bar page's
 -- Look tab (the window redo's R5): the backdrop and its edge as bar.backdrop*/bar.border* say
@@ -348,8 +349,7 @@ function MB.ClickItem(itemID, alt, shift)
         NS.TreeNav.LinkItem(itemID)
         return
     end
-    NS.MatsBarBar.Close()
-    NS.RecipeTree.ShowUsedIn(itemID)
+    if NS.RecipeTree.ShowUsedIn(itemID) then NS.MatsBarBar.Close() end   -- refused: nothing moves
 end
 
 --- Hide `itemID` from the bar: Never show (bar.hidden, through the seam), which takes it off Always

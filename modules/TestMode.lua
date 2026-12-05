@@ -68,7 +68,7 @@ end
 
 -- ── the Recipe tree ────────────────────────────────────────────────────────────────────────────
 
--- The mockup's Docked mats tree: Bronze Tube (recipe 3938) x3, in NS.TreeModel:Build's node shape
+-- The mockup's docked tree board: Bronze Tube (recipe 3938) x3, in NS.TreeModel:Build's node shape
 -- (modules/TreeModel.lua). Bronze Bar 2/6 from Smelt Bronze (Copper Bar, held, and Tin Bar from Tin
 -- Ore 1/2), Weak Flux 0/3 from a vendor. Icons and notes are filled at call time.
 -- The English names stand in until the client has the item cached (a game-content name, never a

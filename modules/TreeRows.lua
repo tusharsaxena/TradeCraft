@@ -167,7 +167,9 @@ local function hints(view, node, lines, wrap)
             or L["Click: show its sources"]
     end
     lines[#lines + 1] = wrap(first)
-    lines[#lines + 1] = wrap(L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"])
+    -- Ctrl-click and Shift-click act on the row's item: a row with none (an enchant root) hints its menu only
+    lines[#lines + 1] = wrap(NS.TreeNav.UsedInTarget(node)
+        and L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"] or L["Right-click: menu"])
 end
 
 local function plain(text) return text end

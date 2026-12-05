@@ -136,7 +136,8 @@ test("parity: the degraded load completes: options, slash, launcher, the window 
 end)
 
 -- round 3 R4: the Mats tree is retired whole, so nothing the addon ships may still name it.
-local RETIRED = { "MatsTree", "MATS_TREE", "matsPoint", "Mats tree", "Mats Tree" }
+-- Matched against each line lowercased, so "mats tree" in any case is caught.
+local RETIRED = { "MatsTree", "MATS_TREE", "matsPoint", "Mats tree" }
 -- The one exemption: the migration step that drops the stored key has to name it (core/Database.lua's
 -- 2 -> 3 step), and only that word, only there.
 local EXEMPT = { ["core/Database.lua"] = { matsPoint = true } }
@@ -174,7 +175,7 @@ test("retirement: no source file, TOC line, constant or locale key names the Mat
             n = n + 1
             for _, word in ipairs(RETIRED) do
                 local exempt = EXEMPT[path] and EXEMPT[path][word]
-                if not exempt and line:find(word, 1, true) then hits[#hits + 1] = ("%s:%d %s"):format(path, n, word) end
+                if not exempt and line:lower():find(word:lower(), 1, true) then hits[#hits + 1] = ("%s:%d %s"):format(path, n, word) end
             end
         end
         f:close()

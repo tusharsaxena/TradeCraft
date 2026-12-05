@@ -13,7 +13,8 @@ local _, NS = ...
 -- tree's fold mark): folded, the rows take the width, the selection still moves, nothing is painted
 -- in the right pane, and the `+ Shopping list` button reads `+ List`.
 -- Right, the detail pane: the host's painter (opts.detail) or, without one, the selected node's
--- sources, grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
+-- sources (the default pane: kept for a host with no detail painter; since round 3 R4 retired the
+-- second tree window nothing in the addon uses it, only tests/test_tree_view.lua reaches it), grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
 -- unlimited, nearest, cheapest), then drops, nodes, skinning and containers by chance; a rate read
 -- from the base ForeverDB carries "~" (the glyph-safe stand-in for the design's "≈"; ForeverDB_Full's
 -- rates carry none). The Recipe tree's painter is the recipe card (modules/TreeCard.lua, v0.2.0's M5),

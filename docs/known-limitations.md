@@ -59,9 +59,13 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - `transfer` stays declared on CLAUDE.md's icons line and shipped under `libs/` after the Recipe
   tree's swap mark went (round 3 R2) and the used-in window with its own swap mark retired (R4):
   nothing draws it now, but pruning `media/icons` is a `libs/` edit, left to the next re-vendor.
-- The Recipe tree has no back and forward marks: v0.2.0's used-in window had a history of the mats
-  it opened, and round 3 R4 retired it with that window rather than add marks the spec does not name.
-  Pending the owner.
+- The Recipe tree has no back and forward marks. Spec decision 7 keeps TreeNav's history "where it
+  still has a meaning (stepping between items shown), removed otherwise"; round 3 R4 read that as
+  removed, since no back or forward mark exists to step with, and retired v0.2.0's history with the
+  used-in window. Where it would matter is the mats bar: a slot click replaces what the Recipe tree
+  shows, and only a recipe picked in the Professions list (or `Recipe tree ›`) takes it back. If the
+  owner wants a step back, a one-step "previous root" kept in the Recipe tree and cleared on a recipe
+  pick covers it without the full history. Pending the owner.
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).

@@ -69,8 +69,9 @@ local _, NS = ...
 --
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while
--- floating) docks and undocks it; the lock mark (tree.locked) stops both drags. Docking while the Professions window is closed writes tree.dock and leaves the window
--- where it floats: it docks on the host's next show.
+-- floating) docks and undocks it; the lock mark (tree.locked) stops both drags. Docking while the
+-- Professions window is closed writes tree.dock and leaves the window where it floats: it docks on
+-- the host's next show.
 --
 -- ALT+CLICK: a hooksecurefunc post-hook on the global HandleModifiedItemClick, never a replacement,
 -- made once on the first stand-up; Alt alone with tree.altClick on opens the tree on the item.
@@ -456,21 +457,22 @@ end
 --- in the card's Used in list opens that recipe's full tree. Its argument and refusals are ShowItem's.
 --- A mats-bar slot's click opens it too (round 3 R4, NS.MatsBar.ClickItem: the retired used-in window's
 --- job). It asks for the card, so a folded window unfolds (RT.Fold, after the show: the sample's testShown
---- is cleared by then); test mode's sample stays as it is.
+--- is cleared by then). In test mode it only shows the sample: the real root, pin and item stay as they
+--- were (test mode acts on nothing). The mat view holds its pin until the next recipe picked in the
+--- Professions list (follow, below), so a casual slot click never keeps the tree off the list.
 --- @param item number|string|nil
 --- @return boolean shown
 function RT.ShowUsedIn(item)
     if item == nil or (type(item) == "string" and item:match("^%s*$")) then return RT.Show() end
     local id = itemArg(item)
     if not id or refused() then return false end
+    if NS.IsTestMode() then return RT.Show() end
     itemShown, following = id, false
     root = { itemID = id, mat = true }
     if not RT.Show() then return false end
-    if not NS.IsTestMode() then
-        if folded() then RT.Fold(false) end
-        view:Select("m" .. id)
-        NS.TreeCard.SetTab(view, "usedIn")
-    end
+    if folded() then RT.Fold(false) end
+    view:Select("m" .. id)
+    NS.TreeCard.SetTab(view, "usedIn")
     return true
 end
 
@@ -661,8 +663,11 @@ function RT.OnRecipeSelected(...)
     if id then NS.bus:SendMessage(NS.MSG.RECIPE_SELECTED, id) end
 end
 
+-- RECIPE_SELECTED's subscriber: the tree follows the list, and a recipe picked there also takes the
+-- tree back from a mat view (round 3 R4 review: the mats bar's click must not pin it against the list).
 local function follow(_, recipeID)
-    if not (following and recipeID) then return end
+    if not recipeID or not (following or (root and root.mat)) then return end
+    following = true
     if not (root and root.recipeID == recipeID) then root = { recipeID = recipeID } end
     RT.Refresh()
 end

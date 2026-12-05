@@ -288,7 +288,7 @@ and unregistered by the stand-down.
   follower's and the stand-down's hides and test mode's own show and hide. A refused open (stood
   down) moves neither the root nor the pin.
 - **The selection.** The EventRegistry callback sends `RECIPE_SELECTED(recipeID)` (either callback
-  shape), which the tree follows in both placements unless pinned by `ShowItem` (the same recipe
+  shape), which the tree follows in both placements unless pinned by `ShowItem` or `PinRecipe` (a mat view's pin gives way; the same recipe
   again rebuilds in place, keeping its folds). `TREE_TOGGLE(recipeID)` (the `Recipe tree ›` button)
   hides the tree when it is shown, following and on that recipe; otherwise it shows that recipe and
   follows again.
@@ -323,7 +323,10 @@ and unregistered by the stand-down.
   mat view too (`NS.MatsBar.ClickItem`: floating, or docked while the Professions window is open;
   refused with one line while stood down), the job of v0.2.0's retired used-in window. Both ask for the card, so a folded window unfolds
   first (`RT.Fold(false)`, writing `char.treeFolded` through the seam); a plain row selection never
-  unfolds.
+  unfolds. The mat view's pin holds only until the next recipe picked in the Professions list:
+  `RECIPE_SELECTED` takes the tree back from a mat view and it follows again (R4 review), so a slot
+  click never keeps the docked tree off the list. In test mode `RT.ShowUsedIn` only shows the
+  sample and moves no root, pin or item.
 
 ## A row's moves (v0.2.0's M4; round 3 R4 retired the used-in window)
 

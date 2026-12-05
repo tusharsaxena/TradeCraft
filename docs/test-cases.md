@@ -351,7 +351,7 @@ Total.
 - recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
 - tree chrome: folded without the library's marks, the title stops at the fallback close button
 
-### test_tree_nav.lua (21)
+### test_tree_nav.lua (24)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
@@ -374,6 +374,9 @@ Total.
 - tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item
 - tree rows: folded, a reagent's ↗ and the mat view unfold the right pane and show the Used in list
 - mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line
+- mats bar: a recipe picked in the Professions list takes the tree back from the mat view
+- mats bar: in test mode a slot click leaves the tree's real state alone
+- tree rows: a row with no item hints only its menu, never Ctrl-click or Shift-click
 
 ### test_recipe_card.lua (22)
 
@@ -427,7 +430,7 @@ Total.
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
 - reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
 - reagent card: Sources rows show Source, Zone and Chance under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count
-- reagent card: Used in rows show Recipe, Uses, Status and Can in the Mats tree's order, Known in sem.good and Not learned in text.muted
+- reagent card: Used in rows show Recipe, Uses, Status and Can in the used-in tree's order (known first), Known in sem.good and Not learned in text.muted
 - reagent card: a source row's tooltip names the source, its type, level and zone, the chance or price, the nearest spot, then the hint; a click sets a waypoint where a spot is known and Shift-click links
 - reagent card: a Used in row's tooltip is the crafted item's game tooltip with the need line and a hint; a click opens that recipe in the tree, pinned; Shift-click links
 - reagent card: 200 drops scroll inside the pane, the wheel stops at both ends, and only painted rows look up a zone
@@ -877,7 +880,7 @@ Total.
 | test_tree_reopen.lua | 14 |
 | test_tree_chrome.lua | 16 |
 | test_tree_fold.lua | 9 |
-| test_tree_nav.lua | 21 |
+| test_tree_nav.lua | 24 |
 | test_recipe_card.lua | 22 |
 | test_recipe_card_layout.lua | 19 |
 | test_reagent_card.lua | 14 |
@@ -911,4 +914,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **685** |
+| **Total** | **688** |

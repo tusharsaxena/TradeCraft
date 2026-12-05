@@ -17,8 +17,8 @@ local _, NS = ...
 -- `status` is "noFdb" while ForeverDB is not loaded (nothing here loads it) for an item that is not
 -- crafted, and "none" when no row came back; the list then reads one line.
 --
--- USED IN (RCard.UsedIn) is v0.2.0's used-in window's list moved here (round 3 R4 retired that window): NS.TreeModel's used-in children in their
--- own order (the known recipes first), each with how many a craft takes (`uses`, "?" when unknown),
+-- USED IN (RCard.UsedIn) is v0.2.0's used-in window's list moved here (round 3 R4 retired that
+-- window): NS.TreeModel's used-in children in their own order (the known recipes first), each with how many a craft takes (`uses`, "?" when unknown),
 -- whether it is known, how many the player can make of a known one (NS.Craft:Possible) and the item
 -- it makes (an enchant's nil). The rows cost a used-in tree, so the card builds them only when its
 -- Used in tab paints (R3 review); until then it holds RCard.UsedInCount, the counts alone
