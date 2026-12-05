@@ -195,6 +195,7 @@ Kit.run{
         -- the recipe card and its prices (v0.2.0's M5)
         "test_recipe_card",
         "test_recipe_card_layout",
+        "test_reagent_card",
         "test_prices",
         "test_matsbar",
         "test_matsbar_layout",

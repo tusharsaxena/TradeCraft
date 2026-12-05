@@ -206,7 +206,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (19)
+### test_tree_model.lua (20)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -227,6 +227,7 @@ Total.
 - tree model: a used-in row whose per-craft amount is unknown is never a green 0/0
 - tree model: one recipe using the item reads in the singular
 - tree model: an item no recipe uses has an empty used-in root
+- tree model: a mat root is one band with no children, keyed m<id>
 
 ### test_tree_view.lua (15)
 
@@ -360,7 +361,7 @@ Total.
 - mats tree: test mode shows the used-in sample under the strip
 - mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
 
-### test_tree_nav.lua (20)
+### test_tree_nav.lua (21)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
@@ -382,6 +383,7 @@ Total.
 - tree rows: the ↗ mark shows on every live row with an item, dim at rest, and lights with a glow under the pointer on the row or on the mark
 - tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none
 - tree rows: with no header-mark widget the plain mark keeps the row's item tooltip up and tracked
+- tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item
 
 ### test_recipe_card.lua (22)
 
@@ -397,7 +399,7 @@ Total.
 - recipe card: a recipe of another profession reads no skill
 - recipe card: late item and spell data repaint the pane
 - recipe card: at gray the profit lines read no skill-ups
-- recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree
+- recipe card: the reagent card shows held and needed in its header, its sources as waypoints on the Sources tab, and the recipes using it on Used in
 - recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
 - recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card
 - recipe card: building a card never loads ForeverDB
@@ -405,7 +407,7 @@ Total.
 - recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
 - recipe card: a linked or guild view reads no skill, and a skill of 0 is none
 - recipe card: a degenerate LibKa0s-Recipes record is none, an orange past yellow is clamped, and below orange the chance hides
-- recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)
+- recipe card: a skin switch repaints the bar's segments and the loss color (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
 
 ### test_recipe_card_layout.lua (19)
@@ -416,7 +418,7 @@ Total.
 - recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)
 - recipe card: a gathered line names where the herb comes from, never the item twice
 - recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger
-- reagent card: the same section style
+- reagent card: the icon header, then the Sources and Used in tabs, with no line sections
 - recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1
 - recipe card: thresholds out of order draw no bar and the bar's scale is never empty
 - recipe card: the bar's edge keeps its token's alpha
@@ -429,6 +431,18 @@ Total.
 - compat: Triangle cuts a color texture into a triangle where the client offsets vertices, else falls back to the chevron art
 - card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
 - card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line
+
+### test_reagent_card.lua (9)
+
+- reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
+- reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
+- reagent card: Sources rows show Source, Zone and Chance under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count
+- reagent card: Used in rows show Recipe, Uses, Status and Can in the Mats tree's order, Known in sem.good and Not learned in text.muted
+- reagent card: a source row's tooltip names the source, its type, level and zone, the chance or price, the nearest spot, then the hint; a click sets a waypoint where a spot is known and Shift-click links
+- reagent card: a Used in row's tooltip is the crafted item's game tooltip with the need line and a hint; a click opens that recipe in the tree, pinned; Shift-click links
+- reagent card: 200 drops scroll inside the pane, the wheel stops at both ends, and only painted rows look up a zone
+- reagent card: a reagent with no sources reads one line in the list and its tab reads Sources 0; before ForeverDB loads it reads Source needs ForeverDB
+- reagent card: a rebuild keeps the tab and the scroll for the same reagent; folding and unfolding the pane keeps the tab
 
 ### test_prices.lua (5)
 
@@ -643,7 +657,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (12)
+### test_test_mode.lua (13)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -657,6 +671,7 @@ Total.
 - test mode: the tracker's close mark and /tc track leave the sample alone
 - test mode: a sample item's tooltip block reads the mockup's lines
 - test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
+- test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
 
 ### test_launcher.lua (4)
 
@@ -862,7 +877,7 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 19 |
+| test_tree_model.lua | 20 |
 | test_tree_view.lua | 15 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 41 |
@@ -870,9 +885,10 @@ Total.
 | test_tree_chrome.lua | 16 |
 | test_tree_fold.lua | 9 |
 | test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 20 |
+| test_tree_nav.lua | 21 |
 | test_recipe_card.lua | 22 |
 | test_recipe_card_layout.lua | 19 |
+| test_reagent_card.lua | 9 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
@@ -883,7 +899,7 @@ Total.
 | test_shopping.lua | 42 |
 | test_tracker.lua | 21 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 12 |
+| test_test_mode.lua | 13 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 6 |
@@ -903,4 +919,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **677** |
+| **Total** | **689** |

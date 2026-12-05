@@ -137,6 +137,14 @@ C.CARD = { SECTION_GAP = 12, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF =
            HEAD_H = 52, ICON = 44, ICON_GAP = 10, HEAD_TITLE_H = 16, HEAD_SUB_H = 12, HEAD_SUB_GAP = 2,
            YOU_ROW = 12 }
 
+-- The reagent card's list (modules/TreeCardList.lua, round 3 R3): its rows' height, the tab strip's
+-- height and each tab's width, the column header's height, the Sources columns (Zone, Chance) and the
+-- Used in columns (Uses, Status, Can), the footer's height, the rows the list keeps at least (a pane
+-- whose height reads 0 still lays this many), a source row's indent under its band, the Used in
+-- row's icon and the list's inner margin. They replace C.MATS_COLS once the Mats tree goes (R4).
+C.CARD_LIST = { ROW_H = 24, TAB_H = 22, TAB_W = 96, HEAD_H = 20, ZONE_W = 120, CHANCE_W = 64, USES = 44,
+                STATUS = 80, CAN = 44, FOOT_H = 18, ROWS_MIN = 6, INDENT = 16, ICON = 16, PAD = 6 }
+
 -- The client's recipe-info fields that carry a recipe's skill thresholds, by band: { orange = "<field>",
 -- yellow = ..., green = ..., gray = ... } (core/Compat.lua RecipeSkillThresholds). EMPTY until `/tc probe`
 -- (its "Recipe info fields" row, smoke CARD-1) names them on WoW Forever; until then the thresholds come

@@ -247,9 +247,9 @@ test("recipe card: the cost table right-aligns prices with coins, the source sma
     c.done()
 end)
 
-test("reagent card: the same section style", function()
-    -- red under: the reagent card still a flat list (no title, no gold heads, no gaps), or its price
-    -- not right-aligned
+test("reagent card: the icon header, then the Sources and Used in tabs, with no line sections", function()
+    -- red under: the old Sources, Price and Recipes line sections still drawn under the header, or the
+    -- list not starting under it (round 3 R3)
     local c = setup()
     local NS, L = c.NS, c.NS.L
     c.learn(I.dagger)
@@ -257,19 +257,15 @@ test("reagent card: the same section style", function()
     NS.RecipeTree.ShowRecipe(MIXED)
     local view = NS.RecipeTree.View()
     rowFor(view, F.blade).select:__fire("OnClick")
-    local es = NS.TreeCard.Entries(view)
     assertEqual(NS.TreeCard.HeadLines(view)[1], view:SelectedNode().name, "the name heads the card (round 3 R1)")
-    assertEqual(table.concat(headTexts(es), ","), table.concat({ L["Sources"], L["Price"], L["Recipes"] }, ","), "its heads")
-    for _, e in ipairs(es) do
-        if e.head then
-            assertEqual(e.role, "heading", e.text .. ": the heading token")
-            assertEqual(e.gap, 12, e.text .. ": 12 px above it")
-        end
-    end
-    local price = entryOf(es, L["Price"])
-    local card = NS.RecipeCard.Reagent(view:SelectedNode())
-    assertEqual(price.right, NS.TreeCard.Coins(card.unit), "the price at the right")
-    assertEqual(price.note, L["vendor"], "its source")
+    assertEqual(#headTexts(NS.TreeCard.Entries(view)), 0, "no line sections")
+    assertEqual(#view:LineButtons(), 0, "no line buttons")
+    local list = view.cardList
+    assertTrue(list:IsShown(), "the list")
+    local p = { list:GetPoint(1) }
+    assertTrue(p[2] == view.srcPane and p[5] == -NS.Constants.CARD.HEAD_H, "under the header")
+    local tabs = NS.TreeCardList.Tabs(list)
+    assertEqual(tabs.sources.label:GetText() .. "," .. tabs.usedIn.label:GetText(), L["Sources"] .. "," .. L["Used in"])
     c.done()
 end)
 

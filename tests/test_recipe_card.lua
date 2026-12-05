@@ -334,9 +334,10 @@ test("recipe card: at gray the profit lines read no skill-ups", function()
     c.done()
 end)
 
-test("recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree", function()
-    -- red under: a reagent row drawing the recipe card, a source line with no waypoint, no used-in
-    -- count, or a link that opens nothing
+test("recipe card: the reagent card shows held and needed in its header, its sources as waypoints on the Sources tab, and the recipes using it on Used in", function()
+    -- red under: a reagent row drawing the recipe card, a source row with no waypoint, or no Used in
+    -- count (round 3 R3: the old Sources, Price and Recipes sections and the Mats tree link became the
+    -- two list tabs, tests/test_reagent_card.lua)
     local c = setup()
     local NS, L = c.NS, c.NS.L
     c.learn(I.dagger)
@@ -344,36 +345,30 @@ test("recipe card: the reagent card shows held and needed, sources with waypoint
     NS.Classify:LoadSources()
     local to = {}
     NS.Waypoint.To = function(_, src) to[#to + 1] = src return true end
+    NS.Waypoint.Pick = function(_, src) return { mapID = 9901, x = 0.5, y = 0.5, label = src.name } end
     NS.RecipeTree.ShowRecipe(MIXED)
     local view = NS.RecipeTree.View()
     rowFor(view, F.blade).select:__fire("OnClick")
-    view.srcPane:__setGeom(390, 2000)   -- the whole card on screen
+    view.srcPane:__setGeom(390, 2000)   -- the whole list on screen
     view:PaintDetail()
     local card = NS.RecipeCard.Reagent(view:SelectedNode())
     assertEqual(card.itemID, F.blade)
     assertEqual(card.have, 1)
     assertEqual(card.need, 1)
-    assertTrue(#card.sources > 0, "its sources")
-    assertTrue(type(card.unit) == "number" and card.source == "vendor", "its vendor price")
     local text = lines(NS)
     local kind = NS.TreeRows.KindText(view:SelectedNode())
     assertTrue(has(text, L["%s · held %d · needed %d"]:format(kind, 1, 1)), "kind, held and needed:\n" .. text)
-    assertTrue(has(text, L["Used in %d recipe, %d known"]:format(1, 0)), "used in:\n" .. text)
-    assertTrue(has(text, NS.Format.Money(card.unit)), "the price:\n" .. text)
-    local waypoint, link
-    for _, b in ipairs(view:LineButtons()) do
-        if b.src and not waypoint then waypoint = b end
-        if b.Text:GetText() == L["Open in the Mats tree"] then link = b end
+    local waypoint
+    for _, r in ipairs(NS.TreeCardList.Rows(view.cardList)) do
+        if r.entry and r.entry.src and not waypoint then waypoint = r end
     end
-    assertTrue(waypoint ~= nil, "a source line carries its waypoint")
-    waypoint:__fire("OnClick")
+    assertTrue(waypoint ~= nil, "a source row carries its waypoint")
+    waypoint.button:__fire("OnClick", "LeftButton")
     assertEqual(#to, 1, "the waypoint goes")
-    assertTrue(link ~= nil, "the Mats tree link")
-    link:__fire("OnClick")
-    assertTrue(NS.MatsTree.IsShown(), "opens the Mats tree")
-    assertEqual(NS.MatsTree.ShownItem(), F.blade, "on the reagent")
+    local tabs = NS.TreeCardList.Tabs(view.cardList)
+    assertEqual(tabs.usedIn.count:GetText(), "1", "used in one recipe")
     rowFor(view, I.bar).select:__fire("OnClick")
-    assertTrue(has(lines(NS), L["Used in %d recipes, %d known"]:format(2, 1)), "the bar: known users counted")
+    assertEqual(NS.TreeCardList.Tabs(view.cardList).usedIn.count:GetText(), "2", "the bar: both users counted")
     c.done()
 end)
 
@@ -569,11 +564,11 @@ test("recipe card: a degenerate LibKa0s-Recipes record is none, an orange past y
     c.done()
 end)
 
-test("recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)", function()
+test("recipe card: a skin switch repaints the bar's segments and the loss color (Review Focus 1)", function()
     -- red under: the bar's segment colors, or the loss escape baked into the cached lines, left at
-    -- the old skin's after a switch, or the card's link painted as plain body text
+    -- the old skin's after a switch (round 3 R3 retired the card's Mats tree link)
     local c = setup()
-    local NS, L, m = c.NS, c.NS.L, c.m
+    local NS, m = c.NS, c.m
     stubSkill(NS, T100, 110)
     stubPrices(NS, UNITS, 30)
     local color, skinColor = { 1, 0, 0 }, NS.SkinColor
@@ -592,23 +587,6 @@ test("recipe card: a skin switch repaints the bar's segments and the loss color,
     assertTrue(seg[1] == 0 and seg[3] == 1, "the new orange segment after the switch")
     assertTrue(has(lines(NS), "|cff0000ff"), "the new loss color after the switch:\n" .. lines(NS))
     assertFalse(has(lines(NS), "|cffff0000"), "the old color gone")
-    local roles, text = {}, NS.Skin.Text
-    NS.Skin.Text = function(fs, role)
-        roles[fs] = role
-        return text(fs, role)
-    end
-    c.learn(I.dagger)
-    NS.RecipeTree.ShowRecipe(MIXED)
-    local view = NS.RecipeTree.View()
-    rowFor(view, F.blade).select:__fire("OnClick")
-    view.srcPane:__setGeom(390, 2000)   -- the whole card on screen
-    view:PaintDetail()
-    local link
-    for _, b in ipairs(view:LineButtons()) do
-        if b.Text:GetText() == L["Open in the Mats tree"] then link = b end
-    end
-    assertTrue(link ~= nil, "the link")
-    assertEqual(roles[link.Text], "link", "the link's text role")
     c.done()
 end)
 

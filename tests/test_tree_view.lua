@@ -69,7 +69,8 @@ test("tree view: select lists the node's sources, grouped by kind, best first", 
     local row = rowFor(view, F.blade)
     row.select:__fire("OnClick")
     assertEqual(view:Selected(), row.node.key)
-    local lines = view:SourceLines()
+    local lines = {}   -- the source list's lines (round 3 R3: the Recipe tree's card lists them in tabs)
+    for _, l in ipairs(NS.TreeView.SourcesFor(row.node)) do lines[#lines + 1] = l.text end
     local text = texts(lines)
     local vendors = text:find(L["Vendors"], 1, true)
     local drops = text:find(L["Drops"], 1, true)
@@ -93,8 +94,8 @@ test("tree view: missing preset shows needs-ForeverDB note", function()
         local herb = rowFor(view, I.herb)
         assertEqual(herb.node.note, L["Source needs ForeverDB"], preset .. ": the herb's note")
         herb.select:__fire("OnClick")
-        assertTrue(texts(view:SourceLines()):find(L["Source needs ForeverDB"], 1, true) ~= nil,
-            preset .. ": the source pane says so")
+        local shown = NS.TreeCardList.Rows(view.cardList)   -- round 3 R3: the card's Sources list
+        assertTrue(#shown == 1 and shown[1].text == L["Source needs ForeverDB"], preset .. ": the Sources list says so")
         assertEqual(rowFor(view, I.bar).node.kind, "crafted", preset .. ": crafted still works from the recipe table")
         c.done()
     end

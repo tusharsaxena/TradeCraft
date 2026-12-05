@@ -162,6 +162,41 @@ function TMODE.CardSample()
     return card
 end
 
+-- ── the reagent card's lists ────────────────────────────────────────────────────────────────
+
+-- The reagent card's sample lists (round 3 R3), in NS.ReagentCard's Sources and UsedIn shapes, for
+-- Copper Ore (2770): a Kobold Tunneler's drop and two Copper Veins, then Smelt Copper (2657, Copper Bar
+-- 2840) known and Rough Copper Bomb (3923, item 4360) not learned. The creature, the node, the zones
+-- and the recipes are game content (their English names stand in, as the recipes' do); every chance
+-- and count is INVENTED. No row carries a source record, so nothing can be waypointed.
+local LISTS = {
+    drops = { { "Kobold Tunneler", "Elwynn Forest", 0.04 } },
+    nodes = { { "Copper Vein", "Elwynn Forest", 0.62 }, { "Copper Vein", "Dun Morogh", 0.58 } },
+    used = { { 2657, 2840, "Smelt Copper", 1, true, 7 }, { 3923, 4360, "Rough Copper Bomb", 1, false } },
+}
+
+local function sampleRows(list, kind)
+    local out = {}
+    for _, r in ipairs(list) do out[#out + 1] = { name = r[1], zone = r[2], chance = r[3], kind = kind } end
+    return out
+end
+
+--- The reagent card's sample lists (a fresh copy each call): { sources, usedIn }.
+--- @return table
+function TMODE.ReagentLists()
+    local sources = { itemID = 2770, name = NS.Compat.ItemName(2770) or "Copper Ore", count = 3, bands = {
+        { kind = "drop", title = L["Drops"], rows = sampleRows(LISTS.drops, "drop") },
+        { kind = "node", title = L["Gathering nodes"], rows = sampleRows(LISTS.nodes, "node") },
+    } }
+    local usedIn = { itemID = 2770, rows = {}, count = #LISTS.used, known = 0 }
+    for _, r in ipairs(LISTS.used) do
+        usedIn.rows[#usedIn.rows + 1] = { recipeID = r[1], madeID = r[2], name = r[3], uses = r[4], known = r[5],
+                                          can = r[6], icon = NS.Compat.ItemIcon(r[2]) or NS.TreeModel.PLACEHOLDER_ICON }
+        if r[5] then usedIn.known = usedIn.known + 1 end
+    end
+    return { sources = sources, usedIn = usedIn }
+end
+
 -- ── the Mats tree ────────────────────────────────────────────────────────────────────────────
 
 -- The Mats tree's sample (v0.2.0's M4): Copper Bar (2840, 5 held, as the tree sample's) and four

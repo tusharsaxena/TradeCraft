@@ -21,7 +21,9 @@ local addonName, NS = ...
 -- In the Recipe tree the mark has its own tooltip,
 -- "Show where it's used" (the HeaderButton spec's `tip`): on the mark the row's item tooltip is not
 -- shown, and a repaint under a pointer resting on the mark leaves the mark's tooltip up (Review
--- Focus 1). A plain click on it opens the other tree (until round 3's R3), and a right-click or
+-- Focus 1). A plain click on it shows where the item is used (round 3 R3, NS.TreeNav.ShowUsedIn: a
+-- reagent's card on its Used in tab, the recipe root's made item in the mat view; the Mats tree's mark
+-- still opens the Recipe tree until R4), and a right-click or
 -- Shift-click there does what it does on the rest of the row. The Mats tree's mark keeps the row's
 -- tooltip (it retires in R4). A repaint follows the row's new node.
 --
@@ -110,7 +112,7 @@ end
 --- @param node table
 --- @return string
 function TR.CountText(node)
-    if node.usedIn then return L["Held: %d"]:format(node.have or 0) end
+    if node.usedIn or node.mat then return L["Held: %d"]:format(node.have or 0) end
     if node.unknownNeed then return L["%d/?"]:format(node.have or 0) end
     if node.root and node.depth == -1 then return L["×%d"]:format(node.need or 1) end
     return L["%d/%d"]:format(node.have or 0, node.need or 0)
@@ -338,11 +340,15 @@ local function click(view, row, button)
     view:Select(node.key)
 end
 
--- The mark's own click: a plain left-click opens the other tree; anything else is the row's click.
+-- The mark's own click: a plain left-click shows where the item is used (the Recipe tree: its Used in
+-- tab or the mat view, NS.TreeNav.ShowUsedIn, round 3 R3) or opens the other tree (the Mats tree's,
+-- until R4); anything else is the row's click.
 local function markClick(view, row, button)
     local _, shift = NS.Compat.Modifiers()
     if button == "RightButton" or shift then return click(view, row, button) end
-    if row.node and NS.TreeNav.Live(view) then NS.TreeNav.OpenOther(row.node, view.nav) end
+    if not (row.node and NS.TreeNav.Live(view)) then return end
+    if view.nav == "mats" then return NS.TreeNav.OpenOther(row.node, view.nav) end
+    NS.TreeNav.ShowUsedIn(view, row.node)
 end
 
 local function enter(view, row, tip)

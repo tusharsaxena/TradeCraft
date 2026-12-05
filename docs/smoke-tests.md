@@ -418,9 +418,12 @@ The moves between the Recipe tree and the Mats tree arrived with the v0.2.0 plan
   root and an herb no recipe makes (the Mats tree's root) show no mark. The mark sits in its own
   column after the Have cell, never over the name or the Source text. With the pointer on the mark
   the tooltip reads `Show where it's used` (not the item tooltip); move back onto the row → the item
-  tooltip returns; move off the row → no tooltip is left up. Click a mark → the other tree opens on
-  that row; right-click it → the row menu; Shift-click it → the link. In test mode no row shows a
-  mark. Result:
+  tooltip returns; move off the row → no tooltip is left up. Click a reagent's mark → that reagent
+  is selected and its card opens on `Used in` (on the reagent already selected, the card switches
+  to `Used in`); click the recipe band's mark → the Recipe tree shows the made item alone as its one
+  band, with the card on `Used in`, and clicking a recipe there opens its full tree (round 3 R3). In
+  the Mats tree a recipe row's mark still opens the Recipe tree on that recipe. Right-click a mark →
+  the row menu; Shift-click it → the link. In test mode no row shows a mark. Result:
 - **NAV-2. Ctrl-click.** Ctrl-click a reagent in the Recipe tree → the Mats tree opens on it;
   Ctrl-click a recipe in the Mats tree → the Recipe tree shows that recipe and stops following the
   Professions window's selection until you click `Recipe tree ›` or pick another recipe there.
@@ -506,10 +509,13 @@ apart, values right-aligned.
   Result:
 - **CARD-7. The reagent card.** Click a reagent row → its card in the same style: the header with
   the reagent's icon, its name in gold, `<kind> · held N · needed N` muted under it and the row's
-  note (`Made by X`, `not learned`, …) on a second muted line, then `Sources` (click one → the waypoint), `Price` (the price at the right),
-  and `Recipes` with `Used in N recipes, K known` and `Open in the Mats tree` (in the skin's link
-  color) → the Mats tree opens on it. Switch skins with the card open → the heads, the bar's bands
-  and a loss take the new colors. Click the recipe's own row → the recipe card returns. Result:
+  note (`Made by X`, `not learned`, …) on a second muted line, then two tabs, `Sources` (selected)
+  and `Used in`, each with a muted count (round 3 R3; the old `Sources`, `Price` and `Recipes` line
+  sections and the `Open in the Mats tree` link are gone). Under them the list's column header in the
+  skin's list-header band, the rows striped, and a gray hint line at the bottom. Click `Used in` →
+  the recipes using it; click another reagent → its card opens on `Sources` again. Switch skins with
+  the card open → the header, the tabs, the bands and the rows take the new colors. Click the
+  recipe's own row → the recipe card returns with no tabs. Result:
 - **CARD-8. The bar against ItemTree's.** With ItemTree's tooltip for the same recipe beside it,
   compare the skill bars: the same four bands in the same proportions with the same dark gaps, gloss
   and edge (the bands as saturated as ItemTree's in their middles), the needle at the same place, as
@@ -645,6 +651,10 @@ apart, values right-aligned.
   Mild Spices in a bag → the tooltip's TradeCraft block reads "Test mode: sample data", then
   Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden, Goldshire, then Used in 7 of your recipes;
   the bar's Spice slot shows the item tooltip with its need and hint lines and no block.
+  Click Tin Bar in the tree → its reagent card shows the header, the `Sources 3` and `Used in 2`
+  tabs and the sample lists (a Kobold Tunneler under Drops, two Copper Veins under Gathering nodes;
+  Smelt Copper and Rough Copper Bomb under Used in) with no hint line; clicking or Shift-clicking a
+  sample row does nothing (round 3 R3).
   `/tc test` again → the tracker hides and the tooltip loses the sample lines and the marker.
   Result:
 

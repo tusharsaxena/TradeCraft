@@ -156,13 +156,8 @@ end
 
 -- ── the sources pane ────────────────────────────────────────────────────────────────────────
 
--- A chance as text: "25%", "~25%" while the base ForeverDB answered it (not ForeverDB_Full).
-local function rate(chance)
-    local pct = NS.Format.Percent(chance)
-    if not pct then return nil end
-    if NS.ForeverDB.FullStatus() ~= "loaded" then return "~" .. pct end
-    return pct
-end
+-- A chance as text, "~" while only the base ForeverDB answered (NS.ReagentCard.Rate since round 3 R3).
+local function rate(chance) return NS.ReagentCard.Rate(chance) end
 
 local GROUPS = {
     { kind = "drop", title = L["Drops"] },
@@ -493,10 +488,11 @@ end
 -- paint.
 local function rollupText(view)
     if view.static or not view.node then return "" end
-    if view.node.usedIn then
-        local known = 0
-        for _, ch in ipairs(view.node.children) do if ch.known then known = known + 1 end end
-        local n = #view.node.children
+    if view.node.usedIn or view.node.mat then
+        local n, known = view.node.usedCount or #view.node.children, view.node.usedKnown or 0
+        if view.node.usedIn then
+            for _, ch in ipairs(view.node.children) do if ch.known then known = known + 1 end end
+        end
         return (n == 1 and L["Used in %d recipe · %d known"] or L["Used in %d recipes · %d known"]):format(n, known)
     end
     local r = NS.TreeModel:Rollup(view.node)
@@ -603,7 +599,7 @@ end
 --- @return table view
 function TV:Create(parent, opts)
     opts = opts or {}
-    local view = setmetatable({ rows = {}, lines = {}, active = {}, expanded = {}, offset = 0, srcOffset = 0, qty = 1,
+    local view = setmetatable({ rows = {}, lines = {}, active = {}, expanded = {}, offset = 0, srcOffset = 0, cardScroll = 0, qty = 1,
                                 isOpen = opts.isOpen, sourceText = {},
                                 columns = opts.columns or NS.TreeRows.RecipeColumns(), detail = opts.detail,
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
@@ -647,6 +643,7 @@ function View:SetRoot(root, qty)
     self.rootSpec, self.static = root, false
     self.qty = clampQty(qty or self.qty)
     self.expanded, self.selected, self.offset, self.srcOffset = {}, nil, 0, 0
+    self.cardTab, self.cardFolds, self.cardScroll = nil, nil, 0
     self:Refresh()
 end
 
@@ -655,6 +652,7 @@ end
 function View:ShowNode(node, status)
     self.rootSpec, self.static, self.node = nil, true, node
     self.expanded, self.selected, self.offset, self.srcOffset = {}, nil, 0, 0
+    self.cardTab, self.cardFolds, self.cardScroll = nil, nil, 0
     self.byKey = node and index(node, {}) or nil
     self.rollText, self.srcCache, self.cardWaiting = status, nil, nil
     bracket("tree", function() self:Paint() end)
@@ -743,8 +741,15 @@ function View:Toggle(key, andSelect)
     self:Paint()
 end
 
+--- Select `key`'s row. Another row than the one the card shows (the root's with none selected) drops
+--- the card's lines and the line scroll, and the reagent card's tab, band folds and list scroll (round 3
+--- R3: Sources is the default on each new reagent); the same row keeps them.
 function View:Select(key)
-    if key ~= self.selected then self.srcCache, self.srcOffset, self.cardWaiting = nil, 0, nil end
+    local shown = self.selected or (self.node and self.node.key)
+    if key ~= shown then
+        self.srcCache, self.srcOffset, self.cardWaiting = nil, 0, nil
+        self.cardTab, self.cardFolds, self.cardScroll = nil, nil, 0
+    end
     self.selected = key
     self:Paint()
 end

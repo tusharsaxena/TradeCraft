@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- modules/TreeNav.lua — NS.TreeNav, moving between the two trees (v0.2.0's M4, its spec 7): a node's
--- target in the other tree, the jump itself, the Mats tree's history (‹ ›), the row menu and Show in
+-- target in the other tree, the jump itself, a row's ↗ in the Recipe tree (TN.ShowUsedIn, round 3 R3), the Mats tree's history (‹ ›), the row menu and Show in
 -- Professions. The rows (modules/TreeRows.lua) call it, and so does the Mats tree's swap mark (the
 -- Recipe tree's left with round 3 R2; TN.Swap stays for the Mats tree until R4).
 --
@@ -84,6 +84,21 @@ end
 --- @return boolean
 function TN.OpenOther(node, from)
     return TN.Open(TN.Target(node, from))
+end
+
+--- A row's ↗ (round 3 R3, spec decision 4): where `node`'s item is used. A reagent (or the mat view's
+--- root) is selected and its card opens on Used in (the already-selected one switches to it); the
+--- recipe root, whose card has no tabs, opens the mat view of its made item (NS.RecipeTree.ShowUsedIn).
+--- False with no item or a view that is not live.
+--- @param view table
+--- @param node table|nil
+--- @return boolean
+function TN.ShowUsedIn(view, node)
+    if not (TN.Live(view) and type(node) == "table" and node.itemID) then return false end
+    if node.depth == -1 and node.recipeID and not node.mat then return NS.RecipeTree.ShowUsedIn(node.itemID) end
+    view:Select(node.key)
+    NS.TreeCard.SetTab(view, "usedIn")
+    return true
 end
 
 --- The title bar's swap mark: the view's selected node (its root when none) in the other tree.

@@ -33,7 +33,9 @@ local _, NS = ...
 -- Professions window's right edge while the tree is closed (NS.TreeReopen, modules/TreeReopen.lua:
 -- RT.ShowRecipe on the current recipe, else RT.Show), the launcher's Show window,
 -- `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode, and a
--- jump from the Mats tree (NS.TreeNav: PinRecipe or ShowItem, pinned; v0.2.0's M4). The reopen tab
+-- jump from the Mats tree (NS.TreeNav: PinRecipe or ShowItem, pinned; v0.2.0's M4), the mat view
+-- (RT.ShowUsedIn, round 3 R3: the recipe root's ↗, an item alone with the card on Used in, pinned) and
+-- a Used in row's click on the reagent card (PinRecipe). The reopen tab
 -- follows this file's window and follower: their OnShow / OnHide, ApplySettings and the stand-down
 -- call NS.TreeReopen (Update, Hide) at call time.
 --
@@ -385,6 +387,8 @@ function RT.Offset() return offset end
 function RT.IsShown() return frame ~= nil and frame:IsShown() == true end
 function RT.IsFollowing() return following end
 function RT.Current() return root and root.recipeID or nil end
+--- What the window shows: { recipeID = }, { itemID = } or the mat view's { itemID =, mat = true }.
+function RT.Root() return root end
 function RT.ShownItem() return itemShown end
 function RT.IsAttached() return follower ~= nil end
 
@@ -426,6 +430,14 @@ function RT.Toggle()
     return RT.Show()
 end
 
+-- An item id from `item` (an id or a link), or nil after printing the usage line.
+local function itemArg(item)
+    local id = tonumber(item) or Compat.ItemFromLink(item)
+    if isId(id) then return id end
+    NS.Print(L["Usage: /tc tree <item id or item link>"])
+    return nil
+end
+
 --- `/tc tree [item]`, an item link's Alt+click and a jump from the Mats tree: the window on one item
 --- (id or link), pinned (it stops following the selection). No item shows the window on what it had;
 --- a word that names no item prints the usage line.
@@ -433,15 +445,30 @@ end
 --- @return boolean shown
 function RT.ShowItem(item)
     if item == nil or (type(item) == "string" and item:match("^%s*$")) then return RT.Show() end
-    local id = tonumber(item) or Compat.ItemFromLink(item)
-    if not isId(id) then
-        NS.Print(L["Usage: /tc tree <item id or item link>"])
-        return false
-    end
-    if refused() then return false end   -- a refused open pins nothing
+    local id = itemArg(item)
+    if not id or refused() then return false end   -- a refused open pins nothing
     itemShown, following = id, false
     root = { itemID = id }
     return RT.Show()
+end
+
+--- The mat view (round 3 R3): the window on one item alone, its only header band, with the card on
+--- its Used in tab, pinned. The recipe root's ↗ opens it (NS.TreeNav.ShowUsedIn); clicking a recipe
+--- in the card's Used in list opens that recipe's full tree. Its argument and refusals are ShowItem's.
+--- @param item number|string|nil
+--- @return boolean shown
+function RT.ShowUsedIn(item)
+    if item == nil or (type(item) == "string" and item:match("^%s*$")) then return RT.Show() end
+    local id = itemArg(item)
+    if not id or refused() then return false end
+    itemShown, following = id, false
+    root = { itemID = id, mat = true }
+    if not RT.Show() then return false end
+    if not NS.IsTestMode() then
+        view:Select("m" .. id)
+        NS.TreeCard.SetTab(view, "usedIn")
+    end
+    return true
 end
 
 --- The window on one recipe, following the selection again.

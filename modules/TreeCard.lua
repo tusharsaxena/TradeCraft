@@ -35,9 +35,12 @@ local _, NS = ...
 -- "<kind> · held N · needed N" (the kind as the row's Source column words it), its second the row's
 -- note ("Made by X", "not learned", the yield, "made from itself", "deeper sub-recipes not shown",
 -- "No recipe data": v0.2.0's gray row text, which the window redo's decision 3 took off the row) when
--- it has one. Then Sources (each
--- a waypoint, as the source list's); Price (the head, the price at the right with its source as the
--- note); Recipes ("Used in N recipes, K known" and the "Open in the Mats tree" link, NS.TreeNav.Open).
+-- it has one. Under the header (round 3 R3, spec decision 6) two tabs, Sources and Used in, each a
+-- list (modules/TreeCardList.lua over modules/ReagentCard.lua's models, built with the header):
+-- Sources is the tab on each new reagent (NS.TreeView's Select clears `view.cardTab`), a rebuild of
+-- the same reagent and a fold of the pane keep it, and Card.SetTab moves it. The recipe card has no
+-- tabs: the list hides on it. The Recipe tree's mat view root (a mat alone, NS.RecipeTree.ShowUsedIn)
+-- is a reagent card too, its sub-line "<kind> · held N".
 --
 -- LINES (and the header's) are built once per rebuild and selection (the view drops `srcCache` on both), and again after
 -- a skin switch (a loss carries its color as an escape; the pane is registered with NS.SkinPaint).
@@ -49,7 +52,7 @@ local _, NS = ...
 -- it would rebuild the card, which would wait again, without end.
 --
 -- In test mode (a static view) the recipe card is NS.TestMode.CardSample() and a reagent card reads
--- the sample node alone: nothing live is read.
+-- the sample node and NS.TestMode.ReagentLists() alone: nothing live is read.
 
 NS.TreeCard = NS.TreeCard or {}
 local Card = NS.TreeCard
@@ -206,27 +209,6 @@ function Card.RecipeLines(card)
     return out
 end
 
--- ── the reagent card ────────────────────────────────────────────────────────────────────────
-
-local function reagentLines(view, node, card)
-    local out = {}
-    if #card.sources > 0 then
-        head(out, L["Sources"])
-        for _, s in ipairs(card.sources) do add(out, s.text, { src = s.src }) end
-    end
-    if card.unit then
-        head(out, L["Price"], { note = sourceWord(card.source), right = Card.Coins(card.unit) })
-    else
-        head(out, L["Price"], { right = L["no price"], rightRole = "muted" })
-    end
-    head(out, L["Recipes"])
-    local used = card.usedIn == 1 and L["Used in %d recipe, %d known"] or L["Used in %d recipes, %d known"]
-    add(out, used:format(card.usedIn, card.known))
-    local target = NS.TreeNav.Live(view) and NS.TreeNav.Target(node, "recipe")
-    if target then add(out, L["Open in the Mats tree"], { onClick = function() NS.TreeNav.Open(target) end }) end
-    return out
-end
-
 -- ── the header ──────────────────────────────────────────────────────────────────────────────
 
 local function isRecipeRow(node)
@@ -246,8 +228,9 @@ end
 -- note when it has one. `have` and `need` are the card's (the sample node's own in test mode).
 local function reagentHead(node, name, have, need)
     local word = NS.TreeRows.KindText(node)
-    local hd = { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = name or node.name or L["Unknown"],
-                   L["%s · held %d · needed %d"]:format(word, have or 0, need or 0) }
+    local sub = node.mat and L["%s · held %d"]:format(word, have or 0)
+        or L["%s · held %d · needed %d"]:format(word, have or 0, need or 0)
+    local hd = { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = name or node.name or L["Unknown"], sub }
     if node.note and node.note ~= "" then hd[2] = node.note end
     return hd
 end
@@ -269,8 +252,9 @@ local function waitSpell(view, node, spellID)
     end)
 end
 
--- The card's lines and its header for `node` (nil and no header with no node). In test mode the recipe
--- card is the sample's and a reagent card reads the sample node alone, nothing live.
+-- The card's lines, its header and, for a reagent, its lists' models for `node` (nil and no header
+-- with no node). In test mode the recipe card is the sample's and a reagent card reads the sample node
+-- and the sample lists, nothing live.
 local function build(view, node)
     if not node then return {}, nil end
     if view.static then
@@ -278,11 +262,12 @@ local function build(view, node)
             local card = NS.TestMode.CardSample()
             return Card.RecipeLines(card), recipeHead(node, card)
         end
-        return {}, reagentHead(node, node.name, node.have, node.need)
+        return {}, reagentHead(node, node.name, node.have, node.need), NS.TestMode.ReagentLists()
     end
     if not isRecipeRow(node) then
         local card = RC.Reagent(node)
-        return reagentLines(view, node, card), reagentHead(node, card.name, card.have, card.need)
+        local model = { sources = NS.ReagentCard.Sources(node), usedIn = NS.ReagentCard.UsedIn(node.itemID) }
+        return {}, reagentHead(node, card.name, card.have, card.need), model
     end
     local card = NS.RecipeCard.Recipe(node.recipeID)
     NS.TreeView.WaitForItems(view, card.waiting)
@@ -384,6 +369,18 @@ local function placeBar(view, pane)
     bar:Show()
 end
 
+-- Paint the reagent card's tabbed list (built on first need) under the header, or hide it on the
+-- recipe card.
+local function paintList(view, pane)
+    if not view.cardModel then
+        if view.cardList then view.cardList:Hide() end
+        return
+    end
+    view.cardList = view.cardList or NS.TreeCardList.Create(view, pane)
+    view.cardList:Show()
+    NS.TreeCardList.Paint(view, view.cardList, view.cardModel, view.cardTab or "sources")
+end
+
 -- Register the pane with NS.SkinPaint once: a skin switch drops the cached lines (a loss's escape is
 -- the old skin's) and repaints the pane while it is open. NS.SkinPaint runs the paint at
 -- once; that first run is skipped (the caller is painting already).
@@ -404,10 +401,32 @@ end
 --- @param pane table its detail pane
 --- @param node table|nil
 function Card.Paint(view, pane, node)
-    if not view.srcCache then view.srcCache, view.cardHeadLines = build(view, node) end
+    if not view.srcCache then view.srcCache, view.cardHeadLines, view.cardModel = build(view, node) end
     NS.TreeView.PaintLines(view, view.srcCache, paintHead(view, pane, view.cardHeadLines))
     placeBar(view, pane)
+    paintList(view, pane)
     repaintOnSkin(view, pane)
+end
+
+--- The reagent card's tab: "sources" (the default on each new reagent) or "usedIn"; nil on the recipe
+--- card (and with no row), which has no tabs. Read from the selection, so it answers while folded.
+--- @return string|nil
+function Card.Tab(view)
+    local node = view:SelectedNode()
+    if not node or isRecipeRow(node) then return nil end
+    return view.cardTab or "sources"
+end
+
+--- Move the reagent card to `tab` ("sources" | "usedIn") and repaint the pane; a new tab starts its
+--- list at the top. A no-op on the recipe card.
+--- @param tab string
+function Card.SetTab(view, tab)
+    if tab ~= "sources" and tab ~= "usedIn" then return end
+    local node = view:SelectedNode()
+    if not node or isRecipeRow(node) then return end
+    if tab ~= (view.cardTab or "sources") then view.cardScroll = 0 end
+    view.cardTab = tab
+    view:PaintDetail()
 end
 
 --- The card's entries, as built (NS.TreeView.PaintLines' line shape), scrolled into view or not.

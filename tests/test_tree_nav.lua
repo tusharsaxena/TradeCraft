@@ -781,3 +781,31 @@ test("tree rows: with no header-mark widget the plain mark keeps the row's item 
     NS.Widgets.HeaderButton = header
     c.done()
 end)
+
+test("tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item", function()
+    -- red under: the mark still opening the Mats tree, the tab left on Sources, or the root's mark
+    -- selecting the recipe card (which has no tabs)
+    local c = setup()
+    local NS = c.NS
+    local RT, MT = NS.RecipeTree, NS.MatsTree
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    local herb = rowFor(view, I.herb)
+    herb.mark:__fire("OnClick", "LeftButton")
+    assertEqual(view:Selected(), herb.node.key, "the reagent selected")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "on its Used in tab")
+    assertFalse(MT.IsShown(), "no Mats tree")
+    NS.TreeCard.SetTab(view, "sources")
+    rowFor(view, I.herb).mark:__fire("OnClick", "LeftButton")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "the selected reagent switches to Used in")
+    local made = view:Node().itemID
+    view:Rows()[1].mark:__fire("OnClick", "LeftButton")
+    local root = RT.Root()
+    assertTrue(root.itemID == made and root.mat == true, "the mat view of the made item")
+    assertFalse(RT.IsFollowing(), "pinned")
+    view = RT.View()
+    assertEqual(#view:Rows(), 1, "one band")
+    assertTrue(NS.TreeRows.IsBand(view, view:Rows()[1].node), "a header band")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "the card on Used in")
+    c.done()
+end)

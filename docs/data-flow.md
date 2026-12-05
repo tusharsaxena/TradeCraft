@@ -175,7 +175,7 @@ and unregistered by the stand-down.
   tree's pane is `C.RECIPE_TREE.TREE_W`, 330 px, in both placements). Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
-  recipe card* below), which keeps the source list as the reagent card's sources. The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
+  recipe card* below), whose reagent card lists the sources in its Sources tab (round 3 R3). The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
   right). The chrome's action bar holds the qty stepper (1..99), "Track
   xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping list" (`SHOP_ADD(recipeID, crafts)`): a recipe
   root sends the stepper's count; an item root (whose stepper counts items) sends its maker at
@@ -220,10 +220,20 @@ and unregistered by the stand-down.
   per craft without a chance or at gray), a loss in `sem.danger`, and a muted caption naming the
   figure ("no skill-ups" at gray, "N reagents have no price" while partial, when the profit is
   withheld); "No auction data" without Auctionator or a scan. Any other row draws
-  `NS.RecipeCard.Reagent(node)` in the same style: the name as the title, the row's note under it in
-  `text.muted` (not learned, the yield, a cycle, the depth cap), held and needed; Sources
-  (`TV.SourcesFor(node)`, each a waypoint), Price (its unit price at the right), and Recipes ("Used
-  in N recipes, K known" and "Open in the Mats tree", `NS.TreeNav.Open`). The lines paint through the
+  the reagent card: the icon header (`NS.RecipeCard.Reagent(node)`: the name, `<kind> · held N ·
+  needed N`, the row's note in `text.muted`), then (round 3 R3) two tabs over one list,
+  `NS.TreeCardList` painting `NS.ReagentCard`'s models, both built with the header once per rebuild
+  and selection: **Sources** (`NS.ReagentCard.Sources(node)`: `Classify:Sources` folded into Drops by
+  chance, Vendors in `RankVendors` order with their price and zone, Gathering nodes, Crafted (the
+  makers) and Other, only the kinds present; "Source needs ForeverDB" before it loads, "No source
+  recorded" with none) and **Used in** (`NS.ReagentCard.UsedIn(itemID)`: `NS.TreeModel:Build({ itemID,
+  usedIn = true })`'s children in their order, with `NS.Craft:Possible` for a known one). Only the
+  rows painted look up a zone (`NS.RecipeCard.ZoneOf`, the kept-zone cache). The tab
+  (`view.cardTab`), the band folds (`view.cardFolds`) and the list scroll (`view.cardScroll`) are
+  the view's: `View:Select` of another row clears them (Sources is the default), a rebuild and a fold
+  keep them, and `NS.TreeCard.SetTab` moves the tab. A source row's click sets a waypoint
+  (`NS.Waypoint:To`) where `Pick` answers a spot; a Used in row's click pins that recipe
+  (`NS.RecipeTree.PinRecipe`); Shift-click links (`NS.TreeNav.LinkItem`). The recipe card's lines paint through the
   view's pooled line list (`TV.PaintLines`: per line a text role, a size, a gap and a height, a
   right-aligned value and a note) and are built once per rebuild and selection, and again on a skin
   switch (the pane is under `NS.SkinPaint`; a loss carries its color as an escape, the bar repaints
@@ -302,6 +312,12 @@ and unregistered by the stand-down.
   with `tree.altClick` on opens the window; any Shift or Ctrl never does, nor a click with no item
   location while the merchant window is open (the merchant's Alt+click buys a stack). A jump from the
   Mats tree (`PinRecipe(id)` or `ShowItem(item)`) pins the window like `ShowItem`.
+- **The mat view** (round 3 R3): `RT.ShowUsedIn(item)` (ShowItem's argument and refusal rules) sets
+  the root `{ itemID, mat = true }`, pinned; `NS.TreeModel:Build` answers one root band keyed `m<id>`
+  with no children (its users counted for the Footer's "Used in N recipes · K known"), and the view
+  selects it with the card on Used in. A row's ↗ (`NS.TreeNav.ShowUsedIn`) selects a reagent on its
+  Used in tab, and the recipe root's ↗ opens the mat view of its made item; a recipe clicked in the
+  Used in list opens its full tree (`PinRecipe`).
 
 ## The Mats tree and moving between the trees (v0.2.0's M4)
 
@@ -330,7 +346,9 @@ and unregistered by the stand-down.
   `text.link`, the title-bar marks' hot color, an ADD-blend glow in `tc.markGlow` behind it) while the
   pointer is on the row, the band or the mark (`NS.TreeRows.MarkState`). In the Recipe tree the mark has its own tooltip, `Show where
   it's used`; on the mark the row's item tooltip is not shown, and a repaint under a pointer resting
-  on the mark keeps the mark's. A plain click on it, or a Ctrl-click on the row, opens the target; on
+  on the mark keeps the mark's. A plain click on it shows where the item is used (round 3 R3: in the
+  Recipe tree its Used in tab or the mat view, `NS.TreeNav.ShowUsedIn`; in the Mats tree the target),
+  and a Ctrl-click on the row opens the target; on
   the mark a right-click or Shift-click is the row's, and entering it keeps the row's hover. Shift-click links the item (`NS.TreeNav.LinkItem`, the mats bar's too). A
   right-click opens LibKa0s-Widgets' shared `ContextMenu` at the pointer: open in the other tree,
   Show in Professions (a learned recipe, the API present, out of combat, no linked or guild
@@ -344,8 +362,9 @@ and unregistered by the stand-down.
   menu, no Ctrl-click or Shift-click, no go mark, and the Mats tree's swap mark is disabled.
 - **Swap.** The Mats tree's swap mark opens the selected row (the root when none) in the Recipe
   tree; its enabled state is repainted after every paint of the view. The Recipe tree has no swap
-  mark since round 3 R2 (its job ends with the Mats tree); its rows' ↗ marks, Ctrl-click and the
-  menu still reach the Mats tree until R4.
+  mark since round 3 R2 (its job ends with the Mats tree); since R3 its rows' ↗ marks show where the
+  item is used in the Recipe tree itself (the mat view above), while Ctrl-click and the menu still
+  reach the Mats tree until R4.
 
 ## The extras (the plan's M7)
 
