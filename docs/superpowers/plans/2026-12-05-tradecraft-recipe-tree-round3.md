@@ -21,7 +21,7 @@ Mark a row when its milestone's last commit lands, either in a `docs(plan)` comm
 | R1 Card polish: ItemTree skill bar, icon header on both cards, always-visible ↗ | [x] done (unpushed) | 9253900, 956b605, 8adb6a4 |
 | R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [x] done (unpushed) | 2eca67b, 3e0e753, 75e679e |
 | R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [x] done (unpushed) | 7b412ff, 70375fb, 70c2b6a |
-| R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [ ] | |
+| R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [x] done (unpushed) | 34c95d6 |
 | R5 Docs sync, smoke rows, automated-test record (no bump) | [ ] | |
 
 Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, then restart at the first unchecked row.
@@ -230,6 +230,16 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - `L["Recipes"]` is deleted (its only reader went in R3).
   - README Usage rewritten now (not deferred to R5): the reagent card's Sources and Used in tabs, and the Recipe tree's ↗ showing where a mat is used.
   - Nits taken: the Used in `Can` column in `text.heading` (the mockup's gold) and Status kept `C.CARD_LIST.STATUS_INSET` (10) px clear at its left, header and rows. Skipped: Shift-click on an enchant's Used in row stays a no-op (it makes no item to link, and linking the spell is not in the spec).
+- **R4 as built (the builder's calls where the plan left a choice):**
+  - `TN.MenuRows(node, view)`: the `from` argument is gone and `view` takes its place, because the first row (`usedIn`) acts on the view the row is in (`TN.ShowUsedIn(view, node)`). `TN.IsRecipeRow(node)` and `TN.Action(node)` lose `from` too (the Recipe tree's rules alone). `L["This row has no item"]` is new.
+  - `TR.IsBand(_, node)` and `TR.IsItemRow(_, node)` keep their two-argument shape for the callers; the view no longer decides anything. `TreeView`'s `opts.noDetail` went with `nav` and `actOn` (only the Mats tree used it): a view starts with the right pane shown and `SetDetailShown` folds it. `TV.SourcesFor` stays (the view's default source pane, and `tests/test_tree_view.lua` reads it).
+  - The retirement scan (`tests/test_surface_parity.lua`) reads the TOC, every core/modules/settings/defaults/locales file the TOC loads, and, where `io.popen` answers, every such file on disk. One documented exemption: `core/Database.lua` may name `matsPoint` (its 2 -> 3 step has to drop the key by name). Source comments that told the history say "v0.2.0's used-in window" instead of the old name.
+  - Review Focus 5's route case ("mats bar: the mat view opens floating ... docked ... in combat ... stood down ...") lives in `tests/test_tree_nav.lua`, on tests/tree_env.lua's fake Professions window (the mats bar's fixture has none); it calls `NS.MatsBar.ClickItem` directly and walks the window's frame tree for a secure template. The slot-click case itself stays in `tests/test_matsbar.lua`, whose combat case now also checks every frame made for a secure template.
+  - The "slash and launcher" case lives in `tests/test_launcher.lua` (it needs the launcher's menu helper and `NS.COMMANDS`). `docs/ARCHITECTURE.md` records the unchanged 25 verbs and the unchanged bus.
+  - `L["›"]` stays (the reopen tab draws it); `‹`, `‹›`, `Back`, `Forward` and the other retired keys are deleted. The locale case "Mats tree names only the used-in tree" became "no key names a Mats tree".
+  - Existing cases rewritten beyond the plan's list: test_tree_chrome's reagent tooltip case (its Mats tree half reads the mat view's root and the recipe root), test_tree_view's used-in root case (now the mat view's root), test_tooltip's fixture hint, test_recipe_tree's lock label, and the band-click case's Ctrl-click (now its Used in tab). The README's Usage text and the 0.2.0-era FAQ answer lose the Mats tree now (the same-commit ripple), so R5's README work is the "Where did the Mats tree go?" FAQ and the badge.
+  - Smoke: MATS-1..5 and NAV-5 retired; NAV-1, NAV-2, NAV-3, NAV-4, TREE-22, TREE-24, BAR-8, BAR-12, BAR-16, CARD-3 and CARD-7 sentences rewritten; the MATS and NAV index rows and the v0.2.0 sign-off row updated. R5's round sign-off should list NAV-2, NAV-4, BAR-8, BAR-12, BAR-16, TREE-22 and TREE-24 as R4 rewrites.
+  - A back and forward history for the Recipe tree is recorded in docs/known-limitations.md as pending the owner.
 - **Smoke IDs (R5):** TREE-27 (820 px and the separated pane), TREE-28 (the fold mark), CARD-9 (the bar against ItemTree's), CARD-10 (the icon header on both cards), CARD-11 (Sources tab), CARD-12 (Used in tab), NAV-7 (the ↗ states, tooltip and click), BAR-27 (a slot click opens the mat view). If an ID is taken by then, take the next free one and record it here.
 
 ---
@@ -418,24 +428,24 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - `NS.SCHEMA_VERSION == 3`.
   - No `NS.MatsTree` remains.
 
-- [ ] Step 1, failing tests:
+- [x] Step 1, failing tests:
   - `tests/test_matsbar.lua`: "mats bar: a slot click opens the Recipe Tree's mat view, the mat as the only band and the card on Used in; Shift-click still links and Alt-click still hides": assert `RT.IsShown()`, `RT.Root()` `{ itemID = id, mat = true }`, one row and a band, and `NS.TreeCard.Tab(view) == "usedIn"`. The slot's hint line is the new key.
   - Review Focus 5: "mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line": assert `RT.Placement()` in both host states, the combat flag on with the window shown and no secure template in its frame tree, and stood down `RT.IsShown() == false` with exactly one chat line.
   - Review Focus 5: `tests/test_database.lua`: "migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3": a profile with `tree = { matsPoint = {...}, point = {...}, dock = false, locked = true }` keeps `point`, `dock` and `locked`, has `matsPoint == nil`, and `global.schemaVersion == 3`. A second run changes nothing.
   - `tests/test_tree_nav.lua`: "tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled". Rewrite the menu case's labels to `Show where it's used` · `Show in Professions` · `Link to chat` · `+ Shopping list` · `Track`. Delete the history, swap and other-tree target cases, and keep "test mode acts on nothing" against the new routes.
   - "retirement: no source file, TOC line, constant or locale key names the Mats tree": scan `TradeCraft.toc`, `core/`, `modules/`, `settings/`, `defaults/` and `locales/` for `MatsTree`, `MATS_TREE`, `matsPoint`, `Mats tree` and `Mats Tree`, with 0 hits (in `tests/test_surface_parity.lua`).
   - `tests/test_slash.lua` / `tests/test_launcher.lua`: "slash and launcher: no verb or launcher entry was the Mats tree's; /tc help lists none": pins the builder decision.
-- [ ] Step 2: run them red.
-- [ ] Step 3: implement. Delete first, then follow the gate's failures to every caller. Then the migration and the locale sweep.
-- [ ] Step 4: run the gate green (lizard and size bands included).
-- [ ] Step 5: docs ripple:
+- [x] Step 2: run them red.
+- [x] Step 3: implement. Delete first, then follow the gate's failures to every caller. Then the migration and the locale sweep.
+- [x] Step 4: run the gate green (lizard and size bands included).
+- [x] Step 5: docs ripple:
   - module-map: MatsTree gone;
   - `docs/ARCHITECTURE.md`: the windows, the bus and the verbs (unchanged count, recorded);
   - `docs/schema.md`: `matsPoint` gone, the 2 → 3 step, `SCHEMA_VERSION` 3;
   - `docs/data-flow.md`, `docs/scope.md`, `docs/profiles.md`, `docs/performance.md`, `docs/taint.md` where they name the Mats tree;
   - `docs/test-cases.md`, the README badge;
   - smoke: MATS-1..5 marked retired ("Retired in round 3 R4: the Mats tree window is gone; CARD-12 and BAR-27 cover its job"); NAV-2, NAV-4 and NAV-5 rewritten or retired; BAR rows naming the slot click rewritten; the index row for MATS updated.
-- [ ] Step 6: commit `feat(tree): retire the Mats tree; the mats bar, Ctrl-click and the row menu show where it's used in the Recipe Tree`.
+- [x] Step 6: commit `feat(tree): retire the Mats tree; the mats bar, Ctrl-click and the row menu show where it's used in the Recipe Tree`.
 
 ## R5: Docs sync, smoke rows, automated-test record (no bump)
 
