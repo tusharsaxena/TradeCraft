@@ -15,7 +15,10 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   ProfessionsFrame's right edge (past other addons' side tabs, read on every host show through
   pcall-guarded geometry reads). A 1x1 follower frame of ours, parented to ProfessionsFrame, drives
   the docked window through its own OnShow / OnHide; nothing is hooked on ProfessionsFrame and
-  nothing is written to it. The window's library Footer runs LibKa0s-Core's pixel watch, which
+  nothing is written to it. The reopen tab (`NS.TreeReopen`), shown on that edge while the tree is
+  closed, is a plain Button of ours parented to UIParent and only anchored to ProfessionsFrame; it
+  follows the same follower and the window's own OnShow / OnHide, with no hook and no OnUpdate.
+  The window's library Footer runs LibKa0s-Core's pixel watch, which
   post-hooks `SetScale` on the window and each ancestor; the window is UIParent's in both
   placements, so the walk is window → UIParent and never reaches ProfessionsFrame (v0.2.0's M3,
   pinned by `tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)`;

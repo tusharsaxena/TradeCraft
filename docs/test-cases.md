@@ -299,6 +299,23 @@ Total.
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 
+### test_tree_reopen.lua (14)
+
+- tree reopen: hidden while the tree shows, docked or floating
+- tree reopen: the close mark, Escape and `/tc hide` each bring the tab with the host open
+- tree reopen: the tab hides with the host and comes back with it while the tree stays closed
+- tree reopen: a click opens the tree docked on the current recipe and writes tree.open
+- tree reopen: with no recipe selected a click shows the tree on what it had
+- tree reopen: the floating tree closed with the host open shows the tab too
+- tree reopen: never shown while the Professions window is closed
+- tree reopen: on the host's right edge past other addons' side tabs, near the top, 24 x 96
+- tree reopen: a chevron-right mark and the tooltip `Open the Recipe Tree`
+- tree reopen: hover lightens the mark in the skin's hover color, a skin switch repaints it
+- tree reopen: never writes to ProfessionsFrame and polls nothing
+- tree reopen: hidden while stood down, back on stand-up
+- tree reopen: test mode's sample window covers it, and its end brings it back
+- tree reopen: nothing is built with no Professions window
+
 ### test_tree_chrome.lua (16)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
@@ -824,6 +841,7 @@ Total.
 | test_tree_view.lua | 14 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 41 |
+| test_tree_reopen.lua | 14 |
 | test_tree_chrome.lua | 16 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 17 |
@@ -859,4 +877,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **641** |
+| **Total** | **655** |

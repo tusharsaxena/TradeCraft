@@ -177,6 +177,8 @@ Kit.run{
         "test_tree_view",
         "test_slash",
         "test_recipe_tree",
+        -- the Recipe tree's reopen tab on the Professions window's right edge
+        "test_tree_reopen",
         "test_tree_chrome",
         -- the Mats tree window and moving between the trees (v0.2.0's M4)
         "test_mats_tree",

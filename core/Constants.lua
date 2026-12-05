@@ -67,8 +67,10 @@ C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 -- takes the rest; the window redo's decision 1), its height while floating (docked, it takes the
 -- host's), its gap past ProfessionsFrame's right edge (and past any side tab another addon hangs
 -- there). The title bar's height is the skin's title.height, read by S.TitleBar's `place`
--- (modules/TreeChrome.lua).
-C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 720, TREE_W = 330, FLOAT_H = 480, GAP = 2 }
+-- (modules/TreeChrome.lua). The reopen tab (modules/TreeReopen.lua), shown on the same edge while the
+-- tree is closed: TAB_W x TAB_H, its chevron TAB_ICON square.
+C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 720, TREE_W = 330, FLOAT_H = 480, GAP = 2,
+    TAB_W = 24, TAB_H = 96, TAB_ICON = 16 }
 
 -- The Mats tree (modules/MatsTree.lua), a floating window of one pane (a mat and the recipes that use
 -- it): its global name (the UISpecialFrames entry) and its size.
