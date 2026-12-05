@@ -15,7 +15,7 @@ test("keybinds: Bindings.xml is one CLICK line in this addon's category, no head
 end)
 
 test("keybinds: the binding keeps TradeCraftToggleTree and reads Toggle Recipe tree", function()
-    -- red under: the binding label still naming the v0.1.0 "Mats tree", or a renamed button (the name
+    -- red under: the binding label still naming the v0.1.0 tree, or a renamed button (the name
     -- is permanent; the plan's M1)
     assertEqual(NS.BINDINGS[1].command, "CLICK TradeCraftToggleTree:LeftButton")
     assertEqual(_G["BINDING_NAME_CLICK TradeCraftToggleTree:LeftButton"], NS.L["Toggle Recipe tree"])

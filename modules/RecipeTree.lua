@@ -32,10 +32,10 @@ local _, NS = ...
 -- THE OPENERS. The `Recipe tree ›` button (TREE_TOGGLE: RT.ToggleFromButton), the reopen tab on the
 -- Professions window's right edge while the tree is closed (NS.TreeReopen, modules/TreeReopen.lua:
 -- RT.ShowRecipe on the current recipe, else RT.Show), the launcher's Show window,
--- `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode, and a
--- jump from the Mats tree (NS.TreeNav: PinRecipe or ShowItem, pinned; v0.2.0's M4), the mat view
--- (RT.ShowUsedIn, round 3 R3: the recipe root's ↗, an item alone with the card on Used in, pinned) and
--- a Used in row's click on the reagent card (PinRecipe). The reopen tab
+-- `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode, the
+-- mat view (RT.ShowUsedIn, round 3 R3: the recipe root's ↗, Ctrl-click and the menu's first row, and
+-- since R4 a mats-bar slot's click: an item alone with the card on Used in, pinned) and a Used in
+-- row's click on the reagent card (PinRecipe). The reopen tab
 -- follows this file's window and follower: their OnShow / OnHide, ApplySettings and the stand-down
 -- call NS.TreeReopen (Update, Hide) at call time.
 --
@@ -53,12 +53,12 @@ local _, NS = ...
 -- "ProfessionsRecipeListMixin.Event.OnRecipeSelected" (owner NS.RecipeTree), the stand-down
 -- unregisters it; the callback reads the recipeInfo in either shape, (owner, recipeInfo, list) or
 -- (recipeInfo, list), and sends RECIPE_SELECTED(recipeID). The tree follows it in both placements
--- while IsFollowing(); ShowItem and PinRecipe (a cross-tree jump) pin it, ShowRecipe and the button
+-- while IsFollowing(); ShowItem, ShowUsedIn and PinRecipe pin it, ShowRecipe and the button
 -- un-pin it. A re-fired selection of the same recipe keeps its folds.
 --
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
--- placements, the marks shop · fold · dock · lock · settings · close (round 3 R2 removed the swap mark:
--- its "open in the other tree" job ends with the Mats tree), the test strip, the column header
+-- placements, the marks shop · fold · dock · lock · settings · close (round 3 R2 removed the swap mark;
+-- R4 retired the second tree it opened), the test strip, the column header
 -- Reagent / Source / Have (and the go column, modules/TreeRows.lua), the action bar (the stepper,
 -- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The shop
 -- mark (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle);
@@ -69,8 +69,7 @@ local _, NS = ...
 --
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while
--- floating) docks and undocks it; the lock mark (tree.locked, shared with the Mats Tree) stops both
--- drags. Docking while the Professions window is closed writes tree.dock and leaves the window
+-- floating) docks and undocks it; the lock mark (tree.locked) stops both drags. Docking while the Professions window is closed writes tree.dock and leaves the window
 -- where it floats: it docks on the host's next show.
 --
 -- ALT+CLICK: a hooksecurefunc post-hook on the global HandleModifiedItemClick, never a replacement,
@@ -286,7 +285,7 @@ local function dragStop()
     frame:StopMovingOrSizing()
     -- tree.point is the one saved position: the client's own layout cache keeps none.
     if type(frame.SetUserPlaced) == "function" then pcall(frame.SetUserPlaced, frame, false) end
-    if locked() then return end   -- a locked window saves no point (MatsTree.lua's dragStop alike)
+    if locked() then return end   -- a locked window saves no point
     if placed == "floating" then savePoint() end
 end
 
@@ -302,7 +301,7 @@ local function buildBody(f)
         width = WIN.W, treeWidth = WIN.TREE_W, isOpen = function() return RT.IsShown() and running() end,
         columns = NS.TreeRows.RecipeColumns(), actionBar = chrome.actionBar, tipGroup = tipGroup,
         detail = function(v, pane, node) NS.TreeCard.Paint(v, pane, node) end,   -- the card (M5), read at call time
-        nav = "recipe", onPaint = function() paintMarks() end,
+        onPaint = function() paintMarks() end,
         onStatus = function(text) chrome:SetStatus(text) end,
         onLayout = function(w) chrome:SetColumnsWidth(w) end, paneRise = chrome:HeaderRise(),
     })
@@ -438,7 +437,7 @@ local function itemArg(item)
     return nil
 end
 
---- `/tc tree [item]`, an item link's Alt+click and a jump from the Mats tree: the window on one item
+--- `/tc tree [item]` and an item link's Alt+click: the window on one item
 --- (id or link), pinned (it stops following the selection). No item shows the window on what it had;
 --- a word that names no item prints the usage line.
 --- @param item number|string|nil
@@ -455,7 +454,8 @@ end
 --- The mat view (round 3 R3): the window on one item alone, its only header band, with the card on
 --- its Used in tab, pinned. The recipe root's ↗ opens it (NS.TreeNav.ShowUsedIn); clicking a recipe
 --- in the card's Used in list opens that recipe's full tree. Its argument and refusals are ShowItem's.
---- It asks for the card, so a folded window unfolds (RT.Fold, after the show: the sample's testShown
+--- A mats-bar slot's click opens it too (round 3 R4, NS.MatsBar.ClickItem: the retired used-in window's
+--- job). It asks for the card, so a folded window unfolds (RT.Fold, after the show: the sample's testShown
 --- is cleared by then); test mode's sample stays as it is.
 --- @param item number|string|nil
 --- @return boolean shown
@@ -487,7 +487,7 @@ function RT.ShowRecipe(recipeID)
     return RT.Show()
 end
 
---- A jump from the Mats tree (NS.TreeNav): the window on one recipe, pinned (it stops following the
+--- A Used in row's click on the reagent card: the window on one recipe, pinned (it stops following the
 --- selection until ShowRecipe or the button).
 --- @param recipeID number
 --- @return boolean shown

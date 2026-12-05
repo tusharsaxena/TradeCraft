@@ -39,10 +39,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T4 window  the Recipe tree (modules/RecipeTree.lua), a child of UIParent: floating, HIGH (opened
 --              on demand: the owner's ruling, 2026-12-04); docked beside ProfessionsFrame, the
 --              host's own strata (Compat.FrameStrata, MEDIUM when unreadable: v0.2.0 plan D10);
---              toplevel, clamped; its title-bar marks at + CHROME and its test strip at + OVERLAY
---   T4 window  the Mats tree (modules/MatsTree.lua), a child of UIParent, HIGH, toplevel, clamped;
---              its title-bar marks at + CHROME and its test strip at + OVERLAY; a row's go mark
---              (modules/TreeRows.lua) at its row's level + CHROME
+--              toplevel, clamped; its title-bar marks at + CHROME and its test strip at + OVERLAY;
+--              a row's ↗ mark (modules/TreeRows.lua) at its row's level + CHROME
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
 --              clamped, beside MerchantFrame; its close mark at + CHROME
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
@@ -74,17 +72,9 @@ C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 820, TREE_W = 330, FLOAT_H = 480, GAP = 2,
     TAB_W = 24, TAB_H = 96, TAB_ICON = 16 }
 
--- The Mats tree (modules/MatsTree.lua), a floating window of one pane (a mat and the recipes that use
--- it): its global name (the UISpecialFrames entry) and its size.
-C.MATS_TREE = { NAME = "TradeCraftMatsTree", WIDTH = 520, HEIGHT = 420 }
-
--- Moving between the trees (modules/TreeNav.lua): how many roots the Mats tree's history keeps (‹ ›),
--- and the kill switch for the row menu's Show in Professions (C_TradeSkillUI.OpenRecipe; set false if
--- smoke row NAV-6 sees taint, v0.2.0 plan D9).
-C.NAV = { HISTORY_MAX = 20, SHOW_IN_PROFESSIONS = true }
-
--- The Mats tree's columns (modules/TreeRows.lua MatsColumns): Uses, Status and Can (Used in flexes).
-C.MATS_COLS = { USES = 44, STATUS = 80, CAN = 44 }
+-- A row's moves (modules/TreeNav.lua): the kill switch for the row menu's Show in Professions
+-- (C_TradeSkillUI.OpenRecipe; set false if smoke row NAV-6 sees taint, v0.2.0 plan D9).
+C.NAV = { SHOW_IN_PROFESSIONS = true }
 
 -- Catalog art names the code asks for whose files are not yet under libs/LibKa0s/media/icons/. While a
 -- name is here its mark draws its glyph, since LibKa0s-Media resolves a name with no file to a blank
@@ -99,7 +89,7 @@ C.ICONS_PENDING = {}
 -- 0 still lays this many), the source pane's line height, the action bar's buttons, the stepper's
 -- range, and the margin and gap inside the view; and the chrome's (modules/TreeChrome.lua): the Source
 -- and Have columns' widths, the action bar's and the column header band's heights; and the go column's
--- width at every row's far right, the "open in the other tree" mark's (modules/TreeRows.lua, the
+-- width at every row's far right, the ↗ mark's (modules/TreeRows.lua, the
 -- window redo's decision 4), and the square of that mark's glow under the pointer (round 3 R1: the
 -- header mark's 12 px art plus 1 px each side, a halo rather than a second arrow); and the least width
 -- a detail line keeps for its name, so a long right-hand value and note are cut before the name is
@@ -141,7 +131,7 @@ C.CARD = { SECTION_GAP = 12, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF =
 -- height and each tab's width, the column header's height, the Sources columns (Zone, Chance) and the
 -- Used in columns (Uses, Status, Can), the footer's height, the rows the list keeps at least (a pane
 -- whose height reads 0 still lays this many), a source row's indent under its band, the Used in
--- row's icon and the list's inner margin. They replace C.MATS_COLS once the Mats tree goes (R4).
+-- row's icon and the list's inner margin. They replaced v0.2.0's used-in window's columns (round 3 R4).
 -- Chance is 88 wide (R3 review): a vendor's price in coin icons ("1 g 25 s 30 c") takes about 80 px,
 -- and the 24 px come out of Zone, so the fixed columns are as wide as before. Status keeps
 -- STATUS_INSET px clear at its left (the mockup's padding).

@@ -360,7 +360,7 @@ end
 local function surfaceExtras(c)
     return function()
         return { { left = "Need 2 · Have 0", token = "gtip.value" },
-                 { left = c.NS.L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"], token = "gtip.muted",
+                 { left = c.NS.L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"], token = "gtip.muted",
                    wrap = false } }
     end
 end
@@ -373,7 +373,7 @@ test("tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft
     local el = c.m.__stubFrame()
     assertTrue(c.NS.Tooltip.ShowItem(el, I.herb, surfaceExtras(c)), "shown")
     local want = { "Fixture " .. I.herb, "Need 2 · Have 0",
-                   L(c, "Ctrl-click: the other tree · Shift-click: link · Right-click: menu") }
+                   L(c, "Ctrl-click: where it's used · Shift-click: link · Right-click: menu") }
     assertEqual(table.concat(gt.lines, "\n"), table.concat(want, "\n"), "the item, the need, one hint")
     assertFalse(c.NS.Tooltip.WroteBlock(gt, I.herb), "no block on it")
     gt:SetItemByID(I.herb)   -- the client's own refresh under a still pointer

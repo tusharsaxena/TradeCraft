@@ -1,51 +1,48 @@
 local addonName, NS = ...
--- modules/TreeRows.lua — NS.TreeRows, a tree view's node rows (v0.2.0's M3, out of modules/TreeView.lua):
--- building a pooled row, painting it from a node, and what its tooltip says.
+-- modules/TreeRows.lua — NS.TreeRows, the Recipe tree view's node rows (v0.2.0's M3, out of
+-- modules/TreeView.lua): building a pooled row, painting it from a node, and what its tooltip says.
 --
 -- A ROW is a plain frame holding two sibling buttons: a toggle (the chevron, only on a node with
 -- children) and a select button (icon, name, then one cell per fixed column, right to left, under the
 -- chrome's column labels). The row itself takes no click, so no button sits inside another. No row
 -- carries sub-text under or beside its name (the window redo's decision 3): the Source column says
--- what v0.2.0's gray note said, and the detail is in the tooltip. A third sibling, the GO MARK
--- (`row.mark`, the window redo's decision 4), opens the node in the other tree. It sits in its own
+-- what v0.2.0's gray note said, and the detail is in the tooltip. A third sibling, the ↗ MARK
+-- (`row.mark`, the window redo's decision 4), shows where the node's item is used. It sits in its own
 -- go column (C.TREE.GO_W, 22 px) at the row's far right, after every cell, so it never covers the
 -- name or the Source text: an `external-link` header mark (LibKa0s-Widgets' HeaderButton) with a
 -- glyph when its art is pending. Round 3 R1 (spec 4) keeps it ALWAYS UP on every row whose node has
--- a target in the other tree (NS.TreeNav.Target: in the Recipe tree, every node with an item, so an
--- enchant's root has none) while the view is live (NS.TreeNav.Live: never on test mode's sample).
+-- an item (NS.TreeNav.UsedInTarget; an enchant's root has none) while the view is live
+-- (NS.TreeNav.Live: never on test mode's sample).
 -- AT REST it is dimmed (`SetTint("icon.dim")`); HOT, while the pointer is on the row, the band or the
 -- mark, it takes the title-bar marks' hot color (`SetTint("text.link")`, the header mark's own paint
 -- with the pointer on it, so all three read alike) and a soft ADD-blend glow lights behind it
--- (`row.markGlow`, the same art a little larger, in `tc.markGlow`). TR.MarkState reads which. Its
--- visibility in the Recipe tree is read as `node.itemID ~= nil` (no target table built on each paint).
--- In the Recipe tree the mark has its own tooltip,
--- "Show where it's used" (the HeaderButton spec's `tip`): on the mark the row's item tooltip is not
--- shown, and a repaint under a pointer resting on the mark leaves the mark's tooltip up (Review
--- Focus 1). A plain click on it shows where the item is used (round 3 R3, NS.TreeNav.ShowUsedIn: a
--- reagent's card on its Used in tab, the recipe root's made item in the mat view; the Mats tree's mark
--- still opens the Recipe tree until R4), and a right-click or
--- Shift-click there does what it does on the rest of the row. The Mats tree's mark keeps the row's
--- tooltip (it retires in R4). A repaint follows the row's new node.
+-- (`row.markGlow`, the same art a little larger, in `tc.markGlow`). TR.MarkState reads which. The mark
+-- has its own tooltip, "Show where it's used" (the HeaderButton spec's `tip`): on the mark the row's
+-- item tooltip is not shown, and a repaint under a pointer resting on the mark leaves the mark's
+-- tooltip up (Review Focus 1). A plain click on it shows where the item is used (round 3 R3,
+-- NS.TreeNav.ShowUsedIn: a reagent's card on its Used in tab, the recipe root's made item in the mat
+-- view), and a right-click or Shift-click there does what it does on the rest of the row. A repaint
+-- follows the row's new node.
 --
--- HEADER BANDS (the window redo's decision 2, Character Ledger's buildHeader): in the Recipe tree the
--- root row, and every crafted reagent with children (TR.IsBand), draws as a band: a fill in
+-- HEADER BANDS (the window redo's decision 2, Character Ledger's buildHeader): the root row (the mat
+-- view's mat too), and every crafted reagent with children (TR.IsBand), draws as a band: a fill in
 -- `tc.headerBg` (which follows `list.header.bg`; no hairline, no stripe, no hover wash), inset by the
 -- band's depth so a nested band indents; the chevron at its left; the name in the `heading` text token
 -- on its own GameFontNormal string (`row.bandName`, a size up from a plain row's, as Character Ledger's
--- header reads); the Have cell (the root's craft count `×N`, a reagent's have/need) and the go mark at
+-- header reads); the Have cell (the root's craft count `×N`, a reagent's have/need) and the ↗ mark at
 -- its right. The Source cell is hidden on a band and the name runs up to the count. The band's fill is
 -- a NS.SkinPaint target, so a skin switch repaints it with no rebuild. A band can be selected (its card
 -- shows), so a selected band takes the list's selection (S.ListRow's `selected`: the wash and the
 -- `list.selOutline` edge), and nothing else of the row washes.
 --
 -- THE CLICKS on the select button (v0.2.0's M4, its spec 7): a plain click selects the node (on a
--- nested band it also folds or unfolds it: the view's expand state, View:Toggle), Ctrl-click opens it
--- in the other tree, Shift-click links its item to chat (opening nothing), and a right-click opens the
--- row menu (NS.TreeNav.OpenMenu). Only a plain click folds. The ROOT band's plain click only selects
--- it (its recipe card shows, the tree stays open): it is the way back to the recipe card, and folding
--- the root would empty the tree; its chevron folds it (R1 review ruling, pending the owner). The
--- view's `nav` ("recipe" or "mats") says which tree the row is in. On a view that is not live (test
--- mode) only the plain click works.
+-- nested band it also folds or unfolds it: the view's expand state, View:Toggle), Ctrl-click shows
+-- where its item is used (NS.TreeNav.ShowUsedIn, as the ↗ does; round 3 R4), Shift-click links its
+-- item to chat (opening nothing), and a right-click opens the row menu (NS.TreeNav.OpenMenu). Only a
+-- plain click folds. The ROOT band's plain click only selects it (its recipe card shows, the tree stays
+-- open): it is the way back to the recipe card, and folding the root would empty the tree; its chevron
+-- folds it (R1 review ruling, pending the owner). On a view that is not live (test mode) only the plain
+-- click works.
 --
 -- THE WASHES come from the skin's list rows (S.ListRow on the row frame): the stripe on every other
 -- row of the list, the hover while the pointer is on the row, the selection on the selected node. A
@@ -54,13 +51,12 @@ local addonName, NS = ...
 -- latest one.
 --
 -- THE TOOLTIP (LibKa0s-Tooltip-1.0's body placement, beside the window: standalone-windows *Tooltip
--- placement*). A recipe row (the Recipe tree's recipe root, a Mats tree recipe row) keeps the Ka0s line
--- tooltip: it names the node and gives its note, its source kind, its count and the click hint. A
--- reagent or mat row (TR.IsItemRow) is the game's item tooltip since v0.2.0's M7 (owner ruling 8,
--- NS.Tooltip.ShowItem), with other addons' lines but never TradeCraft's block (the window redo's spec
--- 6), then the row's extras (TR.ItemExtras): one need line, `Need N · Have N` (the Mats tree's mat
--- and the Recipe tree's mat view root: `Held: N`), then one hint line (none in a view that is not live). The note ("not learned", a cycle, the depth cap) is on the card,
--- the Source in its column.
+-- placement*). The recipe root keeps the Ka0s line tooltip: it names the node and gives its note, its
+-- source kind, its count and the click hint. A reagent or mat row (TR.IsItemRow) is the game's item
+-- tooltip since v0.2.0's M7 (owner ruling 8, NS.Tooltip.ShowItem), with other addons' lines but never
+-- TradeCraft's block (the window redo's spec 6), then the row's extras (TR.ItemExtras): one need line,
+-- `Need N · Have N` (the mat view's root: `Held: N`), then one hint line (none in a view that is not
+-- live). The note ("not learned", a cycle, the depth cap) is on the card, the Source in its column.
 -- The tooltip handle is file-local and nil-safe, as the mats bar's is (there is no NS.Tip). Its
 -- `skin` is our registered skin OWNER NAME (the library resolves the facade from it), never NS.Skin.
 -- A paint under a pointer that has not moved (a wheel scroll, a rebuild) re-shows it for the node
@@ -76,24 +72,20 @@ local addonName, NS = ...
 -- row from the card pane's side gets the hover, the tooltip and the mark at once; the mark sits a
 -- frame level above it and takes its own clicks while it shows.
 --
--- THE RECIPE TREE'S COLUMNS (NS.TreeRows.RecipeColumns): Reagent (flex) / Source / Have / the go
--- column (no label). The Source cell is the node's kind word in its `tc.badge*` token; the Have cell is
--- v0.1.0's count text.
--- THE MATS TREE'S (NS.TreeRows.MatsColumns): Used in (flex) / Uses (a craft's count of the mat) /
--- Status (Known in `sem.good`, Not learned in `text.muted`; the root reads what the bags hold) / Can
--- (NS.Craft:Possible for a known recipe, else `-`) / the go column. The Mats tree draws no bands. It
--- has no right pane, so its row tooltip carries the same facts.
+-- THE COLUMNS (NS.TreeRows.RecipeColumns): Reagent (flex) / Source / Have / the go column (no label).
+-- The Source cell is the node's kind word in its `tc.badge*` token; the Have cell is v0.1.0's count
+-- text.
 
 NS.TreeRows = NS.TreeRows or {}
 local TR = NS.TreeRows
 local L, C = NS.L, NS.Constants
-local TREE, MATS = C.TREE, C.MATS_COLS
+local TREE = C.TREE
 local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 
---- The go column's width (C.TREE.GO_W): the "open in the other tree" mark's own column.
+--- The go column's width (C.TREE.GO_W): the ↗ mark's own column.
 TR.GO_W = TREE.GO_W
 
--- The go column, last in both trees' columns: no label and no cell (the mark sits in it).
+-- The go column, last in the columns: no label and no cell (the mark sits in it).
 local GO_COLUMN = { key = "go", title = "", width = TREE.GO_W, justify = "CENTER" }
 
 local KIND = {
@@ -143,45 +135,6 @@ function TR.RecipeColumns()
     }
 end
 
--- The Mats tree's cells: a recipe row's, the root's blank (its Status cell reads what is held).
-local function usesCell(node)
-    if node.usedIn then return "" end
-    if node.unknownNeed then return L["?"] end
-    return tostring(node.need or 0)
-end
-
---- A Mats tree node's status: its word and its token.
---- @return string, string
-function TR.StatusText(node)
-    if node.usedIn then return L["Held: %d"]:format(node.have or 0), "text.muted" end
-    if node.known then return L["Known"], "sem.good" end
-    return L["Not learned"], "text.muted"
-end
-
---- A Mats tree recipe row's craft count: NS.Craft:Possible for a known recipe (the sample's own
---- `can` in test mode), else `-`.
---- @return string
-function TR.CanText(node)
-    if node.usedIn then return "" end
-    if not node.known then return L["-"] end
-    return tostring(node.can or NS.Craft:Possible(node.recipeID) or 0)
-end
-
-local function statusCell(node) return TR.StatusText(node) end
-local function canCell(node) return TR.CanText(node) end
-
---- The Mats tree's columns, each fixed one with its cell(node) -> text, token.
---- @return table
-function TR.MatsColumns()
-    return {
-        { key = "name", title = L["Used in"], justify = "LEFT" },
-        { key = "uses", title = L["Uses"], width = MATS.USES, justify = "RIGHT", cell = usesCell },
-        { key = "status", title = L["Status"], width = MATS.STATUS, justify = "LEFT", cell = statusCell },
-        { key = "can", title = L["Can"], width = MATS.CAN, justify = "RIGHT", cell = canCell },
-        GO_COLUMN,
-    }
-end
-
 -- ── the washes and the tooltip ──────────────────────────────────────────────────────────────
 
 local function wash(view, row)
@@ -193,33 +146,19 @@ local function wash(view, row)
     })
 end
 
---- Whether `node` draws as a header band in `view` (the window redo's decision 2): the Recipe tree's
---- root, and a crafted reagent with children. The Mats tree draws none.
+--- Whether `node` draws as a header band (the window redo's decision 2): the root, and a crafted
+--- reagent with children. `view` is kept for the callers' shape.
 --- @return boolean
-function TR.IsBand(view, node)
-    if type(node) ~= "table" or (view and view.nav == "mats") then return false end
+function TR.IsBand(_, node)
+    if type(node) ~= "table" then return false end
     if node.depth == -1 then return true end
     return node.kind == "crafted" and #(node.children or {}) > 0
-end
-
--- The Mats tree's tooltip facts (it has no right pane): Uses, Status and Can, or the root's holding.
-local function matsLines(node, lines)
-    if node.usedIn then
-        lines[#lines + 1] = { left = L["Have"], right = TR.CountText(node) }
-        return
-    end
-    lines[#lines + 1] = { left = L["Uses"], right = usesCell(node) }
-    local word, token = TR.StatusText(node)
-    lines[#lines + 1] = { left = L["Status"], right = word, rightToken = token }
-    lines[#lines + 1] = { left = L["Can"], right = TR.CanText(node) }
 end
 
 -- The click hints of `node`'s row, each made by `wrap` (a plain string, or a hint-token line).
 local function hints(view, node, lines, wrap)
     local first
-    if view and view.nav == "mats" then
-        first = L["Click: select it"]
-    elseif node.depth == -1 then
+    if node.depth == -1 then
         first = L["Click: show its card · the arrow folds or unfolds it"]
     elseif TR.IsBand(view, node) then
         first = L["Click: fold or unfold it, and show its card"]
@@ -228,34 +167,28 @@ local function hints(view, node, lines, wrap)
             or L["Click: show its sources"]
     end
     lines[#lines + 1] = wrap(first)
-    lines[#lines + 1] = wrap(L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"])
+    lines[#lines + 1] = wrap(L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"])
 end
 
 local function plain(text) return text end
 
---- What a recipe row's Ka0s tooltip shows for `node`: its title and its lines (the view's tree decides
---- which).
+--- What a recipe row's Ka0s tooltip shows for `node`: its title and its lines.
 --- @return string, table
 function TR.Tooltip(view, node)
     local lines = {}
     if node.note and node.note ~= "" then lines[#lines + 1] = node.note end
-    if view and view.nav == "mats" then
-        matsLines(node, lines)
-    else
-        local word, token = TR.KindText(node)
-        lines[#lines + 1] = { left = L["Source"], right = word, rightToken = token }
-        lines[#lines + 1] = { left = L["Have"], right = TR.CountText(node) }
-    end
+    local word, token = TR.KindText(node)
+    lines[#lines + 1] = { left = L["Source"], right = word, rightToken = token }
+    lines[#lines + 1] = { left = L["Have"], right = TR.CountText(node) }
     hints(view, node, lines, plain)
     return node.name or "", lines
 end
 
---- Whether `node`'s row shows the game's item tooltip (owner ruling 8): an item of either tree, never
---- the Recipe tree's recipe root nor a Mats tree recipe row.
+--- Whether `node`'s row shows the game's item tooltip (owner ruling 8): any item row, never the
+--- recipe root. `view` is kept for the callers' shape.
 --- @return boolean
-function TR.IsItemRow(view, node)
+function TR.IsItemRow(_, node)
     if type(node) ~= "table" or type(node.itemID) ~= "number" then return false end
-    if view and view.nav == "mats" then return node.usedIn == true end
     return not (node.depth == -1 and node.recipeID ~= nil and not node.usedIn)
 end
 
@@ -275,7 +208,7 @@ function TR.ItemExtras(view, node)
     end
     local lines = { { left = need, token = "gtip.title" } }
     if NS.TreeNav.Live(view) then
-        lines[2] = { left = L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"],
+        lines[2] = { left = L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"],
                      token = "gtip.muted", wrap = false }
     end
     return lines
@@ -285,9 +218,6 @@ end
 
 local function overMark(row) return row.mark ~= nil and row.mark:IsMouseOver() == true end
 local function overSelect(row) return row.select ~= nil and row.select:IsMouseOver() == true end
-
--- The mark's own tooltip, in the Recipe tree only (the Mats tree's mark keeps the row's tooltip).
-local function markTips(view) return view == nil or view.nav ~= "mats" end
 
 -- Light the mark (hot: the title-bar marks' hot color, `text.link`, the glow up) or put it to rest
 -- (dimmed, no glow). The tint carries the lit color, so a row or band under the pointer lights the
@@ -312,17 +242,9 @@ local function textWidth(fs)
     return tonumber(fn and fn(fs)) or 0
 end
 
--- Whether `node` has a target in the other tree. In the Recipe tree that is exactly "the node has an
--- item", read without building the target (this runs for every visible row on every paint).
-local function hasTarget(view, node)
-    if view.nav == "recipe" then return node.itemID ~= nil end
-    return NS.TreeNav.Target(node, view.nav) ~= nil
-end
-
--- Show or hide the go mark: up when the node has a target in the other tree and the view is live,
--- lit while `hot`.
+-- Show or hide the go mark: up when the node has an item and the view is live, lit while `hot`.
 local function syncMark(view, row, hot)
-    local want = row.node ~= nil and NS.TreeNav.Live(view) and hasTarget(view, row.node)
+    local want = row.node ~= nil and NS.TreeNav.Live(view) and NS.TreeNav.UsedInTarget(row.node) ~= nil
     row.mark:SetShown(want == true)
     lightMark(row, hot)
 end
@@ -333,21 +255,19 @@ local function click(view, row, button)
     if button == "RightButton" then return NS.TreeNav.OpenMenu(view, row) end
     local _, shift, ctrl = NS.Compat.Modifiers()
     local live = NS.TreeNav.Live(view)
-    if ctrl and live then return NS.TreeNav.OpenOther(node, view.nav) end
+    if ctrl and live then return NS.TreeNav.ShowUsedIn(view, node) end
     if shift and live then return NS.TreeNav.Link(node) end
     -- a plain click folds a nested band and selects it; the root band's only selects (see the header)
     if row.isBand and node.depth ~= -1 then return view:Toggle(node.key, true) end
     view:Select(node.key)
 end
 
--- The mark's own click: a plain left-click shows where the item is used (the Recipe tree: its Used in
--- tab or the mat view, NS.TreeNav.ShowUsedIn, round 3 R3) or opens the other tree (the Mats tree's,
--- until R4); anything else is the row's click.
+-- The mark's own click: a plain left-click shows where the item is used (its Used in tab or the mat
+-- view, NS.TreeNav.ShowUsedIn, round 3 R3); anything else is the row's click.
 local function markClick(view, row, button)
     local _, shift = NS.Compat.Modifiers()
     if button == "RightButton" or shift then return click(view, row, button) end
     if not (row.node and NS.TreeNav.Live(view)) then return end
-    if view.nav == "mats" then return NS.TreeNav.OpenOther(row.node, view.nav) end
     NS.TreeNav.ShowUsedIn(view, row.node)
 end
 
@@ -375,16 +295,16 @@ local function leave(view, row)
     NS.Tooltip.HideItem(row.select)   -- either tooltip: both are GameTooltip, owned by the row
 end
 
--- The mark's face: the `external-link` header mark (its own tip in the Recipe tree, see the header),
--- or, with no library, a plain button with the glyph.
-local function markButton(view, row, onClick)
+-- The mark's face: the `external-link` header mark (its own tip, see the header), or, with no
+-- library, a plain button with the glyph.
+local function markButton(row, onClick)
     local art = NS.TreeChrome.Art("external-link")
-    local tip = markTips(view) and L["Show where it's used"] or nil
+    local tip = L["Show where it's used"]
     local m = NS.Widgets.HeaderButton and NS.Widgets.HeaderButton(row.frame, {
         owner = addonName, icon = art, glyph = L[">"], onClick = onClick, tip = tip,
     })
     if m then
-        row.markTip = tip ~= nil
+        row.markTip = true
         return m
     end
     row.markTip = false
@@ -397,10 +317,10 @@ local function markButton(view, row, onClick)
     return m
 end
 
--- Onto the mark: in the Recipe tree its own tooltip is up (the header mark's OnEnter ran first and
--- owns the game tooltip), so the row washes and lights the mark with no item tooltip, and drops its
--- claim on one (a repaint does not show it again over the mark's). The Mats tree shows the row's, and
--- so does the plain fallback mark (no library: no tip of its own), keeping the row's claim tracked.
+-- Onto the mark: its own tooltip is up (the header mark's OnEnter ran first and owns the game
+-- tooltip), so the row washes and lights the mark with no item tooltip, and drops its claim on one (a
+-- repaint does not show it again over the mark's). The plain fallback mark (no library: no tip of its
+-- own) shows the row's, keeping the row's claim tracked.
 local function markEnter(view, row)
     if not row.markTip then return enter(view, row, true) end
     row.tipOn = false
@@ -435,7 +355,7 @@ end
 -- after the header mark's own (its hover paint and its tip), by HookScript: nothing the widget set is
 -- replaced.
 local function buildMark(view, row)
-    local m = markButton(view, row, function(_, button) markClick(view, row, button) end)
+    local m = markButton(row, function(_, button) markClick(view, row, button) end)
     m:SetSize(TREE.GO_W, TREE.ROW_H)
     m:SetPoint("RIGHT", row.frame, "RIGHT", 0, 0)
     m:SetFrameLevel((tonumber(row.frame:GetFrameLevel()) or 0) + C.LAYERS.LEVEL.CHROME)

@@ -298,7 +298,7 @@ test("mats bar: a slot's right-click menu offers Move to category, Always show, 
     pick(row(rows, "settings"))
     NS.OpenOptionsPanel = open_
     assertEqual(opened, "bar", "Mats bar settings opens the page")
-    assertFalse(NS.MatsTree.IsShown(), "a right-click opens no tree")
+    assertFalse(NS.RecipeTree.IsShown(), "a right-click opens no tree")
 end)
 
 test("mats bar: in combat the menu opens but writes nothing protected", function()

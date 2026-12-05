@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- decision 6): painted by modules/TreeCard.lua under the card's icon header for any row but the
 -- recipe row (the recipe card has no tabs and hides it). The models are modules/ReagentCard.lua's.
 --
--- THE LOOK (the owner's mockup board, the Mats tree's list moved into the card):
+-- THE LOOK (the owner's mockup board, v0.2.0's used-in list moved into the card):
 --   two tabs, Sources and Used in, each its label and a muted count (S.Tab, S.SetTabSelection; without
 --   the library, an underline in the owner token `tc.tabLine` under the selected one);
 --   a column header painted by S.SortHeaderBar, labels only (nothing sorts): Source / Zone / Chance,

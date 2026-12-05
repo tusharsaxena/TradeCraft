@@ -243,22 +243,21 @@ test("tree view: a limited vendor line carries its stock", function()
     c.done()
 end)
 
-test("tree view: the Mats tree's used-in root lists the recipes using the item, with no action on the root", function()
-    -- red under: the window opened on the item's crafting tree, or Track enabled on a used-in root
+test("tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing", function()
+    -- red under: the mat view opened on the item's crafting tree, Track enabled on a mat root, or the
+    -- status line not counting its users (round 3 R4: the Mats tree's used-in window is the mat view)
     local c = setup()
     local NS = c.NS
     c.learn(I.dagger)
-    NS.MatsTree.ShowItem(I.herb)
-    local view = NS.MatsTree.View()
-    assertTrue(view:Root().usedIn, "the used-in root")
-    local rows = view:Rows()
-    assertEqual(#rows, 3, "the item, then its two recipes")
-    assertEqual(rows[2].name:GetText(), "Fixture Dagger", "the known recipe first")
-    assertFalse(view:Actions().track:IsEnabled(), "nothing to track from a used-in root")
+    NS.RecipeTree.ShowUsedIn(I.herb)
+    local view = NS.RecipeTree.View()
+    assertTrue(view:Root().mat, "the mat root")
+    assertEqual(#view:Rows(), 1, "the item alone")
+    assertFalse(view:Actions().track:IsEnabled(), "nothing to track from a mat root")
     assertTrue(view:Status():find(NS.L["Used in %d recipes · %d known"]:format(2, 1), 1, true) ~= nil,
         "the status line counts the recipes")
     NS.RecipeTree.ShowItem(I.herb)
-    assertFalse(NS.RecipeTree.View():Root().usedIn == true, "the Recipe tree's ShowItem is the crafting tree")
+    assertFalse(NS.RecipeTree.View():Root().mat == true, "the Recipe tree's ShowItem is the crafting tree")
     c.done()
 end)
 

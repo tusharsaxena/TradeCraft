@@ -163,26 +163,15 @@ test("glyphs: the guard is falsifiable, an unsafe character in a literal is foun
     assertTrue(#T.glyphUnsafe("To gather: 2 · To buy: 1 · Track ×2 • —") == 0, "the glyphs in use are safe")
 end)
 
-test("locale: \"Mats tree\" names only the used-in tree", function()
-    -- red under: a key about the recipe-down tree still calling it the v0.1.0 "Mats tree" (spec 2: the
-    -- tree from a recipe down to its reagents is the Recipe tree; the mat-up tree, opened from the mats
-    -- bar, is the Mats tree), or the reagents' button losing its "Recipe tree ›" label (the plan's M1)
-    local allowed = {
-        -- the mats-bar slot's one hint line (v0.2.0's M7, owner ruling 8; one line since the redo's R3)
-        ["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"] = true,
-        ["Used in %d recipe · %d known"] = true,
-        ["Used in %d recipes · %d known"] = true,
-        -- the Mats tree window and the moves to it (v0.2.0's M4)
-        ["Mats tree"] = true,
-        ["Open in the Mats tree"] = true,
-        ["Test mode: the Mats tree shows a sample mat, not your recipes."] = true,
-    }
+test("locale: no key names a Mats tree (retired in round 3 R4)", function()
+    -- red under: a key left behind by the retired Mats tree window (its title, its moves, its test
+    -- strip, the slot hint), or the reagents' button losing its "Recipe tree ›" label (the plan's M1)
     local L = enUS()
     local stray = {}
     for key in pairs(L) do
-        if type(key) == "string" and key:find("[Mm]ats tree") and not allowed[key] then stray[#stray + 1] = key end
+        if type(key) == "string" and key:find("[Mm]ats [Tt]ree") then stray[#stray + 1] = key end
     end
     table.sort(stray)
-    assertTrue(#stray == 0, #stray .. " key(s) name the recipe-down tree \"Mats tree\":\n" .. table.concat(stray, "\n"))
+    assertTrue(#stray == 0, #stray .. " key(s) name the retired Mats tree:\n" .. table.concat(stray, "\n"))
     assertTrue(rawget(L, "Recipe tree \226\128\186") ~= nil, "the reagents' button key \"Recipe tree ›\"")
 end)

@@ -8,7 +8,7 @@ login; each page body builds on its first show.
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | The mats pips and the Have mats filter |
-| Recipe tree | Docking beside the Professions window, the tree windows' lock, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
+| Recipe tree | Docking beside the Professions window, the Recipe tree's lock, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
 | Mats bar | Layout (the bar and its flyout), Look (backdrop, border, slots, when to show, accents), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | The TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
@@ -43,7 +43,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 ## Recipe tree
 
 - **Recipe tree** (tab): Dock beside the Professions window (`tree.dock`; the dock mark and dragging
-  the docked title bar also set it), Lock the tree windows (`tree.locked`; the lock mark also sets
+  the docked title bar also set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets
   it), Sub-recipe depth
   (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
   Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).

@@ -143,9 +143,6 @@ modules\RecipeTree.lua
 # Conventional: NS.TreeReopen (the Recipe tree's reopen tab on the Professions window's right edge,
 # shown while the tree is closed), built on first need and called by NS.RecipeTree at call time.
 modules\TreeReopen.lua
-# Conventional: NS.MatsTree (a mat and the recipes that use it, a floating window built on first open),
-# read by the mats bar, NS.TreeNav, test mode and the lifecycle at call time.
-modules\MatsTree.lua
 # Conventional: NS.MatsBarItems (the mats bar's item resolver: Always show, Never show, the category
 # overrides and the player's own categories; the window redo's R6), read by the bar, its slot menu and
 # the Mats bar page at call time.

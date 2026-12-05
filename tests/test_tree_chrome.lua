@@ -54,7 +54,7 @@ test("tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating
 end)
 
 test("tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark", function()
-    -- red under: the round 3 swap mark still there (its job ends with the Mats tree), the fold mark
+    -- red under: the round 3 swap mark still there (its job ended with round 3), the fold mark
     -- missing, or marks in another order
     local c, P = setup()
     local NS, L = c.NS, c.NS.L
@@ -300,11 +300,11 @@ end)
 test("tree rows: a reagent row's tooltip is the game item tooltip, then Need and Have, then one hint line; a recipe row keeps the Ka0s tooltip", function()
     -- red under: a reagent row's Ka0s line tooltip (owner ruling 8), its need and count missing, more
     -- than the need and one hint after the item (the window redo's spec 6: the note, the Source and the
-    -- first click hint are on the card and in the columns), or a Mats tree recipe row switched to the
-    -- item tooltip
+    -- first click hint are on the card and in the columns), or the recipe root switched to the item
+    -- tooltip
     local c = setup()
     local NS, L = c.NS, c.NS.L
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local RT = NS.RecipeTree
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local shown, real = 0, Tip.ShowLines
     Tip.ShowLines = function(...)
@@ -318,7 +318,7 @@ test("tree rows: a reagent row's tooltip is the game item tooltip, then Need and
     assertEqual(gt.items[#gt.items], I.herb, "the herb's item tooltip")
     assertTrue(gt:GetOwner() == herb.select, "owned by the row")
     local need = L["Need %d · Have %d"]:format(herb.node.need or 0, herb.node.have or 0)
-    local hint = L["Ctrl-click: the other tree · Shift-click: link · Right-click: menu"]
+    local hint = L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"]
     assertEqual(table.concat(gt.lines, " / "), need .. " / " .. hint, "the need, then one hint line")
     herb.node.note = L["made from itself"]
     assertEqual(#NS.TreeRows.ItemExtras(RT.View(), herb.node), 2, "a note stays on the card, not in the tooltip")
@@ -328,7 +328,7 @@ test("tree rows: a reagent row's tooltip is the game item tooltip, then Need and
     assertTrue(extras[2].wrap == false, "the hint kept to one line (wrap = false)")
     -- a view that is not live (test mode, a static view): Ctrl, Shift and Right-click do nothing there,
     -- so no hint line promises them; the need line stays
-    local still = NS.TreeRows.ItemExtras({ static = true, nav = "recipe" }, herb.node)
+    local still = NS.TreeRows.ItemExtras({ static = true }, herb.node)
     assertEqual(#still, 1, "a static view: the need line alone")
     assertEqual(still[1].left, need, "the need line")
     NS.State.testMode = true
@@ -336,21 +336,23 @@ test("tree rows: a reagent row's tooltip is the game item tooltip, then Need and
     NS.State.testMode = false
     herb.select:__fire("OnLeave")
     assertEqual(shown, 0, "no Ka0s tooltip on a reagent row")
-    -- the Mats tree: its root (the mat) is an item; a recipe row keeps the Ka0s tooltip
-    MT.ShowItem(I.herb)
-    local rows = MT.View():Rows()
+    -- the mat view (round 3 R4, the Mats tree's job): its root (the mat) is an item; the recipe root
+    -- keeps the Ka0s tooltip
+    RT.ShowUsedIn(I.herb)
+    local mat = RT.View():Rows()[1]
     local items = #gt.items
-    rows[1].select:__fire("OnEnter")
+    mat.select:__fire("OnEnter")
     assertEqual(#gt.items, items + 1, "the mat root's item tooltip")
     assertEqual(gt.items[#gt.items], I.herb)
-    assertEqual(table.concat(gt.lines, " / "), L["Held: %d"]:format(rows[1].node.have or 0) .. " / " .. hint,
+    assertEqual(table.concat(gt.lines, " / "), L["Held: %d"]:format(mat.node.have or 0) .. " / " .. hint,
         "the mat: what is held, then one hint line")
-    rows[1].select:__fire("OnLeave")
-    assertTrue(#rows >= 2, "a recipe row under the mat")
-    rows[2].select:__fire("OnEnter")
-    assertEqual(shown, 1, "a recipe row keeps the Ka0s tooltip")
+    mat.select:__fire("OnLeave")
+    RT.ShowRecipe(I.dagger)
+    local root = RT.View():Rows()[1]
+    root.select:__fire("OnEnter")
+    assertEqual(shown, 1, "the recipe root keeps the Ka0s tooltip")
     assertEqual(#gt.items, items + 1, "and opens no item tooltip")
-    rows[2].select:__fire("OnLeave")
+    root.select:__fire("OnLeave")
     restoreTip()
     Tip.ShowLines = real
     c.done()

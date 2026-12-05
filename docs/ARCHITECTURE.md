@@ -11,8 +11,8 @@ sub-recipes with each item's sources, a bar of the trade goods in your bags, too
 shopping list and a tracker. The design is
 [docs/superpowers/specs/2026-12-04-tradecraft-design.md](superpowers/specs/2026-12-04-tradecraft-design.md)
 and the plan [docs/superpowers/plans/2026-12-04-tradecraft.md](superpowers/plans/2026-12-04-tradecraft.md).
-v0.2.0's changes (the Ka0s window chrome on every window, one Recipe tree in two placements, the
-Mats tree and the moves between the trees, the recipe card, the mats bar's new look) are
+v0.2.0's changes (the Ka0s window chrome on every window, one Recipe tree in two placements, a
+second, used-in tree window and the moves between the trees (retired in round 3), the recipe card, the mats bar's new look) are
 [docs/superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md](superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md)
 and [docs/superpowers/plans/2026-12-04-tradecraft-v0.2.0.md](superpowers/plans/2026-12-04-tradecraft-v0.2.0.md).
 The window redo after v0.2.0 (the Recipe tree at one width with Character Ledger header bands, a go
@@ -23,7 +23,7 @@ its item resolver and its right-click menus) is
 and [docs/superpowers/plans/2026-12-04-tradecraft-window-redo.md](superpowers/plans/2026-12-04-tradecraft-window-redo.md).
 Recipe Tree round 3 (an ItemTree skill bar, an icon header on both cards and an always-visible row
 ↗; then the 820 px window with a foldable right pane, the reagent card's Sources and Used in tabs and
-the Mats tree's retirement, in progress) is
+the retirement of v0.2.0's used-in tree window, whose job the mat view and the Used in tab took) is
 [docs/superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md](superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md)
 and [docs/superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md](superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md).
 
@@ -79,13 +79,14 @@ Every surface the two designs name ships, in five layers:
   game's own item tooltip with the slot's two extra lines and no TradeCraft block (owner ruling 8,
   the window redo's R3; a reagent or mat row of either tree shows the same); a slot's right-click opens its menu (Move to category, Always show,
   Never show, Open the shopping list; a category button's: the shopping list and Mats bar settings,
-  `NS.MatsBarSlot.MenuRows`), and its click opens the Mats tree
-  (`NS.MatsTree`, v0.2.0's M4), a floating window on the chrome listing the recipes that use the
-  mat (Used in / Uses / Status / Can), with back and forward through what it opened. The two trees
-  link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,
-  Shift-click links the item, a right-click opens the row menu (open in the other tree, Show in
-  Professions, link, + Shopping list, Track) and the Mats tree's swap mark opens its selected row
-  in the Recipe tree (the Recipe tree's swap mark went with round 3 R2). Test mode's sample acts on nothing through any of them (`NS.TreeNav.Live`).
+  `NS.MatsBarSlot.MenuRows`), and its click shows where the mat is used: the Recipe tree's mat view
+  (`NS.RecipeTree.ShowUsedIn`, round 3 R4), the mat alone as one band with the card on its Used in
+  tab (Recipe / Uses / Status / Can), floating, or docked while the Professions window is open. v0.2.0's
+  separate used-in window (M4) and its back and forward retired with round 3 R4. A Recipe tree row's
+  moves (`NS.TreeNav`): the always-visible ↗, Ctrl-click and the row menu's first row show where its
+  item is used (`TN.ShowUsedIn`), Shift-click links the item, and the menu offers Show where it's used,
+  Show in Professions, Link to chat, + Shopping list and Track. Test mode's sample acts on nothing
+  through any of them (`NS.TreeNav.Live`).
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
   window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`, `TradeCraft - Shopping List` on the
   shared chrome since v0.2.0's M6), the tracker
@@ -102,7 +103,7 @@ Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipe
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view and its one window), the Mats tree and the moves between the trees, the mats bar, the item tooltip's block, the
+classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), the mats bar, the item tooltip's block, the
 shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
@@ -130,11 +131,14 @@ Profiles ([settings-panel.md](settings-panel.md)).
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
 same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
 to `KNOWN_CHANGED` (its cache); `modules/Known.lua` also invalidates it directly when a profession
-becomes readable.
+becomes readable. Round 3 R4 changed no message: the retired used-in window only ever subscribed
+through `NS.TreeView`'s open-view refreshes.
 
 ## Slash Commands
 
 `/tc` and `/tradecraft`, 25 verbs over one dispatcher: [slash-dispatch.md](slash-dispatch.md).
+Round 3 R4's retirement of the used-in tree window left the count at 25: no verb and no launcher entry
+opened that window, so nothing was aliased, removed or added (pinned by `tests/test_launcher.lua`).
 
 ## Event Subscriptions
 
@@ -251,13 +255,12 @@ persisted position) are not owed in full, and no deviation row is needed:
   and Buy) and the library Footer (the total, the version); its title bar takes `title.height`
   through the chrome, so the D7 copy (`C.SHOP_WINDOW.TITLE_H`) and its register row are gone. The Recipe tree is not a companion: since v0.2.0's M2 it is one primary window
   in both placements, movable (its docked title bar drags off to float), with a saved `tree.point`
-  and the close, settings and lock marks. The Mats tree (`modules/MatsTree.lua`, v0.2.0's M4) is a
-  primary window too: floating, movable, with a saved `tree.matsPoint` and the close, settings and
-  lock marks (the lock shared with the Recipe tree through `tree.locked`).
+  and the close, settings and lock marks. (v0.2.0's second primary window, the used-in tree, retired
+  with round 3 R4; its drop point is dropped by the store's 2 -> 3 step.)
 
 If the owner reads either as a standalone window, these become Documented deviations rows.
 
-**Window strata (frame-layering-§1, T4).** The Recipe tree window, the Mats tree and the shopping window are windows
+**Window strata (frame-layering-§1, T4).** The Recipe tree window and the shopping window are windows
 opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
 ruling of 2026-12-04. The Recipe tree is HIGH while floating; docked, it takes ProfessionsFrame's
 strata (`Compat.FrameStrata`, MEDIUM when unreadable), so it does not cover the panels pushed beside

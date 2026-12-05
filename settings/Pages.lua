@@ -18,11 +18,9 @@ local L = NS.L
 local P = NS.defaults.profile
 local M = NS.Settings.RowMakers
 
--- A Recipe tree change re-places the window and rebuilds its tree; the Mats tree follows the shared
--- lock (tree.locked) and the depth.
+-- A Recipe tree change re-places the window and rebuilds its tree.
 local function treeChanged()
     NS.RecipeTree.ApplySettings()
-    NS.MatsTree.ApplySettings()
 end
 
 -- A recipe-list change repaints the rows on screen.
@@ -41,8 +39,8 @@ local function treeRows()
     local at = { page = "tree", group = L["Recipe tree"], onChange = treeChanged }
     M.bool("tree.dock", P.tree.dock, L["Dock beside the Professions window"],
         L["Show the Recipe tree on the Professions window's right edge while it is open. The dock mark and dragging the title bar also set this."], at)
-    M.bool("tree.locked", P.tree.locked, L["Lock the tree windows"],
-        L["Keep the tree windows from moving: their title bars do not drag, so a docked tree does not tear off to float. The lock mark on each title bar also sets this."], at)
+    M.bool("tree.locked", P.tree.locked, L["Lock the Recipe tree"],
+        L["Keep the Recipe tree from moving: its title bar does not drag, so a docked tree does not tear off to float. The lock mark on its title bar also sets this."], at)
     -- Whether the tree opens with the Professions window: the button, the close mark, Escape and
     -- `/tc hide` write it (modules/RecipeTree.lua, its one writer), so it is a preference with a row
     -- (architecture-§5), drawn by no control.

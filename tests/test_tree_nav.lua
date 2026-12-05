@@ -1,7 +1,8 @@
--- tests/test_tree_nav.lua — moving between the trees (modules/TreeNav.lua, v0.2.0's M4, its spec 7): the
--- other tree's target for a node, the Mats tree's history (‹ ›), the hover mark, Ctrl-click and
--- Shift-click, the right-click menu, the title bar's swap mark and Show in Professions. Review
--- Focus 2 (a jump with no counterpart: an enchant, an item no recipe makes, back at the start) is here.
+-- tests/test_tree_nav.lua — a Recipe tree row's moves (modules/TreeNav.lua, v0.2.0's M4, its spec 7;
+-- round 3 R4 retired the Mats tree): the always-visible ↗, Ctrl-click and Shift-click, the right-click
+-- menu (its first row shows where the row's item is used) and Show in Professions. Review Focus 5's
+-- mats bar route (the mat view floating and docked, in combat, stood down) is here, on this fixture's
+-- fake Professions window.
 --
 -- The fixture is tests/tree_env.lua's (a fake ProfessionsFrame and the frame fidelity) over the kit's
 -- invented recipes: the dagger takes the bar (made by two smelts) and the herb (made by nothing), the
@@ -21,14 +22,6 @@ local function setup(opts)
     c.m.C_Item.GetItemInfo = function(id) return "Fixture " .. id, ("|cffffffff|Hitem:%d::::::::|h[Fixture]|h|r"):format(id) end
     c.m.ChatEdit_InsertLink = function(link) c.links[#c.links + 1] = link return true end
     return c, P
-end
-
--- The view's row for a recipe (a Mats tree recipe row).
-local function recipeRow(view, recipeID)
-    for _, row in ipairs(view:Rows()) do
-        if row.node and row.node.recipeID == recipeID and not row.node.usedIn then return row end
-    end
-    return nil
 end
 
 -- Every NS.Widgets.ContextMenu call, recorded instead of opened.
@@ -66,7 +59,7 @@ test("tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift
     -- click that folds as well
     local c, P = setup()
     local NS = c.NS
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local RT = NS.RecipeTree
     local menus = spyMenu(NS)
     RT.ShowRecipe(I.dagger)
     local view = RT.View()
@@ -92,8 +85,8 @@ test("tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift
     P.ctrl = true
     rowFor(view, I.bar).select:__fire("OnClick", "LeftButton")
     P.ctrl = false
-    assertTrue(MT.IsShown(), "a Ctrl-click opens the other tree")
-    assertEqual(MT.View():Root().itemID, I.bar)
+    assertEqual(view:Selected(), key, "a Ctrl-click shows where it's used")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "on its card's Used in tab")
     assertTrue(view:IsExpanded(key), "and folds nothing")
     c.done()
 end)
@@ -163,7 +156,7 @@ test("tree rows: the go mark sits in its own 22 px column on every row with an i
     end
     assertTrue(root.mark:IsShown(), "a band's mark is up")
     assertTrue(herb.mark:IsShown(), "a plain row's mark is up before any hover")
-    assertTrue(herb.mark.text == nil, "an arrow, not the other tree's name")
+    assertTrue(herb.mark.text == nil, "an arrow, not a word")
     herb.select:__fire("OnEnter")
     herb.select:__fire("OnLeave")
     assertTrue(herb.mark:IsShown(), "and stays up after the pointer leaves")
@@ -228,57 +221,14 @@ test("tree rows: a 40-character name truncates before Source; a six-level chain 
     c.done()
 end)
 
--- ── the history ─────────────────────────────────────────────────────────────────────────────
-
-test("tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20", function()
-    -- red under: a history that grows without bound, keeps the forward entries after a new open, or
-    -- steps past its ends
-    local c = setup()
-    local NS = c.NS
-    local MAX = NS.Constants.NAV.HISTORY_MAX
-    assertEqual(MAX, 20)
-    local h = NS.TreeNav.NewHistory(MAX)
-    assertTrue(h:Current() == nil and h:Back() == nil and h:Forward() == nil, "empty, and nothing to step to")
-    for i = 1, 22 do h:Push({ itemID = 990500 + i, usedIn = true }) end
-    assertEqual(h:Size(), 20, "open 22: the last 20 kept")
-    assertEqual(h:Current().itemID, 990522)
-    local steps = 0
-    while h:Back() do steps = steps + 1 end
-    assertEqual(steps, 19, "back to the oldest kept")
-    assertEqual(h:Current().itemID, 990503)
-    local MT = NS.MatsTree
-    MT.ShowItem(I.herb)
-    MT.ShowItem(I.bar)
-    MT.ShowItem(I.ore)
-    assertTrue(MT.CanBack(), "something behind")
-    assertFalse(MT.CanForward(), "nothing ahead")
-    local back = MT.Chrome().hb.extras.back
-    assertTrue(back:IsEnabled(), "the back mark is live")
-    assertTrue(MT.Back() and MT.Back(), "back twice")
-    assertEqual(MT.View():Root().itemID, I.herb)
-    assertFalse(MT.CanBack())
-    assertFalse(back:IsEnabled(), "the back mark is off at the start")
-    assertEqual(back:GetTint(), "icon.dim", "and dimmed")
-    assertTrue(MT.CanForward())
-    assertTrue(MT.Forward())
-    assertEqual(MT.View():Root().itemID, I.bar)
-    MT.Back()
-    MT.ShowItem(I.vial)
-    assertFalse(MT.CanForward(), "a new open drops the forward entries")
-    assertEqual(MT.View():Root().itemID, I.vial)
-    assertTrue(MT.Back())
-    assertEqual(MT.View():Root().itemID, I.herb, "the dropped entries are gone")
-    c.done()
-end)
-
 -- ── the row: the hover mark, Ctrl-click, Shift-click ────────────────────────────────────────
 
-test("tree nav: every live row with a target shows its mark, a sibling of the select button", function()
-    -- red under: a mark inside the select button, a row with an item and no mark, or a Mats tree row
-    -- that lost its mark (round 3 R1: the mark is always up; the Mats tree keeps its own until R4)
+test("tree nav: every live row with an item shows its mark, a sibling of the select button", function()
+    -- red under: a mark inside the select button, or a row with an item and no mark (round 3 R1: the
+    -- mark is always up)
     local c = setup()
     local NS = c.NS
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local RT = NS.RecipeTree
     RT.ShowRecipe(I.dagger)
     local view = RT.View()
     local rows = view:Rows()
@@ -288,53 +238,76 @@ test("tree nav: every live row with a target shows its mark, a sibling of the se
     end
     local herb = rowFor(view, I.herb)
     assertTrue(herb.mark:GetParent() == herb.frame, "a sibling of the select button, in the row frame")
-    MT.ShowItem(I.herb)
-    local potion = recipeRow(MT.View(), I.potion)
-    assertTrue(potion.mark:IsShown(), "the Mats tree's recipe row keeps its mark")
-    potion.select:__fire("OnEnter")
-    potion.mark:__fire("OnClick", "LeftButton")
-    assertEqual(RT.Current(), I.potion, "the mark opens the other tree")
     c.done()
 end)
 
-test("tree nav: ctrl-click opens the other tree; shift-click links to chat and opens nothing", function()
-    -- red under: a modified click read as a plain select, or a link that also opens a tree
+test("tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled", function()
+    -- red under: Ctrl-click or the menu still reaching for the retired Mats tree, a menu row that
+    -- opens nothing, or an enabled row on an enchant root (it makes no item)
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT, TN = NS.RecipeTree, NS.TreeNav
+    local menus = spyMenu(NS)
+    RT.ShowRecipe(I.dagger)
+    local view = RT.View()
+    local herb = rowFor(view, I.herb)
+    assertEqual(TN.UsedInTarget(herb.node), I.herb, "a reagent's target is its item")
+    P.ctrl = true
+    herb.select:__fire("OnClick", "LeftButton")
+    P.ctrl = false
+    assertEqual(view:Selected(), herb.node.key, "Ctrl-click selects the reagent")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "on its Used in tab")
+    assertEqual(RT.Current(), I.dagger, "the tree kept its recipe")
+    rightClick(rowFor(view, I.bar))
+    local first = menus[1].rows[1]
+    assertEqual(first.value, "usedIn", "the menu's first row")
+    assertEqual(first.label, L["Show where it's used"])
+    assertFalse(isDisabled(first), "live on a row with an item")
+    first.onClick("usedIn", first)
+    assertEqual(view:Selected(), rowFor(view, I.bar).node.key, "the menu row selects the bar")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "on Used in")
+    local made = view:Node().itemID
+    rightClick(view:Rows()[1])
+    menus[2].rows[1].onClick("usedIn", menus[2].rows[1])
+    local root = RT.Root()
+    assertTrue(root.itemID == made and root.mat == true, "the root's row opens the mat view of its made item")
+    RT.ShowRecipe(I.enchant)
+    local enchant = RT.View():Rows()[1]
+    assertTrue(TN.UsedInTarget(enchant.node) == nil, "an enchant makes no item")
+    rightClick(enchant)
+    local row = menus[3].rows[1]
+    assertEqual(row.value, "usedIn")
+    assertTrue(isDisabled(row), "disabled with no item")
+    assertEqual(row.tooltip, L["This row has no item"], "and says why")
+    assertFalse(TN.ShowUsedIn(RT.View(), enchant.node), "and shows nothing")
+    assertEqual(RT.Current(), I.enchant, "the tree stays on the enchant")
+    c.done()
+end)
+
+test("tree nav: Shift-click links to chat and opens nothing", function()
+    -- red under: a modified click read as a plain select, or a link that also opens or selects
     local c, P = setup()
     local NS = c.NS
-    local RT, MT = NS.RecipeTree, NS.MatsTree
-    RT.ShowRecipe(I.dagger)
-    P.ctrl = true
-    rowFor(RT.View(), I.herb).select:__fire("OnClick", "LeftButton")
-    P.ctrl = false
-    assertTrue(MT.IsShown(), "the Mats tree opened")
-    assertEqual(MT.View():Root().itemID, I.herb)
-    assertTrue(MT.View():Root().usedIn == true, "in used-in mode")
-    assertEqual(RT.View():Selected(), nil, "the Ctrl-click selected nothing")
-    P.ctrl = true
-    recipeRow(MT.View(), I.potion).select:__fire("OnClick", "LeftButton")
-    P.ctrl = false
-    assertEqual(RT.Current(), I.potion, "the Recipe tree on the recipe")
-    assertFalse(RT.IsFollowing(), "a jump pins it")
-    MT.Hide()
+    local RT = NS.RecipeTree
     RT.ShowRecipe(I.dagger)
     P.shift = true
     rowFor(RT.View(), I.herb).select:__fire("OnClick", "LeftButton")
     P.shift = false
     assertEqual(#c.links, 1, "one link")
     assertTrue(c.links[1]:find("|Hitem:" .. I.herb, 1, true) ~= nil, "the herb's")
-    assertFalse(MT.IsShown(), "and nothing opened")
+    assertEqual(RT.View():Selected(), nil, "and nothing selected")
     assertEqual(RT.Current(), I.dagger, "the Recipe tree kept its recipe")
     c.done()
 end)
 
 -- ── the menu ────────────────────────────────────────────────────────────────────────────────
 
-test("tree nav: the right-click menu offers open in the other tree, Show in Professions, link to chat, + Shopping list, Track", function()
+test("tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, + Shopping list, Track", function()
     -- red under: the client's own menu, rows in another order, Show in Professions for an unlearned
     -- recipe, or shopping and tracking offered on a reagent
     local c = setup()
-    local NS = c.NS
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local NS, L = c.NS, c.NS.L
+    local RT = NS.RecipeTree
     local menus = spyMenu(NS)
     c.m.C_TradeSkillUI = c.m.C_TradeSkillUI or {}
     c.m.C_TradeSkillUI.OpenRecipe = function() end
@@ -343,19 +316,16 @@ test("tree nav: the right-click menu offers open in the other tree, Show in Prof
     local root = RT.View():Rows()[1]
     rightClick(root)
     assertEqual(#menus, 1, "one menu")
-    assertEqual(rowKeys(menus[1].rows), "other,professions,link,shop,track", "a known recipe root")
+    local rows = menus[1].rows
+    assertEqual(rowKeys(rows), "usedIn,professions,link,shop,track", "a known recipe root")
+    local labels = {}
+    for i, r in ipairs(rows) do labels[i] = r.label end
+    assertEqual(table.concat(labels, " · "), table.concat({ L["Show where it's used"], L["Show in Professions"],
+        L["Link to chat"], L["+ Shopping list"], L["Track"] }, " · "), "its labels")
     assertTrue(menus[1].anchor == root.frame, "opened on the row")
     assertTrue(menus[1].opts.cursor == true and menus[1].opts.owner == "TradeCraft", "at the pointer, owned")
     rightClick(rowFor(RT.View(), I.herb))
-    assertEqual(rowKeys(menus[2].rows), "other,link", "a reagent: no shopping or tracking")
-    MT.ShowItem(I.herb)
-    rightClick(recipeRow(MT.View(), I.potion))
-    assertEqual(rowKeys(menus[3].rows), "other,link,shop,track", "an unlearned recipe: no Show in Professions")
-    assertTrue(isDisabled(menuRow(menus[3].rows, "shop")) and isDisabled(menuRow(menus[3].rows, "track")),
-        "nor shopping or tracking it")
-    rightClick(recipeRow(MT.View(), I.dagger))
-    local rows = menus[4].rows
-    assertEqual(rowKeys(rows), "other,professions,link,shop,track", "a known recipe row")
+    assertEqual(rowKeys(menus[2].rows), "usedIn,link", "a reagent: no shopping or tracking")
     menuRow(rows, "shop").onClick("shop", menuRow(rows, "shop"))
     menuRow(rows, "track").onClick("track", menuRow(rows, "track"))
     local shop, track = c.got.SHOP_ADD, c.got.TRACK_ADD
@@ -363,39 +333,9 @@ test("tree nav: the right-click menu offers open in the other tree, Show in Prof
     assertEqual(shop[#shop][2], 1)
     assertEqual(track[#track][1], I.dagger)
     assertEqual(track[#track][2], 1)
-    c.done()
-end)
-
--- ── Review Focus 2 ──────────────────────────────────────────────────────────────────────────
-
-test("tree nav: no other-tree target for an enchant or an unmade item; the Mats tree's swap and the menu row are disabled; back at the start is a no-op", function()
-    -- red under: a jump to a nil item, an enabled swap with nowhere to go, or Back erroring before
-    -- anything was opened (the Recipe tree has no swap mark since round 3 R2)
-    local c = setup()
-    local NS = c.NS
-    local RT, MT, TN = NS.RecipeTree, NS.MatsTree, NS.TreeNav
-    local menus = spyMenu(NS)
-    local ok, res = pcall(MT.Back)
-    assertTrue(ok and res == false, "Back before anything opened: false, no error")
-    assertFalse(MT.CanBack())
-    RT.ShowRecipe(I.enchant)
-    assertTrue(TN.Target(RT.View():Node(), "recipe") == nil, "an enchant makes no item")
-    assertTrue(RT.Chrome().hb.extras.swap == nil, "the Recipe tree has no swap mark")
+    RT.ShowRecipe(I.potion)
     rightClick(RT.View():Rows()[1])
-    assertEqual(menus[1].rows[1].value, "other")
-    assertTrue(isDisabled(menus[1].rows[1]), "the menu's other-tree row is disabled")
-    MT.ShowItem(I.herb)
-    assertTrue(TN.Target(MT.View():Node(), "mats") == nil, "no recipe makes the herb")
-    local mswap = MT.Chrome().hb.extras.swap
-    assertFalse(mswap:IsEnabled(), "the Mats tree's swap is off on its root")
-    assertEqual(mswap:GetTint(), "icon.dim")
-    rightClick(MT.View():Rows()[1])
-    assertTrue(isDisabled(menus[2].rows[1]), "and the menu row")
-    assertFalse(MT.Back(), "one entry: back is a no-op")
-    assertEqual(MT.View():Root().itemID, I.herb)
-    MT.ShowItem(I.bar)
-    assertTrue(TN.Target(MT.View():Node(), "mats").tree == "recipe", "two smelts make the bar")
-    assertTrue(mswap:IsEnabled())
+    assertEqual(rowKeys(menus[3].rows), "usedIn,link,shop,track", "an unlearned recipe: no Show in Professions")
     c.done()
 end)
 
@@ -440,32 +380,14 @@ test("tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuse
     c.done()
 end)
 
--- ── the swap mark ───────────────────────────────────────────────────────────────────────────
-
-test("tree nav: swap from the Mats Tree's selected recipe opens the Recipe Tree on it", function()
-    -- red under: the swap acting on the root while a row is selected, or opening the same tree (the
-    -- Recipe tree's half retired with its swap mark, round 3 R2)
-    local c = setup()
-    local NS = c.NS
-    local RT, MT = NS.RecipeTree, NS.MatsTree
-    MT.ShowItem(I.herb)
-    assertTrue(MT.IsShown())
-    recipeRow(MT.View(), I.potion).select:__fire("OnClick", "LeftButton")
-    MT.Chrome().hb.extras.swap:__fire("OnClick", "LeftButton")
-    assertEqual(RT.Current(), I.potion, "the selected recipe in the Recipe tree")
-    assertFalse(RT.IsFollowing(), "pinned")
-    assertTrue(NS.TreeNav.Swap(MT.View(), "mats"), "Swap answers true when it opened something")
-    c.done()
-end)
-
 -- ── M4 review: test mode, the hover mark's room and clicks, the menu's close, bad ids ──────
 
-test("tree nav: test mode acts on nothing through the menu, Ctrl-click, the hover mark or the swap", function()
-    -- red under: a sample row's menu, Ctrl-click, hover mark or swap mark sending real messages or
-    -- opening the real other tree
+test("tree nav: test mode acts on nothing through the menu, Ctrl-click or the ↗", function()
+    -- red under: a sample row's menu, Ctrl-click or ↗ sending real messages or showing where a sample
+    -- item is used
     local c, P = setup()
     local NS = c.NS
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local RT = NS.RecipeTree
     local menus = spyMenu(NS)
     RT.Show()
     NS.ToggleTestMode()
@@ -478,18 +400,11 @@ test("tree nav: test mode acts on nothing through the menu, Ctrl-click, the hove
     P.ctrl = true
     rows[2].select:__fire("OnClick", "LeftButton")
     P.ctrl = false
-    assertFalse(MT.IsShown(), "Ctrl-click opened nothing")
-    assertFalse(MT.CanBack(), "and pushed no history")
+    assertTrue(NS.TreeCard.Tab(RT.View()) ~= "usedIn", "Ctrl-click showed no Used in list")
+    assertFalse(NS.TreeNav.ShowUsedIn(RT.View(), rows[2].node), "the route refuses on the sample")
     rows[2].select:__fire("OnEnter")
-    assertFalse(rows[2].mark:IsShown(), "no hover mark on a sample row")
+    assertFalse(rows[2].mark:IsShown(), "no ↗ on a sample row")
     rows[2].select:__fire("OnLeave")
-    assertFalse(NS.TreeNav.Swap(RT.View(), "recipe"), "Swap refuses on the Recipe tree's sample")
-    MT.Show()
-    local mrows = MT.View():Rows()
-    assertTrue(#mrows >= 2, "the Mats tree's sample")
-    rightClick(mrows[2])
-    assertEqual(#menus, 0, "no menu on a Mats tree sample row")
-    assertFalse(MT.Chrome().hb.extras.swap:IsEnabled(), "the Mats tree's swap is off in test mode")
     assertTrue(c.got.TRACK_ADD == nil and c.got.SHOP_ADD == nil, "nothing tracked or listed")
     NS.ToggleTestMode()
     c.done()
@@ -500,7 +415,7 @@ test("tree nav: the go mark leaves the name its room, keeps the row's hover and 
     -- right-click or a Shift-click
     local c, P = setup()
     local NS = c.NS
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local RT = NS.RecipeTree
     local TREE = NS.Constants.TREE
     local menus = spyMenu(NS)
     RT.ShowRecipe(I.dagger)
@@ -529,7 +444,7 @@ test("tree nav: the go mark leaves the name its room, keeps the row's hover and 
     row.mark:__fire("OnClick", "LeftButton")
     P.shift = false
     assertEqual(#c.links, 1, "a Shift-click on the mark links")
-    assertFalse(MT.IsShown(), "and opens nothing")
+    assertEqual(view:Selected(), nil, "and selects nothing")
     rawset(row.mark, "IsMouseOver", function() return false end)
     row.mark:__fire("OnLeave")
     assertEqual(NS.TreeRows.MarkState(row), "rest", "off the row: the mark rests")
@@ -563,7 +478,7 @@ test("tree nav: a window's hide closes its row menu; a stood-down menu row does 
     -- Show in Professions still calling OpenRecipe
     local c = setup()
     local NS, m = c.NS, c.m
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local RT = NS.RecipeTree
     local menus = spyMenu(NS)
     local closes = 0
     NS.Widgets.CloseMenu = function() closes = closes + 1 end
@@ -571,23 +486,20 @@ test("tree nav: a window's hide closes its row menu; a stood-down menu row does 
     m.C_TradeSkillUI = m.C_TradeSkillUI or {}
     m.C_TradeSkillUI.OpenRecipe = function(id) calls[#calls + 1] = id end
     c.learn(I.dagger)
-    MT.ShowItem(I.bar)
-    rightClick(recipeRow(MT.View(), I.dagger))
-    MT.Hide()
-    assertEqual(closes, 1, "the Mats tree's hide (Escape) closes its menu")
-    RT.Hide()
-    assertEqual(closes, 1, "a window with no menu open closes nothing")
     RT.ShowRecipe(I.dagger)
     rightClick(RT.View():Rows()[1])
     RT.Hide()
-    assertEqual(closes, 2, "the Recipe tree's hide closes its menu")
+    assertEqual(closes, 1, "the Recipe tree's hide closes its menu")
+    RT.ShowRecipe(I.dagger)
+    RT.Hide()
+    assertEqual(closes, 1, "a window with no menu open closes nothing")
     RT.ShowRecipe(I.dagger)
     rightClick(RT.View():Rows()[1])
     local pro = menuRow(menus[#menus].rows, "professions")
     local shop = menuRow(menus[#menus].rows, "shop")
     assertTrue(pro ~= nil and shop ~= nil, "offered")
     NS.SetByPath("enabled", false)
-    assertTrue(closes >= 3, "the stand-down closes it")
+    assertTrue(closes >= 2, "the stand-down closes it")
     pro.onClick("professions", pro)
     shop.onClick("shop", shop)
     assertEqual(#calls, 0, "an orphaned Show in Professions does nothing")
@@ -624,7 +536,7 @@ test("tree nav: a Recipe tree item root offers Track and + Shopping list on its 
     local maker = root.node.recipeID
     assertTrue(maker ~= nil, "the bar's root carries its maker")
     rightClick(root)
-    assertEqual(rowKeys(menus[1].rows), "other,link,shop,track", "an item root with a maker")
+    assertEqual(rowKeys(menus[1].rows), "usedIn,link,shop,track", "an item root with a maker")
     assertTrue(isDisabled(menuRow(menus[1].rows, "shop")), "an unlearned maker: disabled")
     c.learn(maker)
     RT.ShowItem(I.bar)
@@ -783,18 +695,17 @@ test("tree rows: with no header-mark widget the plain mark keeps the row's item 
 end)
 
 test("tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item", function()
-    -- red under: the mark still opening the Mats tree, the tab left on Sources, or the root's mark
+    -- red under: the mark opening another window, the tab left on Sources, or the root's mark
     -- selecting the recipe card (which has no tabs)
     local c = setup()
     local NS = c.NS
-    local RT, MT = NS.RecipeTree, NS.MatsTree
+    local RT = NS.RecipeTree
     RT.ShowRecipe(I.dagger)
     local view = RT.View()
     local herb = rowFor(view, I.herb)
     herb.mark:__fire("OnClick", "LeftButton")
     assertEqual(view:Selected(), herb.node.key, "the reagent selected")
     assertEqual(NS.TreeCard.Tab(view), "usedIn", "on its Used in tab")
-    assertFalse(MT.IsShown(), "no Mats tree")
     NS.TreeCard.SetTab(view, "sources")
     rowFor(view, I.herb).mark:__fire("OnClick", "LeftButton")
     assertEqual(NS.TreeCard.Tab(view), "usedIn", "the selected reagent switches to Used in")
@@ -834,5 +745,55 @@ test("tree rows: folded, a reagent's ↗ and the mat view unfold the right pane 
     assertTrue(view:DetailShown(), "the mat view unfolds the pane")
     assertEqual(NS.TreeCard.Tab(view), "usedIn", "on Used in")
     assertTrue(view.cardList ~= nil and view.cardList:IsShown(), "with its list")
+    c.done()
+end)
+
+-- ── round 3 R4: the mats bar's route into the Recipe tree (Review Focus 5) ─────────────────
+
+-- Whether any frame under `f` was made from a secure template.
+local function secureUnder(f, seen)
+    seen = seen or {}
+    if type(f) ~= "table" or seen[f] then return false end
+    seen[f] = true
+    if tostring(rawget(f, "__template") or ""):find("Secure", 1, true) then return true end
+    local kids = rawget(f, "GetChildren") and { f:GetChildren() } or {}
+    for _, kid in ipairs(kids) do if secureUnder(kid, seen) then return true end end
+    return false
+end
+
+test("mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line", function()
+    -- red under: a slot click still reaching for the retired Mats tree, the mat view always floating,
+    -- a secure frame that would block it in combat, or a stood-down click that moves state or prints
+    -- more than once
+    local c, P = setup()
+    local NS, m = c.NS, c.m
+    local RT, MB = NS.RecipeTree, NS.MatsBar
+    MB.ClickItem(I.herb)
+    assertTrue(RT.IsShown(), "the Recipe tree opened")
+    assertEqual(RT.Placement(), "floating", "floating with the Professions window closed")
+    local root = RT.Root()
+    assertTrue(root.itemID == I.herb and root.mat == true, "on the herb's mat view")
+    assertEqual(NS.TreeCard.Tab(RT.View()), "usedIn", "the card on Used in")
+    RT.Hide()
+    P.pf:Show()
+    m.__fireTimers()
+    MB.ClickItem(I.bar)
+    assertTrue(RT.IsShown(), "opened again")
+    assertEqual(RT.Placement(), "docked", "docked with the Professions window open")
+    assertEqual(RT.Root().itemID, I.bar, "on the bar")
+    RT.Hide()
+    P.pf:Hide()
+    m.inCombat = true
+    MB.ClickItem(I.herb)
+    assertTrue(RT.IsShown(), "in combat it still opens")
+    assertFalse(secureUnder(RT.Frame()), "with no secure template in its frame tree")
+    m.inCombat = false
+    RT.Hide()
+    NS.SetByPath("enabled", false)
+    local printed = #m.__printed()
+    MB.ClickItem(I.ore)
+    assertFalse(RT.IsShown(), "stood down it opens nothing")
+    assertEqual(#m.__printed(), printed + 1, "with one line")
+    assertEqual(RT.Root().itemID, I.herb, "and moves no state")
     c.done()
 end)

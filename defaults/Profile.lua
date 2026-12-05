@@ -31,8 +31,9 @@ NS.defaults = {
         -- "never"), the predicted yield, and Alt+click on an item link opening it (v0.1.0); whether the
         -- docked tree comes back with the Professions window (`open`, written by modules/RecipeTree.lua,
         -- no panel control) and the tree windows' lock (`locked`, v0.2.0's M2). Its floating drop point
-        -- is drag-only state no control sets (`point`), with no default: it starts at the screen's center;
-        -- so is the Mats tree's (`matsPoint`, v0.2.0's M4, written by modules/MatsTree.lua's drag stop).
+        -- is drag-only state no control sets (`point`), with no default: it starts at the screen's center.
+        -- (v0.2.0's second window kept its own drop point here until round 3 R4 retired it: core/Database.lua's
+        -- 2 -> 3 step drops it.)
         tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
                  open = true, locked = false },
         -- The mats bar (the plan's M6; its Layout and Look tabs the window redo's R5). Layout: its

@@ -122,19 +122,6 @@ Kit.skinSwitch = {
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.RecipeTree.Hide()
         end },
-        { name = "the Mats tree window", build = function()
-            NS.MatsTree.Show()
-            return NS.MatsTree.Frame()
-        end, reset = function() NS.MatsTree.Hide() end },
-        { name = "the Mats tree window in test mode", build = function()
-            NS.MatsTree.Show()
-            if not NS.IsTestMode() then NS.ToggleTestMode() end
-            return NS.MatsTree.Frame()
-        end, reset = function()
-            if NS.IsTestMode() then NS.ToggleTestMode() end
-            NS.MatsTree.Hide()
-            NS.RecipeTree.Hide()
-        end },
         { name = "the mats bar in test mode", build = function()
             if not NS.IsTestMode() then NS.ToggleTestMode() end
             return NS.MatsBar.Frame()
@@ -189,8 +176,7 @@ Kit.run{
         "test_tree_chrome",
         -- the round 3 window: the separated right pane and the fold mark (char.treeFolded)
         "test_tree_fold",
-        -- the Mats tree window and moving between the trees (v0.2.0's M4)
-        "test_mats_tree",
+        -- a row's moves: the ↗, Ctrl-click, the menu (v0.2.0's M4; the Mats tree retired in round 3 R4)
         "test_tree_nav",
         -- the recipe card and its prices (v0.2.0's M5)
         "test_recipe_card",

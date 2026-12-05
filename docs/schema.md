@@ -14,7 +14,7 @@ Nothing is read from any other addon's SavedVariables (library-stack-§6).
 ```
 TradeCraftDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (2)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (3)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
   char
     known = {}                   -- the learned-recipe cache (modules/Known.lua):
@@ -40,11 +40,10 @@ TradeCraftDB
                 open = true,     -- whether the docked tree comes back with the Professions window:
                                  --   a bool row with skipRender (no panel control), written through
                                  --   NS.SetByPath by its one writer, modules/RecipeTree.lua
-                locked = false,  -- the tree windows' lock: a drawn bool row on the Recipe tree page,
-                                 --   shared by the Recipe tree and (v0.2.0's M4) the Mats tree;
+                locked = false,  -- the Recipe tree's lock: a drawn bool row on the Recipe tree page;
                                  --   the lock mark and the row write it
-                -- drag-only, no default: point (the floating placement's drop point) and
-                --   matsPoint (the Mats tree's drop point, v0.2.0's M4) }
+                -- drag-only, no default: point (the floating placement's drop point); the retired
+                --   used-in window's matsPoint is dropped by the 2 -> 3 step (round 3 R4) }
     bar     = { -- Layout tab, Bar (the window redo's R5; scale is the Master controls' `scale`)
                 enabled = true, layout = "bar",
                 grow = "right",       -- right, left, up, down (v0.2.0's orientation, migrated)
@@ -107,9 +106,7 @@ reset (launcher-§3).
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
 control sets, each written by one module: `tree.point` (modules/RecipeTree.lua alone: its title-bar
-drag stop while floating, and `RT.Float`, which floats the docked window where it is),
-`tree.matsPoint` (modules/MatsTree.lua alone: its title-bar drag stop, never while `tree.locked`
-holds; no default, so the window starts at the screen's center; it needs no migration, v0.2.0's M4) and
+drag stop while floating, and `RT.Float`, which floats the docked window where it is) and
 `bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
 per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
@@ -185,7 +182,7 @@ without the library).
 
 ## Migrations
 
-`core/Database.lua`'s runner, two steps: 0 → 1, a no-op, and 1 → 2 (the window redo's R5, every
+`core/Database.lua`'s runner, three steps (`NS.SCHEMA_VERSION` 3): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
 stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
 `"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
 stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
@@ -201,3 +198,8 @@ shipped, so the review's move of the lock from `char.trackerLocked` to the row n
 `waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step. `tree.open` and
 `tree.locked` (v0.2.0's M2) are new keys with defaults: no step. `char.treeFolded` (round 3 R2) is a
 new char key with a default: no step.
+
+2 → 3 (round 3 R4, every stored profile): the retired used-in tree window's drop point,
+`tree.matsPoint` (drag-only state only that window read, written by its title-bar drag stop since
+v0.2.0's M4), is removed. Every other `tree` key (`point`, `dock`, `locked`, `open`, `depth`, ...) is
+left as it is; a second run changes nothing (Review Focus 5, `tests/test_database.lua`).

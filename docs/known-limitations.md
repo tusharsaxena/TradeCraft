@@ -57,8 +57,11 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   the mockup's split-pane icon is not in the LibKa0s icon catalog, so the chevrons stand in, pending
   the owner's ruling (round 3 R2). With the pane folded the `+ Shopping list` button reads `+ List`.
 - `transfer` stays declared on CLAUDE.md's icons line and shipped under `libs/` after the Recipe
-  tree's swap mark went (round 3 R2): the Mats tree's swap mark still draws it until R4 retires that
-  window, and pruning `media/icons` is a `libs/` edit, left to the next re-vendor.
+  tree's swap mark went (round 3 R2) and the used-in window with its own swap mark retired (R4):
+  nothing draws it now, but pruning `media/icons` is a `libs/` edit, left to the next re-vendor.
+- The Recipe tree has no back and forward marks: v0.2.0's used-in window had a history of the mats
+  it opened, and round 3 R4 retired it with that window rather than add marks the spec does not name.
+  Pending the owner.
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).

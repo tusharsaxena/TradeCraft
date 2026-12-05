@@ -21,12 +21,9 @@ local _, NS = ...
 -- craft counts under its name. In the host's action bar (opts.actionBar): a qty
 -- stepper that scales the whole tree, "Track xN" (TRACK_ADD) and "+ Shopping list" (SHOP_ADD). The
 -- roll-up goes to the host's status line (opts.onStatus, the chrome's Footer). A held reagent is
--- collapsed by default and a short one open; the root always is. A "used in" root (the Mats tree,
--- modules/MatsTree.lua, v0.2.0's M4) lists the recipes taking the item under it, its count reads
--- what the bags hold, and its status counts the recipes. The Mats tree's view has no right pane
--- (opts.noDetail starts the detail pane off: the rows take the width) and its action bar acts on
--- the selected recipe row (opts.actOn = "selected": no stepper, one craft of a learned recipe row, NS.TreeNav.Action).
--- `opts.nav` names the tree ("recipe" or "mats") for the rows' moves to the other one, and
+-- collapsed by default and a short one open; the root always is. A mat root (the mat view, round 3
+-- R3; it took the retired used-in window's job in R4) stands alone as one band, its count reads what the
+-- bags hold, and its status counts the recipes using it (the card's Used in tab lists them).
 -- `opts.onPaint(view)` tells the host after every paint (its title marks follow).
 --
 -- ROWS are a simple pooled frame list (the vendored LibKa0s has no list widget): the rows that fit
@@ -232,8 +229,8 @@ function TV.SourcesFor(node)
     return out
 end
 
--- A line's click: the painter's own action (the reagent card's Mats tree link), else a waypoint to
--- its source once NS.Waypoint exists (the plan's M7).
+-- A line's click: the painter's own action (a line that carries `onClick`), else a waypoint to its
+-- source once NS.Waypoint exists (the plan's M7).
 local function lineClick(self)
     if not running() then return end
     if self.onClick then return self.onClick() end
@@ -422,17 +419,10 @@ local function actionButton(view, label, width, onClick)
     return b
 end
 
--- What the action bar acts on: (recipeID, crafts). In the Mats tree, the selected recipe row's recipe
--- once, only while it is learned (no selection, the root or an unlearned recipe: nothing).
--- A recipe root: its recipe at the stepper's count.
+-- What the action bar acts on: (recipeID, crafts). A recipe root: its recipe at the stepper's count.
 -- An item root (whose stepper counts items): its maker at ceil(qty / madeMin) crafts, and only while
 -- the maker is learned. Nil in test mode and with nothing to act on.
 local function rootAction(view)
-    if view.actOn == "selected" then
-        local id = not view.static and view.selected and NS.TreeNav.Action(view:SelectedNode(), view.nav)
-        if id then return id, 1 end
-        return nil
-    end
     local node = not view.static and view.node
     if not (node and node.recipeID) then return nil end
     if node.depth == -1 then return node.recipeID, view.qty end
@@ -456,13 +446,12 @@ local function buildStepper(view, A, bar)
     A.plus:SetPoint("LEFT", A.qty, "RIGHT", TREE.GAP, 0)
 end
 
--- The stepper left (not in the Mats tree), Track xN and + Shopping list right, in the host's action
--- bar (none without one).
+-- The stepper left, Track xN and + Shopping list right, in the host's action bar (none without one).
 local function buildActions(view)
     local bar = view.actionBar
     if not bar then return end
     local A = { frame = bar }
-    if view.actOn ~= "selected" then buildStepper(view, A, bar) end
+    buildStepper(view, A, bar)
     A.shop = actionButton(view, L["+ Shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end)
     A.shop:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
     A.track = actionButton(view, L["Track ×%d"]:format(1), TREE.TRACK_W, function() send(view, NS.MSG.TRACK_ADD) end)
@@ -603,8 +592,8 @@ function TV:Create(parent, opts)
                                 isOpen = opts.isOpen, sourceText = {},
                                 columns = opts.columns or NS.TreeRows.RecipeColumns(), detail = opts.detail,
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
-                                tipGroup = opts.tipGroup, nav = opts.nav, detailShown = opts.noDetail ~= true,
-                                actOn = opts.actOn, onPaint = opts.onPaint, paneRise = tonumber(opts.paneRise) or 0,
+                                tipGroup = opts.tipGroup, detailShown = true,
+                                onPaint = opts.onPaint, paneRise = tonumber(opts.paneRise) or 0,
                                 fixedTree = tonumber(opts.treeWidth) or C.RECIPE_TREE.TREE_W }, View)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
@@ -730,7 +719,7 @@ function View:SetDetailShown(on)
     self:Paint()
 end
 
---- Whether the right pane is shown (false while folded away, and in the Mats tree).
+--- Whether the right pane is shown (false while folded away).
 --- @return boolean
 function View:DetailShown() return self.detailShown == true end
 

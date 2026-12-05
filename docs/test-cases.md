@@ -41,15 +41,16 @@ Total.
 - locale: every enUS key is still read by the addon's or the library's files
 - glyphs: every display string uses only characters every shipped skin face draws (localization-§7)
 - glyphs: the guard is falsifiable, an unsafe character in a literal is found
-- locale: "Mats tree" names only the used-in tree
+- locale: no key names a Mats tree (retired in round 3 R4)
 
-### test_database.lua (5)
+### test_database.lua (6)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives
+- migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3
 
 ### test_bus.lua (5)
 
@@ -243,7 +244,7 @@ Total.
 - tree view: a view opened in combat and closed before it ends loads when it is shown again
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
 - tree view: a limited vendor line carries its stock
-- tree view: the Mats tree's used-in root lists the recipes using the item, with no action on the root
+- tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing
 - tree view: a recipe root's craft counts lead its card, not the one-line status
 - tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line
 
@@ -297,7 +298,7 @@ Total.
 - recipe tree: a refused `/tc tree <id>` pins nothing
 - recipe tree: refused while disabled, with the disabled line
 - recipe tree: the floating drop point is saved and read back
-- recipe tree: a drag stop while locked saves no point, as the Mats tree's does not
+- recipe tree: a drag stop while locked saves no point
 - recipe tree: floating, HIGH strata from the layers table, closed by Escape
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
@@ -350,31 +351,18 @@ Total.
 - recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
 - tree chrome: folded without the library's marks, the title stops at the fallback close button
 
-### test_mats_tree.lua (8)
-
-- mats tree: a mats-bar slot opens the Mats Tree on the item, titled TradeCraft - Mats Tree, with columns Used in / Uses / Status / Can
-- mats tree: the marks are back, forward, swap, lock, settings, close
-- mats tree: lock mark present; locked blocks drag-to-float and moving
-- mats tree: the action bar tracks or lists the selected recipe row; disabled for the item root, an unlearned recipe or no selection
-- mats tree: the footer reads Used in N recipes · K known and v<version>
-- mats tree: the drop point is saved under tree.matsPoint; HIGH strata; in UISpecialFrames
-- mats tree: test mode shows the used-in sample under the strip
-- mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
-
-### test_tree_nav.lua (22)
+### test_tree_nav.lua (21)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
 - tree rows: the go mark sits in its own 22 px column on every row with an item, and never overlaps the name
 - tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
-- tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20
-- tree nav: every live row with a target shows its mark, a sibling of the select button
-- tree nav: ctrl-click opens the other tree; shift-click links to chat and opens nothing
-- tree nav: the right-click menu offers open in the other tree, Show in Professions, link to chat, + Shopping list, Track
-- tree nav: no other-tree target for an enchant or an unmade item; the Mats tree's swap and the menu row are disabled; back at the start is a no-op
+- tree nav: every live row with an item shows its mark, a sibling of the select button
+- tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled
+- tree nav: Shift-click links to chat and opens nothing
+- tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, + Shopping list, Track
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
-- tree nav: swap from the Mats Tree's selected recipe opens the Recipe Tree on it
-- tree nav: test mode acts on nothing through the menu, Ctrl-click, the hover mark or the swap
+- tree nav: test mode acts on nothing through the menu, Ctrl-click or the ↗
 - tree nav: the go mark leaves the name its room, keeps the row's hover and routes the row's clicks
 - tree nav: a repaint under a resting pointer keeps the hover mark on the row's new node
 - tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
@@ -385,6 +373,7 @@ Total.
 - tree rows: with no header-mark widget the plain mark keeps the row's item tooltip up and tracked
 - tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item
 - tree rows: folded, a reagent's ↗ and the mat view unfold the right pane and show the Used in list
+- mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line
 
 ### test_recipe_card.lua (22)
 
@@ -480,7 +469,7 @@ Total.
 - mats bar: a client refresh of a slot's item tooltip keeps its extras, the hint still last
 - mats bar: the slot's extra lines wrap, its click hints stay one line
 - mats bar: an uncached slot item is asked for once however often its slot is hovered
-- mats bar: a slot click opens the Mats Tree in used-in mode
+- mats bar: a slot click opens the Recipe Tree's mat view, the mat as the only band and the card on Used in; Shift-click still links and Alt-click still hides
 - mats bar: Shift+click links the item, Alt+click hides it
 - mats bar: a right or middle click takes no left-click action
 - mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)
@@ -679,12 +668,13 @@ Total.
 - test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
 - test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
 
-### test_launcher.lua (4)
+### test_launcher.lua (5)
 
 - launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
 - launcher: left-click opens the settings panel through the same opener as /tc config
 - launcher: the menu is Enabled, Locked, Test mode, Show window, Mats bar in that order (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
+- slash and launcher: no verb or launcher entry was the Mats tree's; /tc help lists none
 
 ### test_keybinds.lua (5)
 
@@ -713,7 +703,7 @@ Total.
 - perf: tests/perf.lua runs the plan's scenarios
 - perf: the perf window reads TradeCraft - Perf (owner ruling 7)
 
-### test_surface_parity.lua (13)
+### test_surface_parity.lua (14)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -728,6 +718,7 @@ Total.
 - parity: the Recipes stub carries the library's whole surface, with its empty answers
 - parity: the ForeverDB stub answers the data core's members as the library's Degradation section does
 - parity: the degraded load completes: options, slash, launcher, the window and the bar answer
+- retirement: no source file, TOC line, constant or locale key names the Mats tree
 
 ### test_vendor_sync.lua (3)
 
@@ -834,7 +825,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (18)
+### test_skin_switch.lua (14)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -842,10 +833,6 @@ Total.
 - skin switch: the Recipe tree window changes with the Scope ignored
 - skin switch: the Recipe tree window in test mode changes
 - skin switch: the Recipe tree window in test mode changes with the Scope ignored
-- skin switch: the Mats tree window changes
-- skin switch: the Mats tree window changes with the Scope ignored
-- skin switch: the Mats tree window in test mode changes
-- skin switch: the Mats tree window in test mode changes with the Scope ignored
 - skin switch: the mats bar in test mode changes
 - skin switch: the mats bar in test mode changes with the Scope ignored
 - skin switch: the shopping window changes
@@ -873,7 +860,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 9 |
 | test_locale.lua | 8 |
-| test_database.lua | 5 |
+| test_database.lua | 6 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
@@ -890,8 +877,7 @@ Total.
 | test_tree_reopen.lua | 14 |
 | test_tree_chrome.lua | 16 |
 | test_tree_fold.lua | 9 |
-| test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 22 |
+| test_tree_nav.lua | 21 |
 | test_recipe_card.lua | 22 |
 | test_recipe_card_layout.lua | 19 |
 | test_reagent_card.lua | 14 |
@@ -906,11 +892,11 @@ Total.
 | test_tracker.lua | 21 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
-| test_launcher.lua | 4 |
+| test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 6 |
 | test_perf.lua | 7 |
-| test_surface_parity.lua | 13 |
+| test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
 | test_docs.lua | 5 |
 | test_disabled.lua | 10 |
@@ -921,8 +907,8 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 18 |
+| test_skin_switch.lua | 14 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **695** |
+| **Total** | **685** |

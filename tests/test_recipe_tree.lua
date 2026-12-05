@@ -229,7 +229,7 @@ test("recipe tree: tree.open is a schema row, default true, drawn by no control"
         end
         return false
     end
-    assertTrue(drawn(NS.L["Lock the tree windows"]), "the page draws its rows (tree.locked)")
+    assertTrue(drawn(NS.L["Lock the Recipe tree"]), "the page draws its rows (tree.locked)")
     assertFalse(drawn(NS.L["Open the Recipe tree with the Professions window"]), "tree.open has no control")
     c.done()
 end)
@@ -770,8 +770,8 @@ test("recipe tree: the floating drop point is saved and read back", function()
     c.done()
 end)
 
-test("recipe tree: a drag stop while locked saves no point, as the Mats tree's does not", function()
-    -- red under: dragStop writing tree.point while tree.locked (F-008; MatsTree.lua's dragStop returns)
+test("recipe tree: a drag stop while locked saves no point", function()
+    -- red under: dragStop writing tree.point while tree.locked (F-008)
     local c = setup()
     local NS = c.NS
     NS.RecipeTree.Show()

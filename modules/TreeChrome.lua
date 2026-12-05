@@ -1,7 +1,7 @@
 local addonName, NS = ...
--- modules/TreeChrome.lua — NS.TreeChrome, the Ka0s window chrome the tree windows share (v0.2.0's M3,
--- its spec 3 and 4): the Recipe tree, the Mats tree (M4) and the shopping list (M6). The name is the
--- trees' (they brought it in); the shopping list's chrome is this module too.
+-- modules/TreeChrome.lua — NS.TreeChrome, the Ka0s window chrome the windows share (v0.2.0's M3, its
+-- spec 3 and 4): the Recipe tree and the shopping list (M6); v0.2.0's second tree window used it too
+-- until round 3 R4 retired it. The name is the tree's (it brought it in).
 --
 -- WHAT IT BUILDS on a host's window frame, top to bottom (ItemSearch's window is the pattern):
 --   the title bar     the title (`TradeCraft - <Window Name>`, NS.TreeChrome.Title, one title in every

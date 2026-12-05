@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 2
+NS.SCHEMA_VERSION = 3
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -15,6 +15,9 @@ NS.SCHEMA_VERSION = 2
 -- default grow, right. A color stored as "@skin" (a pre-release build of R5 kept the skin in the
 -- color value) is dropped: its `<color>FromSkin` companion, absent, defaults true and follows the
 -- skin. Every other key of the bar, bar.hidden (Never show) among them, is left as it is.
+-- 2 -> 3 (round 3 R4): the retired used-in window's drop point, profile.tree's `matsPoint` (drag-only
+-- state only that window read), is dropped; every other tree key (point, dock, locked, open, ...) is
+-- left as it is.
 local SENTINEL = "@skin"   -- LibKa0s-Skin-1.0's FROM_SKIN, read here only to retire it
 
 local function foldOrientation(_, profile)
@@ -29,9 +32,15 @@ local function foldOrientation(_, profile)
     bar.orientation = nil
 end
 
+local function dropMatsPoint(_, profile)
+    local tree = type(profile) == "table" and profile.tree
+    if type(tree) == "table" then tree.matsPoint = nil end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldOrientation },
+    { to = 3, perProfile = true, run = dropMatsPoint },
 }
 
 function NS:InitDB()
