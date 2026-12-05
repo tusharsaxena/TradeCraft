@@ -40,44 +40,43 @@ local function clickFold(RT) marks(RT).fold:__fire("OnClick", "LeftButton") end
 
 -- ── the separated right pane ────────────────────────────────────────────────────────────────
 
-test("recipe tree: the right pane sits on tc.paneBg behind a 2 px tc.paneDivider and a 1 px tc.paneHairline", function()
-    -- red under: one flat window with nothing between the panes, a literal color, a fill a skin switch
-    -- does not reach, or a divider that is not on the right pane's left edge
+test("recipe tree: one 1 px tc.paneHairline (the window border's) splits the panes, an equal gap each side, from the header to the footer", function()
+    -- red under: round 3 R2's 2 px black divider back, a line off center in its gap, a line that
+    -- stops at the body over the action bar (round 4, the owner: "the same as the window border",
+    -- "extends until the footer", "equal gap both sides"), a literal color, a skin switch that does
+    -- not reach it, or R2's own darker pane fill back
     local c = setup()
     local NS = c.NS
-    local RT, PAD = NS.RecipeTree, NS.Constants.TREE.PAD
-    local follows = { ["tc.paneBg"] = "input.bg", ["tc.paneDivider"] = "bar.border", ["tc.paneHairline"] = "win.border" }
-    for token, lib in pairs(follows) do
-        assertEqual(NS.SKIN_TOKENS[token] and NS.SKIN_TOKENS[token].follow, lib, token .. " follows " .. lib)
-    end
+    local RT, TREE = NS.RecipeTree, NS.Constants.TREE
+    assertEqual(NS.SKIN_TOKENS["tc.paneBg"], nil, "no pane fill token")
+    assertEqual(NS.SKIN_TOKENS["tc.paneDivider"], nil, "no divider token")
+    assertEqual(NS.SKIN_TOKENS["tc.paneHairline"].follow, "win.border", "the window border's color")
     RT.ShowRecipe(I.dagger)
-    local view = RT.View()
-    local parts = { { view.paneBg, "tc.paneBg" }, { view.paneDivider, "tc.paneDivider" },
-                    { view.paneHairline, "tc.paneHairline" } }
-    for _, p in ipairs(parts) do
-        local tex, token = p[1], p[2]
-        assertTrue(tex ~= nil, token .. ": the texture")
-        assertTrue(colored(tex, NS.SkinColor(token)), token .. ": painted in its token")
-        assertTrue(tex:IsShown(), token .. ": shown beside the card")
-        local point, rel, relPoint, x = tex:GetPoint(1)
-        assertTrue(rel == view.srcPane, token .. ": anchored on the right pane")
-        assertEqual(point .. ">" .. relPoint, "TOPLEFT>TOPLEFT", token .. ": on its left edge")
-        assertTrue(x < 0, token .. ": out in the gap between the panes")
-    end
-    assertEqual(select(4, view.paneDivider:GetPoint(1)), -PAD, "the divider opens the gap")
-    assertEqual(select(4, view.paneHairline:GetPoint(1)), -PAD + 2, "the hairline right of the 2 px divider")
-    assertEqual(select(4, view.paneBg:GetPoint(1)), -PAD + 3, "the fill right of the hairline")
+    local view, chrome = RT.View(), RT.Chrome()
+    assertEqual(view.paneBg, nil, "no pane fill")
+    assertEqual(view.paneDivider, nil, "no divider")
+    local tex = view.paneHairline
+    assertTrue(colored(tex, NS.SkinColor("tc.paneHairline")), "painted in its token")
+    assertTrue(tex:IsShown(), "shown beside the card")
+    assertEqual(TREE.HAIRLINE_W, 1, "1 px, as the window border")
+    local point, rel, relPoint, x = tex:GetPoint(1)
+    assertTrue(rel == view.srcPane and point .. ">" .. relPoint == "TOPLEFT>TOPLEFT", "on the right pane's left edge")
+    local _, treeRel, _, gapX = view.srcPane:GetPoint(1)
+    assertTrue(treeRel == view.treePane, "the right pane hangs off the tree pane")
+    local left = gapX + x              -- clear between the tree pane and the line
+    local right = -x - TREE.HAIRLINE_W -- clear between the line and the right pane
+    assertEqual(left, TREE.SPLIT_GAP, "the gap left of the line")
+    assertEqual(right, TREE.SPLIT_GAP, "the same gap right of it")
+    local _, _, _, _, drop = tex:GetPoint(2)
+    assertEqual(-drop, chrome:BodyDrop(), "down past the action bar")
+    assertEqual(chrome:BodyDrop(), TREE.ACTION_H + TREE.GAP, "to the footer's top")
     local color = NS.Skin.Color
     NS.Skin.Color = function(name, ...)
-        if name == "tc.paneBg" then return 0.1, 0.2, 0.3, 1 end
-        if name == "tc.paneDivider" then return 0.4, 0.5, 0.6, 1 end
         if name == "tc.paneHairline" then return 0.7, 0.8, 0.9, 1 end
         return color(name, ...)
     end
     NS.SkinRepaint()
-    assertTrue(colored(view.paneBg, 0.1, 0.2, 0.3, 1), "a skin switch repaints the fill")
-    assertTrue(colored(view.paneDivider, 0.4, 0.5, 0.6, 1), "and the divider")
-    assertTrue(colored(view.paneHairline, 0.7, 0.8, 0.9, 1), "and the hairline")
+    assertTrue(colored(tex, 0.7, 0.8, 0.9, 1), "a skin switch repaints it")
     NS.Skin.Color = color
     c.done()
 end)
@@ -103,8 +102,7 @@ test("recipe tree: the fold mark folds the right pane away to 342 px and back; a
     assertTrue(RT.IsFolded())
     assertFalse(view:DetailShown(), "the detail pane is off")
     assertFalse(view.srcPane:IsShown(), "the right pane is hidden")
-    assertFalse(view.paneBg:IsShown() or view.paneDivider:IsShown() or view.paneHairline:IsShown(),
-        "with its fill, divider and hairline")
+    assertFalse(view.paneHairline:IsShown(), "with its hairline")
     assertEqual(view.treeWidth, 340 - 2 * NS.Constants.TREE.PAD, "the tree pane fills the folded body")
     assertEqual(NS.GetSetting("char.treeFolded"), true, "remembered per character")
     assertEqual(NS.db.char.treeFolded, true, "in the char store")
@@ -296,7 +294,7 @@ test("recipe tree: the split reaches the top of the body; the column header span
     RT.ShowRecipe(I.dagger)
     local view, chrome = RT.View(), RT.Chrome()
     assertEqual(chrome:HeaderRise(), TREE.HEADER_H + 2, "the header and the body's gap under it")
-    for _, key in ipairs({ "paneBg", "paneDivider", "paneHairline" }) do
+    for _, key in ipairs({ "paneHairline" }) do
         assertEqual(select(5, view[key]:GetPoint(1)), chrome:HeaderRise(), key .. " rises through the header band")
     end
     local h = chrome.header

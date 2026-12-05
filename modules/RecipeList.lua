@@ -31,6 +31,16 @@ local addonName, NS = ...
 -- alpha is never set. A header row (no recipeInfo), a linked or guild view, and a recipe the open
 -- profession lists as not learned carry no pip.
 --
+-- THE ROW'S TOOLTIP (round 4, the owner asked what the numbers mean, then: "show this tooltip when
+-- hovering anywhere on the recipe name row", no commentary, the recipe's name as its header): under
+-- the pointer a row with a pip shows the Ka0s line tooltip titled `<recipe> (<pip>)` (RL.PipTip),
+-- then one line per reagent (RL.ReagentLines): a check (the client's ready-check mark) or a cross,
+-- the reagent's name and, at the right, held/needed in the tree's Have colors (`tc.pipFull` held in
+-- full, `tc.pipPartial` short), as the Recipe tree's Have column reads. It opens beside the
+-- Professions window (the body placement). The row's own OnEnter and OnLeave are post-hooked once
+-- per pooled row (HookScript, as the list's OnShow is: the row's scripts run first and untouched,
+-- nothing is written to the row, and the hooks do nothing while stood down or with no pip shown).
+--
 -- THE HAVE MATS FILTER. A chip (our own Button) above the list's Filter dropdown toggles it, for the
 -- session (NS.State.listFilter). While on, a row with no pip is dimmed. "Hide" is not taken yet: it
 -- needs a safe path into the list's data provider, unverified on WoW Forever, so `filterMode =
@@ -101,6 +111,58 @@ local function pipText(e)
     return L["+%d"]:format(e.extra)
 end
 
+-- The ready-check marks the client draws (a green check, a red cross), as inline textures.
+local MARK_OK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:14:14|t"
+local MARK_SHORT = "|TInterface\\RaidFrame\\ReadyCheck-NotReady:14:14|t"
+
+--- One tooltip line per reagent of `recipeID`: { left = "<mark> <name>", right = "have/need",
+--- rightToken }, the check and `tc.pipFull` when the bags hold the count, else the cross and
+--- `tc.pipPartial` (the tree's Have colors). None with no recipe facts.
+--- @param recipeID number|nil
+--- @return table
+function RL.ReagentLines(recipeID)
+    local facts = recipeID and NS.RecipeFacts:Get(recipeID)
+    local out = {}
+    for _, slot in ipairs(facts and facts.reagents or {}) do
+        local have = NS.Counts:Have(slot.item)
+        local ok = have >= slot.count
+        local name = NS.Compat.ItemName(slot.item) or L["Loading item %d"]:format(slot.item)
+        out[#out + 1] = { left = L["%s %s"]:format(ok and MARK_OK or MARK_SHORT, name),
+                          right = L["%d/%d"]:format(have, slot.count),
+                          rightToken = ok and "tc.pipFull" or "tc.pipPartial" }
+    end
+    return out
+end
+
+--- What a recipe row's tooltip says for an evaluation of `recipeID` named `name`: its title,
+--- `<name> (<pip>)`, and one line per reagent (nil for a row with no pip).
+--- @return string|nil, table|nil
+function RL.PipTip(e, recipeID, name)
+    if not PIP[e.state] then return nil end
+    return L["%s (%s)"]:format(name or L["Unknown"], pipText(e)), RL.ReagentLines(recipeID)
+end
+
+local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
+
+-- The row's tooltip (see the header): only for a decorated row whose pip shows, while standing up.
+local function rowEnter(row)
+    if NS.IsStoodDown() or not (Tip and type(Tip.ShowLines) == "function") then return end
+    local d = deco[row]
+    if not (d and d.holder:IsShown() and d.pip:IsShown() and d.pip.eval) then return end
+    local name = row.Label and row.Label:GetText() or nil
+    local title, lines = RL.PipTip(d.pip.eval, d.recipeID, name)
+    if not title then return end
+    d.tipOn = true
+    Tip.ShowLines(row, title, lines, "body", { skin = addonName, group = NS.Compat.ProfessionsFrame() })
+end
+
+local function rowLeave(row)
+    local d = deco[row]
+    if not (d and d.tipOn) then return end
+    d.tipOn = false
+    if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, row) end
+end
+
 local function tintText(fs, token)
     local r, g, b, a = NS.SkinColor(token)
     if r then fs:SetTextColor(r, g, b, a) end
@@ -136,6 +198,10 @@ local function decorate(row)
     text:SetPoint("CENTER", pip, "CENTER", 0, 0)
     local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text }
     deco[row] = d
+    if type(row.HookScript) == "function" then   -- once per pooled row: the decoration is made once
+        pcall(row.HookScript, row, "OnEnter", rowEnter)
+        pcall(row.HookScript, row, "OnLeave", rowLeave)
+    end
     return d
 end
 
@@ -145,6 +211,7 @@ local function showPip(d, e)
         d.pip:Hide()
         return
     end
+    d.pip.eval, d.pip.recipeID = e, d.recipeID
     d.text:SetText(pipText(e))
     tintText(d.text, tokens.fg)
     tintFill(d.bg, tokens.bg)
@@ -169,6 +236,7 @@ local function paintRow(row, data)
         return
     end
     d = d or decorate(row)
+    d.recipeID = id
     local e = NS.Compat.RecipeLearned(id) and NS.Craft:Evaluate(id) or NONE
     showPip(d, e)
     tintFill(d.dim, "tc.dim")
@@ -208,7 +276,6 @@ local function skinChip(b)
 end
 
 -- The chip's tooltip, attached above it (LibKa0s-Tooltip-1.0); none without the library.
-local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 
 local function chipTooltip(self)
     if not (Tip and type(Tip.ShowLines) == "function") then return end

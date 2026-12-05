@@ -150,10 +150,11 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (25)
+### test_recipe_list.lua (26)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
+- recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
 - recipe list: the pip sits left of the row's label
 - recipe list: header rows (no recipeInfo) untouched
 - recipe list: no field written to row
@@ -303,7 +304,7 @@ Total.
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 
-### test_tree_reopen.lua (14)
+### test_tree_reopen.lua (17)
 
 - tree reopen: hidden while the tree shows, docked or floating
 - tree reopen: the close mark, Escape and `/tc hide` each bring the tab with the host open
@@ -312,9 +313,12 @@ Total.
 - tree reopen: with no recipe selected a click shows the tree on what it had
 - tree reopen: the floating tree closed with the host open shows the tab too
 - tree reopen: never shown while the Professions window is closed
-- tree reopen: on the host's right edge past other addons' side tabs, near the top, 24 x 96
-- tree reopen: a chevron-right mark and the tooltip `Open the Recipe Tree`
-- tree reopen: hover lightens the mark in the skin's hover color, a skin switch repaints it
+- tree reopen: with no side-tab column it stands where the docked tree starts, near the top, SIDE_DEFAULT square
+- tree reopen: in the side-tab column it takes the column's size and spacing, under the last tab
+- tree reopen: it takes the first gap in the column that holds it, and never overlaps another addon's tab on UIParent
+- tree reopen: with no room left in the column it stands where the docked tree starts
+- tree reopen: an in-game tree icon inside the skin's icon edge and the tooltip `Open the Recipe Tree`
+- tree reopen: hover shows a wash in the skin's hover color, a skin switch repaints it
 - tree reopen: never writes to ProfessionsFrame and polls nothing
 - tree reopen: hidden while stood down, back on stand-up
 - tree reopen: test mode's sample window covers it, and its end brings it back
@@ -328,7 +332,7 @@ Total.
 - tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
 - tree rows: no row carries sub-text under its name
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
-- tree chrome: rows stripe every other row, and hover and selection go through ListRow
+- tree chrome: rows stripe every other row through ListRow; the hover and the selection are distinct washes, the selection with a gold edge
 - tree chrome: every row has a tooltip
 - tree rows: a reagent row's tooltip is the game item tooltip, then Need and Have, then one hint line; a recipe row keeps the Ka0s tooltip
 - tree chrome: a repaint under a still pointer re-shows the hovered row's tooltip
@@ -336,12 +340,12 @@ Total.
 - tree chrome: a row's name never runs under the Source and Have cells
 - tree chrome: the footer is the library Footer, the roll-up left and v<version> right
 - tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
-- tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
+- tree chrome: the action bar holds Track ×N and + Shopping list, no stepper, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
 ### test_tree_fold.lua (9)
 
-- recipe tree: the right pane sits on tc.paneBg behind a 2 px tc.paneDivider and a 1 px tc.paneHairline
+- recipe tree: one 1 px tc.paneHairline (the window border's) splits the panes, an equal gap each side, from the header to the footer
 - recipe tree: the fold mark folds the right pane away to 342 px and back; a row selected while folded does not unfold it
 - recipe tree: folding a floating window keeps its left edge; docked, the left edge stays on the host
 - recipe tree: the fold survives a reload and a profile switch, copy or reset leaves it alone
@@ -351,28 +355,23 @@ Total.
 - recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
 - tree chrome: folded without the library's marks, the title stops at the fallback close button
 
-### test_tree_nav.lua (24)
+### test_tree_nav.lua (19)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
-- tree rows: the go mark sits in its own 22 px column on every row with an item, and never overlaps the name
+- tree rows: a double-click on the root band folds and unfolds the tree; on a nested band it adds nothing to the first click's fold
+- tree rows: no row carries a ↗ mark or a go column; the Have cell sits at the row's right edge and the name ends before the cells
 - tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
-- tree nav: every live row with an item shows its mark, a sibling of the select button
 - tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled
 - tree nav: Shift-click links to chat and opens nothing
 - tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, + Shopping list, Track
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
-- tree nav: test mode acts on nothing through the menu, Ctrl-click or the ↗
-- tree nav: the go mark leaves the name its room, keeps the row's hover and routes the row's clicks
-- tree nav: a repaint under a resting pointer keeps the hover mark on the row's new node
+- tree nav: test mode acts on nothing through the menu or Ctrl-click
 - tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
 - tree nav: Show in Professions is absent while a linked or guild profession is open
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
-- tree rows: the ↗ mark shows on every live row with an item, dim at rest, and lights with a glow under the pointer on the row or on the mark
-- tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none
-- tree rows: with no header-mark widget the plain mark keeps the row's item tooltip up and tracked
-- tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item
-- tree rows: folded, a reagent's ↗ and the mat view unfold the right pane and show the Used in list
+- tree rows: a reagent's Ctrl-click selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's Ctrl-click opens the mat view of its made item
+- tree rows: folded, a reagent's Ctrl-click and the mat view unfold the right pane and show the Used in list
 - mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line
 - mats bar: a recipe picked in the Professions list takes the tree back from the mat view
 - mats bar: in test mode a slot click leaves the tree's real state alone
@@ -403,9 +402,10 @@ Total.
 - recipe card: a skin switch repaints the bar's segments and the loss color (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
 
-### test_recipe_card_layout.lua (19)
+### test_recipe_card_layout.lua (21)
 
-- recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
+- recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are header bands in the heading token, 8 px apart
+- recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar, Use and caption take none
 - recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
 - recipe card: Skill range starts at N
 - recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)
@@ -420,16 +420,17 @@ Total.
 - recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted
 - recipe card: the skill bar has an outer edge in tc.barOuter, a dark border, a 1 px gap between segments, and a gloss over each segment from tc.barGlossHi to tc.barGlossLo
 - recipe card: a client that draws no gradient hides the gloss rather than covering the bands in white
-- recipe card: the needle is 3 px wide, taller than the bar, with a triangle above and below and a glow
+- recipe card: the needle is a slim 2 px pin, 1 px past the bar each side, under one caret on the bar's top edge, with no glow
 - compat: Triangle cuts a color texture into a triangle where the client offsets vertices, else falls back to the chevron art
 - card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
+- card header: the icon shows the item's game tooltip; an enchant's, which makes no item, the line tooltip under its name
 - card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line
 
 ### test_reagent_card.lua (14)
 
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
 - reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
-- reagent card: Sources rows show Source, Zone and Chance under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count
+- reagent card: Sources rows show Source, Zone and Chance / Price under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count
 - reagent card: Used in rows show Recipe, Uses, Status and Can in the used-in tree's order (known first), Known in sem.good and Not learned in text.muted
 - reagent card: a source row's tooltip names the source, its type, level and zone, the chance or price, the nearest spot, then the hint; a click sets a waypoint where a spot is known and Shift-click links
 - reagent card: a Used in row's tooltip is the crafted item's game tooltip with the need line and a hint; a click opens that recipe in the tree, pinned; Shift-click links
@@ -439,7 +440,7 @@ Total.
 - reagent card: on Sources only the Used in count is read; its rows are built when the tab opens, not on each rebuild
 - reagent card: a repaint shows a row's tooltip only while the pointer is over it
 - reagent card: the Sources footer offers a waypoint only when a row can set one, the link alone for crafted rows, and nothing under a message
-- reagent card: the Chance column fits a gold, silver and copper price, and the zone gives it the room
+- reagent card: the Chance / Price column fits a gold, silver and copper price, and the zone gives it the room
 - reagent card: without the library a tab marks its selection with an underline in an owner token
 
 ### test_prices.lua (5)
@@ -874,18 +875,18 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 25 |
+| test_recipe_list.lua | 26 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 20 |
 | test_tree_view.lua | 15 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 41 |
-| test_tree_reopen.lua | 14 |
+| test_tree_reopen.lua | 17 |
 | test_tree_chrome.lua | 16 |
 | test_tree_fold.lua | 9 |
-| test_tree_nav.lua | 24 |
+| test_tree_nav.lua | 19 |
 | test_recipe_card.lua | 22 |
-| test_recipe_card_layout.lua | 19 |
+| test_recipe_card_layout.lua | 21 |
 | test_reagent_card.lua | 14 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
@@ -917,4 +918,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **691** |
+| **Total** | **692** |

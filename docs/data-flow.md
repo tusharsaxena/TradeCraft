@@ -155,14 +155,18 @@ and unregistered by the stand-down.
   The rows (`NS.TreeRows`) are a pooled frame list reused by index (as many as fit, at least 14; the
   mouse wheel scrolls); each holds a toggle button and a select button as siblings, and one cell per
   fixed column under the chrome's header band (Reagent / Source / Have: the kind word in its badge
-  token, then have/need; then the 22 px go column, `C.TREE.GO_W`), with no sub-text under the name.
+  token, then have/need; round 4 took the go column away), with no sub-text under the name.
   In the Recipe tree the root and every crafted reagent with children draw as header bands
   (`NS.TreeRows.IsBand`, `PaintBand`: a `tc.headerBg` fill following `list.header.bg`, inset by the
-  depth, the name in `heading` on its own GameFontNormal string, the count and the go mark at the
-  right, no Source cell, no stripe or hover, the list's selection when selected); a plain click on a
+  depth, the name in `heading` on its own GameFontNormal string, the count at the right, no Source
+  cell, no stripe or hover, the selection's wash and edge when selected); a plain click on a
   nested band folds or unfolds it (`View:Toggle(key, true)`) and selects it, and on the root band
-  only selects it (`View:Select`: the way back to the recipe card; its chevron folds it). The plain
-  rows' washes are the skin's list rows (`S.ListRow`: stripe, hover, selection) and each row's
+  only selects it (`View:Select`: the way back to the recipe card; its chevron folds it, and so does a
+  double-click, round 4; on a nested band the double-click adds nothing, its first click folded it).
+  The plain
+  rows' stripe is the skin's list row (`S.ListRow`); round 4 draws the hover (`tc.rowHover`, a neutral
+  light) and the selection (`tc.rowSel`, gold, with a `C.TREE.SEL_EDGE` px `tc.rowSelEdge` edge at its
+  left, inset with a band) itself, so the two read apart (`NS.TreeRows.WashState`), and each row's
   tooltip opens beside the window (docked, beside the window and
   ProfessionsFrame together). A recipe row's (`Tip.ShowLines` with the skin owner `TradeCraft`) names
   the node with its note, source (in its badge color) and count; a reagent or mat row's is the game's
@@ -171,14 +175,15 @@ and unregistered by the stand-down.
   line (none in a view that is not live: test mode, a static view); the row's note is on its card and
   its Source in its column. A repaint under a
   still pointer (wheel, rebuild) re-shows it for the node now under the pointer. A row's name is cut to what the tree pane leaves before
-  the cells and the go column (`NS.TreeRows.FitName`, the pane width from `View:Layout`: the Recipe
+  the cells (`NS.TreeRows.FitName`, the pane width from `View:Layout`: the Recipe
   tree's pane is `C.RECIPE_TREE.TREE_W`, 330 px, in both placements). Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
   recipe card* below), whose reagent card lists the sources in its Sources tab (round 3 R3). The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
-  right). The chrome's action bar holds the qty stepper (1..99), "Track
-  xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping list" (`SHOP_ADD(recipeID, crafts)`): a recipe
-  root sends the stepper's count; an item root (whose stepper counts items) sends its maker at
+  right). The chrome's action bar holds "Track xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping
+  list" (`SHOP_ADD(recipeID, crafts)`); round 4 took the qty stepper off it, and `View:SetQty`
+  (1..99, 1 at every open) still scales the tree: a recipe root sends that count; an item root
+  (whose count is in items) sends its maker at
   ceil(qty / madeMin) crafts, and neither button acts while that maker is not learned. A source
   line's click calls `NS.Waypoint:To(source)` (the plan's M7, see *The extras*); the source pane
   scrolls by the mouse wheel. A rebuild is one `tree` bracket and works out the roll-up once; a
@@ -292,11 +297,16 @@ and unregistered by the stand-down.
   again rebuilds in place, keeping its folds). `TREE_TOGGLE(recipeID)` (the `Recipe tree ›` button)
   hides the tree when it is shown, following and on that recipe; otherwise it shows that recipe and
   follows again.
-- **The reopen tab** (`NS.TreeReopen`). The tree window's OnShow / OnHide, the follower's OnShow /
-  OnHide (again on the next frame, the edge re-read), `RT.ApplySettings` and the stand-down call
-  `NS.TreeReopen.Update` (or `Hide`): the tab shows exactly while the addon stands up, the follower
-  is visible and the tree is not shown, placed at `RT.DockX()` past other addons' side tabs; nothing
-  polls. Its click is `RT.ShowRecipe(NS.ReagentBadges.Current())` (else `RT.Show()`), a show the
+- **The side button** (`NS.TreeReopen`, a slim reopen tab until round 4). The tree window's OnShow /
+  OnHide, the follower's OnShow / OnHide (again on the next frame, the edge re-read),
+  `RT.ApplySettings` and the stand-down call `NS.TreeReopen.Update` (or `Hide`): the button shows
+  exactly while the addon stands up, the follower is visible and the tree is not shown. Each Update
+  reads its slot (`TR.Slot`): `Compat.EdgeColumn` lists the shown frames, the window's children or
+  UIParent's, at most `SIDE_MAX` px each way, that start on the window's right edge (the side-tab
+  column: ForeverCore's, SkillUp's, ...), and the button takes the column's size and spacing in the
+  first gap that holds it, else under the last tab while the window's height allows; with no column
+  or no room it stands at `RT.DockX()`, level with the docked title bar. One AceTimer rechecks the
+  slot `SIDE_RECHECK` s after a show (another addon's tab may come up later); nothing else polls. Its click is `RT.ShowRecipe(NS.ReagentBadges.Current())` (else `RT.Show()`), a show the
   player asked for: `tree.open = true`, docked while `tree.dock`; the window's OnShow then hides the
   tab.
 - **The title bar.** Dragging the docked title bar floats the window where it was (`RT.Float`:
@@ -317,8 +327,8 @@ and unregistered by the stand-down.
 - **The mat view** (round 3 R3): `RT.ShowUsedIn(item)` (ShowItem's argument and refusal rules) sets
   the root `{ itemID, mat = true }`, pinned; `NS.TreeModel:Build` answers one root band keyed `m<id>`
   with no children (its users counted for the Footer's "Used in N recipes · K known"), and the view
-  selects it with the card on Used in. A row's ↗ (`NS.TreeNav.ShowUsedIn`) selects a reagent on its
-  Used in tab, and the recipe root's ↗ opens the mat view of its made item; a recipe clicked in the
+  selects it with the card on Used in. A row's Ctrl-click (`NS.TreeNav.ShowUsedIn`) selects a reagent
+  on its Used in tab, and the recipe root's opens the mat view of its made item; a recipe clicked in the
   Used in list opens its full tree (`PinRecipe`). Since round 3 R4 a mats-bar slot's click opens the
   mat view too (`NS.MatsBar.ClickItem`: floating, or docked while the Professions window is open;
   refused with one line while stood down), the job of v0.2.0's retired used-in window. Both ask for the card, so a folded window unfolds
@@ -334,18 +344,12 @@ and unregistered by the stand-down.
   root's made item, the mat view's root), nil for an enchant root. `NS.TreeNav.ShowUsedIn(view, node)`
   selects a reagent with its card on Used in (the already-selected one switches to it), or opens the
   mat view of the recipe root's made item (`RT.ShowUsedIn`, pinned); a folded window unfolds first.
-  The ↗, Ctrl-click and the menu's first row all call it. v0.2.0's separate used-in window, its
+  Ctrl-click and the menu's first row both call it (the row's ↗ did too, until round 4). v0.2.0's separate used-in window, its
   `tree.matsPoint` drop point (dropped by the store's 2 -> 3 step), its history (back and forward) and
   its swap mark are gone; the Recipe tree has no back and forward marks (pending the owner).
-- **The row.** The ↗ mark (an `external-link` header mark in the row's 22 px go column, after every
-  cell, so it never covers the name or the Source text) shows when the node has an item and the view
-  is live, on every such row at all times (round 3 R1): dimmed in `icon.dim` at rest, lit (tinted
-  `text.link`, the title-bar marks' hot color, an ADD-blend glow in `tc.markGlow` behind it) while the
-  pointer is on the row, the band or the mark (`NS.TreeRows.MarkState`). The mark has its own tooltip,
-  `Show where it's used`; on the mark the row's item tooltip is not shown, and a repaint under a
-  pointer resting on the mark keeps the mark's. A plain click on it, and a Ctrl-click on the row, show
-  where the item is used (`NS.TreeNav.ShowUsedIn`); on the mark a right-click or Shift-click is the
-  row's, and entering it keeps the row's hover. Shift-click links the item (`NS.TreeNav.LinkItem`, the
+- **The row.** Round 4 took round 3's ↗ mark and its 22 px go column away (the owner: "remove these
+  icons from the tree view"). A Ctrl-click on the row shows where the item is used
+  (`NS.TreeNav.ShowUsedIn`). Shift-click links the item (`NS.TreeNav.LinkItem`, the
   mats bar's too). A right-click opens LibKa0s-Widgets' shared `ContextMenu` at the pointer: Show
   where it's used (disabled with "This row has no item" on an enchant root), Show in Professions (a
   learned recipe, the API present, out of combat, no linked or guild profession open,
@@ -355,7 +359,7 @@ and unregistered by the stand-down.
   the stand-down close it (`NS.TreeNav.CloseMenu`), and a pick after the stand-down does nothing.
   Without the library the menu stub answers nil and a right-click does nothing.
 - **Test mode** (any static sample) acts on nothing through these moves (`NS.TreeNav.Live`): no
-  menu, no Ctrl-click or Shift-click, no ↗.
+  menu, no Ctrl-click or Shift-click.
 
 ## The extras (the plan's M7)
 

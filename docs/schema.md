@@ -90,7 +90,7 @@ TradeCraftDB
 
 Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The Have mats filter's
 on/off (`NS.State.listFilter`, the chip on the Professions window) is session state too, and no row:
-a view toggle on Blizzard's list, off at every login and while stood down. Each tree's qty stepper
+a view toggle on Blizzard's list, off at every login and while stood down. Each tree's quantity (`View:SetQty`; round 4 took its stepper off the bar)
 and folds, and whether the Recipe tree follows the selection or is pinned on an item, are session
 state too, and no rows: at 1 and following at every login (the plan's M5; v0.2.0 retired the
 collapse tab). So are the tree's item requests
@@ -174,11 +174,12 @@ skin owner tokens (`tc.pipFull` / `tc.pipFullBg`, `tc.pipPartial` / `tc.pipParti
 `tc.pipSubBg`, `tc.dim`; `core/SkinSetup.lua`), so each skin draws them in its own palette and no
 color row or class-color companion is stored. The reagent badges' colors (the plan's M4) follow the
 same ruling: `tc.badgeGathered`, `tc.badgeVendor` and `tc.badgeCrafted` are skin owner tokens, and
-the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi`,
-`tc.barGlossLo` and `tc.barNeedleGlow`, the row ↗ mark's `tc.markGlow`) are owner tokens too and add
-no row; R1 stores nothing new. R2's pane colors (`tc.paneBg`, `tc.paneDivider`, `tc.paneHairline`)
-are owner tokens and add no row, and so is R3's `tc.tabLine` (the reagent card's tab underline
-without the library).
+the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi` and
+`tc.barGlossLo`) are owner tokens too and add no row; R1 stores nothing new. R2's pane colors
+(`tc.paneDivider`, retired in round 4, and `tc.paneHairline`) are owner tokens and add no row, and so is R3's `tc.tabLine`
+(the reagent card's tab underline without the library). Round 4 retired `tc.barNeedleGlow`,
+`tc.markGlow`, `tc.paneBg` and `tc.paneDivider` with what they painted and added the tree rows' `tc.rowHover`,
+`tc.rowSel` and `tc.rowSelEdge`, owner tokens that add no row; round 4 stores nothing new.
 
 ## Migrations
 

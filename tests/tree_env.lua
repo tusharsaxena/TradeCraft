@@ -102,6 +102,8 @@ local function professions(m)
     local pf = m.CreateFrame("Frame", "ProfessionsFrame", m.UIParent)
     rawset(pf, "GetLeft", function() return 100 end)
     rawset(pf, "GetRight", function() return 1040 end)
+    rawset(pf, "GetTop", function() return 700 end)
+    rawset(pf, "GetBottom", function() return 100 end)
     pf:Hide()
     m.ProfessionsFrame = pf
     m.EventUtil = {
@@ -133,11 +135,17 @@ local function professions(m)
             if w.name == "Blizzard_Professions" then w.fn() end
         end
     end
-    -- Another addon's side tab on the window's right edge (ForeverCore / WhatsTraining), `w` wide.
-    function P.tab(w)
-        local tab = m.CreateFrame("Button", nil, pf)
+    -- Another addon's side tab on the window's right edge (ForeverCore / WhatsTraining), `w` wide;
+    -- with `y` (px down from the window's top, 700) and `h`, a square-ish tab in the side-tab column
+    -- (round 4's side button finds its slot among them), on `parent` (the window by default).
+    function P.tab(w, y, h, parent)
+        local tab = m.CreateFrame("Button", nil, parent or pf)
         rawset(tab, "GetLeft", function() return 1040 end)
         rawset(tab, "GetRight", function() return 1040 + w end)
+        if y then
+            rawset(tab, "GetTop", function() return 700 - y end)
+            rawset(tab, "GetBottom", function() return 700 - y - (h or w) end)
+        end
         return tab
     end
     -- The player selects a recipe in the list: the registry calls back (owner, recipeInfo, list).

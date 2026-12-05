@@ -271,6 +271,11 @@ local function bottomInset(chrome)
     return inset
 end
 
+--- How far the body's bottom sits over the footer's top (the action bar and the gap over it, read
+--- now): a pane line that should run down to the footer drops this far (round 4's hairline).
+--- @return number
+function Chrome:BodyDrop() return bottomInset(self) - NS.Widgets.FOOTER.HEIGHT end
+
 local function placeBody(chrome)
     local b, f = chrome.body, chrome.frame
     b:ClearAllPoints()

@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- modules/TreeNav.lua — NS.TreeNav, a Recipe tree row's moves (v0.2.0's M4, its spec 7; round 3 R4
--- retired the used-in window): where a row's item is used (the row's ↗, Ctrl-click and the menu's first row:
+-- retired the used-in window): where a row's item is used (Ctrl-click and the menu's first row; round 4 took the row's ↗ away:
 -- TN.ShowUsedIn), the row menu, linking and Show in Professions. The rows (modules/TreeRows.lua) call it.
 --
 -- WHERE IT'S USED (TreeNav.UsedInTarget(node), TreeNav.ShowUsedIn(view, node)): any node with an item
@@ -23,7 +23,7 @@ local addonName, NS = ...
 -- addon stands down.
 --
 -- TEST MODE (and any static view, a sample shown with View:ShowNode) acts on nothing: no menu, no
--- Ctrl-click, no ↗ (TreeNav.Live). The sample is not the player's data.
+-- Ctrl-click (TreeNav.Live). The sample is not the player's data.
 
 NS.TreeNav = NS.TreeNav or {}
 local TN = NS.TreeNav
@@ -51,10 +51,10 @@ function TN.UsedInTarget(node)
     return node.itemID
 end
 
---- A row's ↗ (round 3 R3, spec decision 4): where `node`'s item is used. A reagent (or the mat view's
+--- Ctrl-click and the menu's first row (round 3 R3, spec decision 4; the row's ↗ until round 4): where `node`'s item is used. A reagent (or the mat view's
 --- root) is selected and its card opens on Used in (the already-selected one switches to it); the
 --- recipe root, whose card has no tabs, opens the mat view of its made item (NS.RecipeTree.ShowUsedIn).
---- The ↗ asks for the card, so a Recipe tree folded to its tree pane unfolds first (RT.Fold, the fold
+--- It asks for the card, so a Recipe tree folded to its tree pane unfolds first (RT.Fold, the fold
 --- mark's own seam; a plain row selection still never unfolds). False with no item or a view that is
 --- not live.
 --- @param view table

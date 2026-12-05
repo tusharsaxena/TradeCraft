@@ -7,9 +7,11 @@ local _, NS = ...
 -- NS.TreeModel's tree under the host's columns (opts.columns; the rows are modules/TreeRows.lua's), in
 -- a tree pane of a fixed width (opts.treeWidth, C.RECIPE_TREE.TREE_W: 330 px in both placements, the
 -- window redo's decision 1); the right pane takes the rest. Round 3 R2: the right pane is visibly
--- separate, on its own fill (`view.paneBg`, tc.paneBg) behind a 2 px divider (`view.paneDivider`,
--- tc.paneDivider) and a 1 px hairline (`view.paneHairline`, tc.paneHairline) in the gap between the
--- panes, all three NS.SkinPaint targets; and it can be folded away (View:SetDetailShown, the Recipe
+-- separate, behind one 1 px hairline (`view.paneHairline`, tc.paneHairline: the window border's
+-- width and color) centered in a C.TREE.SPLIT_GAP px gap each side, from the column header's top to
+-- the footer, an NS.SkinPaint target (round 4, the owner: "the same as the window border", "extends
+-- until the footer", an equal gap both sides; R2's 2 px black divider and the pane's own darker fill
+-- went with it: the pane sits on the window's fill, as the tree pane does); and it can be folded away (View:SetDetailShown, the Recipe
 -- tree's fold mark): folded, the rows take the width, the selection still moves, nothing is painted
 -- in the right pane, and the `+ Shopping list` button reads `+ List`.
 -- Right, the detail pane: the host's painter (opts.detail) or, without one, the selected node's
@@ -19,8 +21,9 @@ local _, NS = ...
 -- from the base ForeverDB carries "~" (the glyph-safe stand-in for the design's "≈"; ForeverDB_Full's
 -- rates carry none). The Recipe tree's painter is the recipe card (modules/TreeCard.lua, v0.2.0's M5),
 -- which paints its lines through the same pooled line list (TV.PaintLines) and carries the recipe's
--- craft counts under its name. In the host's action bar (opts.actionBar): a qty
--- stepper that scales the whole tree, "Track xN" (TRACK_ADD) and "+ Shopping list" (SHOP_ADD). The
+-- craft counts under its name. In the host's action bar (opts.actionBar): "Track xN" (TRACK_ADD) and
+-- "+ Shopping list" (SHOP_ADD); round 4 took the qty stepper off the bar (the owner: "remove this
+-- from the recipe tree window"), View:SetQty still scales the whole tree. The
 -- roll-up goes to the host's status line (opts.onStatus, the chrome's Footer). A held reagent is
 -- collapsed by default and a short one open; the root always is. A mat root (the mat view, round 3
 -- R3; it took the retired used-in window's job in R4) stands alone as one band, its count reads what the
@@ -250,9 +253,20 @@ local LINE_GAP = 6   -- px between a line's name, its note and its right-hand te
 -- switches; it is set again only when it changes).
 local roleOf = setmetatable({}, { __mode = "k" })
 
+-- A line's band fill (round 4, the card's section heads): `tc.headerBg`, as the tree's and the card
+-- list's header bands.
+local function paintBandFill(tex)
+    local r, g, b, a = NS.SkinColor("tc.headerBg")
+    if r then tex:SetColorTexture(r, g, b, a or 1) end
+end
+
 local function buildLine(view)
     local b = CreateFrame("Button", nil, view.srcPane)
     b.strings = {}
+    b.bandBg = b:CreateTexture(nil, "BACKGROUND")
+    b.bandBg:SetAllPoints(b)
+    b.bandBg:Hide()
+    NS.SkinPaint(b.bandBg, paintBandFill)
     b:SetScript("OnClick", lineClick)
     return b
 end
@@ -309,10 +323,10 @@ end
 -- The right-hand text at the line's right edge, the note just before it, the name from the left edge
 -- up to whichever of them is there (so a long name is cut before them, never under them). The right
 -- text and the note are cut first, so the name keeps C.TREE.NAME_MIN_W of the pane's `lineW` (no
--- cut while the pane has no width yet).
-local function anchorLine(b, left, note, right, lineW)
-    local edge, point, gap = b, "RIGHT", 0
-    local room = lineW > 0 and lineW - TREE.NAME_MIN_W or nil
+-- cut while the pane has no width yet). `pad` px stay clear at both ends (a banded or striped line).
+local function anchorLine(b, left, note, right, lineW, pad)
+    local edge, point, gap = b, "RIGHT", pad
+    local room = lineW > 0 and lineW - TREE.NAME_MIN_W - 2 * pad or nil
     for _, fs in ipairs({ right or false, note or false }) do
         if fs then
             local w = fit(fs, room and math.max(1, room - gap))
@@ -323,7 +337,7 @@ local function anchorLine(b, left, note, right, lineW)
         end
     end
     left:ClearAllPoints()
-    left:SetPoint("LEFT", b, "LEFT", 0, 0)
+    left:SetPoint("LEFT", b, "LEFT", pad, 0)
     left:SetPoint("RIGHT", edge, point, -gap, 0)
 end
 
@@ -342,7 +356,9 @@ local function paintLine(view, b, line, y, inset)
     b.Text = usePart(b, "left", line.text, line.font, role, true)
     local right = usePart(b, "right", line.right, line.rightFont or line.font, line.rightRole or "body")
     local note = usePart(b, "note", line.note, "small", "muted")
-    anchorLine(b, b.Text, note, right, tonumber(view.srcPane:GetWidth()) or 0)
+    anchorLine(b, b.Text, note, right, tonumber(view.srcPane:GetWidth()) or 0, line.pad or 0)
+    b.bandBg:SetShown(line.band == true)
+    NS.Skin.ListRow(b, { stripe = line.stripe == true })
     b:Show()
     view.sourceText[#view.sourceText + 1] = line.text
 end
@@ -373,7 +389,9 @@ local function maxOffset(lines, space)
 end
 
 --- Paint `lines` into the detail pane's pooled line list, from the pane's scroll offset (in lines).
---- A line is { text, src, onClick, role, font, gap, h, right, rightRole, rightFont, note }: `src` makes
+--- A line is { text, src, onClick, role, font, gap, h, right, rightRole, rightFont, note, band, stripe,
+--- pad }: `band` fills it as a header band (tc.headerBg), `stripe` washes it with the skin's list
+--- stripe, `pad` keeps that many px clear at both ends (round 4, the card's sections); `src` makes
 --- it a waypoint, `onClick` runs that (and reads in the skin's link color); `role` is its text role
 --- (default "body", "link" with onClick), `font` its size (LINE_FONT; "small" by default), `gap` the
 --- px above it and `h` its height (C.TREE.LINE_H by default); `right` is right-aligned text (in
@@ -438,21 +456,11 @@ local function send(view, msg)
     if id and running() then NS.bus:SendMessage(msg, id, n) end
 end
 
-local function buildStepper(view, A, bar)
-    A.minus = actionButton(view, L["-"], TREE.STEP_W, function() view:SetQty(view.qty - 1) end)
-    A.minus:SetPoint("LEFT", bar, "LEFT", 0, 0)
-    A.qty = bar:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    A.qty:SetPoint("LEFT", A.minus, "RIGHT", TREE.GAP, 0)
-    A.plus = actionButton(view, L["+"], TREE.STEP_W, function() view:SetQty(view.qty + 1) end)
-    A.plus:SetPoint("LEFT", A.qty, "RIGHT", TREE.GAP, 0)
-end
-
--- The stepper left, Track xN and + Shopping list right, in the host's action bar (none without one).
+-- Track xN and + Shopping list right, in the host's action bar (none without one).
 local function buildActions(view)
     local bar = view.actionBar
     if not bar then return end
     local A = { frame = bar }
-    buildStepper(view, A, bar)
     A.shop = actionButton(view, L["+ Shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end)
     A.shop:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
     A.track = actionButton(view, L["Track ×%d"]:format(1), TREE.TRACK_W, function() send(view, NS.MSG.TRACK_ADD) end)
@@ -499,7 +507,6 @@ end
 local function paintActions(view)
     local A = view.actions
     if A then
-        if A.qty then A.qty:SetText(tostring(view.qty)) end
         local id, n = rootAction(view)
         A.track.Text:SetText(L["Track ×%d"]:format(n or view.qty))
         A.track:SetEnabled(id ~= nil)
@@ -514,17 +521,14 @@ end
 
 -- ── the view ────────────────────────────────────────────────────────────────────────────────
 
--- The right pane's fill, divider and hairline (round 3 R2), each painted from its token now and on
--- every skin switch. They stand in the gap left of the pane: the divider from its start, the hairline
--- right of it, and the fill from there to the view's right edge (the pane's margin included). They
--- rise `opts.paneRise` px above the body (the Recipe tree's column header band, which then spans the
--- tree pane alone: the split reaches the top of the body, as the owner's board draws it). The host's
--- own SkinPaint fill, not the library's S.Divider, colors all three: one paint path for the fill
--- and its two lines, as tc.headerBg's band fill (TrackerRows, TreeRows) is painted.
+-- The right pane's hairline, painted from its token now and on every skin switch: C.TREE.HAIRLINE_W
+-- px (the window border's) in the middle of the gap left of the pane, C.TREE.SPLIT_GAP px clear each
+-- side. It rises `opts.paneRise` px above the body (the Recipe tree's column header band, which then
+-- spans the tree pane alone) and drops `opts.paneDrop` px below it (the host's action bar, down to its
+-- footer). The host's own SkinPaint fill, not the library's S.Divider, colors it, as tc.headerBg's band
+-- fill (TrackerRows, TreeRows) is painted. Round 4 took R2's 2 px divider and the pane's fill away.
 local PANE_PARTS = {
-    { key = "paneDivider", token = "tc.paneDivider", x = 0, layer = "BORDER" },
-    { key = "paneHairline", token = "tc.paneHairline", x = TREE.DIVIDER_W, layer = "BORDER" },
-    { key = "paneBg", token = "tc.paneBg", x = TREE.DIVIDER_W + TREE.HAIRLINE_W, layer = "BACKGROUND" },
+    { key = "paneHairline", token = "tc.paneHairline", x = -(TREE.SPLIT_GAP + TREE.HAIRLINE_W), layer = "BORDER" },
 }
 
 local tokenOf = setmetatable({}, { __mode = "k" })   -- each pane texture's token
@@ -538,14 +542,9 @@ local function buildPaneFill(view)
     local pane = view.srcPane
     for _, part in ipairs(PANE_PARTS) do
         local tex = view.frame:CreateTexture(nil, part.layer)
-        local x = part.x - TREE.PAD
-        tex:SetPoint("TOPLEFT", pane, "TOPLEFT", x, view.paneRise)
-        if part.key == "paneBg" then
-            tex:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", TREE.PAD, 0)
-        else
-            tex:SetPoint("BOTTOMLEFT", pane, "BOTTOMLEFT", x, 0)
-            tex:SetWidth(part.key == "paneDivider" and TREE.DIVIDER_W or TREE.HAIRLINE_W)
-        end
+        tex:SetPoint("TOPLEFT", pane, "TOPLEFT", part.x, view.paneRise)
+        tex:SetPoint("BOTTOMLEFT", pane, "BOTTOMLEFT", part.x, -view.paneDrop)
+        tex:SetWidth(TREE.HAIRLINE_W)
         tokenOf[tex] = part.token
         NS.SkinPaint(tex, paintPaneTex)
         view[part.key] = tex
@@ -563,7 +562,7 @@ local function buildPanes(view)
         view:Paint()
     end)
     view.srcPane = CreateFrame("Frame", nil, f)
-    view.srcPane:SetPoint("TOPLEFT", view.treePane, "TOPRIGHT", TREE.PAD, 0)
+    view.srcPane:SetPoint("TOPLEFT", view.treePane, "TOPRIGHT", 2 * TREE.SPLIT_GAP + TREE.HAIRLINE_W, 0)
     view.srcPane:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -TREE.PAD, 0)
     view.srcPane:EnableMouseWheel(true)
     view.srcPane:SetScript("OnMouseWheel", function(_, delta)
@@ -585,7 +584,8 @@ end
 --- pane, node)` paints the right pane (the source list without it), `opts.actionBar` takes the
 --- stepper and the two action buttons, `opts.onStatus(text)` hears the roll-up, `opts.onLayout(w)`
 --- the tree pane's width (the chrome's column labels follow it), `opts.tipGroup` is what a row's
---- tooltip opens beside, and `opts.paneRise` how far the right pane's fill reaches above the body.
+--- tooltip opens beside, and `opts.paneRise` / `opts.paneDrop` how far the right pane's hairline
+--- reaches above and below the body.
 --- @return table view
 function TV:Create(parent, opts)
     opts = opts or {}
@@ -595,6 +595,7 @@ function TV:Create(parent, opts)
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
                                 tipGroup = opts.tipGroup, detailShown = true,
                                 onPaint = opts.onPaint, paneRise = tonumber(opts.paneRise) or 0,
+                                paneDrop = tonumber(opts.paneDrop) or 0,
                                 fixedTree = tonumber(opts.treeWidth) or C.RECIPE_TREE.TREE_W }, View)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
@@ -744,7 +745,7 @@ function View:Select(key)
     self:Paint()
 end
 
---- Set the stepper (1..C.TREE.QTY_MAX) and rebuild.
+--- Set the quantity the whole tree is scaled to (1..C.TREE.QTY_MAX) and rebuild.
 function View:SetQty(n)
     self.qty = clampQty(n)
     self:Refresh()

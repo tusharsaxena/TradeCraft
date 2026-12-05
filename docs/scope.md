@@ -15,7 +15,7 @@ where do I get it, and what mats am I holding?
   when Auctionator is loaded, its auction prices, with profit per skill-up; a reagent row shows the
   reagent card;
 - where a mat is used (round 3): the reagent card's Used in tab, and the mat view (a mats-bar slot's
-  click, a row's ↗, Ctrl-click and the row menu, which also offers Show in Professions); v0.2.0's
+  click, a row's Ctrl-click and the row menu, which also offers Show in Professions); v0.2.0's
   separate used-in tree window retired in round 3 R4;
 - the mats bar: one icon per category of trade goods in your bags, with a flyout of each category's
   items, or a grid of them, in ConsumableMaster's macro-bar look, each slot showing the game's item

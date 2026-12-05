@@ -11,12 +11,12 @@ local _, NS = ...
 --     the middle) and a shade over its bottom half (`bar.shade[i]`, clear at the middle to
 --     `tc.barGlossLo`), so the middle keeps the band's own color (Compat.SetGradient). A client that
 --     draws no gradient hides both rather than leaving their white base over the bands;
---   * a light needle at the player's skill, C.CARD.NEEDLE_W wide and C.CARD.NEEDLE_H tall, so it
---     stands out of the bar above and below, outlined 1 px in `tc.barEdge` (`bar.needleEdge`, so it
---     reads on the light bands), a solid triangle at each end (Compat.Triangle: a color texture cut by
---     SetVertexOffset, else the declared chevron art pointing the same way) and a soft glow either
---     side (`bar.needleGlow.left` / `.right`: ADD-blend horizontal gradients from `tc.barNeedleGlow`
---     next to the needle to clear C.CARD.GLOW_W px out);
+--   * round 4 (the owner's "make the indicator nicer"): a slim pin at the player's skill, a light
+--     needle C.CARD.NEEDLE_W wide and C.CARD.NEEDLE_H tall (1 px past the bar above and below),
+--     outlined 1 px in `tc.barEdge` (`bar.needleEdge`, so it reads on the light bands), under one
+--     solid caret above the bar pointing down at it (`bar.tri.up`, Compat.Triangle: a color texture
+--     cut by SetVertexOffset, else the declared chevron art pointing the same way). Round 3's second
+--     triangle under the bar and its glow either side are gone;
 --   * every edge on a whole pixel (the segment edges and the needle rounded, the textures snapped to
 --     the pixel grid where the client offers it), so the 1 px lines stay crisp;
 --   * the four threshold numbers under the bar (clear of the bottom triangle) at their positions, the first from the bar's left
@@ -100,17 +100,8 @@ local function paintGloss(bar)
     end
 end
 
--- The needle's glow: tc.barNeedleGlow next to the needle, clear at each half's outer edge (a
--- horizontal gradient's `top` is its right end).
-local function paintGlow(bar)
-    local c = rgba("tc.barNeedleGlow")
-    local glow = bar.needleGlow
-    glow.left:SetShown(graded(bar, glow.left, "HORIZONTAL", c, fade(c)))
-    glow.right:SetShown(graded(bar, glow.right, "HORIZONTAL", fade(c), c))
-end
-
--- The needle's triangles: a color texture cut to a triangle takes the color, the chevron art its tint
--- (each triangle by its own Compat.Triangle answer).
+-- The needle's caret: a color texture cut to a triangle takes the color, the chevron art its tint
+-- (by its own Compat.Triangle answer).
 local function paintTriangles(bar)
     for key, t in pairs(bar.tri) do
         if bar.triArt[key] then
@@ -130,7 +121,6 @@ function CB.Paint(bar)
     color(bar.backing, "tc.barTrough")
     color(bar.needleEdge, "tc.barEdge")
     color(bar.needle, "tc.barMarker")
-    paintGlow(bar)
     paintTriangles(bar)
     paintGloss(bar)
     local m = bar.model
@@ -168,7 +158,8 @@ local function layoutSegments(bar, m, w)
 end
 
 -- How far the needle stands out of the bar above and below; the labels sit 1 px under its bottom
--- end, and the "You: N" row C.CARD.YOU_ROW px under the threshold row.
+-- end, and the "You: N" row C.CARD.YOU_ROW px under the threshold row. The caret sits on the bar's
+-- outer edge (C.CARD.OUTER px above the bar), its tip on that edge.
 local function overhang() return (C.CARD.NEEDLE_H - C.CARD.BAR_H) / 2 end
 local function labelTop() return -(overhang() + 1) end
 
@@ -224,20 +215,17 @@ local function layoutLabels(bar, m, w)
                      labelTop() - C.CARD.YOU_ROW)
 end
 
--- The needle, its outline and its triangles at x on the bar, on whole pixels: x is rounded, and an
--- odd width is centered half a pixel on, so its edges fall on the grid (the glow hangs off the
--- outline). The triangles sit at the needle's ends, out of the bar by the needle's overhang.
+-- The needle, its outline and its caret at x on the bar, on whole pixels: x is rounded, and an odd
+-- width is centered half a pixel on, so its edges fall on the grid. The caret stands on the bar's
+-- outer edge, pointing down at the needle.
 local function layoutNeedle(bar, x)
-    local over = overhang()
     x = round(x) + (C.CARD.NEEDLE_W % 2) / 2
     bar.needle:ClearAllPoints()
     bar.needle:SetPoint("CENTER", bar, "LEFT", x, 0)
     bar.needleEdge:ClearAllPoints()
     bar.needleEdge:SetPoint("CENTER", bar, "LEFT", x, 0)
     bar.tri.up:ClearAllPoints()
-    bar.tri.up:SetPoint("TOP", bar, "TOPLEFT", x, over)
-    bar.tri.down:ClearAllPoints()
-    bar.tri.down:SetPoint("BOTTOM", bar, "BOTTOMLEFT", x, -over)
+    bar.tri.up:SetPoint("BOTTOM", bar, "TOPLEFT", x, C.CARD.OUTER)
 end
 
 --- Lay the segments, the marker and the labels out on the bar's current width (nothing while it has
@@ -259,32 +247,19 @@ local function frameTex(bar, out, sub)
     return t
 end
 
--- One half of the needle's glow, GLOW_W wide, the needle's height, additive, hung off the outline's
--- `side` ("LEFT" or "RIGHT") by its other side.
-local function glowHalf(bar, side)
-    local t = tex(bar, "ARTWORK", 2)
-    t:SetSize(C.CARD.GLOW_W, C.CARD.NEEDLE_H)
-    t:SetBlendMode("ADD")
-    t:SetPoint(side == "LEFT" and "RIGHT" or "LEFT", bar.needleEdge, side, 0, 0)
-    return t
-end
-
--- The needle (bar.marker too, the window redo's name), its outline, its glow and its two triangles:
--- `tri.up` the one above the bar (it points down at it), `tri.down` the one below (it points up).
--- `triArt` says, per triangle, whether it fell back to the chevron art.
+-- The needle (bar.marker too, the window redo's name), its outline and its caret, `tri.up`, above
+-- the bar pointing down at it (round 4: one caret, no glow). `triArt.up` says whether it fell back to
+-- the chevron art.
 local function buildNeedle(bar)
     local CARD = C.CARD
     bar.needleEdge = tex(bar, "OVERLAY", 0)
     bar.needleEdge:SetSize(CARD.NEEDLE_W + 2, CARD.NEEDLE_H + 2)
-    bar.needleGlow = { left = glowHalf(bar, "LEFT"), right = glowHalf(bar, "RIGHT") }
     bar.needle = tex(bar, "OVERLAY", 1)
     bar.needle:SetSize(CARD.NEEDLE_W, CARD.NEEDLE_H)
     bar.marker = bar.needle
-    bar.tri = { up = tex(bar, "OVERLAY", 2), down = tex(bar, "OVERLAY", 2) }
+    bar.tri = { up = tex(bar, "OVERLAY", 2) }
     bar.tri.up:SetSize(CARD.TRI_W, CARD.TRI_H)
-    bar.tri.down:SetSize(CARD.TRI_W, CARD.TRI_H)
-    bar.triArt = { up = not NS.Compat.Triangle(bar.tri.up, "DOWN"),
-                   down = not NS.Compat.Triangle(bar.tri.down, "UP") }
+    bar.triArt = { up = not NS.Compat.Triangle(bar.tri.up, "DOWN") }
 end
 
 -- A segment's light (its top half) or shade (its bottom half), over the segment.

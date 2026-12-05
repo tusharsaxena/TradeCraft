@@ -6,7 +6,8 @@ local addonName, NS = ...
 -- THE LOOK (the owner's mockup board, v0.2.0's used-in list moved into the card):
 --   two tabs, Sources and Used in, each its label and a muted count (S.Tab, S.SetTabSelection; without
 --   the library, an underline in the owner token `tc.tabLine` under the selected one);
---   a column header painted by S.SortHeaderBar, labels only (nothing sorts): Source / Zone / Chance,
+--   a column header painted by S.SortHeaderBar, labels only (nothing sorts): Source / Zone /
+--   Chance / Price (round 4: the column holds a vendor's price too, so "Chance" alone misread),
 --   or Recipe / Uses / Status / Can;
 --   pooled rows C.CARD_LIST.ROW_H (24) high, washed by S.ListRow (a stripe on every other plain row,
 --   the hover); a source band (Drops, Vendors, Gathering nodes, Crafted, Other) is a header band in
@@ -18,7 +19,7 @@ local addonName, NS = ...
 --   RankVendors' zone); a one-line muted footer hint under a hairline (on Sources, the waypoint hint
 --   only while a row has a place, the link hint alone over crafted rows, none under a message).
 --
--- THE ROWS. A source row: Source (indented under its band), Zone (muted), Chance (the rate, "~" while
+-- THE ROWS. A source row: Source (indented under its band), Zone (muted), Chance / Price (the rate, "~" while
 -- only the base ForeverDB answered; a vendor's price in coins; blank with neither). A Crafted row
 -- names its recipe and reads "not learned", muted, in Zone while the recipe is not known. A Used in
 -- row: Recipe (the made item's icon and the recipe's name), Uses, Status (Known in `sem.good`, Not
@@ -63,7 +64,7 @@ end
 local COLS = {
     sources = { title = L["Source"],
                 { title = L["Zone"], w = CL.ZONE_W, justify = "LEFT" },
-                { title = L["Chance"], w = CL.CHANCE_W, justify = "RIGHT" } },
+                { title = L["Chance / Price"], w = CL.CHANCE_W, justify = "RIGHT" } },
     usedIn = { title = L["Recipe"],
                { title = L["Uses"], w = CL.USES, justify = "RIGHT" },
                { title = L["Status"], w = CL.STATUS, justify = "LEFT", inset = CL.STATUS_INSET },

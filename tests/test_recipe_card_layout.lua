@@ -11,9 +11,9 @@ local stubPrices, UNITS, T100, lines, has, entries = K.stubPrices, K.UNITS, K.T1
 local entryOf, headTexts, hexOf, stubUse, buttonOf, topOf = K.entryOf, K.headTexts, K.hexOf, K.stubUse, K.buttonOf, K.topOf
 local I, F = K.I, K.F
 
-test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart", function()
-    -- red under: a section head in body text, the sections run together (no gap), a head missing
-    -- or out of order, or the title not a size up in gold
+test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are header bands in the heading token, 8 px apart", function()
+    -- red under: a section head in body text or with no band (round 4: the card list's header pattern),
+    -- the sections run together (no gap), a head missing or out of order, or the title not a size up in gold
     local c = setup()
     local NS, L, m = c.NS, c.NS.L, c.m
     stubSkill(NS, T100, 110)
@@ -32,13 +32,16 @@ test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in 
     local es = NS.TreeCard.Entries(view)
     assertEqual(table.concat(headTexts(es), ","),
         table.concat({ L["Skill"], L["Skill-up chance"], L["Use"], L["Gathered"], L["Cost"] }, ","), "the five heads in order")
-    assertEqual(NS.Constants.CARD.SECTION_GAP, 12)
+    local CARD = NS.Constants.CARD
+    assertEqual(CARD.SECTION_GAP, 8)
     for _, e in ipairs(es) do
         if e.head then
             assertEqual(e.role, "heading", e.text .. ": the heading token")
             assertEqual(e.font, "head", e.text .. ": the heading font")
-            assertEqual(e.gap, 12, e.text .. ": 12 px above it")
+            assertEqual(e.gap, 8, e.text .. ": 8 px above it")
+            assertTrue(e.band == true and e.h == CARD.BAND_H, e.text .. ": a header band C.CARD.BAND_H high")
         end
+        assertEqual(e.pad, CARD.PAD, (e.text or "") .. ": C.CARD.PAD px clear at both ends")
     end
     -- round 3 R1: the title and the craft counts are the icon header's, the list opens on Skill
     local head = NS.TreeCard.HeadLines(view)
@@ -46,14 +49,61 @@ test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in 
     assertEqual(roles[NS.TreeCard.Head(view).title], "heading", "the title in gold")
     assertEqual(roles[NS.TreeCard.Head(view).sub[1]], "muted", "the craft counts muted")
     assertEqual(es[1].text, L["Skill"], "the line list opens on the first section")
-    -- painted: each head sits 12 px under the line above it, in the heading role
+    -- painted: each head sits 8 px under the line above it, in the heading role, on its band fill
     for _, h in ipairs({ L["Use"], L["Gathered"], L["Cost"] }) do
         local b, prev = buttonOf(view, (entryOf(es, h)))
         assertTrue(b ~= nil and prev ~= nil, h .. ": painted")
         local gapPx = (topOf(prev) - (prev.entry.h or NS.Constants.TREE.LINE_H)) - topOf(b)
-        assertEqual(gapPx, 12, h .. ": 12 px from the line above")
+        assertEqual(gapPx, 8, h .. ": 8 px from the line above")
         assertEqual(roles[b.Text], "heading", h .. ": painted in heading")
+        assertTrue(b.bandBg:IsShown(), h .. ": its band fill shows")
+        assertTrue(rawget(b.bandBg, "__color") ~= nil, h .. ": painted in tc.headerBg")
     end
+    c.done()
+end)
+
+test("recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar, Use and caption take none", function()
+    -- red under: the card's rows unstriped (round 4, the owner: "the same header and alternating row
+    -- pattern" as the Sources list), a stripe that runs on across sections, or a striped skill bar line
+    local c = setup()
+    local NS, L, m = c.NS, c.NS.L, c.m
+    stubSkill(NS, T100, 110)
+    stubPrices(NS, UNITS, 30)
+    stubUse(m, "Restores fixture health.")
+    NS.Classify:LoadSources()
+    local rows = {}
+    local listRow = NS.Skin.ListRow
+    NS.Skin.ListRow = function(b, state, ...)
+        rows[b] = state
+        return listRow(b, state, ...)
+    end
+    NS.RecipeTree.ShowRecipe(MIXED)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(390, 2000)
+    view:PaintDetail()
+    local es = NS.TreeCard.Entries(view)
+    local n
+    for _, e in ipairs(es) do
+        if e.head then n = 0 end
+        if e.row then
+            n = n + 1
+            assertEqual(e.stripe, n % 2 == 0, e.text .. ": striped by its place in the section")
+            assertEqual(e.h, NS.Constants.CARD.ROW_H, e.text .. ": a row's height")
+        elseif not e.head then
+            assertFalse(e.stripe == true, (e.text or "") .. ": no stripe off a section row")
+        end
+    end
+    local cost = entryOf(es, L["Cost"])
+    assertTrue(cost ~= nil, "the Cost section")
+    local striped = 0
+    for _, b in ipairs(view:LineButtons()) do
+        if b.entry and b.entry.stripe then
+            striped = striped + 1
+            assertTrue(type(rows[b]) == "table" and rows[b].stripe == true, (b.entry.text or "") .. ": ListRow paints the stripe")
+        end
+    end
+    assertTrue(striped > 0, "some row is striped")
+    NS.Skin.ListRow = listRow
     c.done()
 end)
 
@@ -540,7 +590,7 @@ end)
 
 test("recipe card: a client that draws no gradient hides the gloss rather than covering the bands in white", function()
     -- red under: the gloss's white base left opaque over every segment when Compat.SetGradient draws
-    -- nothing (no CreateColor and no SetGradientAlpha), or the needle's glow left a white block
+    -- nothing (no CreateColor and no SetGradientAlpha)
     local c = setup()
     local m = c.m
     local saved = m.CreateColor
@@ -551,48 +601,37 @@ test("recipe card: a client that draws no gradient hides the gloss rather than c
         assertFalse(bar.gloss[i]:IsShown(), "gloss " .. i .. ": hidden")
         assertFalse(bar.shade[i]:IsShown(), "shade " .. i .. ": hidden")
     end
-    assertFalse(bar.needleGlow.left:IsShown(), "no glow block left of the needle")
-    assertFalse(bar.needleGlow.right:IsShown(), "nor right of it")
     assertTrue(bar.needle:IsShown(), "the needle itself still shows")
     assertTrue(m.__paint(bar.segs[1]).color ~= nil, "the bands keep their colors")
     c.done()
 end)
 
-test("recipe card: the needle is 3 px wide, taller than the bar, with a triangle above and below and a glow", function()
-    -- red under: today's 2 px marker the bar's height, no triangles, or no glow
+test("recipe card: the needle is a slim 2 px pin, 1 px past the bar each side, under one caret on the bar's top edge, with no glow", function()
+    -- red under: round 3's 3 px needle with a triangle above and below and a glow either side (round 4,
+    -- the owner: "the indicator is very prominent but looks a bit weird"), a caret off the needle, or a
+    -- needle with no outline on the light bands
     local c = setup()
     local NS, m, L = c.NS, c.m, c.NS.L
     local CARD = NS.Constants.CARD
     local bar = laidBar(c)
-    assertEqual(CARD.NEEDLE_W, 3)
-    assertEqual(bar.needle:GetWidth(), CARD.NEEDLE_W, "3 px wide")
+    assertEqual(CARD.NEEDLE_W, 2)
+    assertEqual(CARD.NEEDLE_H, CARD.BAR_H + 2, "1 px past the bar above and below")
+    assertEqual(bar.needle:GetWidth(), CARD.NEEDLE_W, "2 px wide")
     assertEqual(bar.needle:GetHeight(), CARD.NEEDLE_H, "C.CARD.NEEDLE_H tall")
-    assertTrue(CARD.NEEDLE_H > CARD.BAR_H, "taller than the bar")
     assertTrue(sameColor(NS, m.__paint(bar.needle).color, "tc.barMarker"), "in tc.barMarker")
     local nx = select(4, bar.needle:GetPoint(1))
     local up = { bar.tri.up:GetPoint(1) }
-    local down = { bar.tri.down:GetPoint(1) }
-    assertTrue(up[2] == bar and up[3] == "TOPLEFT" and up[5] > 0, "the top triangle above the bar's top")
-    assertTrue(down[2] == bar and down[3] == "BOTTOMLEFT" and down[5] < 0, "the bottom triangle below its bottom")
-    assertTrue(math.abs(up[4] - nx) < 0.01 and math.abs(down[4] - nx) < 0.01, "both on the needle")
+    assertTrue(up[1] == "BOTTOM" and up[2] == bar and up[3] == "TOPLEFT", "the caret stands on the bar's top")
+    assertEqual(up[5], CARD.OUTER, "on its outer edge")
+    assertTrue(math.abs(up[4] - nx) < 0.01, "over the needle")
+    assertEqual(bar.tri.down, nil, "no triangle under the bar")
+    assertEqual(bar.needleGlow, nil, "no glow")
+    assertEqual(NS.SKIN_TOKENS["tc.barNeedleGlow"], nil, "nor its token")
     local left = nx - CARD.NEEDLE_W / 2
     assertEqual(left, math.floor(left), "the needle's edges on whole pixels")
-    -- a dark outline round the needle, so it reads on the light bands
     assertEqual(bar.needleEdge:GetWidth(), CARD.NEEDLE_W + 2, "the outline 1 px each side")
     assertEqual(bar.needleEdge:GetHeight(), CARD.NEEDLE_H + 2, "and 1 px past each end")
     assertTrue(sameColor(NS, m.__paint(bar.needleEdge).color, "tc.barEdge"), "in tc.barEdge")
-    -- the glow falls off either side of the needle (two horizontal gradients, clear at the outer edge)
-    local glow = bar.needleGlow
-    for side, g in pairs({ left = glow.left, right = glow.right }) do
-        assertTrue(g:IsShown(), side .. ": the glow shows")
-        assertEqual(g:GetBlendMode(), "ADD", side .. ": an additive glow")
-        local grad = m.__paint(g).gradient
-        assertTrue(grad ~= nil and grad.orientation == "HORIZONTAL", side .. ": a horizontal gradient")
-        local inner, outer = grad.max, grad.min
-        if side == "right" then inner, outer = grad.min, grad.max end
-        assertTrue(sameColor(NS, inner, "tc.barNeedleGlow"), side .. ": tc.barNeedleGlow next to the needle")
-        assertEqual(outer.a, 0, side .. ": clear at its outer edge")
-    end
     for i, fs in ipairs(bar.ticks) do
         local _, rel, relPoint, _, y = fs:GetPoint(1)
         assertTrue(rel == bar and relPoint:find("^BOTTOM") and y < 0, "threshold " .. i .. " still under the bar")
@@ -602,7 +641,6 @@ test("recipe card: the needle is 3 px wide, taller than the bar, with a triangle
     assertEqual(bar.you:GetText(), L["You: %d"]:format(66))
     c.done()
 end)
-
 test("compat: Triangle cuts a color texture into a triangle where the client offsets vertices, else falls back to the chevron art", function()
     -- red under: a SetVertexOffset call on a client without it (a Lua error every paint), or a
     -- triangle pointing the wrong way
@@ -629,9 +667,8 @@ test("compat: Triangle cuts a color texture into a triangle where the client off
     assertEqual(art, NS.Icon("chevron-down"), "the chevron art")
     assertTrue(size ~= nil and size[1] == 9 and size[2] == 9, "drawn square, not squashed")
     local bar = laidBar(c)
-    assertTrue(bar.triArt.up == true and bar.triArt.down == true, "the kit's texture has no SetVertexOffset: the art, per triangle")
-    assertEqual(m.__paint(bar.tri.up).texture, NS.Icon("chevron-down"), "the top triangle points down")
-    assertEqual(m.__paint(bar.tri.down).texture, NS.Icon("chevron-up"), "the bottom one points up")
+    assertTrue(bar.triArt.up == true, "the kit's texture has no SetVertexOffset: the art")
+    assertEqual(m.__paint(bar.tri.up).texture, NS.Icon("chevron-down"), "the caret points down")
     c.done()
 end)
 
@@ -688,6 +725,40 @@ test("card header: a 44 px icon left of the name and the craft counts on the rec
     assertEqual(head.title:GetText(), node.name, "the reagent's name")
     assertEqual(head.sub[1]:GetText(), L["%s · held %d · needed %d"]:format(word, rc.have, rc.need))
     assertEqual(m.__paint(head.icon).texture, node.icon, "the reagent's icon")
+    c.done()
+end)
+
+test("card header: the icon shows the item's game tooltip; an enchant's, which makes no item, the line tooltip under its name", function()
+    -- red under: a header icon with no tooltip (round 4, the owner: "the big icon should show the
+    -- tooltip"), the recipe's tooltip where the made item's belongs, or a tooltip left up after the leave
+    local c = setup()
+    local NS, m = c.NS, c.m
+    stubSkill(NS, T100, 110)
+    local shown, hidden = {}, 0
+    local showItem, hideItem = NS.Tooltip.ShowItem, NS.Tooltip.HideItem
+    NS.Tooltip.ShowItem = function(el, id) shown[#shown + 1] = { el = el, id = id } return true end
+    NS.Tooltip.HideItem = function() hidden = hidden + 1 end
+    NS.RecipeTree.ShowRecipe(MIXED)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(390, 2000)
+    view:PaintDetail()
+    local hit = NS.TreeCard.Head(view).iconHit
+    assertTrue(hit ~= nil, "a hit frame over the icon")
+    hit:__fire("OnEnter")
+    assertEqual(#shown, 1, "the item tooltip")
+    assertTrue(shown[1].el == hit and shown[1].id == K.MADE, "the crafted item's, on the icon")
+    hit:__fire("OnLeave")
+    assertEqual(hidden, 1, "the leave hides it")
+    local Tip = m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(el, title) seen = { el = el, title = title } end
+    NS.RecipeTree.ShowRecipe(I.enchant)
+    view = NS.RecipeTree.View()
+    view:PaintDetail()
+    NS.TreeCard.Head(view).iconHit:__fire("OnEnter")
+    assertEqual(#shown, 1, "no item tooltip for an enchant")
+    assertTrue(seen ~= nil and seen.title == NS.TreeCard.HeadLines(view)[1], "the line tooltip under its name")
+    Tip.ShowLines, NS.Tooltip.ShowItem, NS.Tooltip.HideItem = real, showItem, hideItem
     c.done()
 end)
 

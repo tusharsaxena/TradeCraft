@@ -120,9 +120,9 @@ test("reagent card: the card is the icon header, then Sources and Used in tabs w
     c.done()
 end)
 
-test("reagent card: Sources rows show Source, Zone and Chance under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count", function()
+test("reagent card: Sources rows show Source, Zone and Chance / Price under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count", function()
     -- red under: a header the skin does not paint, rows of another height, a stripe on a band or on
-    -- odd rows, a band that does not fold, a vendor's price missing from Chance, or a blank chance
+    -- odd rows, a band that does not fold, a vendor's price missing from Chance / Price, a column titled Chance alone over a price (round 4), or a blank chance
     -- drawn as "0%"
     local c = setup()
     local NS, L = c.NS, c.NS.L
@@ -146,7 +146,7 @@ test("reagent card: Sources rows show Source, Zone and Chance under a SortHeader
     assertTrue(hit, "SortHeaderBar painted the column header")
     local heads = {}
     for _, fs in ipairs(list.headTexts) do if fs:IsShown() then heads[#heads + 1] = fs:GetText() end end
-    assertEqual(table.concat(heads, ","), table.concat({ L["Source"], L["Zone"], L["Chance"] }, ","), "the columns")
+    assertEqual(table.concat(heads, ","), table.concat({ L["Source"], L["Zone"], L["Chance / Price"] }, ","), "the columns")
     local band = bandRow(list, NS, L["Drops"])
     assertTrue(band ~= nil, "the Drops band:\n" .. table.concat(rowTexts(list, NS), "\n"))
     assertEqual(band.count, "3", "with its count")
@@ -161,10 +161,10 @@ test("reagent card: Sources rows show Source, Zone and Chance under a SortHeader
     local bw = washes[band.button]
     assertFalse(type(bw) == "table" and bw.stripe == true, "no stripe on a band")
     local blank = plain[3]
-    assertEqual(blank.cells[2], "", "a row with no chance leaves Chance blank")
+    assertEqual(blank.cells[2], "", "a row with no chance leaves the column blank")
     local seller
     for _, r in ipairs(plain) do if r.text:find("Fixture Seller", 1, true) then seller = r end end
-    assertEqual(seller.cells[2], "<coins 38>", "a vendor's price in the Chance column")
+    assertEqual(seller.cells[2], "<coins 38>", "a vendor's price in the Chance / Price column")
     band.button:__fire("OnClick", "LeftButton")
     assertEqual(#plainRows(list, NS), 1, "the folded band hides its rows")
     bandRow(list, NS, L["Drops"]).button:__fire("OnClick", "LeftButton")
@@ -462,7 +462,7 @@ test("reagent card: the Sources footer offers a waypoint only when a row can set
     c.done()
 end)
 
-test("reagent card: the Chance column fits a gold, silver and copper price, and the zone gives it the room", function()
+test("reagent card: the Chance / Price column fits a gold, silver and copper price, and the zone gives it the room", function()
     -- red under: a column 64 px wide, which cuts "1 g 25 s 30 c" (about 80 px) to an ellipsis
     local c = setup()
     local CL = c.NS.Constants.CARD_LIST

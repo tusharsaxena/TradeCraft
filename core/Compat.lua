@@ -433,6 +433,56 @@ function Compat.RightEdgeTabs(pf, skip)
     return reach
 end
 
+-- How far past a window's right edge a side tab may START and still be one of its column's (the
+-- tab column ForeverCore, SkillUp and the like hang off the Professions window's right edge).
+local COLUMN_REACH = 72
+
+-- The shown children of `parent` (pcall-guarded), none for a frame that cannot list them.
+local function shownKids(parent)
+    local getChildren = Compat.Field(parent, "GetChildren")
+    if type(getChildren) ~= "function" then return {} end
+    local ok, kids = pcall(function() return { getChildren(parent) } end)
+    return ok and kids or {}
+end
+
+-- `kid`'s box as a column entry relative to the edge (`right`, `top`), or nil when it is not a
+-- side tab: forbidden, hidden, wider or taller than `maxSize`, or not starting on the edge.
+local function columnEntry(kid, right, top, maxSize)
+    if Compat.Forbidden(kid) or not Compat.Shown(kid) then return nil end
+    local l, r = plainNumber(Compat.Call(kid, "GetLeft")), plainNumber(Compat.Call(kid, "GetRight"))
+    local t, b = plainNumber(Compat.Call(kid, "GetTop")), plainNumber(Compat.Call(kid, "GetBottom"))
+    if not (l and r and t and b) then return nil end
+    local w, h = r - l, t - b
+    if w <= 0 or h <= 0 or w > maxSize or h > maxSize then return nil end
+    if l < right - EDGE_SLACK or l > right + COLUMN_REACH or r <= right then return nil end
+    return { x = l - right, y = top - t, w = w, h = h }
+end
+
+--- The side tabs hanging off `pf`'s right edge, whoever made them (round 4: the Recipe tree's side
+--- button finds its slot among them): every shown child of `pf` or of UIParent at most `maxSize` px
+--- each way that starts within EDGE_SLACK px inside the edge and at most COLUMN_REACH px past it, as
+--- { x, y, w, h } (x px past the edge, y px down from `pf`'s top), top first. `skip` names our own
+--- frames. Every read is pcall-guarded and secret-guarded; none with no readable edge.
+--- @param pf table
+--- @param skip table|nil
+--- @param maxSize number
+--- @return table
+function Compat.EdgeColumn(pf, skip, maxSize)
+    local right, top = plainNumber(Compat.Call(pf, "GetRight")), plainNumber(Compat.Call(pf, "GetTop"))
+    if not (right and top) then return {} end
+    local out, seen = {}, {}
+    for _, parent in ipairs({ pf, UIParent }) do
+        for _, kid in ipairs(parent and shownKids(parent) or {}) do
+            if kid ~= pf and not seen[kid] and not (skip and skip[kid]) then
+                seen[kid] = true
+                out[#out + 1] = columnEntry(kid, right, top, maxSize)
+            end
+        end
+    end
+    table.sort(out, function(a, b) return a.y < b.y end)
+    return out
+end
+
 --- Whether the merchant window is open (MerchantFrame shown; false without it or when forbidden).
 --- @return boolean
 function Compat.MerchantOpen()
