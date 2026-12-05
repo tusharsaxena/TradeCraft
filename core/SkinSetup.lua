@@ -63,6 +63,19 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- and stone steel, cloth and leather tan, food orange, elemental and enchanting violet, the rest gray.
 -- They are meaning colors (skinning-§9: a category hue where the color is the information), so they
 -- follow no library token and keep their hue under every skin: a named meaning table, no companion.
+-- Round 3 R1 (ItemTree's skill bar): a 1 px outer edge in `tc.barOuter` (the mockup's #4a3f2c, the
+-- skin's window border elsewhere) round the `tc.barEdge` border; a gloss on each band, a light at the
+-- top in `tc.barGlossHi` (white at 0.28) fading to a shade at the bottom in `tc.barGlossLo` (black at
+-- 0.35), a light and a shade rather than a hue, so they follow no library token; and the needle's
+-- glow in `tc.barNeedleGlow` (white at 0.7, the skin's body text elsewhere, as `tc.barMarker`). The
+-- row ↗ mark's glow under the pointer is `tc.markGlow` (gold at 0.6, the skin's own glow color,
+-- `glow.color`, elsewhere). Round 3 R2 (the separated right pane): the right pane's fill in
+-- `tc.paneBg` (the mockup's #0f0d0a, the skin's inset fill, `input.bg`, elsewhere), behind a 2 px
+-- divider in `tc.paneDivider` (black, the skin's bar border elsewhere) and a 1 px hairline in
+-- `tc.paneHairline` (the mockup's #3a3122, the skin's window border elsewhere). Round 3 R3: the
+-- reagent card's tab underline drawn without the library (modules/TreeCardList.lua) in `tc.tabLine`
+-- (gold, the library's selected-tab line, `tab.onLine`, when it is there): an owner token, so the
+-- fallback facade, which resolves owner tokens alone, still answers it.
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -85,6 +98,15 @@ NS.SKIN_TOKENS = {
     ["tc.barTrough"]    = { default = { 0.051, 0.047, 0.039, 1 }, follow = "bar.bg" },
     ["tc.barFill"]      = { default = { 0.310, 0.561, 0.847, 1 }, follow = "bar.fill" },
     ["tc.barDone"]      = { default = { 0.345, 0.761, 0.353, 1 }, follow = "sem.good" },
+    ["tc.barOuter"]     = { default = { 0.290, 0.247, 0.173, 1 }, follow = "win.border" },
+    ["tc.barGlossHi"]   = { default = { 1, 1, 1, 0.28 } },
+    ["tc.barGlossLo"]   = { default = { 0, 0, 0, 0.35 } },
+    ["tc.barNeedleGlow"] = { default = { 1, 1, 1, 0.7 }, follow = "text.body" },
+    ["tc.markGlow"]     = { default = { 1, 0.82, 0, 0.6 }, follow = "glow.color" },
+    ["tc.paneBg"]       = { default = { 0.059, 0.051, 0.039, 1 }, follow = "input.bg" },
+    ["tc.paneDivider"]  = { default = { 0, 0, 0, 1 }, follow = "bar.border" },
+    ["tc.paneHairline"] = { default = { 0.227, 0.192, 0.133, 1 }, follow = "win.border" },
+    ["tc.tabLine"]      = { default = { 1, 0.82, 0, 1 }, follow = "tab.onLine" },
     ["tc.catHerb"]      = { default = { 0.435, 0.827, 0.478, 1 } },
     ["tc.catMetal"]     = { default = { 0.620, 0.659, 0.718, 1 } },
     ["tc.catHide"]      = { default = { 0.800, 0.620, 0.400, 1 } },

@@ -114,16 +114,14 @@ test("parity: the degraded load completes: options, slash, launcher, the window 
     rows[1].select:__fire("OnEnter")
     rows[1].select:__fire("OnLeave")
     NS2.ToggleTestMode()
-    -- the Mats tree (v0.2.0's M4): a right-click opens no menu (the stub answers nil) and never
-    -- errors; the swap and the history answer without the library
-    assertTrue(NS2.MatsTree.ShowItem(990203), "the Mats tree still opens without LibKa0s")
-    local mrows = NS2.MatsTree.View():Rows()
+    -- the mat view (round 3 R4: the Mats tree's job): a slot's route and a row's right-click open no
+    -- menu (the stub answers nil) and never error without the library
+    assertTrue(NS2.RecipeTree.ShowUsedIn(990203), "the mat view still opens without LibKa0s")
+    local mrows = NS2.RecipeTree.View():Rows()
     assertTrue(#mrows >= 1, "its root row")
     mrows[1].select:__fire("OnClick", "RightButton")
     mrows[1].select:__fire("OnClick", "LeftButton")
-    NS2.TreeNav.Swap(NS2.MatsTree.View(), "mats")
-    NS2.TreeNav.Swap(NS2.RecipeTree.View(), "recipe")
-    assertTrue(NS2.MatsTree.Back() == false, "nothing behind")
+    assertTrue(NS2.MatsTree == nil, "no Mats tree on a degraded load either")
     -- the recipe card (v0.2.0's M5): a recipe row selected paints its card; its skill bar (the
     -- window redo's R2) is plain textures, so it needs no library either
     NS2.RecipeTree.ShowRecipe(990001)
@@ -135,4 +133,53 @@ test("parity: the degraded load completes: options, slash, launcher, the window 
     assertTrue(NS2.ShoppingWindow.IsShown(), "the shopping list still opens without LibKa0s")
     assertTrue(NS2.ShoppingWindow.Chrome().title:GetText() == "TradeCraft - Shopping List", "titled")
     NS2.ShoppingWindow.Hide()
+end)
+
+-- round 3 R4: the Mats tree is retired whole, so nothing the addon ships may still name it.
+-- Matched against each line lowercased, so "mats tree" in any case is caught.
+local RETIRED = { "MatsTree", "MATS_TREE", "matsPoint", "Mats tree" }
+-- The one exemption: the migration step that drops the stored key has to name it (core/Database.lua's
+-- 2 -> 3 step), and only that word, only there.
+local EXEMPT = { ["core/Database.lua"] = { matsPoint = true } }
+
+-- The TOC, every core/modules/settings/defaults/locales file it loads, and (where io.popen answers)
+-- every such file on disk, loaded or not.
+local function shippedFiles()
+    local out, seen = { "TradeCraft.toc" }, {}
+    local function add(path)
+        if not seen[path] and (path:match("^core/") or path:match("^modules/") or path:match("^settings/")
+            or path:match("^defaults/") or path:match("^locales/")) then
+            seen[path] = true
+            out[#out + 1] = path
+        end
+    end
+    for _, rel in ipairs(dofile("tests/_kit/loader.lua").tocFiles("TradeCraft.toc")) do add(rel) end
+    local ok, p = pcall(io.popen, "find core modules settings defaults locales -name '*.lua' 2>/dev/null")
+    if ok and p then
+        for line in p:lines() do add(line) end
+        p:close()
+    end
+    return out
+end
+
+test("retirement: no source file, TOC line, constant or locale key names the Mats tree", function()
+    -- red under: a caller, a constant, a comment, a TOC line or a locale key left behind by the
+    -- retired Mats tree window (the round 3 spec's decision 7)
+    local hits = {}
+    local files = shippedFiles()
+    assertTrue(#files > 20, "the scan found the addon's files")
+    for _, path in ipairs(files) do
+        local f = assert(io.open(path, "rb"))
+        local n = 0
+        for line in f:lines() do
+            n = n + 1
+            for _, word in ipairs(RETIRED) do
+                local exempt = EXEMPT[path] and EXEMPT[path][word]
+                if not exempt and line:lower():find(word:lower(), 1, true) then hits[#hits + 1] = ("%s:%d %s"):format(path, n, word) end
+            end
+        end
+        f:close()
+    end
+    assertTrue(#hits == 0, #hits .. " hit(s):\n" .. table.concat(hits, "\n"))
+    assertTrue(NS.MatsTree == nil, "no NS.MatsTree")
 end)

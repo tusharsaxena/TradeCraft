@@ -231,7 +231,7 @@ function SL.TooltipExtras(slot)
     local need = shoppingNeed(slot.itemID)
     local first = need and L["Shopping list: need %d more"]:format(need) or L["Held: %d"]:format(slot.n or 0)
     return { { left = first, token = "gtip.title" },
-             { left = L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"], token = "gtip.muted", wrap = false } }
+             { left = L["Click: where it's used · Shift-click: link · Alt-click: hide · Right-click: menu"], token = "gtip.muted", wrap = false } }
 end
 
 -- What a slot's tooltip opens beside: the whole bar, or the bar and its open flyout (main first)

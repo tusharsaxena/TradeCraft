@@ -1,6 +1,7 @@
 -- tests/test_docs.lua — the doc set kept in step with the code it describes (the window redo's R7):
 -- the module map against the TOC, the smoke page's index and pending sign-off against its checks,
--- the hub's links to the designs and plans, and the README's word on the window redo's surfaces.
+-- the hub's links to the designs and plans, and the README's word on the window redo's surfaces;
+-- Recipe Tree round 3's R5 adds its sign-off row, the retired Mats tree checks and its README answers.
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 local Loader = dofile("tests/_kit/loader.lua")
@@ -99,26 +100,83 @@ end)
 local REDO_CHECKS = "TREE-14, TREE-17, TREE-22..25, NAV-1, CARD-2..8, TOOLTIP-1..3, BAR-7, BAR-9, "
     .. "BAR-10, BAR-15, BAR-16, BAR-18..26, TRACK-1..6, TEST-1"
 
-test("docs: the pending sign-off owes every smoke check the window redo changed", function()
+-- the smoke checks a pending sign-off row owes: the row whose Origin starts with `origin`, its ID cell
+-- expanded, checked against `checks` (every one a check on the page, every one owed)
+local function assertOwed(origin, checks)
     local smoke = read("docs/smoke-tests.md")
     local _, defined = smokeChecks(smoke)
     local owed
     for _, line in ipairs(lines(section(smoke, "Pending sign-off"))) do
-        local ids, origin = line:match("^| ([^|]-) | ([^|]-) |")
-        if origin and origin:find("^the window redo round") then owed = expandIds(ids) end
+        local ids, from = line:match("^| ([^|]-) | ([^|]-) |")
+        if from and from:find(origin, 1, true) == 1 then owed = expandIds(ids) end
     end
     -- red under: no round row, so the owner's one pre-merge pass has no list to walk
-    assertTrue(owed ~= nil, "a pending sign-off row whose Origin reads `the window redo round`")
+    assertTrue(owed ~= nil, "a pending sign-off row whose Origin reads `" .. origin .. "`")
     local missing = {}
-    for id in pairs(expandIds(REDO_CHECKS)) do
+    for id in pairs(expandIds(checks)) do
         assertTrue(defined[id], id .. " is a check on the page")
         if not owed[id] then missing[#missing + 1] = id end
     end
     table.sort(missing)
     assertEqual(#missing, 0, "not owed: " .. table.concat(missing, ", "))
+end
+
+test("docs: the pending sign-off owes every smoke check the window redo changed", function()
+    assertOwed("the window redo round", REDO_CHECKS)
 end)
 
--- the three rounds' designs and plans, the floor of what the hub must link even where io.popen is missing
+-- every smoke check Recipe Tree round 3 added (R5) or rewrote (R1..R4), as the plan's milestones list them
+local ROUND3_CHECKS = "TREE-14, TREE-17, TREE-18, TREE-22..25, TREE-27, TREE-28, NAV-1..4, NAV-7, "
+    .. "CARD-2, CARD-3, CARD-7..12, BAR-8, BAR-12, BAR-16, BAR-27, TEST-1"
+
+test("docs: the pending sign-off owes every smoke check round 3 added or rewrote", function()
+    -- red under: the round's new rows (TREE-27, CARD-9..12, NAV-7, BAR-27) or its sign-off row missing
+    assertOwed("Recipe Tree round 3", ROUND3_CHECKS)
+end)
+
+-- the smoke page's checks as blocks: { id = "PFX-N", text = <the check's lines>, retired = bool }, a
+-- block running to the next check, heading, blank line or table row; retired only when its first line
+-- opens `- **PFX-N.** Retired in`
+local function smokeBlocks(smoke)
+    local out, cur = {}, nil
+    -- split here rather than with lines(): its gmatch also yields an empty match between lines, which
+    -- would read as a blank line and end every block after its first line
+    for line in (smoke .. "\n"):gmatch("(.-)\r?\n") do
+        local id = line:match("^%- %*%*(%u+%-%d+)%.")
+        if id then
+            cur = { id = id, text = line, retired = line:find("^%- %*%*%u+%-%d+%.%*%* Retired in") ~= nil }
+            out[#out + 1] = cur
+        elseif line:find("^#") or line:find("^%s*$") or line:find("^|") then
+            cur = nil
+        elseif cur then
+            cur.text = cur.text .. "\n" .. line
+        end
+    end
+    return out
+end
+
+test("docs: no live smoke check sends the tester to the Mats tree", function()
+    local smoke = read("docs/smoke-tests.md")
+    local _, defined = smokeChecks(smoke)
+    local live, dangling = {}, {}
+    for _, b in ipairs(smokeBlocks(smoke)) do
+        -- red under: a check still walking the tester through the retired window
+        if b.text:lower():find("mats tree", 1, true) and not b.retired then live[#live + 1] = b.id end
+        if b.retired then
+            -- red under: a retired row pointing at a check that does not exist (CARD-12, BAR-27), each
+            -- ID of a range (`CARD-9..12`) checked, not only its first
+            for token in b.text:gmatch("%u+%-%d+[%.%d]*") do
+                for ref in pairs(expandIds((token:gsub("%.+$", "")))) do
+                    if ref ~= b.id and not defined[ref] then dangling[#dangling + 1] = b.id .. " -> " .. ref end
+                end
+            end
+        end
+    end
+    assertEqual(#live, 0, "live checks naming the Mats tree: " .. table.concat(live, ", "))
+    assertEqual(#dangling, 0, "retired rows naming missing checks: " .. table.concat(dangling, ", "))
+end)
+
+-- the rounds' designs and plans, the floor of what the hub must link even where io.popen is missing
 local KNOWN_DESIGNS = {
     "superpowers/specs/2026-12-04-tradecraft-design.md",
     "superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md",
@@ -126,6 +184,8 @@ local KNOWN_DESIGNS = {
     "superpowers/plans/2026-12-04-tradecraft.md",
     "superpowers/plans/2026-12-04-tradecraft-v0.2.0.md",
     "superpowers/plans/2026-12-04-tradecraft-window-redo.md",
+    "superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md",
+    "superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md",
 }
 
 -- every .md under docs/superpowers/specs and plans, as "superpowers/<dir>/<file>", sorted; the known
@@ -176,4 +236,16 @@ test("docs: the README tells where the shopping list opens and how to keep, hide
     for _, needle in ipairs({ "shop mark", "band" }) do
         assertTrue(usage:find(needle, 1, true) ~= nil, "Usage names the " .. needle)
     end
+end)
+
+test("docs: the README tells where the Mats tree went and how the details pane folds", function()
+    local readme = read("README.md")
+    -- red under: round 3 shipped with the FAQ silent on the retired window and Usage silent on the fold
+    assertTrue(section(readme, "FAQ"):find("Where did the Mats tree go?", 1, true) ~= nil,
+        "the FAQ asks Where did the Mats tree go?")
+    local usage = section(readme, "Usage")
+    for _, needle in ipairs({ "fold mark", "Sources", "Used in" }) do
+        assertTrue(usage:find(needle, 1, true) ~= nil, "Usage names " .. needle)
+    end
+    assertTrue(not usage:lower():find("mats tree", 1, true), "Usage no longer names the Mats tree")
 end)

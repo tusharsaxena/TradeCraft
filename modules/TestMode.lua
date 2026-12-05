@@ -1,7 +1,7 @@
 local _, NS = ...
 -- modules/TestMode.lua — what test mode shows (preview-mode; the plan's M8): the design mockup's
--- sample values (https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd, its Mats bar, Docked mats tree
--- and Extras boards) for the mats bar, the Recipe tree window, the tracker and one item tooltip, so
+-- sample values (https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd, its Mats bar, docked tree and
+-- Extras boards) for the mats bar, the Recipe tree window, the tracker and one item tooltip, so
 -- every surface can be seen, placed and skinned on a character with no profession, no mats and no
 -- ForeverDB.
 --
@@ -68,7 +68,7 @@ end
 
 -- ── the Recipe tree ────────────────────────────────────────────────────────────────────────────
 
--- The mockup's Docked mats tree: Bronze Tube (recipe 3938) x3, in NS.TreeModel:Build's node shape
+-- The mockup's docked tree board: Bronze Tube (recipe 3938) x3, in NS.TreeModel:Build's node shape
 -- (modules/TreeModel.lua). Bronze Bar 2/6 from Smelt Bronze (Copper Bar, held, and Tin Bar from Tin
 -- Ore 1/2), Weak Flux 0/3 from a vendor. Icons and notes are filled at call time.
 -- The English names stand in until the client has the item cached (a game-content name, never a
@@ -162,47 +162,39 @@ function TMODE.CardSample()
     return card
 end
 
--- ── the Mats tree ────────────────────────────────────────────────────────────────────────────
+-- ── the reagent card's lists ────────────────────────────────────────────────────────────────
 
--- The Mats tree's sample (v0.2.0's M4): Copper Bar (2840, 5 held, as the tree sample's) and four
--- recipes using it, in NS.TreeModel's used-in node shape: Smelt Bronze (2659, Bronze Bar 2841) and
--- Copper Tube (3924, item 4361) known, Rough Copper Bomb (3923, item 4360) and Copper Chain Pants
--- (2662, item 2852) not learned. The recipes are game content; every count is invented. The English
--- names stand in for the recipes (a recipe's name is no item read) and for the bar until it is cached.
-local MATS = {
-    { 2659, 2841, "Smelt Bronze", 1, true, 5 },
-    { 3924, 4361, "Copper Tube", 2, true, 2 },
-    { 3923, 4360, "Rough Copper Bomb", 1, false },
-    { 2662, 2852, "Copper Chain Pants", 4, false },
+-- The reagent card's sample lists (round 3 R3), in NS.ReagentCard's Sources and UsedIn shapes, for
+-- Copper Ore (2770): a Kobold Tunneler's drop and two Copper Veins, then Smelt Copper (2657, Copper Bar
+-- 2840) known and Rough Copper Bomb (3923, item 4360) not learned. The creature, the node, the zones
+-- and the recipes are game content (their English names stand in, as the recipes' do); every chance
+-- and count is INVENTED. No row carries a source record, so nothing can be waypointed.
+local LISTS = {
+    drops = { { "Kobold Tunneler", "Elwynn Forest", 0.04 } },
+    nodes = { { "Copper Vein", "Elwynn Forest", 0.62 }, { "Copper Vein", "Dun Morogh", 0.58 } },
+    used = { { 2657, 2840, "Smelt Copper", 1, true, 7 }, { 3923, 4360, "Rough Copper Bomb", 1, false } },
 }
 
-local function matsRow(root, r)
-    local per, known = r[4], r[5]
-    local node = { key = root.key .. "/r" .. r[1], depth = 0, recipeID = r[1], itemID = r[2], name = r[3],
-                   need = per, have = math.min(root.have, per), satisfied = root.have >= per, kind = "crafted",
-                   known = known, can = r[6], cached = true, children = {} }
-    node.icon = NS.Compat.ItemIcon(r[2]) or NS.TreeModel.PLACEHOLDER_ICON
-    node.note = L["Uses %d"]:format(per)
-    if not known then node.note = L["%s · not learned"]:format(node.note) end
-    return node
+local function sampleRows(list, kind)
+    local out = {}
+    for _, r in ipairs(list) do out[#out + 1] = { name = r[1], zone = r[2], chance = r[3], kind = kind } end
+    return out
 end
 
---- The Mats tree's sample root (a fresh copy each call).
+--- The reagent card's sample lists (a fresh copy each call): { sources, usedIn }.
 --- @return table
-function TMODE.MatsRoot()
-    local root = { key = "u2840", root = true, usedIn = true, itemID = 2840, depth = -1, need = 0, have = 5,
-                   kind = "crafted", cached = true, children = {} }
-    root.name = NS.Compat.ItemName(2840) or "Copper Bar"
-    root.icon = NS.Compat.ItemIcon(2840) or NS.TreeModel.PLACEHOLDER_ICON
-    for _, r in ipairs(MATS) do root.children[#root.children + 1] = matsRow(root, r) end
-    root.note = L["Used in %d recipes"]:format(#root.children)
-    return root
-end
-
---- The Mats tree sample's status line, as the Footer shows a used-in count.
---- @return string
-function TMODE.MatsStatus()
-    return L["Used in %d recipes · %d known"]:format(#MATS, 2)
+function TMODE.ReagentLists()
+    local sources = { itemID = 2770, name = NS.Compat.ItemName(2770) or "Copper Ore", count = 3, bands = {
+        { kind = "drop", title = L["Drops"], rows = sampleRows(LISTS.drops, "drop") },
+        { kind = "node", title = L["Gathering nodes"], rows = sampleRows(LISTS.nodes, "node") },
+    } }
+    local usedIn = { itemID = 2770, rows = {}, count = #LISTS.used, known = 0 }
+    for _, r in ipairs(LISTS.used) do
+        usedIn.rows[#usedIn.rows + 1] = { recipeID = r[1], madeID = r[2], name = r[3], uses = r[4], known = r[5],
+                                          can = r[6], icon = NS.Compat.ItemIcon(r[2]) or NS.TreeModel.PLACEHOLDER_ICON }
+        if r[5] then usedIn.known = usedIn.known + 1 end
+    end
+    return { sources = sources, usedIn = usedIn }
 end
 
 -- ── the tracker ──────────────────────────────────────────────────────────────────────────────

@@ -79,3 +79,23 @@ test("launcher: each entry runs the verb's own handler and reads its state", fun
     entry(openMenu(), "Test mode").onSelect()
     assertTrue(not NS.IsTestMode(), "and off")
 end)
+
+test("slash and launcher: no verb or launcher entry was the Mats tree's; /tc help lists none", function()
+    -- red under: a verb or a launcher entry added for the retired Mats tree, or help still naming it
+    -- (round 3 R4's builder decision: none opened it, so nothing is aliased and nothing is added)
+    assertTrue(NS.MatsTree == nil, "no Mats tree to open")
+    for _, e in ipairs(NS.COMMANDS) do
+        local text = (e[1] .. " " .. e[2]):lower()
+        assertTrue(text:find("mats tree", 1, true) == nil and text:find("matstree", 1, true) == nil,
+            "verb " .. e[1] .. ": " .. e[2])
+    end
+    NS.db.profile.skin.pickerSeen = true
+    NS.addon:OnEnable()
+    for _, r in ipairs(openMenu()) do
+        assertTrue(tostring(r.label):lower():find("mats tree", 1, true) == nil, "launcher entry " .. tostring(r.label))
+    end
+    M.__resetPrinted()
+    NS.Slash:OnSlash("help")
+    local out = table.concat(M.__printed(), "\n"):lower()
+    assertTrue(out:find("mats tree", 1, true) == nil, "help lists no Mats tree:\n" .. out)
+end)

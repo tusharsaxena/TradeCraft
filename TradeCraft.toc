@@ -125,8 +125,11 @@ modules\TreeNav.lua
 # and its handler on NS.addon and takes a bus target at FILE SCOPE (its kept zones drop on a zone
 # change and on FDB_LOADED), so it follows core\Bus.lua and core\TradeCraft.lua. NS.TreeCardBar (the
 # recipe card's skill bar) and NS.TreeCard (the Recipe tree's right pane, painting them; v0.2.0's M5,
-# the window redo's R2) are conventional, read by the Recipe tree at call time.
+# the window redo's R2) are conventional, read by the Recipe tree at call time; so are NS.ReagentCard (the
+# reagent card's Sources and Used in models) and NS.TreeCardList (their tabbed list; round 3 R3).
 modules\RecipeCard.lua
+modules\ReagentCard.lua
+modules\TreeCardList.lua
 modules\TreeCardBar.lua
 modules\TreeCard.lua
 # LOAD-BEARING: NS.TreeView appends NS.FEATURE_EVENTS rows, a stand-down step and handlers on NS.addon
@@ -140,9 +143,6 @@ modules\RecipeTree.lua
 # Conventional: NS.TreeReopen (the Recipe tree's reopen tab on the Professions window's right edge,
 # shown while the tree is closed), built on first need and called by NS.RecipeTree at call time.
 modules\TreeReopen.lua
-# Conventional: NS.MatsTree (a mat and the recipes that use it, a floating window built on first open),
-# read by the mats bar, NS.TreeNav, test mode and the lifecycle at call time.
-modules\MatsTree.lua
 # Conventional: NS.MatsBarItems (the mats bar's item resolver: Always show, Never show, the category
 # overrides and the player's own categories; the window redo's R6), read by the bar, its slot menu and
 # the Mats bar page at call time.

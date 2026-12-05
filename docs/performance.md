@@ -9,7 +9,7 @@ descriptor's `L.PANEL_TITLE_SUFFIX`).
 
 | Bucket | Bracketed in | `within` | Measures |
 |---|---|---|---|
-| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for both tree windows: the Recipe tree in either placement, docked or floating (`modules/RecipeTree.lua`), and the Mats tree (`modules/MatsTree.lua`, v0.2.0's M4; no key of its own) | — | one rebuild of a tree's model and roll-up and its repaint, the recipe card's paint included (v0.2.0's M5: `NS.TreeCard.Paint` runs inside the Recipe tree's refresh, no key of its own) |
+| `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for the Recipe tree in either placement, docked or floating (`modules/RecipeTree.lua`; the mat view included, and v0.2.0's used-in window until round 3 R4 retired it) | — | one rebuild of a tree's model and roll-up and its repaint, the recipe card's paint included (v0.2.0's M5: `NS.TreeCard.Paint` runs inside the Recipe tree's refresh, no key of its own) |
 | `bar` | `modules/MatsBar.lua` `MB.Refresh` | — | one rebuild of the mats bar |
 | `bags` | `modules/Counts.lua`, the debounce timer's callback | — | one bag-generation bump: the cache cleared and `BAGS_CHANGED` sent, so every subscriber's recompute is inside it |
 | `known` | `modules/Known.lua`, the debounce timer's callback | — | one known-recipe refresh: the open profession's learned list read and compared, and `KNOWN_CHANGED` sent when it changed |

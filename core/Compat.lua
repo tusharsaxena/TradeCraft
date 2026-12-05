@@ -8,7 +8,8 @@ local _, NS = ...
 -- the hooks the reagent badges hang on, Auctionator's frame under the reagents and the map reads of
 -- the badges' detail line (the plan's M4), the mats bar's bag scan and links (M6), and the extras'
 -- world positions and merchant (M7), and the recipe card's reads (v0.2.0's M5): the skill thresholds,
--- the player's skill, an item's Use text and sell price, and Auctionator's auction price.
+-- the player's skill, an item's Use text and sell price, and Auctionator's auction price, and the
+-- card's paint reads (round 3 R1): a vertical gradient, a triangle cut from a texture, a spell's icon.
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret
 -- first, a missing API answers its documented absent value and never raises.
@@ -835,4 +836,83 @@ function Compat.AuctionPrice(itemID)
     local ok, v = pcall(api.GetAuctionPriceByItemID, NS.Constants.PRICES.AUCTION_CALLER, itemID)
     v = ok and plainNumber(v) or nil
     return v and v > 0 and v or nil
+end
+
+-- ── the card's paint reads (round 3 R1) ─────────────────────────────────────────────────────
+
+-- `obj`'s method `name`, or nil. Read under pcall: a region that does not model a method may raise
+-- on the read itself (the kit's paint recorder does, as an unknown method fails in the client).
+local function method(obj, name)
+    local ok, fn = pcall(function() return obj[name] end)
+    if ok and type(fn) == "function" then return fn end
+    return nil
+end
+
+local function rgba(c) return c[1] or 1, c[2] or 1, c[3] or 1, c[4] or 1 end
+
+--- A gradient on texture `tex` from `top` to `bottom` ({ r, g, b, a } each) along `orientation`
+--- ("VERTICAL": `top` at the top; "HORIZONTAL": `top` at the right end, `bottom` at the left, the
+--- client's max and min). The modern SetGradient with two CreateColor colors (its minimum is
+--- the bottom), else the older SetGradientAlpha with the eight numbers. Answers whether one drew.
+--- @param tex table
+--- @param orientation string
+--- @param top table
+--- @param bottom table
+--- @return boolean
+function Compat.SetGradient(tex, orientation, top, bottom)
+    if type(tex) ~= "table" or type(top) ~= "table" or type(bottom) ~= "table" then return false end
+    local set = method(tex, "SetGradient")
+    if set and type(CreateColor) == "function" then
+        local ok = pcall(set, tex, orientation, CreateColor(rgba(bottom)), CreateColor(rgba(top)))
+        if ok then return true end
+    end
+    local old = method(tex, "SetGradientAlpha")
+    if not old then return false end
+    local br, bg, bb, ba = rgba(bottom)
+    local tr, tg, tb, ta = rgba(top)
+    return (pcall(old, tex, orientation, br, bg, bb, ba, tr, tg, tb, ta))
+end
+
+-- The vertices SetVertexOffset numbers (the client's UPPER_LEFT 1, LOWER_LEFT 2, UPPER_RIGHT 3,
+-- LOWER_RIGHT 4): a triangle pointing `dir` is the quad with its two corners on the other side moved
+-- together to the middle.
+local TRI_CORNERS = { DOWN = { 2, 4 }, UP = { 1, 3 } }
+local TRI_ART = { DOWN = "chevron-down", UP = "chevron-up" }
+
+--- Cut texture `tex` (a color texture, already sized) into a solid triangle pointing `dir` ("UP" or
+--- "DOWN") through SetVertexOffset. Without that method (or when either move raises, which puts the
+--- quad back square first), the declared chevron art pointing the same way (NS.Icon), sized square
+--- on the texture's width so it is not squashed. Answers true for the triangle, false for the art.
+--- @param tex table
+--- @param dir string
+--- @return boolean
+function Compat.Triangle(tex, dir)
+    if type(tex) ~= "table" then return false end
+    local corners = TRI_CORNERS[dir] or TRI_CORNERS.DOWN
+    local offset = method(tex, "SetVertexOffset")
+    local w = tonumber(tex:GetWidth()) or 0
+    if offset then
+        if pcall(offset, tex, corners[1], w / 2, 0) then
+            if pcall(offset, tex, corners[2], -w / 2, 0) then return true end
+            pcall(offset, tex, corners[1], 0, 0)
+        end
+    end
+    local art = NS.Icon and NS.Icon(TRI_ART[dir] or TRI_ART.DOWN)
+    local setTexture, setSize = method(tex, "SetTexture"), method(tex, "SetSize")
+    if art and setTexture then pcall(setTexture, tex, art) end
+    if setSize and w > 0 then pcall(setSize, tex, w, w) end
+    return false
+end
+
+--- A spell's icon (C_Spell.GetSpellTexture): a plain file id or path, nil without the API, for an
+--- unknown spell or on a secret answer. The recipe card's header reads it for an enchant, which makes
+--- no item to take an icon from.
+--- @param spellID number
+--- @return number|string|nil
+function Compat.SpellIcon(spellID)
+    local api = C_Spell
+    if type(spellID) ~= "number" or type(api) ~= "table" or type(api.GetSpellTexture) ~= "function" then return nil end
+    local ok, icon = pcall(api.GetSpellTexture, spellID)
+    if not ok or icon == nil or Compat.IsSecret(icon) then return nil end
+    return icon
 end

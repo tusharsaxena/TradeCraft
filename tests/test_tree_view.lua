@@ -69,7 +69,8 @@ test("tree view: select lists the node's sources, grouped by kind, best first", 
     local row = rowFor(view, F.blade)
     row.select:__fire("OnClick")
     assertEqual(view:Selected(), row.node.key)
-    local lines = view:SourceLines()
+    local lines = {}   -- the source list's lines (round 3 R3: the Recipe tree's card lists them in tabs)
+    for _, l in ipairs(NS.TreeView.SourcesFor(row.node)) do lines[#lines + 1] = l.text end
     local text = texts(lines)
     local vendors = text:find(L["Vendors"], 1, true)
     local drops = text:find(L["Drops"], 1, true)
@@ -93,8 +94,8 @@ test("tree view: missing preset shows needs-ForeverDB note", function()
         local herb = rowFor(view, I.herb)
         assertEqual(herb.node.note, L["Source needs ForeverDB"], preset .. ": the herb's note")
         herb.select:__fire("OnClick")
-        assertTrue(texts(view:SourceLines()):find(L["Source needs ForeverDB"], 1, true) ~= nil,
-            preset .. ": the source pane says so")
+        local shown = NS.TreeCardList.Rows(view.cardList)   -- round 3 R3: the card's Sources list
+        assertTrue(#shown == 1 and shown[1].text == L["Source needs ForeverDB"], preset .. ": the Sources list says so")
         assertEqual(rowFor(view, I.bar).node.kind, "crafted", preset .. ": crafted still works from the recipe table")
         c.done()
     end
@@ -242,22 +243,21 @@ test("tree view: a limited vendor line carries its stock", function()
     c.done()
 end)
 
-test("tree view: the Mats tree's used-in root lists the recipes using the item, with no action on the root", function()
-    -- red under: the window opened on the item's crafting tree, or Track enabled on a used-in root
+test("tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing", function()
+    -- red under: the mat view opened on the item's crafting tree, Track enabled on a mat root, or the
+    -- status line not counting its users (round 3 R4: the Mats tree's used-in window is the mat view)
     local c = setup()
     local NS = c.NS
     c.learn(I.dagger)
-    NS.MatsTree.ShowItem(I.herb)
-    local view = NS.MatsTree.View()
-    assertTrue(view:Root().usedIn, "the used-in root")
-    local rows = view:Rows()
-    assertEqual(#rows, 3, "the item, then its two recipes")
-    assertEqual(rows[2].name:GetText(), "Fixture Dagger", "the known recipe first")
-    assertFalse(view:Actions().track:IsEnabled(), "nothing to track from a used-in root")
+    NS.RecipeTree.ShowUsedIn(I.herb)
+    local view = NS.RecipeTree.View()
+    assertTrue(view:Root().mat, "the mat root")
+    assertEqual(#view:Rows(), 1, "the item alone")
+    assertFalse(view:Actions().track:IsEnabled(), "nothing to track from a mat root")
     assertTrue(view:Status():find(NS.L["Used in %d recipes · %d known"]:format(2, 1), 1, true) ~= nil,
         "the status line counts the recipes")
     NS.RecipeTree.ShowItem(I.herb)
-    assertFalse(NS.RecipeTree.View():Root().usedIn == true, "the Recipe tree's ShowItem is the crafting tree")
+    assertFalse(NS.RecipeTree.View():Root().mat == true, "the Recipe tree's ShowItem is the crafting tree")
     c.done()
 end)
 
@@ -268,14 +268,38 @@ test("tree view: a recipe root's craft counts lead its card, not the one-line st
     local NS, L = c.NS, c.NS.L
     NS.RecipeTree.ShowRecipe(I.dagger)
     local view = NS.RecipeTree.View()
-    assertEqual(view:SourceLines()[1], "Fixture Dagger", "the card's name first")
-    local first = view:SourceLines()[2] or ""
+    -- round 3 R1: the name and the craft counts are the card's icon header, over its line list
+    local head = NS.TreeCard.HeadLines(view)
+    assertEqual(head[1], "Fixture Dagger", "the card's name first")
+    local first = head[2] or ""
     assertTrue(first:find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == 1, first)
+    assertTrue((view:SourceLines()[1] or ""):find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
+        "not repeated in the line list")
     assertTrue(view:Status():find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
         "not in the status line")
     rowFor(view, I.herb).select:__fire("OnClick")
-    first = view:SourceLines()[1] or ""
+    first = table.concat(NS.TreeCard.Lines(view), "\n")
     assertTrue(first:find(L["Craft now: %d · after sub-crafts: +%d"]:sub(1, 10), 1, true) == nil,
         "a selected reagent lists its own sources")
+    c.done()
+end)
+
+test("tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line", function()
+    -- red under: the scroll clamp counting the first visible line's gap, which the paint never draws,
+    -- so the list stops one line early with an empty band under it
+    local c = setup()
+    local NS = c.NS
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(390, 295)
+    local lines = {}
+    for i = 1, 20 do lines[i] = { text = "line " .. i, h = 20, gap = 10 } end
+    view.srcOffset = 99
+    NS.TreeView.PaintLines(view, lines)
+    -- 10 lines take 20 + 9 * 30 = 290 px with no gap above the first: they fit the 295 px pane
+    assertEqual(view.srcOffset, 10, "the clamp leaves the last ten lines in view")
+    local last
+    for _, b in ipairs(view.lines) do if b:IsShown() then last = b end end
+    assertTrue(last ~= nil and last.entry == lines[20], "the last line is painted")
     c.done()
 end)

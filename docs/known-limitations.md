@@ -46,12 +46,27 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   on the next frame); a tab parented elsewhere, or one that appears while the window is already
   shown, is not seen until the next show (smoke row TREE-6). The v0.1.0 collapse tab is gone: the
   `Recipe tree ›` button opens and closes the tree.
-- Docked, the Recipe tree is 720 px wide (the window redo's decision 1) and not clamped to the screen,
+- Docked, the Recipe tree is 820 px wide (round 3 R2; 720 since the window redo's decision 1) and not clamped to the screen,
   so it never covers the Professions window. On a narrow screen or at a large UI scale its card pane
   runs past the right edge (at the default scale on a 16:9 screen, about 1365 units across, a
   Professions window ending near 1040 leaves room for less than half of it); floating, it clamps. A
-  fallback (float, or dock on the host's left, when the host's right edge plus 720 passes the screen)
-  waits on the owner's ruling after the in-game check (smoke rows TREE-14, TREE-23).
+  fallback (float, or dock on the host's left, when the host's right edge plus 820 passes the screen)
+  waits on the owner's ruling after the in-game check (smoke rows TREE-14, TREE-23, TREE-27). The fold mark
+  (342 px folded) is the player's own way to keep it on a narrow screen.
+- The Recipe tree's fold mark draws the declared `chevron-left` (open) and `chevron-right` (folded):
+  the mockup's split-pane icon is not in the LibKa0s icon catalog, so the chevrons stand in, pending
+  the owner's ruling (round 3 R2). With the pane folded the `+ Shopping list` button reads `+ List`.
+- `transfer` stays declared on CLAUDE.md's icons line and shipped under `libs/` after the Recipe
+  tree's swap mark went (round 3 R2) and the used-in window with its own swap mark retired (R4):
+  nothing draws it now, but pruning `media/icons` is a `libs/` edit, left to the next re-vendor.
+  Dropping it from the declaration then is pending the owner.
+- The Recipe tree has no back and forward marks. Spec decision 7 keeps TreeNav's history "where it
+  still has a meaning (stepping between items shown), removed otherwise"; round 3 R4 read that as
+  removed, since no back or forward mark exists to step with, and retired v0.2.0's history with the
+  used-in window. Where it would matter is the mats bar: a slot click replaces what the Recipe tree
+  shows, and only a recipe picked in the Professions list (or `Recipe tree ›`) takes it back. If the
+  owner wants a step back, a one-step "previous root" kept in the Recipe tree and cleared on a recipe
+  pick covers it without the full history. Pending the owner.
 - Escape with both windows open relies on the same-frame rule (`GetTime()`): whichever of
   ProfessionsFrame and the tree hides first, the tree stays remembered open. Blizzard's
   `CloseWindows` order is unverified on WoW Forever (smoke row TREE-21).
@@ -115,4 +130,14 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - In a linked or guild view the card shows no skill, bar or chance: whether
   `GetProfessionInfoByRecipeID` follows the viewed player there is unverified, so neither skill read
   is trusted.
+- Round 3 roughly doubled the API calls of a Recipe tree repaint in the offline perf scenarios
+  (`tests/perf.lua`: `treeRefreshOff` 62 to 118 per iteration, `treeBuild4Off` 78 to 120; record
+  `docs/automated-tests/20261205-144629/`). A counting pass traced most of it to work redone on every
+  `RecipeTree.Refresh` though nothing changed: about 98 `GetLocale` calls (62 before the round) from
+  LibKa0s Skin's font resolution (`libs/LibKa0s/Skin.lua:770`) for every font set on a repaint, and
+  about 20 `CreateColor` calls (none before) from `NS.Compat.SetGradient` re-applying the skill bar's
+  gloss (`modules/TreeCardBar.lua:86`). Perf gates the tag (automated-tests-§3), so before the next
+  release: paint the bar's gloss and the icon header and card list fonts when built and on a skin
+  switch (the `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile
+  `treeRefresh` and `treeBuild4` again.
 - Nothing has been run in the client: every smoke check is pending ([smoke-tests.md](smoke-tests.md)).

@@ -6,9 +6,15 @@ local _, NS = ...
 -- LAYOUT (the mockup's 2A, on v0.2.0's chrome, modules/TreeChrome.lua). Left, the node rows of
 -- NS.TreeModel's tree under the host's columns (opts.columns; the rows are modules/TreeRows.lua's), in
 -- a tree pane of a fixed width (opts.treeWidth, C.RECIPE_TREE.TREE_W: 330 px in both placements, the
--- window redo's decision 1); the right pane takes the rest.
+-- window redo's decision 1); the right pane takes the rest. Round 3 R2: the right pane is visibly
+-- separate, on its own fill (`view.paneBg`, tc.paneBg) behind a 2 px divider (`view.paneDivider`,
+-- tc.paneDivider) and a 1 px hairline (`view.paneHairline`, tc.paneHairline) in the gap between the
+-- panes, all three NS.SkinPaint targets; and it can be folded away (View:SetDetailShown, the Recipe
+-- tree's fold mark): folded, the rows take the width, the selection still moves, nothing is painted
+-- in the right pane, and the `+ Shopping list` button reads `+ List`.
 -- Right, the detail pane: the host's painter (opts.detail) or, without one, the selected node's
--- sources, grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
+-- sources (the default pane: kept for a host with no detail painter; since round 3 R4 retired the
+-- second tree window nothing in the addon uses it, only tests/test_tree_view.lua reaches it), grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
 -- unlimited, nearest, cheapest), then drops, nodes, skinning and containers by chance; a rate read
 -- from the base ForeverDB carries "~" (the glyph-safe stand-in for the design's "≈"; ForeverDB_Full's
 -- rates carry none). The Recipe tree's painter is the recipe card (modules/TreeCard.lua, v0.2.0's M5),
@@ -16,13 +22,10 @@ local _, NS = ...
 -- craft counts under its name. In the host's action bar (opts.actionBar): a qty
 -- stepper that scales the whole tree, "Track xN" (TRACK_ADD) and "+ Shopping list" (SHOP_ADD). The
 -- roll-up goes to the host's status line (opts.onStatus, the chrome's Footer). A held reagent is
--- collapsed by default and a short one open; the root always is. A "used in" root (the Mats tree,
--- modules/MatsTree.lua, v0.2.0's M4) lists the recipes taking the item under it, its count reads
--- what the bags hold, and its status counts the recipes. The Mats tree's view has no right pane
--- (opts.noDetail: the rows take the width) and its action bar acts on the selected recipe row
--- (opts.actOn = "selected": no stepper, one craft of a learned recipe row, NS.TreeNav.Action).
--- `opts.nav` names the tree ("recipe" or "mats") for the rows' moves to the other one, and
--- `opts.onPaint(view)` tells the host after every paint (its swap and history marks follow).
+-- collapsed by default and a short one open; the root always is. A mat root (the mat view, round 3
+-- R3; it took the retired used-in window's job in R4) stands alone as one band, its count reads what the
+-- bags hold, and its status counts the recipes using it (the card's Used in tab lists them).
+-- `opts.onPaint(view)` tells the host after every paint (its title marks follow).
 --
 -- ROWS are a simple pooled frame list (the vendored LibKa0s has no list widget): the rows that fit
 -- are built once and reused by index, the list scrolls by the mouse wheel, and only the rows on
@@ -151,13 +154,8 @@ end
 
 -- ── the sources pane ────────────────────────────────────────────────────────────────────────
 
--- A chance as text: "25%", "~25%" while the base ForeverDB answered it (not ForeverDB_Full).
-local function rate(chance)
-    local pct = NS.Format.Percent(chance)
-    if not pct then return nil end
-    if NS.ForeverDB.FullStatus() ~= "loaded" then return "~" .. pct end
-    return pct
-end
+-- A chance as text, "~" while only the base ForeverDB answered (NS.ReagentCard.Rate since round 3 R3).
+local function rate(chance) return NS.ReagentCard.Rate(chance) end
 
 local GROUPS = {
     { kind = "drop", title = L["Drops"] },
@@ -232,8 +230,8 @@ function TV.SourcesFor(node)
     return out
 end
 
--- A line's click: the painter's own action (the reagent card's Mats tree link), else a waypoint to
--- its source once NS.Waypoint exists (the plan's M7).
+-- A line's click: the painter's own action (a line that carries `onClick`), else a waypoint to its
+-- source once NS.Waypoint exists (the plan's M7).
 local function lineClick(self)
     if not running() then return end
     if self.onClick then return self.onClick() end
@@ -242,11 +240,10 @@ local function lineClick(self)
 end
 
 -- A line's strings by font name: "small" (the source list's, and a line's note), "normal" (the
--- card's body), "head" (a card section's head) and "title" (a card's title). Each part (left, note,
--- right) keeps one string per font it has used: a skin keeps a string's stock size, so a size is
--- never changed on a string in place.
-local LINE_FONT = { small = "GameFontHighlightSmall", normal = "GameFontHighlight", head = "GameFontNormal",
-                    title = "GameFontNormalLarge" }
+-- card's body) and "head" (a card section's head; the card's title is its fixed header's since round
+-- 3 R1). Each part (left, note, right) keeps one string per font it has used: a skin keeps a string's
+-- stock size, so a size is never changed on a string in place.
+local LINE_FONT = { small = "GameFontHighlightSmall", normal = "GameFontHighlight", head = "GameFontNormal" }
 local LINE_GAP = 6   -- px between a line's name, its note and its right-hand text
 
 -- The text role last given to each of the line list's strings (NS.Skin.Text keeps a role across skin
@@ -334,9 +331,9 @@ end
 local function lineH(line) return line.h or TREE.LINE_H end
 local function lineSpan(line) return (line.gap or 0) + lineH(line) end
 
-local function paintLine(view, b, line, y)
+local function paintLine(view, b, line, y, inset)
     b.entry, b.src, b.onClick = line, line.src, line.onClick
-    local top = -(y + (line.gap or 0))
+    local top = -(inset + y + (y > 0 and line.gap or 0))
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", view.srcPane, "TOPLEFT", 0, top)
     b:SetPoint("TOPRIGHT", view.srcPane, "TOPRIGHT", 0, top)
@@ -359,17 +356,18 @@ local function sourceLines(view)
     return view.srcCache
 end
 
--- The pane's height to paint into (at least C.TREE.LINES_MIN plain lines' worth), and the furthest
--- offset that still fills it from there to the last line.
-local function room(view)
-    return math.max(TREE.LINES_MIN * TREE.LINE_H, tonumber(view.srcPane:GetHeight()) or 0)
+-- The pane's height to paint into under a top inset of `top` px (at least C.TREE.LINES_MIN plain
+-- lines' worth), and the furthest offset that still fills it from there to the last line.
+local function room(view, top)
+    return math.max(TREE.LINES_MIN * TREE.LINE_H, (tonumber(view.srcPane:GetHeight()) or 0) - top)
 end
 
+-- Counted from the end as the paint lays them: the first line in view takes no gap above it.
 local function maxOffset(lines, space)
     local used = 0
     for i = #lines, 1, -1 do
         used = used + lineSpan(lines[i])
-        if used > space then return i end
+        if used - (lines[i].gap or 0) > space then return i end
     end
     return 0
 end
@@ -381,19 +379,23 @@ end
 --- px above it and `h` its height (C.TREE.LINE_H by default); `right` is right-aligned text (in
 --- `rightRole`, `rightFont`) and `note` small muted text just before it. Each part is one line of text,
 --- cut at the pane's width. The source list and the cards (modules/TreeCard.lua) both paint through
---- it; each painted line button carries its entry as `b.entry`.
-function TV.PaintLines(view, lines)
+--- it; each painted line button carries its entry as `b.entry`. `top` (round 3 R1, default 0) is a
+--- top inset in px: the list paints under it (the card's fixed icon header) and its room loses it. The
+--- first painted line takes no gap: it starts at the inset.
+function TV.PaintLines(view, lines, top)
     view.sourceText = {}
-    local space = room(view)
+    top = tonumber(top) or 0
+    local space = room(view, top)
     view.srcOffset = math.max(0, math.min(view.srcOffset, maxOffset(lines, space)))
     local y, n = 0, 0
     for i = view.srcOffset + 1, #lines do
         local line = lines[i]
-        if y + lineSpan(line) > space then break end
+        local span = y > 0 and lineSpan(line) or lineH(line)
+        if y + span > space then break end
         n = n + 1
         view.lines[n] = view.lines[n] or buildLine(view)
-        paintLine(view, view.lines[n], line, y)
-        y = y + lineSpan(line)
+        paintLine(view, view.lines[n], line, y, top)
+        y = y + span
     end
     for i = n + 1, #view.lines do
         local b = view.lines[i]
@@ -418,17 +420,10 @@ local function actionButton(view, label, width, onClick)
     return b
 end
 
--- What the action bar acts on: (recipeID, crafts). In the Mats tree, the selected recipe row's recipe
--- once, only while it is learned (no selection, the root or an unlearned recipe: nothing).
--- A recipe root: its recipe at the stepper's count.
+-- What the action bar acts on: (recipeID, crafts). A recipe root: its recipe at the stepper's count.
 -- An item root (whose stepper counts items): its maker at ceil(qty / madeMin) crafts, and only while
 -- the maker is learned. Nil in test mode and with nothing to act on.
 local function rootAction(view)
-    if view.actOn == "selected" then
-        local id = not view.static and view.selected and NS.TreeNav.Action(view:SelectedNode(), view.nav)
-        if id then return id, 1 end
-        return nil
-    end
     local node = not view.static and view.node
     if not (node and node.recipeID) then return nil end
     if node.depth == -1 then return node.recipeID, view.qty end
@@ -452,13 +447,12 @@ local function buildStepper(view, A, bar)
     A.plus:SetPoint("LEFT", A.qty, "RIGHT", TREE.GAP, 0)
 end
 
--- The stepper left (not in the Mats tree), Track xN and + Shopping list right, in the host's action
--- bar (none without one).
+-- The stepper left, Track xN and + Shopping list right, in the host's action bar (none without one).
 local function buildActions(view)
     local bar = view.actionBar
     if not bar then return end
     local A = { frame = bar }
-    if view.actOn ~= "selected" then buildStepper(view, A, bar) end
+    buildStepper(view, A, bar)
     A.shop = actionButton(view, L["+ Shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end)
     A.shop:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
     A.track = actionButton(view, L["Track ×%d"]:format(1), TREE.TRACK_W, function() send(view, NS.MSG.TRACK_ADD) end)
@@ -484,10 +478,11 @@ end
 -- paint.
 local function rollupText(view)
     if view.static or not view.node then return "" end
-    if view.node.usedIn then
-        local known = 0
-        for _, ch in ipairs(view.node.children) do if ch.known then known = known + 1 end end
-        local n = #view.node.children
+    if view.node.usedIn or view.node.mat then
+        local n, known = view.node.usedCount or #view.node.children, view.node.usedKnown or 0
+        if view.node.usedIn then
+            for _, ch in ipairs(view.node.children) do if ch.known then known = known + 1 end end
+        end
         return (n == 1 and L["Used in %d recipe · %d known"] or L["Used in %d recipes · %d known"]):format(n, known)
     end
     local r = NS.TreeModel:Rollup(view.node)
@@ -519,6 +514,44 @@ end
 
 -- ── the view ────────────────────────────────────────────────────────────────────────────────
 
+-- The right pane's fill, divider and hairline (round 3 R2), each painted from its token now and on
+-- every skin switch. They stand in the gap left of the pane: the divider from its start, the hairline
+-- right of it, and the fill from there to the view's right edge (the pane's margin included). They
+-- rise `opts.paneRise` px above the body (the Recipe tree's column header band, which then spans the
+-- tree pane alone: the split reaches the top of the body, as the owner's board draws it). The host's
+-- own SkinPaint fill, not the library's S.Divider, colors all three: one paint path for the fill
+-- and its two lines, as tc.headerBg's band fill (TrackerRows, TreeRows) is painted.
+local PANE_PARTS = {
+    { key = "paneDivider", token = "tc.paneDivider", x = 0, layer = "BORDER" },
+    { key = "paneHairline", token = "tc.paneHairline", x = TREE.DIVIDER_W, layer = "BORDER" },
+    { key = "paneBg", token = "tc.paneBg", x = TREE.DIVIDER_W + TREE.HAIRLINE_W, layer = "BACKGROUND" },
+}
+
+local tokenOf = setmetatable({}, { __mode = "k" })   -- each pane texture's token
+
+local function paintPaneTex(tex)
+    local r, g, b, a = NS.SkinColor(tokenOf[tex])
+    if r then tex:SetColorTexture(r, g, b, a or 1) end
+end
+
+local function buildPaneFill(view)
+    local pane = view.srcPane
+    for _, part in ipairs(PANE_PARTS) do
+        local tex = view.frame:CreateTexture(nil, part.layer)
+        local x = part.x - TREE.PAD
+        tex:SetPoint("TOPLEFT", pane, "TOPLEFT", x, view.paneRise)
+        if part.key == "paneBg" then
+            tex:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", TREE.PAD, 0)
+        else
+            tex:SetPoint("BOTTOMLEFT", pane, "BOTTOMLEFT", x, 0)
+            tex:SetWidth(part.key == "paneDivider" and TREE.DIVIDER_W or TREE.HAIRLINE_W)
+        end
+        tokenOf[tex] = part.token
+        NS.SkinPaint(tex, paintPaneTex)
+        view[part.key] = tex
+    end
+end
+
 local function buildPanes(view)
     local f = view.frame
     view.treePane = CreateFrame("Frame", nil, f)
@@ -537,6 +570,7 @@ local function buildPanes(view)
         view.srcOffset = math.max(0, view.srcOffset - (tonumber(delta) or 0))
         view:PaintDetail()
     end)
+    buildPaneFill(view)
     view.empty = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     view.empty:SetPoint("TOPLEFT", f, "TOPLEFT", TREE.PAD, -TREE.PAD)
     view.empty:SetPoint("TOPRIGHT", f, "TOPRIGHT", -TREE.PAD, -TREE.PAD)
@@ -550,17 +584,17 @@ end
 --- `opts.columns` are the rows' columns (NS.TreeRows.RecipeColumns by default), `opts.detail(view,
 --- pane, node)` paints the right pane (the source list without it), `opts.actionBar` takes the
 --- stepper and the two action buttons, `opts.onStatus(text)` hears the roll-up, `opts.onLayout(w)`
---- the tree pane's width (the chrome's column labels follow it), and `opts.tipGroup` is what a row's
---- tooltip opens beside.
+--- the tree pane's width (the chrome's column labels follow it), `opts.tipGroup` is what a row's
+--- tooltip opens beside, and `opts.paneRise` how far the right pane's fill reaches above the body.
 --- @return table view
 function TV:Create(parent, opts)
     opts = opts or {}
-    local view = setmetatable({ rows = {}, lines = {}, active = {}, expanded = {}, offset = 0, srcOffset = 0, qty = 1,
+    local view = setmetatable({ rows = {}, lines = {}, active = {}, expanded = {}, offset = 0, srcOffset = 0, cardScroll = 0, qty = 1,
                                 isOpen = opts.isOpen, sourceText = {},
                                 columns = opts.columns or NS.TreeRows.RecipeColumns(), detail = opts.detail,
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
-                                tipGroup = opts.tipGroup, nav = opts.nav, noDetail = opts.noDetail == true,
-                                actOn = opts.actOn, onPaint = opts.onPaint,
+                                tipGroup = opts.tipGroup, detailShown = true,
+                                onPaint = opts.onPaint, paneRise = tonumber(opts.paneRise) or 0,
                                 fixedTree = tonumber(opts.treeWidth) or C.RECIPE_TREE.TREE_W }, View)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)
@@ -576,12 +610,13 @@ function TV:Create(parent, opts)
 end
 
 --- Lay the tree pane in `width`: its fixed width (never more than the window leaves it), or the whole
---- width with no right pane (the rows' names are bounded by it: NS.TreeRows.FitName).
+--- width with the right pane off (the rows' names are bounded by it: NS.TreeRows.FitName).
 function View:Layout(width)
     width = tonumber(width)
     if not (width and width > 0) then return end
+    self.laidWidth = width
     local w = math.min(self.fixedTree, math.floor(width - 3 * TREE.PAD))
-    if self.noDetail then w = math.floor(width - 2 * TREE.PAD) end
+    if not self.detailShown then w = math.floor(width - 2 * TREE.PAD) end
     self.treePane:SetWidth(w)
     self.treeWidth = w
     for _, row in ipairs(self.active) do NS.TreeRows.FitName(self, row) end
@@ -598,6 +633,7 @@ function View:SetRoot(root, qty)
     self.rootSpec, self.static = root, false
     self.qty = clampQty(qty or self.qty)
     self.expanded, self.selected, self.offset, self.srcOffset = {}, nil, 0, 0
+    self.cardTab, self.cardFolds, self.cardScroll = nil, nil, 0
     self:Refresh()
 end
 
@@ -606,6 +642,7 @@ end
 function View:ShowNode(node, status)
     self.rootSpec, self.static, self.node = nil, true, node
     self.expanded, self.selected, self.offset, self.srcOffset = {}, nil, 0, 0
+    self.cardTab, self.cardFolds, self.cardScroll = nil, nil, 0
     self.byKey = node and index(node, {}) or nil
     self.rollText, self.srcCache, self.cardWaiting = status, nil, nil
     bracket("tree", function() self:Paint() end)
@@ -644,7 +681,9 @@ function View:Paint()
     self.empty:SetShown(not has)
     self.empty:SetText(self.emptyText or "")
     self.treePane:SetShown(has)
-    self.srcPane:SetShown(has and not self.noDetail)
+    local pane = has and self.detailShown
+    self.srcPane:SetShown(pane)
+    for _, part in ipairs(PANE_PARTS) do self[part.key]:SetShown(pane) end
     paintRows(self)
     self:PaintDetail()
     paintActions(self)
@@ -654,11 +693,36 @@ end
 --- Paint the right pane: the host's detail painter with the selected node (the root when none), or
 --- the source list.
 function View:PaintDetail()
-    if self.noDetail then return end
+    if not self.detailShown then return end
     if not self.detail then return paintSources(self) end
     local node = self.byKey and self.byKey[self.selected or ""] or self.node
     self.detail(self, self.srcPane, node)
 end
+
+-- The `+ Shopping list` button's face for the pane: `+ List` at C.TREE.SHOP_W_FOLDED while it is off.
+local function fitShop(view)
+    local shop = view.actions and view.actions.shop
+    if not shop then return end
+    shop.Text:SetText(view.detailShown and L["+ Shopping list"] or L["+ List"])
+    shop:SetWidth(view.detailShown and TREE.SHOP_W or TREE.SHOP_W_FOLDED)
+end
+
+--- Show or fold away the right pane (round 3 R2, the Recipe tree's fold mark). Off, the rows take the
+--- width, the selection still moves and nothing is painted in the pane; back on, the pane paints the
+--- selected row. Relays the tree pane at the last width and repaints, only when it changes.
+--- @param on boolean
+function View:SetDetailShown(on)
+    on = on == true
+    if on == self.detailShown then return end
+    self.detailShown = on
+    fitShop(self)
+    if self.laidWidth then self:Layout(self.laidWidth) end
+    self:Paint()
+end
+
+--- Whether the right pane is shown (false while folded away).
+--- @return boolean
+function View:DetailShown() return self.detailShown == true end
 
 --- Fold or unfold `key`; `andSelect` selects it too (a plain click on a header band), in one paint.
 function View:Toggle(key, andSelect)
@@ -667,8 +731,15 @@ function View:Toggle(key, andSelect)
     self:Paint()
 end
 
+--- Select `key`'s row. Another row than the one the card shows (the root's with none selected) drops
+--- the card's lines and the line scroll, and the reagent card's tab, band folds and list scroll (round 3
+--- R3: Sources is the default on each new reagent); the same row keeps them.
 function View:Select(key)
-    if key ~= self.selected then self.srcCache, self.srcOffset, self.cardWaiting = nil, 0, nil end
+    local shown = self.selected or (self.node and self.node.key)
+    if key ~= shown then
+        self.srcCache, self.srcOffset, self.cardWaiting = nil, 0, nil
+        self.cardTab, self.cardFolds, self.cardScroll = nil, nil, 0
+    end
     self.selected = key
     self:Paint()
 end

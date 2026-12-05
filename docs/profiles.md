@@ -7,8 +7,7 @@ AceDB-3.0 profiles are user-visible: the Profiles page (`settings/Profiles.lua`)
 - A switch, copy or reset re-runs the migrations, moves the `disabled` hold to the new `enabled`,
   applies the profile's skin, re-applies the mats bar's scale, opacity, lock and position, the
   Recipe tree's placement (`tree.dock`, its floating `tree.point`, its lock `tree.locked` and whether
-  it opens with the Professions window, `tree.open`), the Mats tree's (`tree.matsPoint`, the shared
-  lock), repaints the recipe list's pips,
+  it opens with the Professions window, `tree.open`), repaints the recipe list's pips,
   re-applies the waypoint arrow row (an arrow up is cleared where the new profile turns it off),
   repaints the tracker (its lock mark reads the new profile's `tracker.locked`), refreshes open panels and shows the first-run skin picker if that profile has not closed it yet.
 - The per-character lists (`char.known`, `char.shopping`, `char.tracked`, `char.trackerPoint`) are

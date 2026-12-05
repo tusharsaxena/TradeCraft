@@ -1,7 +1,7 @@
 local addonName, NS = ...
--- modules/TreeChrome.lua — NS.TreeChrome, the Ka0s window chrome the tree windows share (v0.2.0's M3,
--- its spec 3 and 4): the Recipe tree, the Mats tree (M4) and the shopping list (M6). The name is the
--- trees' (they brought it in); the shopping list's chrome is this module too.
+-- modules/TreeChrome.lua — NS.TreeChrome, the Ka0s window chrome the windows share (v0.2.0's M3, its
+-- spec 3 and 4): the Recipe tree and the shopping list (M6); v0.2.0's second tree window used it too
+-- until round 3 R4 retired it. The name is the tree's (it brought it in).
 --
 -- WHAT IT BUILDS on a host's window frame, top to bottom (ItemSearch's window is the pattern):
 --   the title bar     the title (`TradeCraft - <Window Name>`, NS.TreeChrome.Title, one title in every
@@ -42,6 +42,8 @@ local TREE, LAYERS = C.TREE, C.LAYERS
 
 -- What a centered title keeps clear of at each edge, the table S.TitleBar's `place` is given.
 local TITLE_PLACE = { left = 8, right = 8 }
+-- A fitted title's gap to the leftmost mark (Chrome:SetTitleFit, the folded Recipe tree).
+local TITLE_GAP = 4
 -- The title bar's inset from the window's top edge, and the body's gap under the column header.
 local TITLE_INSET, BODY_GAP = 1, 2
 -- Read by NS.TrackerRows: the tracker's rows hang from the title bar, this far in from each side.
@@ -228,6 +230,32 @@ function Chrome:SetColumns(columns)
     NS.Skin.SortHeaderBar(self.header, { texts = texts })
 end
 
+--- The body's width in a window `w` wide: the header hangs from the title bar, TITLE_INSET in from
+--- the left, and the body keeps TITLE_INSET from the right. A host lays its panes out in this width.
+--- @param w number
+--- @return number
+function Chrome:BodyWidth(w) return (tonumber(w) or 0) - 2 * TITLE_INSET end
+
+--- How far the body's top sits under the column header's top (the header and the gap under it): a
+--- pane that should reach up through the header band rises this far (round 3 R2's right pane).
+--- @return number
+function Chrome:HeaderRise() return TREE.HEADER_H + BODY_GAP end
+
+--- Confine the column header band to `width` px from its left (the Recipe tree's tree pane, so the
+--- right pane's own fill reaches the top of the body, round 3 R2), or across the window again (nil).
+--- @param width number|nil
+function Chrome:SetHeaderSpan(width)
+    local h = self.header
+    h:ClearAllPoints()
+    h:SetPoint("TOPLEFT", self.top, "BOTTOMLEFT", 0, 0)
+    width = tonumber(width)
+    if width and width > 0 then
+        h:SetWidth(width)
+    else
+        h:SetPoint("TOPRIGHT", self.top, "BOTTOMRIGHT", 0, 0)
+    end
+end
+
 --- The columns' region width (the view's tree pane), so the labels sit over the row cells.
 --- @param width number
 function Chrome:SetColumnsWidth(width)
@@ -247,7 +275,7 @@ local function placeBody(chrome)
     local b, f = chrome.body, chrome.frame
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", chrome.header, "BOTTOMLEFT", 0, -BODY_GAP)
-    b:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, bottomInset(chrome))
+    b:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -TITLE_INSET, bottomInset(chrome))
 end
 
 local function buildBottom(chrome, f, spec)
@@ -287,6 +315,48 @@ function Chrome:HeightFor(bodyH)
 end
 
 function Chrome:SetTitle(text) self.title:SetText(text or "") end
+
+-- The narrow title: LEFT at TITLE_PLACE.left, its right bound TITLE_GAP px left of the leftmost mark
+-- (`hb.right` is outermost first), one line, so the client cuts it with an ellipsis. Wide again, the
+-- skin's own anchor and alignment come back through S.TitleBar.
+local function fitTitle(chrome)
+    local fs, bar = chrome.title, chrome.titleBar
+    if not chrome.titleNarrow then
+        if not chrome.titleFitted then return end
+        chrome.titleFitted = false
+        fs:ClearAllPoints()
+        fs:SetPoint("CENTER", bar, "CENTER", 0, 0)
+        NS.Skin.TitleBar(bar, { text = fs, place = TITLE_PLACE })
+        return
+    end
+    local right = chrome.hb and chrome.hb.right or {}
+    -- Without the library's marks (HeaderButtons missing) the chrome's own close button is the bound.
+    local leftmost = right[#right] and right[#right].frame or (chrome.hb and chrome.hb.close)
+    fs:ClearAllPoints()
+    fs:SetPoint("LEFT", bar, "LEFT", TITLE_PLACE.left, 0)
+    if leftmost then
+        fs:SetPoint("RIGHT", leftmost, "LEFT", -TITLE_GAP, 0)
+    else
+        fs:SetPoint("RIGHT", bar, "RIGHT", -TITLE_PLACE.right, 0)
+    end
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    chrome.titleFitted = true
+end
+
+--- Fit the title to a narrow window (round 3 R2: the Recipe tree folded to its tree pane, about
+--- 342 px): left-anchored and bounded by the leftmost mark, so it shortens rather than runs under the
+--- marks. Off, it is placed by the skin again (centered under every skin today). A skin switch's
+--- re-anchor (S.TitleBar's `place`) is undone after it: the fit is a NS.SkinPaint target.
+--- @param narrow boolean
+function Chrome:SetTitleFit(narrow)
+    self.titleNarrow = narrow == true
+    if not self.fitPainted then
+        self.fitPainted = true
+        NS.SkinPaint(self.title, function() if self.titleNarrow then fitTitle(self) end end)
+    end
+    fitTitle(self)
+end
 
 --- The Footer's left line (the host's status: a roll-up, a count, a total).
 function Chrome:SetStatus(text) self.footer:SetLeft(text or "") end

@@ -9,8 +9,20 @@ local _, NS = ...
 --             frame on every host show), W wide, at the host's strata (Compat.FrameStrata).
 --   floating  at tree.point (drag-only state, written by the title bar's drag stop alone),
 --             W x FLOAT_H, HIGH (LAYERS.STRATA.WINDOW).
--- ONE WIDTH (the window redo's decision 1): C.RECIPE_TREE.W (720) in both placements, the tree pane
--- C.RECIPE_TREE.TREE_W (330) and the card pane the rest; RT.Width() answers the width laid out.
+-- ONE WIDTH (the window redo's decision 1): C.RECIPE_TREE.W (820 since round 3 R2) in both placements,
+-- the tree pane C.RECIPE_TREE.TREE_W (330) and the card pane the rest; RT.Width() answers the width
+-- laid out. FOLDED (round 3 R2, the fold mark): C.RECIPE_TREE.FOLD_W (342, the tree pane and its two
+-- margins) in both placements, the right pane off (the view's SetDetailShown) and the title fitted
+-- between the left edge and the marks (the chrome's SetTitleFit). The fold is char.treeFolded, a
+-- char-scope bool row drawn by no control and written here alone, so a profile switch, copy or reset
+-- never reaches it and a /reload keeps it. A selection while folded does not unfold it. Every write
+-- of the row (the fold mark, the page's Defaults, the CLI) re-places the window through its onChange
+-- (RT.ApplyFold), so the window and the setting never disagree. Folding a floating window re-anchors
+-- it TOPLEFT where it stands first (as RT.Float does), so its left edge stays; docked, the window's
+-- left edge is anchored to the host either way. Test mode's sample window (testShown) is laid out
+-- unfolded, so the skin picker previews the card, and its fold mark moves no state. The panes are
+-- laid out in the body's width (the chrome's BodyWidth), and unfolded the column header spans the
+-- tree pane alone (the chrome's SetHeaderSpan) while the right pane's fill rises through it.
 -- Placement() is "docked" exactly when tree.dock is true and the follower IsVisible(); otherwise
 -- "floating". THE FOLLOWER is a 1x1 frame of ours parented to ProfessionsFrame: its OnShow / OnHide
 -- drive the docked window (RT.OnHostShown). Nothing is hooked on ProfessionsFrame and no field is
@@ -20,8 +32,10 @@ local _, NS = ...
 -- THE OPENERS. The `Recipe tree ›` button (TREE_TOGGLE: RT.ToggleFromButton), the reopen tab on the
 -- Professions window's right edge while the tree is closed (NS.TreeReopen, modules/TreeReopen.lua:
 -- RT.ShowRecipe on the current recipe, else RT.Show), the launcher's Show window,
--- `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode, and a
--- jump from the Mats tree (NS.TreeNav: PinRecipe or ShowItem, pinned; v0.2.0's M4). The reopen tab
+-- `/tc show|hide|toggle`, the binding, `/tc tree <item>`, an item link's Alt+click, test mode, the
+-- mat view (RT.ShowUsedIn, round 3 R3: the recipe root's ↗, Ctrl-click and the menu's first row, and
+-- since R4 a mats-bar slot's click: an item alone with the card on Used in, pinned) and a Used in
+-- row's click on the reagent card (PinRecipe). The reopen tab
 -- follows this file's window and follower: their OnShow / OnHide, ApplySettings and the stand-down
 -- call NS.TreeReopen (Update, Hide) at call time.
 --
@@ -39,23 +53,25 @@ local _, NS = ...
 -- "ProfessionsRecipeListMixin.Event.OnRecipeSelected" (owner NS.RecipeTree), the stand-down
 -- unregisters it; the callback reads the recipeInfo in either shape, (owner, recipeInfo, list) or
 -- (recipeInfo, list), and sends RECIPE_SELECTED(recipeID). The tree follows it in both placements
--- while IsFollowing(); ShowItem and PinRecipe (a cross-tree jump) pin it, ShowRecipe and the button
+-- while IsFollowing(); ShowItem, ShowUsedIn and PinRecipe pin it, ShowRecipe and the button
 -- un-pin it. A re-fired selection of the same recipe keeps its folds.
 --
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
--- placements, the marks swap · shop · dock · lock · settings · close, the test strip, the column header
+-- placements, the marks shop · fold · dock · lock · settings · close (round 3 R2 removed the swap mark;
+-- R4 retired the second tree it opened), the test strip, the column header
 -- Reagent / Source / Have (and the go column, modules/TreeRows.lua), the action bar (the stepper,
--- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The swap mark (`transfer`, v0.2.0's M4) opens the
--- selected row (the root when none) in the Mats tree (NS.TreeNav.Swap); with no target there (no
--- recipe, an enchant) it is disabled and dimmed, repainted after every paint of the view. The shop mark
--- (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle); its
--- art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
+-- Track and + Shopping list) and the library Footer (the roll-up left, the version right). The shop
+-- mark (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle);
+-- its art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
+-- The fold mark (round 3 R2) folds the right pane away and back (RT.Fold); its art is the declared
+-- `chevron-left` while open and `chevron-right` while folded (the mockup's split-pane icon is not in
+-- the catalog: pending the owner, docs/known-limitations.md), its glyph `«`.
 --
 -- THE TITLE BAR. Dragging the docked title bar floats the window where it was (RT.Float) and keeps
 -- moving it; the dock mark (a HeaderButtons extra, `external-link`, turned 180 degrees while
--- floating) docks and undocks it; the lock mark (tree.locked, shared with the Mats Tree) stops both
--- drags. Docking while the Professions window is closed writes tree.dock and leaves the window
--- where it floats: it docks on the host's next show.
+-- floating) docks and undocks it; the lock mark (tree.locked) stops both drags. Docking while the
+-- Professions window is closed writes tree.dock and leaves the window where it floats: it docks on
+-- the host's next show.
 --
 -- ALT+CLICK: a hooksecurefunc post-hook on the global HandleModifiedItemClick, never a replacement,
 -- made once on the first stand-up; Alt alone with tree.altClick on opens the tree on the item.
@@ -83,6 +99,7 @@ local following = true
 local offset = 0      -- how far past the host's edge other addons' tabs reach
 local placed          -- the placement the last place() laid out
 local laidW           -- the width the last place() gave the window (RT.Width)
+local laidFolded      -- whether the last place() laid the window out folded
 local quiet = false   -- a hide or show in progress writes no tree.open
 local testShown = false   -- test mode put the window up (RT.Show{quiet}): its hide writes no tree.open
 local hostGoneAt      -- GetTime() of the follower's last OnHide
@@ -97,6 +114,9 @@ local function openWanted() return NS.GetSetting("tree.open") == true end
 local function locked() return NS.GetSetting("tree.locked") == true end
 local function now() return Compat.FrameTime() end
 local function setOpen(v) NS.SetByPath("tree.open", v) end
+local function folded() return NS.GetSetting("char.treeFolded") == true end
+-- Folded on screen: the player's fold, except on test mode's sample window (the skin preview's card).
+local function shownFolded() return folded() and not testShown end
 
 -- A refusal while stood down, printed: true when refused (before any state moves).
 local function refused()
@@ -130,7 +150,7 @@ local function savePoint()
     if store and point then store.point = { point, relativePoint, x, y } end
 end
 
-local function placeFloating()
+local function placeFloating(w)
     local store = treeStore()
     local pt = store and store.point
     frame:ClearAllPoints()
@@ -139,11 +159,11 @@ local function placeFloating()
     else
         frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end
-    frame:SetSize(WIN.W, WIN.FLOAT_H)
-    laidW = WIN.W
+    frame:SetSize(w, WIN.FLOAT_H)
+    laidW = w
     frame:SetClampedToScreen(true)
     frame:SetFrameStrata(LAYERS.STRATA.WINDOW)
-    if view then view:Layout(WIN.W) end
+    if view then view:Layout(chrome:BodyWidth(w)) end
 end
 
 --- How far past ProfessionsFrame's right edge a docked surface starts: other addons' side tabs (the
@@ -155,21 +175,26 @@ function RT.DockX()
     return offset + WIN.GAP
 end
 
-local function placeDocked()
+local function placeDocked(w)
     local x = RT.DockX()
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, 0)
     frame:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", x, 0)
-    frame:SetWidth(WIN.W)
-    laidW = WIN.W
+    frame:SetWidth(w)
+    laidW = w
     frame:SetClampedToScreen(false)   -- clamped, a narrow screen would push it over the host
     frame:SetFrameStrata(Compat.FrameStrata(pf))
-    if view then view:Layout(WIN.W) end
+    if view then view:Layout(chrome:BodyWidth(w)) end
 end
 
---- The width the window was laid out at: C.RECIPE_TREE.W in both placements (decision 1).
+--- The width the window was laid out at: C.RECIPE_TREE.W in both placements (decision 1), or
+--- C.RECIPE_TREE.FOLD_W while folded (round 3 R2).
 --- @return number
 function RT.Width() return laidW or WIN.W end
+
+--- Whether the right pane is folded away (char.treeFolded).
+--- @return boolean
+function RT.IsFolded() return folded() end
 
 local paintMarks   -- defined with the marks below
 
@@ -177,7 +202,13 @@ local paintMarks   -- defined with the marks below
 local function place()
     if not frame then return end
     placed = RT.Placement()
-    if placed == "docked" then placeDocked() else placeFloating() end
+    local fold = shownFolded()
+    laidFolded = fold
+    local w = fold and WIN.FOLD_W or WIN.W
+    if placed == "docked" then placeDocked(w) else placeFloating(w) end
+    if view then view:SetDetailShown(not fold) end
+    chrome:SetHeaderSpan((not fold and view) and C.TREE.PAD + view.treeWidth or nil)
+    chrome:SetTitleFit(fold)
     paintMarks()
 end
 
@@ -187,7 +218,7 @@ local function placeSoon()
     NS.addon:ScheduleTimer(function() place() end, 0)
 end
 
--- ── the marks: swap, shop, dock, lock, settings, close ─────────────────────────────────────
+-- ── the marks: shop, fold, dock, lock, settings, close ─────────────────────────────────────
 
 local function marks() return chrome and chrome.hb end
 
@@ -195,6 +226,15 @@ local function dockTip()
     if RT.Placement() == "docked" then return L["Undock"] end
     if Compat.Shown(pf) then return L["Dock beside the Professions window"] end
     return L["Docks beside the Professions window when it opens"]
+end
+
+-- The fold mark's face: the chevron that points the pane away while open, back while folded.
+local function paintFold(fold)
+    if not fold then return end
+    local isFolded = laidFolded == true
+    local foldArt = isFolded and art("chevron-right") or art("chevron-left")
+    if foldArt and type(fold.SetArt) == "function" then fold:SetArt(foldArt) end
+    fold.__tip = isFolded and L["Show the details pane"] or L["Hide the details pane"]
 end
 
 paintMarks = function()
@@ -207,10 +247,9 @@ paintMarks = function()
     end
     -- The mark's tooltip, read on each hover: WidgetsHeader's private field (a register row in
     -- docs/ARCHITECTURE.md until LibKa0s publishes a setter).
-    if dock then dock.__tip = dockTip() end
+    if dock then dock.__tip = dockTip() end   -- the fold mark's alike (paintFold), the same register row
     if lock and type(lock.SetArt) == "function" then lock:SetArt(locked() and "lock" or "unlock") end
-    local live = view ~= nil and NS.TreeNav.Live(view)
-    NS.TreeChrome.SetMarkEnabled(extras.swap, live and NS.TreeNav.Target(view:SelectedNode(), "recipe") ~= nil)
+    paintFold(extras.fold)
     frame:SetMovable(not locked())
 end
 
@@ -221,13 +260,13 @@ local function dockClick()
 end
 
 -- The title-bar extras (standalone-windows, *Title-bar controls*), inward of settings and close:
--- swap · shop · dock · lock, catalog art names resolved by LibKa0s-Media.
+-- shop · fold · dock · lock, catalog art names resolved by LibKa0s-Media.
 local function extras()
     return {
-        { key = "swap", icon = art("transfer"), glyph = L["‹›"], onClick = function() NS.TreeNav.Swap(view, "recipe") end,
-          tip = L["Open in the other tree"] },
         { key = "shop", icon = art("cart"), glyph = L["$"], onClick = function() NS.ShoppingWindow.Toggle() end,
           tip = L["Show or hide the shopping list"] },
+        { key = "fold", icon = art("chevron-left"), glyph = L["«"], onClick = function() RT.Fold() end,
+          tip = L["Hide the details pane"] },
         { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
         { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
     }
@@ -247,7 +286,7 @@ local function dragStop()
     frame:StopMovingOrSizing()
     -- tree.point is the one saved position: the client's own layout cache keeps none.
     if type(frame.SetUserPlaced) == "function" then pcall(frame.SetUserPlaced, frame, false) end
-    if locked() then return end   -- a locked window saves no point (MatsTree.lua's dragStop alike)
+    if locked() then return end   -- a locked window saves no point
     if placed == "floating" then savePoint() end
 end
 
@@ -263,9 +302,9 @@ local function buildBody(f)
         width = WIN.W, treeWidth = WIN.TREE_W, isOpen = function() return RT.IsShown() and running() end,
         columns = NS.TreeRows.RecipeColumns(), actionBar = chrome.actionBar, tipGroup = tipGroup,
         detail = function(v, pane, node) NS.TreeCard.Paint(v, pane, node) end,   -- the card (M5), read at call time
-        nav = "recipe", onPaint = function() paintMarks() end,
+        onPaint = function() paintMarks() end,
         onStatus = function(text) chrome:SetStatus(text) end,
-        onLayout = function(w) chrome:SetColumnsWidth(w) end,
+        onLayout = function(w) chrome:SetColumnsWidth(w) end, paneRise = chrome:HeaderRise(),
     })
     f.body = view.empty
 end
@@ -348,6 +387,8 @@ function RT.Offset() return offset end
 function RT.IsShown() return frame ~= nil and frame:IsShown() == true end
 function RT.IsFollowing() return following end
 function RT.Current() return root and root.recipeID or nil end
+--- What the window shows: { recipeID = }, { itemID = } or the mat view's { itemID =, mat = true }.
+function RT.Root() return root end
 function RT.ShownItem() return itemShown end
 function RT.IsAttached() return follower ~= nil end
 
@@ -360,14 +401,11 @@ function RT.Show(opts)
     if refused() then return false end
     local f = ensureFrame()
     local wasShown = f:IsShown()
-    place()
+    local asked = not (opts and opts.quiet)
+    if asked then testShown = false elseif not wasShown then testShown = true end
+    place()   -- after testShown: the sample is laid out unfolded
     f:Show()
-    if opts and opts.quiet then
-        if not wasShown then testShown = true end
-    else
-        testShown = false
-        setOpen(true)
-    end
+    if asked then setOpen(true) end
     RT.Refresh()
     return true
 end
@@ -392,22 +430,50 @@ function RT.Toggle()
     return RT.Show()
 end
 
---- `/tc tree [item]`, an item link's Alt+click and a jump from the Mats tree: the window on one item
+-- An item id from `item` (an id or a link), or nil after printing the usage line.
+local function itemArg(item)
+    local id = tonumber(item) or Compat.ItemFromLink(item)
+    if isId(id) then return id end
+    NS.Print(L["Usage: /tc tree <item id or item link>"])
+    return nil
+end
+
+--- `/tc tree [item]` and an item link's Alt+click: the window on one item
 --- (id or link), pinned (it stops following the selection). No item shows the window on what it had;
 --- a word that names no item prints the usage line.
 --- @param item number|string|nil
 --- @return boolean shown
 function RT.ShowItem(item)
     if item == nil or (type(item) == "string" and item:match("^%s*$")) then return RT.Show() end
-    local id = tonumber(item) or Compat.ItemFromLink(item)
-    if not isId(id) then
-        NS.Print(L["Usage: /tc tree <item id or item link>"])
-        return false
-    end
-    if refused() then return false end   -- a refused open pins nothing
+    local id = itemArg(item)
+    if not id or refused() then return false end   -- a refused open pins nothing
     itemShown, following = id, false
     root = { itemID = id }
     return RT.Show()
+end
+
+--- The mat view (round 3 R3): the window on one item alone, its only header band, with the card on
+--- its Used in tab, pinned. The recipe root's ↗ opens it (NS.TreeNav.ShowUsedIn); clicking a recipe
+--- in the card's Used in list opens that recipe's full tree. Its argument and refusals are ShowItem's.
+--- A mats-bar slot's click opens it too (round 3 R4, NS.MatsBar.ClickItem: the retired used-in window's
+--- job). It asks for the card, so a folded window unfolds (RT.Fold, after the show: the sample's testShown
+--- is cleared by then). In test mode it only shows the sample: the real root, pin and item stay as they
+--- were (test mode acts on nothing). The mat view holds its pin until the next recipe picked in the
+--- Professions list (follow, below), so a casual slot click never keeps the tree off the list.
+--- @param item number|string|nil
+--- @return boolean shown
+function RT.ShowUsedIn(item)
+    if item == nil or (type(item) == "string" and item:match("^%s*$")) then return RT.Show() end
+    local id = itemArg(item)
+    if not id or refused() then return false end
+    if NS.IsTestMode() then return RT.Show() end
+    itemShown, following = id, false
+    root = { itemID = id, mat = true }
+    if not RT.Show() then return false end
+    if folded() then RT.Fold(false) end
+    view:Select("m" .. id)
+    NS.TreeCard.SetTab(view, "usedIn")
+    return true
 end
 
 --- The window on one recipe, following the selection again.
@@ -423,7 +489,7 @@ function RT.ShowRecipe(recipeID)
     return RT.Show()
 end
 
---- A jump from the Mats tree (NS.TreeNav): the window on one recipe, pinned (it stops following the
+--- A Used in row's click on the reagent card: the window on one recipe, pinned (it stops following the
 --- selection until ShowRecipe or the button).
 --- @param recipeID number
 --- @return boolean shown
@@ -447,15 +513,43 @@ function RT.ToggleFromButton(recipeID)
     return RT.ShowRecipe(recipeID)
 end
 
+-- tree.point takes the window's current screen spot by its top left (a window not yet on screen
+-- has none to take, and keeps its point).
+local function keepTopLeft(f)
+    local store = treeStore()
+    local left, top = tonumber(f:GetLeft()), tonumber(f:GetTop())
+    if store and left and top then store.point = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+end
+
 --- Float the window where it is now (the docked title bar's drag, the dock mark): tree.point takes
 --- its current screen spot, then tree.dock = false through the seam.
 function RT.Float()
     local f = ensureFrame()
-    local store = treeStore()
-    local left, top = tonumber(f:GetLeft()), tonumber(f:GetTop())
-    if store and left and top then store.point = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+    keepTopLeft(f)
     NS.SetByPath("tree.dock", false)
     place()
+end
+
+--- Lay the window out for char.treeFolded (the row's onChange, settings/Pages.lua: every write of it,
+--- the fold mark's, the page's Defaults, the CLI). A floating window whose fold changes keeps its left
+--- edge (re-anchored TOPLEFT where it stands first). A no-op before the window exists.
+function RT.ApplyFold()
+    if not frame then return end
+    if placed == "floating" and laidFolded ~= shownFolded() then keepTopLeft(frame) end
+    place()
+end
+
+--- Fold the right pane away (true), bring it back (false) or toggle it (nil): the fold mark. Writes
+--- char.treeFolded through the seam, whose onChange re-places the window (RT.ApplyFold). Refused
+--- while stood down; on test mode's sample window it moves nothing (test mode stores no state).
+--- @param on boolean|nil
+--- @return boolean folded
+function RT.Fold(on)
+    if refused() or testShown then return folded() end
+    if on == nil then on = not folded() end
+    on = on == true
+    NS.SetByPath("char.treeFolded", on)
+    return on
 end
 
 --- Dock the window (the dock mark): tree.dock = true through the seam. With the Professions window
@@ -569,8 +663,11 @@ function RT.OnRecipeSelected(...)
     if id then NS.bus:SendMessage(NS.MSG.RECIPE_SELECTED, id) end
 end
 
+-- RECIPE_SELECTED's subscriber: the tree follows the list, and a recipe picked there also takes the
+-- tree back from a mat view (round 3 R4 review: the mats bar's click must not pin it against the list).
 local function follow(_, recipeID)
-    if not (following and recipeID) then return end
+    if not recipeID or not (following or (root and root.mat)) then return end
+    following = true
     if not (root and root.recipeID == recipeID) then root = { recipeID = recipeID } end
     RT.Refresh()
 end

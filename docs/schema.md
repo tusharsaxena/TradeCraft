@@ -14,7 +14,7 @@ Nothing is read from any other addon's SavedVariables (library-stack-§6).
 ```
 TradeCraftDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (2)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (3)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
   char
     known = {}                   -- the learned-recipe cache (modules/Known.lua):
@@ -25,6 +25,9 @@ TradeCraftDB
                                  --   only: need summed over every add, n = need less the bags
     tracked = {}                 -- the tracked recipes (modules/Tracker.lua): { { recipeID, qty, done } },
                                  --   done set on the edge into craftable (the one toast), cleared below it
+    treeFolded = false           -- the Recipe tree's right pane folded away (round 3 R2): a bool
+                                 --   row with skipRender, written through NS.SetByPath by the fold
+                                 --   mark (modules/RecipeTree.lua, its one writer)
                                  -- drag-only, no default: trackerPoint
   profiles.<name>
     enabled    = true            -- Enable Ka0s TradeCraft; /tc enable, /tc disable
@@ -37,11 +40,10 @@ TradeCraftDB
                 open = true,     -- whether the docked tree comes back with the Professions window:
                                  --   a bool row with skipRender (no panel control), written through
                                  --   NS.SetByPath by its one writer, modules/RecipeTree.lua
-                locked = false,  -- the tree windows' lock: a drawn bool row on the Recipe tree page,
-                                 --   shared by the Recipe tree and (v0.2.0's M4) the Mats tree;
+                locked = false,  -- the Recipe tree's lock: a drawn bool row on the Recipe tree page;
                                  --   the lock mark and the row write it
-                -- drag-only, no default: point (the floating placement's drop point) and
-                --   matsPoint (the Mats tree's drop point, v0.2.0's M4) }
+                -- drag-only, no default: point (the floating placement's drop point); the retired
+                --   used-in window's matsPoint is dropped by the 2 -> 3 step (round 3 R4) }
     bar     = { -- Layout tab, Bar (the window redo's R5; scale is the Master controls' `scale`)
                 enabled = true, layout = "bar",
                 grow = "right",       -- right, left, up, down (v0.2.0's orientation, migrated)
@@ -104,9 +106,7 @@ reset (launcher-§3).
 
 Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are drag-only state no
 control sets, each written by one module: `tree.point` (modules/RecipeTree.lua alone: its title-bar
-drag stop while floating, and `RT.Float`, which floats the docked window where it is),
-`tree.matsPoint` (modules/MatsTree.lua alone: its title-bar drag stop, never while `tree.locked`
-holds; no default, so the window starts at the screen's center; it needs no migration, v0.2.0's M4) and
+drag stop while floating, and `RT.Float`, which floats the docked window where it is) and
 `bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
 per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
@@ -153,7 +153,16 @@ reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySett
 `NS.SetByPath` (true on a show the player asked for, false on a close the host did not cause; the
 host's own hide, the stand-down and test mode write nothing), and `/tc set` and the resets reach it
 as rows. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and
-the Recipe tree page's row.
+the Recipe tree page's row. `char.treeFolded` (round 3 R2) is the schema's one char-scope row: the
+schema's `resolveRoot` sends a `char.*` path to AceDB's per-character store (`NS.db.char`, as
+`global.*` goes to `NS.db.global`), so `NS.SetByPath("char.treeFolded", v)` never writes the profile,
+and `NS.GetSetting` falls back to `NS.defaults.char`. Its one writer is the Recipe tree's fold mark
+(`RT.Fold`); it is a `bool` row drawn by no control (`skipRender`), and its `onChange`
+(`RT.ApplyFold`) re-places the window on every write (the mark, the page's Defaults, `/tc set`), so
+the window and the setting never disagree. A profile switch, copy or reset
+never reaches it (AceDB's profile reset leaves the char store, and Reset all settings only walks
+session rows), so the fold is per character, as the spec asks; the Recipe tree page's own Defaults
+button does reset it with that page's rows, as it does `tree.open`.
 
 ## Deferred rows
 
@@ -165,11 +174,15 @@ skin owner tokens (`tc.pipFull` / `tc.pipFullBg`, `tc.pipPartial` / `tc.pipParti
 `tc.pipSubBg`, `tc.dim`; `core/SkinSetup.lua`), so each skin draws them in its own palette and no
 color row or class-color companion is stored. The reagent badges' colors (the plan's M4) follow the
 same ruling: `tc.badgeGathered`, `tc.badgeVendor` and `tc.badgeCrafted` are skin owner tokens, and
-the badges add no row.
+the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi`,
+`tc.barGlossLo` and `tc.barNeedleGlow`, the row ↗ mark's `tc.markGlow`) are owner tokens too and add
+no row; R1 stores nothing new. R2's pane colors (`tc.paneBg`, `tc.paneDivider`, `tc.paneHairline`)
+are owner tokens and add no row, and so is R3's `tc.tabLine` (the reagent card's tab underline
+without the library).
 
 ## Migrations
 
-`core/Database.lua`'s runner, two steps: 0 → 1, a no-op, and 1 → 2 (the window redo's R5, every
+`core/Database.lua`'s runner, three steps (`NS.SCHEMA_VERSION` 3): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
 stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
 `"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
 stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
@@ -183,4 +196,10 @@ empty default, so no stored shape changed and no step was needed. `char.shopping
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never
 shipped, so the review's move of the lock from `char.trackerLocked` to the row needs none either).
 `waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step. `tree.open` and
-`tree.locked` (v0.2.0's M2) are new keys with defaults: no step.
+`tree.locked` (v0.2.0's M2) are new keys with defaults: no step. `char.treeFolded` (round 3 R2) is a
+new char key with a default: no step.
+
+2 → 3 (round 3 R4, every stored profile): the retired used-in tree window's drop point,
+`tree.matsPoint` (drag-only state only that window read, written by its title-bar drag stop since
+v0.2.0's M4), is removed. Every other `tree` key (`point`, `dock`, `locked`, `open`, `depth`, ...) is
+left as it is; a second run changes nothing (Review Focus 5, `tests/test_database.lua`).

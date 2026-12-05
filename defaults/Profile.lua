@@ -31,8 +31,9 @@ NS.defaults = {
         -- "never"), the predicted yield, and Alt+click on an item link opening it (v0.1.0); whether the
         -- docked tree comes back with the Professions window (`open`, written by modules/RecipeTree.lua,
         -- no panel control) and the tree windows' lock (`locked`, v0.2.0's M2). Its floating drop point
-        -- is drag-only state no control sets (`point`), with no default: it starts at the screen's center;
-        -- so is the Mats tree's (`matsPoint`, v0.2.0's M4, written by modules/MatsTree.lua's drag stop).
+        -- is drag-only state no control sets (`point`), with no default: it starts at the screen's center.
+        -- (v0.2.0's second window kept its own drop point here until round 3 R4 retired it: core/Database.lua's
+        -- 2 -> 3 step drops it.)
         tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
                  open = true, locked = false },
         -- The mats bar (the plan's M6; its Layout and Look tabs the window redo's R5). Layout: its
@@ -98,5 +99,7 @@ NS.defaults = {
     -- (modules/Shopping.lua), { { itemID, n, for = { recipeID, ... } } }; the tracked recipes
     -- (modules/Tracker.lua), { { recipeID, qty, done } }. The tracker's drop point (`trackerPoint`)
     -- is drag-only state no control sets, written by modules/Tracker.lua alone, with no default.
-    char = { known = {}, shopping = {}, tracked = {} },
+    -- Whether the Recipe tree's right pane is folded away (round 3 R2, `treeFolded`, its fold mark;
+    -- a schema row drawn by no control, written by modules/RecipeTree.lua through NS.SetByPath).
+    char = { known = {}, shopping = {}, tracked = {}, treeFolded = false },
 }

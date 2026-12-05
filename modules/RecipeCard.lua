@@ -24,10 +24,11 @@ local _, NS = ...
 -- tree); a Use spell whose description is not loaded yet is `useSpell` (the painter waits on it
 -- through Compat.OnSpellLoad).
 --
--- THE REAGENT CARD (RC.Reagent) answers held and needed, the node's sources (NS.TreeView.SourcesFor,
--- with their waypoints), its unit price and the recipes that use it. Nothing here loads ForeverDB,
--- and nothing is stored but the gathered lines' zones (a session cache, dropped on
--- ZONE_CHANGED_NEW_AREA and FDB_LOADED: RC.ForgetZones).
+-- THE REAGENT CARD (RC.Reagent) answers held and needed (no price since round 3 R3); its Sources
+-- and Used in lists are modules/ReagentCard.lua's, whose source rows ask RC.ZoneOf for their zone.
+-- Nothing here loads ForeverDB, and nothing is stored but the sources' zones (a session cache shared
+-- by the gathered lines and RC.ZoneOf, dropped on ZONE_CHANGED_NEW_AREA and FDB_LOADED:
+-- RC.ForgetZones).
 
 NS.RecipeCard = NS.RecipeCard or {}
 local RC = NS.RecipeCard
@@ -147,17 +148,35 @@ local zones = {}
 --- Drop the kept zones (a zone change, ForeverDB loading, the suites).
 function RC.ForgetZones() zones = {} end
 
+-- The kept answer for `src`: { name = its spot's zone or false, far = Pick's flag }, looked up once.
+local function kept(src)
+    local key = tostring(src.kind) .. ":" .. tostring(src.id)
+    local k = zones[key]
+    if k == nil then
+        local spot = NS.Waypoint and NS.Waypoint.Pick and NS.Waypoint:Pick(src)
+        k = { name = spot and Compat.MapName(spot.mapID) or false, far = spot ~= nil and spot.far == true }
+        zones[key] = k
+    end
+    return k
+end
+
 -- The zone of the row's nearest spot on the player's continent (NS.Waypoint:Pick), nil when it has
 -- none there: Pick's `far` answer (the first spot on the lowest map id) is no nearest zone.
 local function zone(best)
-    local key = tostring(best.kind) .. ":" .. tostring(best.id)
-    local kept = zones[key]
-    if kept == nil then
-        local spot = NS.Waypoint and NS.Waypoint.Pick and NS.Waypoint:Pick(best)
-        kept = spot and not spot.far and Compat.MapName(spot.mapID) or false
-        zones[key] = kept
-    end
-    return kept or nil
+    local k = kept(best)
+    if k.far then return nil end
+    return k.name or nil
+end
+
+--- Where a source is (round 3 R3, the reagent card's Zone column): the zone of the spot
+--- NS.Waypoint:Pick answers for it, a `far` one too (the column says where it is, not "near you"),
+--- nil with no spot. It shares the gathered lines' cache (one Pick per source until the player changes
+--- zone or ForeverDB loads), and the painter asks only for the rows it paints.
+--- @param src table a Classify:Sources row
+--- @return string|nil
+function RC.ZoneOf(src)
+    if type(src) ~= "table" or src.id == nil then return nil end
+    return kept(src).name or nil
 end
 
 --- Where a gathered reagent comes from: its best gathering row's kind, then the node's skill or the
@@ -255,24 +274,12 @@ function RC.Recipe(recipeID)
     return card
 end
 
--- How many recipes use `itemID` (LibKa0s-Recipes-1.0's ByReagent), and how many of them are known.
-local function usedIn(itemID)
-    local list = itemID and NS.Recipes.ByReagent(itemID) or {}
-    local known = 0
-    for _, spell in ipairs(list) do if NS.Known:IsKnown(spell) then known = known + 1 end end
-    return #list, known
-end
-
---- The reagent card for a tree node: { itemID, name, have, need, sources (NS.TreeView.SourcesFor's
---- lines), unit, source, usedIn, known }.
+--- The reagent card's header facts for a tree node: { itemID, name, have, need }. Its Sources and
+--- Used in lists are NS.ReagentCard's (round 3 R3); the card shows no price since R3, so none is read.
 --- @param node table a NS.TreeModel node
 --- @return table
 function RC.Reagent(node)
-    local card = { itemID = node.itemID, name = node.name, have = node.have or 0, need = node.need or 0,
-                   sources = NS.TreeView.SourcesFor(node) }
-    if node.itemID then card.unit, card.source = NS.Prices.Unit(node.itemID) end
-    card.usedIn, card.known = usedIn(node.itemID)
-    return card
+    return { itemID = node.itemID, name = node.name, have = node.have or 0, need = node.need or 0 }
 end
 
 local target = NS.NewBusTarget()

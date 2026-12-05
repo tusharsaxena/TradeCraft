@@ -11,8 +11,8 @@ sub-recipes with each item's sources, a bar of the trade goods in your bags, too
 shopping list and a tracker. The design is
 [docs/superpowers/specs/2026-12-04-tradecraft-design.md](superpowers/specs/2026-12-04-tradecraft-design.md)
 and the plan [docs/superpowers/plans/2026-12-04-tradecraft.md](superpowers/plans/2026-12-04-tradecraft.md).
-v0.2.0's changes (the Ka0s window chrome on every window, one Recipe tree in two placements, the
-Mats tree and the moves between the trees, the recipe card, the mats bar's new look) are
+v0.2.0's changes (the Ka0s window chrome on every window, one Recipe tree in two placements, a
+second, used-in tree window and the moves between the trees (retired in round 3), the recipe card, the mats bar's new look) are
 [docs/superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md](superpowers/specs/2026-12-04-tradecraft-v0.2.0-design.md)
 and [docs/superpowers/plans/2026-12-04-tradecraft-v0.2.0.md](superpowers/plans/2026-12-04-tradecraft-v0.2.0.md).
 The window redo after v0.2.0 (the Recipe tree at one width with Character Ledger header bands, a go
@@ -21,6 +21,13 @@ two lines elsewhere; the tracker as a Ka0s HUD; the mats bar's Layout, Look, Ite
 its item resolver and its right-click menus) is
 [docs/superpowers/specs/2026-12-04-tradecraft-window-redo-design.md](superpowers/specs/2026-12-04-tradecraft-window-redo-design.md)
 and [docs/superpowers/plans/2026-12-04-tradecraft-window-redo.md](superpowers/plans/2026-12-04-tradecraft-window-redo.md).
+Recipe Tree round 3 (an ItemTree skill bar, an icon header on both cards and an always-visible row
+↗; then the 820 px window with a foldable right pane, the reagent card's Sources and Used in tabs and
+the retirement of v0.2.0's used-in tree window, whose job the mat view and the Used in tab took:
+the card list, `NS.TreeCardList` painting `NS.ReagentCard`'s model under the header, and the mat view,
+`NS.RecipeTree.ShowUsedIn`'s one-band root that a mats-bar slot click opens) is
+[docs/superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md](superpowers/specs/2026-12-05-tradecraft-recipe-tree-round3-design.md)
+and [docs/superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md](superpowers/plans/2026-12-05-tradecraft-recipe-tree-round3.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
@@ -48,8 +55,10 @@ Every surface the two designs name ships, in five layers:
   (`NS.TreeReopen`) opens it again; dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
-  `TradeCraft - Recipe Tree` (720 px wide in both placements, its marks swap, shop, dock, lock,
-  settings and close), the column header, Character Ledger-style header bands for the recipe and its
+  `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, fold, dock, lock,
+  settings and close; the fold mark folds the right pane away to the 342 px tree pane alone,
+  remembered per character in `char.treeFolded`; the right pane sits on its own darker fill behind a
+  black divider and a hairline), the column header, Character Ledger-style header bands for the recipe and its
   crafted reagents, striped rows with tooltips and a go column (`NS.TreeRows`), an
   action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
   `NS.TreeCard` over the pure `NS.RecipeCard`, laid out as ItemTree's tooltip by the window redo's R2:
@@ -58,8 +67,11 @@ Every surface the two designs name ships, in five layers:
   `NS.TreeCardBar`, the skill-up chance in its band's color, the Use text, where each gathered
   reagent comes from,
   the cost table priced vendor first then by Auctionator (`NS.Prices`, read only) and the sell and
-  auction lines with profit per skill-up); a reagent row shows the reagent card (held and needed,
-  its sources with waypoints, its price, the recipes using it and a link to the Mats tree).
+  auction lines with profit per skill-up); a reagent row shows the reagent card (held and needed
+  under its icon header, then round 3 R3's Sources and Used in tabs: `NS.TreeCardList` painting
+  `NS.ReagentCard`'s models, the sources in folding bands by kind with waypoints, the recipes using
+  it with a click that opens one). A row's ↗ shows where its item is used (its card's Used in tab,
+  or for the recipe root the mat view, `NS.RecipeTree.ShowUsedIn`: the made item alone).
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`), deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
@@ -69,13 +81,14 @@ Every surface the two designs name ships, in five layers:
   game's own item tooltip with the slot's two extra lines and no TradeCraft block (owner ruling 8,
   the window redo's R3; a reagent or mat row of either tree shows the same); a slot's right-click opens its menu (Move to category, Always show,
   Never show, Open the shopping list; a category button's: the shopping list and Mats bar settings,
-  `NS.MatsBarSlot.MenuRows`), and its click opens the Mats tree
-  (`NS.MatsTree`, v0.2.0's M4), a floating window on the chrome listing the recipes that use the
-  mat (Used in / Uses / Status / Can), with back and forward through what it opened. The two trees
-  link (`NS.TreeNav`): the row under the pointer names the other tree, Ctrl-click opens it there,
-  Shift-click links the item, a right-click opens the row menu (open in the other tree, Show in
-  Professions, link, + Shopping list, Track) and each title bar's swap mark opens the selected row
-  in the other tree. Test mode's sample acts on nothing through any of them (`NS.TreeNav.Live`).
+  `NS.MatsBarSlot.MenuRows`), and its click shows where the mat is used: the Recipe tree's mat view
+  (`NS.RecipeTree.ShowUsedIn`, round 3 R4), the mat alone as one band with the card on its Used in
+  tab (Recipe / Uses / Status / Can), floating, or docked while the Professions window is open. v0.2.0's
+  separate used-in window (M4) and its back and forward retired with round 3 R4. A Recipe tree row's
+  moves (`NS.TreeNav`): the always-visible ↗, Ctrl-click and the row menu's first row show where its
+  item is used (`TN.ShowUsedIn`), Shift-click links the item, and the menu offers Show where it's used,
+  Show in Professions, Link to chat, + Shopping list and Track. Test mode's sample acts on nothing
+  through any of them (`NS.TreeNav.Live`).
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
   window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`, `TradeCraft - Shopping List` on the
   shared chrome since v0.2.0's M6), the tracker
@@ -92,7 +105,7 @@ Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipe
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view and its one window), the Mats tree and the moves between the trees, the mats bar, the item tooltip's block, the
+classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), the mats bar, the item tooltip's block, the
 shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
@@ -120,11 +133,14 @@ Profiles ([settings-panel.md](settings-panel.md)).
 The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
 same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
 to `KNOWN_CHANGED` (its cache); `modules/Known.lua` also invalidates it directly when a profession
-becomes readable.
+becomes readable. Round 3 R4 changed no message: the retired used-in window only ever subscribed
+through `NS.TreeView`'s open-view refreshes.
 
 ## Slash Commands
 
 `/tc` and `/tradecraft`, 25 verbs over one dispatcher: [slash-dispatch.md](slash-dispatch.md).
+Round 3 R4's retirement of the used-in tree window left the count at 25: no verb and no launcher entry
+opened that window, so nothing was aliased, removed or added (pinned by `tests/test_launcher.lua`).
 
 ## Event Subscriptions
 
@@ -213,8 +229,9 @@ Frozen and generated material is out of the map and named once per directory (do
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
 | frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
-| library-stack-§7 (a documented-internal `__` member is not contract) | The Recipe tree's dock mark sets `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so its tooltip follows the placement (Undock / Dock beside the Professions window / Docks beside the Professions window when it opens) | v1.127.0 publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the write; a renamed field turns `recipe tree: the dock mark docks and undocks` red |
+| library-stack-§7 (a documented-internal `__` member is not contract) | Three header marks set `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so their tooltips follow the state: the Recipe tree's dock mark (the placement: Undock / Dock beside the Professions window / Docks beside the Professions window when it opens), its fold mark (round 3 R2, the fold: Hide the details pane / Show the details pane, `modules/RecipeTree.lua` `paintFold`), and the tracker's lock mark (`modules/Tracker.lua`, locked or not) | v1.127.0 publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review; widened 2026-12-05 (round 3 R2 review) to the fold mark and the tracker's lock mark | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the writes; a renamed field turns `recipe tree: the dock mark docks and undocks`, the `test_tree_fold` fold-mark case (`recipe tree: the fold mark folds the right pane away to 342 px and back`) and `tracker: a title band TradeCraft - Tracker with lock and close marks` (its tooltip read through the library's OnEnter) red |
 | options-ui-§16 (border groups composed by `O.BorderGroup`; anti-pattern #73) | The Mats bar page's Look tab writes its border block by hand in `settings/PageMatsBar.lua` (Bar border, Border color with `bar.borderColorFromSkin`, Border thickness), and the backdrop's swatch with `bar.backdropColorFromSkin` beside it, instead of composing them | The bar draws no border-style picker (a thickness of 0 follows the skin's bar border through `S.BarBorder`) and no class color, so the composer's Border style and Use class color rows would govern nothing, and its swatch tooltip appends a class-color sentence the bar does not honor; its words are English, not locale keys. Everything skinning-§6 asks is kept: each color's `<color>FromSkin` companion (default true in the row and the defaults), the swatch live, and the border read through `S.BarBorder` with a real style winning | 2026-12-05, window redo R5 review | A LibKa0s re-vendor whose `O.BorderGroup` composes without a style picker or class color and takes host words, or the owner rules the bar should offer a border style |
+| skinning-§6 (`S.BarGloss(statusBar, fromSkin)` replaces a host's gloss layer) | The recipe card's skill bar (`modules/TreeCardBar.lua`) draws its own gloss: a light over each band's top half (`tc.barGlossHi` to clear) and a shade over its bottom half (clear to `tc.barGlossLo`), through `Compat.SetGradient`, on every skin | `S.BarGloss` draws only where the skin sets `bar.gloss` (Glass alone), as one top-half white gradient at 0.25; the owner-approved round 3 spec (decision 2) wants ItemTree's light and shade on every skin. The bar is not a `W.Bar` either (its file header's WHY NOT) | 2026-12-05, round 3 R1 review | A LibKa0s re-vendor where `S.BarGloss` can be forced on regardless of the skin or takes host tokens for its light and shade |
 | localization-§1 (user-facing strings routed through `NS.L`) | The settings shell's own lines stay English: the gray combat notice (`lib.STRINGS.COMBAT_LOCKED_NOTICE`) printed when an `O.IdList` change on the Mats bar page's Items tab (Always show, Never show, Move a mat) is refused in combat, and the shell's `BUTTON_FAILED` line. The lists' own words (Add, Remove, the status lines) are routed, through `O.IdList`'s `strings` | LibKa0s-Options' `lib.STRINGS` is one library-wide table with no host override, and `libs/` is never edited; the notice is the same line every settings page of every Ka0s addon prints | 2026-12-05, window redo R6 review | A LibKa0s re-vendor whose Options shell takes host words for its refusal lines, or the first non-English locale file added to `locales/` |
 
 The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
@@ -240,13 +257,12 @@ persisted position) are not owed in full, and no deviation row is needed:
   and Buy) and the library Footer (the total, the version); its title bar takes `title.height`
   through the chrome, so the D7 copy (`C.SHOP_WINDOW.TITLE_H`) and its register row are gone. The Recipe tree is not a companion: since v0.2.0's M2 it is one primary window
   in both placements, movable (its docked title bar drags off to float), with a saved `tree.point`
-  and the close, settings and lock marks. The Mats tree (`modules/MatsTree.lua`, v0.2.0's M4) is a
-  primary window too: floating, movable, with a saved `tree.matsPoint` and the close, settings and
-  lock marks (the lock shared with the Recipe tree through `tree.locked`).
+  and the close, settings and lock marks. (v0.2.0's second primary window, the used-in tree, retired
+  with round 3 R4; its drop point is dropped by the store's 2 -> 3 step.)
 
 If the owner reads either as a standalone window, these become Documented deviations rows.
 
-**Window strata (frame-layering-§1, T4).** The Recipe tree window, the Mats tree and the shopping window are windows
+**Window strata (frame-layering-§1, T4).** The Recipe tree window and the shopping window are windows
 opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
 ruling of 2026-12-04. The Recipe tree is HIGH while floating; docked, it takes ProfessionsFrame's
 strata (`Compat.FrameStrata`, MEDIUM when unreadable), so it does not cover the panels pushed beside

@@ -93,10 +93,17 @@ Kit.diagnostics = {
 
 -- The typed-value gate (skinning-§1): the owner tokens' Ka0s Default values are the only colors
 -- this addon writes, and they sit in core/SkinSetup.lua's NS.SKIN_TOKENS, which the gate reads as
--- token declarations. No meaning color and no game art is carried as a value yet.
+-- token declarations. No meaning color and no game art is carried as a value yet. The one row: the
+-- skill bar's gloss, shade and needle glow (round 3 R1) are white color textures their gradients tint
+-- from the `tc.barGlossHi` / `tc.barGlossLo` / `tc.barNeedleGlow` tokens (through Compat.SetGradient,
+-- which the scanner does not read as a tint).
 Kit.skinValues = {
     calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
-    rows  = {},
+    rows  = {
+        { file = "modules/TreeCardBar.lua", substring = "base:SetColorTexture(1, 1, 1, 1)",
+          why = "the white base of the bar's gloss, shade and needle glow, tinted by its gradient in the tc.barGlossHi / tc.barGlossLo / tc.barNeedleGlow tokens",
+          category = "white base for tinting" },
+    },
 }
 
 -- The skin-switch test (skinning-§1): every surface this addon paints.
@@ -113,19 +120,6 @@ Kit.skinSwitch = {
             return NS.RecipeTree.Frame()
         end, reset = function()
             if NS.IsTestMode() then NS.ToggleTestMode() end
-            NS.RecipeTree.Hide()
-        end },
-        { name = "the Mats tree window", build = function()
-            NS.MatsTree.Show()
-            return NS.MatsTree.Frame()
-        end, reset = function() NS.MatsTree.Hide() end },
-        { name = "the Mats tree window in test mode", build = function()
-            NS.MatsTree.Show()
-            if not NS.IsTestMode() then NS.ToggleTestMode() end
-            return NS.MatsTree.Frame()
-        end, reset = function()
-            if NS.IsTestMode() then NS.ToggleTestMode() end
-            NS.MatsTree.Hide()
             NS.RecipeTree.Hide()
         end },
         { name = "the mats bar in test mode", build = function()
@@ -180,12 +174,14 @@ Kit.run{
         -- the Recipe tree's reopen tab on the Professions window's right edge
         "test_tree_reopen",
         "test_tree_chrome",
-        -- the Mats tree window and moving between the trees (v0.2.0's M4)
-        "test_mats_tree",
+        -- the round 3 window: the separated right pane and the fold mark (char.treeFolded)
+        "test_tree_fold",
+        -- a row's moves: the ↗, Ctrl-click, the menu (v0.2.0's M4; the Mats tree retired in round 3 R4)
         "test_tree_nav",
         -- the recipe card and its prices (v0.2.0's M5)
         "test_recipe_card",
         "test_recipe_card_layout",
+        "test_reagent_card",
         "test_prices",
         "test_matsbar",
         "test_matsbar_layout",

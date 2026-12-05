@@ -194,7 +194,7 @@ test("mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTool
     assertEqual(placed.group, NS.MatsBar.Frame(), "beside the whole bar")
     assertTrue(NS.db.profile.tooltip.enabled, "the block is on for the rest of the game")
     local want = { "Amberweed", L["Shopping list: need %d more"]:format(4),
-                   L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"] }
+                   L["Click: where it's used · Shift-click: link · Alt-click: hide · Right-click: menu"] }
     assertEqual(table.concat(tip.lines, " / "), table.concat(want, " / "), "the item, the need, one hint")
     slot:__fire("OnLeave")
     assertFalse(tip:IsShown(), "the leave hides it")
@@ -218,7 +218,7 @@ test("mats bar: a slot the shopping list does not need says what is held, block 
         NS.SetByPath("tooltip.enabled", enabled)
         NS.SetByPath("bar.layout", "grid")
         B.slotFor(HERB_B):__fire("OnEnter")
-        local want = { "Amberweed", L["Held: %d"]:format(30), L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"] }
+        local want = { "Amberweed", L["Held: %d"]:format(30), L["Click: where it's used · Shift-click: link · Alt-click: hide · Right-click: menu"] }
         assertEqual(table.concat(B.m.GameTooltip.lines, " / "), table.concat(want, " / "), "enabled " .. tostring(enabled))
     end
 end)
@@ -238,7 +238,7 @@ test("mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while ho
     B.m.__fireEvent("GET_ITEM_INFO_RECEIVED", HERB_B, true)
     assertEqual(#tip.items, items + 1, "refilled through SetItemByID")
     assertEqual(tip.lines[1], "Amberweed")
-    assertEqual(tip.lines[#tip.lines], L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"], "with its extras")
+    assertEqual(tip.lines[#tip.lines], L["Click: where it's used · Shift-click: link · Alt-click: hide · Right-click: menu"], "with its extras")
     slot:__fire("OnLeave")
     B.m.__fireEvent("GET_ITEM_INFO_RECEIVED", HERB_B, true)
     assertEqual(#tip.items, items + 1, "no refill once the pointer left")
@@ -259,11 +259,11 @@ test("mats bar: a client refresh of a slot's item tooltip keeps its extras, the 
     assertEqual(#tip.lines, before, "the same lines after the refresh: " .. table.concat(tip.lines, " / "))
     assertFalse(B.tipHas(NS.Constants.BRAND_SHORT), "no block on the refresh either")
     assertTrue(B.tipHas(L["Shopping list: need %d more"]:format(4)), "the need again")
-    assertEqual(B.tipCount(L["Click: Mats tree"]), 1, "the hint once")
-    assertEqual(tip.lines[#tip.lines], L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"], "and still last")
+    assertEqual(B.tipCount(L["Click: where it's used"]), 1, "the hint once")
+    assertEqual(tip.lines[#tip.lines], L["Click: where it's used · Shift-click: link · Alt-click: hide · Right-click: menu"], "and still last")
     slot:__fire("OnLeave")
     tip:SetItemByID(HERB_B)
-    assertEqual(B.tipCount(L["Click: Mats tree"]), 0, "no extras once the slot let the tooltip go")
+    assertEqual(B.tipCount(L["Click: where it's used"]), 0, "no extras once the slot let the tooltip go")
 end)
 
 test("mats bar: the slot's extra lines wrap, its click hints stay one line", function()
@@ -280,7 +280,7 @@ test("mats bar: the slot's extra lines wrap, its click hints stay one line", fun
     end)
     B.slotFor(HERB_B):__fire("OnEnter")
     assertEqual(wraps[L["Held: %d"]:format(30)], true, "an extra line wraps")
-    assertEqual(wraps[L["Click: Mats tree · Shift-click: link · Alt-click: hide · Right-click: menu"]], false, "the hint line stays one line")
+    assertEqual(wraps[L["Click: where it's used · Shift-click: link · Alt-click: hide · Right-click: menu"]], false, "the hint line stays one line")
 end)
 
 test("mats bar: an uncached slot item is asked for once however often its slot is hovered", function()
@@ -301,17 +301,36 @@ end)
 
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
 
-test("mats bar: a slot click opens the Mats Tree in used-in mode", function()
-    -- red under: the slot opening the Recipe tree (v0.1.0's one window, until v0.2.0's M4)
+test("mats bar: a slot click opens the Recipe Tree's mat view, the mat as the only band and the card on Used in; Shift-click still links and Alt-click still hides", function()
+    -- red under: the slot opening the retired Mats tree, the Recipe tree on the mat's crafting tree
+    -- rather than its mat view, the card left on Sources, or the slot's hint still naming the Mats tree
     local B = bags(HELD)
-    B.NS.SetByPath("bar.layout", "grid")
-    local slot = B.NS.MatsBar.Slots()[1]
-    slot:__fire("OnClick", "LeftButton")
-    assertTrue(B.NS.MatsTree.IsShown(), "the Mats tree opened")
-    assertFalse(B.NS.RecipeTree.IsShown(), "not the Recipe tree")
-    local root = B.NS.MatsTree.View():Root()
-    assertEqual(root.itemID, HERB_B)
-    assertTrue(root.usedIn == true, "in used-in mode")
+    local NS, L = B.NS, B.NS.L
+    NS.SetByPath("bar.layout", "grid")
+    local RT = NS.RecipeTree
+    NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
+    assertTrue(RT.IsShown(), "the Recipe tree opened")
+    local root = RT.Root()
+    assertTrue(root.itemID == HERB_B and root.mat == true, "on the mat view of the slot's item")
+    local view = RT.View()
+    assertEqual(#view:Rows(), 1, "the mat is the only row")
+    assertTrue(NS.TreeRows.IsBand(view, view:Rows()[1].node), "drawn as a band")
+    assertEqual(NS.TreeCard.Tab(view), "usedIn", "the card on Used in")
+    assertFalse(RT.IsFollowing(), "pinned")
+    local extras = NS.MatsBarSlot.TooltipExtras({ itemID = HERB_B, n = 30 })
+    assertEqual(extras[2].left, L["Click: where it's used · Shift-click: link · Alt-click: hide · Right-click: menu"],
+        "the slot's hint names the new route")
+    RT.Hide()
+    B.shift = true
+    NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
+    B.shift = false
+    assertEqual(#B.links, 1, "Shift-click still links")
+    assertFalse(RT.IsShown(), "and opens nothing")
+    B.alt = true
+    NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
+    B.alt = false
+    assertEqual(NS.GetSetting("bar.hidden")[HERB_B], true, "Alt-click still hides")
+    assertFalse(RT.IsShown(), "and opens nothing")
 end)
 
 test("mats bar: Shift+click links the item, Alt+click hides it", function()
@@ -322,7 +341,7 @@ test("mats bar: Shift+click links the item, Alt+click hides it", function()
     B.shift = false
     assertEqual(#B.links, 1)
     assertTrue(B.links[1]:find("|Hitem:" .. HERB_B, 1, true) ~= nil, "the item's link")
-    assertFalse(B.NS.MatsTree.IsShown(), "a link opens nothing")
+    assertFalse(B.NS.RecipeTree.IsShown(), "a link opens nothing")
     B.alt = true
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
     B.alt = false
@@ -337,7 +356,7 @@ test("mats bar: a right or middle click takes no left-click action", function()
     B.NS.SetByPath("bar.layout", "grid")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "RightButton")
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "MiddleButton")
-    assertFalse(B.NS.MatsTree.IsShown(), "no tree opened")
+    assertFalse(B.NS.RecipeTree.IsShown(), "no tree opened")
     B.NS.SetByPath("bar.layout", "bar")
     B.NS.SetByPath("bar.flyout", "click")
     B.NS.MatsBar.Icons()[1]:__fire("OnClick", "RightButton")
@@ -371,7 +390,10 @@ test("mats bar: a click in combat still works (no secure template, nothing prote
     B.NS.SetByPath("bar.layout", "grid")
     B.m.inCombat = true
     B.NS.MatsBar.Slots()[1]:__fire("OnClick", "LeftButton")
-    assertTrue(B.NS.MatsTree.IsShown())
+    assertTrue(B.NS.RecipeTree.IsShown(), "the mat view opens in combat")
+    for _, made in ipairs(B.made) do
+        assertTrue(not tostring(made.template or ""):find("Secure", 1, true), "no secure template: " .. tostring(made.template))
+    end
     B.m.inCombat = false
 end)
 

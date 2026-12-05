@@ -55,12 +55,13 @@ test("recipe tree: one frame, a child of UIParent in both placements", function(
     c.done()
 end)
 
-test("recipe tree: docked and floating are the same width (720) and the tree pane is 330", function()
-    -- red under: v0.2.0's DOCK_W 520 / FLOAT_W 640 pair, or a tree pane that takes a share of the width
+test("recipe tree: docked and floating are 820 px wide, the tree pane is 330 and the right pane 490", function()
+    -- red under: the window redo's 720 (no room for the Used in columns), v0.2.0's DOCK_W 520 / FLOAT_W
+    -- 640 pair, or a tree pane that takes a share of the width
     local c, P = setup()
     local NS = c.NS
-    local RT, WIN = NS.RecipeTree, NS.Constants.RECIPE_TREE
-    assertEqual(WIN.W, 720, "one width")
+    local RT, WIN, PAD = NS.RecipeTree, NS.Constants.RECIPE_TREE, NS.Constants.TREE.PAD
+    assertEqual(WIN.W, 820, "one width")
     assertEqual(WIN.TREE_W, 330, "one tree pane")
     assertTrue(WIN.DOCK_W == nil and WIN.FLOAT_W == nil, "the two widths are gone")
     local widths = {}
@@ -70,14 +71,22 @@ test("recipe tree: docked and floating are the same width (720) and the tree pan
     rawset(f, "SetSize", function(self, w) widths[#widths + 1] = w return self end)
     RT.Float()
     assertEqual(RT.Placement(), "floating")
-    assertEqual(RT.Width(), 720, "floating: 720")
-    assertEqual(widths[#widths], 720, "the frame was sized 720 floating")
+    assertEqual(RT.Width(), 820, "floating: 820")
+    assertEqual(widths[#widths], 820, "the frame was sized 820 floating")
     assertEqual(RT.View().treeWidth, 330, "floating: the tree pane is 330")
     RT.Dock()
     assertEqual(RT.Placement(), "docked")
-    assertEqual(RT.Width(), 720, "docked: 720")
-    assertEqual(widths[#widths], 720, "the frame was sized 720 docked")
-    assertEqual(RT.View().treeWidth, 330, "docked: the tree pane is 330")
+    assertEqual(RT.Width(), 820, "docked: 820")
+    assertEqual(widths[#widths], 820, "the frame was sized 820 docked")
+    local view = RT.View()
+    assertEqual(view.treeWidth, 330, "docked: the tree pane is 330")
+    -- the right pane: from the tree pane's right edge plus the gap to the view's right margin
+    local p1, rel1, rp1, x1 = view.srcPane:GetPoint(1)
+    assertTrue(p1 == "TOPLEFT" and rel1 == view.treePane and rp1 == "TOPRIGHT" and x1 == PAD, "past the tree pane by PAD")
+    local p2, rel2, rp2, x2 = view.srcPane:GetPoint(2)
+    assertTrue(p2 == "BOTTOMRIGHT" and rel2 == view:Frame() and rp2 == "BOTTOMRIGHT" and x2 == -PAD, "to the right margin")
+    assertTrue(math.abs((RT.Width() - view.treeWidth - 3 * PAD) - (820 - 330 - 3 * PAD)) <= 1, "the right pane's width")
+    assertEqual(820 - 330, 490, "the right pane's share is 490 with its margins")
     rawset(f, "SetWidth", nil)
     rawset(f, "SetSize", nil)
     c.done()
@@ -220,7 +229,7 @@ test("recipe tree: tree.open is a schema row, default true, drawn by no control"
         end
         return false
     end
-    assertTrue(drawn(NS.L["Lock the tree windows"]), "the page draws its rows (tree.locked)")
+    assertTrue(drawn(NS.L["Lock the Recipe tree"]), "the page draws its rows (tree.locked)")
     assertFalse(drawn(NS.L["Open the Recipe tree with the Professions window"]), "tree.open has no control")
     c.done()
 end)
@@ -761,8 +770,8 @@ test("recipe tree: the floating drop point is saved and read back", function()
     c.done()
 end)
 
-test("recipe tree: a drag stop while locked saves no point, as the Mats tree's does not", function()
-    -- red under: dragStop writing tree.point while tree.locked (F-008; MatsTree.lua's dragStop returns)
+test("recipe tree: a drag stop while locked saves no point", function()
+    -- red under: dragStop writing tree.point while tree.locked (F-008)
     local c = setup()
     local NS = c.NS
     NS.RecipeTree.Show()

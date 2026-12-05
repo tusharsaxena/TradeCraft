@@ -83,5 +83,6 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   learned recipe, with the API present, out of combat and with no linked or guild profession open,
   refused in combat and while stood down, and `C.NAV.SHOW_IN_PROFESSIONS` turns it off if smoke row
   NAV-6 sees taint. The row menu itself is LibKa0s-Widgets' shared `ContextMenu` (our own frames),
-  closed through its `CloseMenu` when the window that opened it hides or the addon stands down, and
-  the Mats tree is a plain window of ours.
+  closed through its `CloseMenu` when the window that opened it hides or the addon stands down. The
+  mats bar's slot click opens the Recipe tree's mat view (round 3 R4): plain frames, so it works in
+  combat with nothing protected.

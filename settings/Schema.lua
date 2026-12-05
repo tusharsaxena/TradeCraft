@@ -188,10 +188,13 @@ local S = SchemaLib:New({
     rows = NS.Schema,
     -- The composed Master-controls rows the host verbs write (options-ui-§1, route (a)).
     writeThrough = { "enabled", "locked" },
-    -- `global.*` lives in the AceDB global store; everything else in the active profile.
+    -- `global.*` lives in the AceDB global store, `char.*` in this character's store (round 3 R2:
+    -- the Recipe tree's fold, which a profile switch, copy or reset never reaches); everything else
+    -- in the active profile.
     resolveRoot = function(parts)
         local db = NS.db
         if parts[1] == "global" then return db and db.global, 2 end
+        if parts[1] == "char" then return db and db.char, 2 end
         return db and db.profile, 1
     end,
     -- A write through `writeThrough` on a hollow load still reaches its reaction.
@@ -219,6 +222,7 @@ function NS.GetSetting(path)
     if v ~= nil then return v end
     local parts = SchemaLib.SplitPath(path)
     if parts[1] == "global" then return SchemaLib.Read(NS.defaults.global, parts, 2) end
+    if parts[1] == "char" then return SchemaLib.Read(NS.defaults.char, parts, 2) end
     return SchemaLib.Read(NS.defaults.profile, parts, 1)
 end
 
@@ -245,6 +249,7 @@ local ROW_TYPES = { bool = true, number = true, string = true, color = true, map
 local function defaultsRoot(parts, row)
     if row.page == "profiles" or type(row.get) == "function" then return nil end
     if parts[1] == "global" then return NS.defaults.global, 2 end
+    if parts[1] == "char" then return NS.defaults.char, 2 end
     return NS.defaults.profile, 1
 end
 

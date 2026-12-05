@@ -45,6 +45,9 @@ read_globals = {
   "C_CurrencyInfo", "GetCoinTextureString",
   -- the mats bar's quality sort and slot border (the window redo's R5, core/Compat.lua Compat.QualityColor)
   "ITEM_QUALITY_COLORS",
+  -- the skill bar's gloss (round 3 R1, core/Compat.lua Compat.SetGradient: guarded, the older
+  -- SetGradientAlpha without it)
+  "CreateColor",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).

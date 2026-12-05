@@ -81,7 +81,6 @@ local function announceTestMode(on)
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.TEST_MODE_CHANGED, on) end
     NS.MatsBar.Refresh()
     NS.RecipeTree.Refresh()
-    NS.MatsTree.Refresh()
     if NS.Helpers and NS.Helpers.RefreshScalars then NS.Helpers.RefreshScalars() end
 end
 
@@ -146,7 +145,6 @@ function NS.StandDown()
     openedForTest = false
     runAll(NS.STAND_DOWN)
     NS.RecipeTree.StandDown()
-    NS.MatsTree.StandDown()
     NS.TreeNav.CloseMenu()   -- the shared row menu, should a window's hide not have closed it
     NS.MatsBar.StandDown()
     NS.HideSkinPicker()
@@ -161,7 +159,6 @@ function NS.StandUp()
     NS.RegisterRuntime()
     runAll(NS.STAND_UP)
     NS.RecipeTree.ApplySettings()
-    NS.MatsTree.ApplySettings()
     NS.MatsBar.ApplySettings()
 end
 
@@ -175,7 +172,6 @@ local function reloadProfile()
     NS.SyncEnabledHold()
     NS.ApplySkinChoice()
     NS.RecipeTree.ApplySettings()
-    NS.MatsTree.ApplySettings()   -- the shared lock and its drop point
     NS.MatsBar.ApplySettings()
     NS.RecipeList:Repaint()
     NS.Waypoint:ApplySettings()

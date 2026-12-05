@@ -222,3 +222,66 @@ test("test mode: a sample item's tooltip block reads the mockup's lines", functi
     assertTrue(again:find("Tharynn", 1, true) == nil, "the sample is gone once test mode ends")
     assertTrue(again:find(NS.L["Test mode: sample data"], 1, true) == nil, "and so is its marker")
 end)
+
+test("test mode: a folded tree shows the sample unfolded, and the fold mark moves no state", function()
+    -- red under: the skin picker's preview with no card (the player's fold applied to the sample), or
+    -- a fold click in test mode writing the player's char.treeFolded
+    local NS = T.enableAddon()
+    local RT = NS.RecipeTree
+    NS.db.char = NS.db.char or {}   -- the kit's AceDB fake models no `char` table
+    NS.SetByPath("char.treeFolded", true)
+    assertTrue(NS.GetSetting("char.treeFolded"), "the player folded the tree")
+    NS.ToggleTestMode()
+    assertEqual(RT.Width(), 820, "the sample is laid out whole")
+    assertTrue(RT.View():DetailShown(), "with its card pane")
+    RT.Chrome().hb.extras.fold:__fire("OnClick", "LeftButton")
+    assertTrue(NS.GetSetting("char.treeFolded"), "the click left the player's fold alone")
+    assertEqual(RT.Width(), 820, "and the sample whole")
+    NS.ToggleTestMode()
+    RT.Show()
+    assertEqual(RT.Width(), 342, "the player's own window is folded again")
+    RT.Hide()
+end)
+
+test("test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing", function()
+    -- red under: the sample reagent card reading live sources or recipes, no tabs, or a sample row
+    -- that sets a waypoint, links or opens a recipe
+    local NS = T.enableAddon()
+    local L = NS.L
+    local s = NS.TestMode.ReagentLists()
+    assertEqual(s.sources.count, 3, "three source rows")
+    assertEqual(#s.sources.bands, 2, "in two bands")
+    assertEqual(s.usedIn.count, 2, "two Used in rows")
+    local to, links, pins = 0, 0, 0
+    NS.Waypoint.To = function() to = to + 1 return true end
+    NS.TreeNav.LinkItem = function() links = links + 1 return true end
+    local pin = NS.RecipeTree.PinRecipe
+    NS.RecipeTree.PinRecipe = function(...) pins = pins + 1 return pin(...) end
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    view:Select(view:Rows()[2].node.key)
+    assertTrue(NS.TreeCard.Head(view):IsShown(), "the header")
+    local list = view.cardList
+    local tabs = NS.TreeCardList.Tabs(list)
+    assertEqual(tabs.sources.count:GetText(), "3")
+    assertEqual(tabs.usedIn.count:GetText(), "2")
+    local rows = NS.TreeCardList.Rows(list)
+    assertEqual(rows[1].text, L["Drops"], "the sample's first band")
+    local function poke()
+        for _, r in ipairs(NS.TreeCardList.Rows(list)) do
+            if not r.band then
+                r.button:__fire("OnClick", "LeftButton")
+                NS.Compat.Modifiers = function() return false, true, false end
+                r.button:__fire("OnClick", "LeftButton")
+                NS.Compat.Modifiers = function() return false, false, false end
+            end
+        end
+    end
+    poke()
+    tabs.usedIn:__fire("OnClick")
+    assertEqual(#NS.TreeCardList.Rows(list), 2, "the two sample recipes")
+    poke()
+    assertEqual(to + links + pins, 0, "nothing acted on")
+    assertEqual(list.foot:GetText(), "", "no hint")
+    NS.ToggleTestMode()
+end)

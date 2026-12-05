@@ -5,12 +5,19 @@ local _, NS = ...
 -- row: the recipe row (the root) draws the recipe card, any other row the reagent card. The models
 -- are modules/RecipeCard.lua's; this file lays them out as lines of NS.TreeView's line list.
 --
--- THE LAYOUT: a title (the name, a size up in the `heading` token), a muted line under it, then
--- sections, each opening with a head in `heading` (GameFontNormal) C.CARD.SECTION_GAP px under the
--- line above. Body lines are GameFontHighlight; a line may carry a right-aligned value and a small
+-- THE HEADER (round 3 R1, ItemTree's): a fixed frame C.CARD.HEAD_H high at the top of the pane
+-- (NS.TreeCard.Head), not part of the scrolling line list: a C.CARD.ICON px icon edged by
+-- S.IconBorder, then right of it the name (a size up, in the `heading` token) and up to two muted
+-- sub-lines (Card.HeadLines). The line list paints under it (NS.TreeView.PaintLines' top inset), so
+-- the skill bar runs the pane's full width under the icon and the name.
+--
+-- THE LAYOUT under the header: sections, each opening with a head in `heading` (GameFontNormal)
+-- C.CARD.SECTION_GAP px under the line above. Body lines are GameFontHighlight; a line may carry a right-aligned value and a small
 -- muted note just before it, so a long name is cut before either.
 --
--- THE RECIPE CARD: the name; "Craft now: N · after sub-crafts: +N"; Skill ("Skill range starts at
+-- THE RECIPE CARD: the header's icon is the crafted item's (an enchant's, which makes no item, the
+-- recipe spell's, Compat.SpellIcon), its name the recipe's, its sub-line "Craft now: N · after
+-- sub-crafts: +N". Then Skill ("Skill range starts at
 -- N", muted, left out when the orange start is no real learn rank, NS.RecipeCard.SkillBar's `open`;
 -- then the skill bar, modules/TreeCardBar.lua), only with thresholds in order and a skill;
 -- Skill-up chance (the head with the value at the right in its band's token, NS.RecipeCard.BandOf);
@@ -24,13 +31,19 @@ local _, NS = ...
 -- muted caption under them saying what the profit is: per skill-up, per craft without a chance, per
 -- craft with "no skill-ups" at or above gray, or "N reagents have no price" while partial).
 --
--- THE REAGENT CARD: the name as the title, the row's note under it muted ("Made by X", "not learned",
--- the yield, "made from itself", "deeper sub-recipes not shown", "No recipe data": v0.2.0's gray row
--- text, which the window redo's decision 3 took off the row), held and needed (muted); Sources (each
--- a waypoint, as the source list's); Price (the head, the price at the right with its source as the
--- note); Recipes ("Used in N recipes, K known" and the "Open in the Mats tree" link, NS.TreeNav.Open).
+-- THE REAGENT CARD: the header's icon is the node's, its name the reagent's, its first sub-line
+-- "<kind> · held N · needed N" (the kind as the row's Source column words it), its second the row's
+-- note ("Made by X", "not learned", the yield, "made from itself", "deeper sub-recipes not shown",
+-- "No recipe data": v0.2.0's gray row text, which the window redo's decision 3 took off the row) when
+-- it has one. Under the header (round 3 R3, spec decision 6) two tabs, Sources and Used in, each a
+-- list (modules/TreeCardList.lua over modules/ReagentCard.lua's models, built with the header):
+-- Sources is the tab on each new reagent (NS.TreeView's Select clears `view.cardTab`), a rebuild of
+-- the same reagent and a fold of the pane keep it, and Card.SetTab moves it. A build reads the Used in
+-- counts alone (NS.ReagentCard.UsedInCount); its rows are built when the Used in tab first paints. The recipe card has no
+-- tabs: the list hides on it. The Recipe tree's mat view root (a mat alone, NS.RecipeTree.ShowUsedIn)
+-- is a reagent card too, its sub-line "<kind> · held N".
 --
--- LINES are built once per rebuild and selection (the view drops `srcCache` on both), and again after
+-- LINES (and the header's) are built once per rebuild and selection (the view drops `srcCache` on both), and again after
 -- a skin switch (a loss carries its color as an escape; the pane is registered with NS.SkinPaint).
 -- Late data repaints: the items the card waits on go to the view (NS.TreeView.WaitForItems, its
 -- ITEM_DATA_LOAD_RESULT path), and a Use spell still loading is waited on through Compat.OnSpellLoad,
@@ -40,7 +53,7 @@ local _, NS = ...
 -- it would rebuild the card, which would wait again, without end.
 --
 -- In test mode (a static view) the recipe card is NS.TestMode.CardSample() and a reagent card reads
--- the sample node alone: nothing live is read.
+-- the sample node and NS.TestMode.ReagentLists() alone: nothing live is read.
 
 NS.TreeCard = NS.TreeCard or {}
 local Card = NS.TreeCard
@@ -81,8 +94,6 @@ local function add(out, text, extra)
     out[#out + 1] = e
     return e
 end
-
-local function title(out, text) return add(out, text, { font = "title", role = "heading", h = C.CARD.TITLE_H }) end
 
 -- A section's head: `heading`, the head font, C.CARD.SECTION_GAP px above it.
 local function head(out, text, extra)
@@ -187,12 +198,11 @@ local function costLines(out, card)
     if k.sell or k.auction then add(out, "", { right = caption(card), rightRole = "muted", rightFont = "small" }) end
 end
 
---- The recipe card's lines for `card` (NS.RecipeCard.Recipe's answer, or test mode's sample).
+--- The recipe card's lines for `card` (NS.RecipeCard.Recipe's answer, or test mode's sample), under
+--- the header (its name and craft counts are the header's, recipeHead).
 --- @return table lines
 function Card.RecipeLines(card)
     local out = {}
-    title(out, card.name)
-    add(out, L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0), { role = "muted" })
     skillLines(out, card)
     if card.useText then useLines(out, card.useText) end
     gatheredLines(out, card.sources)
@@ -200,45 +210,33 @@ function Card.RecipeLines(card)
     return out
 end
 
--- ── the reagent card ────────────────────────────────────────────────────────────────────────
-
-local function reagentLines(view, node)
-    local card = RC.Reagent(node)
-    local out = {}
-    title(out, card.name or L["Unknown"])
-    if node.note and node.note ~= "" then add(out, node.note, { role = "muted" }) end
-    add(out, L["Held %d · needed %d"]:format(card.have, card.need), { role = "muted" })
-    if #card.sources > 0 then
-        head(out, L["Sources"])
-        for _, s in ipairs(card.sources) do add(out, s.text, { src = s.src }) end
-    end
-    if card.unit then
-        head(out, L["Price"], { note = sourceWord(card.source), right = Card.Coins(card.unit) })
-    else
-        head(out, L["Price"], { right = L["no price"], rightRole = "muted" })
-    end
-    head(out, L["Recipes"])
-    local used = card.usedIn == 1 and L["Used in %d recipe, %d known"] or L["Used in %d recipes, %d known"]
-    add(out, used:format(card.usedIn, card.known))
-    local target = NS.TreeNav.Live(view) and NS.TreeNav.Target(node, "recipe")
-    if target then add(out, L["Open in the Mats tree"], { onClick = function() NS.TreeNav.Open(target) end }) end
-    return out
-end
-
--- Test mode's reagent card: the sample node's own fields, nothing live.
-local function sampleReagentLines(node)
-    local out = {}
-    title(out, node.name or L["Unknown"])
-    if node.note then add(out, node.note, { role = "muted" }) end   -- the live card's order (reagentLines)
-    add(out, L["Held %d · needed %d"]:format(node.have or 0, node.need or 0), { role = "muted" })
-    return out
-end
-
--- ── painting ────────────────────────────────────────────────────────────────────────────────
+-- ── the header ──────────────────────────────────────────────────────────────────────────────
 
 local function isRecipeRow(node)
     return node.depth == -1 and node.recipeID ~= nil and not node.usedIn
 end
+
+-- The recipe card's header: the crafted item's icon (the recipe spell's for an enchant), the name, the
+-- craft counts.
+local function recipeHead(node, card)
+    local icon = node.icon
+    if not node.itemID then icon = NS.Compat.SpellIcon(node.recipeID) or icon end
+    return { icon = icon or NS.TreeModel.PLACEHOLDER_ICON, title = card.name or node.name or L["Unknown"],
+             L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0) }
+end
+
+-- A reagent card's header: the node's icon and name, "<kind> · held N · needed N", then the row's
+-- note when it has one. `have` and `need` are the card's (the sample node's own in test mode).
+local function reagentHead(node, name, have, need)
+    local word = NS.TreeRows.KindText(node)
+    local sub = node.mat and L["%s · held %d"]:format(word, have or 0)
+        or L["%s · held %d · needed %d"]:format(word, have or 0, need or 0)
+    local hd = { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = name or node.name or L["Unknown"], sub }
+    if node.note and node.note ~= "" then hd[2] = node.note end
+    return hd
+end
+
+-- ── painting ────────────────────────────────────────────────────────────────────────────────
 
 -- The Use spells already waited on this session (see the header): one wait per spell, ever.
 local waited = {}
@@ -255,17 +253,100 @@ local function waitSpell(view, node, spellID)
     end)
 end
 
+-- The card's lines, its header and, for a reagent, its lists' models for `node` (nil and no header
+-- with no node). In test mode the recipe card is the sample's and a reagent card reads the sample node
+-- and the sample lists, nothing live.
 local function build(view, node)
-    if not node then return {} end
+    if not node then return {}, nil end
     if view.static then
-        if isRecipeRow(node) then return Card.RecipeLines(NS.TestMode.CardSample()) end
-        return sampleReagentLines(node)
+        if isRecipeRow(node) then
+            local card = NS.TestMode.CardSample()
+            return Card.RecipeLines(card), recipeHead(node, card)
+        end
+        return {}, reagentHead(node, node.name, node.have, node.need), NS.TestMode.ReagentLists()
     end
-    if not isRecipeRow(node) then return reagentLines(view, node) end
+    if not isRecipeRow(node) then
+        local card = RC.Reagent(node)
+        local model = { sources = NS.ReagentCard.Sources(node), usedIn = NS.ReagentCard.UsedInCount(node.itemID) }
+        return {}, reagentHead(node, card.name, card.have, card.need), model
+    end
     local card = NS.RecipeCard.Recipe(node.recipeID)
     NS.TreeView.WaitForItems(view, card.waiting)
     if card.useSpell then waitSpell(view, node, card.useSpell) end
-    return Card.RecipeLines(card)
+    return Card.RecipeLines(card), recipeHead(node, card)
+end
+
+local function subLine(hd)
+    local fs = hd:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    fs:SetJustifyH("LEFT")
+    fs:SetWordWrap(false)
+    NS.Skin.Text(fs, "muted")
+    return fs
+end
+
+-- The header frame (built on first need): the icon at the left, the name right of it, the two
+-- sub-lines under the name, each one line, cut at the pane's right edge. The name's top is set on each
+-- paint (centerHead), so the text block sits centered on the icon.
+local function buildHead(pane)
+    local CARD = C.CARD
+    local hd = CreateFrame("Frame", nil, pane)
+    hd:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
+    hd:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, 0)
+    hd:SetHeight(CARD.HEAD_H)
+    hd.icon = hd:CreateTexture(nil, "ARTWORK")
+    hd.icon:SetSize(CARD.ICON, CARD.ICON)
+    hd.icon:SetPoint("LEFT", hd, "LEFT", 1, 0)
+    NS.Skin.IconBorder(hd.icon)
+    hd.title = hd:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
+    hd.title:SetJustifyH("LEFT")
+    hd.title:SetWordWrap(false)
+    NS.Skin.Text(hd.title, "heading")
+    hd.sub = { subLine(hd), subLine(hd) }
+    hd.sub[1]:SetPoint("TOPLEFT", hd.title, "BOTTOMLEFT", 0, -CARD.HEAD_SUB_GAP)
+    hd.sub[1]:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
+    hd.sub[2]:SetPoint("TOPLEFT", hd.sub[1], "BOTTOMLEFT", 0, -CARD.HEAD_SUB_GAP)
+    hd.sub[2]:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
+    return hd
+end
+
+-- A header string's height: the client's measure, else `fallback` (a string not measured yet).
+local function heightOf(fs, fallback)
+    local h = tonumber(fs:GetStringHeight()) or 0
+    return h > 0 and h or fallback
+end
+
+-- Put the name's top where the name and its shown sub-lines, as one block, sit centered on the icon
+-- (the mockup's and ItemTree's header): one sub-line sits lower than two.
+local function centerHead(hd)
+    local CARD = C.CARD
+    local block = heightOf(hd.title, CARD.HEAD_TITLE_H)
+    for _, fs in ipairs(hd.sub) do
+        if fs:IsShown() then block = block + CARD.HEAD_SUB_GAP + heightOf(fs, CARD.HEAD_SUB_H) end
+    end
+    local y = -math.floor(math.max(0, CARD.ICON - block) / 2 + 0.5)
+    hd.title:ClearAllPoints()
+    hd.title:SetPoint("TOPLEFT", hd.icon, "TOPRIGHT", CARD.ICON_GAP, y)
+    hd.title:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
+end
+
+-- Show `lines` (Card.HeadLines' shape, with its icon) in the header, or hide it with none. Answers the
+-- top inset the line list paints under.
+local function paintHead(view, pane, lines)
+    if not lines then
+        if view.cardHead then view.cardHead:Hide() end
+        return 0
+    end
+    view.cardHead = view.cardHead or buildHead(pane)
+    local hd = view.cardHead
+    hd.icon:SetTexture(lines.icon)
+    hd.title:SetText(lines.title or "")
+    for i, fs in ipairs(hd.sub) do
+        fs:SetText(lines[i] or "")
+        fs:SetShown(lines[i] ~= nil)
+    end
+    centerHead(hd)
+    hd:Show()
+    return C.CARD.HEAD_H
 end
 
 -- Lay the skill bar over the line that holds it (built on first need), or hide it when no such line
@@ -281,11 +362,27 @@ local function placeBar(view, pane)
     end
     view.cardBar = view.cardBar or NS.TreeCardBar.Create(pane)
     local bar = view.cardBar
+    local top = -((C.CARD.NEEDLE_H - C.CARD.BAR_H) / 2 + 1)   -- the needle's top triangle inside the line
     bar:ClearAllPoints()
-    bar:SetPoint("TOPLEFT", holder, "TOPLEFT", 1, -2)
-    bar:SetPoint("TOPRIGHT", holder, "TOPRIGHT", -1, -2)
+    bar:SetPoint("TOPLEFT", holder, "TOPLEFT", 2, top)
+    bar:SetPoint("TOPRIGHT", holder, "TOPRIGHT", -2, top)
     NS.TreeCardBar.Set(bar, holder.entry.bar)
     bar:Show()
+end
+
+-- Paint the reagent card's tabbed list (built on first need) under the header, or hide it on the
+-- recipe card.
+local function paintList(view, pane)
+    if not view.cardModel then
+        if view.cardList then view.cardList:Hide() end
+        return
+    end
+    view.cardList = view.cardList or NS.TreeCardList.Create(view, pane)
+    view.cardList:Show()
+    local tab, model = view.cardTab or "sources", view.cardModel
+    -- the Used in rows are a used-in tree: built when that tab paints, once per card build
+    if tab == "usedIn" and not model.usedIn.rows then model.usedIn = NS.ReagentCard.UsedIn(model.usedIn.itemID) end
+    NS.TreeCardList.Paint(view, view.cardList, model, tab)
 end
 
 -- Register the pane with NS.SkinPaint once: a skin switch drops the cached lines (a loss's escape is
@@ -308,26 +405,63 @@ end
 --- @param pane table its detail pane
 --- @param node table|nil
 function Card.Paint(view, pane, node)
-    if not view.srcCache then view.srcCache = build(view, node) end
-    NS.TreeView.PaintLines(view, view.srcCache)
+    if not view.srcCache then view.srcCache, view.cardHeadLines, view.cardModel = build(view, node) end
+    NS.TreeView.PaintLines(view, view.srcCache, paintHead(view, pane, view.cardHeadLines))
     placeBar(view, pane)
+    paintList(view, pane)
     repaintOnSkin(view, pane)
+end
+
+--- The reagent card's tab: "sources" (the default on each new reagent) or "usedIn"; nil on the recipe
+--- card (and with no row), which has no tabs. Read from the selection, so it answers while folded.
+--- @return string|nil
+function Card.Tab(view)
+    local node = view:SelectedNode()
+    if not node or isRecipeRow(node) then return nil end
+    return view.cardTab or "sources"
+end
+
+--- Move the reagent card to `tab` ("sources" | "usedIn") and repaint the pane; a new tab starts its
+--- list at the top. A no-op on the recipe card.
+--- @param tab string
+function Card.SetTab(view, tab)
+    if tab ~= "sources" and tab ~= "usedIn" then return end
+    local node = view:SelectedNode()
+    if not node or isRecipeRow(node) then return end
+    if tab ~= (view.cardTab or "sources") then view.cardScroll = 0 end
+    view.cardTab = tab
+    view:PaintDetail()
 end
 
 --- The card's entries, as built (NS.TreeView.PaintLines' line shape), scrolled into view or not.
 --- @return table
 function Card.Entries(view) return view.srcCache or {} end
 
---- The card line by line, scrolled into view or not: each line's text, then its note and its
---- right-hand text when it has them, tab-separated (the suites read it).
+--- The header's texts as built: { title, sub1[, sub2] } (empty before the first paint).
+--- @return table
+function Card.HeadLines(view)
+    local h = view.cardHeadLines
+    if not h then return {} end
+    local out = { h.title }
+    for _, line in ipairs(h) do out[#out + 1] = line end
+    return out
+end
+
+--- The header frame (`.icon`, `.title`, `.sub` = { two font strings }), or nil before the first paint.
+--- @return table|nil
+function Card.Head(view) return view.cardHead or nil end
+
+--- The card line by line, scrolled into view or not: the header's texts first (Card.HeadLines), then
+--- each line's text, its note and its right-hand text when it has them, tab-separated (the suites read
+--- it).
 --- @return table
 function Card.Lines(view)
-    local out = {}
-    for i, e in ipairs(Card.Entries(view)) do
+    local out = Card.HeadLines(view)
+    for _, e in ipairs(Card.Entries(view)) do
         local parts = { e.text or "" }
         if e.note then parts[#parts + 1] = e.note end
         if e.right then parts[#parts + 1] = e.right end
-        out[i] = table.concat(parts, "\t")
+        out[#out + 1] = table.concat(parts, "\t")
     end
     return out
 end

@@ -100,6 +100,7 @@ test("schema: every schema row has defaults + enUS", function()
             local parts, root, first = {}, NS.defaults.profile, 1
             for seg in row.path:gmatch("[^%.]+") do parts[#parts + 1] = seg end
             if parts[1] == "global" then root, first = NS.defaults.global, 2 end
+            if parts[1] == "char" then root, first = NS.defaults.char, 2 end
             local node = root
             for i = first, #parts do
                 if type(node) == "table" then node = node[parts[i]] else node = nil end
@@ -112,4 +113,26 @@ test("schema: every schema row has defaults + enUS", function()
             assertTrue(rawget(L, desc) ~= nil, row.path .. ": desc has an enUS key")
         end
     end
+end)
+
+test("schema: char.treeFolded is a char-scope bool row with a default, drawn by no control", function()
+    -- red under: the fold stored in the profile (a profile switch or reset would unfold it), a row with
+    -- no default, or one the Recipe tree page draws
+    local Core = dofile("tests/datacore_env.lua")
+    local c = Core.new(T)
+    local iNS = c.NS
+    local row = iNS.FindSchemaRow("char.treeFolded")
+    assertTrue(row ~= nil, "the row exists")
+    assertEqual(row.type, "bool")
+    assertEqual(row.default, false, "unfolded by default")
+    assertEqual(iNS.defaults.char.treeFolded, false, "its default in the char defaults")
+    assertTrue(row.skipRender == true, "drawn by no control")
+    assertEqual(iNS.GetSetting("char.treeFolded"), false)
+    assertTrue(iNS.SetByPath("char.treeFolded", true), "written through the seam")
+    assertEqual(iNS.db.char.treeFolded, true, "into the AceDB char store")
+    assertTrue(iNS.db.profile.char == nil, "never into the profile")
+    assertEqual(iNS.GetSetting("char.treeFolded"), true)
+    iNS.db.char.treeFolded = nil
+    assertEqual(iNS.GetSetting("char.treeFolded"), false, "a missing value reads the char default")
+    c.fake.restore()
 end)

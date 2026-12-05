@@ -32,6 +32,10 @@ local _, NS = ...
 -- nothing. A row whose per-craft amount neither the facts nor the library record names carries
 -- `unknownNeed`, is never satisfied and reads "?".
 --
+-- THE MAT VIEW (round 3 R3): `{ itemID =, mat = true }` builds the item alone, one root band keyed
+-- "m<id>" with no children (the recipes using it are the reagent card's Used in tab), counting its
+-- users for the status line (`usedCount`, `usedKnown`). It rolls up nothing.
+--
 -- Nothing here loads ForeverDB: Primary and Sources read it only while it is loaded, and without it
 -- a node that is not crafted reads "Source needs ForeverDB" (Review Focus 5). A vendor's price is
 -- NS.Prices.Vendor's (modules/Prices.lua, v0.2.0's M5), read at call time.
@@ -288,9 +292,27 @@ local function usedInRoot(itemID, ctx)
     return node
 end
 
+-- The root of the Recipe tree's mat view (round 3 R3: a mats-bar slot, the recipe root's ↗): the item
+-- alone, one header band with no children; the recipes using it are the reagent card's Used in tab.
+-- It counts them (the status line's "Used in N recipes · K known").
+local function matRoot(itemID, ctx)
+    local node = { key = "m" .. tostring(itemID), root = true, mat = true, itemID = itemID, depth = -1,
+                   need = 0, children = {} }
+    describe(node, ctx)
+    node.have = NS.Counts:Have(itemID)
+    node.kind, node.sub = NS.Classify:Primary(itemID)
+    local users = usersOf(itemID)
+    node.usedCount, node.usedKnown = #users, 0
+    for _, spell in ipairs(users) do
+        if NS.Known:IsKnown(spell) then node.usedKnown = node.usedKnown + 1 end
+    end
+    return node
+end
+
 --- The tree for `root` ({ recipeID = } or { itemID = }) at `qty` (crafts of a recipe, or items),
 --- 1..C.TREE.QTY_MAX. `{ itemID =, usedIn = true }` is instead the item and the recipes using it
---- (qty unused). The root carries `pending`, the uncached item ids it asked the client for.
+--- (qty unused), and `{ itemID =, mat = true }` the item alone (the mat view, round 3 R3). The root
+--- carries `pending`, the uncached item ids it asked the client for.
 --- @param root table
 --- @param qty number
 --- @return table|nil node
@@ -303,6 +325,8 @@ function TM:Build(root, qty)
         node = recipeRoot(root.recipeID, qty, ctx)
     elseif type(root.itemID) == "number" and root.usedIn then
         node = usedInRoot(root.itemID, ctx)
+    elseif type(root.itemID) == "number" and root.mat then
+        node = matRoot(root.itemID, ctx)
     elseif type(root.itemID) == "number" then
         node = itemNode(root.itemID, qty, 0, { items = {}, recipes = {} }, "i" .. root.itemID, ctx)
         node.root = true
@@ -365,7 +389,7 @@ end
 --- @return table
 function TM:Rollup(node)
     local acc = { gather = {}, gatherAt = {}, buy = {}, buyAt = {} }
-    if type(node) ~= "table" or node.usedIn then return { gather = {}, buy = {}, craftNow = 0, afterSub = 0 } end
+    if type(node) ~= "table" or node.usedIn or node.mat then return { gather = {}, buy = {}, craftNow = 0, afterSub = 0 } end
     local from = node.depth == -1 and node.children or { node }
     for _, ch in ipairs(from) do walk(ch, acc) end
     for _, e in ipairs(acc.buy) do
@@ -402,7 +426,7 @@ end
 --- @param node table a Build root
 --- @return table
 function TM:Leaves(node)
-    if type(node) ~= "table" or node.usedIn then return {} end
+    if type(node) ~= "table" or node.usedIn or node.mat then return {} end
     local acc = { list = {}, at = {} }
     local from = node.depth == -1 and node.children or { node }
     for _, ch in ipairs(from) do leafWalk(ch, acc) end

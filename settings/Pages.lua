@@ -18,11 +18,9 @@ local L = NS.L
 local P = NS.defaults.profile
 local M = NS.Settings.RowMakers
 
--- A Recipe tree change re-places the window and rebuilds its tree; the Mats tree follows the shared
--- lock (tree.locked) and the depth.
+-- A Recipe tree change re-places the window and rebuilds its tree.
 local function treeChanged()
     NS.RecipeTree.ApplySettings()
-    NS.MatsTree.ApplySettings()
 end
 
 -- A recipe-list change repaints the rows on screen.
@@ -41,14 +39,21 @@ local function treeRows()
     local at = { page = "tree", group = L["Recipe tree"], onChange = treeChanged }
     M.bool("tree.dock", P.tree.dock, L["Dock beside the Professions window"],
         L["Show the Recipe tree on the Professions window's right edge while it is open. The dock mark and dragging the title bar also set this."], at)
-    M.bool("tree.locked", P.tree.locked, L["Lock the tree windows"],
-        L["Keep the tree windows from moving: their title bars do not drag, so a docked tree does not tear off to float. The lock mark on each title bar also sets this."], at)
+    M.bool("tree.locked", P.tree.locked, L["Lock the Recipe tree"],
+        L["Keep the Recipe tree from moving: its title bar does not drag, so a docked tree does not tear off to float. The lock mark on its title bar also sets this."], at)
     -- Whether the tree opens with the Professions window: the button, the close mark, Escape and
     -- `/tc hide` write it (modules/RecipeTree.lua, its one writer), so it is a preference with a row
     -- (architecture-§5), drawn by no control.
     M.bool("tree.open", P.tree.open, L["Open the Recipe tree with the Professions window"],
         L["Whether the docked Recipe tree comes back when the Professions window opens. The Recipe tree button, the close mark and Escape set it."],
         { page = "tree", group = L["Recipe tree"], skipRender = true })
+    -- Whether the right pane is folded away (round 3 R2): the fold mark writes it (modules/RecipeTree.lua,
+    -- its one writer) into this character's store, so no profile switch, copy or reset reaches it.
+    -- Any write (the mark, this page's Defaults, the CLI) re-places the window: its onChange.
+    M.bool("char.treeFolded", NS.defaults.char.treeFolded, L["Fold the Recipe tree's details pane"],
+        L["Whether the Recipe tree shows its tree alone, with the details pane folded away. The fold mark on its title bar sets it, for this character."],
+        { page = "tree", group = L["Recipe tree"], skipRender = true,
+          onChange = function() NS.RecipeTree.ApplyFold() end })
     M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],
         L["How many levels of sub-recipes the Recipe tree expands."], M.with(at, { validate = M.wholeIn(1, 4) }))
     M.pick("tree.fullDB", P.tree.fullDB,

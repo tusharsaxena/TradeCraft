@@ -421,3 +421,20 @@ test("tree model: an item no recipe uses has an empty used-in root", function()
     assertEqual(root.note, c.NS.L["Used in no recipe"])
     c.done()
 end)
+
+test("tree model: a mat root is one band with no children, keyed m<id>", function()
+    -- red under: the mat view (round 3 R3) listing the recipes as rows (that is the card's Used in
+    -- tab), or a root keyed like a used-in or an item root
+    local c = setup()
+    c.bags[I.herb] = 3
+    local root = c.NS.TreeModel:Build({ itemID = I.herb, mat = true }, 1)
+    assertEqual(root.key, "m" .. I.herb, "keyed m<id>")
+    assertEqual(root.depth, -1, "the tree's header band")
+    assertTrue(root.mat == true and root.root == true, "a mat root")
+    assertEqual(#root.children, 0, "no children")
+    assertEqual(root.itemID, I.herb)
+    assertEqual(root.have, 3, "what the bags hold")
+    assertTrue(root.recipeID == nil, "no recipe: the reagent card, not the recipe card")
+    assertEqual(#c.NS.TreeModel:Leaves(root), 0, "nothing to gather or buy")
+    c.done()
+end)

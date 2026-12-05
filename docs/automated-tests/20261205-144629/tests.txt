@@ -1,0 +1,694 @@
+  PASS  loadorder: the runner loads exactly the TOC's files and the library XML's files
+  PASS  loadorder: the binding's button and NS.BINDINGS load before the General page that reads them
+  PASS  loadorder: FONT_MONO resolved from the Media seam, not the fallback (MediaSetup before Constants)
+  PASS  loadorder: NS.Print is reclaimed from AceConsole and is the same object as NS.Util.print
+  PASS  toc: the Forever-only shape (clients-§9): one 16001 number and both gating lines, in order
+  PASS  toc: one version everywhere: the TOC, NS.version, the suite's metadata and the README's newest Version History row
+  PASS  clients-§9: no Retail branch, no client read and no retail declaration in the addon's source
+  PASS  loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
+  PASS  hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
+  PASS  schema: every row resolves against the defaults tree
+  PASS  schema: every row carries a group, a label and a desc (options-ui-§13)
+  PASS  schema: the Master controls come first, the mats bar's visibility and Test mode present
+  PASS  schema: a write through the seam lands in the profile and reaches its reaction
+  PASS  schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
+  PASS  schema: the reset-all veto keeps the minimap row and every profile row out of the walk
+  PASS  schema: every page the plan lists carries its rows, the pages in the plan's order
+  PASS  schema: every schema row has defaults + enUS
+  PASS  schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
+  PASS  locale: the TOC loads one enUS file, locales/enUS.lua
+  PASS  locale: every enUS key is written once
+  PASS  locale: the scan finds routed literals in the addon's files
+  PASS  locale: enUS carries every string routed through NS.L
+  PASS  locale: every enUS key is still read by the addon's or the library's files
+  PASS  glyphs: every display string uses only characters every shipped skin face draws (localization-§7)
+  PASS  glyphs: the guard is falsifiable, an unsafe character in a literal is found
+  PASS  locale: no key names a Mats tree (retired in round 3 R4)
+  PASS  database: the defaults stamp 0 and the runner raises it to the code's target
+  PASS  database: the runner is idempotent
+  PASS  database: the store is the addon's own; nothing names another addon's SavedVariables
+  PASS  database: a fresh profile wears the library's per-client default skin (skinning-§2)
+  PASS  migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives
+  PASS  migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3
+  PASS  bus: the message is declared once, PascalCase on the wire
+  PASS  bus: the catalog is strict, so a misspelled constant raises instead of going silent
+  PASS  bus: a subscriber on its own target receives a published message
+  PASS  bus: the data core's six messages are declared, PascalCase on the wire (the plan's M2)
+  PASS  bus: the reagent badges' two buttons send TREE_TOGGLE and SHOP_ADD (the plan's M4)
+  PASS  counts: Have reads the bags only, and answers 0 for nil
+  PASS  counts: secret value → 0
+  PASS  counts: a count is cached for its generation and re-read after the bump
+  PASS  counts: debounce: 10 BAG_UPDATE_DELAYED in 0.1s → one generation bump
+  PASS  counts: debounce: a bag-update storm in combat runs one recompute per window
+  PASS  counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
+  PASS  counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
+  PASS  known: keyed by parent skill line
+  PASS  known: linked view skipped
+  PASS  known: a refresh replaces the profession's set, and an unchanged one sends nothing
+  PASS  known: TRADE_SKILL_LIST_UPDATE and TRADE_SKILL_DATA_SOURCE_CHANGED refresh it
+  PASS  known: no trade-skill API is no answer and no error
+  PASS  known: the trade-skill events are counted for /tc probe, and its facts include the profession reads
+  PASS  known: a storm of trade-skill events runs one refresh, in the known perf bracket
+  PASS  known: a secret ready, linked or learned flag is false, with no error and no write
+  PASS  known: the stand-down forgets a pending refresh
+  PASS  recipe facts: falls back to library
+  PASS  recipe facts: live schematic wins
+  PASS  recipe facts: a live schematic with a secret count, or no Basic slot, falls back
+  PASS  recipe facts: the answer is cached until Invalidate, which KNOWN_CHANGED drives
+  PASS  recipe facts: MakersOf is the library's ByMade
+  PASS  recipe facts: a live schematic's field names are noted for /tc probe
+  PASS  recipe facts: an answer cached before the window was ready gives way to the live schematic
+  PASS  recipe facts: a live yield below 1 is clamped to 1
+  PASS  craft: full ×N
+  PASS  craft: partial counts satisfied slots
+  PASS  craft: sub +N via known sub-recipe
+  PASS  craft: unknown sub-recipe does not count
+  PASS  craft: Possible counts sub-crafts when the bags already make one
+  PASS  craft: shared reagent not double-counted
+  PASS  craft: uses madeMin
+  PASS  craft: cycle terminates
+  PASS  craft: a recipe that needs what it makes terminates finite
+  PASS  craft: depth cap 4
+  PASS  craft: the simulation stops at 99 crafts
+  PASS  craft: memo invalidates on generation bump
+  PASS  craft: a known-recipe change invalidates the memo too
+  PASS  craft: a recipe with no facts is none, and Simulate takes a caller's pool
+  PASS  craft: a 1:1 cycle with some of the item held terminates with no gain
+  PASS  craft: a transmute pair (each half makes the other's reagent) counts only real gains
+  PASS  craft: a sub-recipe whose yield reads 0 counts as 1, never as free or endless
+  PASS  craft: past the step budget every attempt fails, so the answer stays finite
+  PASS  craft: the batched simulation crafts as the unit one did with two makers
+  PASS  craft: the real recipe table evaluates every recipe within budget
+  PASS  classify: crafted beats an unlimited vendor
+  PASS  classify: limited vendor does not win
+  PASS  classify: crafted
+  PASS  classify: herb node via GatherNode, and a mining node
+  PASS  classify: skinning
+  PASS  classify: mob drop, and a container
+  PASS  classify: fishing via category seed
+  PASS  classify: Sources lists every source with its name, chance, price and stock
+  PASS  classify: nothing loads ForeverDB but LoadSources (a hover never loads)
+  PASS  classify: LoadSources refuses in combat and loads nothing
+  PASS  classify: ForeverDB missing → item-class fallback, Sources nil
+  PASS  classify: ForeverDB loadfails → item-class fallback, Sources nil
+  PASS  classify: ForeverDB reshaped → item-class fallback, Sources nil
+  PASS  classify: Category reads the seed first, then the item class, then Other
+  PASS  classify: a loaded ForeverDB that does not place a seeded herb or ore still answers by category
+  PASS  classify: a herb node plus a limited vendor is gathered
+  PASS  classify: a herb node plus an unlimited vendor is still gathered
+  PASS  classify: a seeded herb with no node row and a vendor answers by its category
+  PASS  classify: only an unlimited vendor is vendor
+  PASS  classify: only a limited vendor is still vendor (it is the one source)
+  PASS  classify: an unlimited vendor beats a mob drop
+  PASS  matcats: Small Egg → Egg
+  PASS  matcats: fish → Fish
+  PASS  matcats: Mild Spices → Spice
+  PASS  matcats: unknown → Other
+  PASS  matcats: the subclass and name rules split Metal & Stone, and Herb stays Herb
+  PASS  matcats: every seed value and subclass fallback is one of the fourteen category keys
+  PASS  matcats: the generated file names its build and bundle in its header
+  PASS  recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
+  PASS  recipe list: pip text per state
+  PASS  recipe list: the pip sits left of the row's label
+  PASS  recipe list: header rows (no recipeInfo) untouched
+  PASS  recipe list: no field written to row
+  PASS  recipe list: linked view untouched
+  PASS  recipe list: repaint on BAGS_CHANGED
+  PASS  recipe list: list.pips off hides every pip, on brings them back
+  PASS  recipe list: filter dims rows with no pip (default mode)
+  PASS  recipe list: hide mode dims too, until a safe hiding path is probed
+  PASS  recipe list: the chip toggles the filter and sits above Filter
+  PASS  recipe list: the chip's tooltip opens above it through LibKa0s-Tooltip-1.0
+  PASS  recipe list: a profile switch repaints the rows
+  PASS  recipe list: the filter's full pass is time-sliced at about 2 ms a frame
+  PASS  recipe list: a bag change restarts the pass instead of stacking a second
+  PASS  recipe list: a repaint is one rows bracket and a pass slice one filter bracket
+  PASS  recipe list: disabled → callback no-ops (latch)
+  PASS  recipe list: the older initializer shape (frame, elementData) paints too
+  PASS  recipe list: a switch to a linked view hides the chip with the filter off, and refuses it
+  PASS  recipe list: a hidden list costs nothing on a bag change, and repaints when shown
+  PASS  recipe list: a recipe not learned carries no pip, so the dim and the count agree
+  PASS  recipe list: the pass waits for the list to be ready, then counts
+  PASS  recipe list: the pass gives up waiting after a few tries
+  PASS  recipe list: a timer left over a stand-down does not start a second pass
+  PASS  recipe list: a hook that failed is tried again on the next data-source change
+  PASS  reagent badges: attach once Blizzard_Professions loads, hooking Init and AllocationsModified
+  PASS  reagent badges: badge per kind
+  PASS  reagent badges: the badge sits inside its slot, under the reagent's name
+  PASS  reagent badges: only Basic slots carry a badge
+  PASS  reagent badges: pool enumerate guarded by pcall
+  PASS  reagent badges: re-anchors below Auctionator frame when present
+  PASS  reagent badges: no load in combat; deferred
+  PASS  reagent badges: the first selected recipe loads ForeverDB, a hover never does
+  PASS  reagent badges: detail line names the best source
+  PASS  reagent badges: a rare drop reads <0.1%, never 0%
+  PASS  reagent badges: the vendor named is the nearest one on the player's map
+  PASS  reagent badges: the buttons send TREE_TOGGLE and SHOP_ADD for the selected recipe
+  PASS  reagent badges: AllocationsModified repaints a changed recipe, in either callback shape
+  PASS  reagent badges: an AllocationsModified burst repaints at most once
+  PASS  reagent badges: an error inside a refresh never escapes the hooks
+  PASS  reagent badges: a skin switch recolors the visible badges
+  PASS  reagent badges: FDB_LOADED repaints the recipe on screen
+  PASS  reagent badges: a forbidden form or slot is left alone
+  PASS  reagent badges: no field written to a Blizzard frame
+  PASS  reagent badges: ForeverDB missing: badges fall back to the recipe table and the category
+  PASS  reagent badges: ForeverDB loadfails: badges fall back to the recipe table and the category
+  PASS  reagent badges: ForeverDB reshaped: badges fall back to the recipe table and the category
+  PASS  reagent badges: disabled hides everything, the hook no-ops (latch), enable repaints
+  PASS  reagent badges: a hook that failed is tried again on the next data-source change
+  PASS  reagent badges: a refresh is one badges bracket
+  PASS  reagent badges: the probe records the first slot's fields
+  PASS  tree model: scaling by qty
+  PASS  tree model: crafted node expands via madeMin
+  PASS  tree model: an unknown sub-recipe still expands, marked not learned
+  PASS  tree model: cycle guard
+  PASS  tree model: depth cap
+  PASS  tree model: uncached item placeholder then refresh on ITEM_DATA_LOAD_RESULT
+  PASS  tree model: an unrelated item's data loading repaints nothing
+  PASS  tree model: rollup gather/buy totals
+  PASS  tree model: vendor prices read the same through NS.Prices.Vendor
+  PASS  tree model: rollup counts a crafted reagent's own reagents, not the reagent
+  PASS  tree model: an unlearned sub-recipe's mats are not to buy or gather, its item is
+  PASS  tree model: rollup's after sub-crafts reads the gain when the bags already make one
+  PASS  tree model: shared reagent across two parents is counted once
+  PASS  tree model: a held node's display-only children consume no stock
+  PASS  tree model: an uncached item is requested once a session, and a failed load is not asked again
+  PASS  tree model: a used-in root lists the recipes that use the item, known first
+  PASS  tree model: a used-in row whose per-craft amount is unknown is never a green 0/0
+  PASS  tree model: one recipe using the item reads in the singular
+  PASS  tree model: an item no recipe uses has an empty used-in root
+  PASS  tree model: a mat root is one band with no children, keyed m<id>
+  PASS  tree view: satisfied child collapsed by default
+  PASS  tree view: a node row holds a toggle and a separate select button, never one inside the other
+  PASS  tree view: select lists the node's sources, grouped by kind, best first
+  PASS  tree view: missing preset shows needs-ForeverDB note
+  PASS  tree view: no Full load in combat
+  PASS  tree view: the first open loads Full out of combat; fullDB never loads only the base
+  PASS  tree view: an open window that was never given a root loads nothing
+  PASS  tree window: Alt+click on an item link opens the tree on it, Shift (chat insert) never does
+  PASS  tree view: fullDB never, the base load deferred by combat redraws the tree
+  PASS  tree view: a view opened in combat and closed before it ends loads when it is shown again
+  PASS  tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
+  PASS  tree view: a limited vendor line carries its stock
+  PASS  tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing
+  PASS  tree view: a recipe root's craft counts lead its card, not the one-line status
+  PASS  tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line
+  PASS  slash: every entry is a positional triple
+  PASS  slash: the reserved verbs are all present, `skin` directly after `config`
+  PASS  slash: /tc lock and /tc unlock write `locked` through the seam and echo it
+  PASS  slash: /tc test flips test mode, and again turns it off
+  PASS  slash: the stub's one library string is pinned to the live major
+  PASS  slash: on a library-absent load, /tc enable still lands through writeThrough
+  PASS  slash: /tc help lists every verb the plan's M8 names, each with its description
+  PASS  slash: help names the Recipe tree
+  PASS  recipe tree: one frame, a child of UIParent in both placements
+  PASS  recipe tree: docked and floating are 820 px wide, the tree pane is 330 and the right pane 490
+  PASS  recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
+  PASS  recipe tree: never writes to ProfessionsFrame
+  PASS  recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
+  PASS  recipe tree: Placement reads the follower's visibility, not its shown flag
+  PASS  recipe tree: the Recipe tree button toggles it and remembers
+  PASS  recipe tree: the button shows this recipe when the tree shows another root
+  PASS  recipe tree: tree.open is a schema row, default true, drawn by no control
+  PASS  recipe tree: docked hides with ProfessionsFrame and returns on its next show only when left open; floating stays
+  PASS  recipe tree: the whole UI hidden (Alt+Z) leaves tree.open alone
+  PASS  recipe tree: a profile whose tree.open is false takes a docked tree down
+  PASS  recipe tree: an unreadable GetTime never stops a docked close from remembering closed
+  PASS  recipe tree: Escape (a plain hide) remembers closed
+  PASS  recipe tree: Escape while docked closes both and keeps it open for next time
+  PASS  recipe tree: closing test mode's sample window writes no tree.open
+  PASS  recipe tree: a player show during test mode makes its close count again
+  PASS  recipe tree: dragging the docked title bar floats it where it was
+  PASS  recipe tree: the dock mark docks and undocks
+  PASS  recipe tree: docking with the Professions window closed stays where it floats and docks on the next show
+  PASS  recipe tree: the binding opens it floating while the Professions window is closed, writing no tree.dock; Professions opening then docks it
+  PASS  recipe tree: lock mark present; locked blocks drag-to-float and moving
+  PASS  recipe tree: the dock mark draws its glyph while external-link waits on its file (D6)
+  PASS  icons: every art name the code asks for is declared and shipped, or pending its restore (D6)
+  PASS  recipe tree: the dock mark's tooltip follows the Professions window while floating
+  PASS  recipe tree: a drag stop leaves the client's layout cache out (SetUserPlaced false)
+  PASS  recipe tree: sends RECIPE_SELECTED on both callback shapes and follows it
+  PASS  recipe tree: follows RECIPE_SELECTED; ShowItem pins it until ShowRecipe
+  PASS  recipe tree: re-anchors past a side tab on every host show
+  PASS  recipe tree: the host's show refreshes the tree, and a re-fired selection keeps its folds
+  PASS  recipe tree: stood down, the window hides, writes nothing and the selection callback goes
+  PASS  recipe tree: show, hide and toggle
+  PASS  recipe tree: the body says what to do outside test mode
+  PASS  recipe tree: `/tc tree <id>` opens the window on that item
+  PASS  recipe tree: a refused `/tc tree <id>` pins nothing
+  PASS  recipe tree: refused while disabled, with the disabled line
+  PASS  recipe tree: the floating drop point is saved and read back
+  PASS  recipe tree: a drag stop while locked saves no point
+  PASS  recipe tree: floating, HIGH strata from the layers table, closed by Escape
+  PASS  recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
+  PASS  recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
+  PASS  tree reopen: hidden while the tree shows, docked or floating
+  PASS  tree reopen: the close mark, Escape and `/tc hide` each bring the tab with the host open
+  PASS  tree reopen: the tab hides with the host and comes back with it while the tree stays closed
+  PASS  tree reopen: a click opens the tree docked on the current recipe and writes tree.open
+  PASS  tree reopen: with no recipe selected a click shows the tree on what it had
+  PASS  tree reopen: the floating tree closed with the host open shows the tab too
+  PASS  tree reopen: never shown while the Professions window is closed
+  PASS  tree reopen: on the host's right edge past other addons' side tabs, near the top, 24 x 96
+  PASS  tree reopen: a chevron-right mark and the tooltip `Open the Recipe Tree`
+  PASS  tree reopen: hover lightens the mark in the skin's hover color, a skin switch repaints it
+  PASS  tree reopen: never writes to ProfessionsFrame and polls nothing
+  PASS  tree reopen: hidden while stood down, back on stand-up
+  PASS  tree reopen: test mode's sample window covers it, and its end brings it back
+  PASS  tree reopen: nothing is built with no Professions window
+  PASS  tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
+  PASS  tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark
+  PASS  tree chrome: the shop mark toggles the shopping list
+  PASS  tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
+  PASS  tree rows: no row carries sub-text under its name
+  PASS  tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
+  PASS  tree chrome: rows stripe every other row, and hover and selection go through ListRow
+  PASS  tree chrome: every row has a tooltip
+  PASS  tree rows: a reagent row's tooltip is the game item tooltip, then Need and Have, then one hint line; a recipe row keeps the Ka0s tooltip
+  PASS  tree chrome: a repaint under a still pointer re-shows the hovered row's tooltip
+  PASS  tree chrome: docked, a row's tooltip groups the Professions window with ours
+  PASS  tree chrome: a row's name never runs under the Source and Have cells
+  PASS  tree chrome: the footer is the library Footer, the roll-up left and v<version> right
+  PASS  tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
+  PASS  tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
+  PASS  tree chrome: the test strip docks under the title bar and pushes the column header down
+  PASS  recipe tree: the right pane sits on tc.paneBg behind a 2 px tc.paneDivider and a 1 px tc.paneHairline
+  PASS  recipe tree: the fold mark folds the right pane away to 342 px and back; a row selected while folded does not unfold it
+  PASS  recipe tree: folding a floating window keeps its left edge; docked, the left edge stays on the host
+  PASS  recipe tree: the fold survives a reload and a profile switch, copy or reset leaves it alone
+  PASS  tree chrome: folded at 342 px the title never overlaps the marks
+  PASS  recipe tree: the Recipe tree page's Defaults puts a folded window back to 820, its left edge kept
+  PASS  recipe tree: the panes are laid out in the body's width, so the folded tree pane has even margins
+  PASS  recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
+  PASS  tree chrome: folded without the library's marks, the title stops at the fallback close button
+  PASS  tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
+  PASS  tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
+  PASS  tree rows: the go mark sits in its own 22 px column on every row with an item, and never overlaps the name
+  PASS  tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
+  PASS  tree nav: every live row with an item shows its mark, a sibling of the select button
+  PASS  tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled
+  PASS  tree nav: Shift-click links to chat and opens nothing
+  PASS  tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, + Shopping list, Track
+  PASS  tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
+  PASS  tree nav: test mode acts on nothing through the menu, Ctrl-click or the ↗
+  PASS  tree nav: the go mark leaves the name its room, keeps the row's hover and routes the row's clicks
+  PASS  tree nav: a repaint under a resting pointer keeps the hover mark on the row's new node
+  PASS  tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
+  PASS  tree nav: Show in Professions is absent while a linked or guild profession is open
+  PASS  tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
+  PASS  tree rows: the ↗ mark shows on every live row with an item, dim at rest, and lights with a glow under the pointer on the row or on the mark
+  PASS  tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none
+  PASS  tree rows: with no header-mark widget the plain mark keeps the row's item tooltip up and tracked
+  PASS  tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item
+  PASS  tree rows: folded, a reagent's ↗ and the mat view unfold the right pane and show the Used in list
+  PASS  mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line
+  PASS  mats bar: a recipe picked in the Professions list takes the tree back from the mat view
+  PASS  mats bar: in test mode a slot click leaves the tree's real state alone
+  PASS  tree rows: a row with no item hints only its menu, never Ctrl-click or Shift-click
+  PASS  recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
+  PASS  recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
+  PASS  recipe card: client threshold fields win over LibKa0s-Recipes
+  PASS  recipe card: thresholds fall back to LibKa0s-Recipes when the client lacks them
+  PASS  recipe card: no thresholds when neither the client nor LibKa0s-Recipes has them
+  PASS  recipe card: the Use text comes from the crafted item's spell; none for an item with no Use
+  PASS  recipe card: one source line per gathered reagent from ForeverDB; none for vendor or crafted reagents; none before ForeverDB loads
+  PASS  recipe card: the cost table prices vendor first, then auction; the total sums the priced; profit per skill-up = profit / chance
+  PASS  recipe card: an unpriced reagent marks the total partial and withholds profit
+  PASS  recipe card: a recipe of another profession reads no skill
+  PASS  recipe card: late item and spell data repaint the pane
+  PASS  recipe card: at gray the profit lines read no skill-ups
+  PASS  recipe card: the reagent card shows held and needed in its header, its sources as waypoints on the Sources tab, and the recipes using it on Used in
+  PASS  recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
+  PASS  recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card
+  PASS  recipe card: building a card never loads ForeverDB
+  PASS  recipe card: a Use spell already cached with no description is waited on once and never re-enters the painter
+  PASS  recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
+  PASS  recipe card: a linked or guild view reads no skill, and a skill of 0 is none
+  PASS  recipe card: a degenerate LibKa0s-Recipes record is none, an orange past yellow is clamped, and below orange the chance hides
+  PASS  recipe card: a skin switch repaints the bar's segments and the loss color (Review Focus 1)
+  PASS  recipe card: a reagent row picked before the made item loads drops the card's wait
+  PASS  recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
+  PASS  recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
+  PASS  recipe card: Skill range starts at N
+  PASS  recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)
+  PASS  recipe card: a gathered line names where the herb comes from, never the item twice
+  PASS  recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger
+  PASS  reagent card: the icon header, then the Sources and Used in tabs, with no line sections
+  PASS  recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1
+  PASS  recipe card: thresholds out of order draw no bar and the bar's scale is never empty
+  PASS  recipe card: the bar's edge keeps its token's alpha
+  PASS  recipe card: a long right-hand value is cut before the name is lost, and a gathered line's where is small and muted
+  PASS  recipe card: a gathered reagent found only far away names no zone, and the zone is looked up once per zone change
+  PASS  recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted
+  PASS  recipe card: the skill bar has an outer edge in tc.barOuter, a dark border, a 1 px gap between segments, and a gloss over each segment from tc.barGlossHi to tc.barGlossLo
+  PASS  recipe card: a client that draws no gradient hides the gloss rather than covering the bands in white
+  PASS  recipe card: the needle is 3 px wide, taller than the bar, with a triangle above and below and a glow
+  PASS  compat: Triangle cuts a color texture into a triangle where the client offsets vertices, else falls back to the chevron art
+  PASS  card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
+  PASS  card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line
+  PASS  reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
+  PASS  reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
+  PASS  reagent card: Sources rows show Source, Zone and Chance under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count
+  PASS  reagent card: Used in rows show Recipe, Uses, Status and Can in the used-in tree's order (known first), Known in sem.good and Not learned in text.muted
+  PASS  reagent card: a source row's tooltip names the source, its type, level and zone, the chance or price, the nearest spot, then the hint; a click sets a waypoint where a spot is known and Shift-click links
+  PASS  reagent card: a Used in row's tooltip is the crafted item's game tooltip with the need line and a hint; a click opens that recipe in the tree, pinned; Shift-click links
+  PASS  reagent card: 200 drops scroll inside the pane, the wheel stops at both ends, and only painted rows look up a zone
+  PASS  reagent card: a reagent with no sources reads one line in the list and its tab reads Sources 0; before ForeverDB loads it reads Source needs ForeverDB
+  PASS  reagent card: a rebuild keeps the tab and the scroll for the same reagent; folding and unfolding the pane keeps the tab
+  PASS  reagent card: on Sources only the Used in count is read; its rows are built when the tab opens, not on each rebuild
+  PASS  reagent card: a repaint shows a row's tooltip only while the pointer is over it
+  PASS  reagent card: the Sources footer offers a waypoint only when a row can set one, the link alone for crafted rows, and nothing under a message
+  PASS  reagent card: the Chance column fits a gold, silver and copper price, and the zone gives it the room
+  PASS  reagent card: without the library a tab marks its selection with an underline in an owner token
+  PASS  prices: Auctionator absent, raising or unscanned reads nil; the card says no auction data and stores nothing
+  PASS  prices: the auction read asks Auctionator.API.v1.GetAuctionPriceByItemID with the caller id TradeCraft
+  PASS  prices: Unit prefers the best vendor, then the auction price
+  PASS  prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
+  PASS  prices: the sell price is nil for an uncached item or a raising read
+  PASS  mats bar: the model is empty with empty bags, so a locked bar hides
+  PASS  mats bar: unlocked, it stays on screen to be placed, its drag strip shown
+  PASS  mats bar: `/tc bar` flips bar.enabled through the seam
+  PASS  mats bar: visibility follows combat
+  PASS  mats bar: the combat-start edge counts before lockdown begins (events-frames-taint-§2)
+  PASS  mats bar: scale and opacity from the Master controls
+  PASS  mats bar: reset position forgets the drop point
+  PASS  mats bar: SetLayout writes bar.layout and refuses a bad value
+  PASS  mats bar: held-only model, stacks summed, non-mats and empty categories left out
+  PASS  mats bar: category order from profile
+  PASS  mats bar: a stored order missing categories still lists every held one
+  PASS  mats bar: top item is most-held, items listed most-held first
+  PASS  mats bar: hidden items excluded, and unhiding brings them back
+  PASS  mats bar: the model re-reads the bags after BAGS_CHANGED
+  PASS  mats bar: a slot tooltip is the game item tooltip (SetItemByID on GameTooltip, placed beside the bar) with no TradeCraft block, then the shopping-list need, then one hint line
+  PASS  mats bar: a slot the shopping list does not need says what is held, block on or off
+  PASS  mats bar: an uncached slot item refills on GET_ITEM_INFO_RECEIVED while hovered
+  PASS  mats bar: a client refresh of a slot's item tooltip keeps its extras, the hint still last
+  PASS  mats bar: the slot's extra lines wrap, its click hints stay one line
+  PASS  mats bar: an uncached slot item is asked for once however often its slot is hovered
+  PASS  mats bar: a slot click opens the Recipe Tree's mat view, the mat as the only band and the card on Used in; Shift-click still links and Alt-click still hides
+  PASS  mats bar: Shift+click links the item, Alt+click hides it
+  PASS  mats bar: a right or middle click takes no left-click action
+  PASS  mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)
+  PASS  mats bar: a click in combat still works (no secure template, nothing protected)
+  PASS  mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
+  PASS  mats bar: test mode sample data replaces the bags and shows the strip
+  PASS  mats bar: stand-down hides the bar and its flyout
+  PASS  mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default
+  PASS  mats bar settings: every row but Show the mats bar is dimmed while the bar is off; the grid dims the wrap and the flyout
+  PASS  mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
+  PASS  mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
+  PASS  mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
+  PASS  layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
+  PASS  mats bar: bar layout, one button per held category with its top icon, total and label
+  PASS  mats bar: layout switch rebuilds without leaking frames (Pool)
+  PASS  mats bar: grid layout, one row per category, sorted by count or by name
+  PASS  mats bar: the flyout has no header and no hint line
+  PASS  mats bar: six mats are one column, seven are rows of four, thirty clamp to the screen; the biggest stack is nearest the bar
+  PASS  mats bar: the flyout opens on hover out of combat only and builds no secure frame
+  PASS  mats bar: in combat a hover on another category lets the open flyout close after its grace
+  PASS  mats bar: the flyout lays its slots from the corner by the button in all four directions, sideways on a vertical bar
+  PASS  mats bar: the flyout opens upward low on the screen and downward high on it
+  PASS  mats bar: with bar.flyout on click, hover does nothing and a click toggles
+  PASS  mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
+  PASS  mats bar: in click mode a press outside the flyout closes it, a press on it does not
+  PASS  mats bar: a category label is one step wide and one line
+  PASS  mats bar: bar grows right, left, up or down and wraps after N in the wrap direction
+  PASS  mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality
+  PASS  mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
+  PASS  mats bar: the bar's backdrop paints bar.bg and bar.border
+  PASS  mats bar: the grid layout draws the same slot
+  PASS  mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
+  PASS  mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
+  PASS  mats bar: backdrop and border on or off, their colors follow the skin through a companion, a custom color survives a skin switch, the companion returns to skin
+  PASS  mats bar: a skin's real border style wins over Bar border, read through S.BarBorder
+  PASS  mats bar: the category accents keep their hue under every skin (skinning-§9 meaning colors)
+  PASS  mats bar: an item's quality falls back to GetItemInfo's third answer
+  PASS  mats bar: a repaint re-styles a slot only when its look changed; a skin switch re-styles every slot
+  PASS  mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size
+  PASS  mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
+  PASS  mats bar: an open flyout holds the bar's fade until it closes
+  PASS  mats bar items: an override moves an item to another category, built-in or custom
+  PASS  mats bar items: always-show items stay at count 0, grayed
+  PASS  mats bar items: mode always shows only the whitelist; an empty whitelist shows a one-line hint
+  PASS  mats bar items: never show hides, and Alt-click adds to it
+  PASS  mats bar items: removing a custom category returns its items to their natural category and the order list stays valid
+  PASS  mats bar items: the add box takes a name, an id or a link; an unknown name is refused with a line
+  PASS  mats bar: a slot's right-click menu offers Move to category, Always show, Never show and Open the shopping list; a category button's offers Open the shopping list and Mats bar settings
+  PASS  mats bar: in combat the menu opens but writes nothing protected
+  PASS  mats bar items: a category name is counted in letters, not bytes
+  PASS  mats bar items: the empty whitelist's hint follows the label size
+  PASS  mats bar items: a non-mat on Never show reads Other; an unknown id is refused; a mat added to its own category says so
+  PASS  mats bar items: the Items tab dims while the bar is off, and My categories refuses in combat
+  PASS  mats bar: Mats bar settings follows combat while its menu is open
+  PASS  waypoint: nearest spot on the player's continent
+  PASS  waypoint: a source on another continent still answers, flagged far
+  PASS  waypoint: a map on another instance is probed once, not once per spot
+  PASS  waypoint: objects read object spots, a container has none
+  PASS  waypoint: never loads ForeverDB to find a spot
+  PASS  waypoint: To points the arrow at the picked spot
+  PASS  waypoint: To on a source with no spot says so and sets nothing
+  PASS  waypoint: the stand-down suspends the arrow and the stand-up resumes it
+  PASS  waypoint: stub when library missing
+  PASS  waypoint: with waypoint.arrow off, To says where in one chat line and builds no arrow
+  PASS  waypoint: turning waypoint.arrow off clears an arrow already up
+  PASS  waypoint: a profile switch to one with waypoint.arrow off clears the arrow
+  PASS  tooltip: the post call is registered once, through TooltipBlock
+  PASS  tooltip never triggers a load
+  PASS  tooltip: IsForbidden skip
+  PASS  tooltip: a secret item id is skipped
+  PASS  tooltip: elsewhere the block is at most two lines, with no brand line, no Hold Shift line and no recipe names
+  PASS  tooltip: in combat only the cheap lines
+  PASS  tooltip: a crafted item says Crafted from the recipe table without ForeverDB
+  PASS  tooltip: used in N of your recipes, with no recipe names
+  PASS  tooltip: Shift still lists every source
+  PASS  tooltip: an item that is no mat and no reagent gets no block
+  PASS  tooltip: tooltip.enabled off writes nothing
+  PASS  tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor
+  PASS  tooltip: ForeverDB missing, failing or reshaped falls back and raises nothing
+  PASS  tooltip: refills of one item build its lines once, ranking the vendors once
+  PASS  tooltip: no first recipe-index build inside combat
+  PASS  tooltip: library-absent fallback skips comparison tooltips
+  PASS  tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft block, then the need line, then one hint line
+  PASS  tooltip: without TooltipBlock our own surfaces get no block either
+  PASS  tooltip: tooltip.enabled off leaves our own surfaces' lines in place
+  PASS  tooltip: a fill is one tooltip bracket
+  PASS  shopping only vendor leaves
+  PASS  shopping: a gathered herb some vendor also sells is not to buy
+  PASS  shopping: adds merge, each recipe named once
+  PASS  shopping: SHOP_ADD from the tree footer or a badge button adds through the bus
+  PASS  shopping: an add is where the player asked, so it may load ForeverDB, never in combat
+  PASS  shopping: an add refused in combat lands when combat ends
+  PASS  shopping: an add waiting on combat is dropped by the stand-down
+  PASS  shopping: Remove and Clear
+  PASS  merchant match caps at available
+  PASS  BuyMerchantItem never called without click
+  PASS  shopping: Buy passes min(n, available, maxStack) and keeps the rest listed
+  PASS  shopping: Buy checks the merchant index again before buying
+  PASS  shopping: Buy refuses in combat and buys no unchecked row
+  PASS  shopping: rows the vendor does not sell are grayed, not sold here
+  PASS  shopping: auto-open only if the vendor sells something on the list (setting)
+  PASS  shopping: the window comes down with the addon
+  PASS  shopping: the window's total is the library Footer's status line
+  PASS  shopping: the window is HIGH strata, opened on demand (frame-layering-§1 T4, owner ruling 2026-12-04)
+  PASS  shopping: uncached item
+  PASS  shopping: ForeverDB missing, failing or reshaped lists nothing and raises nothing
+  PASS  shopping: one held stack counts once across adds
+  PASS  shopping: a refused buy leaves the row listed, and Buy waits for it to settle
+  PASS  shopping: Buy stops at the money and says so once
+  PASS  shopping: a bundle item is bought in whole bundles
+  PASS  shopping: MERCHANT_UPDATE auto-opens once a visit when the slots arrive late
+  PASS  shopping: an add in combat or without ForeverDB says why, not that nothing is needed
+  PASS  shopping: the window takes the plan's colon call and lists sold rows first
+  PASS  shopping: an item whose load failed reads Unknown item
+  PASS  shopping: an unlearned sub-recipe's vendor mats are not listed
+  PASS  shopping: titled TradeCraft - Shopping List; a companion with the close alone
+  PASS  shopping: the column header reads Item / Need / Price
+  PASS  shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
+  PASS  shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>
+  PASS  shopping: a hovered row the window closed on reopens with no hover and no tooltip
+  PASS  shopping: a hovered row its item left hides its tooltip
+  PASS  shopping: the leave hides the row's tooltip, and a repaint under a still pointer shows it again
+  PASS  shopping: an unsold row's tooltip reads not sold here and the recipes it is for
+  PASS  shopping: the Need column reads what the list needs, not the vendor's stock
+  PASS  shopping: a row's tooltip lists at most TIP_FOR_MAX recipes, then +N more
+  PASS  shopping: a row's tooltip opens beside the window and the merchant
+  PASS  shopping: the window's height follows the chrome's layout and a skin's title height
+  PASS  shopping: the Price cell is wide enough for gold, silver and copper
+  PASS  tracker: Add, the per-character list and TRACK_CHANGED
+  PASS  tracker: TRACK_ADD from the tree footer tracks through the bus
+  PASS  tracker: progress reads the leaves, sub-recipes expanded
+  PASS  tracker: a held crafted reagent is one satisfied leaf
+  PASS  tracker: kinds come from the classification
+  PASS  tracker progress and toast once
+  PASS  tracker: craftable through known sub-recipes counts
+  PASS  tracker: x3 with one direct craft and a known sub-recipe for the rest toasts
+  PASS  tracker: tracker.toast off shows no toast
+  PASS  tracker: one header per recipe and one bar per leaf
+  PASS  tracker: movable while unlocked, held while locked
+  PASS  tracker: a profile switch repaints the lock mark
+  PASS  tracker: an item whose load failed reads Unknown item
+  PASS  tracker: a bag change re-checks inside the tracker bracket
+  PASS  tracker: the list and its toast come down with the addon
+  PASS  tracker: uncached item
+  PASS  tracker: a title band TradeCraft - Tracker with lock and close marks
+  PASS  tracker: one header band per tracked recipe, folding on its own
+  PASS  tracker: a mat row's bar is trough, fill and centered have / need, in the done color when complete
+  PASS  tracker: a skin switch repaints the bands and bars
+  PASS  tracker: it updates in combat and takes nothing protected
+  PASS  probe: the report lists every fact the plan names
+  PASS  probe: a present path reads by its type and an absent one as missing
+  PASS  probe: events seen are counted and the schematic fields recorded
+  PASS  probe: `/tc probe` writes the report to the debug console with one chat pointer
+  PASS  probe: on a library-absent load the report streams to chat with no pointer
+  PASS  probe output lists all facts
+  PASS  probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
+  PASS  probe: the dispatcher counts every feature event, whichever module handles it
+  PASS  test mode: on opens the tree window and the bar on the samples, each with its strip
+  PASS  test mode: off takes down the window it opened and leaves one the player opened
+  PASS  test mode: refused in combat, and combat ends it
+  PASS  test mode: the bar sample is real ids with invented counts, its totals and tops worked out
+  PASS  test mode: nothing is stored
+  PASS  test mode: the bar sample is the mockup's mats, in the default category order
+  PASS  test mode: the tree sample is the mockup's Bronze Tube x3
+  PASS  test mode: the recipe card shows the sample card, with its bar
+  PASS  test mode: the tracker shows the mockup's sample under its strip, and off takes it down
+  PASS  test mode: the tracker's close mark and /tc track leave the sample alone
+  PASS  test mode: a sample item's tooltip block reads the mockup's lines
+  PASS  test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
+  PASS  test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
+  PASS  launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
+  PASS  launcher: left-click opens the settings panel through the same opener as /tc config
+  PASS  launcher: the menu is Enabled, Locked, Test mode, Show window, Mats bar in that order (launcher-§2)
+  PASS  launcher: each entry runs the verb's own handler and reads its state
+  PASS  slash and launcher: no verb or launcher entry was the Mats tree's; /tc help lists none
+  PASS  keybinds: Bindings.xml is one CLICK line in this addon's category, no header, no default
+  PASS  keybinds: the binding keeps TradeCraftToggleTree and reads Toggle Recipe tree
+  PASS  keybinds: the bound button is plain and runs the window's one toggle handler
+  PASS  keybinds: a press while stood down refuses on the toggle verb's line
+  PASS  keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
+  PASS  skin: this addon is a registered owner wearing its stored choice
+  PASS  skin: writing the skin row applies it through the owner
+  PASS  skin: the picker's preview is the test mode (skinning-§10)
+  PASS  skin: /tc skin opens the library's picker
+  PASS  skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+  PASS  skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none
+  PASS  perf: the declared buckets are tree, bar, bags, known, rows, filter, badges, tooltip, tracker and shop
+  PASS  perf: tree and bar are noted while a capture is on, and nothing is noted while off
+  PASS  perf: a bracket puts back the parent it found, and on an error
+  PASS  perf: the shopping list's bag reconcile and merchant pass sit in the shop bucket
+  PASS  perf: a bracket names the bucket it ran inside, or top level, as the observed parent
+  PASS  perf: tests/perf.lua runs the plan's scenarios
+  PASS  perf: the perf window reads TradeCraft - Perf (owner ruling 7)
+  PASS  parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
+  PASS  parity: the DebugLog stub carries the whole live surface
+  PASS  parity: the Options stub carries every helper the degraded build can reach
+  PASS  parity: the Slash stub carries every dispatcher member the addon calls
+  PASS  parity: the Launcher stub carries the whole live surface
+  PASS  parity: the Lifecycle stub carries the whole live surface
+  PASS  parity: the Bus stub carries the library's whole surface
+  PASS  parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
+  PASS  parity: the Perf and Widgets stubs carry every member the addon reaches
+  PASS  parity: the ForeverDB stub carries the library's whole surface (review F-002)
+  PASS  parity: the Recipes stub carries the library's whole surface, with its empty answers
+  PASS  parity: the ForeverDB stub answers the data core's members as the library's Degradation section does
+  PASS  parity: the degraded load completes: options, slash, launcher, the window and the bar answer
+  PASS  retirement: no source file, TOC line, constant or locale key names the Mats tree
+  PASS  libs/LibKa0s is the LibKa0s release CLAUDE.md says this addon bundles
+  PASS  tests/_kit is the test kit that shipped with that release
+  PASS  the automated-test runner is recorded executable (100755)
+  PASS  docs: the module map lists every file the TOC loads, in load order
+  PASS  docs: the smoke index's ID ranges match the checks the page defines
+  PASS  docs: the pending sign-off owes every smoke check the window redo changed
+  PASS  docs: the pending sign-off owes every smoke check round 3 added or rewrote
+  PASS  docs: no live smoke check sends the tester to the Mats tree
+  PASS  docs: the hub links every design spec and plan under docs/superpowers
+  PASS  docs: the README tells where the shopping list opens and how to keep, hide or move a mat
+  PASS  docs: the README tells where the Mats tree went and how the details pane folds
+  PASS  disabled 1: the enabled addon registers something to stand down from
+  PASS  disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
+  PASS  disabled 4: no timer is left armed
+  PASS  disabled 5: every frame that was on screen is hidden, and Show refuses
+  PASS  disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
+  PASS  disabled 7: every live verb answers, and each feature verb refuses on one line
+  PASS  disabled 8: the launcher's clicks and the key bindings while disabled
+  PASS  disabled 9: re-enabling restores the registration set from current state
+  PASS  disabled 10: releasing ONE hold does not resurrect an addon the other holds down
+  PASS  disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
+  PASS  diagnostics: the report carries this addon's sections and raises in none
+  PASS  diagnostics: stood down, the state section says so and reads nothing else
+  PASS  diagnostics: the data section reads ForeverDB's state without loading it
+  PASS  diagnostics sections
+  PASS  diagnostics: the caches and the recipe table are read, never built
+  PASS  diagnostics: an index another module built reads count=unknown, never 'not built'
+  PASS  debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand
+  PASS  diagnostics contract: both forms run the report
+  PASS  diagnostics contract: the debug word is matched in any case
+  PASS  diagnostics contract: both markers carry the brand and the end counts the report
+  PASS  diagnostics contract: the report appends after what the console already holds
+  PASS  diagnostics contract: the report lands with logging off and turns it on for the session
+  SKIP  diagnostics contract: an addon that opts out lands the report and leaves logging off — this addon keeps the default (Kit.diagnostics.enablesLogging is not false), so its report turns logging on; the case above holds it
+  PASS  diagnostics contract: with logging already on, the report writes no second enable line
+  PASS  diagnostics contract: both forms run while the addon is disabled
+  PASS  diagnostics contract: no other name runs the report
+  PASS  eol: every tracked file carries the terminator .gitattributes declares for it
+  PASS  eol: .gitattributes is line-endings-§5's canonical body for this repo kind
+  PASS  prose: no authored file carries a British spelling from localization-§5's published list
+  PASS  prose: the gate carries localization-§5's two lists whole, and nothing of its own
+  PASS  prose self-test: the carve-out suppresses the named generated folder, and only it
+  PASS  prose self-test: a path the carve-out does not name is not covered by one that looks like it
+  PASS  prose self-test: a carve-out that is not a set of path strings is a failure, not a silence
+  PASS  prose self-test: a TOC's file lines are read as paths, and its directives and comments are not
+  PASS  prose self-test: a .pkgmeta's ignore block is read, and the keys around it are not
+  PASS  prose self-test: an ignore entry covers a path exactly, by folder, and by wildcard
+  PASS  prose self-test: the carve-out admits a generated dump and refuses a file the TOC loads
+  PASS  prose self-test: a waiver-file exclusion meets the same two refusals as the carve-out
+  PASS  prose self-test: each list is refused on the matching rule its own scan uses
+  PASS  prose self-test: the scan and the refusals read the added exclusions through one reader
+  PASS  prose self-test: a narrowing is refused by what it suppresses, not by how it is written
+  PASS  prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+  PASS  prose self-test: a malformed waived is a failure, not a silence
+  PASS  layoutcap: every authored file over the 1500-line cap is named in the census
+  PASS  layoutcap: no census row outlives the breach it records
+  PASS  layoutcap: every over-cap census row carries one of layout-§1's three terminal states
+  PASS  layoutcap: the census and the exempt set agree about which paths were exempted
+  PASS  layoutcap: an empty census is written as a result rather than left standing empty
+  PASS  layoutcap self-test: the parser reads the census nested under the register, and stops there
+  PASS  layoutcap self-test: a census outside its register, or at the wrong level, is not read
+  PASS  layoutcap self-test: an over-cap file missing from the census is reported, and an exempt one is not
+  PASS  layoutcap self-test: a census row that outlives its breach is reported
+  PASS  layoutcap self-test: an over-cap row that names no terminal state is reported
+  PASS  layoutcap self-test: the census and the exempt set are held to naming the same paths
+  PASS  layoutcap self-test: a census that states nothing is told apart from one that states none
+  PASS  layoutcap self-test: the exempt set takes folders as well as paths
+  PASS  lizard sighted: every hazard lizard loses a function over is neutralized
+  PASS  lizard sighted: fields, strings, comments and look-alike names come through unchanged
+  PASS  lizard sighted: a method definition is rewritten to its dot form with self
+  PASS  lizard sighted: no line is added or removed, CRLF included
+  PASS  lizard sighted: countFunctions counts the keyword, not strings, comments or longer names
+  PASS  lizard sighted: listedCounts reads the per-file table, once per file
+  PASS  lizard sighted: parity names every file whose counts differ, and only those
+  PASS  lizard sighted: lizard lists every function of a hazard fixture once it is sanitized
+  PASS  skin values: every host row carries its file, substring, why and a cause id or kit row category
+  PASS  skin values: no typed value outside the kit's categories and the host's rows
+  PASS  skin values: the check is falsifiable, a planted value of each shape is reported
+  PASS  skin switch: the check is falsifiable, a surface that redraws a literal is reported
+  PASS  skin switch: the check is falsifiable, a bar whose texture never moves is reported
+  PASS  skin switch: the Recipe tree window changes
+  PASS  skin switch: the Recipe tree window changes with the Scope ignored
+  PASS  skin switch: the Recipe tree window in test mode changes
+  PASS  skin switch: the Recipe tree window in test mode changes with the Scope ignored
+  PASS  skin switch: the mats bar in test mode changes
+  PASS  skin switch: the mats bar in test mode changes with the Scope ignored
+  PASS  skin switch: the shopping window changes
+  PASS  skin switch: the shopping window changes with the Scope ignored
+  PASS  skin switch: the tracker changes
+  PASS  skin switch: the tracker changes with the Scope ignored
+  PASS  skin switch: the debug console changes
+  PASS  skin switch: the debug console changes with the Scope ignored
+  PASS  client globals: no call of a global a client lacks
+  PASS  client globals: every allowlist row has a reason and a finding to excuse
+  PASS  client globals: the check is falsifiable, a planted bare call is flagged for both clients
+  PASS  toc paths: every core/modules/settings path a TOC comment names exists
+  PASS  toc paths: the check is falsifiable, a planted stale path fails and a live one passes
+
+691 passed, 0 failed, 1 skipped, 692 total

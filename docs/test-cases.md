@@ -20,7 +20,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
 
-### test_schema.lua (8)
+### test_schema.lua (9)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -30,6 +30,7 @@ Total.
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: every page the plan lists carries its rows, the pages in the plan's order
 - schema: every schema row has defaults + enUS
+- schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
 
 ### test_locale.lua (8)
 
@@ -40,15 +41,16 @@ Total.
 - locale: every enUS key is still read by the addon's or the library's files
 - glyphs: every display string uses only characters every shipped skin face draws (localization-§7)
 - glyphs: the guard is falsifiable, an unsafe character in a literal is found
-- locale: "Mats tree" names only the used-in tree
+- locale: no key names a Mats tree (retired in round 3 R4)
 
-### test_database.lua (5)
+### test_database.lua (6)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
 - database: the store is the addon's own; nothing names another addon's SavedVariables
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives
+- migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3
 
 ### test_bus.lua (5)
 
@@ -205,7 +207,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (19)
+### test_tree_model.lua (20)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -226,8 +228,9 @@ Total.
 - tree model: a used-in row whose per-craft amount is unknown is never a green 0/0
 - tree model: one recipe using the item reads in the singular
 - tree model: an item no recipe uses has an empty used-in root
+- tree model: a mat root is one band with no children, keyed m<id>
 
-### test_tree_view.lua (14)
+### test_tree_view.lua (15)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -241,8 +244,9 @@ Total.
 - tree view: a view opened in combat and closed before it ends loads when it is shown again
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
 - tree view: a limited vendor line carries its stock
-- tree view: the Mats tree's used-in root lists the recipes using the item, with no action on the root
+- tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing
 - tree view: a recipe root's craft counts lead its card, not the one-line status
+- tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line
 
 ### test_slash.lua (8)
 
@@ -258,7 +262,7 @@ Total.
 ### test_recipe_tree.lua (41)
 
 - recipe tree: one frame, a child of UIParent in both placements
-- recipe tree: docked and floating are the same width (720) and the tree pane is 330
+- recipe tree: docked and floating are 820 px wide, the tree pane is 330 and the right pane 490
 - recipe tree: docked anchors past the side tabs at ProfessionsFrame's right edge; there is no edge tab
 - recipe tree: never writes to ProfessionsFrame
 - recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
@@ -294,7 +298,7 @@ Total.
 - recipe tree: a refused `/tc tree <id>` pins nothing
 - recipe tree: refused while disabled, with the disabled line
 - recipe tree: the floating drop point is saved and read back
-- recipe tree: a drag stop while locked saves no point, as the Mats tree's does not
+- recipe tree: a drag stop while locked saves no point
 - recipe tree: floating, HIGH strata from the layers table, closed by Escape
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
@@ -319,8 +323,8 @@ Total.
 ### test_tree_chrome.lua (16)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
-- tree chrome: the header marks are extras, then settings, then close
-- tree chrome: the title marks are swap, shop, dock, lock, settings, close; shop toggles the shopping list
+- tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark
+- tree chrome: the shop mark toggles the shopping list
 - tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
 - tree rows: no row carries sub-text under its name
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
@@ -335,36 +339,44 @@ Total.
 - tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
-### test_mats_tree.lua (8)
+### test_tree_fold.lua (9)
 
-- mats tree: a mats-bar slot opens the Mats Tree on the item, titled TradeCraft - Mats Tree, with columns Used in / Uses / Status / Can
-- mats tree: the marks are back, forward, swap, lock, settings, close
-- mats tree: lock mark present; locked blocks drag-to-float and moving
-- mats tree: the action bar tracks or lists the selected recipe row; disabled for the item root, an unlearned recipe or no selection
-- mats tree: the footer reads Used in N recipes · K known and v<version>
-- mats tree: the drop point is saved under tree.matsPoint; HIGH strata; in UISpecialFrames
-- mats tree: test mode shows the used-in sample under the strip
-- mats tree: ShowItem takes a positive whole item id only; RecipeTree's ShowItem and PinRecipe too
+- recipe tree: the right pane sits on tc.paneBg behind a 2 px tc.paneDivider and a 1 px tc.paneHairline
+- recipe tree: the fold mark folds the right pane away to 342 px and back; a row selected while folded does not unfold it
+- recipe tree: folding a floating window keeps its left edge; docked, the left edge stays on the host
+- recipe tree: the fold survives a reload and a profile switch, copy or reset leaves it alone
+- tree chrome: folded at 342 px the title never overlaps the marks
+- recipe tree: the Recipe tree page's Defaults puts a folded window back to 820, its left edge kept
+- recipe tree: the panes are laid out in the body's width, so the folded tree pane has even margins
+- recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
+- tree chrome: folded without the library's marks, the title stops at the fallback close button
 
-### test_tree_nav.lua (17)
+### test_tree_nav.lua (24)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
-- tree rows: the go mark sits in its own 22 px column, shown on the hovered row only and always on a band, and never overlaps the name
+- tree rows: the go mark sits in its own 22 px column on every row with an item, and never overlaps the name
 - tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
-- tree nav: back and forward step through what was opened; a new open drops the forward entries; the cap is 20
-- tree nav: the row under the pointer alone shows the other tree's mark
-- tree nav: ctrl-click opens the other tree; shift-click links to chat and opens nothing
-- tree nav: the right-click menu offers open in the other tree, Show in Professions, link to chat, + Shopping list, Track
-- tree nav: no other-tree target for an enchant or an unmade item; swap and the menu row are disabled; back at the start is a no-op
+- tree nav: every live row with an item shows its mark, a sibling of the select button
+- tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled
+- tree nav: Shift-click links to chat and opens nothing
+- tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, + Shopping list, Track
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
-- tree nav: swap from the Recipe Tree's selected reagent opens the Mats Tree on it; from the Mats Tree's selected recipe opens the Recipe Tree on it
-- tree nav: test mode acts on nothing through the menu, Ctrl-click, the hover mark or the swap
-- tree nav: the hover mark leaves the name its room, keeps the row's hover and routes the row's clicks
+- tree nav: test mode acts on nothing through the menu, Ctrl-click or the ↗
+- tree nav: the go mark leaves the name its room, keeps the row's hover and routes the row's clicks
 - tree nav: a repaint under a resting pointer keeps the hover mark on the row's new node
 - tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
 - tree nav: Show in Professions is absent while a linked or guild profession is open
 - tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
+- tree rows: the ↗ mark shows on every live row with an item, dim at rest, and lights with a glow under the pointer on the row or on the mark
+- tree rows: the mark's own tooltip reads Show where it's used, the row's item tooltip shows only off the mark, and leaving both leaves none
+- tree rows: with no header-mark widget the plain mark keeps the row's item tooltip up and tracked
+- tree rows: a reagent's ↗ selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's ↗ opens the mat view of its made item
+- tree rows: folded, a reagent's ↗ and the mat view unfold the right pane and show the Used in list
+- mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line
+- mats bar: a recipe picked in the Professions list takes the tree back from the mat view
+- mats bar: in test mode a slot click leaves the tree's real state alone
+- tree rows: a row with no item hints only its menu, never Ctrl-click or Shift-click
 
 ### test_recipe_card.lua (22)
 
@@ -380,7 +392,7 @@ Total.
 - recipe card: a recipe of another profession reads no skill
 - recipe card: late item and spell data repaint the pane
 - recipe card: at gray the profit lines read no skill-ups
-- recipe card: the reagent card shows held and needed, sources with waypoint buttons, the price, and used in N recipes, K known; its link opens the Mats Tree
+- recipe card: the reagent card shows held and needed in its header, its sources as waypoints on the Sources tab, and the recipes using it on Used in
 - recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
 - recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card
 - recipe card: building a card never loads ForeverDB
@@ -388,10 +400,10 @@ Total.
 - recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
 - recipe card: a linked or guild view reads no skill, and a skill of 0 is none
 - recipe card: a degenerate LibKa0s-Recipes record is none, an orange past yellow is clamped, and below orange the chance hides
-- recipe card: a skin switch repaints the bar's segments and the loss color, and the Mats tree link reads as a link (Review Focus 1)
+- recipe card: a skin switch repaints the bar's segments and the loss color (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
 
-### test_recipe_card_layout.lua (13)
+### test_recipe_card_layout.lua (19)
 
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in the heading token, 12 px apart
 - recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
@@ -399,13 +411,36 @@ Total.
 - recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)
 - recipe card: a gathered line names where the herb comes from, never the item twice
 - recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger
-- reagent card: the same section style
+- reagent card: the icon header, then the Sources and Used in tabs, with no line sections
 - recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1
 - recipe card: thresholds out of order draw no bar and the bar's scale is never empty
 - recipe card: the bar's edge keeps its token's alpha
 - recipe card: a long right-hand value is cut before the name is lost, and a gathered line's where is small and muted
 - recipe card: a gathered reagent found only far away names no zone, and the zone is looked up once per zone change
 - recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted
+- recipe card: the skill bar has an outer edge in tc.barOuter, a dark border, a 1 px gap between segments, and a gloss over each segment from tc.barGlossHi to tc.barGlossLo
+- recipe card: a client that draws no gradient hides the gloss rather than covering the bands in white
+- recipe card: the needle is 3 px wide, taller than the bar, with a triangle above and below and a glow
+- compat: Triangle cuts a color texture into a triangle where the client offsets vertices, else falls back to the chevron art
+- card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
+- card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line
+
+### test_reagent_card.lua (14)
+
+- reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
+- reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
+- reagent card: Sources rows show Source, Zone and Chance under a SortHeaderBar header, 24 px high, striped, with a folding band per kind and its count
+- reagent card: Used in rows show Recipe, Uses, Status and Can in the used-in tree's order (known first), Known in sem.good and Not learned in text.muted
+- reagent card: a source row's tooltip names the source, its type, level and zone, the chance or price, the nearest spot, then the hint; a click sets a waypoint where a spot is known and Shift-click links
+- reagent card: a Used in row's tooltip is the crafted item's game tooltip with the need line and a hint; a click opens that recipe in the tree, pinned; Shift-click links
+- reagent card: 200 drops scroll inside the pane, the wheel stops at both ends, and only painted rows look up a zone
+- reagent card: a reagent with no sources reads one line in the list and its tab reads Sources 0; before ForeverDB loads it reads Source needs ForeverDB
+- reagent card: a rebuild keeps the tab and the scroll for the same reagent; folding and unfolding the pane keeps the tab
+- reagent card: on Sources only the Used in count is read; its rows are built when the tab opens, not on each rebuild
+- reagent card: a repaint shows a row's tooltip only while the pointer is over it
+- reagent card: the Sources footer offers a waypoint only when a row can set one, the link alone for crafted rows, and nothing under a message
+- reagent card: the Chance column fits a gold, silver and copper price, and the zone gives it the room
+- reagent card: without the library a tab marks its selection with an underline in an owner token
 
 ### test_prices.lua (5)
 
@@ -437,7 +472,7 @@ Total.
 - mats bar: a client refresh of a slot's item tooltip keeps its extras, the hint still last
 - mats bar: the slot's extra lines wrap, its click hints stay one line
 - mats bar: an uncached slot item is asked for once however often its slot is hovered
-- mats bar: a slot click opens the Mats Tree in used-in mode
+- mats bar: a slot click opens the Recipe Tree's mat view, the mat as the only band and the card on Used in; Shift-click still links and Alt-click still hides
 - mats bar: Shift+click links the item, Alt+click hides it
 - mats bar: a right or middle click takes no left-click action
 - mats bar: Shift+click says why it cannot link (no chat box, or the item still loading)
@@ -620,7 +655,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (11)
+### test_test_mode.lua (13)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -633,13 +668,16 @@ Total.
 - test mode: the tracker shows the mockup's sample under its strip, and off takes it down
 - test mode: the tracker's close mark and /tc track leave the sample alone
 - test mode: a sample item's tooltip block reads the mockup's lines
+- test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
+- test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
 
-### test_launcher.lua (4)
+### test_launcher.lua (5)
 
 - launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
 - launcher: left-click opens the settings panel through the same opener as /tc config
 - launcher: the menu is Enabled, Locked, Test mode, Show window, Mats bar in that order (launcher-§2)
 - launcher: each entry runs the verb's own handler and reads its state
+- slash and launcher: no verb or launcher entry was the Mats tree's; /tc help lists none
 
 ### test_keybinds.lua (5)
 
@@ -649,13 +687,14 @@ Total.
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 
-### test_skinsetup.lua (5)
+### test_skinsetup.lua (6)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
 - skin: the picker's preview is the test mode (skinning-§10)
 - skin: /tc skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
+- skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none
 
 ### test_perf.lua (7)
 
@@ -667,7 +706,7 @@ Total.
 - perf: tests/perf.lua runs the plan's scenarios
 - perf: the perf window reads TradeCraft - Perf (owner ruling 7)
 
-### test_surface_parity.lua (13)
+### test_surface_parity.lua (14)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -682,6 +721,7 @@ Total.
 - parity: the Recipes stub carries the library's whole surface, with its empty answers
 - parity: the ForeverDB stub answers the data core's members as the library's Degradation section does
 - parity: the degraded load completes: options, slash, launcher, the window and the bar answer
+- retirement: no source file, TOC line, constant or locale key names the Mats tree
 
 ### test_vendor_sync.lua (3)
 
@@ -689,13 +729,16 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_docs.lua (5)
+### test_docs.lua (8)
 
 - docs: the module map lists every file the TOC loads, in load order
 - docs: the smoke index's ID ranges match the checks the page defines
 - docs: the pending sign-off owes every smoke check the window redo changed
+- docs: the pending sign-off owes every smoke check round 3 added or rewrote
+- docs: no live smoke check sends the tester to the Mats tree
 - docs: the hub links every design spec and plan under docs/superpowers
 - docs: the README tells where the shopping list opens and how to keep, hide or move a mat
+- docs: the README tells where the Mats tree went and how the details pane folds
 
 ### test_disabled.lua (10)
 
@@ -788,7 +831,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (18)
+### test_skin_switch.lua (14)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -796,10 +839,6 @@ Total.
 - skin switch: the Recipe tree window changes with the Scope ignored
 - skin switch: the Recipe tree window in test mode changes
 - skin switch: the Recipe tree window in test mode changes with the Scope ignored
-- skin switch: the Mats tree window changes
-- skin switch: the Mats tree window changes with the Scope ignored
-- skin switch: the Mats tree window in test mode changes
-- skin switch: the Mats tree window in test mode changes with the Scope ignored
 - skin switch: the mats bar in test mode changes
 - skin switch: the mats bar in test mode changes with the Scope ignored
 - skin switch: the shopping window changes
@@ -825,9 +864,9 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 9 |
-| test_schema.lua | 8 |
+| test_schema.lua | 9 |
 | test_locale.lua | 8 |
-| test_database.lua | 5 |
+| test_database.lua | 6 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
@@ -837,16 +876,17 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 25 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 19 |
-| test_tree_view.lua | 14 |
+| test_tree_model.lua | 20 |
+| test_tree_view.lua | 15 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 41 |
 | test_tree_reopen.lua | 14 |
 | test_tree_chrome.lua | 16 |
-| test_mats_tree.lua | 8 |
-| test_tree_nav.lua | 17 |
+| test_tree_fold.lua | 9 |
+| test_tree_nav.lua | 24 |
 | test_recipe_card.lua | 22 |
-| test_recipe_card_layout.lua | 13 |
+| test_recipe_card_layout.lua | 19 |
+| test_reagent_card.lua | 14 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
@@ -857,14 +897,14 @@ Total.
 | test_shopping.lua | 42 |
 | test_tracker.lua | 21 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 11 |
-| test_launcher.lua | 4 |
+| test_test_mode.lua | 13 |
+| test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 5 |
+| test_skinsetup.lua | 6 |
 | test_perf.lua | 7 |
-| test_surface_parity.lua | 13 |
+| test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
-| test_docs.lua | 5 |
+| test_docs.lua | 8 |
 | test_disabled.lua | 10 |
 | test_diagnostics.lua | 7 |
 | test_diagnostics_contract.lua | 8 |
@@ -873,8 +913,8 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 18 |
+| test_skin_switch.lua | 14 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **655** |
+| **Total** | **691** |

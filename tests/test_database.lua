@@ -68,3 +68,32 @@ test("migration: orientation horizontal becomes grow right, vertical becomes dow
     assertEqual(iNS.GetSetting("bar.orientation"), nil, "with no orientation")
     _G.TradeCraftDB = nil
 end)
+
+-- Review Focus 5 (round 3 R4): the Mats tree's drop point retires with its window.
+test("migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3", function()
+    -- red under: no 2 -> 3 step (the dead key lingers in every profile), a step that wipes the whole
+    -- tree table, one that runs for the active profile alone, or one a second run changes again
+    local iNS = T.newAddon()
+    _G.TradeCraftDB = { global = { schemaVersion = 2 }, profiles = {
+        Default = { tree = { matsPoint = { "CENTER", "CENTER", 10, -20 }, point = { "TOPLEFT", "BOTTOMLEFT", 300, 700 },
+                             dock = false, locked = true } },
+        Other   = { tree = { matsPoint = { "TOP", "TOP", 0, 0 } } },
+        Fresh   = {},
+    } }
+    iNS.addon:OnInitialize()
+    local p = _G.TradeCraftDB.profiles
+    assertEqual(iNS.SCHEMA_VERSION, 3, "the code's target is 3")
+    assertEqual(iNS.db.global.schemaVersion, 3, "stamped 3")
+    assertEqual(p.Default.tree.matsPoint, nil, "the drop point is gone")
+    assertEqual(p.Default.tree.point[3], 300, "tree.point survives")
+    assertEqual(p.Default.tree.point[4], 700)
+    assertEqual(p.Default.tree.dock, false, "tree.dock survives")
+    assertEqual(p.Default.tree.locked, true, "tree.locked survives")
+    assertEqual(p.Other.tree.matsPoint, nil, "every stored profile, not the active one alone")
+    assertEqual(iNS.GetSetting("tree.locked"), true, "the active profile reads its lock")
+    iNS:RunMigrations()
+    assertEqual(iNS.db.global.schemaVersion, 3, "a second run changes nothing")
+    assertEqual(p.Default.tree.point[3], 300)
+    assertEqual(p.Default.tree.locked, true)
+    _G.TradeCraftDB = nil
+end)
