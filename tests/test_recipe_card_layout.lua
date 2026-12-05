@@ -57,6 +57,34 @@ test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost in 
     c.done()
 end)
 
+-- the four segments' widths, starts and tokens on a 300 px bar
+local function assertSegments(NS, m, bar, model)
+    local span = model.hi - model.lo
+    local want = { { 40, 70, "tc.diffOrange" }, { 70, 90, "tc.diffYellow" }, { 90, 110, "tc.diffGreen" },
+                   { 110, model.hi, "tc.diffGray" } }
+    for i, w in ipairs(want) do
+        local seg = bar.segs[i]
+        local gap = i > 1 and 1 or 0   -- round 3 R1: 1 px of the backing between two segments
+        -- within a pixel: round 3 R1 rounds every edge to a whole pixel
+        assertTrue(math.abs(seg:GetWidth() - ((w[2] - w[1]) / span * 300 - gap)) < 1, w[3] .. ": sized by its range")
+        local _, _, _, x = seg:GetPoint(1)
+        assertTrue(math.abs(x - ((w[1] - 40) / span * 300 + gap)) <= 0.5, w[3] .. ": starts at its threshold (rounded)")
+        local r, g, b = NS.SkinColor(w[3])
+        local got = m.__paint(seg).color
+        assertTrue(got[1] == r and got[2] == g and got[3] == b, w[3] .. ": in its token")
+    end
+end
+
+-- every font string on the bar sits under it, never inside
+local function assertNoTextInside(bar)
+    for _, r in ipairs({ bar:GetRegions() }) do
+        if r:GetObjectType() == "FontString" then
+            local _, rr, rp, _, y = r:GetPoint(1)
+            assertTrue(rr == bar and rp:find("^BOTTOM") and y < 0, "no text inside the bar: " .. tostring(r:GetText()))
+        end
+    end
+end
+
 test("recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside", function()
     -- red under: one fill instead of four bands, a band sized by anything but its own range, the
     -- marker anywhere but the skill, a threshold or the You label drawn inside the bar, or a label
@@ -74,19 +102,7 @@ test("recipe card: the bar has four segments sized by orange..yellow..green..gra
     bar:__setGeom(300, NS.Constants.CARD.BAR_H)
     NS.TreeCardBar.Layout(bar)
     local span = model.hi - model.lo
-    local want = { { 40, 70, "tc.diffOrange" }, { 70, 90, "tc.diffYellow" }, { 90, 110, "tc.diffGreen" },
-                   { 110, model.hi, "tc.diffGray" } }
-    for i, w in ipairs(want) do
-        local seg = bar.segs[i]
-        local gap = i > 1 and 1 or 0   -- round 3 R1: 1 px of the backing between two segments
-        -- within a pixel: round 3 R1 rounds every edge to a whole pixel
-        assertTrue(math.abs(seg:GetWidth() - ((w[2] - w[1]) / span * 300 - gap)) < 1, w[3] .. ": sized by its range")
-        local _, _, _, x = seg:GetPoint(1)
-        assertTrue(math.abs(x - ((w[1] - 40) / span * 300 + gap)) <= 0.5, w[3] .. ": starts at its threshold (rounded)")
-        local r, g, b = NS.SkinColor(w[3])
-        local got = m.__paint(seg).color
-        assertTrue(got[1] == r and got[2] == g and got[3] == b, w[3] .. ": in its token")
-    end
+    assertSegments(NS, m, bar, model)
     local _, _, _, mx = bar.marker:GetPoint(1)
     assertTrue(math.abs(mx - 26 / span * 300) <= 1, "the marker at the skill (on whole pixels)")
     local texts_ = {}
@@ -100,12 +116,7 @@ test("recipe card: the bar has four segments sized by orange..yellow..green..gra
     local _, rel, relPoint, yx, yy = bar.you:GetPoint(1)
     assertTrue(rel == bar and relPoint:find("^BOTTOM") and yy < 0, "You: N under the bar")
     assertTrue(math.abs(yx - 26 / span * 300) < 0.01, "under the marker")
-    for _, r in ipairs({ bar:GetRegions() }) do
-        if r:GetObjectType() == "FontString" then
-            local _, rr, rp, _, y = r:GetPoint(1)
-            assertTrue(rr == bar and rp:find("^BOTTOM") and y < 0, "no text inside the bar: " .. tostring(r:GetText()))
-        end
-    end
+    assertNoTextInside(bar)
     c.done()
 end)
 

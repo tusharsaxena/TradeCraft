@@ -266,17 +266,19 @@ end
 local GIVES = { drop = L["Drops %s"], node = L["Gathered from %s"] }
 local OTHER = { skinning = L["Skinning gives %s"], container = L["Contains %s"] }
 
+-- A vendor's price line, then its stock.
+local function vendorLines(lines, r, itemName)
+    local price = type(r.price) == "number" and NS.TreeCard.Coins(r.price)
+    lines[#lines + 1] = price and L["Sells %s for %s"]:format(itemName, price) or L["Sells %s"]:format(itemName)
+    local s = r.src or {}
+    local stock = L["Unlimited stock"]
+    if s.limited then stock = type(s.stock) == "number" and L["%d in stock"]:format(s.stock) or L["limited stock"] end
+    lines[#lines + 1] = stock
+end
+
 -- What the source gives: its chance line, or its price and stock.
 local function givesLines(lines, r, itemName)
-    if r.kind == "vendor" then
-        local price = type(r.price) == "number" and NS.TreeCard.Coins(r.price)
-        lines[#lines + 1] = price and L["Sells %s for %s"]:format(itemName, price) or L["Sells %s"]:format(itemName)
-        local s = r.src or {}
-        local stock = L["Unlimited stock"]
-        if s.limited then stock = type(s.stock) == "number" and L["%d in stock"]:format(s.stock) or L["limited stock"] end
-        lines[#lines + 1] = stock
-        return
-    end
+    if r.kind == "vendor" then return vendorLines(lines, r, itemName) end
     if r.kind == "crafted" then
         if not r.known then lines[#lines + 1] = L["not learned"] end
         return
