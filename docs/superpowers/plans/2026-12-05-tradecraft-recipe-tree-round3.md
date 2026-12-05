@@ -18,7 +18,7 @@ Mark a row when its milestone's last commit lands, either in a `docs(plan)` comm
 
 | Milestone | Status | Commits |
 |---|---|---|
-| R1 Card polish: ItemTree skill bar, icon header on both cards, always-visible ↗ | [x] done (unpushed) | 9253900 |
+| R1 Card polish: ItemTree skill bar, icon header on both cards, always-visible ↗ | [x] done (unpushed) | 9253900, 956b605, 8adb6a4 |
 | R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [ ] | |
 | R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [ ] | |
 | R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [ ] | |
