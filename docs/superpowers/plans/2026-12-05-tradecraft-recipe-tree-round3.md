@@ -22,7 +22,7 @@ Mark a row when its milestone's last commit lands, either in a `docs(plan)` comm
 | R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [x] done (unpushed) | 2eca67b, 3e0e753, 75e679e |
 | R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [x] done (unpushed) | 7b412ff, 70375fb, 70c2b6a |
 | R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [x] done (unpushed) | 34c95d6, ebdb443, 7dd7812 |
-| R5 Docs sync, smoke rows, automated-test record (no bump) | [x] done (unpushed) | 34e3191, 3f820d3, f1e6a58 |
+| R5 Docs sync, smoke rows, automated-test record (no bump) | [x] done (unpushed) | 34e3191, 3f820d3, f1e6a58, 3efc40d |
 
 Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, then restart at the first unchecked row.
 
@@ -257,6 +257,13 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - The README badge is 691/691 (`docs/test-cases.md`'s Total). The suite reads 689 passed / 3 skipped without the sibling `../LibKa0s` link and 691 / 1 with it.
   - **The sighted complexity pass found two functions above CCN 15 that the gate's bare `lizard` missed.** The automated-test runner's first run (at `34e3191`) measured `givesLines` (`modules/TreeCardList.lua`, R3) at 18 and the bar case in `tests/test_recipe_card_layout.lua` (R1) at 16. The bare `lizard` is blind past `#`, and `test_lizard_sighted` passed. `3f820d3` split both: `vendorLines`, and two assertion helpers, with no change in behavior. That first bundle was never committed and measured a tree this commit changed, so it was deleted along with its RESULTS.md row. The recorded run (`20261205-144629`, at `3f820d3`) reads max CCN 15 with 0 warnings. Future gate lines should quote `bash tests/_kit/run-automated-tests.sh --suite complexity` (automated-tests-§3), not the bare `lizard`.
   - The `../LibKa0s` link was absent, so R5 created it for the record and removed it afterwards.
+- **R5 review fixes (3efc40d):**
+  - CARD-12 had a Used in row's click moving with the next list pick; `RT.PinRecipe` pins it, so the row now says pinned until `Recipe tree ›`, and checks a linked or guild view (Status and Can are your own, no taint). BAR-27's wording stays: the mat view does give way to the next pick.
+  - CARD-11 checks `Source needs ForeverDB` with ForeverDB disabled. It names only that case, because `noFdb` is set only when ForeverDB is absent, not while ForeverDB_Full is loading.
+  - NAV-7: the two reviews disagreed on the hot color (gold in the default skin, or orange). `text.link` is `{1, 0.5, 0}` in Ka0s Default (`libs/LibKa0s/SkinDefs.lua:350`), so the row reads the skin's link color, orange on Ka0s Default, with a gold halo (`tc.markGlow`).
+  - `test_docs`: smoke blocks now end at a blank line or table row, using their own splitter, because `lines()`'s gmatch yields empty matches between lines. A row counts as retired only when its first line opens `Retired in`, and a retired row's ranges are expanded with `expandIds`. A planted `Mats tree` in CARD-12 and a planted `CARD-9..99` in a retired row both turned the case red before the plant was reverted.
+  - Global Constraints name the sighted complexity pass as the CCN gate. The workflow's gate text and the next plan template are outside this repo, so they are flagged in the hand-off rather than edited.
+  - The repaint API growth (the `GetLocale` calls from Skin's font resolution and the `CreateColor` calls from the bar's gloss gradients) is tracked in docs/known-limitations.md, where the release gate will see it. The frozen record bundle's ANALYSIS.md is left as recorded, and the code change waits for a follow-up because it is R1/R3 code, not R5's docs scope.
 
 - **Smoke IDs (R5):** TREE-27 (820 px and the separated pane), TREE-28 (the fold mark), CARD-9 (the bar against ItemTree's), CARD-10 (the icon header on both cards), CARD-11 (Sources tab), CARD-12 (Used in tab), NAV-7 (the ↗ states, tooltip and click), BAR-27 (a slot click opens the mat view). If an ID is taken by then, take the next free one and record it here.
 
