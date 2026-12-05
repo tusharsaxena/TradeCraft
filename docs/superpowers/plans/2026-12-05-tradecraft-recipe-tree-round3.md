@@ -21,7 +21,7 @@ Mark a row when its milestone's last commit lands, either in a `docs(plan)` comm
 | R1 Card polish: ItemTree skill bar, icon header on both cards, always-visible ↗ | [x] done (unpushed) | 9253900, 956b605, 8adb6a4 |
 | R2 Window: 820 px, separated right pane, collapse mark (char-scope fold), ⇄ removed | [x] done (unpushed) | 2eca67b, 3e0e753, 75e679e |
 | R3 Reagent card tabs: Sources and Used in lists; the row ↗ selects on Used in | [x] done (unpushed) | 7b412ff, 70375fb, 70c2b6a |
-| R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [x] done (unpushed) | 34c95d6 |
+| R4 Retire the Mats tree: callers moved, files, constants and suites removed, migration | [x] done (unpushed) | 34c95d6, ebdb443, 7dd7812 |
 | R5 Docs sync, smoke rows, automated-test record (no bump) | [ ] | |
 
 Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, then restart at the first unchecked row.
@@ -240,6 +240,14 @@ Resume rule: read this ledger and `git log feat/2026-12-05-recipe-tree-round3`, 
   - Existing cases rewritten beyond the plan's list: test_tree_chrome's reagent tooltip case (its Mats tree half reads the mat view's root and the recipe root), test_tree_view's used-in root case (now the mat view's root), test_tooltip's fixture hint, test_recipe_tree's lock label, and the band-click case's Ctrl-click (now its Used in tab). The README's Usage text and the 0.2.0-era FAQ answer lose the Mats tree now (the same-commit ripple), so R5's README work is the "Where did the Mats tree go?" FAQ and the badge.
   - Smoke: MATS-1..5 and NAV-5 retired; NAV-1, NAV-2, NAV-3, NAV-4, TREE-22, TREE-24, BAR-8, BAR-12, BAR-16, CARD-3 and CARD-7 sentences rewritten; the MATS and NAV index rows and the v0.2.0 sign-off row updated. R5's round sign-off should list NAV-2, NAV-4, BAR-8, BAR-12, BAR-16, TREE-22 and TREE-24 as R4 rewrites.
   - A back and forward history for the Recipe tree is recorded in docs/known-limitations.md as pending the owner.
+- **R4 review fixes (7dd7812):**
+  - A mat view no longer holds the pin against the Professions list: `RECIPE_SELECTED` takes the tree back from a mat view (`follow` runs when `following or root.mat`, and sets `following = true`). This also applies to a mat view opened by the in-tree ↗; the plan's "pinned" rule for the mat view now means "until the next recipe picked in the list or `Recipe tree ›`". `ShowItem` and `PinRecipe` pins are unchanged. `hostShown` was left alone: the follow change alone covers the docked case.
+  - In test mode `RT.ShowUsedIn` only shows the sample (the stood-down refusal still comes first).
+  - `MB.ClickItem` closes the flyout only after `RT.ShowUsedIn` returns true.
+  - The row hint for a node with no item (an enchant root) is `L["Right-click: menu"]` (new key).
+  - The retirement scan matches on lowercased lines; TestMode.lua's comment says "docked tree board".
+  - TreeView's default source pane and `TV.SourcesFor` are kept and documented as unused by the addon (the module-map row and the file header), rather than deleted, as the plan allowed.
+  - Skipped: re-pointing MATS-1..5's retirement text away from CARD-12 and BAR-27. The plan's R4 section prescribes that wording, and R5 writes both rows. R5's "pending sign-off" docs case should also check that every ID a retired row names exists.
 - **Smoke IDs (R5):** TREE-27 (820 px and the separated pane), TREE-28 (the fold mark), CARD-9 (the bar against ItemTree's), CARD-10 (the icon header on both cards), CARD-11 (Sources tab), CARD-12 (Used in tab), NAV-7 (the ↗ states, tooltip and click), BAR-27 (a slot click opens the mat view). If an ID is taken by then, take the next free one and record it here.
 
 ---
