@@ -1,14 +1,15 @@
 local addonName, NS = ...
 -- modules/TreeNav.lua — NS.TreeNav, moving between the two trees (v0.2.0's M4, its spec 7): a node's
 -- target in the other tree, the jump itself, the Mats tree's history (‹ ›), the row menu and Show in
--- Professions. The rows (modules/TreeRows.lua) and both windows' swap marks call it.
+-- Professions. The rows (modules/TreeRows.lua) call it, and so does the Mats tree's swap mark (the
+-- Recipe tree's left with round 3 R2; TN.Swap stays for the Mats tree until R4).
 --
 -- THE TARGET (TreeNav.Target(node, from)):
 --   from "recipe"  any node with an item (a reagent, or the recipe root's made item) opens that item's
 --                  "used in" in the Mats tree; a recipe root that makes no item (an enchant) has none.
 --   from "mats"    a recipe row opens that recipe in the Recipe tree; the item root opens the item's
 --                  crafting tree only when some recipe makes it (NS.RecipeFacts:MakersOf), else none.
--- With no target the swap mark and the menu's first row are disabled and nothing opens (Review Focus
+-- With no target the Mats tree's swap mark and the menu's first row are disabled and nothing opens (Review Focus
 -- 2). A jump pins the Recipe tree (it stops following the selection, as ShowItem does); a jump to the
 -- Mats tree pushes its history.
 --

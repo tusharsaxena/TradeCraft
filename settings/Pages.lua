@@ -51,9 +51,11 @@ local function treeRows()
         { page = "tree", group = L["Recipe tree"], skipRender = true })
     -- Whether the right pane is folded away (round 3 R2): the fold mark writes it (modules/RecipeTree.lua,
     -- its one writer) into this character's store, so no profile switch, copy or reset reaches it.
+    -- Any write (the mark, this page's Defaults, the CLI) re-places the window: its onChange.
     M.bool("char.treeFolded", NS.defaults.char.treeFolded, L["Fold the Recipe tree's details pane"],
         L["Whether the Recipe tree shows its tree alone, with the details pane folded away. The fold mark on its title bar sets it, for this character."],
-        { page = "tree", group = L["Recipe tree"], skipRender = true })
+        { page = "tree", group = L["Recipe tree"], skipRender = true,
+          onChange = function() NS.RecipeTree.ApplyFold() end })
     M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],
         L["How many levels of sub-recipes the Recipe tree expands."], M.with(at, { validate = M.wholeIn(1, 4) }))
     M.pick("tree.fullDB", P.tree.fullDB,

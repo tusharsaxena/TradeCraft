@@ -230,6 +230,32 @@ function Chrome:SetColumns(columns)
     NS.Skin.SortHeaderBar(self.header, { texts = texts })
 end
 
+--- The body's width in a window `w` wide: the header hangs from the title bar, TITLE_INSET in from
+--- the left, and the body keeps TITLE_INSET from the right. A host lays its panes out in this width.
+--- @param w number
+--- @return number
+function Chrome:BodyWidth(w) return (tonumber(w) or 0) - 2 * TITLE_INSET end
+
+--- How far the body's top sits under the column header's top (the header and the gap under it): a
+--- pane that should reach up through the header band rises this far (round 3 R2's right pane).
+--- @return number
+function Chrome:HeaderRise() return TREE.HEADER_H + BODY_GAP end
+
+--- Confine the column header band to `width` px from its left (the Recipe tree's tree pane, so the
+--- right pane's own fill reaches the top of the body, round 3 R2), or across the window again (nil).
+--- @param width number|nil
+function Chrome:SetHeaderSpan(width)
+    local h = self.header
+    h:ClearAllPoints()
+    h:SetPoint("TOPLEFT", self.top, "BOTTOMLEFT", 0, 0)
+    width = tonumber(width)
+    if width and width > 0 then
+        h:SetWidth(width)
+    else
+        h:SetPoint("TOPRIGHT", self.top, "BOTTOMRIGHT", 0, 0)
+    end
+end
+
 --- The columns' region width (the view's tree pane), so the labels sit over the row cells.
 --- @param width number
 function Chrome:SetColumnsWidth(width)
@@ -249,7 +275,7 @@ local function placeBody(chrome)
     local b, f = chrome.body, chrome.frame
     b:ClearAllPoints()
     b:SetPoint("TOPLEFT", chrome.header, "BOTTOMLEFT", 0, -BODY_GAP)
-    b:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -1, bottomInset(chrome))
+    b:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -TITLE_INSET, bottomInset(chrome))
 end
 
 local function buildBottom(chrome, f, spec)
@@ -304,7 +330,8 @@ local function fitTitle(chrome)
         return
     end
     local right = chrome.hb and chrome.hb.right or {}
-    local leftmost = right[#right] and right[#right].frame
+    -- Without the library's marks (HeaderButtons missing) the chrome's own close button is the bound.
+    local leftmost = right[#right] and right[#right].frame or (chrome.hb and chrome.hb.close)
     fs:ClearAllPoints()
     fs:SetPoint("LEFT", bar, "LEFT", TITLE_PLACE.left, 0)
     if leftmost then

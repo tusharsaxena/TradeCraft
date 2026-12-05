@@ -105,7 +105,7 @@ test("recipe tree: the fold mark folds the right pane away to 342 px and back; a
     assertFalse(view.srcPane:IsShown(), "the right pane is hidden")
     assertFalse(view.paneBg:IsShown() or view.paneDivider:IsShown() or view.paneHairline:IsShown(),
         "with its fill, divider and hairline")
-    assertEqual(view.treeWidth, 330, "the tree pane keeps its width")
+    assertEqual(view.treeWidth, 340 - 2 * NS.Constants.TREE.PAD, "the tree pane fills the folded body")
     assertEqual(NS.GetSetting("char.treeFolded"), true, "remembered per character")
     assertEqual(NS.db.char.treeFolded, true, "in the char store")
     assertTrue(NS.db.profile.char == nil, "not in the profile")
@@ -238,5 +238,98 @@ test("tree chrome: folded at 342 px the title never overlaps the marks", functio
     assertEqual(shop.Text:GetText(), L["+ Shopping list"])
     assertEqual(widths[#widths], NS.Constants.TREE.SHOP_W)
     rawset(shop, "SetWidth", nil)
+    c.done()
+end)
+
+-- ── the review fixes (R2) ───────────────────────────────────────────────────────────────────
+
+test("recipe tree: the Recipe tree page's Defaults puts a folded window back to 820, its left edge kept", function()
+    -- red under: a char.treeFolded row with no reaction, so the reset leaves the window folded while
+    -- the setting reads false (the next fold click then changes nothing on screen)
+    local c = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    NS.SetByPath("tree.dock", false)
+    RT.Show()
+    local f = RT.Frame()
+    at(f, 540, 700)
+    clickFold(RT)
+    assertEqual(RT.Width(), 342, "folded")
+    local row
+    for _, r in ipairs(NS.SchemaForPage("tree")) do if r.path == "char.treeFolded" then row = r end end
+    assertTrue(row ~= nil, "the row is on the Recipe tree page")
+    NS.ApplyDefault(row)
+    assertFalse(NS.GetSetting("char.treeFolded"), "the setting is back to its default")
+    assertEqual(RT.Width(), 820, "and the window unfolded with it")
+    assertTrue(RT.View():DetailShown(), "the right pane is back")
+    assertEqual(marks(RT).fold:GetArt(), "chevron-left", "the mark points the pane away again")
+    assertEqual(select(4, f:GetPoint(1)), 540, "a floating window keeps its left edge")
+    clickFold(RT)
+    assertEqual(RT.Width(), 342, "one click folds it again")
+    c.done()
+end)
+
+test("recipe tree: the panes are laid out in the body's width, so the folded tree pane has even margins", function()
+    -- red under: a layout from the frame's width (the body is 2 px narrower: the title inset and the
+    -- body's right inset), which leaves the folded pane PAD px from the left and 4 px from the right
+    local c, P = setup()
+    local NS = c.NS
+    local RT, PAD = NS.RecipeTree, NS.Constants.TREE.PAD
+    openHost(c, P)
+    local view, chrome = RT.View(), RT.Chrome()
+    assertEqual(chrome:BodyWidth(820), 818, "the body is the frame less 1 px each side")
+    assertEqual(view.laidWidth, 818, "unfolded: laid out in the body")
+    assertEqual(view.treeWidth, 330, "the tree pane keeps its 330")
+    clickFold(RT)
+    assertEqual(view.laidWidth, 340, "folded: laid out in the body")
+    assertEqual(view.treeWidth, 340 - 2 * PAD, "the pane fills it with PAD each side")
+    c.done()
+end)
+
+test("recipe tree: the split reaches the top of the body; the column header spans the tree pane alone", function()
+    -- red under: a header band over both panes, or a pane fill, divider and hairline that start under
+    -- it (the owner's board shows the split up to the window's title bar)
+    local c, P = setup()
+    local NS = c.NS
+    local RT, PAD, TREE = NS.RecipeTree, NS.Constants.TREE.PAD, NS.Constants.TREE
+    openHost(c, P)
+    RT.ShowRecipe(I.dagger)
+    local view, chrome = RT.View(), RT.Chrome()
+    assertEqual(chrome:HeaderRise(), TREE.HEADER_H + 2, "the header and the body's gap under it")
+    for _, key in ipairs({ "paneBg", "paneDivider", "paneHairline" }) do
+        assertEqual(select(5, view[key]:GetPoint(1)), chrome:HeaderRise(), key .. " rises through the header band")
+    end
+    local h = chrome.header
+    local spanW
+    rawset(h, "SetWidth", function(self, w) spanW = w return self end)
+    RT.ApplySettings()
+    assertEqual(h:GetNumPoints(), 1, "unfolded: the header hangs from its top left alone")
+    assertEqual(spanW, PAD + view.treeWidth, "as wide as the tree pane and its margin")
+    clickFold(RT)
+    assertEqual(h:GetNumPoints(), 2, "folded: the header spans the window again")
+    assertEqual((select(1, h:GetPoint(2))), "TOPRIGHT")
+    clickFold(RT)
+    assertEqual(h:GetNumPoints(), 1, "and back over the tree pane alone")
+    rawset(h, "SetWidth", nil)
+    c.done()
+end)
+
+test("tree chrome: folded without the library's marks, the title stops at the fallback close button", function()
+    -- red under: a narrow title bounded by the bar's edge when hb.right is empty, running under the
+    -- close button the chrome made itself (LibKa0s HeaderButtons missing)
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    openHost(c, P)
+    local chrome = RT.Chrome()
+    local hb = chrome.hb
+    chrome.hb = { close = hb.close, extras = {}, right = {} }
+    chrome:SetTitleFit(true)
+    local p2, r2, rp2, x2 = chrome.title:GetPoint(2)
+    assertEqual(p2 .. ">" .. rp2, "RIGHT>LEFT", "its right bound")
+    assertTrue(r2 == hb.close, "at the close button")
+    assertTrue(x2 <= -4, "4 px clear of it")
+    chrome.hb = hb
+    chrome:SetTitleFit(false)
     c.done()
 end)

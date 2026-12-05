@@ -52,7 +52,8 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   `/tc set` and the resets reach it like any row. `char.treeFolded` (round 3 R2: whether the right
   pane is folded away) is a char-scope row drawn by no control (`skipRender`) on the same page: the
   fold mark on the Recipe tree's title bar writes it, for this character; a profile switch, copy or
-  reset leaves it, and the page's Defaults button unfolds it.
+  reset leaves it, and the page's Defaults button unfolds it (the window with it, through the row's
+  onChange).
 
 ## Mats bar
 

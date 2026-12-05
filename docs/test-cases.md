@@ -337,13 +337,17 @@ Total.
 - tree chrome: the action bar holds the stepper, Track ×N and + Shopping list, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
-### test_tree_fold.lua (5)
+### test_tree_fold.lua (9)
 
 - recipe tree: the right pane sits on tc.paneBg behind a 2 px tc.paneDivider and a 1 px tc.paneHairline
 - recipe tree: the fold mark folds the right pane away to 342 px and back; a row selected while folded does not unfold it
 - recipe tree: folding a floating window keeps its left edge; docked, the left edge stays on the host
 - recipe tree: the fold survives a reload and a profile switch, copy or reset leaves it alone
 - tree chrome: folded at 342 px the title never overlaps the marks
+- recipe tree: the Recipe tree page's Defaults puts a folded window back to 820, its left edge kept
+- recipe tree: the panes are laid out in the body's width, so the folded tree pane has even margins
+- recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
+- tree chrome: folded without the library's marks, the title stops at the fallback close button
 
 ### test_mats_tree.lua (8)
 
@@ -639,7 +643,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (11)
+### test_test_mode.lua (12)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -652,6 +656,7 @@ Total.
 - test mode: the tracker shows the mockup's sample under its strip, and off takes it down
 - test mode: the tracker's close mark and /tc track leave the sample alone
 - test mode: a sample item's tooltip block reads the mockup's lines
+- test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
 
 ### test_launcher.lua (4)
 
@@ -863,7 +868,7 @@ Total.
 | test_recipe_tree.lua | 41 |
 | test_tree_reopen.lua | 14 |
 | test_tree_chrome.lua | 16 |
-| test_tree_fold.lua | 5 |
+| test_tree_fold.lua | 9 |
 | test_mats_tree.lua | 8 |
 | test_tree_nav.lua | 20 |
 | test_recipe_card.lua | 22 |
@@ -878,7 +883,7 @@ Total.
 | test_shopping.lua | 42 |
 | test_tracker.lua | 21 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 11 |
+| test_test_mode.lua | 12 |
 | test_launcher.lua | 4 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 6 |
@@ -898,4 +903,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **672** |
+| **Total** | **677** |

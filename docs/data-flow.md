@@ -251,12 +251,17 @@ and unregistered by the stand-down.
   it never slides over the host); floating, it sits at `tree.point`, `W` x `FLOAT_H`, HIGH, clamped.
   One width in both placements (the window redo's decision 1, `RT.Width()`).
 - **The fold** (round 3 R2). The fold mark calls `RT.Fold()`, which writes `char.treeFolded` through
-  `NS.SetByPath` (the schema's `char` branch: AceDB's per-character store) and re-places the window:
+  `NS.SetByPath` (the schema's `char` branch: AceDB's per-character store); the row's onChange
+  (`RT.ApplyFold`, so the page's Defaults and `/tc set` alike) re-places the window:
   `FOLD_W` (342 px) in both placements, the view's right pane off (`View:SetDetailShown(false)`: the
   rows take the width, a selection still moves but paints no card) and the title fitted between the
   left edge and the leftmost mark (`Chrome:SetTitleFit`). A floating window is re-anchored TOPLEFT
   where it stands first (its `tree.point`), so its left edge stays; docked, the left edge is anchored
-  to the host either way. Every `place()` reads the fold, so a `/reload` keeps it, and a profile
+  to the host either way. The panes are laid out in the body's width (`Chrome:BodyWidth`: the folded
+  pane is 328 px with PAD each side); unfolded, the column header spans the tree pane alone
+  (`Chrome:SetHeaderSpan`) and the right pane's fill, divider and hairline rise beside it to the top
+  of the body. Test mode's sample window is laid out unfolded and its fold mark writes nothing.
+  Every `place()` reads the fold, so a `/reload` keeps it, and a profile
   switch, copy or reset (which re-place through `ApplySettings`) never touches the char store.
 - **Following the host.** The follower's OnShow brings the docked window up while `tree.open` holds
   (or re-places a tree the binding opened floating with `tree.dock` on) and repaints it; its OnHide

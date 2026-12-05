@@ -27,7 +27,7 @@ local _, NS = ...
 -- (opts.noDetail starts the detail pane off: the rows take the width) and its action bar acts on
 -- the selected recipe row (opts.actOn = "selected": no stepper, one craft of a learned recipe row, NS.TreeNav.Action).
 -- `opts.nav` names the tree ("recipe" or "mats") for the rows' moves to the other one, and
--- `opts.onPaint(view)` tells the host after every paint (its swap and history marks follow).
+-- `opts.onPaint(view)` tells the host after every paint (its title marks follow).
 --
 -- ROWS are a simple pooled frame list (the vendored LibKa0s has no list widget): the rows that fit
 -- are built once and reused by index, the list scrolls by the mouse wheel, and only the rows on
@@ -530,7 +530,11 @@ end
 
 -- The right pane's fill, divider and hairline (round 3 R2), each painted from its token now and on
 -- every skin switch. They stand in the gap left of the pane: the divider from its start, the hairline
--- right of it, and the fill from there to the view's right edge (the pane's margin included).
+-- right of it, and the fill from there to the view's right edge (the pane's margin included). They
+-- rise `opts.paneRise` px above the body (the Recipe tree's column header band, which then spans the
+-- tree pane alone: the split reaches the top of the body, as the owner's board draws it). The host's
+-- own SkinPaint fill, not the library's S.Divider, colors all three: one paint path for the fill
+-- and its two lines, as tc.headerBg's band fill (TrackerRows, TreeRows) is painted.
 local PANE_PARTS = {
     { key = "paneDivider", token = "tc.paneDivider", x = 0, layer = "BORDER" },
     { key = "paneHairline", token = "tc.paneHairline", x = TREE.DIVIDER_W, layer = "BORDER" },
@@ -549,7 +553,7 @@ local function buildPaneFill(view)
     for _, part in ipairs(PANE_PARTS) do
         local tex = view.frame:CreateTexture(nil, part.layer)
         local x = part.x - TREE.PAD
-        tex:SetPoint("TOPLEFT", pane, "TOPLEFT", x, 0)
+        tex:SetPoint("TOPLEFT", pane, "TOPLEFT", x, view.paneRise)
         if part.key == "paneBg" then
             tex:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", TREE.PAD, 0)
         else
@@ -594,8 +598,8 @@ end
 --- `opts.columns` are the rows' columns (NS.TreeRows.RecipeColumns by default), `opts.detail(view,
 --- pane, node)` paints the right pane (the source list without it), `opts.actionBar` takes the
 --- stepper and the two action buttons, `opts.onStatus(text)` hears the roll-up, `opts.onLayout(w)`
---- the tree pane's width (the chrome's column labels follow it), and `opts.tipGroup` is what a row's
---- tooltip opens beside.
+--- the tree pane's width (the chrome's column labels follow it), `opts.tipGroup` is what a row's
+--- tooltip opens beside, and `opts.paneRise` how far the right pane's fill reaches above the body.
 --- @return table view
 function TV:Create(parent, opts)
     opts = opts or {}
@@ -604,7 +608,7 @@ function TV:Create(parent, opts)
                                 columns = opts.columns or NS.TreeRows.RecipeColumns(), detail = opts.detail,
                                 actionBar = opts.actionBar, onStatus = opts.onStatus, onLayout = opts.onLayout,
                                 tipGroup = opts.tipGroup, nav = opts.nav, detailShown = opts.noDetail ~= true,
-                                actOn = opts.actOn, onPaint = opts.onPaint,
+                                actOn = opts.actOn, onPaint = opts.onPaint, paneRise = tonumber(opts.paneRise) or 0,
                                 fixedTree = tonumber(opts.treeWidth) or C.RECIPE_TREE.TREE_W }, View)
     local f = CreateFrame("Frame", nil, parent)
     f:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, 0)

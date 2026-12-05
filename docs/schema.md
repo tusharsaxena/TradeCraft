@@ -160,7 +160,9 @@ the Recipe tree page's row. `char.treeFolded` (round 3 R2) is the schema's one c
 schema's `resolveRoot` sends a `char.*` path to AceDB's per-character store (`NS.db.char`, as
 `global.*` goes to `NS.db.global`), so `NS.SetByPath("char.treeFolded", v)` never writes the profile,
 and `NS.GetSetting` falls back to `NS.defaults.char`. Its one writer is the Recipe tree's fold mark
-(`RT.Fold`); it is a `bool` row drawn by no control (`skipRender`). A profile switch, copy or reset
+(`RT.Fold`); it is a `bool` row drawn by no control (`skipRender`), and its `onChange`
+(`RT.ApplyFold`) re-places the window on every write (the mark, the page's Defaults, `/tc set`), so
+the window and the setting never disagree. A profile switch, copy or reset
 never reaches it (AceDB's profile reset leaves the char store, and Reset all settings only walks
 session rows), so the fold is per character, as the spec asks; the Recipe tree page's own Defaults
 button does reset it with that page's rows, as it does `tree.open`.

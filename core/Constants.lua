@@ -67,7 +67,8 @@ C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 -- card's Used in columns fit) and its tree pane's width (the card pane takes the rest, 490 with its
 -- margins; the window redo's decision 1), its height while floating (docked, it takes the host's),
 -- its gap past ProfessionsFrame's right edge (and past any side tab another addon hangs there), and
--- its width with the right pane folded away (round 3 R2: the tree pane and its two margins). The title bar's height is the skin's title.height, read by S.TitleBar's `place`
+-- its width with the right pane folded away (round 3 R2: the tree pane and its two margins). The
+-- title bar's height is the skin's title.height, read by S.TitleBar's `place`
 -- (modules/TreeChrome.lua). The reopen tab (modules/TreeReopen.lua), shown on the same edge while the
 -- tree is closed: TAB_W x TAB_H, its chevron TAB_ICON square.
 C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 820, TREE_W = 330, FLOAT_H = 480, GAP = 2,
@@ -112,7 +113,8 @@ C.TREE = {
     COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, GO_W = 22, GLOW = 14, NAME_MIN_W = 120,
     SHOP_W_FOLDED = 60, DIVIDER_W = 2, HAIRLINE_W = 1,
 }
--- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px.
+-- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px. The body is
+-- 1 px in from each side (the chrome's BodyWidth), so the folded pane draws 328 px with PAD each side.
 C.RECIPE_TREE.FOLD_W = C.RECIPE_TREE.TREE_W + 2 * C.TREE.PAD
 
 -- The recipe card (modules/TreeCard.lua and modules/TreeCardBar.lua, the window redo's R2): the gap

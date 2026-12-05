@@ -147,10 +147,15 @@ plan's M4, and CARD with its M5.
   TREE-25), fold (the `chevron-left` icon, `chevron-right` while folded), dock, lock, settings and
   close. Hover each → its tooltip opens above it (Show or hide the shopping list, Hide the details
   pane or Show the details pane, Undock or Dock beside the Professions window, Lock or unlock the
-  window, Open the settings panel, Close). Result:
+  window, Open the settings panel, Close). Fold it, then press the Recipe tree page's Defaults
+  button → the window unfolds at once; one click on the fold mark folds it again (round 3 R2
+  review). In test mode with the tree folded → the sample window shows whole, with its card, and
+  its fold mark does nothing; end test mode and open the tree → it is folded again. Result:
 - **TREE-18. The column header and the rows, in two skins.** Under Ka0s Default, then a second skin
   (WoW Forever), open the tree on a recipe → a darker header band reads Reagent / Source / Have over
-  the left pane, the Source and Have labels over their cells; every other row is striped; the
+  the left pane only (round 3 R2: the right pane's darker fill, its black divider and gold hairline
+  run up beside the band to the title bar), the Source and Have labels over their cells; folded, the
+  band spans the whole window; every other row is striped; the
   pointer over a row washes it; the selected row carries the selection wash and outline; the Source
   cell reads Crafted, Gathered, Vendor or Unknown in its badge color and Have reads have/need.
   Switching the skin repaints the band, the stripes and the washes with no `/reload`. Result:

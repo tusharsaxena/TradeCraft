@@ -15,9 +15,14 @@ local _, NS = ...
 -- margins) in both placements, the right pane off (the view's SetDetailShown) and the title fitted
 -- between the left edge and the marks (the chrome's SetTitleFit). The fold is char.treeFolded, a
 -- char-scope bool row drawn by no control and written here alone, so a profile switch, copy or reset
--- never reaches it and a /reload keeps it. A selection while folded does not unfold it. Folding a
--- floating window re-anchors it TOPLEFT where it stands first (as RT.Float does), so its left edge
--- stays; docked, the window's left edge is anchored to the host either way.
+-- never reaches it and a /reload keeps it. A selection while folded does not unfold it. Every write
+-- of the row (the fold mark, the page's Defaults, the CLI) re-places the window through its onChange
+-- (RT.ApplyFold), so the window and the setting never disagree. Folding a floating window re-anchors
+-- it TOPLEFT where it stands first (as RT.Float does), so its left edge stays; docked, the window's
+-- left edge is anchored to the host either way. Test mode's sample window (testShown) is laid out
+-- unfolded, so the skin picker previews the card, and its fold mark moves no state. The panes are
+-- laid out in the body's width (the chrome's BodyWidth), and unfolded the column header spans the
+-- tree pane alone (the chrome's SetHeaderSpan) while the right pane's fill rises through it.
 -- Placement() is "docked" exactly when tree.dock is true and the follower IsVisible(); otherwise
 -- "floating". THE FOLLOWER is a 1x1 frame of ours parented to ProfessionsFrame: its OnShow / OnHide
 -- drive the docked window (RT.OnHostShown). Nothing is hooked on ProfessionsFrame and no field is
@@ -92,6 +97,7 @@ local following = true
 local offset = 0      -- how far past the host's edge other addons' tabs reach
 local placed          -- the placement the last place() laid out
 local laidW           -- the width the last place() gave the window (RT.Width)
+local laidFolded      -- whether the last place() laid the window out folded
 local quiet = false   -- a hide or show in progress writes no tree.open
 local testShown = false   -- test mode put the window up (RT.Show{quiet}): its hide writes no tree.open
 local hostGoneAt      -- GetTime() of the follower's last OnHide
@@ -107,6 +113,8 @@ local function locked() return NS.GetSetting("tree.locked") == true end
 local function now() return Compat.FrameTime() end
 local function setOpen(v) NS.SetByPath("tree.open", v) end
 local function folded() return NS.GetSetting("char.treeFolded") == true end
+-- Folded on screen: the player's fold, except on test mode's sample window (the skin preview's card).
+local function shownFolded() return folded() and not testShown end
 
 -- A refusal while stood down, printed: true when refused (before any state moves).
 local function refused()
@@ -153,7 +161,7 @@ local function placeFloating(w)
     laidW = w
     frame:SetClampedToScreen(true)
     frame:SetFrameStrata(LAYERS.STRATA.WINDOW)
-    if view then view:Layout(w) end
+    if view then view:Layout(chrome:BodyWidth(w)) end
 end
 
 --- How far past ProfessionsFrame's right edge a docked surface starts: other addons' side tabs (the
@@ -174,7 +182,7 @@ local function placeDocked(w)
     laidW = w
     frame:SetClampedToScreen(false)   -- clamped, a narrow screen would push it over the host
     frame:SetFrameStrata(Compat.FrameStrata(pf))
-    if view then view:Layout(w) end
+    if view then view:Layout(chrome:BodyWidth(w)) end
 end
 
 --- The width the window was laid out at: C.RECIPE_TREE.W in both placements (decision 1), or
@@ -192,10 +200,12 @@ local paintMarks   -- defined with the marks below
 local function place()
     if not frame then return end
     placed = RT.Placement()
-    local fold = folded()
+    local fold = shownFolded()
+    laidFolded = fold
     local w = fold and WIN.FOLD_W or WIN.W
     if placed == "docked" then placeDocked(w) else placeFloating(w) end
     if view then view:SetDetailShown(not fold) end
+    chrome:SetHeaderSpan((not fold and view) and C.TREE.PAD + view.treeWidth or nil)
     chrome:SetTitleFit(fold)
     paintMarks()
 end
@@ -219,7 +229,7 @@ end
 -- The fold mark's face: the chevron that points the pane away while open, back while folded.
 local function paintFold(fold)
     if not fold then return end
-    local isFolded = folded()
+    local isFolded = laidFolded == true
     local foldArt = isFolded and art("chevron-right") or art("chevron-left")
     if foldArt and type(fold.SetArt) == "function" then fold:SetArt(foldArt) end
     fold.__tip = isFolded and L["Show the details pane"] or L["Hide the details pane"]
@@ -235,7 +245,7 @@ paintMarks = function()
     end
     -- The mark's tooltip, read on each hover: WidgetsHeader's private field (a register row in
     -- docs/ARCHITECTURE.md until LibKa0s publishes a setter).
-    if dock then dock.__tip = dockTip() end
+    if dock then dock.__tip = dockTip() end   -- the fold mark's alike (paintFold), the same register row
     if lock and type(lock.SetArt) == "function" then lock:SetArt(locked() and "lock" or "unlock") end
     paintFold(extras.fold)
     frame:SetMovable(not locked())
@@ -292,7 +302,7 @@ local function buildBody(f)
         detail = function(v, pane, node) NS.TreeCard.Paint(v, pane, node) end,   -- the card (M5), read at call time
         nav = "recipe", onPaint = function() paintMarks() end,
         onStatus = function(text) chrome:SetStatus(text) end,
-        onLayout = function(w) chrome:SetColumnsWidth(w) end,
+        onLayout = function(w) chrome:SetColumnsWidth(w) end, paneRise = chrome:HeaderRise(),
     })
     f.body = view.empty
 end
@@ -387,14 +397,11 @@ function RT.Show(opts)
     if refused() then return false end
     local f = ensureFrame()
     local wasShown = f:IsShown()
-    place()
+    local asked = not (opts and opts.quiet)
+    if asked then testShown = false elseif not wasShown then testShown = true end
+    place()   -- after testShown: the sample is laid out unfolded
     f:Show()
-    if opts and opts.quiet then
-        if not wasShown then testShown = true end
-    else
-        testShown = false
-        setOpen(true)
-    end
+    if asked then setOpen(true) end
     RT.Refresh()
     return true
 end
@@ -491,18 +498,25 @@ function RT.Float()
     place()
 end
 
+--- Lay the window out for char.treeFolded (the row's onChange, settings/Pages.lua: every write of it,
+--- the fold mark's, the page's Defaults, the CLI). A floating window whose fold changes keeps its left
+--- edge (re-anchored TOPLEFT where it stands first). A no-op before the window exists.
+function RT.ApplyFold()
+    if not frame then return end
+    if placed == "floating" and laidFolded ~= shownFolded() then keepTopLeft(frame) end
+    place()
+end
+
 --- Fold the right pane away (true), bring it back (false) or toggle it (nil): the fold mark. Writes
---- char.treeFolded through the seam and re-places the window; a floating window keeps its left edge
---- (re-anchored TOPLEFT where it stands first). Refused while stood down.
+--- char.treeFolded through the seam, whose onChange re-places the window (RT.ApplyFold). Refused
+--- while stood down; on test mode's sample window it moves nothing (test mode stores no state).
 --- @param on boolean|nil
 --- @return boolean folded
 function RT.Fold(on)
-    if refused() then return folded() end
+    if refused() or testShown then return folded() end
     if on == nil then on = not folded() end
     on = on == true
-    if frame and placed == "floating" and on ~= folded() then keepTopLeft(frame) end
     NS.SetByPath("char.treeFolded", on)
-    place()
     return on
 end
 

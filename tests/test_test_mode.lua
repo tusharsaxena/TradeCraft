@@ -222,3 +222,23 @@ test("test mode: a sample item's tooltip block reads the mockup's lines", functi
     assertTrue(again:find("Tharynn", 1, true) == nil, "the sample is gone once test mode ends")
     assertTrue(again:find(NS.L["Test mode: sample data"], 1, true) == nil, "and so is its marker")
 end)
+
+test("test mode: a folded tree shows the sample unfolded, and the fold mark moves no state", function()
+    -- red under: the skin picker's preview with no card (the player's fold applied to the sample), or
+    -- a fold click in test mode writing the player's char.treeFolded
+    local NS = T.enableAddon()
+    local RT = NS.RecipeTree
+    NS.db.char = NS.db.char or {}   -- the kit's AceDB fake models no `char` table
+    NS.SetByPath("char.treeFolded", true)
+    assertTrue(NS.GetSetting("char.treeFolded"), "the player folded the tree")
+    NS.ToggleTestMode()
+    assertEqual(RT.Width(), 820, "the sample is laid out whole")
+    assertTrue(RT.View():DetailShown(), "with its card pane")
+    RT.Chrome().hb.extras.fold:__fire("OnClick", "LeftButton")
+    assertTrue(NS.GetSetting("char.treeFolded"), "the click left the player's fold alone")
+    assertEqual(RT.Width(), 820, "and the sample whole")
+    NS.ToggleTestMode()
+    RT.Show()
+    assertEqual(RT.Width(), 342, "the player's own window is folded again")
+    RT.Hide()
+end)

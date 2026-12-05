@@ -56,8 +56,6 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The Recipe tree's fold mark draws the declared `chevron-left` (open) and `chevron-right` (folded):
   the mockup's split-pane icon is not in the LibKa0s icon catalog, so the chevrons stand in, pending
   the owner's ruling (round 3 R2). With the pane folded the `+ Shopping list` button reads `+ List`.
-- The Recipe tree's column header band spans the whole window over both panes; the right pane's own
-  fill, divider and hairline start under it (round 3 R2), so the header does not show the split.
 - `transfer` stays declared on CLAUDE.md's icons line and shipped under `libs/` after the Recipe
   tree's swap mark went (round 3 R2): the Mats tree's swap mark still draws it until R4 retires that
   window, and pruning `media/icons` is a `libs/` edit, left to the next re-vendor.
