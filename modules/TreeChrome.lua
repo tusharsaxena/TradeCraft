@@ -79,7 +79,14 @@ end
 
 local QtyTip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 
+-- The ink box of an icon whose drawing does not fill its 64 px square (left, right, top, bottom, in
+-- 0..1), measured off the vendored file: `dash`'s bar is 28 x 14 px at its middle, where `add` and
+-- `close` run edge to edge. Cropped to it, the − draws as wide as the + and the × (round 5b, the
+-- owner: "horribly sized").
+local INK = { dash = { 18 / 64, 46 / 64, 25 / 64, 39 / 64 } }
+
 -- One small control: the catalog art `art` (its glyph while the art waits, TC.Art), a Ka0s tooltip.
+-- The control is TREE.CTL square to point at; its art CTL_ART on its longer side, centered in it.
 local function qtyControl(parent, art, glyph, tip, spec)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(TREE.CTL, TREE.CTL)
@@ -88,7 +95,15 @@ local function qtyControl(parent, art, glyph, tip, spec)
     local name = TC.Art(art)
     if name then
         b.art = b:CreateTexture(nil, "ARTWORK")
-        b.art:SetAllPoints(b)
+        b.art:SetPoint("CENTER", b, "CENTER", 0, 0)
+        local ink = INK[art]
+        if ink then
+            b.art:SetTexCoord(ink[1], ink[2], ink[3], ink[4])
+            local w, h = ink[2] - ink[1], ink[4] - ink[3]
+            b.art:SetSize(TREE.CTL_ART, math.max(1, math.floor(TREE.CTL_ART * h / w + 0.5)))
+        else
+            b.art:SetSize(TREE.CTL_ART, TREE.CTL_ART)
+        end
         b.art:SetTexture(NS.Icon(name))
         NS.SkinPaint(b.art, function(tex)
             local r, g, bl = NS.SkinColor("icon.tint")

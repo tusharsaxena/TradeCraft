@@ -18,8 +18,10 @@ local addonName, NS = ...
 -- sharing a mat each show the same held stock as theirs (progress per recipe, not a plan across
 -- them; the shopping list is the one that counts a stack once across recipes).
 --
--- THE TRACKER IS A HUD ELEMENT (frame-layering-§1, like the mats bar), not a standalone window: HUD
--- strata, no Escape close, no toplevel; its drop point persists per character.
+-- THE TRACKER IS A HUD ELEMENT (frame-layering-§1, like the mats bar), not a standalone window: no
+-- Escape close; its drop point persists per character. Round 5b (the owner: above the Recipe tree):
+-- HIGH (LAYERS.STRATA.TRACKER, an accepted deviation from T1's MEDIUM), toplevel so a click lifts
+-- it, and raised again by the tree's window each time that shows (TR.Raise).
 --
 -- TRACK_ADD (the Recipe tree footer's "Track ×N", recipeID and qty) tracks a recipe, or sets the count
 -- of one already tracked. CRAFTABLE is NS.Craft:Possible's answer: the crafts possible with known
@@ -274,7 +276,8 @@ end
 
 local function build()
     local f = CreateFrame("Frame", TRK.NAME, UIParent, "BackdropTemplate")
-    f:SetFrameStrata(LAYERS.STRATA.HUD)
+    f:SetFrameStrata(LAYERS.STRATA.TRACKER)   -- over the Recipe tree (see TR.Raise)
+    f:SetToplevel(true)                        -- a click on it lifts it among its strata
     f:SetMovable(true)
     f:SetClampedToScreen(true)
     f:SetWidth(TRK.WIDTH)
@@ -398,6 +401,12 @@ function TR.SetLocked(on)
 end
 
 function TR.Frame() return frame end
+
+--- Lift the list over its strata peers: the Recipe tree calls it each time its window shows, since
+--- the tree, a toplevel window at the same HIGH strata, comes up over it (round 5b, the owner).
+function TR.Raise()
+    if frame and frame:IsShown() then frame:Raise() end
+end
 function TR.IsShown() return frame ~= nil and frame:IsShown() == true end
 
 --- The bands and mat rows on screen now, top to bottom.

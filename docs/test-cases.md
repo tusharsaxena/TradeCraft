@@ -151,7 +151,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (28)
+### test_recipe_list.lua (33)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -176,11 +176,16 @@ Total.
 - recipe list: the older initializer shape (frame, elementData) paints too
 - recipe list: a switch to a linked view hides the chip with the filter off, and refuses it
 - recipe list: a hidden list costs nothing on a bag change, and repaints when shown
-- recipe list: a recipe not learned carries no pip, so the dim and the count agree
+- recipe list: a recipe not learned shows its pip but is dimmed and not counted, so the dim and the count agree
 - recipe list: the pass waits for the list to be ready, then counts
 - recipe list: the pass gives up waiting after a few tries
 - recipe list: a timer left over a stand-down does not start a second pass
 - recipe list: a hook that failed is tried again on the next data-source change
+- recipe list: the whole recipe name takes its difficulty color, the client's own back without one
+- recipe list: every recipe row with reagents carries a pip, `0/N` when the bags hold none
+- recipe list: the prefix area under the pointer shows the row's tooltip, not the client's skill-up one
+- recipe list: the row tooltip carries a mini skill bar under the reagents, none without thresholds
+- recipe list: the row tooltip opens left of the Professions window, the docked tree in its group
 
 ### test_reagent_badges.lua (26)
 
@@ -588,7 +593,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (51)
+### test_shopping.lua (52)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -641,8 +646,9 @@ Total.
 - shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden
 - shopping: SHOP_ADD that adds nothing opens no list
 - shopping window: a drop anchored to another frame saves a point against the screen
+- shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
 
-### test_tracker.lua (27)
+### test_tracker.lua (28)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -671,6 +677,7 @@ Total.
 - tracker: a band repainted away from the pointer has its controls hidden
 - tracker: a Track, − or + lays the list out once
 - tracker: a drop anchored to another frame saves a point against the screen
+- tracker: drawn above the Recipe tree, docked or floating
 
 ### test_probe.lua (8)
 
@@ -902,7 +909,7 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 28 |
+| test_recipe_list.lua | 33 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 20 |
 | test_tree_view.lua | 15 |
@@ -922,8 +929,8 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 51 |
-| test_tracker.lua | 27 |
+| test_shopping.lua | 52 |
+| test_tracker.lua | 28 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
@@ -945,4 +952,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **719** |
+| **Total** | **726** |

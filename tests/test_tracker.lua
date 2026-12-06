@@ -346,7 +346,7 @@ test("tracker: a title band TradeCraft - Tracker with lock and close marks", fun
     assertTrue(hb ~= nil, "the library's header marks")
     -- lock and close (spec 7), with the settings mark the standard owes a non-companion display
     assertEqual(table.concat(hb.order, ","), "lock,settings,close")
-    assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.HUD, "still a HUD element")
+    assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.TRACKER, "the tracker's strata, over the tree (round 5b)")
     -- the lock's tooltip under the pointer follows the click (it says what a click does)
     local tip, said = c.m.GameTooltip, nil
     rawset(tip, "SetOwner", function(self, owner) rawset(self, "__owner", owner) end)
@@ -614,5 +614,22 @@ test("tracker: a drop anchored to another frame saves a point against the screen
     f.titleBar:__fire("OnDragStop")
     local p = NS.db.char.trackerPoint
     assertEqual(table.concat({ p[1], p[2], p[3], p[4] }, ","), "TOPLEFT,BOTTOMLEFT,900,500")
+    c.done()
+end)
+
+test("tracker: drawn above the Recipe tree, docked or floating", function()
+    -- red under: the tracker under the floating tree (round 5b, the owner: "raise the strata of the
+    -- tracker window to be higher than the recipe tree window"; an accepted deviation)
+    local c = setup()
+    local NS = c.NS
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.TRACKER, "the tracker's own key")
+    assertEqual(NS.Constants.LAYERS.STRATA.TRACKER, "HIGH", "HIGH, the floating tree's strata")
+    local raised = 0
+    rawset(f, "Raise", function() raised = raised + 1 end)
+    NS.RecipeTree.Show()
+    NS.RecipeTree.Frame():__fire("OnShow")   -- the client fires the window's OnShow
+    assertTrue(raised >= 1, "a tree that shows lifts the tracker back over it")
     c.done()
 end)

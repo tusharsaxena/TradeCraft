@@ -13,7 +13,14 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   its owner, so it could be removed) and a `HookScript("OnShow")` on the list. Round 4's row tooltip
   post-hooks each pooled recipe row's own OnEnter and OnLeave (`HookScript`, once per row, when its
   decoration is made): the row's scripts run first and untouched, nothing is written to the row, and
-  the hooks only call LibKa0s-Tooltip-1.0 (they do nothing while stood down or with no pip shown). The Recipe tree
+  the hooks only call LibKa0s-Tooltip-1.0 (they do nothing while stood down). Round 5b: the one call
+  on the client's row is its Label's text color (the recipe's difficulty color), a color call as a
+  skin primitive makes (skinning-§7): the client's own color is read first and kept in the side
+  table, never on the row, and given back with no band, with the row bare and on the stand-down. A
+  frame of ours over the row's prefix (parented to our holder) takes the pointer's motion, clicks
+  passing through. The tooltip's mini skill bar is a frame of ours parented to GameTooltip (creating
+  a child writes no field on it), hidden on the row's leave and by one `HookScript("OnHide")`
+  post-hook on GameTooltip, made once. The Recipe tree
   (v0.2.0's M2) is one window of ours, always parented to UIParent; docked, it is only anchored to
   ProfessionsFrame's right edge (past other addons' side tabs, read on every host show through
   pcall-guarded geometry reads). A 1x1 follower frame of ours, parented to ProfessionsFrame, drives
