@@ -396,6 +396,11 @@ local function paintUnderline(tex)
     if r then tex:SetColorTexture(r, g, b, a or 1) end
 end
 
+local TAB_TIPS = {
+    sources = L["Where to get this reagent: creatures that drop it, vendors that sell it, nodes, and recipes that make it."],
+    usedIn = L["The recipes that use this reagent, whether you know them and how many you can make."],
+}
+
 local function buildTab(view, list, key, x, label)
     local tab = CreateFrame("Button", nil, list)
     tab:SetSize(CL.TAB_W, CL.TAB_H)
@@ -414,6 +419,14 @@ local function buildTab(view, list, key, x, label)
         NS.SkinPaint(tab.underline, paintUnderline)
     end
     tab:SetScript("OnClick", function() NS.TreeCard.SetTab(view, key) end)
+    -- round 5d: what the tab lists, on hover
+    tab:SetScript("OnEnter", function(self)
+        local Tip = tipLib()
+        if Tip and type(Tip.ShowLines) == "function" then
+            Tip.ShowLines(self, label, { TAB_TIPS[key] }, "body", tipOpts(view))
+        end
+    end)
+    tab:SetScript("OnLeave", function(self) NS.Tooltip.HideItem(self) end)
     return tab
 end
 
@@ -425,7 +438,7 @@ end
 local function buildHeader(list)
     local h = CreateFrame("Frame", nil, list)
     h:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(CL.TAB_H + 2))
-    h:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -(CL.TAB_H + 2))
+    h:SetPoint("TOPRIGHT", list, "TOPRIGHT", -(CL.SCROLL_W + CL.SCROLL_GAP), -(CL.TAB_H + 2))
     h:SetHeight(CL.HEAD_H)
     list.header = h
     list.headTexts = { text(h), text(h), text(h), text(h) }
@@ -443,6 +456,90 @@ local function buildFoot(list)
     list.foot:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -CL.PAD, 3)
 end
 
+-- ── the scroll bar (round 5d, the owner: "add a scrollbar (always show)") ──────────────────
+
+local function fill(token)
+    return function(tex)
+        local r, g, b, a = NS.SkinColor(token)
+        if r then tex:SetColorTexture(r, g, b, a or 1) end
+    end
+end
+
+--- Scroll `view`'s list to `frac` of the way down (0 the top, 1 the last rows), in whole rows, and
+--- repaint.
+function TCL.ScrollTo(view, list, frac)
+    local maxOff = math.max(0, (list.total or 0) - (list.fit or 0))
+    frac = math.max(0, math.min(1, tonumber(frac) or 0))
+    view.cardScroll = math.floor(frac * maxOff + 0.5)
+    view:PaintDetail()
+end
+
+-- The cursor's place down the bar, 0 at its top and 1 at its bottom (nil unreadable).
+local function cursorFrac(sb)
+    local top, bottom = tonumber(sb:GetTop()), tonumber(sb:GetBottom())
+    if not (top and bottom and top > bottom and type(GetCursorPosition) == "function") then return nil end
+    local _, y = GetCursorPosition()
+    local scale = tonumber(sb:GetEffectiveScale()) or 1
+    y = (tonumber(y) or 0) / (scale > 0 and scale or 1)
+    return (top - y) / (top - bottom)
+end
+
+-- The bar right of the rows, shown always: a corridor and a thumb (tc.scrollTrack, tc.scrollThumb).
+-- A press on it jumps there and a drag follows the pointer; the wheel scrolls as on the rows.
+local function buildScroll(view, list)
+    local sb = CreateFrame("Frame", nil, list)
+    sb:SetWidth(CL.SCROLL_W)
+    sb:SetPoint("TOPLEFT", list.body, "TOPRIGHT", CL.SCROLL_GAP, 0)
+    sb:SetPoint("BOTTOMLEFT", list.body, "BOTTOMRIGHT", CL.SCROLL_GAP, 0)
+    sb.track = sb:CreateTexture(nil, "BACKGROUND")
+    sb.track:SetAllPoints(sb)
+    NS.SkinPaint(sb.track, fill("tc.scrollTrack"))
+    sb.thumb = sb:CreateTexture(nil, "ARTWORK")
+    sb.thumb:SetPoint("LEFT", sb, "LEFT", 0, 0)
+    sb.thumb:SetPoint("RIGHT", sb, "RIGHT", 0, 0)
+    NS.SkinPaint(sb.thumb, fill("tc.scrollThumb"))
+    sb:EnableMouse(true)
+    sb:EnableMouseWheel(true)
+    local function follow()
+        local f = cursorFrac(sb)
+        if f then TCL.ScrollTo(view, list, f) end
+    end
+    sb:SetScript("OnMouseDown", function(self)
+        follow()
+        self:SetScript("OnUpdate", follow)
+    end)
+    sb:SetScript("OnMouseUp", function(self) self:SetScript("OnUpdate", nil) end)
+    sb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+    sb:SetScript("OnMouseWheel", function(_, delta)
+        view.cardScroll = math.max(0, (view.cardScroll or 0) - (tonumber(delta) or 0))
+        view:PaintDetail()
+    end)
+    list.scroll = sb
+end
+
+--- The scroll bar's thumb as painted: { frac = its share of the bar (1 while every row fits),
+--- pos = how far down, 0 at the top and 1 at the end }.
+--- @return table
+function TCL.Thumb(list)
+    local total, fit = list.total or 0, list.fit or 0
+    local maxOff = math.max(0, total - fit)
+    local frac = total > 0 and math.min(1, fit / total) or 1
+    return { frac = frac, pos = maxOff > 0 and math.min(1, (list.offset or 0) / maxOff) or 0 }
+end
+
+-- Size and place the thumb for the painted scroll.
+local function paintScroll(list)
+    local sb = list.scroll
+    local th = TCL.Thumb(list)
+    local h = tonumber(sb:GetHeight()) or 0
+    local thumbH = math.max(math.min(CL.THUMB_MIN, h), h * th.frac)
+    sb.thumb:SetHeight(math.max(1, thumbH))
+    sb.thumb:ClearAllPoints()
+    sb.thumb:SetPoint("TOPLEFT", sb, "TOPLEFT", 0, -(h - thumbH) * th.pos)
+    sb.thumb:SetPoint("TOPRIGHT", sb, "TOPRIGHT", 0, -(h - thumbH) * th.pos)
+    sb:Show()
+end
+
 --- The list for `view`'s card pane `pane` (built once per view, under the icon header).
 --- @return table list
 function TCL.Create(view, pane)
@@ -455,13 +552,14 @@ function TCL.Create(view, pane)
     buildHeader(list)
     list.body = CreateFrame("Frame", nil, list)
     list.body:SetPoint("TOPLEFT", list.header, "BOTTOMLEFT", 0, 0)
-    list.body:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", 0, CL.FOOT_H + 1)
+    list.body:SetPoint("BOTTOMRIGHT", list, "BOTTOMRIGHT", -(CL.SCROLL_W + CL.SCROLL_GAP), CL.FOOT_H + 1)
     list.body:EnableMouseWheel(true)
     list.body:SetScript("OnMouseWheel", function(_, delta)
         view.cardScroll = math.max(0, (view.cardScroll or 0) - (tonumber(delta) or 0))
         view:PaintDetail()
     end)
     buildFoot(list)
+    buildScroll(view, list)
     return list
 end
 
@@ -539,6 +637,7 @@ function TCL.Paint(view, list, model, tab)
     local items = tab == "usedIn" and usedItems(model.usedIn) or sourceItems(view, model.sources)
     local fit = rowsFit(view)
     view.cardScroll = math.max(0, math.min(view.cardScroll or 0, #items - fit))
+    list.total, list.fit, list.offset = #items, fit, view.cardScroll
     local idx = plainIndexes(items)
     list.shown = {}
     for i = 1, math.max(fit, #list.rows) do
@@ -555,6 +654,7 @@ function TCL.Paint(view, list, model, tab)
         end
     end
     list.foot:SetText(footText(view, model, tab))
+    paintScroll(list)
 end
 
 --- The rows on screen, in order: { text, cells, tokens, band, message, count, entry, button }.

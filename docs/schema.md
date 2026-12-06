@@ -32,6 +32,10 @@ TradeCraftDB
                                  --   bool row with skipRender, written through NS.SetByPath by
                                  --   modules/Tracker.lua alone (its close mark false; the Recipe
                                  --   tree's tracker mark, /tc track and a new Track true)
+    treeOpen = true              -- whether the Recipe tree comes back with the Professions window
+                                 --   (round 5d): a bool row with skipRender, written through
+                                 --   NS.SetByPath by modules/RecipeTree.lua alone (a close the
+                                 --   player makes false, a show the player asks for true)
                                  -- drag-only, no default: trackerPoint, shopPoint (round 5)
   profiles.<name>
     enabled    = true            -- Enable Ka0s TradeCraft; /tc enable, /tc disable
@@ -158,8 +162,8 @@ plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
 reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). `tree.open` (v0.2.0's M2) is a
 `bool` row; since round 5 it is drawn on the Recipe tree page (`Open the Recipe tree with the
-Professions window`) and nothing else writes it: a close hides the tree for that visit only
-(modules/RecipeTree.lua), and `/tc set` and the resets reach it as rows. `char.trackerOpen` (round 5)
+Professions window`) and nothing else writes it: a close is remembered in `char.treeOpen`
+(round 5d, modules/RecipeTree.lua; Escape closing both windows in one frame is not a close), and `/tc set` and the resets reach it as rows. `char.trackerOpen` (round 5)
 is a second char-scope row, drawn by no control (`skipRender`): modules/Tracker.lua is its one writer
 (the tracker's close mark writes false; the Recipe tree's tracker mark, `/tc track` and a new Track
 write true), so a closed tracker stays closed across a `/reload`. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and

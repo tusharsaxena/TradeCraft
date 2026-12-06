@@ -132,6 +132,9 @@ NS.SKIN_TOKENS = {
     ["tc.rowSelEdge"]   = { default = { 1, 0.82, 0, 1 }, follow = "tab.onLine" },
     ["tc.paneHairline"] = { default = { 0.227, 0.192, 0.133, 1 }, follow = "win.border" },
     ["tc.tabLine"]      = { default = { 1, 0.82, 0, 1 }, follow = "tab.onLine" },
+    -- round 5d: the reagent card list's always-shown scroll bar (modules/TreeCardList.lua)
+    ["tc.scrollTrack"]  = { default = { 0.24, 0.24, 0.27, 0.4 }, follow = "scroll.track" },
+    ["tc.scrollThumb"]  = { default = { 0.5, 0.5, 0.55, 0.85 }, follow = "scroll.thumb" },
     ["tc.catHerb"]      = { default = { 0.435, 0.827, 0.478, 1 } },
     ["tc.catMetal"]     = { default = { 0.620, 0.659, 0.718, 1 } },
     ["tc.catHide"]      = { default = { 0.800, 0.620, 0.400, 1 } },

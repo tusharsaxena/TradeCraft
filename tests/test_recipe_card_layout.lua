@@ -792,3 +792,61 @@ test("card header: an enchant's recipe card shows the recipe's spell icon; a rea
     assertTrue(oneY < twoY, "a one-sub-line header's name sits lower than a two-sub-line one's (both centered)")
     c.done()
 end)
+
+test("recipe card: every section head and row explains itself in a tooltip on hover", function()
+    -- red under: a card line with no tooltip (round 5d, the owner: "add tooltips to all relevant
+    -- elements on the RHS of the recipe tree window"), or a hover that shows none
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    stubSkill(NS, T100, 110)
+    stubPrices(NS, UNITS, 30)
+    NS.Classify:LoadSources()
+    NS.RecipeTree.ShowRecipe(MIXED)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(390, 2000)
+    view:PaintDetail()
+    local missing = {}
+    for _, e in ipairs(NS.TreeCard.Entries(view)) do
+        local tip = e.tip
+        if type(tip) == "function" then tip = tip() end
+        if not (e.bar or (type(tip) == "table" and tip.title and #tip.lines > 0)) then
+            missing[#missing + 1] = e.text
+        end
+    end
+    assertEqual(table.concat(missing, ","), "", "lines with no tooltip")
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(owner, title, tipLines) seen = { owner = owner, title = title, lines = tipLines } end
+    local b
+    for _, line in ipairs(view.lines) do
+        if line.entry and line.entry.text == L["Total"] then b = line end
+    end
+    assertTrue(b ~= nil, "the Total line is painted")
+    b:__fire("OnEnter")
+    assertTrue(seen ~= nil and seen.owner == b and seen.title == L["Total"], "the Total line's tooltip")
+    Tip.ShowLines = real
+    c.done()
+end)
+
+test("recipe card: the header's craft counts and the action buttons explain themselves on hover", function()
+    -- red under: the Craft now line, Track or + Shopping list with no tooltip (round 5d)
+    local c = setup()
+    local NS = c.NS
+    NS.RecipeTree.ShowRecipe(MIXED)
+    local view = NS.RecipeTree.View()
+    view.srcPane:__setGeom(390, 2000)
+    view:PaintDetail()
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, {}
+    Tip.ShowLines = function(owner, title) seen[owner] = title end
+    local hd = NS.TreeCard.Head(view)
+    assertTrue(hd.subHit ~= nil, "a hover area over the header's sub-lines")
+    hd.subHit:__fire("OnEnter")
+    assertTrue(seen[hd.subHit] ~= nil, "the craft counts explained")
+    local A = view:Actions()
+    A.track:__fire("OnEnter")
+    A.shop:__fire("OnEnter")
+    assertTrue(seen[A.track] ~= nil and seen[A.shop] ~= nil, "Track and + Shopping list explained")
+    Tip.ShowLines = real
+    c.done()
+end)

@@ -146,7 +146,9 @@ C.CARD = { SECTION_GAP = 8, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF = 
 -- and the 24 px come out of Zone, so the fixed columns are as wide as before. Status keeps
 -- STATUS_INSET px clear at its left (the mockup's padding).
 C.CARD_LIST = { ROW_H = 24, TAB_H = 22, TAB_W = 96, HEAD_H = 20, ZONE_W = 100, CHANCE_W = 88, USES = 44,
-                STATUS = 80, STATUS_INSET = 10, CAN = 44, FOOT_H = 18, ROWS_MIN = 6, INDENT = 16, ICON = 16, PAD = 6 }
+                STATUS = 80, STATUS_INSET = 10, CAN = 44, FOOT_H = 18, ROWS_MIN = 6, INDENT = 16, ICON = 16, PAD = 6,
+                -- round 5d: the always-shown scroll bar right of the rows, its thumb at least THUMB_MIN px
+                SCROLL_W = 6, SCROLL_GAP = 4, THUMB_MIN = 16 }
 
 -- The client's recipe-info fields that carry a recipe's skill thresholds, by band: { orange = "<field>",
 -- yellow = ..., green = ..., gray = ... } (core/Compat.lua RecipeSkillThresholds). EMPTY until `/tc probe`
@@ -217,6 +219,7 @@ C.TRACKER = {
 -- bar at TIP_BAR_SCALE in the room TIP_BAR_LINES blank lines reserve, TIP_BAR_PAD in from the edges.
 C.RECIPE_LIST = {
     PIP_H = 14, PIP_PAD = 3, PIP_GAP = 3, PIP_MIN_W = 18,
+    PIP_FONT_SIZE = 9,   -- round 5d: every pip in one size, the `×N` look (tune here if it reads off)
     CHIP_W = 84, CHIP_H = 20, CHIP_GAP = 4, CHIP_RISE = 13,
     PASS_DELAY = 0.25, READY_TRIES = 8, SLICE_MS = 2,
     -- Round 5c: four lines, so the bar has a gap above and below it (TIP_BAR_GAP above when the line

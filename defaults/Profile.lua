@@ -103,5 +103,6 @@ NS.defaults = {
     -- is drag-only state no control sets, written by modules/Tracker.lua alone, with no default.
     -- Whether the Recipe tree's right pane is folded away (round 3 R2, `treeFolded`, its fold mark;
     -- a schema row drawn by no control, written by modules/RecipeTree.lua through NS.SetByPath).
-    char = { known = {}, shopping = {}, tracked = {}, treeFolded = false, trackerOpen = true },
+    char = { known = {}, shopping = {}, tracked = {}, treeFolded = false, trackerOpen = true,
+             treeOpen = true }   -- the Recipe tree's remembered open or close (round 5d; modules/RecipeTree.lua),
 }

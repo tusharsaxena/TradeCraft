@@ -15,11 +15,11 @@ free number in its theme, and a retired number is never reused.
 | TREE-1..33 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
-| CARD-1..15 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15) |
+| CARD-1..17 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17) |
 | BAR-1..27 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's four tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and when to show; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
-| ROWS-1..12 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12) |
+| ROWS-1..15 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15) |
 | BADGES-1..6 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock |
 | PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
@@ -115,7 +115,9 @@ plan's M4, and CARD with its M5.
   and select a recipe → the Recipe tree is docked on the window's right edge on that recipe. Click
   `Recipe tree ›` under the reagents → the tree closes; click it again → it opens on the selected
   recipe. Close it, change any setting → it stays closed; close the Professions window and open it
-  again → the tree is back. `/reload` and open a profession → it opens. Turn off Open the Recipe tree
+  again → it stays closed (round 5d), and after `/reload` too. Open it (the button, the side tab or
+  `/tc show`), close the Professions window and open it again → the tree is back. Press Escape with
+  both open → both close, and the next open brings the tree back. Turn off Open the Recipe tree
   with the Professions window (Recipe tree page) → the next open leaves it closed, and the button or
   the side tab still opens it. Pin it on an item (`/tc tree 2589`), then click the button → it shows
   the selected recipe instead of closing. Result:
@@ -606,6 +608,15 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   a thin light line through the bar, outlined dark, with one small caret above the bar pointing down
   at it: no caret under the bar and no glow. It reads on the yellow and green bands, and `You: N`
   still sits under it. Result:
+- **CARD-16. Tooltips on the card** (round 5d). Point at each section head (Skill, Skill-up chance,
+  Gathered, Cost, Profit / Loss), the skill bar, every row under them, the `Craft now` line under the
+  title, Track and + Shopping list, and on a reagent the Sources and Used in tabs → each shows a
+  tooltip saying what it is; a cost row gives the unit price, the count and the price's source.
+  Result:
+- **CARD-17. The list's scroll bar** (round 5d). Select a reagent with many sources (Earthroot) →
+  a thin bar runs right of the list, its thumb at the top and shorter than the bar; the wheel moves
+  it; drag the thumb or click low on the bar → the list follows. A reagent with a few sources → the
+  bar still shows, its thumb filling it. The column labels line up with the rows. Result:
 
 ## Probe
 
@@ -715,6 +726,17 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   and the tooltip follow. Turn off Count the bank and alts (Recipe list page) → the hint and the
   counts go. Disable Loot History and enable Syndicator → the same, from Syndicator. Neither → the
   setting is grayed and every row reads as before. Result:
+- **ROWS-13. No client count after the name** (round 5d). With the pips on → no recipe name is
+  followed by the client's `[N]` (Linen Bandage reads `Linen Bandage`, its pip `×16`), and the
+  bank/alts hint sits one space after the name. Turn Show mats pips off → the `[N]` comes back; on →
+  gone again. `/tc disable` → back. Result:
+- **ROWS-14. One pip size** (round 5d). A recipe you can craft (`×8`) and one you hold some mats
+  for (`1/3`) → both pips' numbers are the same size, the `×N` size; under the WoW Forever skin too.
+  If both now read too small or too large, the size is `C.RECIPE_LIST.PIP_FONT_SIZE`. Result:
+- **ROWS-15. The tooltip clears the side tabs** (round 5d). Move the Professions window to the
+  screen's left edge so a recipe's tooltip opens on the right, with the Recipe tree closed → the
+  tooltip starts past the profession icons hanging off the window's right edge, not over them.
+  Result:
 
 ## Reagent badges
 
@@ -978,4 +1000,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TREE-14, TREE-17, TREE-18, TREE-22..25, TREE-27, TREE-28, NAV-1..4, NAV-7, CARD-2, CARD-3, CARD-7..12, BAR-8, BAR-12, BAR-16, BAR-27, TEST-1 | Recipe Tree round 3 (R1 to R4, gathered at R5; branch `feat/2026-12-05-recipe-tree-round3`) | every check the round added or rewrote, in one list for the owner's pre-merge pass on WoW Forever: R1 the ItemTree skill bar, the icon header and the always-visible ↗ (CARD-2, CARD-8, CARD-9, CARD-10, NAV-1, NAV-7, TREE-24); R2 the 820 px window, the separated right pane and the fold mark (TREE-14, TREE-17, TREE-18, TREE-23, TREE-25, TREE-27, TREE-28); R3 the reagent card's Sources and Used in tabs (CARD-7, CARD-11, CARD-12, TEST-1); R4 the Mats tree retired, its job in the mat view (NAV-2..4, TREE-22, BAR-8, BAR-12, BAR-16, CARD-3, BAR-27; MATS-1..5 and NAV-5 retired). All have only the headless suite behind them; `SetVertexOffset` (the needle's triangles), the char-scope fold store across a `/reload` and ForeverDB's NPC `subname` and levels are unverified on WoW Forever |
 | TREE-13, TREE-26, TREE-31, TREE-32, ROWS-7..10, SHOP-11..13, TRACK-4, TRACK-7..9 | Recipe Tree round 5 (branch `feat/2026-12-06-recipe-tree-round5`) | the owner's in-game review of round 4: the side tab from `LargeSideTabButtonTemplate` (its `Icon`, `SetFillToInterior`, its checked art and ForeverCore stacking under a ProfessionsFrame child of ours), the row tooltip's re-hook (the probe counter is the evidence), the shopping list's drag, remembered point and open-on-add, the − + × controls, the tracker mark and its remembered close, the tree opening with every Professions window and the pip's difficulty color have only the headless suite behind them; round 5b's name color (a color call on the client's Label, and whether the client's own OnEnter / OnLeave reset it), the prefix cover (whether `SetMouseClickEnabled(false)` passes the click through), the tooltip's skill bar (its room in three blank lines at 0.75 scale), the tooltip's left side, the tracker over the tree and the − + × size likewise; all unverified on WoW Forever |
 | TREE-24, TREE-26, TREE-27, TREE-29..31, NAV-1, NAV-7, CARD-2, CARD-11, CARD-13..15, ROWS-7 | Recipe Tree round 4 (branch `feat/2026-12-06-recipe-tree-round4`) | the owner's feedback on round 3: the right pane on the window's fill, the rows' hover and selection, the ↗ gone (NAV-1, NAV-7 retired), the card's bands and stripes, its icon tooltip and slim pin, the Chance / Price column, the recipe row's reagent tooltip (a post-hook on the Blizzard row), the side button's slot among the side tabs (ForeverCore's, SkillUp's and whatever else is installed) and its tree icon, the border-width split to the footer, the stepper's removal and the root band's double-click have only the headless suite behind them; the side tabs' geometry reads and the row's `HookScript` are unverified on WoW Forever |
-| ROWS-12, TREE-33, SHOP-14 | the bank and alt counts (issues #1 and #3, branch `feat/2026-12-06-bank-alt-counts`) | read from Ka0s Loot History and Syndicator through their public APIs, which have only the headless suite's fakes behind them; the alts icon `INV_Misc_GroupNeedMore` and both addons' WoW Forever builds are unverified in the client |
+| ROWS-12..15, TREE-13, TREE-33, CARD-16, CARD-17, SHOP-14 | the bank and alt counts and round 5d (issues #1 and #3, branch `feat/2026-12-06-bank-alt-counts`) | read from Ka0s Loot History and Syndicator through their public APIs, which have only the headless suite's fakes behind them; the alts icon `INV_Misc_GroupNeedMore` and both addons' WoW Forever builds are unverified in the client |

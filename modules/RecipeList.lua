@@ -28,7 +28,9 @@ local addonName, NS = ...
 -- the row. The one call on the client's row is the Label's color (round 5b, the owner: the whole name
 -- in its difficulty color): a color call as a skin primitive makes (skinning-§7), the client's own
 -- color read first and kept in the side table, and given back with no band, with the row bare and on
--- the stand-down. Our post-hooked OnLeave paints it again after the client's own.
+-- the stand-down. Our post-hooked OnLeave paints it again after the client's own. Round 5d adds the
+-- alpha of the row's `Count` (the client's `[N]` after the name), 0 while our pip shows, kept and
+-- given back the same way (showCount).
 -- The pip sits LEFT of the row's Label, clear of the right edge where SkillUpForever draws its text;
 -- the Have mats dim is our own texture from the row's left edge to the Label's right end, so the
 -- right edge (SkillUpForever's numbers, Blizzard's skill-up mark) stays readable and the row's own
@@ -365,14 +367,41 @@ local function profitLines(lines, recipeID)
     lines[#lines + 1] = line(L["Vendor profit"], p.sell)
 end
 
+-- The side-tab column on the Professions window's right edge as a frame the placer can read (round
+-- 5d, the owner: the right-hand fallback overlapped the profession tabs there): ours, empty, drawing
+-- nothing and taking no mouse, parented to UIParent (so the dock's own read of the window's children
+-- never counts it), anchored on the window's right edge as wide as the tabs reach (RT.DockX, the
+-- docked tree's read, less its gap); hidden with none.
+local tabColumn
+local function sideTabs(pf)
+    local RT = NS.RecipeTree
+    local reach = (RT and type(RT.DockX) == "function" and RT.DockX() or 0) - NS.Constants.RECIPE_TREE.GAP
+    if reach <= 0 then
+        if tabColumn then tabColumn:Hide() end
+        return nil
+    end
+    if not tabColumn then
+        tabColumn = CreateFrame("Frame", nil, UIParent)
+        tabColumn:EnableMouse(false)
+    end
+    tabColumn:ClearAllPoints()
+    tabColumn:SetPoint("TOPLEFT", pf, "TOPRIGHT", 0, 0)
+    tabColumn:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", 0, 0)
+    tabColumn:SetWidth(reach)
+    tabColumn:Show()
+    return tabColumn
+end
+
 -- What a row's tooltip opens beside: the Professions window, and the Recipe tree with it while docked,
--- so the right-hand fallback stands past the tree. Read at placement.
+-- so the right-hand fallback stands past the tree; else the side-tab column. Read at placement.
 local function tipGroup()
     local pf = NS.Compat.ProfessionsFrame()
     local RT = NS.RecipeTree
     if RT and RT.IsShown() and RT.Placement() == "docked" and RT.Frame() then
         return { main = pf, panels = { RT.Frame() } }
     end
+    local col = pf and sideTabs(pf)
+    if col then return { main = pf, panels = { col } } end
     return pf
 end
 
@@ -509,6 +538,23 @@ local function same(c1, c2)
     return true
 end
 
+-- The client's `[N]` craftable count right of the name (the row's `Count`, Blizzard_ProfessionsRecipeList
+-- .xml:184): hidden while our pip shows it already (round 5d, the owner: "delete this - our prefix
+-- denotes this already"). An alpha call, as the name's color: the client's alpha kept in `d` and
+-- given back with the row bare, pips off, and on the stand-down; the client's text is never touched.
+local function showCount(row, d, show)
+    local fs = rawget(row, "Count") or row.Count
+    if type(fs) ~= "table" or type(fs.SetAlpha) ~= "function" then return end
+    if not show then
+        if not d.countHidden then d.countAlpha = tonumber(fs:GetAlpha()) or 1 end
+        fs:SetAlpha(0)
+        d.countHidden = true
+    elseif d.countHidden then
+        fs:SetAlpha(d.countAlpha or 1)
+        d.countHidden, d.countAlpha = nil, nil
+    end
+end
+
 local function restoreName(row, d)
     local label = row.Label
     if d.ours and d.host and label then
@@ -520,6 +566,7 @@ end
 
 paintName = function(row, d)
     local label = row.Label
+    showCount(row, d, not (running() and d.holder:IsShown() and d.pip:IsShown()))
     if not (label and type(label.SetTextColor) == "function") then return end
     local token = running() and d.holder:IsShown() and d.recipeID and RL.DiffToken(d.recipeID)
     if not token then return restoreName(row, d) end
@@ -531,9 +578,12 @@ paintName = function(row, d)
     d.ours = { r, g, b, 1 }
 end
 
---- Give every decorated row's name its client color back (the stand-down).
+--- Give every decorated row's name its client color, and its count its alpha, back (the stand-down).
 function RL.RestoreNames()
-    for row, d in pairs(deco) do restoreName(row, d) end
+    for row, d in pairs(deco) do
+        restoreName(row, d)
+        showCount(row, d, true)
+    end
 end
 
 local rehooks = 0   -- re-hooks this session, after the client re-set a row's OnEnter (`/tc probe`)
@@ -568,6 +618,19 @@ function RL.PipToken(recipeID, e)
     return RL.DiffToken(recipeID) or (style and style.fg)
 end
 
+-- The pip's one face and size (round 5d, the owner: `×8` and `1/3` drew at two sizes, the client's
+-- font family picking its face per string; "the correct size is the x8 size"): GameFontHighlightSmall's
+-- face, else the client's standard font, at LIST.PIP_FONT_SIZE, set on every paint so each state draws alike.
+local function pinFont(fs)
+    if type(fs.SetFont) ~= "function" then return end
+    local obj = _G.GameFontHighlightSmall
+    local face, _, flags
+    if type(obj) == "table" and type(obj.GetFont) == "function" then face, _, flags = obj:GetFont() end
+    if type(face) ~= "string" then face = _G.STANDARD_TEXT_FONT end
+    if type(face) ~= "string" then return end
+    fs:SetFont(face, LIST.PIP_FONT_SIZE, type(flags) == "string" and flags or "")
+end
+
 local function showPip(d, e)
     local tokens = pipStyle(e)
     if not tokens or NS.GetSetting("list.pips") ~= true then
@@ -575,6 +638,7 @@ local function showPip(d, e)
         return
     end
     d.pip.eval, d.pip.recipeID = e, d.recipeID
+    pinFont(d.text)
     d.text:SetText(pipText(e))
     tintText(d.text, RL.PipToken(d.recipeID, e))
     tintFill(d.bg, tokens.bg)
@@ -634,6 +698,7 @@ local function paintRow(row, data)
         if d then
             d.holder:Hide()
             restoreName(row, d)
+            showCount(row, d, true)
         end
         return
     end
@@ -933,6 +998,7 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     for row, d in pairs(deco) do
         d.holder:Hide()
         restoreName(row, d)
+        showCount(row, d, true)
     end
     hideTipBar()
     if chip then chip:Hide() end
