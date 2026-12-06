@@ -48,7 +48,8 @@ test("diagnostics sections", function()
     local text = flat(NS.DebugLog:BuildDiagnostics())
     for _, needle in ipairs({ "recipes: library=", "build=", "tooltipWarm=", "caches: known=", "tooltip memo=",
                               "shopping=", "tracked=", "tooltip hook=", "coexisting: ", "TomTom=", "Auctionator=",
-                              "ForeverDB=", "SkillUpForever=" }) do
+                              "ForeverDB=", "SkillUpForever=", "LootHistory=", "Syndicator=",
+                              "holdings: source=nil active=false" }) do
         assertTrue(text:find(needle, 1, true) ~= nil, "missing '" .. needle .. "' in:\n" .. text)
     end
     assertTrue(not text:find("raised", 1, true), "a section raised:\n" .. text)

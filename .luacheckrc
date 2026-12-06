@@ -41,6 +41,8 @@ read_globals = {
   -- the recipe card (v0.2.0's M5): the Use text's spell and its late load, and Auctionator's public
   -- price API (read only, under pcall)
   "C_Spell", "Spell", "Auctionator",
+  -- the bank and alt counts' data addons (TradeCraft #1, #3; core/Compat.lua): their public APIs only
+  "LootHistory", "Syndicator",
   -- the recipe card's coins (the window redo's R2, core/Compat.lua Compat.CoinText)
   "C_CurrencyInfo", "GetCoinTextureString",
   -- the mats bar's quality sort and slot border (the window redo's R5, core/Compat.lua Compat.QualityColor)

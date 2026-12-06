@@ -109,6 +109,9 @@ NS.SKIN_TOKENS = {
     -- The orange band keeps the game's difficulty orange in every Ka0s skin (round 5b, the owner: "make
     -- the red part of this bar more orange", as SkillUp Forever draws it): `sem.danger` is a red, which
     -- reads wrong for a skill band (skinning-§1's `skins`). EllesmereUI still answers the follow.
+    -- TradeCraft #1, #3: the bank and alt counts' hint and notes, a pale blue apart from the Have
+    -- column's green and gold and from Crafted's blue (follows sem.info under other skins).
+    ["tc.elsewhere"]    = { default = { 0.663, 0.784, 0.902, 1 }, follow = "sem.info" },
     ["tc.diffOrange"]   = { default = DIFF_ORANGE, follow = "sem.danger", skins = {
         obsidian = DIFF_ORANGE, azeroth = DIFF_ORANGE, glass = DIFF_ORANGE, contrast = DIFF_ORANGE,
         ember = DIFF_ORANGE, wow = DIFF_ORANGE, midnight = DIFF_ORANGE, forever = DIFF_ORANGE } },

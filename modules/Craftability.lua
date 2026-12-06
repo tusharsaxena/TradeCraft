@@ -33,6 +33,11 @@ Craft.MAX_CRAFTS = 99
 Craft.MAX_STEPS = 5000   -- multiplied passes per simulation: a pathological tree stops here
 
 local memo, possible, memoGen, memoKnown, memoFacts = {}, {}, -1, -1, -1
+local owned, ownedKey = {}, nil   -- Craft:Owned's answers and the key they were made under
+
+-- Where a simulation's pool is seeded from: the bags, or everything owned while Craft:Owned runs.
+local function bagsOf(item) return NS.Counts:Have(item) end
+local seed = bagsOf
 
 local function copy(t)
     local out = {}
@@ -44,11 +49,12 @@ local function commit(pool, scratch)
     for k, v in pairs(scratch) do pool[k] = v end
 end
 
--- What the pool holds of `item`, seeded from the bags on first sight.
+-- What the pool holds of `item`, seeded from the bags (or, for Craft:Owned, everything owned) on
+-- first sight.
 local function stock(pool, item)
     local n = pool[item]
     if n == nil then
-        n = NS.Counts:Have(item)
+        n = seed(item)
         pool[item] = n
     end
     return n
@@ -216,4 +222,26 @@ function Craft:Possible(recipeID)
         possible[recipeID] = p
     end
     return p
+end
+
+--- How many crafts of `recipeID` are possible from everything owned (TradeCraft #1, #3): the bags,
+--- the bank and the other characters (NS.Holdings:Owned), sub-crafts included, the same simulation
+--- as Possible with its pool seeded from the owned counts. NS.Holdings inactive: Possible. Memoized
+--- per bag generation, holdings generation, known-cache and recipe-facts version.
+--- @param recipeID number
+--- @return integer crafts
+function Craft:Owned(recipeID)
+    if not NS.Holdings:Active() then return Craft:Possible(recipeID) end
+    local key = table.concat({ NS.Counts:Generation(), NS.Holdings:Generation(), NS.Known:Version(),
+                               NS.RecipeFacts:Version() }, ":")
+    if key ~= ownedKey then owned, ownedKey = {}, key end
+    local n = owned[recipeID]
+    if n == nil then
+        seed = function(item) return NS.Holdings:Owned(item) end
+        local ok, v = pcall(Craft.Simulate, Craft, recipeID, {}, 0, { [recipeID] = true })
+        seed = bagsOf
+        n = ok and v or 0
+        owned[recipeID] = n
+    end
+    return n
 end

@@ -92,7 +92,15 @@ function TR.CountText(node)
     if node.usedIn or node.mat then return L["Held: %d"]:format(node.have or 0) end
     if node.unknownNeed then return L["%d/?"]:format(node.have or 0) end
     if node.root and node.depth == -1 then return "" end   -- round 5b: no count since the stepper went
-    return L["%d/%d"]:format(node.have or 0, node.need or 0)
+    local count = L["%d/%d"]:format(node.have or 0, node.need or 0)
+    local bank, alts = node.bank or 0, node.alts or 0
+    if (node.have or 0) >= (node.need or 0) or bank + alts <= 0 then return count end
+    -- The chip (TradeCraft #1, #3, option A): where the rest is, how many, in tc.elsewhere.
+    local mark = (bank > 0 and NS.Holdings.Mark("bank") or "") .. (alts > 0 and NS.Holdings.Mark("alts") or "")
+    local r, g, b = NS.SkinColor("tc.elsewhere")
+    local chip = L["%s %s"]:format(mark, bank + alts)
+    if r then chip = ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, chip) end
+    return L["%s %s"]:format(chip, count)
 end
 
 --- A node's source kind: its word and its badge token.
@@ -115,7 +123,9 @@ function TR.RecipeColumns()
     return {
         { key = "name", title = L["Reagent"], justify = "LEFT" },
         { key = "source", title = L["Source"], width = TREE.COL_SOURCE, justify = "LEFT", cell = sourceCell },
-        { key = "have", title = L["Have"], width = TREE.COL_HAVE, justify = "RIGHT", cell = haveCell },
+        { key = "have", title = L["Have"], justify = "RIGHT", cell = haveCell,
+          -- the chip's room while NS.Holdings counts (read when a view is built)
+          width = NS.Holdings:Active() and TREE.COL_HAVE_WIDE or TREE.COL_HAVE },
     }
 end
 

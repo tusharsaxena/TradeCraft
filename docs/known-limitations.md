@@ -32,7 +32,15 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   anywhere on the band folds" for the root alone, pending the owner's ruling (the window redo's R1).
 - The tracker is 310 px wide, not the mockup's 270, so its centered title clears the lock, settings
   and close marks; the settings mark stays pending the owner's ruling (the window redo's R4).
-- Bag counts are bags only: the bank and alts are not counted (TradeCraft#1).
+- The bank and alts count only with Ka0s Loot History (recommended) or Syndicator installed; without
+  either, counts are the bags alone. TradeCraft captures nothing itself (issues #1, #3). Loot History
+  names a character without its realm on WoW Forever, so every character it knows counts; Syndicator
+  is asked for the connected realms only. Equipped gear, auction listings, a guild bank and the
+  warband bank never count. The pip, the tracker's ready-to-craft, the mats bar and the recipe card
+  stay bags-only ("craft now"). The Recipe tree's wider Have column (the chip's room) is chosen when a
+  view is built: after turning Count the bank and alts on or off, or installing a data addon, it
+  takes effect on the next `/reload`. The alts icon (`INV_Misc_GroupNeedMore`) is unconfirmed on the
+  WoW Forever client (smoke ROWS-12).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as
   known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines
   `GetProfessions` lists on WoW Forever (a `/tc probe` fact; [forever-quirks.md](forever-quirks.md)).

@@ -959,3 +959,77 @@ test("recipe list: the row tooltip spaces its header and its bar, the bar as wid
     diff.restore()
     c.fake.restore()
 end)
+
+-- TradeCraft #1, #3: Loot History's API over `byItem` ({ [itemID] = { [holder] = { [container] = n } } }),
+-- "Me" the current character.
+local function holdings(c, byItem)
+    c.m.LootHistory = { API = { v1 = {
+        IsAvailable = function() return true end,
+        HolderInfo = function(h) return { name = h, isCurrent = h == "Me" } end,
+        ItemCount = function(id) return 0, byItem[id] or {} end,
+    } } }
+    return function() c.m.LootHistory = nil end
+end
+
+test("recipe list: with Loot History, a hint at the row's right reads the crafts from everything owned, its icons saying where", function()
+    -- red under: no hint where the bank and an alt make crafts the bags cannot (TradeCraft #1, #3,
+    -- the owner's option A), a hint where owning more makes no more, or the pip itself counting the bank
+    local c, P = setup()
+    local NS = c.NS
+    local H = NS.Holdings
+    c.bags[I.bar], c.bags[I.herb] = 2, 0
+    local restore = holdings(c, { [I.herb] = { Me = { bank = 2 }, Alt = { bags = 1 } } })
+    local row, data = P.make(I.dagger)
+    P.init(row, data)
+    local d = NS.RecipeList.Deco(row)
+    assertTrue(d.pip:IsShown(), "the pip")
+    assertEqual(d.text:GetText(), "1/2", "the pip still counts the bags")
+    assertTrue(d.hint:IsShown(), "the hint shows")
+    local text = d.hint:GetText()
+    assertTrue(text:find(H.Mark("bank"), 1, true) ~= nil, "the bank icon: " .. text)
+    assertTrue(text:find(H.Mark("alts"), 1, true) ~= nil, "the alts icon: " .. text)
+    assertTrue(text:find(NS.L["×%d"]:format(1), 1, true) ~= nil, "bars 2 / 2 = 1 craft owned: " .. text)
+    local pt, rel, rp = d.hint:GetPoint(1)
+    assertTrue(pt == "RIGHT" and rel == d.profit and rp == "LEFT", "just left of the profit")
+    restore()
+    restore = holdings(c, {})
+    NS.Holdings:Changed()
+    c.m.__fireTimers()
+    P.init(row, data)
+    assertFalse(d.hint:IsShown(), "owning more makes no more: no hint")
+    restore()
+    P.init(row, data)
+    assertFalse(d.hint:IsShown(), "no Loot History: no hint")
+    c.fake.restore()
+end)
+
+test("recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts", function()
+    -- red under: no bank or alt counts in the tooltip (TradeCraft #1, #3, the owner's option 1), the
+    -- held/needed taking the bank, or the closing line with nothing owned elsewhere
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local H = NS.Holdings
+    c.bags[I.bar], c.bags[I.herb] = 2, 0
+    local restore = holdings(c, { [I.herb] = { Me = { bank = 2 }, Alt = { bags = 1 } } })
+    local row = P.row(I.dagger)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(_, _, lines) seen = lines end
+    row:__fire("OnEnter")
+    local herb
+    for _, ln in ipairs(seen) do
+        if type(ln) == "table" and ln.item == I.herb then herb = ln end
+    end
+    assertTrue(herb ~= nil, "the herb's line")
+    assertTrue(herb.right:find(H.Mark("bank") .. " 2", 1, true) ~= nil, "the bank's 2: " .. herb.right)
+    assertTrue(herb.right:find(H.Mark("alts") .. " 1", 1, true) ~= nil, "the alt's 1: " .. herb.right)
+    assertTrue(herb.right:find(L["%d/%d"]:format(0, 1), 1, true) ~= nil, "held/needed from the bags: " .. herb.right)
+    local last = seen[#seen]
+    assertTrue(last.left:find(H.Mark("bank"), 1, true) ~= nil, "the closing line names where: " .. last.left)
+    assertEqual(last.right, L["×%d"]:format(1), "the owned crafts")
+    restore()
+    row:__fire("OnEnter")
+    assertEqual(seen[#seen].left, L["Vendor profit"], "no Loot History: no closing line")
+    Tip.ShowLines = real
+    c.fake.restore()
+end)

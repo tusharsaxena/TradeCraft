@@ -1,0 +1,192 @@
+-- tests/test_holdings.lua — NS.Holdings (TradeCraft #1, #3; docs/superpowers/specs/
+-- 2026-12-06-bank-alt-counts-design.md): the bank and alt counts read from Ka0s Loot History's
+-- public API, else Syndicator's, else none (bags only); what counts (the current character's bank,
+-- every other character's bags, bank and mail, never equipped, auctions or the warband); the
+-- list.elsewhere setting; the change callbacks and the generation; NS.Craft:Owned.
+--
+-- The fixture is tests/datacore_env.lua's over the kit's invented recipes. Every id is invented.
+local T = _G.TC_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Core = dofile("tests/datacore_env.lua")
+local I = Core.IDS
+
+-- Loot History's API v1 over `perHolder` ({ [holder] = { [container] = n } } per itemID), with "Me"
+-- the current character and "§warband" the warband.
+local function lootHistory(m, byItem, opts)
+    opts = opts or {}
+    local cbs = {}
+    local api = {
+        Version = function() return 1 end,
+        IsAvailable = function() return opts.available ~= false end,
+        Holders = function()
+            local out = { "Alt", "Me" }
+            out[#out + 1] = "§warband"
+            return out
+        end,
+        HolderInfo = function(h)
+            return { name = h, isCurrent = h == "Me", isWarband = h == "§warband" }
+        end,
+        ItemCount = function(id)
+            if opts.raise then error("boom") end
+            local per = byItem[id] or {}
+            local total = 0
+            for _, cs in pairs(per) do for _, n in pairs(cs) do total = total + n end end
+            return total, per
+        end,
+        RegisterCallback = function(owner, event, fn) cbs[event] = { owner = owner, fn = fn } return true end,
+        UnregisterCallback = function(_, event) cbs[event] = nil end,
+    }
+    m.LootHistory = { API = { v1 = api } }
+    return api, cbs
+end
+
+local function syndicator(m, byItem, opts)
+    opts = opts or {}
+    local cbs, asked = {}, {}
+    m.Syndicator = {
+        API = {
+            IsReady = function() return opts.ready ~= false end,
+            GetCurrentCharacter = function() return "Me-Realm" end,
+            GetInventoryInfoByItemID = function(id, sameRealm, sameFaction)
+                asked[#asked + 1] = { sameRealm = sameRealm, sameFaction = sameFaction }
+                return byItem[id] or { characters = {}, guilds = {}, warband = { 0 } }
+            end,
+        },
+        CallbackRegistry = {
+            RegisterCallback = function(_, event, fn, owner) cbs[event] = { fn = fn, owner = owner } end,
+            UnregisterCallback = function(_, event) cbs[event] = nil end,
+        },
+    }
+    return asked, cbs
+end
+
+local HERB = {
+    Me = { bags = 1, bank = 4, equipped = 2 },
+    Alt = { bags = 3, bank = 2, mail = 1, equipped = 5, auctions = 7 },
+    ["§warband"] = { tabs = 9 },
+}
+
+test("holdings: with neither Loot History nor Syndicator, no source, nothing elsewhere, owned is the bags", function()
+    -- red under: a bank or alt count invented with no data addon, or the feature on with no source
+    local c = Core.new(T)
+    local H = c.NS.Holdings
+    c.bags[I.herb] = 3
+    assertTrue(H:Source() == nil, "no source")
+    assertFalse(H:Active(), "inactive")
+    local bank, alts = H:Elsewhere(I.herb)
+    assertEqual(bank, 0)
+    assertEqual(alts, 0)
+    assertEqual(H:Owned(I.herb), 3, "the bags alone")
+end)
+
+test("holdings: Loot History counts this character's bank and the alts' bags, bank and mail; never equipped, auctions or the warband", function()
+    -- red under: equipped gear, auction listings or the warband bank counted, this character's bags
+    -- counted twice, or an alt's mail left out
+    local c = Core.new(T)
+    lootHistory(c.m, { [I.herb] = HERB })
+    local H = c.NS.Holdings
+    c.bags[I.herb] = 1
+    assertEqual(H:Source(), "loothistory")
+    assertTrue(H:Active(), "active")
+    local bank, alts = H:Elsewhere(I.herb)
+    assertEqual(bank, 4, "this character's bank")
+    assertEqual(alts, 6, "Alt's bags 3 + bank 2 + mail 1")
+    assertEqual(H:Owned(I.herb), 11, "bags 1 + 4 + 6")
+    local b2, a2 = H:Elsewhere(I.vial)
+    assertTrue(b2 == 0 and a2 == 0, "an item nobody holds")
+end)
+
+test("holdings: Loot History first; Syndicator when Loot History is missing or unavailable, asked for the connected realms", function()
+    -- red under: Syndicator read while Loot History answers, an unavailable Loot History taken as a
+    -- source, or Syndicator asked across every realm
+    local c = Core.new(T)
+    local asked = syndicator(c.m, { [I.herb] = { characters = {
+        { character = "Me", realmNormalized = "Realm", bags = 1, bank = 4, mail = 0, equipped = 2 },
+        { character = "Alt", realmNormalized = "Realm", bags = 3, bank = 2, mail = 1, equipped = 5, auctions = 7 },
+    }, guilds = { { guild = "G", realmNormalized = "Realm", bank = 20 } }, warband = { 9 } } })
+    local H = c.NS.Holdings
+    lootHistory(c.m, { [I.herb] = { Me = { bank = 1 } } })
+    assertEqual(H:Source(), "loothistory", "Loot History first")
+    lootHistory(c.m, {}, { available = false })
+    assertEqual(H:Source(), "syndicator", "Loot History unavailable: Syndicator")
+    c.m.LootHistory = nil
+    assertEqual(H:Source(), "syndicator")
+    local bank, alts = H:Elsewhere(I.herb)
+    assertEqual(bank, 4)
+    assertEqual(alts, 6, "no guild bank, warband, equipped or auctions")
+    assertTrue(asked[#asked].sameRealm == true, "the connected realms only")
+    c.m.Syndicator.API.IsReady = function() return false end
+    assertTrue(H:Source() == nil, "not ready: no source")
+end)
+
+test("holdings: the list.elsewhere setting off turns the counts off", function()
+    -- red under: bank and alt counts shown with the player's switch off
+    local c = Core.new(T)
+    lootHistory(c.m, { [I.herb] = HERB })
+    local H = c.NS.Holdings
+    assertEqual(c.NS.GetSetting("list.elsewhere"), true, "on by default")
+    c.NS.SetByPath("list.elsewhere", false)
+    assertEqual(H:Source(), "loothistory", "the source is still there")
+    assertFalse(H:Active(), "but inactive")
+    local bank, alts = H:Elsewhere(I.herb)
+    assertTrue(bank == 0 and alts == 0, "nothing elsewhere")
+end)
+
+test("holdings: a raising data addon reads as nothing elsewhere", function()
+    -- red under: an error in Loot History's call reaching TradeCraft's paint
+    local c = Core.new(T)
+    lootHistory(c.m, {}, { raise = true })
+    local bank, alts = c.NS.Holdings:Elsewhere(I.herb)
+    assertTrue(bank == 0 and alts == 0)
+end)
+
+test("holdings: the source's change callback bumps the generation once per window and sends HOLDINGS_CHANGED", function()
+    -- red under: counts cached past a bank visit or a mail on an alt, or a storm of recomputes
+    local c = Core.new(T)
+    local _, lhCbs = lootHistory(c.m, { [I.herb] = HERB })
+    local _, synCbs = syndicator(c.m, {})
+    local NS = c.NS
+    local H = NS.Holdings
+    H:Hook()
+    assertTrue(lhCbs.HoldingsChanged ~= nil, "Loot History's HoldingsChanged")
+    assertTrue(synCbs.BagCacheUpdate ~= nil and synCbs.MailCacheUpdate ~= nil, "Syndicator's bag and mail updates")
+    local sent = 0
+    NS.NewBusTarget():RegisterMessage(NS.MSG.HOLDINGS_CHANGED, function() sent = sent + 1 end)
+    local gen = H:Generation()
+    assertEqual(H:Owned(I.herb), 10, "bags 0 + 4 + 6")
+    HERB.Me.bank = 8
+    local fn = lhCbs.HoldingsChanged.fn
+    fn("HoldingsChanged", "Me")
+    fn("HoldingsChanged", "Alt")
+    assertEqual(H:Owned(I.herb), 10, "cached until the window ends")
+    c.m.__fireTimers()
+    assertEqual(H:Generation(), gen + 1, "one bump")
+    assertEqual(sent, 1, "one message")
+    assertEqual(H:Owned(I.herb), 14, "read again")
+    HERB.Me.bank = 4
+end)
+
+test("holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate stays the bags", function()
+    -- red under: the pip's craft-now counting the bank, or the owned count missing the bank or alts
+    local c = Core.new(T)
+    lootHistory(c.m, {
+        [I.herb] = { Me = { bank = 4 } },
+        [I.vial] = { Alt = { bags = 2 } },
+    })
+    local NS = c.NS
+    local e = NS.Craft:Evaluate(I.potion)
+    assertEqual(e.now, 0, "the bags make none")
+    assertEqual(NS.Craft:Owned(I.potion), 2, "herb 4 / 2, vial 2 / 1")
+    NS.SetByPath("list.elsewhere", false)
+    assertEqual(NS.Craft:Owned(I.potion), NS.Craft:Possible(I.potion), "inactive: the bags' count")
+end)
+
+test("holdings: the Count the bank and alts row sits on the Recipe list page, grayed with neither data addon", function()
+    -- red under: a live switch with nothing to count, or one still grayed once Loot History answers
+    local c = Core.new(T)
+    local row = c.NS.FindSchemaRow("list.elsewhere")
+    assertTrue(row ~= nil and row.page == "list", "on the Recipe list page")
+    assertTrue(row.disabledIf(row) == true, "grayed with no source")
+    lootHistory(c.m, {})
+    assertTrue(row.disabledIf(row) == false, "live with Loot History")
+end)

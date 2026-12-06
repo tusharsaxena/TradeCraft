@@ -204,6 +204,9 @@ itemNode = function(itemID, need, depth, path, key, ctx)
     node.have = math.min(need, left)
     ctx.pool[itemID] = left - node.have
     node.satisfied = node.have >= need
+    if not node.satisfied then   -- the Have cell's chip (TradeCraft #1, #3): 0, 0 with no source
+        node.bank, node.alts = NS.Holdings:Elsewhere(itemID)
+    end
     node.kind, node.sub = NS.Classify:Primary(itemID)
     if node.kind == "crafted" then
         node.note = craftedNote(node, expand(node, depth, path, ctx))
@@ -381,23 +384,44 @@ local function crafts(node)
     return now, math.max(0, (NS.Craft:Possible(node.recipeID) or 0) - now)
 end
 
+-- What the bank and the alts cover of each entry of `list` (NS.Holdings, TradeCraft #1, #3): taken off
+-- its `n` into `fetch`, entries left with nothing dropped.
+local function fetchFrom(list, fetch)
+    for i = #list, 1, -1 do
+        local e = list[i]
+        local bank, alts = NS.Holdings:Elsewhere(e.itemID)
+        local take = math.min(e.n, bank + alts)
+        if take > 0 then
+            fetch[#fetch + 1] = { itemID = e.itemID, n = take }
+            e.n = e.n - take
+            if e.n <= 0 then table.remove(list, i) end
+        end
+    end
+end
+
 --- What the tree still needs: { gather = { { itemID, n } }, buy = { { itemID, n, cost } },
---- craftNow, afterSub } (cost nil when no vendor price is known; the two counts NS.Craft's now and
+--- fetch = { { itemID, n } }, craftNow, afterSub } (fetch: what the bank and the alts hold of the
+--- shortfall, taken off gather and buy first; empty with no NS.Holdings source) (cost nil when no vendor price is known; the two counts NS.Craft's now and
 --- the sub-crafts' gain on top of it, Possible - now, for a recipe root, else 0). A recipe root walks its reagents; an item root walks itself; a
 --- used-in root rolls up nothing.
 --- @param node table a Build root
 --- @return table
 function TM:Rollup(node)
     local acc = { gather = {}, gatherAt = {}, buy = {}, buyAt = {} }
-    if type(node) ~= "table" or node.usedIn or node.mat then return { gather = {}, buy = {}, craftNow = 0, afterSub = 0 } end
+    if type(node) ~= "table" or node.usedIn or node.mat then
+        return { gather = {}, buy = {}, fetch = {}, craftNow = 0, afterSub = 0 }
+    end
     local from = node.depth == -1 and node.children or { node }
     for _, ch in ipairs(from) do walk(ch, acc) end
+    local fetch = {}
+    fetchFrom(acc.gather, fetch)
+    fetchFrom(acc.buy, fetch)
     for _, e in ipairs(acc.buy) do
         local price = NS.Prices.Vendor(e.itemID)
         e.cost = price and price * e.n or nil
     end
     local now, extra = crafts(node)
-    return { gather = acc.gather, buy = acc.buy, craftNow = now, afterSub = extra }
+    return { gather = acc.gather, buy = acc.buy, fetch = fetch, craftNow = now, afterSub = extra }
 end
 
 -- ── the leaves (the tracker's progress, the plan's M7) ─────────────────────────────────────

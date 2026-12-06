@@ -1058,3 +1058,22 @@ test("shopping window: the − + × art draws at one small size, the − cropped
     assertTrue(ul > 0, "− cropped to its ink box")
     c.done()
 end)
+
+test("shopping: with Loot History, what the bank and alts hold is not left to buy", function()
+    -- red under: the shopping list asking to buy ore the bank already holds (TradeCraft #1, #3)
+    local c = setup()
+    c.m.LootHistory = { API = { v1 = {
+        IsAvailable = function() return true end,
+        HolderInfo = function(h) return { name = h, isCurrent = h == "Me" } end,
+        ItemCount = function(id) return 0, id == F.ore and { Me = { bank = 3 } } or {} end,
+    } } }
+    c.bags[I.vial] = 5
+    c.bags[F.ore] = 2
+    c.NS.Shopping:Add(KIT, 2)
+    assertEqual(c.entry(F.ore).n, 1, "6 needed, 2 in the bags, 3 in the bank")
+    c.m.LootHistory = nil
+    c.NS.Holdings:Changed()
+    c.m.__fireTimers()
+    assertEqual(c.entry(F.ore).n, 4, "without Loot History: the bags alone")
+    c.done()
+end)

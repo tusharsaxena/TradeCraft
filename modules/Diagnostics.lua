@@ -101,7 +101,7 @@ end
 -- waypoint and auction addons, the ForeverDB data addons, the profession addons that draw on the
 -- same window, and the UI suites whose skins it can follow. Loaded state only; nothing is loaded.
 local COEXISTING = { "TomTom", "Auctionator", "ForeverDB", "ForeverDB_Full", "SkillUpForever", "ItemTree",
-                     "TradeSkillMaster", "Skillet", "EllesmereUI", "ElvUI" }
+                     "TradeSkillMaster", "Skillet", "EllesmereUI", "ElvUI", "LootHistory", "Syndicator" }
 
 local function coexisting(out)
     local parts = {}
@@ -123,6 +123,9 @@ local function integrations(out)
     local arrow = NS.Waypoint:Arrow()
     out:add(TAG, "tooltip hook=%s waypoint library=%s target=%s", NS.Tooltip.Mode(), NS.Waypoint.available,
         arrow and arrow:Target() ~= nil or false)
+    local H = NS.Holdings
+    out:add(TAG, "holdings: source=%s active=%s generation=%s", tostring(H:Source()), tostring(H:Active()),
+        tostring(H:Generation()))
     for _, fact in ipairs(NS.Probe.PATHS) do
         out:add(TAG, "probe: %s=%s", fact[1], NS.Compat.PathType(fact[2]))
     end

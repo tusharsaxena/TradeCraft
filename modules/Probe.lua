@@ -95,6 +95,9 @@ PR.PATHS = {
     { "Spell.CreateFromSpellID",          "Spell.CreateFromSpellID" },
     { "ContinueOnSpellLoad",              "SpellMixin.ContinueOnSpellLoad" },
     { "Auctionator.API.v1",               "Auctionator.API.v1" },
+    -- The bank and alt counts' data addons (TradeCraft #1, #3; modules/Holdings.lua), in its order.
+    { "LootHistory.API.v1",               "LootHistory.API.v1" },
+    { "Syndicator.API",                   "Syndicator.API" },
     -- Not read yet: whether a dropped profession can be pruned from the known cache rests on it
     -- (which lines it lists on WoW Forever, First Aid included).
     { "GetProfessions",                   "GetProfessions" },

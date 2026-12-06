@@ -89,6 +89,7 @@ test("probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, t
     local text = table.concat(NS.Probe.Lines(), "\n")
     for _, want in ipairs({ "C_TradeSkillUI.GetProfessionInfoByRecipeID:", "C_Item.GetItemSpell:",
         "C_Spell.GetSpellDescription:", "ContinueOnSpellLoad:", "Auctionator.API.v1:",
+        "LootHistory.API.v1:", "Syndicator.API:",
         NS.L["Recipe info fields"] .. ": " .. NS.L["no recipe selected yet"],
         NS.L["Profession skill"] .. ": " .. NS.L["no recipe selected yet"] }) do
         assertTrue(text:find(want, 1, true) ~= nil, "lists " .. want .. " in:\n" .. text)

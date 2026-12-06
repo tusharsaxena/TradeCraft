@@ -39,7 +39,9 @@ TradeCraftDB
     scale      = 1               -- the mats bar's scale (0.5 .. 2)
     alpha      = 1               -- the mats bar's opacity (0 .. 1)
     locked     = true            -- the mats bar's lock; /tc lock, /tc unlock
-    list    = { pips = true, filterMode = "dim" }
+    list    = { pips = true, filterMode = "dim",
+                elsewhere = true }   -- count the bank and alts through Ka0s Loot History or Syndicator
+                                     --   (modules/Holdings.lua, issues #1 and #3); nothing without one
     tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
                 open = true,     -- whether the docked tree comes back with the Professions window:
                                  --   a bool row with skipRender (no panel control), written through
