@@ -438,3 +438,42 @@ test("tree model: a mat root is one band with no children, keyed m<id>", functio
     assertEqual(#c.NS.TreeModel:Leaves(root), 0, "nothing to gather or buy")
     c.done()
 end)
+
+test("tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them", function()
+    -- red under: the footer asking to buy or gather what the bank or an alt already holds (TradeCraft
+    -- #1, #3), a fetch counted past the shortfall, or the Have cell's held/needed taking the bank
+    local recipes = {
+        [990950] = { skillLine = 164, made = 990960, madeMin = 1, madeMax = 1, name = "Fixture Kit",
+            reagents = { [F.ore] = 3, [I.herb] = 2, [I.vial] = 1 } },
+    }
+    local c = setup({ recipes = recipes, preset = "present" })
+    local NS = c.NS
+    NS.Classify:LoadSources()
+    c.m.LootHistory = { API = { v1 = {
+        IsAvailable = function() return true end,
+        HolderInfo = function(h) return { name = h, isCurrent = h == "Me" } end,
+        ItemCount = function(id)
+            local per = { [F.ore] = { Me = { bank = 4 } }, [I.herb] = { Alt = { bags = 10 } } }
+            return 0, per[id] or {}
+        end,
+    } } }
+    c.bags[I.vial] = 5
+    local root = NS.TreeModel:Build({ recipeID = 990950 }, 2)
+    local r = NS.TreeModel:Rollup(root)
+    assertEqual(r.buy[1].n, 2, "ore: 6 needed, 4 in the bank, 2 to buy")
+    assertEqual(r.buy[1].cost, 2 * 60, "priced on what is left")
+    assertEqual(#r.gather, 0, "the herb: 4 needed, the alt holds 10")
+    local fetched = 0
+    for _, e in ipairs(r.fetch) do fetched = fetched + e.n end
+    assertEqual(fetched, 8, "4 ore + 4 herbs to fetch")
+    local ore
+    for _, ch in ipairs(root.children) do if ch.itemID == F.ore then ore = ch end end
+    assertEqual(ore.have, 0, "held/needed stays the bags")
+    assertEqual(ore.bank, 4)
+    assertEqual(ore.alts, 0)
+    c.m.LootHistory = nil
+    r = NS.TreeModel:Rollup(NS.TreeModel:Build({ recipeID = 990950 }, 2))
+    assertEqual(r.buy[1].n, 6, "no Loot History: the bags alone")
+    assertEqual(#r.fetch, 0)
+    c.done()
+end)

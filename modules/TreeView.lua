@@ -501,7 +501,9 @@ local function rollupText(view)
     else
         buy = L["To buy: %d"]:format(sumN(r.buy))
     end
-    return L["%s · %s"]:format(L["To gather: %d"]:format(sumN(r.gather)), buy)
+    local text = L["%s · %s"]:format(L["To gather: %d"]:format(sumN(r.gather)), buy)
+    if #r.fetch > 0 then text = L["%s · %s"]:format(L["Fetch: %d"]:format(sumN(r.fetch)), text) end
+    return text
 end
 
 local function paintActions(view)
@@ -855,6 +857,7 @@ if target then
     target:RegisterMessage(NS.MSG.BAGS_CHANGED, refreshOpen)
     target:RegisterMessage(NS.MSG.KNOWN_CHANGED, refreshOpen)
     target:RegisterMessage(NS.MSG.FDB_LOADED, refreshOpen)
+    target:RegisterMessage(NS.MSG.HOLDINGS_CHANGED, refreshOpen)
 end
 
 NS.STAND_DOWN = NS.STAND_DOWN or {}

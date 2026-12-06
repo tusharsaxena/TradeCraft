@@ -858,6 +858,40 @@ function Compat.ItemSellPrice(itemID)
     return ok and plainNumber(sell) or nil
 end
 
+-- ── the bank and alt counts' data addons (TradeCraft #1, #3) ─────────────────────────────────
+
+-- `fn(...)` under pcall, true only for a plain `true` answer.
+local function truthy(fn, ...)
+    if type(fn) ~= "function" then return false end
+    local ok, v = pcall(fn, ...)
+    return ok and v == true
+end
+
+--- Ka0s Loot History's public API v1 table (LootHistory.API.v1) while it answers IsAvailable(), else
+--- nil. Optional (`## OptionalDeps`), presence-guarded (library-stack-§6); nothing else of Loot
+--- History is read.
+--- @return table|nil
+function Compat.LootHistoryAPI()
+    local lh = LootHistory
+    if Compat.IsSecret(lh) or type(lh) ~= "table" or type(lh.API) ~= "table" then return nil end
+    local api = lh.API.v1
+    if type(api) ~= "table" or type(api.ItemCount) ~= "function" then return nil end
+    return truthy(api.IsAvailable) and api or nil
+end
+
+--- Syndicator's public API table (Syndicator.API) while it answers IsReady(), and its callback
+--- registry (Syndicator.CallbackRegistry, may be nil), else nil. Optional, presence-guarded;
+--- nothing else of Syndicator is read.
+--- @return table|nil api, table|nil registry
+function Compat.SyndicatorAPI()
+    local s = Syndicator
+    if Compat.IsSecret(s) or type(s) ~= "table" or type(s.API) ~= "table" then return nil end
+    local api = s.API
+    if type(api.GetInventoryInfoByItemID) ~= "function" or not truthy(api.IsReady) then return nil end
+    local reg = type(s.CallbackRegistry) == "table" and s.CallbackRegistry or nil
+    return api, reg
+end
+
 -- Auctionator's public API table (Auctionator.API.v1), or nil while the addon is not loaded. Optional
 -- (`## OptionalDeps`); nothing else of Auctionator is read.
 local function auctionatorAPI()

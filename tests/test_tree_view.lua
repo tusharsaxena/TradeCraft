@@ -303,3 +303,31 @@ test("tree view: scrolled to the end, a line list whose lines carry a gap fills 
     assertTrue(last ~= nil and last.entry == lines[20], "the last line is painted")
     c.done()
 end)
+
+test("tree view: the Have cell of a short node carries the bank and alts chip; the footer counts what to fetch", function()
+    -- red under: no chip where the bank or an alt holds a short reagent (TradeCraft #1, #3, option A),
+    -- a chip on a node the bags cover, or no Fetch part in the footer
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    c.m.LootHistory = { API = { v1 = {
+        IsAvailable = function() return true end,
+        HolderInfo = function(h) return { name = h, isCurrent = h == "Me" } end,
+        ItemCount = function(id) return 0, id == I.herb and { Me = { bank = 3 } } or {} end,
+    } } }
+    local function haveWidth()
+        for _, col in ipairs(NS.TreeRows.RecipeColumns()) do if col.key == "have" then return col.width end end
+    end
+    assertEqual(haveWidth(), NS.Constants.TREE.COL_HAVE_WIDE, "room for the chip")
+    local herb = { itemID = I.herb, have = 0, need = 2, bank = 3, alts = 0 }
+    local text = NS.TreeRows.CountText(herb)
+    assertTrue(text:find(NS.Holdings.Mark("bank"), 1, true) ~= nil, "the bank chip: " .. text)
+    assertTrue(text:find("0/2", 1, true) ~= nil, "then held/needed: " .. text)
+    assertEqual(NS.TreeRows.CountText({ itemID = I.herb, have = 2, need = 2, bank = 3, alts = 0 }), "2/2",
+        "the bags cover it: no chip")
+    c.learn(I.potion)
+    NS.RecipeTree.ShowRecipe(I.potion)
+    local status = NS.RecipeTree.View():Status()
+    assertTrue(status:find(L["Fetch: %d"]:format(2), 1, true) ~= nil, "2 herbs to fetch from the bank: " .. status)
+    c.m.LootHistory = nil
+    c.done()
+end)

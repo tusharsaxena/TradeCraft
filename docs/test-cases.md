@@ -71,6 +71,17 @@ Total.
 - counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
 - counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
 
+### test_holdings.lua (8)
+
+- holdings: with neither Loot History nor Syndicator, no source, nothing elsewhere, owned is the bags
+- holdings: Loot History counts this character's bank and the alts' bags, bank and mail; never equipped, auctions or the warband
+- holdings: Loot History first; Syndicator when Loot History is missing or unavailable, asked for the connected realms
+- holdings: the list.elsewhere setting off turns the counts off
+- holdings: a raising data addon reads as nothing elsewhere
+- holdings: the source's change callback bumps the generation once per window and sends HOLDINGS_CHANGED
+- holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate stays the bags
+- holdings: the Count the bank and alts row sits on the Recipe list page, grayed with neither data addon
+
 ### test_known.lua (9)
 
 - known: keyed by parent skill line
@@ -151,7 +162,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (37)
+### test_recipe_list.lua (39)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -190,6 +201,8 @@ Total.
 - recipe list: RL.Fit cuts a line to a width with an ellipsis, keeping a suffix
 - recipe list: the row tooltip is one width, the profit under the skill bar, vendor always, auction when priced
 - recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text
+- recipe list: with Loot History, a hint at the row's right reads the crafts from everything owned, its icons saying where
+- recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
 
 ### test_reagent_badges.lua (26)
 
@@ -220,7 +233,7 @@ Total.
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
 
-### test_tree_model.lua (20)
+### test_tree_model.lua (21)
 
 - tree model: scaling by qty
 - tree model: crafted node expands via madeMin
@@ -242,8 +255,9 @@ Total.
 - tree model: one recipe using the item reads in the singular
 - tree model: an item no recipe uses has an empty used-in root
 - tree model: a mat root is one band with no children, keyed m<id>
+- tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them
 
-### test_tree_view.lua (15)
+### test_tree_view.lua (16)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -260,6 +274,7 @@ Total.
 - tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing
 - tree view: a recipe root's craft counts lead its card, not the one-line status
 - tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line
+- tree view: the Have cell of a short node carries the bank and alts chip; the footer counts what to fetch
 
 ### test_slash.lua (8)
 
@@ -600,7 +615,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (52)
+### test_shopping.lua (53)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -654,6 +669,7 @@ Total.
 - shopping: SHOP_ADD that adds nothing opens no list
 - shopping window: a drop anchored to another frame saves a point against the screen
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
+- shopping: with Loot History, what the bank and alts hold is not left to buy
 
 ### test_tracker.lua (28)
 
@@ -913,15 +929,16 @@ Total.
 | test_database.lua | 7 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
+| test_holdings.lua | 8 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 37 |
+| test_recipe_list.lua | 39 |
 | test_reagent_badges.lua | 26 |
-| test_tree_model.lua | 20 |
-| test_tree_view.lua | 15 |
+| test_tree_model.lua | 21 |
+| test_tree_view.lua | 16 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 24 |
@@ -938,7 +955,7 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 52 |
+| test_shopping.lua | 53 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
@@ -961,4 +978,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **735** |
+| **Total** | **748** |

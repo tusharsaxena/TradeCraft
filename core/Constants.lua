@@ -108,7 +108,8 @@ C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14,
     LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112,
     QTY_MAX = 99, PAD = 6, GAP = 4, SPLIT_GAP = 8,
-    COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, SEL_EDGE = 3, NAME_MIN_W = 120,
+    -- COL_HAVE_WIDE: the Have column with room for the bank/alts chip (TradeCraft #1, #3).
+    COL_SOURCE = 72, COL_HAVE = 56, COL_HAVE_WIDE = 88, ACTION_H = 26, HEADER_H = 20, SEL_EDGE = 3, NAME_MIN_W = 120,
     SHOP_W_FOLDED = 60, HAIRLINE_W = 1, CTL = 14, CTL_ART = 9, CTL_GAP = 2,
 }
 -- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px. The body is
@@ -156,6 +157,12 @@ C.SKILL_THRESHOLD_FIELDS = {}
 -- Prices (modules/Prices.lua): the caller id Auctionator's public API is asked under, and the share
 -- of a sale the auction house keeps (the recipe card's auction line nets it out, modules/RecipeCard.lua).
 C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
+
+-- The bank and alt counts' icons (TradeCraft #1, #3; modules/Holdings.lua, NS.Holdings.Mark): the
+-- bank is Ka0s Loot History's own default bank icon (its C.TIP_ICONS bank entry), the alts a game
+-- icon of the same style; both drawn trimmed (TRIM of 64 off each edge), ICON px square inline.
+C.HOLDINGS = { BANK_ICON = "Interface\\Icons\\INV_Box_02", ALT_ICON = "Interface\\Icons\\INV_Misc_GroupNeedMore",
+               ICON = 12, TRIM = 5 }
 
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
@@ -219,7 +226,7 @@ C.RECIPE_LIST = {
     -- measured in the tooltip's title font plus TIP_INSET a side, at least TIP_MIN_W; TIP_GAP between
     -- a line's left and right; the row's profit PROFIT_PAD in from its right edge.
     TIP_SAMPLE = "Undermine Clam Chowder (0/3)", TIP_MIN_W = 220, TIP_INSET = 10, TIP_GAP = 12,
-    PROFIT_PAD = 6,
+    PROFIT_PAD = 6, HINT_GAP = 6,   -- HINT_GAP: the owned-crafts hint left of the profit (#1, #3)
 }
 
 -- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the

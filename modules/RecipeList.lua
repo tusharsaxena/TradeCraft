@@ -154,7 +154,7 @@ function RL.ReagentLines(recipeID)
         local ok = have >= slot.count
         local name = NS.Compat.ItemName(slot.item) or L["Loading item %d"]:format(slot.item)
         local mark = ok and MARK_OK or MARK_SHORT
-        out[#out + 1] = { left = L["%s %s"]:format(mark, name), mark = mark, name = name,
+        out[#out + 1] = { left = L["%s %s"]:format(mark, name), mark = mark, name = name, item = slot.item,
                           right = L["%d/%d"]:format(have, slot.count),
                           rightToken = ok and "tc.pipFull" or "tc.pipPartial" }
     end
@@ -317,6 +317,42 @@ function RL.TipWidth()
     return math.max(LIST.TIP_MIN_W, math.ceil(w + 2 * LIST.TIP_INSET))
 end
 
+-- ── the bank and alt counts (TradeCraft #1, #3) ──────────────────────────────────────────────
+
+-- `text` in `token`'s color as an inline escape.
+local function tinted(token, text)
+    local r, g, b = NS.SkinColor(token)
+    if not r then return text end
+    local function hex(x) return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5) end
+    return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), text)
+end
+
+--- The crafts of `recipeID` from everything owned and the marks for where the rest is, when that is
+--- more than the bags make (sub-crafts included); else nil. NS.Holdings inactive: nil.
+--- @param recipeID number
+--- @return number|nil owned, string marks
+function RL.Owned(recipeID)
+    if not NS.Holdings:Active() then return nil end
+    local e = NS.Craft:Evaluate(recipeID)
+    local bags = (e.now >= 1) and e.now or (e.extra or 0)
+    local owned = NS.Craft:Owned(recipeID)
+    if owned <= bags then return nil end
+    local items = {}
+    local facts = NS.RecipeFacts:Get(recipeID)
+    for _, slot in ipairs(facts and facts.reagents or {}) do items[#items + 1] = slot.item end
+    return owned, NS.Holdings.Where(items)
+end
+
+-- A reagent line's prefix: what the bank and the alts hold of `itemID`, "" with nothing elsewhere.
+local function elsewhereNote(itemID)
+    local bank, alts = NS.Holdings:Elsewhere(itemID)
+    local parts = {}
+    if bank > 0 then parts[#parts + 1] = NS.Holdings.Mark("bank") .. " " .. bank end
+    if alts > 0 then parts[#parts + 1] = NS.Holdings.Mark("alts") .. " " .. alts end
+    if #parts == 0 then return "" end
+    return tinted("tc.elsewhere", table.concat(parts, L["%s · %s"]:format("", "")) .. L["%s · %s"]:format("", ""))
+end
+
 -- The profit lines under the bar: the auction house's when it prices the made item, the vendor's
 -- always ("no price" without one), per craft (NS.RecipeCard.Profit), a loss in `sem.danger`.
 local function profitLines(lines, recipeID)
@@ -356,6 +392,7 @@ local function rowEnter(row)
     local body = measurer(tipLine(tip, 2), "GameTooltipText")
     local lines = { " " }   -- a gap under the header (round 5c, the owner)
     for _, ln in ipairs(RL.ReagentLines(d.recipeID)) do
+        ln.right = elsewhereNote(ln.item) .. ln.right
         local room = inner - body(ln.right) - LIST.TIP_GAP - body(L["%s %s"]:format(ln.mark, ""))
         ln.left = L["%s %s"]:format(ln.mark, RL.Fit(ln.name, "", room, body))
         lines[#lines + 1] = ln
@@ -366,6 +403,10 @@ local function rowEnter(row)
         for _ = 1, LIST.TIP_BAR_LINES do lines[#lines + 1] = " " end
     end
     profitLines(lines, d.recipeID)
+    local owned, marks = RL.Owned(d.recipeID)
+    if owned then
+        lines[#lines + 1] = { left = L["With %s"]:format(marks), right = L["×%d"]:format(owned), rightToken = "tc.elsewhere" }
+    end
     d.tipOn = true
     hookTip(tip)
     hideTipBar()
@@ -439,7 +480,14 @@ local function decorate(row)
     local profit = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     profit:SetPoint("RIGHT", row, "RIGHT", -LIST.PROFIT_PAD, 0)
     profit:SetJustifyH("RIGHT")
-    local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, cover = cover, profit = profit }
+    -- The crafts from everything owned, with where the rest is (TradeCraft #1, #3): just left of the
+    -- profit (no room between the pip and the name).
+    local hint = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    hint:SetPoint("RIGHT", profit, "LEFT", -LIST.HINT_GAP, 0)
+    hint:SetJustifyH("RIGHT")
+    hint:Hide()
+    local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, cover = cover, profit = profit,
+                hint = hint }
     deco[row] = d
     return d
 end
@@ -541,12 +589,26 @@ end
 local function showProfit(d)
     local p = NS.GetSetting("list.pips") == true and NS.RecipeCard.Profit(d.recipeID) or nil
     if not (p and p.best) then
+        d.profit:SetText("")   -- the hint anchors on it: no width while hidden
         d.profit:Hide()
         return
     end
     d.profit:SetText(NS.TreeCard.Coins(p.best))
     tintText(d.profit, p.best < 0 and "sem.danger" or "text.body")
     d.profit:Show()
+end
+
+-- The owned-crafts hint (RL.Owned): `<marks>×N` in tc.elsewhere, with pips on and a source.
+local function showHint(d)
+    local owned, marks
+    if NS.GetSetting("list.pips") == true then owned, marks = RL.Owned(d.recipeID) end
+    if not owned then
+        d.hint:Hide()
+        return
+    end
+    d.hint:SetText(marks .. L["×%d"]:format(owned))
+    tintText(d.hint, "tc.elsewhere")
+    d.hint:Show()
 end
 
 -- Whether a row can show anything at all: a pip, or the filter's dim.
@@ -574,6 +636,7 @@ local function paintRow(row, data)
     local craftable = NS.Compat.RecipeLearned(id) and PIP[e.state] ~= nil   -- what the filter counts
     showPip(d, e)
     showProfit(d)
+    showHint(d)
     tintFill(d.dim, "tc.dim")
     d.dim:SetShown(NS.State.listFilter == true and not craftable)
     d.holder:Show()
@@ -836,6 +899,7 @@ if target then
     end
     target:RegisterMessage(NS.MSG.BAGS_CHANGED, changed)
     target:RegisterMessage(NS.MSG.KNOWN_CHANGED, changed)
+    target:RegisterMessage(NS.MSG.HOLDINGS_CHANGED, changed)
 end
 
 -- A profession switch, or a switch to or from a linked or guild view: attach if a hook failed, the

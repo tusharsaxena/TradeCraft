@@ -156,6 +156,7 @@ Kit.run{
         "test_bus",
         -- the data core (the plan's M2): each case builds its own instance (tests/datacore_env.lua)
         "test_counts",
+        "test_holdings",
         "test_known",
         "test_recipe_facts",
         "test_craftability",

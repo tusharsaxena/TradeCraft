@@ -33,6 +33,11 @@ local function listRows()
     M.pick("list.filterMode", P.list.filterMode, M.choices{ "dim", L["Dim"], "hide", L["Hide"] },
         L["Have mats filter"],
         L["What the Have mats filter does to recipes you hold no mats for: dim them, or hide them. Hide dims too until hiding rows is confirmed safe on WoW Forever."], at)
+    -- The bank and alt counts (TradeCraft #1, #3; modules/Holdings.lua): grayed with no data addon.
+    M.bool("list.elsewhere", P.list.elsewhere, L["Count the bank and alts"],
+        L["Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone."],
+        M.with(at, { disabledIf = function() return NS.Holdings:Source() == nil end,
+                     onChange = function() NS.Holdings:Changed(); listChanged() end }))
 end
 
 local function treeRows()

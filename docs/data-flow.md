@@ -69,6 +69,19 @@ and unregistered by the stand-down.
   then gathered by a profession (a herb or mining node, skinning, or a Herb/Ore/Stone/Leather/Fish
   category), then an unlimited vendor, then a mob drop or container, then a limited-stock vendor only
   when it is the only source (spec decision 1, aa633ce).
+- **Holdings** (`modules/Holdings.lua`, issues #1 and #3). What the bank and the other characters
+  hold comes from one data addon, read through its public API under pcall: Ka0s Loot History
+  (`NS.Compat.LootHistoryAPI`, while `IsAvailable()`), else Syndicator (`NS.Compat.SyndicatorAPI`,
+  while `IsReady()`, asked for the connected realms), else none. `Elsewhere(itemID)` is this
+  character's bank and every other character's bags, bank and mail (never equipped, auctions, a guild
+  or the warband bank), 0, 0 while there is no source or `list.elsewhere` is off; cached per holdings
+  generation. The generation bumps once per 0.2 s window on the source's change callback (Loot
+  History's `HoldingsChanged`, Syndicator's `BagCacheUpdate` and `MailCacheUpdate`, registered at
+  the stand-up), on `BAGS_CHANGED` and on the switch, and sends `HOLDINGS_CHANGED`. `NS.Craft:Owned`
+  runs the same simulation as `Possible` with its pool seeded from `Holdings:Owned` (bags + bank +
+  alts). Readers: the recipe list's `×N` hint and tooltip lines (`RL.Owned`), the Recipe tree's Have
+  chip and the roll-up's `fetch` (taken off gather and buy first; the footer's `Fetch: N`), and the
+  shopping list's left to buy. The pip, the tracker, the mats bar and the recipe card stay bags-only.
 
 ## The recipe list (the plan's M3)
 

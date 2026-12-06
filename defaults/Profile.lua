@@ -25,7 +25,9 @@ NS.defaults = {
         -- The recipe list's mats pips and the Have mats filter (the plan's M3, modules/RecipeList.lua).
         -- The filter dims by default, and "hide" dims too for now: hiding rows is unverified on WoW
         -- Forever (the plan's conservative defaults). Its on/off is session state (NS.State).
-        list = { pips = true, filterMode = "dim" },
+        -- `elsewhere`: count the bank and alts through Loot History or Syndicator (TradeCraft #1, #3;
+        -- modules/Holdings.lua), on by default; nothing without one of them.
+        list = { pips = true, filterMode = "dim", elsewhere = true },
         -- The Recipe tree (the plan's M5): docked beside the Professions window, how deep sub-recipes
         -- expand, when ForeverDB_Full loads ("tree": on the tree's first open, out of combat; or
         -- "never"), the predicted yield, and Alt+click on an item link opening it (v0.1.0); whether the

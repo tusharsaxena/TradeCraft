@@ -40,6 +40,8 @@ controls, the tracker's remembered close, the tree opening with every Profession
 in its difficulty color) is
 [docs/superpowers/specs/2026-12-06-tradecraft-recipe-tree-round5-design.md](superpowers/specs/2026-12-06-tradecraft-recipe-tree-round5-design.md),
 built from [docs/superpowers/plans/2026-12-06-tradecraft-recipe-tree-round5.md](superpowers/plans/2026-12-06-tradecraft-recipe-tree-round5.md).
+The bank and alt counts (issues #1 and #3: read from Ka0s Loot History or Syndicator, never captured
+here) are [docs/superpowers/specs/2026-12-06-bank-alt-counts-design.md](superpowers/specs/2026-12-06-bank-alt-counts-design.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
@@ -138,6 +140,7 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | Message | Sender | Payload |
 |---|---|---|
 | `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
+| `HOLDINGS_CHANGED` (`Ka0s_TradeCraft_HoldingsChanged`) | `modules/Holdings.lua`, once per debounced change of the bank and alt counts (its data addon's callback, a bag bump, the `list.elsewhere` switch); the recipe list repaints, the open trees rebuild and the shopping list reconciles on it | the new generation (integer) |
 | `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED`; the open trees rebuild and the mats bar scans the bags again on it | the new generation (integer) |
 | `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
 | `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/RecipeTree.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the Recipe tree follows it in both placements while it is not pinned | `recipeID` |
@@ -186,7 +189,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 
 ## Known Limitations
 
-The bank and alts are not counted, several WoW Forever API shapes are assumed until `/tc probe`
+The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
 or a smoke row confirms them, and nothing has been run in the client yet. The full list is in
 [known-limitations.md](known-limitations.md).
 

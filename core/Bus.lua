@@ -58,6 +58,9 @@ NS.MSG = Bus.Catalog(addonName, {
     TEST_MODE_CHANGED = "Ka0s_TradeCraft_TestModeChanged",
     -- modules/Counts.lua, once per debounced BAG_UPDATE_DELAYED. Payload: the new generation (integer).
     BAGS_CHANGED      = "Ka0s_TradeCraft_BagsChanged",
+    -- modules/Holdings.lua, once per debounced change of the bank and alt counts (its data addon's
+    -- callback, a bag bump, the list.elsewhere switch). Payload: the new generation (integer).
+    HOLDINGS_CHANGED  = "Ka0s_TradeCraft_HoldingsChanged",
     -- modules/Known.lua, when a refresh changed a profession's learned set. Payload: parentSkillLineID.
     KNOWN_CHANGED     = "Ka0s_TradeCraft_KnownChanged",
     -- modules/RecipeTree.lua, when the Professions window's recipe list selects a recipe

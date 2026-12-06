@@ -13,7 +13,8 @@ local _, NS = ...
 -- never listed. The click is where the player asked for sources, so the add may load ForeverDB
 -- (NS.Classify:LoadSources); in combat it waits, and without ForeverDB nothing is a vendor mat.
 --
--- RECONCILE (every read, and BAGS_CHANGED): `n` = max(0, need - held). An entry whose `n` falls
+-- RECONCILE (every read, BAGS_CHANGED and HOLDINGS_CHANGED): `n` = max(0, need - held), held being
+-- the bags plus, while NS.Holdings counts (TradeCraft #1, #3), the bank and the alts. An entry whose `n` falls
 -- to 0 from above (a purchase arrived, or the mats came another way) leaves the list; one the
 -- bags covered from its first add stays, at 0 and out of sight, so a later add sharing that stack
 -- still counts it. Nothing lowers the list but the bags: a buy the server refuses (no gold, bags
@@ -62,10 +63,11 @@ local function recipeName(recipeID)
     return f and f.name or L["Recipe %d"]:format(recipeID)
 end
 
--- What is left to buy of `entry`: its summed need less what the bags hold.
+-- What is left to buy of `entry`: its summed need less what the bags (and, while NS.Holdings counts,
+-- the bank and the alts) hold.
 local function outstanding(entry)
     local need = tonumber(entry.need) or tonumber(entry.n) or 0
-    return math.max(0, need - NS.Counts:Have(entry.itemID))
+    return math.max(0, need - NS.Holdings:Owned(entry.itemID))
 end
 
 -- Every entry's `n` read again from the bags; an entry covered from above leaves. Answers whether
@@ -297,6 +299,7 @@ if target then
         if reconcile(store()) then changed() end
     end
     target:RegisterMessage(NS.MSG.BAGS_CHANGED, function() bracket("shop", reconcileBags) end)
+    target:RegisterMessage(NS.MSG.HOLDINGS_CHANGED, function() bracket("shop", reconcileBags) end)
 end
 
 NS.STAND_DOWN = NS.STAND_DOWN or {}
