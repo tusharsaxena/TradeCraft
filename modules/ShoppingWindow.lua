@@ -393,11 +393,22 @@ local function height(n)
     return chrome:HeightFor(math.max(1, n) * WIN.ROW_H + WIN.GAP)
 end
 
+-- Where the player last dropped the window, per character (char.shopPoint, a raw char field as the
+-- tracker's char.trackerPoint is): { point, relativePoint, x, y } against UIParent.
+local function charStore() return NS.db and NS.db.char end
+
+local function savePoint()
+    local ch = charStore()
+    local point, _, relativePoint, x, y = frame:GetPoint(1)
+    if ch and point then ch.shopPoint = { point, relativePoint, x, y } end
+end
+
 local function build()
     local f = CreateFrame("Frame", WIN.NAME, UIParent, "BackdropTemplate")
     f:SetFrameStrata(LAYERS.STRATA.WINDOW)
     f:SetToplevel(true)
     f:SetClampedToScreen(true)
+    f:SetMovable(true)          -- round 5: always, by the title bar; no lock
     f:EnableMouse(true)
     f:SetWidth(WIN.WIDTH)
     f:Hide()
@@ -405,6 +416,11 @@ local function build()
     chrome = NS.TreeChrome.Build(f, {
         title = NS.TreeChrome.Title(L["Shopping List"]), close = function() SW.Hide() end,
         companion = true, columns = columns(), actions = true,
+        onDragStart = function() f:StartMoving() end,
+        onDragStop = function()
+            f:StopMovingOrSizing()
+            savePoint()
+        end,
     })
     chrome:SetColumnsWidth(WIN.WIDTH - 2 - 2 * TREE.PAD)   -- the rows' width: the body, PAD in each side
     f.footer, f.body = chrome.footer, chrome.body
@@ -422,11 +438,17 @@ local function build()
 end
 
 -- Beside the merchant when it is open, else the screen's center.
+-- At a vendor, beside the merchant (the window's job); elsewhere where the player last dropped it
+-- (char.shopPoint), else the screen's center. Clamped to the screen either way.
 local function place()
     frame:ClearAllPoints()
     local mf = Compat.MerchantOpen() and MerchantFrame
+    local ch = charStore()
+    local pt = ch and ch.shopPoint
     if mf then
         frame:SetPoint("TOPLEFT", mf, "TOPRIGHT", WIN.GAP, 0)
+    elseif type(pt) == "table" and type(pt[1]) == "string" then
+        frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
     else
         frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     end

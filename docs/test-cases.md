@@ -580,7 +580,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (42)
+### test_shopping.lua (46)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -624,6 +624,10 @@ Total.
 - shopping: a row's tooltip opens beside the window and the merchant
 - shopping: the window's height follows the chrome's layout and a skin's title height
 - shopping: the Price cell is wide enough for gold, silver and copper
+- shopping window: its title bar drags it, never locked, and the drop is remembered per character
+- shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant
+- shopping window: movable and clamped on screen from its build
+- shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list
 
 ### test_tracker.lua (23)
 
@@ -901,7 +905,7 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 42 |
+| test_shopping.lua | 46 |
 | test_tracker.lua | 23 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
@@ -924,4 +928,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **698** |
+| **Total** | **702** |

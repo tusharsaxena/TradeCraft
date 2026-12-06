@@ -843,3 +843,93 @@ test("shopping: the Price cell is wide enough for gold, silver and copper", func
     assertTrue(C.SHOP_WINDOW.COL_PRICE - C.TREE.GAP >= 76, "the Price cell's width")
     c.done()
 end)
+
+-- Record the window's anchors and moves (the kit's base frame keeps neither).
+local function spyFrame(f)
+    local spy = { points = {}, moves = 0 }
+    f.SetPoint = function(_, ...) spy.points[#spy.points + 1] = { ... } end
+    f.ClearAllPoints = function() spy.points = {} end
+    f.GetPoint = function() local p = spy.drop or spy.points[1]; if p then return unpack(p) end end
+    f.StartMoving = function() spy.moves = spy.moves + 1 end
+    f.StopMovingOrSizing = function() end
+    f.SetMovable = function(_, v) spy.movable = v end
+    f.SetClampedToScreen = function(_, v) spy.clamped = v end
+    return spy
+end
+
+test("shopping window: its title bar drags it, never locked, and the drop is remembered per character", function()
+    -- red under: a window stuck where it opens (round 5, the owner: "make it always movable without a lock")
+    local c = setup()
+    local NS = c.NS
+    NS.ShoppingWindow.Show({})
+    local f = NS.ShoppingWindow.Frame()
+    local spy = spyFrame(f)
+    NS.SetByPath("tree.locked", true)        -- no lock reaches the list
+    local bar = f.titleBar
+    bar:__fire("OnDragStart", "LeftButton")
+    assertEqual(spy.moves, 1, "the drag moves it")
+    spy.drop = { "TOPLEFT", c.m.UIParent, "BOTTOMLEFT", 300, 500 }
+    bar:__fire("OnDragStop")
+    local pt = NS.db.char.shopPoint
+    assertTrue(type(pt) == "table", "the drop is kept")
+    assertEqual(pt[1], "TOPLEFT")
+    assertEqual(pt[2], "BOTTOMLEFT")
+    assertEqual(pt[3], 300)
+    assertEqual(pt[4], 500)
+    assertTrue(NS.db.profile.char == nil or NS.db.profile.char.shopPoint == nil, "not in the profile")
+    c.done()
+end)
+
+test("shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant", function()
+    -- red under: a remembered point never read, or one that moves the window off the merchant's side
+    local c = setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    NS.ShoppingWindow.Show({})
+    local spy = spyFrame(NS.ShoppingWindow.Frame())
+    NS.ShoppingWindow.Hide()
+    NS.db.char.shopPoint = { "TOPLEFT", "BOTTOMLEFT", 300, 500 }
+    NS.ShoppingWindow.Show({})
+    local p = spy.points[1]
+    assertEqual(p[1], "TOPLEFT", "the remembered point")
+    assertTrue(p[2] == c.m.UIParent, "against UIParent")
+    assertEqual(p[3], "BOTTOMLEFT")
+    assertEqual(p[4], 300)
+    assertEqual(p[5], 500)
+    NS.ShoppingWindow.Hide()
+    c.M.open()
+    NS.ShoppingWindow.Show({})
+    p = spy.points[1]
+    assertEqual(p[1], "TOPLEFT")
+    assertTrue(p[2] == c.m.MerchantFrame, "beside the merchant at a vendor")
+    assertEqual(p[3], "TOPRIGHT")
+    c.done()
+end)
+
+test("shopping window: movable and clamped on screen from its build", function()
+    -- red under: a remembered point from a bigger screen leaving it off the edge
+    local c = setup()
+    local NS = c.NS
+    local spy
+    local create = c.m.CreateFrame
+    c.m.CreateFrame = function(...)
+        local f = create(...)
+        if select(2, ...) == NS.Constants.SHOP_WINDOW.NAME then spy = spyFrame(f) end
+        return f
+    end
+    NS.ShoppingWindow.Show({})
+    c.m.CreateFrame = create
+    assertTrue(spy ~= nil, "the window built here")
+    assertEqual(spy.clamped, true, "clamped to the screen")
+    assertEqual(spy.movable, true, "movable")
+    c.done()
+end)
+
+test("shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list", function()
+    -- red under: an add that only prints (round 5, the owner: "+ Shopping list should open the shopping list")
+    local c = setup()
+    assertFalse(c.NS.ShoppingWindow.IsShown(), "precondition")
+    c.NS.bus:SendMessage(c.NS.MSG.SHOP_ADD, KIT, 1)
+    assertEqual(c.entry(F.ore).n, 3, "added")
+    assertTrue(c.NS.ShoppingWindow.IsShown(), "and the list opens")
+    c.done()
+end)
