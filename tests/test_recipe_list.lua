@@ -809,6 +809,24 @@ test("recipe list: the row tooltip opens left of the Professions window, the doc
     RT.Placement = function() return "floating" end
     g = seen.opts.group()
     assertTrue(g == NS.Compat.ProfessionsFrame(), "a floating tree is not in the group")
+    -- round 5d, the owner: the right-hand fallback overlapped the side tabs on the window's right edge
+    local dockX = RT.DockX
+    RT.DockX = function() return 40 + NS.Constants.RECIPE_TREE.GAP end
+    g = seen.opts.group()
+    local col = g.panels and g.panels[1]
+    assertTrue(g.main == NS.Compat.ProfessionsFrame() and col ~= nil, "the side-tab column in the group")
+    local width
+    rawset(col, "SetWidth", function(_, w) width = w end)
+    seen.opts.group()
+    assertEqual(width, 40, "as wide as the tabs reach")
+    assertTrue(col:IsShown(), "shown, so the placer counts it")
+    local pt, rel, rp = col:GetPoint(1)
+    assertTrue(pt == "TOPLEFT" and rel == NS.Compat.ProfessionsFrame() and rp == "TOPRIGHT", "on the window's right edge")
+    RT.DockX = function() return NS.Constants.RECIPE_TREE.GAP end
+    g = seen.opts.group()
+    assertTrue(g == NS.Compat.ProfessionsFrame(), "no side tabs: the window alone")
+    assertTrue(not col:IsShown(), "the column hidden")
+    RT.DockX = dockX
     RT.IsShown, RT.Placement, RT.Frame = isShown, placement, frame
     Tip.ShowLines = real
     c.fake.restore()
@@ -1040,5 +1058,59 @@ test("recipe list: the row tooltip prefixes each reagent's bank and alts counts 
     row:__fire("OnEnter")
     assertEqual(seen[#seen].left, L["Vendor profit"], "no Loot History: no closing line")
     Tip.ShowLines = real
+    c.fake.restore()
+end)
+
+test("recipe list: the client's [N] count after the name is hidden while our pip shows, and given back", function()
+    -- red under: the client's `Linen Bandage [16]` drawn beside our `×16` pip (the owner: "our prefix
+    -- denotes this already"), or the count left hidden with pips off or on the stand-down
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row, data = P.make(I.dagger)
+    row.Count = row:CreateFontString(nil, "OVERLAY")
+    local alpha = 1
+    rawset(row.Count, "SetAlpha", function(_, a) alpha = a end)
+    rawset(row.Count, "GetAlpha", function() return alpha end)
+    P.init(row, data)
+    assertTrue(NS.RecipeList.Deco(row).pip:IsShown(), "our pip")
+    assertEqual(alpha, 0, "the client's count hidden")
+    NS.SetByPath("list.pips", false)
+    assertEqual(alpha, 1, "pips off: the client's count back")
+    NS.SetByPath("list.pips", true)
+    assertEqual(alpha, 0, "pips on: hidden again")
+    NS.RecipeList.RestoreNames()
+    assertEqual(alpha, 1, "the stand-down gives it back")
+    c.fake.restore()
+end)
+
+test("recipe list: every pip draws in one pinned font and size, ×N and a/b alike", function()
+    -- red under: the client's font family picking another face for `×8` than for `1/3` (round 5d, the
+    -- owner: "make them the same - the correct size is the x8 size")
+    local c, P = setup()
+    local NS = c.NS
+    local LIST = NS.Constants.RECIPE_LIST
+    local realFont = _G.GameFontHighlightSmall
+    rawset(_G, "GameFontHighlightSmall", { GetFont = function() return "Fonts\\FIXTURE.TTF", 10, "" end })
+    local function fontOf(recipeID)
+        local row, data = P.make(recipeID)
+        local seen
+        local d
+        P.init(row, data)
+        d = NS.RecipeList.Deco(row)
+        rawset(d.text, "SetFont", function(_, path, size, flags) seen = { path, size, flags } end)
+        P.init(row, data)
+        return seen, d.text:GetText()
+    end
+    c.bags[I.ore] = 5
+    local full, fullText = fontOf(I.smelt)
+    c.bags[I.herb], c.bags[I.vial] = 2, 0
+    local part, partText = fontOf(I.potion)
+    assertTrue(fullText:find("×", 1, true) ~= nil and partText:find("/", 1, true) ~= nil, fullText .. " " .. partText)
+    assertTrue(full ~= nil and part ~= nil, "a pinned font on both")
+    assertEqual(full[2], LIST.PIP_FONT_SIZE, "the ×N size")
+    assertEqual(part[2], LIST.PIP_FONT_SIZE, "the a/b size, the same")
+    assertEqual(full[1], part[1], "one face")
+    rawset(_G, "GameFontHighlightSmall", realFont)
     c.fake.restore()
 end)

@@ -132,31 +132,58 @@ local function sourceWord(source) return source == "auction" and L["Auctionator"
 
 -- ── the recipe card ─────────────────────────────────────────────────────────────────────────
 
+-- A line's tooltip (round 5d, the owner: "add tooltips to all relevant elements on the RHS of the
+-- recipe tree window"): { title, lines } the host's line painter shows on hover (TV.PaintLines).
+local function tip(title, ...)
+    return { title = title, lines = { ... } }
+end
+
+-- The skill bar's explanation: the bands at their thresholds and where the player stands.
+local function skillTip(t, skill)
+    return tip(L["Skill"], L["Where your skill stands against this recipe's difficulty. Orange always gives a skill-up, yellow usually, green rarely, gray never."],
+        { left = L["Orange"], right = tostring(t.orange) }, { left = L["Yellow"], right = tostring(t.yellow) },
+        { left = L["Green"], right = tostring(t.green) }, { left = L["Gray"], right = tostring(t.gray) },
+        { left = L["You"], right = tostring(skill) })
+end
+
 local function skillLines(out, card)
     local t, skill = card.thresholds, card.skill
     local bar = t and skill and RC.SkillBar(t, skill)
     if bar then
-        head(out, L["Skill"])
-        if not bar.open then add(out, L["Skill range starts at %d"]:format(t.orange), { role = "muted" }) end
-        add(out, "", { bar = bar, h = C.CARD.BAR_LINE_H })
+        head(out, L["Skill"], { tip = skillTip(t, skill) })
+        if not bar.open then
+            add(out, L["Skill range starts at %d"]:format(t.orange), { role = "muted",
+                tip = tip(L["Skill range starts at %d"]:format(t.orange), L["The bar starts where this recipe turns orange; your skill is below that."]) })
+        end
+        add(out, "", { bar = bar, h = C.CARD.BAR_LINE_H, tip = skillTip(t, skill) })
     end
     if card.chance then
         head(out, L["Skill-up chance"], { right = L["%d%%"]:format(math.floor(card.chance * 100 + 0.5)),
-                                          rightRole = RC.BAND_TOKEN[RC.BandOf(skill, t)] })
+                                          rightRole = RC.BAND_TOKEN[RC.BandOf(skill, t)],
+                                          tip = tip(L["Skill-up chance"], L["The chance one craft raises your skill, from where your skill sits in the recipe's bands."]) })
     end
 end
 
 local function gatheredLines(out, sources)
     if #sources == 0 then return end
-    head(out, L["Gathered"])
-    for _, s in ipairs(sources) do row(out, s.name, { right = s.where, rightRole = "muted", rightFont = "small", src = s.src }) end
+    head(out, L["Gathered"], { tip = tip(L["Gathered"], L["Reagents you gather yourself, each with its best source. Select the reagent in the tree for every source."]) })
+    for _, s in ipairs(sources) do
+        row(out, s.name, { right = s.where, rightRole = "muted", rightFont = "small", src = s.src,
+                           tip = tip(s.name, s.where or "", L["Click for a waypoint to the nearest spot."]) })
+    end
 end
 
 local function costRow(out, r)
     local name = r.name or itemName(r.itemID)   -- r.name: test mode's sample
+    local bare = name
     if r.count ~= 1 then name = L["%s ×%d"]:format(name, r.count) end
-    if not r.unit then return row(out, name, { right = L["no price"], rightRole = "muted" }) end
-    row(out, name, { note = sourceWord(r.source), right = Card.Coins(r.total) })
+    if not r.unit then
+        return row(out, name, { right = L["no price"], rightRole = "muted",
+            tip = tip(bare, L["No vendor sells it and Auctionator has no scan of it, so the total leaves it out."]) })
+    end
+    row(out, name, { note = sourceWord(r.source), right = Card.Coins(r.total),
+        tip = tip(bare, { left = L["Each"], right = Card.Coins(r.unit) }, { left = L["Needed"], right = tostring(r.count) },
+                  { left = L["Price from"], right = sourceWord(r.source) }) })
 end
 
 -- A sale's profit per craft in coins, a loss in `sem.danger`; nil while partial (the model's nil).
@@ -169,23 +196,28 @@ local function profitText(o)
 end
 
 -- One sale: its price on a row, its profit on the next (none while partial or unpriced).
-local function saleRows(out, o, label, profitLabel, missing)
-    if not o then return row(out, label, { right = missing, rightRole = "muted" }) end
-    row(out, label, { right = Card.Coins(o.value) })
+local function saleRows(out, o, label, profitLabel, missing, explain, profitExplain)
+    if not o then return row(out, label, { right = missing, rightRole = "muted", tip = tip(label, explain) }) end
+    row(out, label, { right = Card.Coins(o.value), tip = tip(label, explain) })
     local p = profitText(o)
-    if p then row(out, profitLabel, { role = "heading", right = p }) end
+    if p then row(out, profitLabel, { role = "heading", right = p, tip = tip(profitLabel, profitExplain) }) end
 end
 
 local function costLines(out, card)
     local k = card.costs
-    head(out, L["Cost"])
+    head(out, L["Cost"], { tip = tip(L["Cost"], L["What one craft's reagents cost: the cheapest vendor's price from ForeverDB, else Auctionator's last scan."]) })
     for _, r in ipairs(k.rows) do costRow(out, r) end
     local total = Card.Coins(k.total)
-    row(out, L["Total"], { role = "heading", right = k.partial and L["%s (partial)"]:format(total) or total })
+    row(out, L["Total"], { role = "heading", right = k.partial and L["%s (partial)"]:format(total) or total,
+        tip = k.partial and tip(L["Total"], L["The reagents' cost for one craft."], L["Partial: a reagent has no price, so the real cost is higher."])
+              or tip(L["Total"], L["The reagents' cost for one craft."]) })
     if not card.made then return end
-    head(out, L["Profit / Loss"])
-    saleRows(out, k.sell, L["Vendor sell price"], L["Vendor profit"], L["no price"])
-    saleRows(out, k.auction, L["Auction price"], L["Auction profit"], L["No auction data"])
+    head(out, L["Profit / Loss"], { tip = tip(L["Profit / Loss"], L["What one craft earns over its reagents' cost, sold to a vendor or on the auction house."]) })
+    saleRows(out, k.sell, L["Vendor sell price"], L["Vendor profit"], L["no price"],
+        L["What a vendor pays for what one craft makes."], L["The vendor sell price less the reagents' cost."])
+    saleRows(out, k.auction, L["Auction price"], L["Auction profit"], L["No auction data"],
+        L["Auctionator's last scanned price for what one craft makes, after the auction house's 5% cut. Scan the auction house with Auctionator to price it."],
+        L["The auction price less the reagents' cost."])
 end
 
 --- The recipe card's lines for `card` (NS.RecipeCard.Recipe's answer, or test mode's sample), under
@@ -211,7 +243,8 @@ local function recipeHead(node, card)
     local icon = node.icon
     if not node.itemID then icon = NS.Compat.SpellIcon(node.recipeID) or icon end
     return { icon = icon or NS.TreeModel.PLACEHOLDER_ICON, title = card.name or node.name or L["Unknown"],
-             itemID = node.itemID,
+             itemID = node.itemID, subTip = { L["Craft counts"],
+                 L["Craft now counts what your bags make right now. After sub-crafts adds what you could make by first crafting a missing reagent with a recipe you know."] },
              L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0) }
 end
 
@@ -222,7 +255,8 @@ local function reagentHead(node, name, have, need)
     local sub = node.mat and L["%s · held %d"]:format(word, have or 0)
         or L["%s · held %d · needed %d"]:format(word, have or 0, need or 0)
     local hd = { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = name or node.name or L["Unknown"],
-                 itemID = node.itemID, sub }
+                 itemID = node.itemID, sub, subTip = { name or node.name or L["Unknown"],
+                     L["Where it comes from, how many your bags hold and how many this tree needs."] } }
     if node.note and node.note ~= "" then hd[2] = node.note end
     return hd
 end
@@ -299,6 +333,19 @@ local function buildHead(view, pane)
     hd.sub[1]:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
     hd.sub[2]:SetPoint("TOPLEFT", hd.sub[1], "BOTTOMLEFT", 0, -CARD.HEAD_SUB_GAP)
     hd.sub[2]:SetPoint("RIGHT", hd, "RIGHT", 0, 0)
+    -- The sub-lines' tooltip (round 5d): what the craft counts, or the reagent's line, mean.
+    hd.subHit = CreateFrame("Frame", nil, hd)
+    hd.subHit:SetPoint("TOPLEFT", hd.sub[1], "TOPLEFT", 0, 0)
+    hd.subHit:SetPoint("BOTTOMRIGHT", hd.sub[2], "BOTTOMRIGHT", 0, 0)
+    hd.subHit:EnableMouse(true)
+    hd.subHit:SetScript("OnEnter", function(self)
+        local t = view.cardHeadLines and view.cardHeadLines.subTip
+        local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
+        if t and Tip and type(Tip.ShowLines) == "function" then
+            Tip.ShowLines(self, t[1], { t[2] }, "body", { skin = addonName, group = view.tipGroup or view.frame })
+        end
+    end)
+    hd.subHit:SetScript("OnLeave", function(self) NS.Tooltip.HideItem(self) end)
     return hd
 end
 

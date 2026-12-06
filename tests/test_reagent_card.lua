@@ -488,3 +488,49 @@ test("reagent card: without the library a tab marks its selection with an underl
     assertTrue(tab.underline:IsShown(), "under the selected tab")
     c.done()
 end)
+
+test("reagent card: the list has an always-shown scroll bar whose thumb follows the scroll and moves it", function()
+    -- red under: no scroll bar on the Sources list (round 5d, the owner: "add a scrollbar (always
+    -- show)"), one hidden while everything fits, a thumb that does not follow the wheel, or rows drawn
+    -- under the bar
+    local c = setup()
+    local NS = c.NS
+    local CL = NS.Constants.CARD_LIST
+    local _, list = onBlade(c, drops(3))
+    local sb = list.scroll
+    assertTrue(sb ~= nil and sb:IsShown(), "shown with everything fitting")
+    local th = NS.TreeCardList.Thumb(list)
+    assertEqual(th.frac, 1, "the thumb fills the bar while everything fits")
+    local _, _, _, x = list.body:GetPoint(2)
+    assertEqual(x, -(CL.SCROLL_W + CL.SCROLL_GAP), "the rows stop short of the bar")
+    local view
+    view, list = onBlade(c, drops(60))
+    th = NS.TreeCardList.Thumb(list)
+    assertTrue(th.frac < 1, "a shorter thumb with more rows than fit")
+    assertEqual(th.pos, 0, "at the top")
+    wheel(list, -1)
+    assertTrue(NS.TreeCardList.Thumb(list).pos > 0, "the thumb follows the wheel")
+    NS.TreeCardList.ScrollTo(view, list, 1)
+    assertEqual(NS.TreeCardList.Thumb(list).pos, 1, "a drag to the end scrolls to the last row")
+    assertTrue(view.cardScroll > 0, "the list scrolled")
+    NS.TreeCardList.ScrollTo(view, list, 0)
+    assertEqual(view.cardScroll, 0, "and back to the top")
+    c.done()
+end)
+
+test("reagent card: the Sources and Used in tabs explain themselves on hover", function()
+    -- red under: a tab with no tooltip (round 5d, the owner: tooltips on the card's elements)
+    local c = setup()
+    local NS = c.NS
+    local _, list = onBlade(c, drops(3))
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, {}
+    Tip.ShowLines = function(owner, title) seen[owner] = title end
+    local tabs = NS.TreeCardList.Tabs(list)
+    tabs.sources:__fire("OnEnter")
+    tabs.usedIn:__fire("OnEnter")
+    assertEqual(seen[tabs.sources], NS.L["Sources"])
+    assertEqual(seen[tabs.usedIn], NS.L["Used in"])
+    Tip.ShowLines = real
+    c.done()
+end)

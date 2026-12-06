@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- modules/TreeView.lua — NS.TreeView, the Recipe tree's view (the plan's M5, the design's §6.4): one
 -- component, hosted by the Recipe tree window (modules/RecipeTree.lua) in both its placements, docked
 -- beside the Professions window or floating.
@@ -235,6 +235,18 @@ end
 
 -- A line's click: the painter's own action (a line that carries `onClick`), else a waypoint to its
 -- source once NS.Waypoint exists (the plan's M7).
+local function tipLib() return LibStub and LibStub("LibKa0s-Tooltip-1.0", true) end
+
+--- Show `b`'s line tooltip: its entry's `tip` ({ title, lines }, or a function answering one), the
+--- Ka0s line tooltip beside the view's group; nothing without one.
+function TV.LineEnter(view, b)
+    local t = b.entry and b.entry.tip
+    if type(t) == "function" then t = t() end
+    local Tip = tipLib()
+    if type(t) ~= "table" or not t.title or not (Tip and type(Tip.ShowLines) == "function") then return end
+    Tip.ShowLines(b, t.title, t.lines or {}, "body", { skin = addonName, group = view.tipGroup or view.frame })
+end
+
 local function lineClick(self)
     if not running() then return end
     if self.onClick then return self.onClick() end
@@ -268,6 +280,9 @@ local function buildLine(view)
     b.bandBg:Hide()
     NS.SkinPaint(b.bandBg, paintBandFill)
     b:SetScript("OnClick", lineClick)
+    -- A line's tooltip (round 5d): its entry's `tip`, { title, lines } or a function answering one.
+    b:SetScript("OnEnter", function(self) TV.LineEnter(view, self) end)
+    b:SetScript("OnLeave", function(self) NS.Tooltip.HideItem(self) end)
     return b
 end
 
@@ -426,7 +441,7 @@ local function paintSources(view) TV.PaintLines(view, sourceLines(view)) end
 
 -- ── the action bar ──────────────────────────────────────────────────────────────────────────
 
-local function actionButton(view, label, width, onClick)
+local function actionButton(view, label, width, onClick, tipTitle, tipText)
     local b = CreateFrame("Button", nil, view.actionBar)
     b:SetSize(width, TREE.BTN_H)
     b.Text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -434,6 +449,14 @@ local function actionButton(view, label, width, onClick)
     b.Text:SetText(label)
     b:SetFontString(b.Text)
     b:SetScript("OnClick", onClick)
+    -- round 5d: what the button does, on hover
+    b:SetScript("OnEnter", function(self)
+        local Tip = tipLib()
+        if Tip and type(Tip.ShowLines) == "function" then
+            Tip.ShowLines(self, tipTitle, { tipText }, "body", { skin = addonName, group = view.tipGroup or view.frame })
+        end
+    end)
+    b:SetScript("OnLeave", function(self) NS.Tooltip.HideItem(self) end)
     NS.SkinPaint(b, NS.Skin.Button)
     return b
 end
@@ -461,9 +484,11 @@ local function buildActions(view)
     local bar = view.actionBar
     if not bar then return end
     local A = { frame = bar }
-    A.shop = actionButton(view, L["+ Shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end)
+    A.shop = actionButton(view, L["+ Shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end,
+        L["+ Shopping list"], L["Add this recipe's vendor reagents to the shopping list; it opens beside a vendor who sells them."])
     A.shop:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
-    A.track = actionButton(view, L["Track ×%d"]:format(1), TREE.TRACK_W, function() send(view, NS.MSG.TRACK_ADD) end)
+    A.track = actionButton(view, L["Track ×%d"]:format(1), TREE.TRACK_W, function() send(view, NS.MSG.TRACK_ADD) end,
+        L["Track"], L["Track this recipe: the tracker shows its reagents and your progress until you can craft it."])
     A.track:SetPoint("RIGHT", A.shop, "LEFT", -TREE.GAP, 0)
     view.actions = A
 end

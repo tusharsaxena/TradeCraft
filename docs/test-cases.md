@@ -162,7 +162,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (39)
+### test_recipe_list.lua (41)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -203,6 +203,8 @@ Total.
 - recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text
 - recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
+- recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
+- recipe list: every pip draws in one pinned font and size, ×N and a/b alike
 
 ### test_reagent_badges.lua (26)
 
@@ -295,8 +297,8 @@ Total.
 - recipe tree: never writes to ProfessionsFrame
 - recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
 - recipe tree: Placement reads the follower's visibility, not its shown flag
-- recipe tree: the Recipe tree button toggles it for this visit and writes nothing
-- recipe tree: the close mark, Escape and /tc hide hide it until the Professions window opens again
+- recipe tree: the Recipe tree button's close is remembered, its open too, and tree.open is never written
+- recipe tree: the close mark, Escape and /tc hide keep it closed across Professions windows until a show
 - recipe tree: with Open with the Professions window off the host's show leaves it closed, and the button opens it
 - recipe tree: the button shows this recipe when the tree shows another root
 - recipe tree: tree.open is a schema row, default true, drawn on the Recipe tree page
@@ -441,7 +443,7 @@ Total.
 - tree rows: the recipe's band shows no count since the stepper went
 - recipe card: the total reads Total, no Use section, no profit caption or cut note, the profit per craft
 
-### test_recipe_card_layout.lua (21)
+### test_recipe_card_layout.lua (23)
 
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are header bands in the heading token, 8 px apart
 - recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar takes none
@@ -464,8 +466,10 @@ Total.
 - card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
 - card header: the icon shows the item's game tooltip; an enchant's, which makes no item, the line tooltip under its name
 - card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line
+- recipe card: every section head and row explains itself in a tooltip on hover
+- recipe card: the header's craft counts and the action buttons explain themselves on hover
 
-### test_reagent_card.lua (14)
+### test_reagent_card.lua (16)
 
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
 - reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
@@ -481,6 +485,8 @@ Total.
 - reagent card: the Sources footer offers a waypoint only when a row can set one, the link alone for crafted rows, and nothing under a message
 - reagent card: the Chance / Price column fits a gold, silver and copper price, and the zone gives it the room
 - reagent card: without the library a tab marks its selection with an underline in an owner token
+- reagent card: the list has an always-shown scroll bar whose thumb follows the scroll and moves it
+- reagent card: the Sources and Used in tabs explain themselves on hover
 
 ### test_prices.lua (5)
 
@@ -935,7 +941,7 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 39 |
+| test_recipe_list.lua | 41 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 16 |
@@ -946,8 +952,8 @@ Total.
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
 | test_recipe_card.lua | 25 |
-| test_recipe_card_layout.lua | 21 |
-| test_reagent_card.lua | 14 |
+| test_recipe_card_layout.lua | 23 |
+| test_reagent_card.lua | 16 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 15 |
@@ -978,4 +984,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **748** |
+| **Total** | **754** |

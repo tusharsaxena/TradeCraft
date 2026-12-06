@@ -48,8 +48,9 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   it), Sub-recipe depth
   (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
   Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
-  Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn; a close hides the
-  tree for that visit only and writes nothing). On the Shopping and tracker page, `char.trackerOpen`
+  Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn). The player's close
+  and open of the tree are remembered in `char.treeOpen` (round 5d), a char-scope row drawn by no
+  control (`skipRender`). On the Shopping and tracker page, `char.trackerOpen`
   (round 5: whether the tracker shows) is a char-scope row drawn by no control (`skipRender`): the
   tracker's close mark, the Recipe tree's tracker mark and `/tc track` write it, for this character. `char.treeFolded` (round 3 R2: whether the right
   pane is folded away) is a char-scope row drawn by no control (`skipRender`) on the same page: the

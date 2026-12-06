@@ -160,9 +160,9 @@ end)
 
 -- ── the button and the remembered open state ────────────────────────────────────────────────
 
-test("recipe tree: the Recipe tree button toggles it for this visit and writes nothing", function()
-    -- red under: a close remembered across visits (round 5, the owner: "the recipe tree window should
-    -- open by default whenever I open a profession window")
+test("recipe tree: the Recipe tree button's close is remembered, its open too, and tree.open is never written", function()
+    -- red under: a closed tree coming back with the next Professions window (round 5d, the owner: "if
+    -- i closed it; next time i reopen the professions tab it should stay closed")
     local c, P = setup()
     local NS = c.NS
     openHost(c, P)
@@ -172,17 +172,26 @@ test("recipe tree: the Recipe tree button toggles it for this visit and writes n
     assertEqual(NS.RecipeTree.Current(), I.dagger)
     NS.bus:SendMessage(NS.MSG.TREE_TOGGLE, I.dagger)
     assertFalse(NS.RecipeTree.IsShown(), "the second click hides it")
+    assertEqual(NS.GetSetting("char.treeOpen"), false, "the close remembered for this character")
     nextFrame(c)
     P.pf:Hide()
     nextFrame(c)
     openHost(c, P)
-    assertTrue(NS.RecipeTree.IsShown(), "the Professions window's next open brings it back")
+    assertFalse(NS.RecipeTree.IsShown(), "the Professions window's next open leaves it closed")
+    NS.bus:SendMessage(NS.MSG.TREE_TOGGLE, I.dagger)
+    assertTrue(NS.RecipeTree.IsShown(), "the button opens it")
+    assertEqual(NS.GetSetting("char.treeOpen"), true, "the open remembered")
+    nextFrame(c)
+    P.pf:Hide()
+    nextFrame(c)
+    openHost(c, P)
+    assertTrue(NS.RecipeTree.IsShown(), "so the next open brings it back")
     assertEqual(#writes, 0, "no tree.open write")
     restore()
     c.done()
 end)
 
-test("recipe tree: the close mark, Escape and /tc hide hide it until the Professions window opens again", function()
+test("recipe tree: the close mark, Escape and /tc hide keep it closed across Professions windows until a show", function()
     -- red under: any of them writing tree.open = false, or a close that a setting change undoes
     local c, P = setup()
     local NS = c.NS
@@ -204,9 +213,16 @@ test("recipe tree: the close mark, Escape and /tc hide hide it until the Profess
         nextFrame(c)
         P.pf:Hide()
         nextFrame(c)
+        openHost(c, P)
+        assertFalse(RT.IsShown(), close[1] .. ": still closed with the next Professions window")
+        NS.Slash:OnSlash("show")
+        assertTrue(RT.IsShown(), close[1] .. ": /tc show opens it again")
+        nextFrame(c)
+        P.pf:Hide()
+        nextFrame(c)
     end
     openHost(c, P)
-    assertTrue(RT.IsShown(), "back with the host")
+    assertTrue(RT.IsShown(), "back with the host after the last show")
     assertEqual(#writes, 0, "no tree.open write")
     restore()
     c.done()

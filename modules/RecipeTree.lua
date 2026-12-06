@@ -43,9 +43,11 @@ local _, NS = ...
 -- I open a profession window"): tree.open is a drawn preference on the Recipe tree page, `Open the
 -- Recipe tree with the Professions window` (default on), and nothing in this file writes it. While it
 -- holds, every show of the Professions window docks the tree (while tree.dock). A hide the player
--- makes (the close mark, Escape, `/tc hide`, the button, the side button) hides it for that visit
--- only (closedVisit): no setting change brings it back, the host's hide ends the visit, and its next
--- show docks the tree again. A show the player asks for ends the visit's close. The follower's hide
+-- makes (the close mark, Escape, `/tc hide`, the button, the side button) is remembered for this
+-- character (char.treeOpen = false, round 5d, the owner: "if i closed it; next time i reopen the
+-- professions tab it should stay closed"): no setting change and no later host show brings it back.
+-- A show the player asks for writes char.treeOpen = true. Escape closing the tree and the host in
+-- one frame is the host's close: the same-frame close is taken back (Compat.FrameTime). The follower's hide
 -- and the stand-down hide quietly; test mode's own show and hide are quiet too, and so is ANY hide of
 -- the window test mode put up (testShown: Escape, the close mark, the skin picker's preview), until a
 -- show the player asks for makes it the player's window again. Escape closes both windows in either
@@ -112,7 +114,17 @@ local function running() return not NS.IsStoodDown() end
 -- A positive whole id (an item or a recipe); 0, a negative or a fraction names nothing.
 local function isId(n) return type(n) == "number" and n > 0 and n % 1 == 0 end
 local function dockWanted() return NS.GetSetting("tree.dock") == true end
-local function openWanted() return NS.GetSetting("tree.open") == true end
+-- The host brings the tree up while the preference holds and the player did not leave it closed
+-- (char.treeOpen, round 5d: a close is remembered across visits and reloads, per character).
+local function openWanted()
+    return NS.GetSetting("tree.open") == true and NS.GetSetting("char.treeOpen") ~= false
+end
+
+-- Remember the player's open or close (char.treeOpen), written only on a change.
+local closedAt                -- Compat.FrameTime() of the player's last close with the host up
+local function rememberOpen(v)
+    if NS.GetSetting("char.treeOpen") ~= v then NS.SetByPath("char.treeOpen", v) end
+end
 local function locked() return NS.GetSetting("tree.locked") == true end
 local function folded() return NS.GetSetting("char.treeFolded") == true end
 -- Folded on screen: the player's fold, except on test mode's sample window (the skin preview's card).
@@ -326,7 +338,10 @@ local function onWindowHide()
     local sample = testShown
     testShown = false
     if quiet or sample then return end   -- test mode's sample window is not the player's (F-001)
-    if Compat.Shown(pf) then closedVisit = true end
+    if not Compat.Shown(pf) then return rememberOpen(false) end   -- floating, the host closed
+    closedVisit = true
+    closedAt = Compat.FrameTime()
+    rememberOpen(false)
 end
 
 local function build()
@@ -413,7 +428,10 @@ function RT.Show(opts)
     if asked then testShown = false elseif not wasShown then testShown = true end
     place()   -- after testShown: the sample is laid out unfolded
     f:Show()
-    if asked then closedVisit = false end
+    if asked then
+        closedVisit = false
+        rememberOpen(true)
+    end
     RT.Refresh()
     return true
 end
@@ -582,7 +600,12 @@ end
 hostShown = function(shown)
     if frame then paintMarks() end   -- the dock mark's tooltip follows the host on both edges
     if not shown then
-        closedVisit = false   -- the visit is over: the next show docks the tree again
+        closedVisit = false   -- the visit is over: the next show docks the tree unless char.treeOpen is off
+        -- Escape closes the tree, then the host, in one frame: the host's close, not the player's,
+        -- so a close made this same frame is taken back (both times read, Compat.FrameTime).
+        local now = Compat.FrameTime()
+        if closedAt and now and closedAt == now then rememberOpen(true) end
+        closedAt = nil
         if frame and frame:IsShown() and placed == "docked" then quietly(function() frame:Hide() end) end
         return
     end

@@ -101,6 +101,12 @@ local function shopRows()
     M.bool("char.trackerOpen", NS.defaults.char.trackerOpen, L["Show the tracker"],
         L["Whether the tracker shows while something is tracked. Its close mark, the tracker mark on the Recipe tree and /tc track set it, for this character."],
         { page = "shop", group = L["Tracker"], skipRender = true, onChange = trackerChanged })
+    -- The Recipe tree's remembered open or close (round 5d, the owner: "if i closed it; next time i
+    -- reopen the professions tab it should stay closed"): a close the player makes writes false, a
+    -- show the player asks for writes true (modules/RecipeTree.lua, its one writer), per character.
+    M.bool("char.treeOpen", NS.defaults.char.treeOpen, L["Show the Recipe tree"],
+        L["Whether the Recipe tree comes back with the Professions window. Closing it sets this off, opening it sets it on, for this character."],
+        { page = "tree", group = L["Recipe tree"], skipRender = true })
     M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
         L["Point an arrow at a source's nearest spot when you click it in the Recipe tree. Off, a chat line names the map and the spot instead."],
         { page = "shop", group = L["Waypoints"], onChange = function() NS.Waypoint:ApplySettings() end })

@@ -128,7 +128,7 @@ test("tree reopen: the tab hides with the host and comes back with it, the tree 
     assertFalse(tab(NS):IsShown(), "the host's hide takes the tab down")
     nextFrame(c)
     openHost(c, P)
-    assertTrue(NS.RecipeTree.IsShown(), "the tree opens with the host (round 5)")
+    assertFalse(NS.RecipeTree.IsShown(), "the player's close is remembered (round 5d)")
     assertTrue(tabShown(NS), "the host's next show brings the tab")
     c.done()
 end)

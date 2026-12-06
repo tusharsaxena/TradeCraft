@@ -293,7 +293,8 @@ and unregistered by the stand-down.
   Every `place()` reads the fold, so a `/reload` keeps it, and a profile
   switch, copy or reset (which re-place through `ApplySettings`) never touches the char store.
 - **Following the host.** The follower's OnShow brings the docked window up while `tree.open` holds
-  and the player has not closed it this visit (or re-places a tree the binding opened floating with
+  and the player has not left it closed (`char.treeOpen`, round 5d: a close is remembered across
+  visits and reloads; Escape closing both windows in one frame is the host's close) (or re-places a tree the binding opened floating with
   `tree.dock` on) and repaints it; its OnHide hides a docked window quietly and ends the visit. A
   floating window ignores the host, but both edges repaint the dock mark's tooltip. `ApplySettings`
   (a setting, a profile switch, the stand-up) shows a docked tree the host wants and never takes an

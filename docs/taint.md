@@ -16,7 +16,10 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   the hooks only call LibKa0s-Tooltip-1.0 (they do nothing while stood down). Round 5b: the one call
   on the client's row is its Label's text color (the recipe's difficulty color), a color call as a
   skin primitive makes (skinning-§7): the client's own color is read first and kept in the side
-  table, never on the row, and given back with no band, with the row bare and on the stand-down. A
+  table, never on the row, and given back with no band, with the row bare and on the stand-down.
+  Round 5d adds one more of the same kind: the alpha of the row's `Count` (the client's `[N]` after
+  the name), 0 while our pip shows, the client's alpha kept in the side table and given back with
+  pips off, the row bare and on the stand-down; its text is never touched. A
   frame of ours over the row's prefix (parented to our holder) takes the pointer's motion, clicks
   passing through. The tooltip's mini skill bar is a frame of ours parented to GameTooltip (creating
   a child writes no field on it), hidden on the row's leave and by one `HookScript("OnHide")`
