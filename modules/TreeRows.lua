@@ -91,7 +91,7 @@ end
 function TR.CountText(node)
     if node.usedIn or node.mat then return L["Held: %d"]:format(node.have or 0) end
     if node.unknownNeed then return L["%d/?"]:format(node.have or 0) end
-    if node.root and node.depth == -1 then return L["×%d"]:format(node.need or 1) end
+    if node.root and node.depth == -1 then return "" end   -- round 5b: no count since the stepper went
     return L["%d/%d"]:format(node.have or 0, node.need or 0)
 end
 

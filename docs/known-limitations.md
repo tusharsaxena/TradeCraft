@@ -123,9 +123,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
   without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
   or auction price marks the total partial and withholds the profit.
-- The card's lines never wrap (one line of text per pane line). The Use text is word-wrapped onto
-  as many lines as it needs at `C.CARD.WRAP` characters, about what the docked pane holds; any other
-  long line (a cost row with a long item name, a profit line) is cut at the pane's width.
+- The card's lines never wrap (one line of text per pane line); a long line (a cost row with a long item name, a profit line) is cut at the pane's width.
 - The auction line nets out the auction house's 5% cut (`C.PRICES.AUCTION_CUT`) but not the deposit.
 - In a linked or guild view the card shows no skill, bar or chance: whether
   `GetProfessionInfoByRecipeID` follows the viewed player there is unverified, so neither skill read

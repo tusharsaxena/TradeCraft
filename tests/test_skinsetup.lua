@@ -69,3 +69,39 @@ test("skin setup: the round 3 tokens follow their library tokens, and the gloss 
     assertEqual(rgba(NS.Skin.Color("tc.barGlossLo")), rgba(0, 0, 0, 0.35), "the shade keeps its default")
     NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
 end)
+
+test("skin setup: the orange skill band draws the game's difficulty orange under every Ka0s skin", function()
+    -- red under: the band taking a skin's `sem.danger`, a red (round 5b, the owner: "make the red part
+    -- of this bar more orange", as SkillUp Forever draws it), on the bar and on the recipe name
+    local function rgb(r, g, b) return ("%.2f,%.2f,%.2f"):format(r or -1, g or -1, b or -1) end
+    local orange = rgb(1, 0.5, 0.25)
+    for _, key in ipairs({ NS.DEFAULT_SKIN, "obsidian", "azeroth", "glass", "contrast", "ember", "wow",
+                           "midnight", "forever" }) do
+        NS.SetByPath("skin.skin", key)
+        assertEqual(rgb(NS.Skin.Color("tc.diffOrange")), orange, "orange under " .. key)
+    end
+    assertEqual(NS.SKIN_TOKENS["tc.diffOrange"].follow, "sem.danger", "still a follow (skinning-§1), for EllesmereUI")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("skin setup: the Gathered and Vendor source colors stand apart from the Have column's green and gold under every Ka0s skin", function()
+    -- red under: Gathered drawn in the Have column's green or Vendor in its gold (round 5c, the owner:
+    -- "change the color of Gathered and Vendor so it doesn't overlap the color of the Have column")
+    local function far(a, b)
+        local d = 0
+        for i = 1, 3 do d = d + (a[i] - b[i]) ^ 2 end
+        return math.sqrt(d) >= 0.25
+    end
+    local function col(token) return { NS.Skin.Color(token) } end
+    for _, key in ipairs({ NS.DEFAULT_SKIN, "obsidian", "azeroth", "glass", "contrast", "ember", "wow",
+                           "midnight", "forever" }) do
+        NS.SetByPath("skin.skin", key)
+        for _, src in ipairs({ "tc.badgeGathered", "tc.badgeVendor" }) do
+            for _, other in ipairs({ "tc.pipFull", "tc.pipPartial", "tc.badgeCrafted", "tc.diffOrange" }) do
+                assertTrue(far(col(src), col(other)), src .. " against " .. other .. " under " .. key)
+            end
+        end
+        assertTrue(far(col("tc.badgeGathered"), col("tc.badgeVendor")), "apart from each other under " .. key)
+    end
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)

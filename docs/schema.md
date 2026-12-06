@@ -182,7 +182,8 @@ skin owner tokens (`tc.pipFull` / `tc.pipFullBg`, `tc.pipPartial` / `tc.pipParti
 `tc.pipSubBg`, `tc.dim`; `core/SkinSetup.lua`), so each skin draws them in its own palette and no
 color row or class-color companion is stored. The reagent badges' colors (the plan's M4) follow the
 same ruling: `tc.badgeGathered`, `tc.badgeVendor` and `tc.badgeCrafted` are skin owner tokens, and
-the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi` and
+the badges add no row (round 5c: Gathered teal and Vendor orchid under every Ka0s skin, a `skins`
+entry each). Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi` and
 `tc.barGlossLo`) are owner tokens too and add no row; R1 stores nothing new. R2's pane colors
 (`tc.paneDivider`, retired in round 4, and `tc.paneHairline`) are owner tokens and add no row, and so is R3's `tc.tabLine`
 (the reagent card's tab underline without the library). Round 4 retired `tc.barNeedleGlow`,

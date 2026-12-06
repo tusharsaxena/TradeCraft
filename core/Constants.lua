@@ -119,8 +119,7 @@ C.RECIPE_TREE.FOLD_W = C.RECIPE_TREE.TREE_W + 2 * C.TREE.PAD
 -- above each section's head, the skill bar's height, the height of the bar's line (the bar, then its
 -- threshold row and its "You: N" row under it), how far the gray tail runs
 -- past gray (a share of the scale's start..gray, at least one point), the half width the "You: N"
--- label is kept inside the bar by, the most characters of the Use text on one line (the pane's lines
--- never wrap; about what the 390 px card pane holds in the body font), the least gap between two
+-- label is kept inside the bar by, the least gap between two
 -- threshold numbers under the bar (closer, the later one hides), and the width a number is taken to
 -- have a character before the client has measured it. Round 3 R1 (ItemTree's bar and the icon
 -- header): the bar is 16 px inside a 2 px frame (OUTER: its dark border, then its outer edge); its
@@ -132,7 +131,7 @@ C.RECIPE_TREE.FOLD_W = C.RECIPE_TREE.TREE_W + 2 * C.TREE.PAD
 -- between two lines); the bar's "You: N" row sits YOU_ROW px under its threshold row. Round 4 (the card's
 -- sections as the card list's): a section's head band is BAND_H high, a section's striped row ROW_H,
 -- and every line keeps PAD px clear at both ends (the bar too).
-C.CARD = { SECTION_GAP = 8, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF = 24, WRAP = 52,
+C.CARD = { SECTION_GAP = 8, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF = 24,
            TICK_GAP = 4, CHAR_W = 6, OUTER = 2, NEEDLE_W = 2, NEEDLE_H = 18, TRI_W = 11, TRI_H = 7,
            HEAD_H = 52, ICON = 44, ICON_GAP = 10, HEAD_TITLE_H = 16, HEAD_SUB_H = 12, HEAD_SUB_GAP = 2,
            YOU_ROW = 12, BAND_H = 22, ROW_H = 20, PAD = 6 }
@@ -213,7 +212,14 @@ C.RECIPE_LIST = {
     PIP_H = 14, PIP_PAD = 3, PIP_GAP = 3, PIP_MIN_W = 18,
     CHIP_W = 84, CHIP_H = 20, CHIP_GAP = 4, CHIP_RISE = 13,
     PASS_DELAY = 0.25, READY_TRIES = 8, SLICE_MS = 2,
-    TIP_BAR_LINES = 3, TIP_BAR_SCALE = 0.75, TIP_BAR_PAD = 10,
+    -- Round 5c: four lines, so the bar has a gap above and below it (TIP_BAR_GAP above when the line
+    -- tops cannot be read).
+    TIP_BAR_LINES = 4, TIP_BAR_SCALE = 0.75, TIP_BAR_PAD = 10, TIP_BAR_GAP = 6,
+    -- Round 5b: the row tooltip's one width, the TIP_SAMPLE title's (a reasonably long recipe name)
+    -- measured in the tooltip's title font plus TIP_INSET a side, at least TIP_MIN_W; TIP_GAP between
+    -- a line's left and right; the row's profit PROFIT_PAD in from its right edge.
+    TIP_SAMPLE = "Undermine Clam Chowder (0/3)", TIP_MIN_W = 220, TIP_INSET = 10, TIP_GAP = 12,
+    PROFIT_PAD = 6,
 }
 
 -- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the

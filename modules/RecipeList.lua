@@ -153,7 +153,8 @@ function RL.ReagentLines(recipeID)
         local have = NS.Counts:Have(slot.item)
         local ok = have >= slot.count
         local name = NS.Compat.ItemName(slot.item) or L["Loading item %d"]:format(slot.item)
-        out[#out + 1] = { left = L["%s %s"]:format(ok and MARK_OK or MARK_SHORT, name),
+        local mark = ok and MARK_OK or MARK_SHORT
+        out[#out + 1] = { left = L["%s %s"]:format(mark, name), mark = mark, name = name,
                           right = L["%d/%d"]:format(have, slot.count),
                           rightToken = ok and "tc.pipFull" or "tc.pipPartial" }
     end
@@ -202,26 +203,130 @@ end
 --- @return table|nil
 function RL.TipBar() return tipBar end
 
--- Lay the bar in the room the blank lines reserved at the tooltip's bottom: TIP_BAR_PAD in from its
--- edges, its caret's top where the room starts (the card's own BAR_LINE_H block, at TIP_BAR_SCALE).
-local function showTipBar(tip, model)
+local widened = false  -- we set GameTooltip's minimum width for the shown row tooltip
+
+-- GameTooltip's OnHide (one post-hook, made once): the bar goes, and the width we set is given back.
+local function onTipHide(tip)
+    hideTipBar()
+    if widened and type(tip.SetMinimumWidth) == "function" then tip:SetMinimumWidth(0) end
+    widened = false
+end
+
+local function hookTip(tip)
+    if tipHooked or type(tip.HookScript) ~= "function" then return end
+    tipHooked = true
+    tip:HookScript("OnHide", onTipHide)
+end
+
+-- The tooltip's line `i`'s left FontString (GameTooltipTextLeft<i>), read only; nil when unnamed.
+local function tipLine(tip, i)
+    local name = type(tip.GetName) == "function" and tip:GetName() or nil
+    return type(name) == "string" and _G[name .. "TextLeft" .. i] or nil
+end
+
+-- `frame:method()` when it answers a number (the mock's catch-all answers the frame itself), else nil.
+local function num(frame, method)
+    local f = frame and frame[method]
+    if type(f) ~= "function" then return nil end
+    local v = f(frame)
+    return type(v) == "number" and v or nil
+end
+
+-- Lay the bar on the tooltip's line `line`, the first of the TIP_BAR_LINES blank lines that reserve
+-- its room (the card's own BAR_LINE_H block at TIP_BAR_SCALE), centered in that room so the gap above
+-- it and below it match (round 5c, the owner: "a small gap above and below the skill bar"; the room
+-- read from the line tops once laid out, TIP_BAR_GAP above it when they are not to be read), and as
+-- wide as the tooltip less TIP_INSET a side, the text's own gutters ("span the width of the
+-- tooltip"). A tooltip with unnamed lines takes it at its bottom instead.
+local function showTipBar(tip, model, line)
     if not tipBar then
         tipBar = NS.TreeCardBar.Create(tip)
         tipBar:SetScale(LIST.TIP_BAR_SCALE)
     end
-    if not tipHooked and type(tip.HookScript) == "function" then
-        tipHooked = true
-        tip:HookScript("OnHide", hideTipBar)   -- a post-hook: the bar never outlives our tooltip
-    end
     local s = LIST.TIP_BAR_SCALE
-    local pad = LIST.TIP_BAR_PAD / s
-    local rise = pad + C.CARD.BAR_LINE_H - (C.CARD.OUTER + C.CARD.TRI_H + 1)
+    local drop = C.CARD.OUTER + C.CARD.TRI_H + 1
+    local anchor = tipLine(tip, line)
     tipBar:ClearAllPoints()
-    tipBar:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", pad, rise)
-    tipBar:SetPoint("TOPRIGHT", tip, "BOTTOMRIGHT", -pad, rise)
+    if anchor then
+        local top, nextTop = num(anchor, "GetTop"), num(tipLine(tip, line + LIST.TIP_BAR_LINES), "GetTop")
+        local gap = LIST.TIP_BAR_GAP
+        if top and nextTop then gap = math.max(0, (top - nextTop - C.CARD.BAR_LINE_H * s) / 2) end
+        tipBar:SetPoint("TOPLEFT", anchor, "TOPLEFT", 0, -(drop + gap / s))
+        tipBar:SetWidth(((num(tip, "GetWidth") or RL.TipWidth()) - 2 * LIST.TIP_INSET) / s)
+    else
+        local pad = LIST.TIP_BAR_PAD / s
+        local rise = pad + C.CARD.BAR_LINE_H - drop
+        tipBar:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", pad, rise)
+        tipBar:SetPoint("TOPRIGHT", tip, "BOTTOMRIGHT", -pad, rise)
+    end
     NS.TreeCardBar.Set(tipBar, model)
     tipBar.model = model
     tipBar:Show()
+end
+
+-- ── the tooltip's one width (round 5b) ───────────────────────────────────────────────────────
+
+local measureFs   -- our own hidden FontString, measuring in a tooltip line's font
+
+local UTF8_CHAR = "[%z\1-\127\194-\244][\128-\191]*"
+
+-- A width function in `sample`'s font (a tooltip line's), else `fallback`'s font object.
+local function measurer(sample, fallback)
+    if not measureFs then
+        local f = CreateFrame("Frame", nil, UIParent)
+        f:Hide()
+        measureFs = f:CreateFontString(nil, "OVERLAY", "GameTooltipText")
+    end
+    local font, size, flags
+    if sample and type(sample.GetFont) == "function" then font, size, flags = sample:GetFont() end
+    if font then
+        measureFs:SetFont(font, size, flags)
+    elseif fallback and type(measureFs.SetFontObject) == "function" and _G[fallback] then
+        measureFs:SetFontObject(_G[fallback])
+    end
+    return function(s)
+        measureFs:SetText(s)
+        return tonumber(measureFs:GetStringWidth()) or 0
+    end
+end
+
+--- `text` .. `suffix` cut to `maxW` (by `measure`): the text shortened a character at a time, an
+--- ellipsis after it and the suffix kept whole (the title's pip). Untouched when it fits.
+--- @return string
+function RL.Fit(text, suffix, maxW, measure)
+    suffix = suffix or ""
+    local full = text .. suffix
+    if measure(full) <= maxW then return full end
+    local chars = {}
+    for ch in text:gmatch(UTF8_CHAR) do chars[#chars + 1] = ch end
+    local lo, hi, best = 0, #chars, L["…"] .. suffix
+    while lo <= hi do
+        local mid = math.floor((lo + hi) / 2)
+        local s = table.concat(chars, "", 1, mid):gsub("%s+$", "") .. L["…"] .. suffix
+        if measure(s) <= maxW then best, lo = s, mid + 1 else hi = mid - 1 end
+    end
+    return best
+end
+
+--- The row tooltip's one width: TIP_SAMPLE in the tooltip's title font plus TIP_INSET a side, at
+--- least TIP_MIN_W.
+--- @return number
+function RL.TipWidth()
+    local tip = GameTooltip
+    local w = measurer(tip and tipLine(tip, 1), "GameTooltipHeaderText")(LIST.TIP_SAMPLE)
+    return math.max(LIST.TIP_MIN_W, math.ceil(w + 2 * LIST.TIP_INSET))
+end
+
+-- The profit lines under the bar: the auction house's when it prices the made item, the vendor's
+-- always ("no price" without one), per craft (NS.RecipeCard.Profit), a loss in `sem.danger`.
+local function profitLines(lines, recipeID)
+    local p = NS.RecipeCard.Profit(recipeID)
+    local function line(label, v)
+        if v == nil then return { left = label, right = L["no price"], rightToken = "muted" } end
+        return { left = label, right = NS.TreeCard.Coins(v), rightToken = v < 0 and "sem.danger" or nil }
+    end
+    if p.auction ~= nil then lines[#lines + 1] = line(L["Auction profit"], p.auction) end
+    lines[#lines + 1] = line(L["Vendor profit"], p.sell)
 end
 
 -- What a row's tooltip opens beside: the Professions window, and the Recipe tree with it while docked,
@@ -240,20 +345,39 @@ local function rowEnter(row)
     if NS.IsStoodDown() or not (Tip and type(Tip.ShowLines) == "function") then return end
     local d = deco[row]
     if not (d and d.holder:IsShown() and d.recipeID) then return end
-    local name = row.Label and row.Label:GetText() or nil
-    local title, lines = RL.PipTip(d.pip:IsShown() and d.pip.eval or nil, d.recipeID, name)
+    local tip = GameTooltip
+    if not tip or (type(tip.IsForbidden) == "function" and tip:IsForbidden() == true) then return end
+    local e = d.pip:IsShown() and d.pip.eval or nil
+    local name = (row.Label and row.Label:GetText()) or L["Unknown"]
+    local suffix = (e and pipStyle(e)) and L["%s (%s)"]:format("", pipText(e)) or ""
+    local width = RL.TipWidth()
+    local inner = width - 2 * LIST.TIP_INSET
+    local title = RL.Fit(name, suffix, inner, measurer(tipLine(tip, 1), "GameTooltipHeaderText"))
+    local body = measurer(tipLine(tip, 2), "GameTooltipText")
+    local lines = { " " }   -- a gap under the header (round 5c, the owner)
+    for _, ln in ipairs(RL.ReagentLines(d.recipeID)) do
+        local room = inner - body(ln.right) - LIST.TIP_GAP - body(L["%s %s"]:format(ln.mark, ""))
+        ln.left = L["%s %s"]:format(ln.mark, RL.Fit(ln.name, "", room, body))
+        lines[#lines + 1] = ln
+    end
+    local barLine = #lines + 2   -- the title, the gap and the reagents, then the bar's first blank line
     local model = barModel(d.recipeID)
     if model then
         for _ = 1, LIST.TIP_BAR_LINES do lines[#lines + 1] = " " end
     end
+    profitLines(lines, d.recipeID)
     d.tipOn = true
+    hookTip(tip)
     hideTipBar()
     Tip.ShowLines(row, title, lines, "body",
         { skin = addonName, group = tipGroup, place = { prefer = "left" } })
-    local tip = GameTooltip
-    if model and tip and not (type(tip.IsForbidden) == "function" and tip:IsForbidden() == true) then
-        showTipBar(tip, model)
+    if type(tip.SetMinimumWidth) == "function" then
+        tip:SetMinimumWidth(width)
+        widened = true
+        tip:Show()                                         -- laid out again at the one width
+        if type(Tip.Replace) == "function" then Tip.Replace(tip) end
     end
+    if model then showTipBar(tip, model, barLine) end
 end
 
 local paintName   -- defined with the row decoration
@@ -311,7 +435,11 @@ local function decorate(row)
     if type(cover.SetMouseClickEnabled) == "function" then cover:SetMouseClickEnabled(false) end
     cover:SetScript("OnEnter", function() rowEnter(row) end)
     cover:SetScript("OnLeave", function() rowLeave(row) end)
-    local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, cover = cover }
+    -- The recipe's profit per craft at the row's right (round 5b, the owner): right-aligned.
+    local profit = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    profit:SetPoint("RIGHT", row, "RIGHT", -LIST.PROFIT_PAD, 0)
+    profit:SetJustifyH("RIGHT")
+    local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, cover = cover, profit = profit }
     deco[row] = d
     return d
 end
@@ -408,6 +536,19 @@ local function showPip(d, e)
     d.pip:Show()
 end
 
+-- The row's profit per craft (NS.RecipeCard.Profit's best: the auction house's, else the vendor's), a
+-- loss in `sem.danger`; nothing without a sale price, with a reagent unpriced, or with pips off.
+local function showProfit(d)
+    local p = NS.GetSetting("list.pips") == true and NS.RecipeCard.Profit(d.recipeID) or nil
+    if not (p and p.best) then
+        d.profit:Hide()
+        return
+    end
+    d.profit:SetText(NS.TreeCard.Coins(p.best))
+    tintText(d.profit, p.best < 0 and "sem.danger" or "text.body")
+    d.profit:Show()
+end
+
 -- Whether a row can show anything at all: a pip, or the filter's dim.
 local function rowsWanted()
     return NS.GetSetting("list.pips") == true or NS.State.listFilter == true
@@ -432,6 +573,7 @@ local function paintRow(row, data)
     local e = NS.Craft:Evaluate(id)
     local craftable = NS.Compat.RecipeLearned(id) and PIP[e.state] ~= nil   -- what the filter counts
     showPip(d, e)
+    showProfit(d)
     tintFill(d.dim, "tc.dim")
     d.dim:SetShown(NS.State.listFilter == true and not craftable)
     d.holder:Show()

@@ -11,8 +11,8 @@ where do I get it, and what mats am I holding?
   (vendor, crafted, gathered, dropped) from LibKa0s-Recipes-1.0 and, when installed, ForeverDB,
   docked beside the Professions window or in its own window, with a waypoint arrow to a source;
   its right pane is the recipe card (v0.2.0): the skill bar and thresholds, the skill-up chance, the
-  crafted item's Use text, the gathered reagents' sources, and a cost table priced from vendors and,
-  when Auctionator is loaded, its auction prices, with profit per skill-up; a reagent row shows the
+  gathered reagents' sources, and a cost table priced from vendors and, when Auctionator is loaded,
+  its auction prices, with the profit per craft; a reagent row shows the
   reagent card;
 - where a mat is used (round 3): the reagent card's Used in tab, and the mat view (a mats-bar slot's
   click, a row's Ctrl-click and the row menu, which also offers Show in Professions); v0.2.0's

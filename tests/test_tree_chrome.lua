@@ -117,7 +117,7 @@ test("tree rows: a recipe root and a crafted reagent with children draw as heade
     -- red under: the root drawn as a plain row, a band with a hairline or a stripe, a band color that a
     -- skin switch does not reach, or a gathered leaf drawn as a band
     local c = setup()
-    local NS, L = c.NS, c.NS.L
+    local NS = c.NS
     local RT, TR = NS.RecipeTree, NS.TreeRows
     assertEqual(NS.SKIN_TOKENS["tc.headerBg"].follow, "list.header.bg", "the band's fill follows list.header.bg")
     local roles, text = setmetatable({}, { __mode = "k" }), NS.Skin.Text
@@ -147,7 +147,7 @@ test("tree rows: a recipe root and a crafted reagent with children draw as heade
         assertFalse(on(last[row.frame], "stripe"), what .. ": no stripe")
         assertTrue(row.hairline == nil, what .. ": no hairline")
     end
-    assertEqual(root.cells.have:GetText(), L["×%d"]:format(1), "the root's craft count")
+    assertEqual(root.cells.have:GetText(), "", "the root shows no count (round 5b: the stepper went)")
     assertTrue(select(4, bar.bandBg:GetPoint(1)) > select(4, root.bandBg:GetPoint(1)), "the nested band is indented")
     assertFalse(TR.IsBand(view, herb.node), "a gathered reagent is a row")
     assertFalse(herb.bandBg:IsShown(), "with no band fill")

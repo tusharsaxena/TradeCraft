@@ -31,7 +31,8 @@ test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are
     view:PaintDetail()
     local es = NS.TreeCard.Entries(view)
     assertEqual(table.concat(headTexts(es), ","),
-        table.concat({ L["Skill"], L["Skill-up chance"], L["Use"], L["Gathered"], L["Cost"] }, ","), "the five heads in order")
+        table.concat({ L["Skill"], L["Skill-up chance"], L["Gathered"], L["Cost"], L["Profit / Loss"] }, ","),
+        "the five heads in order (round 5b: Profit / Loss; round 5c: no Use)")
     local CARD = NS.Constants.CARD
     assertEqual(CARD.SECTION_GAP, 8)
     for _, e in ipairs(es) do
@@ -50,7 +51,7 @@ test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are
     assertEqual(roles[NS.TreeCard.Head(view).sub[1]], "muted", "the craft counts muted")
     assertEqual(es[1].text, L["Skill"], "the line list opens on the first section")
     -- painted: each head sits 8 px under the line above it, in the heading role, on its band fill
-    for _, h in ipairs({ L["Use"], L["Gathered"], L["Cost"] }) do
+    for _, h in ipairs({ L["Gathered"], L["Cost"], L["Profit / Loss"] }) do
         local b, prev = buttonOf(view, (entryOf(es, h)))
         assertTrue(b ~= nil and prev ~= nil, h .. ": painted")
         local gapPx = (topOf(prev) - (prev.entry.h or NS.Constants.TREE.LINE_H)) - topOf(b)
@@ -62,7 +63,7 @@ test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are
     c.done()
 end)
 
-test("recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar, Use and caption take none", function()
+test("recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar takes none", function()
     -- red under: the card's rows unstriped (round 4, the owner: "the same header and alternating row
     -- pattern" as the Sources list), a stripe that runs on across sections, or a striped skill bar line
     local c = setup()
@@ -257,7 +258,7 @@ test("recipe card: a gathered line names where the herb comes from, never the it
     c.done()
 end)
 
-test("recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger", function()
+test("recipe card: the cost table right-aligns prices with coins, the source small and muted, and Total and the profits in gold, a loss in sem.danger", function()
     -- red under: a price inline with the name (not right-aligned), the plain "1g 2s 3c" while the
     -- client draws coins, the price source in body text, a total in body, or a loss not in danger
     local c = setup()
@@ -295,16 +296,15 @@ test("recipe card: the cost table right-aligns prices with coins, the source sma
     -- Review Focus 2: the name is bounded by the source, so a long one truncates
     local _, lrel, lrp = b.Text:GetPoint(2)
     assertTrue(lrel == note and lrp == "LEFT", "the name runs up to the source")
-    for _, name in ipairs({ L["Reagents"], L["Vendor sell price"], L["Auction price"] }) do
+    for _, name in ipairs({ L["Total"], L["Vendor profit"], L["Auction profit"] }) do
         local e = entryOf(es, name)
         assertTrue(e ~= nil, name .. ": a line")
         assertEqual(e.role, "heading", name .. ": in gold")
     end
-    assertEqual(entryOf(es, L["Reagents"]).right, "<coins 74>", "the total")
-    local sell = entryOf(es, L["Vendor sell price"]).right
-    assertTrue(has(sell, "<coins 60>"), "the sell value: " .. sell)
-    assertTrue(has(sell, hexOf(NS, "sem.danger") .. L["-%s"]:format("<coins 28>")), "the loss per skill-up in danger: " .. sell)
-    assertTrue(has(lines(NS), L["profit per skill-up"]), "the caption")
+    assertEqual(entryOf(es, L["Total"]).right, "<coins 74>", "the total")
+    assertEqual(entryOf(es, L["Vendor sell price"]).right, "<coins 60>", "the sell value alone (round 5b)")
+    local loss = entryOf(es, L["Vendor profit"]).right
+    assertTrue(has(loss, hexOf(NS, "sem.danger") .. L["-%s"]:format("<coins 14>")), "the loss per craft in danger: " .. loss)
     c.done()
 end)
 

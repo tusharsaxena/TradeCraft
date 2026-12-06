@@ -21,8 +21,7 @@ local _, NS = ...
 -- LATE DATA: a made item whose sell price the client has not cached is asked for once a session
 -- (NS.TreeModel:Request, the model's own once-a-session set) and listed in `waiting` (the view repaints
 -- on its ITEM_DATA_LOAD_RESULT); an uncached reagent's name is the model's (its pending set rebuilds the
--- tree); a Use spell whose description is not loaded yet is `useSpell` (the painter waits on it
--- through Compat.OnSpellLoad).
+-- tree). Round 5c took the Use text off the card, so the model reads none.
 --
 -- THE REAGENT CARD (RC.Reagent) answers held and needed (no price since round 3 R3); its Sources
 -- and Used in lists are modules/ReagentCard.lua's, whose source rows ask RC.ZoneOf for their zone.
@@ -222,7 +221,8 @@ local function outcome(unit, made, costs, chance, keep)
 end
 
 -- The cost table: each reagent priced (vendor first, then auction), the priced total, and the sell
--- and auction lines.
+-- and auction lines. `card` carries made, madeMin, chance and the `waiting` list an unloaded made item
+-- joins.
 local function costs(card, facts)
     local k = { rows = {}, total = 0, unpriced = 0 }
     for _, r in ipairs(facts and facts.reagents or {}) do
@@ -254,9 +254,27 @@ local function crafts(recipeID)
 end
 
 --- The recipe card for `recipeID` (see the header): { recipeID, name, made, madeMin, craftNow,
---- afterSub, thresholds, skill, chance, useText, useSpell, sources, costs, waiting }.
+--- afterSub, thresholds, skill, chance, sources, costs, waiting }.
 --- @param recipeID number
 --- @return table
+--- The profit per craft of `recipeID` (round 5b: the recipe list's row and its tooltip): { auction,
+--- sell, best, bestSource, partial }, `auction` net of the house's cut and `sell` at a vendor, each nil
+--- without its price or while a reagent is unpriced (`partial`); `best` the auction house's when it
+--- has one, else the vendor's, `bestSource` "auction" or "vendor".
+--- @param recipeID number
+--- @return table
+function RC.Profit(recipeID)
+    local facts = NS.RecipeFacts:Get(recipeID)
+    local card = { made = facts and facts.made, madeMin = math.max(1, tonumber(facts and facts.madeMin) or 1),
+                   waiting = {} }
+    local k = costs(card, facts)
+    local auction = k.auction and k.auction.profit or nil
+    local sell = k.sell and k.sell.profit or nil
+    local best, source = auction, auction and "auction" or nil
+    if best == nil and sell ~= nil then best, source = sell, "vendor" end
+    return { auction = auction, sell = sell, best = best, bestSource = source, partial = k.partial }
+end
+
 function RC.Recipe(recipeID)
     local facts = NS.RecipeFacts:Get(recipeID)
     local card = { recipeID = recipeID, waiting = {},
@@ -267,8 +285,6 @@ function RC.Recipe(recipeID)
     card.thresholds, card.skill = t, Compat.ProfessionSkill(recipeID)
     local learnable = t and card.skill and card.skill >= t.orange
     card.chance = learnable and RC.SkillUpChance(card.skill, t.yellow, t.gray) or nil
-    if card.made then card.useText, card.useSpell = Compat.ItemUseText(card.made) end
-    if card.useText then card.useSpell = nil end
     card.sources = gatheredSources(facts)
     card.costs = costs(card, facts)
     return card

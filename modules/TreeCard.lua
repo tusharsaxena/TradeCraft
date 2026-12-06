@@ -18,8 +18,7 @@ local addonName, NS = ...
 -- card list's and the tree's bands, its title in `heading` (GameFontNormal), C.CARD.SECTION_GAP px
 -- under the line above. A section's rows (a gathered reagent, a cost row and the totals) are
 -- C.CARD.ROW_H high and striped as the card list's rows (the skin's list stripe on every other row of
--- the section, the first plain); the Skill range note, the skill bar, the Use text and the caption
--- take no stripe. Every line keeps C.CARD.PAD px clear at both ends. Body lines are GameFontHighlight;
+-- the section, the first plain); the Skill range note and the skill bar take no stripe. Every line keeps C.CARD.PAD px clear at both ends. Body lines are GameFontHighlight;
 -- a line may carry a right-aligned value and a small muted note just before it, so a long name is
 -- cut before either.
 --
@@ -29,15 +28,15 @@ local addonName, NS = ...
 -- N", muted, left out when the orange start is no real learn rank, NS.RecipeCard.SkillBar's `open`;
 -- then the skill bar, modules/TreeCardBar.lua), only with thresholds in order and a skill;
 -- Skill-up chance (the head with the value at the right in its band's token, NS.RecipeCard.BandOf);
--- Use (the Use text, word-wrapped onto as many lines as it needs, C.CARD.WRAP characters each: the
--- pane's lines never wrap); Gathered (each gathered reagent's name, and where it comes from at the
+-- (round 5c, the owner: no Use section) Gathered (each gathered reagent's name, and where it comes from at the
 -- right, small and muted, NS.RecipeCard.Gathered); Cost (each reagent as "name ×n", or the name alone
 -- for one, its price source as the note (vendor, or Auctionator) and
--- its price at the right in coins, NS.TreeCard.Coins; then Reagents, the total, marked partial while
--- a reagent is unpriced, Vendor sell price and Auction price (the value net of the house's cut),
--- those three in `heading`, each sale with its profit after the value, a loss in `sem.danger`, and a
--- muted caption under them saying what the profit is: per skill-up, per craft without a chance, per
--- craft with "no skill-ups" at or above gray, or "N reagents have no price" while partial).
+-- its price at the right in coins, NS.TreeCard.Coins; then Total (round 5c: was Reagents), marked
+-- partial while a reagent is unpriced, in `heading`); Profit / Loss (round 5b, the owner: "split
+-- them up"): Vendor sell price and Auction price (the value net of the house's cut) each on its own
+-- row, its profit per craft on the next (Vendor profit, Auction profit, in `heading`, a loss in
+-- `sem.danger`; none while partial). Round 5c took off the caption and the cut note, and with the
+-- caption the profit per skill-up: the card's profit is per craft, as the row and its tooltip read.
 --
 -- THE REAGENT CARD: the header's icon is the node's, its name the reagent's, its first sub-line
 -- "<kind> · held N · needed N" (the kind as the row's Source column words it), its second the row's
@@ -54,11 +53,7 @@ local addonName, NS = ...
 -- LINES (and the header's) are built once per rebuild and selection (the view drops `srcCache` on both), and again after
 -- a skin switch (a loss carries its color as an escape; the pane is registered with NS.SkinPaint).
 -- Late data repaints: the items the card waits on go to the view (NS.TreeView.WaitForItems, its
--- ITEM_DATA_LOAD_RESULT path), and a Use spell still loading is waited on through Compat.OnSpellLoad,
--- ONCE A SESSION per spell (a spell that loads with an empty description is never waited on again).
--- Its callback queues the repaint for the next frame (NS.TreeView.QueueDetail) and only while the same
--- row is selected: the client runs the callback at once for a cached spell, and a repaint from inside
--- it would rebuild the card, which would wait again, without end.
+-- ITEM_DATA_LOAD_RESULT path).
 --
 -- In test mode (a static view) the recipe card is NS.TestMode.CardSample() and a reagent card reads
 -- the sample node and NS.TestMode.ReagentLists() alone: nothing live is read.
@@ -132,22 +127,6 @@ local function stripes(out)
     return out
 end
 
--- `text` word-wrapped into lines of at most `width` characters (a longer word stands alone), its line
--- breaks folded into spaces.
-local function wrap(text, width)
-    local lines, cur = {}, nil
-    for word in text:gsub("[\r\n]+", " "):gmatch("%S+") do
-        if cur and #cur + 1 + #word > width then
-            lines[#lines + 1] = cur
-            cur = word
-        else
-            cur = cur and (cur .. " " .. word) or word
-        end
-    end
-    lines[#lines + 1] = cur
-    return lines
-end
-
 -- The price source's word: Auctionator for an auction price (the only auction source, modules/Prices.lua).
 local function sourceWord(source) return source == "auction" and L["Auctionator"] or L["vendor"] end
 
@@ -167,11 +146,6 @@ local function skillLines(out, card)
     end
 end
 
-local function useLines(out, text)
-    head(out, L["Use"])
-    for _, part in ipairs(wrap(text, C.CARD.WRAP)) do add(out, part) end
-end
-
 local function gatheredLines(out, sources)
     if #sources == 0 then return end
     head(out, L["Gathered"])
@@ -185,32 +159,21 @@ local function costRow(out, r)
     row(out, name, { note = sourceWord(r.source), right = Card.Coins(r.total) })
 end
 
--- The profit shown after a sale's value: per skill-up with a chance, else per craft; none while partial.
-local function profitOf(card, o)
-    if card.costs.partial then return nil end
-    if card.chance and card.chance > 0 then return o.perSkillUp end
-    return o.profit
-end
-
-local function saleText(card, o)
-    local value = Card.Coins(o.value)
-    local profit = profitOf(card, o)
-    if not profit then return value end
+-- A sale's profit per craft in coins, a loss in `sem.danger`; nil while partial (the model's nil).
+local function profitText(o)
+    local profit = o and o.profit
+    if not profit then return nil end
     local p = Card.Coins(profit)
     if profit < 0 then p = tint("sem.danger", p) end
-    return L["%s  %s"]:format(value, p)
+    return p
 end
 
--- What the profit figures are (see the header).
-local function caption(card)
-    local k = card.costs
-    if k.partial then
-        local fmt = k.unpriced == 1 and L["Profit: %d reagent has no price"] or L["Profit: %d reagents have no price"]
-        return fmt:format(k.unpriced)
-    end
-    if card.chance == nil then return L["profit per craft"] end
-    if card.chance <= 0 then return L["%s · %s"]:format(L["profit per craft"], L["no skill-ups"]) end
-    return L["profit per skill-up"]
+-- One sale: its price on a row, its profit on the next (none while partial or unpriced).
+local function saleRows(out, o, label, profitLabel, missing)
+    if not o then return row(out, label, { right = missing, rightRole = "muted" }) end
+    row(out, label, { right = Card.Coins(o.value) })
+    local p = profitText(o)
+    if p then row(out, profitLabel, { role = "heading", right = p }) end
 end
 
 local function costLines(out, card)
@@ -218,14 +181,11 @@ local function costLines(out, card)
     head(out, L["Cost"])
     for _, r in ipairs(k.rows) do costRow(out, r) end
     local total = Card.Coins(k.total)
-    row(out, L["Reagents"], { role = "heading", right = k.partial and L["%s (partial)"]:format(total) or total })
+    row(out, L["Total"], { role = "heading", right = k.partial and L["%s (partial)"]:format(total) or total })
     if not card.made then return end
-    row(out, L["Vendor sell price"], { role = "heading", right = k.sell and saleText(card, k.sell) or L["no price"],
-                                       rightRole = not k.sell and "muted" or nil })
-    row(out, L["Auction price"], { role = "heading",
-                                   right = k.auction and saleText(card, k.auction) or L["No auction data"],
-                                   rightRole = not k.auction and "muted" or nil })
-    if k.sell or k.auction then add(out, "", { right = caption(card), rightRole = "muted", rightFont = "small" }) end
+    head(out, L["Profit / Loss"])
+    saleRows(out, k.sell, L["Vendor sell price"], L["Vendor profit"], L["no price"])
+    saleRows(out, k.auction, L["Auction price"], L["Auction profit"], L["No auction data"])
 end
 
 --- The recipe card's lines for `card` (NS.RecipeCard.Recipe's answer, or test mode's sample), under
@@ -234,7 +194,6 @@ end
 function Card.RecipeLines(card)
     local out = {}
     skillLines(out, card)
-    if card.useText then useLines(out, card.useText) end
     gatheredLines(out, card.sources)
     costLines(out, card)
     return stripes(out)
@@ -270,21 +229,6 @@ end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────
 
--- The Use spells already waited on this session (see the header): one wait per spell, ever.
-local waited = {}
-
--- Repaint the pane next frame once `spellID`'s data has loaded, while `node`'s row is still selected.
-local function waitSpell(view, node, spellID)
-    if waited[spellID] then return end
-    waited[spellID] = true
-    local key = node.key
-    NS.Compat.OnSpellLoad(spellID, function()
-        local cur = view:SelectedNode()
-        if NS.IsStoodDown() or not view:IsOpen() or not cur or cur.key ~= key then return end
-        NS.TreeView.QueueDetail(view)
-    end)
-end
-
 -- The card's lines, its header and, for a reagent, its lists' models for `node` (nil and no header
 -- with no node). In test mode the recipe card is the sample's and a reagent card reads the sample node
 -- and the sample lists, nothing live.
@@ -304,7 +248,6 @@ local function build(view, node)
     end
     local card = NS.RecipeCard.Recipe(node.recipeID)
     NS.TreeView.WaitForItems(view, card.waiting)
-    if card.useSpell then waitSpell(view, node, card.useSpell) end
     return Card.RecipeLines(card), recipeHead(node, card)
 end
 

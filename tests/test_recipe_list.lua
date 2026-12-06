@@ -232,10 +232,11 @@ test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` an
     assertEqual(seen.title, L["%s (%s)"]:format("Fixture Potion", "1/2"), "titled with the recipe and its pip")
     assertEqual(seen.kind, "body", "beside the Professions window")
     local facts = NS.RecipeFacts:Get(I.potion)
-    assertEqual(#seen.lines, #facts.reagents, "a line per reagent and nothing else")
+    assertEqual(#seen.lines, #facts.reagents + 2, "the header's gap, a line per reagent, then the vendor profit")
+    assertEqual(seen.lines[1], " ", "the header's gap (round 5c)")
     local colors = {}
     for i, slot in ipairs(facts.reagents) do
-        local line, have = seen.lines[i], NS.Counts:Have(slot.item)
+        local line, have = seen.lines[i + 1], NS.Counts:Have(slot.item)
         local ok = have >= slot.count
         assertEqual(line.right, L["%d/%d"]:format(have, slot.count), "reagent " .. i .. ": held/needed")
         assertEqual(line.rightToken, ok and "tc.pipFull" or "tc.pipPartial", "reagent " .. i .. ": the Have color")
@@ -772,15 +773,15 @@ test("recipe list: the row tooltip carries a mini skill bar under the reagents, 
     assertTrue(bar ~= nil and bar:IsShown(), "the bar shows")
     assertTrue(bar:GetParent() == c.m.GameTooltip, "inside the tooltip")
     assertEqual(bar.model and bar.model.skill, 233, "the recipe's bar at the player's skill")
-    assertEqual(#seen.lines, reagents + LIST.TIP_BAR_LINES, "room reserved under the reagents")
-    assertEqual(seen.lines[#seen.lines], " ", "blank lines")
+    assertEqual(#seen.lines, reagents + LIST.TIP_BAR_LINES + 2, "the gap, room reserved under the reagents, the vendor profit after")
+    assertEqual(seen.lines[reagents + 2], " ", "blank lines")
     assertEqual(scale, LIST.TIP_BAR_SCALE, "a mini version")
     row:__fire("OnLeave")
     assertFalse(bar:IsShown(), "gone with the tooltip")
     diff.th = nil
     row:__fire("OnEnter")
     assertFalse(bar:IsShown(), "no thresholds: no bar")
-    assertEqual(#seen.lines, reagents, "and no room for one")
+    assertEqual(#seen.lines, reagents + 2, "and no room for one: the vendor profit right after")
     Tip.ShowLines = real
     diff.restore()
     c.fake.restore()
@@ -810,5 +811,151 @@ test("recipe list: the row tooltip opens left of the Professions window, the doc
     assertTrue(g == NS.Compat.ProfessionsFrame(), "a floating tree is not in the group")
     RT.IsShown, RT.Placement, RT.Frame = isShown, placement, frame
     Tip.ShowLines = real
+    c.fake.restore()
+end)
+
+-- Round 5b: prices every reagent at 10c a unit, the made item `sell` at a vendor and `auction` there.
+local function prices(c, sell, auction)
+    local P = c.NS.Prices
+    local real = { P.Unit, P.Sell, P.Auction, c.NS.Compat.ItemSellPrice }
+    P.Unit = function() return 10, "vendor" end
+    P.Sell = function() return sell end
+    P.Auction = function() return auction end
+    c.NS.Compat.ItemSellPrice = function() return sell or 0 end
+    return function() P.Unit, P.Sell, P.Auction, c.NS.Compat.ItemSellPrice = real[1], real[2], real[3], real[4] end
+end
+
+test("recipe list: each recipe row shows its profit per craft at its right, the auction house's first, a loss in danger", function()
+    -- red under: no profit on the row (round 5b, the owner: "on the RHS of this element (for every row)
+    -- put the profit/loss made by crafting this (per craft) ... AH price if available, else vendor")
+    local c, P = setup()
+    local NS = c.NS
+    local restore = prices(c, 1, 500)
+    local row, data = P.make(I.dagger)
+    P.init(row, data)
+    local d = NS.RecipeList.Deco(row)
+    local p = NS.RecipeCard.Profit(I.dagger)
+    assertEqual(p.bestSource, "auction")
+    assertEqual(d.profit:GetText(), NS.TreeCard.Coins(p.best), "the auction profit")
+    local pt, rel, rp = d.profit:GetPoint(1)
+    assertTrue(pt == "RIGHT" and rel == row and rp == "RIGHT", "right-aligned on the row")
+    assertEqual(d.profit:GetJustifyH(), "RIGHT")
+    restore()
+    restore = prices(c, 1, nil)
+    P.init(row, data)
+    p = NS.RecipeCard.Profit(I.dagger)
+    assertEqual(p.bestSource, "vendor", "no auction data: the vendor's")
+    assertTrue(p.best < 0, "a loss at 1c")
+    assertEqual(d.profit:GetText(), NS.TreeCard.Coins(p.best))
+    assertEqual(select(1, d.profit:GetTextColor()), (NS.SkinColor("sem.danger")), "a loss in danger")
+    restore()
+    restore = prices(c, nil, nil)
+    P.init(row, data)
+    assertFalse(d.profit:IsShown(), "no sale price: nothing")
+    restore()
+    c.fake.restore()
+end)
+
+test("recipe list: RL.Fit cuts a line to a width with an ellipsis, keeping a suffix", function()
+    -- red under: a long recipe name widening the tooltip (round 5b, the owner: "truncate the first row")
+    local NS = T.newAddon()
+    local RL = NS.RecipeList
+    local function measure(s) return #s * 6 end
+    assertEqual(RL.Fit("Short", " (0/3)", 200, measure), "Short (0/3)", "fits: untouched")
+    local out = RL.Fit("A Very Long Recipe Name Indeed", " (0/3)", 120, measure)
+    assertTrue(measure(out) <= 120, "fits the width: " .. out)
+    assertTrue(out:find(NS.L["…"], 1, true) ~= nil, "an ellipsis")
+    assertTrue(out:sub(-6) == " (0/3)", "the pip kept")
+end)
+
+test("recipe list: the row tooltip is one width, the profit under the skill bar, vendor always, auction when priced", function()
+    -- red under: a tooltip as wide as its name (round 5b, the owner: "make the recipe row tooltip a
+    -- constant width"), or no profit in it ("add the profit loss below the skill up bar")
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RL, LIST = NS.RecipeList, NS.Constants.RECIPE_LIST
+    local diff = difficulty(c, BANDS, 233)
+    local restore = prices(c, 1, 500)
+    local row = P.row(I.dagger)
+    local tip = c.m.GameTooltip
+    local minW
+    rawset(tip, "SetMinimumWidth", function(_, w) minW = w end)
+    rawset(tip, "GetName", function() return "GameTooltip" end)
+    local reagents = #NS.RecipeFacts:Get(I.dagger).reagents
+    local blank = c.m.CreateFrame("Frame"):CreateFontString(nil, "OVERLAY")
+    rawset(blank, "GetTop", function() return nil end)   -- not laid out: the bar's fixed gap
+    _G["GameTooltipTextLeft" .. (reagents + 3)] = blank   -- the client's named tooltip line
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(_, _, lines) seen = lines end
+    row:__fire("OnEnter")
+    assertEqual(minW, RL.TipWidth(), "the one width")
+    assertTrue(RL.TipWidth() >= LIST.TIP_MIN_W, "at least TIP_MIN_W")
+    local n = #seen
+    assertEqual(seen[n - 1].left, L["Auction profit"], "auction profit when priced")
+    assertEqual(seen[n].left, L["Vendor profit"], "vendor profit always, last")
+    assertEqual(seen[reagents + 2], " ", "the bar's room right after the reagents")
+    local _, rel = RL.TipBar():GetPoint(1)
+    assertTrue(rel == blank, "the bar laid on its first blank line, so the profit sits under it")
+    row:__fire("OnLeave")
+    tip:__fire("OnHide")
+    assertEqual(minW, 0, "the width given back when the tooltip hides")
+    restore()
+    restore = prices(c, 1, nil)
+    row:__fire("OnEnter")
+    assertEqual(seen[#seen].left, L["Vendor profit"])
+    assertTrue(seen[#seen - 1].left ~= L["Auction profit"], "no auction data: no auction line")
+    restore()
+    restore = prices(c, nil, nil)
+    row:__fire("OnEnter")
+    assertEqual(seen[#seen].right, L["no price"], "no vendor price: says so")
+    Tip.ShowLines = real
+    _G["GameTooltipTextLeft" .. (reagents + 3)] = nil
+    restore()
+    diff.restore()
+    c.fake.restore()
+end)
+
+test("recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text", function()
+    -- red under: the reagents tight under the title, the bar tight against the reagents or the profit,
+    -- or a bar narrower than the tooltip (round 5c, the owner: "span the width of the tooltip (account
+    -- for LHS and RHS gutter gap)", "a small gap below the header", "above and below the skill bar")
+    local c, P = setup()
+    local NS = c.NS
+    local RL, LIST, CARD = NS.RecipeList, NS.Constants.RECIPE_LIST, NS.Constants.CARD
+    local diff = difficulty(c, BANDS, 233)
+    local row = P.row(I.dagger)
+    local tip = c.m.GameTooltip
+    rawset(tip, "GetName", function() return "GameTooltip" end)
+    rawset(tip, "GetWidth", function() return 300 end)
+    local reagents = #NS.RecipeFacts:Get(I.dagger).reagents
+    local first = reagents + 3                       -- the title, the header's gap, the reagents
+    local after = first + LIST.TIP_BAR_LINES         -- the first profit line
+    local holder = c.m.CreateFrame("Frame")
+    local top = holder:CreateFontString(nil, "OVERLAY")
+    local below = holder:CreateFontString(nil, "OVERLAY")
+    rawset(top, "GetTop", function() return 200 end)
+    rawset(below, "GetTop", function() return 140 end)
+    _G["GameTooltipTextLeft" .. first], _G["GameTooltipTextLeft" .. after] = top, below
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(_, _, lines) seen = lines end
+    row:__fire("OnEnter")
+    local bar, width = RL.TipBar(), nil
+    rawset(bar, "SetWidth", function(_, w) width = w end)
+    row:__fire("OnEnter")
+    assertEqual(seen[1], " ", "a gap under the header")
+    for i = first - 1, after - 2 do assertEqual(seen[i], " ", "the bar's room, line " .. i) end
+    local s = LIST.TIP_BAR_SCALE
+    assertTrue(math.abs(width - (300 - 2 * LIST.TIP_INSET) / s) < 1e-6, "the tooltip's width less its gutters: " .. tostring(width))
+    local pt, rel, rp, x, y = bar:GetPoint(1)
+    assertTrue(pt == "TOPLEFT" and rel == top and rp == "TOPLEFT" and x == 0, "on its first line")
+    local gap = (60 - CARD.BAR_LINE_H * s) / 2
+    assertTrue(gap > 0, "room to spare in the fixture")
+    local want = -(CARD.OUTER + CARD.TRI_H + 1 + gap / s)
+    assertTrue(math.abs(y - want) < 1e-6, "centered in its room, an even gap above and below: " .. tostring(y))
+    Tip.ShowLines = real
+    _G["GameTooltipTextLeft" .. first], _G["GameTooltipTextLeft" .. after] = nil, nil
+    diff.restore()
     c.fake.restore()
 end)
