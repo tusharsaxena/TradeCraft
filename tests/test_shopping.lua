@@ -933,3 +933,49 @@ test("shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the l
     assertTrue(c.NS.ShoppingWindow.IsShown(), "and the list opens")
     c.done()
 end)
+
+test("shopping window: each row's − + × under the pointer change the need and remove", function()
+    -- red under: no way to change what the list holds (round 5, the owner: "add controls to
+    -- add/remove/change qty of items")
+    local c = setup()
+    local NS, SH = c.NS, c.NS.Shopping
+    SH:Add(KIT, 1)                                -- 3 ore, none held
+    NS.ShoppingWindow.Show({})
+    local r = c.row(F.ore)
+    assertTrue(r ~= nil, "the ore's row")
+    for _, k in ipairs({ "minus", "plus", "remove" }) do
+        assertTrue(r[k] ~= nil, k .. " built")
+        assertFalse(r[k]:IsShown(), k .. " hidden at rest")
+    end
+    r:__fire("OnEnter")
+    for _, k in ipairs({ "minus", "plus", "remove" }) do assertTrue(r[k]:IsShown(), k .. " shown under the pointer") end
+    r:__fire("OnLeave")
+    assertFalse(r.plus:IsShown(), "gone when the pointer leaves")
+    r.plus:__fire("OnClick", "LeftButton")
+    assertEqual(c.entry(F.ore).n, 4, "+: one more")
+    c.row(F.ore).minus:__fire("OnClick", "LeftButton")
+    assertEqual(c.entry(F.ore).n, 3, "−: one fewer")
+    c.row(F.ore).remove:__fire("OnClick", "LeftButton")
+    assertTrue(c.entry(F.ore) == nil, "×: off the list")
+    assertTrue(c.row(F.ore) == nil, "and off the window")
+    c.done()
+end)
+
+test("shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it", function()
+    -- red under: an entry left at 0 to buy, kept forever out of sight
+    local c = setup()
+    local SH = c.NS.Shopping
+    c.bags[F.ore] = 2
+    SH:Add(KIT, 1)                                -- need 3, 2 held: 1 to buy
+    assertEqual(c.entry(F.ore).n, 1)
+    assertEqual(c.entry(F.ore).need, 3, "the gross need")
+    local before = c.changed
+    assertTrue(SH:SetNeed(F.ore, 2), "set")
+    assertTrue(c.entry(F.ore) == nil, "need 2 with 2 held: nothing to buy, off the list")
+    assertTrue(c.changed > before, "SHOP_CHANGED")
+    SH:Add(KIT, 1)
+    assertTrue(SH:SetNeed(F.ore, 0))
+    assertTrue(c.entry(F.ore) == nil, "0 removes")
+    assertFalse(SH:SetNeed(F.ore, 5), "not on the list: nothing set")
+    c.done()
+end)

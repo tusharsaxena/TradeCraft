@@ -13,6 +13,11 @@ local addonName, NS = ...
 -- missing mats" left, Later and Buy right) and the library Footer (the total left, `v<version>`
 -- right). The title bar takes the skin's title.height through the chrome (D7 retired).
 --
+-- ROUND 5: under the pointer each row shows − + × (NS.TreeChrome.QtyControls) left of the Need
+-- column: − and + move the item's gross need by one (NS.Shopping:SetNeed; − down to what the bags hold
+-- takes it off), × removes it. The title bar drags the window, always (no lock); the drop is kept
+-- per character (char.shopPoint) and used whenever it opens away from a vendor.
+--
 -- BUYING: BuyMerchantItem (through NS.Compat.BuyMerchantItem) is called from one place, the Buy
 -- button's OnClick (`buy` below, local, reached by nothing else): never on MERCHANT_SHOW, a
 -- refresh, Later or a list change; never in combat (refused with one chat line); never while stood
@@ -26,7 +31,7 @@ local addonName, NS = ...
 -- click until the list changes or BUY_SETTLE seconds pass, so a second click cannot buy the same
 -- row again before the first purchase lands.
 --
--- The window is ours: anchored to MerchantFrame's right edge (an anchor, never a field written on
+-- The window is ours: at a vendor anchored to MerchantFrame's right edge (an anchor, never a field written on
 -- it, never a hook on it), at the window tier (HIGH: opened on demand), closed by Escape
 -- (UISpecialFrames), and it takes nothing protected, so it shows and hides in combat.
 
@@ -152,22 +157,31 @@ local function showTip(r)
     Tip.ShowLines(r, itemName(info.itemID), tipLines(info), "body", { skin = addonName, group = tipGroup })
 end
 
+-- Whether the pointer is on the row now (the box is inside it): the hover is read from the pointer at
+-- paint time, never from a flag a hidden row kept.
+local function overRow(r)
+    return type(r.IsMouseOver) == "function" and r:IsMouseOver() == true
+end
+
+-- The row's − + × controls under the pointer, the name cut before them while they show.
+local function showControls(r, on)
+    NS.TreeChrome.ShowQtyControls(r, on)
+    r.name:SetPoint("RIGHT", on and r.minus or r.need, "LEFT", -TREE.GAP, 0)
+    r.note:SetPoint("RIGHT", on and r.minus or r.need, "LEFT", -TREE.GAP, 0)
+end
+
 local function enterRow(r)
     r.hover = true
     wash(r)
+    showControls(r, true)
     showTip(r)
 end
 
 local function leaveRow(r)
     r.hover = false
     wash(r)
+    showControls(r, overRow(r))   -- onto a control: the pointer is still on the row
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, r) end
-end
-
--- Whether the pointer is on the row now (the box is inside it): the hover is read from the pointer at
--- paint time, never from a flag a hidden row kept.
-local function overRow(r)
-    return type(r.IsMouseOver) == "function" and r:IsMouseOver() == true
 end
 
 -- A row leaving the screen (a relayout, the window closing) drops its hover and its tooltip.
@@ -200,6 +214,13 @@ local function paintRow(r, info)
         r.hover = false
         wash(r)
     end
+end
+
+-- A row's − or +: the item's gross need (what every add summed) moved by one.
+local function bump(r, delta)
+    local info = rowInfo[r]
+    if not info then return end
+    NS.Shopping:SetNeed(info.itemID, (info.gross or info.need or 0) + delta)
 end
 
 local function onCheck(self)
@@ -252,6 +273,19 @@ local function newRow()
     r.note:SetWordWrap(false)
     NS.Skin.Text(r.price, "body")
     NS.Skin.Text(r.note, "muted")
+    -- Round 5: − + × under the pointer, left of the Need column (the gross need, by one item).
+    NS.TreeChrome.QtyControls(r, {
+        anchor = r.need,
+        tips = { minus = L["Need one fewer"], plus = L["Need one more"], remove = L["Remove"] },
+        onMinus = function(row) bump(row, -1) end,
+        onPlus = function(row) bump(row, 1) end,
+        onRemove = function(row)
+            local info = rowInfo[row]
+            if info then NS.Shopping:Remove(info.itemID) end
+        end,
+        onEnter = function() r.hover = true; wash(r); showControls(r, true) end,
+        onLeave = function() if overRow(r) then enterRow(r) else leaveRow(r) end end,
+    })
     return r
 end
 
@@ -264,11 +298,11 @@ local function entries(matches)
     for _, e in ipairs(NS.Shopping:List()) do
         local m = byItem[e.itemID]
         if m then
-            sold[#sold + 1] = { itemID = e.itemID, n = m.n, need = e.n, sold = true, checked = not unticked[e.itemID],
-                                index = m.index, price = m.price, ["for"] = e["for"] }
+            sold[#sold + 1] = { itemID = e.itemID, n = m.n, need = e.n, gross = e.need, sold = true,
+                                checked = not unticked[e.itemID], index = m.index, price = m.price, ["for"] = e["for"] }
         else
-            unsold[#unsold + 1] = { itemID = e.itemID, n = e.n, need = e.n, sold = false, checked = false,
-                                    ["for"] = e["for"] }
+            unsold[#unsold + 1] = { itemID = e.itemID, n = e.n, need = e.n, gross = e.need, sold = false,
+                                    checked = false, ["for"] = e["for"] }
         end
     end
     for _, u in ipairs(unsold) do sold[#sold + 1] = u end

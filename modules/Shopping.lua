@@ -163,6 +163,24 @@ function SH:Remove(itemID)
     return true
 end
 
+--- Set what the list needs of `itemID` in all (the shopping window's − and +, round 5): what is left
+--- to buy is that less what the bags hold, and an item that leaves nothing to buy, or a need of 0 or
+--- less, comes off the list. False when the item is not listed.
+--- @param itemID number
+--- @param need number
+--- @return boolean
+function SH:SetNeed(itemID, need)
+    local list = store()
+    local entry, i = find(list, itemID)
+    if not entry then return false end
+    need = math.floor(tonumber(need) or 0)
+    entry.need = need
+    entry.n = need > 0 and outstanding(entry) or 0
+    if entry.n == 0 then table.remove(list, i) end
+    changed()
+    return true
+end
+
 --- Empty the list.
 function SH:Clear()
     local list = store()

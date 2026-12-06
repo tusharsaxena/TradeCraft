@@ -7,7 +7,9 @@ local _, NS = ...
 -- height, filled in `tc.headerBg` with no hairline; the fold chevron (`chevron-down` open,
 -- `chevron-right` folded) at its left (the mockup's 26 px band, 6 px side pad and gap), the recipe's name in the `heading` token (GameFontNormal), cut
 -- before the count; the count (`×N`) at its right in `tc.pipFull`, the Recipe tree's root count. A
--- plain left click is the host's (it folds the band); a modified click does nothing.
+-- plain left click is the host's (it folds the band); a modified click does nothing. Round 5: under
+-- the pointer − + × (NS.TreeChrome.QtyControls) show left of the count, the host's crafts by one and
+-- stop tracking; their clicks are theirs, never the band's fold.
 --
 -- THE MAT ROW: the item's name (GameFontHighlightSmall, `body`) on its own line, and under it a
 -- Character Ledger-style bar the row's width: a 1 px edge in `tc.barEdge`, a dark trough in
@@ -61,11 +63,23 @@ end
 
 -- ── the band ────────────────────────────────────────────────────────────────────────────────
 
---- A recipe's header band on `parent`; `onClick(band, button)` runs on a left click.
+-- The band's − + × under the pointer, the name cut before them while they show.
+local function overBand(b) return type(b.IsMouseOver) == "function" and b:IsMouseOver() == true end
+
+local function showControls(b, on)
+    if not b.minus then return end
+    NS.TreeChrome.ShowQtyControls(b, on)
+    b.label:SetPoint("RIGHT", on and b.minus or b.count, "LEFT", -TRK.GAP, 0)
+end
+
+--- A recipe's header band on `parent`; `onClick(band, button)` runs on a left click. With `controls`
+--- ({ onMinus, onPlus, onRemove }, each given the band; round 5) it carries − + × left of its count,
+--- shown while the pointer is on it; a click on one is that control's, never the band's fold.
 --- @param parent table
 --- @param onClick function
+--- @param controls table|nil
 --- @return table band
-function TRR.NewBand(parent, onClick)
+function TRR.NewBand(parent, onClick, controls)
     local b = CreateFrame("Button", nil, parent)
     b:SetHeight(TRK.BAND_H)
     b:RegisterForClicks("LeftButtonUp")
@@ -86,6 +100,17 @@ function TRR.NewBand(parent, onClick)
     b.label:SetWordWrap(false)
     NS.Skin.Text(b.label, "heading")
     b:SetScript("OnClick", function(self, button) onBandClick(self, button, onClick) end)
+    if controls then
+        NS.TreeChrome.QtyControls(b, {
+            anchor = b.count,
+            tips = { minus = L["One craft fewer"], plus = L["One more craft"], remove = L["Stop tracking"] },
+            onMinus = controls.onMinus, onPlus = controls.onPlus, onRemove = controls.onRemove,
+            onEnter = function() showControls(b, true) end,
+            onLeave = function() showControls(b, overBand(b)) end,
+        })
+        b:SetScript("OnEnter", function(self) showControls(self, true) end)
+        b:SetScript("OnLeave", function(self) showControls(self, overBand(self)) end)
+    end
     return b
 end
 

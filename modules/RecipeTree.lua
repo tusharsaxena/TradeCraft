@@ -270,6 +270,8 @@ local function extras()
     return {
         { key = "shop", icon = art("cart"), glyph = L["$"], onClick = function() NS.ShoppingWindow.Toggle() end,
           tip = L["Show or hide the shopping list"] },
+        { key = "track", icon = art("task"), glyph = L["T"], onClick = function() NS.Tracker.Toggle() end,
+          tip = L["Show or hide the tracker"] },
         { key = "fold", icon = art("chevron-left"), glyph = L["«"], onClick = function() RT.Fold() end,
           tip = L["Hide the details pane"] },
         { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },

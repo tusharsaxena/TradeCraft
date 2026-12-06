@@ -106,7 +106,7 @@ C.TREE = {
     LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112,
     QTY_MAX = 99, PAD = 6, GAP = 4, SPLIT_GAP = 8,
     COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, SEL_EDGE = 3, NAME_MIN_W = 120,
-    SHOP_W_FOLDED = 60, HAIRLINE_W = 1,
+    SHOP_W_FOLDED = 60, HAIRLINE_W = 1, CTL = 14, CTL_GAP = 2,
 }
 -- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px. The body is
 -- 1 px in from each side (the chrome's BodyWidth), so the folded pane draws 328 px with PAD each side.

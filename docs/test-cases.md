@@ -328,11 +328,12 @@ Total.
 - tree reopen: test mode's sample window covers it, and its end brings it back
 - tree reopen: nothing is built with no Professions window
 
-### test_tree_chrome.lua (16)
+### test_tree_chrome.lua (17)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
-- tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark
+- tree chrome: the title marks are shop, track, fold, dock, lock, settings, close; no swap mark
 - tree chrome: the shop mark toggles the shopping list
+- tree chrome: the track mark toggles the tracker, and the toggle is remembered
 - tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
 - tree rows: no row carries sub-text under its name
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
@@ -580,7 +581,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (46)
+### test_shopping.lua (48)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -628,8 +629,10 @@ Total.
 - shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant
 - shopping window: movable and clamped on screen from its build
 - shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list
+- shopping window: each row's − + × under the pointer change the need and remove
+- shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
 
-### test_tracker.lua (23)
+### test_tracker.lua (24)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -654,6 +657,7 @@ Total.
 - tracker: it updates in combat and takes nothing protected
 - tracker: its close mark is remembered per character, so a reload does not bring it back
 - tracker: with char.trackerOpen false in the store it stays away after a reload; a Track or /tc track opens it and remembers
+- tracker: each band's − + × change the crafts and remove, and a control's click does not fold the band
 
 ### test_probe.lua (8)
 
@@ -892,7 +896,7 @@ Total.
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 41 |
 | test_tree_reopen.lua | 20 |
-| test_tree_chrome.lua | 16 |
+| test_tree_chrome.lua | 17 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
 | test_recipe_card.lua | 22 |
@@ -905,8 +909,8 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 46 |
-| test_tracker.lua | 23 |
+| test_shopping.lua | 48 |
+| test_tracker.lua | 24 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
@@ -928,4 +932,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **702** |
+| **Total** | **706** |

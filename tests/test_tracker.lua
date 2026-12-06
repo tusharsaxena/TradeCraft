@@ -540,3 +540,30 @@ test("tracker: with char.trackerOpen false in the store it stays away after a re
     assertFalse(NS.Tracker.IsShown(), "and its end leaves the player's close")
     c.done()
 end)
+
+test("tracker: each band's − + × change the crafts and remove, and a control's click does not fold the band", function()
+    -- red under: a count that only Track ×N on the tree can change (round 5, the owner)
+    local c = setup()
+    local NS, TR = c.NS, c.NS.Tracker
+    TR:Add(I.dagger, 1)
+    local function band() return TR.Rows()[1] end
+    local function leaves() return #TR.Rows() - 1 end
+    local open = leaves()
+    assertTrue(open > 0, "precondition: the band is open")
+    for _, k in ipairs({ "minus", "plus", "remove" }) do assertFalse(band()[k]:IsShown(), k .. " hidden at rest") end
+    band():__fire("OnEnter")
+    assertTrue(band().plus:IsShown(), "shown under the pointer")
+    band():__fire("OnLeave")
+    assertFalse(band().plus:IsShown(), "gone when it leaves")
+    band().plus:__fire("OnClick", "LeftButton")
+    assertEqual(TR:List()[1].qty, 2, "+: one more craft")
+    assertEqual(band().count:GetText(), NS.L["×%d"]:format(2))
+    assertEqual(leaves(), open, "the band stays open")
+    band().minus:__fire("OnClick", "LeftButton")
+    assertEqual(TR:List()[1].qty, 1, "−: one fewer")
+    band().minus:__fire("OnClick", "LeftButton")
+    assertEqual(TR:List()[1].qty, 1, "−: never under one")
+    band().remove:__fire("OnClick", "LeftButton")
+    assertEqual(#TR:List(), 0, "×: no longer tracked")
+    c.done()
+end)

@@ -208,7 +208,29 @@ local function onBandClick(band)
     TR.Refresh()
 end
 
-local function newBand() return NS.TrackerRows.NewBand(frame, onBandClick) end
+-- A band's − + × (round 5): the crafts by one (1..C.TREE.QTY_MAX, TR:Add clamps), or stop tracking.
+local function bandRecipe(band)
+    local info = lineInfo[band]
+    if not info or NS.IsTestMode() then return nil end   -- test mode's sample is not the player's list
+    return find(info.recipeID)
+end
+
+local BAND_CONTROLS = {
+    onMinus = function(band)
+        local entry = bandRecipe(band)
+        if entry and entry.qty > 1 then TR:Add(entry.recipeID, entry.qty - 1) end
+    end,
+    onPlus = function(band)
+        local entry = bandRecipe(band)
+        if entry then TR:Add(entry.recipeID, entry.qty + 1) end
+    end,
+    onRemove = function(band)
+        local entry = bandRecipe(band)
+        if entry then TR:Remove(entry.recipeID) end
+    end,
+}
+
+local function newBand() return NS.TrackerRows.NewBand(frame, onBandClick, BAND_CONTROLS) end
 local function newLeaf() return NS.TrackerRows.NewLeaf(frame) end
 
 -- One recipe's band and, unless it is folded, a row per leaf, from `y`; answers the y under them.

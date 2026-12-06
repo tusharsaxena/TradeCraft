@@ -75,6 +75,73 @@ function TC.Art(name)
     return name
 end
 
+-- ── the − + × controls (round 5: the shopping list's rows and the tracker's bands) ───────────
+
+local QtyTip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
+
+-- One small control: the catalog art `art` (its glyph while the art waits, TC.Art), a Ka0s tooltip.
+local function qtyControl(parent, art, glyph, tip, spec)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(TREE.CTL, TREE.CTL)
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetFrameLevel(parent:GetFrameLevel() + LAYERS.LEVEL.CHROME)
+    local name = TC.Art(art)
+    if name then
+        b.art = b:CreateTexture(nil, "ARTWORK")
+        b.art:SetAllPoints(b)
+        b.art:SetTexture(NS.Icon(name))
+        NS.SkinPaint(b.art, function(tex)
+            local r, g, bl = NS.SkinColor("icon.tint")
+            if r then tex:SetVertexColor(r, g, bl, 1) end
+        end)
+    else
+        b.text = b:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
+        b.text:SetText(glyph)
+    end
+    b.__tip = tip
+    b:SetScript("OnEnter", function(self)
+        if spec.onEnter then spec.onEnter(self) end
+        if QtyTip and type(QtyTip.ShowLines) == "function" then
+            QtyTip.ShowLines(self, tip, {}, "body", { skin = addonName })
+        end
+    end)
+    b:SetScript("OnLeave", function(self)
+        if QtyTip and type(QtyTip.HideFor) == "function" then QtyTip.HideFor(nil, self) end
+        if spec.onLeave then spec.onLeave(self) end
+    end)
+    b:Hide()
+    return b
+end
+
+--- The − + × controls on `parent` (a shopping row, a tracker band), right to left from `spec.anchor`'s
+--- left edge: `parent.remove`, `parent.plus`, `parent.minus`, born hidden (TC.ShowQtyControls). Each
+--- click runs `spec.onMinus` / `onPlus` / `onRemove` (parent); `spec.tips` = { minus, plus, remove };
+--- `spec.onEnter` / `onLeave` (control) keep the parent's hover while the pointer is on one.
+--- @param parent table
+--- @param spec table
+function TC.QtyControls(parent, spec)
+    local tips = spec.tips or {}
+    parent.remove = qtyControl(parent, "close", L["x"], tips.remove, spec)
+    parent.plus = qtyControl(parent, "add", L["+"], tips.plus, spec)
+    parent.minus = qtyControl(parent, "dash", L["-"], tips.minus, spec)
+    parent.remove:SetPoint("RIGHT", spec.anchor, "LEFT", -TREE.CTL_GAP, 0)
+    parent.plus:SetPoint("RIGHT", parent.remove, "LEFT", -TREE.CTL_GAP, 0)
+    parent.minus:SetPoint("RIGHT", parent.plus, "LEFT", -TREE.CTL_GAP, 0)
+    parent.remove:SetScript("OnClick", function() spec.onRemove(parent) end)
+    parent.plus:SetScript("OnClick", function() spec.onPlus(parent) end)
+    parent.minus:SetScript("OnClick", function() spec.onMinus(parent) end)
+end
+
+--- Show or hide `parent`'s − + × controls (TC.QtyControls).
+--- @param parent table
+--- @param on boolean
+function TC.ShowQtyControls(parent, on)
+    for _, k in ipairs({ "minus", "plus", "remove" }) do
+        if parent[k] then parent[k]:SetShown(on == true) end
+    end
+end
+
 --- A header mark on or off: off is disabled and rests in `icon.dim`, on takes the tint off (the
 --- back, forward and swap marks). Nil-safe (no library, no marks).
 --- @param btn table|nil
