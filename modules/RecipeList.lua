@@ -480,14 +480,13 @@ local function decorate(row)
     local profit = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     profit:SetPoint("RIGHT", row, "RIGHT", -LIST.PROFIT_PAD, 0)
     profit:SetJustifyH("RIGHT")
-    -- The crafts from everything owned, with where the rest is (TradeCraft #1, #3): just left of the
-    -- profit (no room between the pip and the name).
+    -- The crafts from everything owned, with where the rest is (TradeCraft #1, #3): right after the
+    -- recipe's name, one space on (round 5d, the owner); showHint places it on each paint.
     local hint = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    hint:SetPoint("RIGHT", profit, "LEFT", -LIST.HINT_GAP, 0)
-    hint:SetJustifyH("RIGHT")
+    hint:SetJustifyH("LEFT")
     hint:Hide()
     local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, cover = cover, profit = profit,
-                hint = hint }
+                hint = hint, label = label }
     deco[row] = d
     return d
 end
@@ -608,6 +607,15 @@ local function showHint(d)
     end
     d.hint:SetText(marks .. L["×%d"]:format(owned))
     tintText(d.hint, "tc.elsewhere")
+    -- One space past the name's text: its drawn width, capped at the label's own (a cut name).
+    local label = d.label
+    if label then
+        local textW = tonumber(label:GetStringWidth()) or 0
+        local boxW = tonumber(label:GetWidth()) or textW
+        if boxW > 0 then textW = math.min(textW, boxW) end
+        d.hint:ClearAllPoints()
+        d.hint:SetPoint("LEFT", label, "LEFT", textW + LIST.HINT_GAP, 0)
+    end
     d.hint:Show()
 end
 

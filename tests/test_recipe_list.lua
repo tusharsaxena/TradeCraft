@@ -971,7 +971,7 @@ local function holdings(c, byItem)
     return function() c.m.LootHistory = nil end
 end
 
-test("recipe list: with Loot History, a hint at the row's right reads the crafts from everything owned, its icons saying where", function()
+test("recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where", function()
     -- red under: no hint where the bank and an alt make crafts the bags cannot (TradeCraft #1, #3,
     -- the owner's option A), a hint where owning more makes no more, or the pip itself counting the bank
     local c, P = setup()
@@ -989,8 +989,17 @@ test("recipe list: with Loot History, a hint at the row's right reads the crafts
     assertTrue(text:find(H.Mark("bank"), 1, true) ~= nil, "the bank icon: " .. text)
     assertTrue(text:find(H.Mark("alts"), 1, true) ~= nil, "the alts icon: " .. text)
     assertTrue(text:find(NS.L["×%d"]:format(1), 1, true) ~= nil, "bars 2 / 2 = 1 craft owned: " .. text)
-    local pt, rel, rp = d.hint:GetPoint(1)
-    assertTrue(pt == "RIGHT" and rel == d.profit and rp == "LEFT", "just left of the profit")
+    -- round 5d, the owner: right after the recipe's name, one space on, not at the row's right
+    rawset(row.Label, "GetStringWidth", function() return 120 end)
+    rawset(row.Label, "GetWidth", function() return 200 end)
+    P.init(row, data)
+    local pt, rel, rp, x = d.hint:GetPoint(1)
+    assertTrue(pt == "LEFT" and rel == row.Label and rp == "LEFT", "anchored on the name's left")
+    assertEqual(x, 120 + NS.Constants.RECIPE_LIST.HINT_GAP, "one space past the name's text")
+    rawset(row.Label, "GetStringWidth", function() return 400 end)
+    P.init(row, data)
+    x = select(4, d.hint:GetPoint(1))
+    assertEqual(x, 200 + NS.Constants.RECIPE_LIST.HINT_GAP, "a cut name: past the label's width")
     restore()
     restore = holdings(c, {})
     NS.Holdings:Changed()
