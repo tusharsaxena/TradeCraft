@@ -169,10 +169,15 @@ end
 --- How far past ProfessionsFrame's right edge a docked surface starts: other addons' side tabs (the
 --- follower skipped), re-read now, plus C.RECIPE_TREE.GAP. The docked window stands there, and so
 --- does the side button (NS.TreeReopen) when the side-tab column has no slot for it. 0 + GAP with no host.
+--- `skip` is one more frame left out of the read (the side button placing itself past the others).
+--- @param skip table|nil
 --- @return number
-function RT.DockX()
-    offset = pf and Compat.RightEdgeTabs(pf, { [follower] = true }) or 0
-    return offset + WIN.GAP
+function RT.DockX(skip)
+    local without = { [follower] = true }
+    if skip then without[skip] = true end
+    local reach = pf and Compat.RightEdgeTabs(pf, without) or 0
+    if not skip then offset = reach end   -- RT.Offset reads the docked window's read
+    return reach + WIN.GAP
 end
 
 local function placeDocked(w)

@@ -305,9 +305,12 @@ Total.
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 
-### test_tree_reopen.lua (17)
+### test_tree_reopen.lua (20)
 
-- tree reopen: hidden while the tree shows, docked or floating
+- tree reopen: built from LargeSideTabButtonTemplate as the Professions window's child, Ability_Repair filling it
+- tree reopen: stays while the tree is open, checked; a click toggles the tree
+- tree reopen: without the template it falls back to the Ka0s look
+- tree reopen: a tab another addon adds where ours stands moves ours on the recheck, never under it
 - tree reopen: the close mark, Escape and `/tc hide` each bring the tab with the host open
 - tree reopen: the tab hides with the host and comes back with it while the tree stays closed
 - tree reopen: a click opens the tree docked on the current recipe and writes tree.open
@@ -318,8 +321,8 @@ Total.
 - tree reopen: in the side-tab column it takes the column's size and spacing, under the last tab
 - tree reopen: it takes the first gap in the column that holds it, and never overlaps another addon's tab on UIParent
 - tree reopen: with no room left in the column it stands where the docked tree starts
-- tree reopen: an in-game tree icon inside the skin's icon edge and the tooltip `Open the Recipe Tree`
-- tree reopen: hover shows a wash in the skin's hover color, a skin switch repaints it
+- tree reopen: the tooltip `Open the Recipe Tree`
+- tree reopen: the Ka0s fallback's hover shows a wash in the skin's hover color, a skin switch repaints it
 - tree reopen: never writes to ProfessionsFrame and polls nothing
 - tree reopen: hidden while stood down, back on stand-up
 - tree reopen: test mode's sample window covers it, and its end brings it back
@@ -882,7 +885,7 @@ Total.
 | test_tree_view.lua | 15 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 41 |
-| test_tree_reopen.lua | 17 |
+| test_tree_reopen.lua | 20 |
 | test_tree_chrome.lua | 16 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
@@ -919,4 +922,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **693** |
+| **Total** | **696** |

@@ -70,12 +70,13 @@ C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
 -- side tabs on the same edge while the tree is closed: SIDE_DEFAULT square with no column to join,
 -- else the column's size kept within SIDE_MIN..SIDE_MAX (a frame larger than SIDE_MAX either way is no
 -- side tab), its spacing the column's kept within SIDE_GAP_MIN..SIDE_GAP_MAX (SIDE_GAP with one tab),
--- and one recheck of the slot SIDE_RECHECK s after a show; its icon the first of SIDE_ICONS the client
--- loads (a tree, the client's own art; a herb should the tree be missing).
+-- and one recheck of the slot SIDE_RECHECK s after a show. Round 5: made from the client's
+-- SIDE_TEMPLATE (the profession tabs' own), SIDE_ICON filling it (SIDE_ICON_SIZE square where the
+-- template cannot fill its interior), the owner's pick of 25 drawn in that frame.
 C.RECIPE_TREE = { NAME = "TradeCraftRecipeTree", W = 820, TREE_W = 330, FLOAT_H = 480, GAP = 2,
     SIDE_DEFAULT = 36, SIDE_MIN = 24, SIDE_MAX = 64, SIDE_GAP = 8, SIDE_GAP_MIN = 2, SIDE_GAP_MAX = 24,
-    SIDE_RECHECK = 0.2,
-    SIDE_ICONS = { "Interface\\Icons\\Spell_Nature_ProtectionformNature", "Interface\\Icons\\INV_Misc_Herb_19" } }
+    SIDE_RECHECK = 0.2, SIDE_TEMPLATE = "LargeSideTabButtonTemplate", SIDE_ICON_SIZE = 32,
+    SIDE_ICON = "Interface\\Icons\\Ability_Repair" }
 
 -- A row's moves (modules/TreeNav.lua): the kill switch for the row menu's Show in Professions
 -- (C_TradeSkillUI.OpenRecipe; set false if smoke row NAV-6 sees taint, v0.2.0 plan D9).

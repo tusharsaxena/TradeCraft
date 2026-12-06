@@ -91,10 +91,27 @@ end
 --- that hides the whole UI).
 Env.decorate = decorate
 
+-- The client's LargeSideTabButtonTemplate as far as the side button reads it (round 5): an `Icon`
+-- texture with no size, SetFillToInterior, and the CheckButton's checked state. `opts.noSideTemplate`
+-- makes the template unknown, and CreateFrame then raises, as the client's does.
+local function sideTab(f)
+    rawset(f, "Icon", f:CreateTexture(nil, "ARTWORK"))
+    rawset(f, "SetFillToInterior", function(self, v) rawset(self, "__fill", v) return self end)
+    rawset(f, "SetChecked", function(self, v) rawset(self, "__checked", v and true or false) return self end)
+    rawset(f, "GetChecked", function(self) return rawget(self, "__checked") == true end)
+    return f
+end
+
 --- Install the frame fidelity on `m` (before any source loads).
-function Env.frames(m)
+function Env.frames(m, opts)
     local create = m.CreateFrame
-    m.CreateFrame = function(...) return decorate(create(...)) end
+    m.CreateFrame = function(frameType, name, parent, template, ...)
+        if template == "LargeSideTabButtonTemplate" then
+            if opts and opts.noSideTemplate then error("unknown template LargeSideTabButtonTemplate") end
+            return sideTab(decorate(create(frameType, name, parent, template, ...)))
+        end
+        return decorate(create(frameType, name, parent, template, ...))
+    end
 end
 
 local function professions(m)
@@ -165,7 +182,7 @@ function Env.setup(T, opts)
     for k, v in pairs(I) do names[v] = "Fixture " .. k end
     for k, v in pairs(F) do names[v] = names[v] or ("Fixture " .. k) end
     local c = Core.new(T, { recipes = opts.recipes, inCombat = opts.inCombat, mock = function(m)
-        Env.frames(m)
+        Env.frames(m, opts)
         m.C_Item = m.C_Item or {}
         m.C_Item.GetItemNameByID = function(id) return names[id] end
         m.C_Item.RequestLoadItemDataByID = function() end

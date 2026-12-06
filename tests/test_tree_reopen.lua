@@ -26,16 +26,71 @@ local function tabShown(NS)
     return t ~= nil and t:IsShown() == true and t:IsVisible() == true
 end
 
-test("tree reopen: hidden while the tree shows, docked or floating", function()
-    -- red under: a tab drawn beside the open tree (the v0.1.0 ‹ tab the v0.2.0 design removed)
+test("tree reopen: built from LargeSideTabButtonTemplate as the Professions window's child, Ability_Repair filling it", function()
+    -- red under: round 4's Ka0s-skinned UIParent button (round 5, the owner: "does not match the look
+    -- and feel of the other tabs"), or a child ForeverCore's column walk cannot see
     local c, P = setup()
     local NS = c.NS
     openHost(c, P)
-    assertTrue(NS.RecipeTree.IsShown(), "precondition: the host's show docks the tree")
-    assertFalse(tabShown(NS), "no tab beside the docked tree")
-    NS.RecipeTree.Float()
-    assertTrue(NS.RecipeTree.IsShown())
-    assertFalse(tabShown(NS), "no tab while the floating tree shows")
+    local t = tab(NS)
+    assertTrue(t ~= nil, "built with the host")
+    assertEqual(NS.TreeReopen.Look(), "sidetab", "the host's side-tab look")
+    assertTrue(t:GetParent() == P.pf, "the Professions window's child")
+    assertEqual(rawget(t, "__template"), "LargeSideTabButtonTemplate", "the strip's own template")
+    assertEqual(rawget(t.Icon, "__texture"), NS.Constants.RECIPE_TREE.SIDE_ICON, "Ability_Repair")
+    assertEqual(NS.Constants.RECIPE_TREE.SIDE_ICON, "Interface\\Icons\\Ability_Repair")
+    assertEqual(rawget(t, "__fill"), true, "the icon fills the tab's interior")
+    c.done()
+end)
+
+test("tree reopen: stays while the tree is open, checked; a click toggles the tree", function()
+    -- red under: a button that goes away when the tree opens (round 5, the owner), or one whose
+    -- checked state does not follow the tree
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    openHost(c, P)
+    assertTrue(RT.IsShown(), "precondition: the host's show docks the tree")
+    assertTrue(tabShown(NS), "shown beside the docked tree")
+    assertTrue(tab(NS):GetChecked(), "checked while the tree shows")
+    tab(NS):__fire("OnClick", "LeftButton")
+    assertFalse(RT.IsShown(), "a click closes the tree")
+    assertTrue(tabShown(NS), "the button stays")
+    assertFalse(tab(NS):GetChecked(), "unchecked")
+    nextFrame(c)
+    tab(NS):__fire("OnClick", "LeftButton")
+    assertTrue(RT.IsShown(), "a second click opens it")
+    assertTrue(tab(NS):GetChecked(), "checked again")
+    RT.Float()
+    assertTrue(tabShown(NS) and tab(NS):GetChecked(), "floating: still shown and checked")
+    c.done()
+end)
+
+test("tree reopen: without the template it falls back to the Ka0s look", function()
+    -- red under: no button at all on a client without LargeSideTabButtonTemplate
+    local c, P = setup({ noSideTemplate = true })
+    local NS = c.NS
+    openHost(c, P)
+    local t = tab(NS)
+    assertTrue(t ~= nil and tabShown(NS), "a button still")
+    assertEqual(NS.TreeReopen.Look(), "ka0s")
+    assertTrue(t:GetParent() == P.pf, "the window's child too")
+    assertEqual(rawget(t.art, "__texture"), NS.Constants.RECIPE_TREE.SIDE_ICON, "Ability_Repair on its own art")
+    c.done()
+end)
+
+test("tree reopen: a tab another addon adds where ours stands moves ours on the recheck, never under it", function()
+    -- red under: a slot read once at the show, so a tab laid out later (SkillUp, ForeverCore) sits on ours
+    local c, P = setup()
+    local NS = c.NS
+    P.tab(40, 20)
+    P.pf:Show()                      -- the show places it; the recheck is still due
+    local _, y0 = select(4, tab(NS):GetPoint(1))
+    assertEqual(-y0, 68, "under the first tab, SIDE_GAP (one tab: no spacing to read) below it")
+    P.tab(40, 70)                   -- another addon's tab, laid out after ours, over it
+    c.m.__fireTimers()               -- the recheck, SIDE_RECHECK s after the show
+    local _, y1 = select(4, tab(NS):GetPoint(1))
+    assertEqual(-y1, 120, "moved under the new tab")
     c.done()
 end)
 
@@ -49,12 +104,11 @@ test("tree reopen: the close mark, Escape and `/tc hide` each bring the tab with
     assertFalse(RT.IsShown())
     assertTrue(tabShown(NS), "the close mark: the tab shows")
     tab(NS):__fire("OnClick", "LeftButton")
-    assertFalse(tabShown(NS), "reopened: the tab goes")
+    assertTrue(RT.IsShown() and tabShown(NS), "reopened: the button stays")
     nextFrame(c)
     RT.Frame():Hide()                                       -- Escape (UISpecialFrames)
     assertTrue(tabShown(NS), "Escape: the tab shows")
     RT.Show()
-    assertFalse(tabShown(NS))
     nextFrame(c)
     NS.Slash:OnSlash("hide")                                -- /tc hide
     assertFalse(RT.IsShown())
@@ -121,7 +175,7 @@ test("tree reopen: the floating tree closed with the host open shows the tab too
     tab(NS):__fire("OnClick", "LeftButton")
     assertTrue(NS.RecipeTree.IsShown())
     assertEqual(NS.RecipeTree.Placement(), "floating", "floating, as tree.dock asks")
-    assertFalse(tabShown(NS))
+    assertTrue(tabShown(NS), "the button stays")
     c.done()
 end)
 
@@ -161,7 +215,7 @@ test("tree reopen: with no side-tab column it stands where the docked tree start
     assertEqual(y, NS.TreeChrome.TITLE_INSET, "level with the docked title bar")
     assertEqual(w, WIN.SIDE_DEFAULT, "SIDE_DEFAULT wide")
     assertEqual(h, WIN.SIDE_DEFAULT, "and square")
-    assertTrue(t:GetParent() == c.m.UIParent, "a child of UIParent, as the tree window is")
+    assertTrue(t:GetParent() == P.pf, "the Professions window's child (round 5)")
     assertEqual(t:GetFrameStrata(), NS.Compat.FrameStrata(P.pf), "at the host's strata")
     c.done()
 end)
@@ -213,18 +267,11 @@ test("tree reopen: with no room left in the column it stands where the docked tr
     assertEqual(w, NS.Constants.RECIPE_TREE.SIDE_DEFAULT)
     c.done()
 end)
-test("tree reopen: an in-game tree icon inside the skin's icon edge and the tooltip `Open the Recipe Tree`", function()
-    -- red under: a LibKa0s glyph (round 4, the owner: "use a tree icon, in game icon"), or no tooltip
+test("tree reopen: the tooltip `Open the Recipe Tree`", function()
     local c, P = setup()
     local NS = c.NS
     openHost(c, P)
-    NS.RecipeTree.Hide()
     local t = tab(NS)
-    assertEqual(rawget(t.art, "__texture"), NS.Constants.RECIPE_TREE.SIDE_ICONS[1], "the client's tree icon")
-    assertTrue(tostring(rawget(t.art, "__texture")):find("^Interface\\Icons\\") ~= nil, "from the client's icons")
-    local tried = {}
-    local fake = { SetTexture = function(_, p) tried[#tried + 1] = p return #tried > 1 end, SetTexCoord = function() end }
-    assertEqual(NS.TreeReopen.SetIcon(fake), NS.Constants.RECIPE_TREE.SIDE_ICONS[2], "a missing first icon falls back to the next")
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, seen = Tip.ShowLines, nil
     Tip.ShowLines = function(el, title, _, kind, opts) seen = { el = el, title = title, kind = kind, opts = opts } end
@@ -236,12 +283,11 @@ test("tree reopen: an in-game tree icon inside the skin's icon edge and the tool
     assertEqual(seen.opts and seen.opts.skin, "TradeCraft", "in the skin owner's colors")
     c.done()
 end)
-test("tree reopen: hover shows a wash in the skin's hover color, a skin switch repaints it", function()
+test("tree reopen: the Ka0s fallback's hover shows a wash in the skin's hover color, a skin switch repaints it", function()
     -- red under: no hover, or a color applied once at build and never again
-    local c, P = setup()
+    local c, P = setup({ noSideTemplate = true })
     local NS = c.NS
     openHost(c, P)
-    NS.RecipeTree.Hide()
     local t = tab(NS)
     assertFalse(t.hot:IsShown(), "no wash at rest")
     local real = NS.Skin.Color
@@ -304,7 +350,7 @@ test("tree reopen: test mode's sample window covers it, and its end brings it ba
     NS.RecipeTree.Hide()
     NS.ToggleTestMode()
     assertTrue(NS.RecipeTree.IsShown(), "the sample window is up")
-    assertFalse(tabShown(NS), "no tab beside it")
+    assertTrue(tabShown(NS), "the button stays beside it")
     NS.ToggleTestMode()
     assertFalse(NS.RecipeTree.IsShown())
     assertTrue(tabShown(NS), "the tab is back")
