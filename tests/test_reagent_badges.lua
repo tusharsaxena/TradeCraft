@@ -370,7 +370,7 @@ test("reagent badges: the buttons send TREE_TOGGLE and SHOP_ADD for the selected
     assertEqual(got.tree, I.dagger, "TREE_TOGGLE(recipeID)")
     assertEqual(got.shop, I.dagger, "SHOP_ADD(recipeID, qty)")
     assertEqual(got.qty, 1)
-    assertTrue(NS.ShoppingWindow.IsShown(), "+ Shopping list opens the list (round 5)")
+    assertFalse(NS.ShoppingWindow.IsShown(), "no vendor mat here: an add of nothing opens no list (test_shopping: an add opens it)")
     c.done()
 end)
 

@@ -582,3 +582,37 @@ test("tracker: a band repainted away from the pointer has its controls hidden", 
     assertFalse(again.plus:IsShown() or again.minus:IsShown() or again.remove:IsShown(), "repainted at rest")
     c.done()
 end)
+
+test("tracker: a Track, − or + lays the list out once", function()
+    -- red under: TR:Add repainting through changed() and again through setOpen's Refresh (round 5 review)
+    local c = setup()
+    local NS = c.NS
+    NS.Tracker:Add(I.dagger, 1)
+    local real, n = NS.Tracker.Refresh, 0
+    NS.Tracker.Refresh = function(...) n = n + 1 return real(...) end
+    NS.Tracker:Add(I.dagger, 2)                 -- + on an open list
+    assertEqual(n, 1, "an open list: once")
+    NS.Tracker.Toggle(false)
+    n = 0
+    NS.Tracker:Add(I.potion, 1)                 -- a Track that reopens it
+    assertEqual(n, 1, "a closed list reopened: once")
+    assertTrue(NS.Tracker.IsShown(), "and it shows")
+    NS.Tracker.Refresh = real
+    c.done()
+end)
+
+test("tracker: a drop anchored to another frame saves a point against the screen", function()
+    -- red under: char.trackerPoint keeping the relative point of a frame other than UIParent (round 5 review)
+    local c = setup()
+    local NS = c.NS
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    local other = c.m.CreateFrame("Frame", nil, c.m.UIParent)
+    rawset(f, "GetLeft", function() return 900 end)
+    rawset(f, "GetTop", function() return 500 end)
+    rawset(f, "GetPoint", function() return "TOPLEFT", other, "TOPRIGHT", 4, 0 end)
+    f.titleBar:__fire("OnDragStop")
+    local p = NS.db.char.trackerPoint
+    assertEqual(table.concat({ p[1], p[2], p[3], p[4] }, ","), "TOPLEFT,BOTTOMLEFT,900,500")
+    c.done()
+end)

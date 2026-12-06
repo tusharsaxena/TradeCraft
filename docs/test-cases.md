@@ -263,7 +263,7 @@ Total.
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 - slash: help names the Recipe tree
 
-### test_recipe_tree.lua (41)
+### test_recipe_tree.lua (42)
 
 - recipe tree: one frame, a child of UIParent in both placements
 - recipe tree: docked and floating are 820 px wide, the tree pane is 330 and the right pane 490
@@ -306,8 +306,9 @@ Total.
 - recipe tree: floating, HIGH strata from the layers table, closed by Escape
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
+- recipe tree: a drop anchored to another frame saves a point against the screen
 
-### test_tree_reopen.lua (20)
+### test_tree_reopen.lua (24)
 
 - tree reopen: built from LargeSideTabButtonTemplate as the Professions window's child, Ability_Repair filling it
 - tree reopen: stays while the tree is open, checked; a click toggles the tree
@@ -329,6 +330,10 @@ Total.
 - tree reopen: hidden while stood down, back on stand-up
 - tree reopen: test mode's sample window covers it, and its end brings it back
 - tree reopen: nothing is built with no Professions window
+- tree reopen: the tooltip says Close while the tree shows, Open while it does not
+- tree reopen: a click the tree refuses leaves the button unchecked
+- tree reopen: with no side-tab column the docked tree never starts under the button, even on the host's first frame
+- tree reopen: the button moving into a column re-places the docked tree
 
 ### test_tree_chrome.lua (17)
 
@@ -583,7 +588,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (49)
+### test_shopping.lua (51)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -634,8 +639,10 @@ Total.
 - shopping window: each row's − + × under the pointer change the need and remove
 - shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
 - shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden
+- shopping: SHOP_ADD that adds nothing opens no list
+- shopping window: a drop anchored to another frame saves a point against the screen
 
-### test_tracker.lua (25)
+### test_tracker.lua (27)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -662,6 +669,8 @@ Total.
 - tracker: with char.trackerOpen false in the store it stays away after a reload; a Track or /tc track opens it and remembers
 - tracker: each band's − + × change the crafts and remove, and a control's click does not fold the band
 - tracker: a band repainted away from the pointer has its controls hidden
+- tracker: a Track, − or + lays the list out once
+- tracker: a drop anchored to another frame saves a point against the screen
 
 ### test_probe.lua (8)
 
@@ -898,8 +907,8 @@ Total.
 | test_tree_model.lua | 20 |
 | test_tree_view.lua | 15 |
 | test_slash.lua | 8 |
-| test_recipe_tree.lua | 41 |
-| test_tree_reopen.lua | 20 |
+| test_recipe_tree.lua | 42 |
+| test_tree_reopen.lua | 24 |
 | test_tree_chrome.lua | 17 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
@@ -913,8 +922,8 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 49 |
-| test_tracker.lua | 25 |
+| test_shopping.lua | 51 |
+| test_tracker.lua | 27 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
@@ -936,4 +945,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **710** |
+| **Total** | **719** |

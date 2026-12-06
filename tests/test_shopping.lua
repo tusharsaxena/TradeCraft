@@ -999,3 +999,39 @@ test("shopping window: a row released under the pointer (× on the last row, Esc
     assertFalse(again.minus:IsShown() or again.plus:IsShown() or again.remove:IsShown(), "repainted at rest")
     c.done()
 end)
+
+test("shopping: SHOP_ADD that adds nothing opens no list", function()
+    -- red under: the window opened empty or unchanged on an add that found nothing to buy, or one
+    -- that waits on combat (round 5 review)
+    local c = setup()
+    c.bags[F.ore] = 3                 -- the bags hold all the kit needs
+    c.NS.bus:SendMessage(c.NS.MSG.SHOP_ADD, KIT, 1)
+    assertFalse(c.NS.ShoppingWindow.IsShown(), "nothing left to buy: no list")
+    c.bags[F.ore] = 0
+    c.m.inCombat = true
+    c.NS.bus:SendMessage(c.NS.MSG.SHOP_ADD, KIT, 1)
+    assertFalse(c.NS.ShoppingWindow.IsShown(), "waiting on combat: no list yet")
+    c.m.inCombat = false
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertTrue(c.NS.ShoppingWindow.IsShown(), "the add lands after the fight, and the list opens then")
+    c.done()
+end)
+
+test("shopping window: a drop anchored to another frame saves a point against the screen", function()
+    -- red under: savePoint storing the relative point of a frame other than UIParent (the merchant
+    -- the window opened beside), restored against UIParent somewhere else
+    local c = setup()
+    local NS = c.NS
+    NS.ShoppingWindow.Show({})
+    local f = NS.ShoppingWindow.Frame()
+    local spy = spyFrame(f)
+    rawset(f, "GetLeft", function() return 300 end)
+    rawset(f, "GetTop", function() return 650 end)
+    spy.drop = { "TOPLEFT", c.m.CreateFrame("Frame", nil, c.m.UIParent), "TOPRIGHT", 4, 0 }
+    f.titleBar:__fire("OnDragStop")
+    local pt = NS.db.char.shopPoint
+    assertTrue(type(pt) == "table", "a point saved")
+    assertEqual(table.concat({ pt[1], pt[2], pt[3], pt[4] }, ","), "TOPLEFT,BOTTOMLEFT,300,650",
+        "the window's top-left against the screen's bottom-left")
+    c.done()
+end)

@@ -144,8 +144,8 @@ local function locked() return NS.GetSetting("tracker.locked") == true end
 
 local function savePoint()
     local ch = charStore()
-    local point, _, relativePoint, x, y = frame:GetPoint(1)
-    if ch and point then ch.trackerPoint = { point, relativePoint, x, y } end
+    local pt = NS.TreeChrome.ScreenPoint(frame)
+    if ch and pt then ch.trackerPoint = pt end
 end
 
 local function applyPoint()
@@ -336,10 +336,16 @@ end
 
 -- ── the surface ─────────────────────────────────────────────────────────────────────────────
 
-local function changed()
+-- The list changed: say so, check the crafts, and repaint once. `open` (a Track, − or +) brings a
+-- closed list back too, its row's onChange doing the one repaint.
+local function changed(open)
     NS.bus:SendMessage(NS.MSG.TRACK_CHANGED)
     TR.Check()
-    TR.Refresh()
+    if open and NS.GetSetting("char.trackerOpen") == false then
+        NS.SetByPath("char.trackerOpen", true)
+    else
+        TR.Refresh()
+    end
 end
 
 --- Track `qty` crafts of `recipeID` (1..C.TREE.QTY_MAX), or set the count of a tracked one. Shows
@@ -355,8 +361,7 @@ function TR:Add(recipeID, qty)
         list[#list + 1] = { recipeID = recipeID, qty = qty }
         folded[recipeID] = nil
     end
-    changed()
-    setOpen(true)
+    changed(true)
     return true
 end
 

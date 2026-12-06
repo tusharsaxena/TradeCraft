@@ -271,6 +271,7 @@ test("tree reopen: the tooltip `Open the Recipe Tree`", function()
     local c, P = setup()
     local NS = c.NS
     openHost(c, P)
+    NS.RecipeTree.Hide()
     local t = tab(NS)
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, seen = Tip.ShowLines, nil
@@ -363,4 +364,90 @@ test("tree reopen: nothing is built with no Professions window", function()
     NS.RecipeTree.Hide()
     NS.TreeReopen.Update()
     assertEqual(NS.TreeReopen.Tab(), nil, "no host, no tab")
+end)
+
+-- The tooltip's title on the next hover.
+local function tipTitle(c, t)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(_, title) seen = title end
+    t:__fire("OnEnter")
+    Tip.ShowLines = real
+    return seen
+end
+
+test("tree reopen: the tooltip says Close while the tree shows, Open while it does not", function()
+    -- red under: `Open the Recipe Tree` on a button whose click closes it (round 5 review)
+    local c, P = setup()
+    local NS = c.NS
+    openHost(c, P)
+    assertTrue(NS.RecipeTree.IsShown(), "precondition: docked with the host")
+    assertEqual(tipTitle(c, tab(NS)), NS.L["Close the Recipe Tree"], "shown: Close")
+    NS.RecipeTree.Hide()
+    assertEqual(tipTitle(c, tab(NS)), NS.L["Open the Recipe Tree"], "hidden: Open")
+    c.done()
+end)
+
+test("tree reopen: a click the tree refuses leaves the button unchecked", function()
+    -- red under: the CheckButton's own toggle on the click left standing when the show did not happen
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    openHost(c, P)
+    RT.Hide()
+    local show, showRecipe = RT.Show, RT.ShowRecipe
+    RT.Show = function() return false end
+    RT.ShowRecipe = function() return false end
+    local t = tab(NS)
+    t:SetChecked(true)                     -- the client's CheckButton checks itself on the click
+    t:__fire("OnClick", "LeftButton")
+    RT.Show, RT.ShowRecipe = show, showRecipe
+    assertFalse(RT.IsShown(), "precondition: refused")
+    assertFalse(t:GetChecked(), "unchecked: the tree did not show")
+    c.done()
+end)
+
+-- The button's box as the client reads it: its left and right from its anchor and size.
+local function geometry(t)
+    rawset(t, "GetLeft", function(self) return 1040 + select(4, self:GetPoint(1)) end)
+    rawset(t, "GetRight", function(self)
+        local w = self:GetWidth()
+        return self:GetLeft() + ((w and w > 0) and w or 36)
+    end)
+end
+
+local function treeX(NS) return select(4, NS.RecipeTree.Frame():GetPoint(1)) end
+
+test("tree reopen: with no side-tab column the docked tree never starts under the button, even on the host's first frame", function()
+    -- red under: the tree placed while the button was still hidden, then the button shown over it until
+    -- the next frame's re-read (round 5 review)
+    local c, P = setup()
+    local NS = c.NS
+    openHost(c, P)
+    geometry(tab(NS))
+    P.pf:Hide()
+    c.m.__fireTimers()
+    P.pf:Show()                            -- the host's first frame: no timer has run
+    assertTrue(NS.RecipeTree.IsShown(), "precondition: docked again")
+    assertTrue(treeX(NS) >= tab(NS):GetRight() - 1040 + NS.Constants.RECIPE_TREE.GAP, "past the button")
+    c.done()
+end)
+
+test("tree reopen: the button moving into a column re-places the docked tree", function()
+    -- red under: the docked tree left where the button's old spot pushed it, a gap beside the window
+    -- until something else re-placed it (round 5 review)
+    local c, P = setup()
+    local NS = c.NS
+    openHost(c, P)
+    geometry(tab(NS))
+    P.pf:Hide()
+    c.m.__fireTimers()
+    openHost(c, P)
+    local before = treeX(NS)
+    P.tab(30, 20)                          -- another addon's tab: now there is a column
+    NS.TreeReopen.Update()
+    assertEqual(select(4, tab(NS):GetPoint(1)), 0, "the button joined the column")
+    assertTrue(treeX(NS) ~= before, "the tree moved")
+    assertEqual(treeX(NS), NS.RecipeTree.DockX(), "to the edge read now")
+    c.done()
 end)

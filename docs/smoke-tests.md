@@ -221,13 +221,13 @@ plan's M4, and CARD with its M5.
   SkillUpForever installed, SkillUp's button), drawn exactly like them (same frame, same size, the
   icon filling it) and lit (checked) while the tree is open, in the first free slot under them: it
   overlaps none of them, nor any other addon's frame on that edge, and ForeverCore's tabs stack under
-  it. Note which addons were installed (EllesmereUI included) and where the tab stood. Hover it → its
-  tooltip reads Open the Recipe Tree. Click it → the tree closes, the tab stays, unlit; click again →
+  it. Note which addons were installed (EllesmereUI included) and where the tab stood. Hover it with the tree
+  open → its tooltip reads Close the Recipe Tree; with the tree closed → Open the Recipe Tree. Click it → the tree closes, the tab stays, unlit; click again →
   the tree docks on the selected recipe, lit. Close the tree with Escape (the tree alone) and with
   `/tc hide` → the tab stays, unlit. Close the Professions window → the tab goes with it; open it
   again → the tab is back in the same slot and the tree with it. With no side tabs at all (disable
   ForeverCore's and SkillUp's), it stands past the window's edge, level with the tree's title bar,
-  and the docked tree stands past it. Float the tree → the tab stays, lit; close it → unlit; click it
+  and the docked tree stands past it from the first frame, never under the tab. Float the tree → the tab stays, lit; close it → unlit; click it
   → the tree opens floating. `/tc disable` → the tab goes; `/tc enable` → it is back. Result:
 - **TREE-27. 820 px and the separated right pane** (Recipe Tree round 3, spec 1; the split as round 4
   left it). Open a profession with the tree docked → the window is 820 px wide; the tree pane on the
@@ -853,7 +853,10 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   lock stops it, Recipe tree locked or not) and close it; open it with `/tc shop` → it opens where it
   was dropped; `/reload` → still there. Drag it partly off the screen → it stays on screen. Visit a
   vendor selling something on it → it opens beside the vendor's window, not at the dropped spot. The
-  Recipe tree's `+ Shopping list` and a row menu's + Shopping list open it too. Result:
+  Recipe tree's `+ Shopping list` and a row menu's + Shopping list open it too. Close it; with the
+  vendor mats already in your bags click `+ Shopping list` → a chat line says your bags hold them and
+  the list stays closed. Click it in combat → it says it waits; when the fight ends the mats are added
+  and the list opens. Result:
 - **SHOP-12. The row controls** (round 5). Point at a row → `−`, `+` and `×` appear left of Need,
   each with a tooltip (Need one fewer, Need one more, Remove); move off the row → they go. Click `+`
   → Need goes up by one; `−` → down by one; `−` until what the bags already hold → the row leaves

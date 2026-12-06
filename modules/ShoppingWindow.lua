@@ -436,8 +436,8 @@ local function charStore() return NS.db and NS.db.char end
 
 local function savePoint()
     local ch = charStore()
-    local point, _, relativePoint, x, y = frame:GetPoint(1)
-    if ch and point then ch.shopPoint = { point, relativePoint, x, y } end
+    local pt = NS.TreeChrome.ScreenPoint(frame)
+    if ch and pt then ch.shopPoint = pt end
 end
 
 local function build()
@@ -474,7 +474,6 @@ local function build()
     return f
 end
 
--- Beside the merchant when it is open, else the screen's center.
 -- At a vendor, beside the merchant (the window's job); elsewhere where the player last dropped it
 -- (char.shopPoint), else the screen's center. Clamped to the screen either way.
 local function place()

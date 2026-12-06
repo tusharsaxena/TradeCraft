@@ -26,7 +26,8 @@ local addonName, NS = ...
 -- A CLICK toggles the tree: shown, RT.Hide; else a show the player asked for, RT.ShowRecipe on the
 -- Professions window's current recipe (NS.ReagentBadges.Current, what the `Recipe tree ›` button
 -- sends), else RT.Show, docked while tree.dock. Refused while stood down, as every opener is.
--- NS.RecipeTree's show and hide paths own every tree.open write; this file writes none.
+-- The CheckButton checks itself on the click; the click then sets the check from the tree's state,
+-- so a show the tree refuses leaves it unchecked. No path writes tree.open (the player's setting).
 --
 -- THE LOOK (round 5, TR.Look): "sidetab", one more tab of the strip, a CheckButton made from the
 -- client's own C.RECIPE_TREE.SIDE_TEMPLATE (LargeSideTabButtonTemplate, the profession tabs', and
@@ -35,8 +36,13 @@ local addonName, NS = ...
 -- accepted deviation in docs/ARCHITECTURE.md (skinning-§1 / §9); EllesmereUI leaves these tabs stock,
 -- so it matches with or without it. A client without the template gets "ka0s", round 4's look: the
 -- icon inside the skin's icon edge (S.IconBorder) and a `btn.hover` wash under the pointer (`btn.hot`,
--- ADD-blend, repainted on a skin switch). Either way the tooltip `Open the Recipe Tree` is
--- LibKa0s-Tooltip-1.0's ShowLines (Own, then PlaceOr's body placement: beside it).
+-- ADD-blend, repainted on a skin switch). Either way the tooltip, `Close the Recipe Tree` while the
+-- tree shows and `Open the Recipe Tree` while it does not, is LibKa0s-Tooltip-1.0's ShowLines (Own,
+-- then PlaceOr's body placement: beside it).
+--
+-- THE DOCKED TREE follows the button: the button is placed before the tree on the host's show, so
+-- the tree's edge read counts it from the first frame, and a button that moves (the recheck, a tab
+-- another addon laid out) re-places a shown tree (NS.RecipeTree.Replace).
 --
 -- TAINT: the button is ProfessionsFrame's child (round 5), as the tree's follower already is and as
 -- ForeverCore's tabs are, so ForeverCore's column walk, which reads the window's children, sees it and
@@ -94,7 +100,8 @@ end
 local function onEnter(self)
     tint(true)
     if Tip and type(Tip.ShowLines) == "function" then
-        Tip.ShowLines(self, L["Open the Recipe Tree"], {}, "body", { skin = addonName })
+        local title = NS.RecipeTree.IsShown() and L["Close the Recipe Tree"] or L["Open the Recipe Tree"]
+        Tip.ShowLines(self, title, {}, "body", { skin = addonName })
     end
 end
 
@@ -163,7 +170,10 @@ local function build(pf)
     b:Hide()
     b:EnableMouse(true)
     b:RegisterForClicks("LeftButtonUp")
-    b:SetScript("OnClick", function() TR.Click() end)
+    b:SetScript("OnClick", function(self)
+        TR.Click()
+        if type(self.SetChecked) == "function" then self:SetChecked(NS.RecipeTree.IsShown() == true) end
+    end)
     b:SetScript("OnEnter", onEnter)
     b:SetScript("OnLeave", onLeave)
     tab = b
@@ -210,9 +220,11 @@ function TR.Slot(pf)
     return x, y, size
 end
 
+local laidAt   -- "x,y,size" where the button was last laid
+
 -- Lay the button in its slot in the side-tab column, else past every other side tab (the docked
 -- tree's edge read with this button skipped, so the docked tree then stands past the button), level
--- with the docked title bar, at the host's strata.
+-- with the docked title bar, at the host's strata. A move re-places a shown tree (see the header).
 local function place(pf)
     local x, y, size = TR.Slot(pf)
     if not x then
@@ -222,6 +234,10 @@ local function place(pf)
     tab:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, -y)
     tab:SetSize(size, size)
     tab:SetFrameStrata(Compat.FrameStrata(pf))
+    local at = x .. "," .. y .. "," .. size
+    local moved = laidAt ~= nil and laidAt ~= at
+    laidAt = at
+    if moved and tab:IsShown() then NS.RecipeTree.Replace() end
 end
 
 -- One recheck of the slot a moment after a show (another addon's tab may come up after ours).

@@ -544,7 +544,7 @@ test("tree chrome: the action bar holds Track ×N and + Shopping list, no steppe
     assertEqual(c.got.TRACK_ADD[1][2], 3)
     assertEqual(c.got.SHOP_ADD[1][1], I.dagger, "SHOP_ADD(recipeID, qty)")
     assertEqual(c.got.SHOP_ADD[1][2], 3)
-    assertTrue(NS.ShoppingWindow.IsShown(), "+ Shopping list opens the list (round 5)")
+    assertFalse(NS.ShoppingWindow.IsShown(), "no vendor mat here: an add of nothing opens no list (test_shopping: an add opens it)")
     view:SetQty(0)
     assertEqual(view:Qty(), 1, "never below one")
     c.done()

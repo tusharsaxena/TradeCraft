@@ -89,7 +89,7 @@ local function endTestMode()
     NS.State.testMode = false
     if openedForTest then
         openedForTest = false
-        NS.RecipeTree.Hide({ quiet = true })   -- test mode's own close writes no tree.open
+        NS.RecipeTree.Hide({ quiet = true })   -- not the player's close: the tree is not kept closed this visit
     end
     announceTestMode(false)
 end

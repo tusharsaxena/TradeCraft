@@ -146,8 +146,8 @@ end
 -- tree.point is drag-only state no control sets, written here alone.
 local function savePoint()
     local store = treeStore()
-    local point, _, relativePoint, x, y = frame:GetPoint(1)
-    if store and point then store.point = { point, relativePoint, x, y } end
+    local pt = NS.TreeChrome.ScreenPoint(frame)
+    if store and pt then store.point = pt end
 end
 
 local function placeFloating(w)
@@ -570,6 +570,7 @@ local hostShown   -- defined below: the docked window follows its host
 --- side button follows both (now, and on the next frame with the edge re-read, as placeSoon does).
 --- @param shown boolean
 function RT.OnHostShown(shown)
+    if shown then NS.TreeReopen.Update() end   -- the button first: the tree's edge read counts it
     hostShown(shown)
     NS.TreeReopen.Update()
     if shown then NS.addon:ScheduleTimer(function() NS.TreeReopen.Update() end, 0) end
@@ -588,6 +589,11 @@ hostShown = function(shown)
     placeSoon()
     if not f:IsShown() then quietly(function() f:Show() end) end
     RT.Refresh()
+end
+
+--- Re-place the shown window (the side button moved, NS.TreeReopen): the docked edge read again.
+function RT.Replace()
+    if frame and frame:IsShown() then place() end
 end
 
 --- Re-place and repaint (a setting changed, a profile switch, the stand-up): a docked tree the host

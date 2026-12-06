@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-710%2F710_passing-green)
+![Tests](https://img.shields.io/badge/Tests-719%2F719_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
@@ -29,7 +29,7 @@ The mats bar puts one button on screen per category of trade goods in your bags 
 
 Point at a mat or a reagent in your bags (or anywhere outside TradeCraft) and its tooltip gets a short TradeCraft block, two lines at most: where it comes from (the cheapest vendor and how many sell it with the nearest one by name, or the node and zone), then how many of your recipes use it. Hold Shift to list every source. TradeCraft's own rows and mats bar slots show the game's item tooltip with just what you need and one hint line, since the card already says the rest. Until ForeverDB has loaded (select a recipe or open the Recipe tree once) the block says so instead of loading it, and in combat it keeps to the short lines.
 
-+ Shopping list puts the vendor mats you lack on a list and opens it. Drag the list by its title and it opens there next time, unless you are at a vendor. Point at a row for − and + to need one fewer or one more, and × to take it off. Talk to a vendor who sells one and the TradeCraft - Shopping List window opens beside theirs, one row per mat with what you need and its price: tick what you want and click Buy. Items this vendor does not sell are grayed out. `/tc shop`, the shop mark on the Recipe tree's title bar or a mats bar slot's right-click Open the shopping list opens it any time, and Open at a vendor on the Shopping and tracker page stops it opening on its own.
++ Shopping list puts the vendor mats you lack on a list and opens it (an add with nothing left to buy only says so). Drag the list by its title and it opens there next time, unless you are at a vendor. Point at a row for − and + to need one fewer or one more, and × to take it off. Talk to a vendor who sells one and the TradeCraft - Shopping List window opens beside theirs, one row per mat with what you need and its price: tick what you want and click Buy. Items this vendor does not sell are grayed out. `/tc shop`, the shop mark on the Recipe tree's title bar or a mats bar slot's right-click Open the shopping list opens it any time, and Open at a vendor on the Shopping and tracker page stops it opening on its own.
 
 Track ×N in the Recipe tree's action bar adds the recipe to the tracker, a small list with a band per recipe and a bar per mat showing how much you hold (click a band to fold it; point at a band for − and + to change how many crafts, and × to stop tracking). Drag it by its title, or lock it with the lock mark; the settings mark on its title opens the Shopping and tracker settings page. When you can craft the recipe, a toast says so once. `/tc track` and the tracker mark on the Recipe tree's title bar show and hide it, and a tracker you closed stays closed after a `/reload` until you open it again or track something new. Clicking a creature, node or vendor on a mat card's Sources tab points an arrow at the nearest place it is found on your continent; with the arrow turned off on the Waypoints tab, chat names the spot instead.
 

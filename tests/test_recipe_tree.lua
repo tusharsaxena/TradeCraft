@@ -846,3 +846,20 @@ test("recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it can
     assertEqual(Compat.FrameStrata({ GetFrameStrata = function() return T.secret("HIGH") end }), "MEDIUM", "secret")
     c.done()
 end)
+
+test("recipe tree: a drop anchored to another frame saves a point against the screen", function()
+    -- red under: tree.point keeping the relative point of a frame other than UIParent, read back
+    -- against UIParent somewhere else (round 5 review)
+    local c = setup()
+    local NS = c.NS
+    NS.RecipeTree.Show()
+    local f = NS.RecipeTree.Frame()
+    rawset(f, "GetLeft", function() return 120 end)
+    rawset(f, "GetTop", function() return 640 end)
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", c.m.CreateFrame("Frame", nil, c.m.UIParent), "TOPRIGHT", 4, 0)
+    f.titleBar:__fire("OnDragStop")
+    local p = NS.db.profile.tree.point
+    assertEqual(table.concat({ p[1], p[2], p[3], p[4] }, ","), "TOPLEFT,BOTTOMLEFT,120,640")
+    c.done()
+end)

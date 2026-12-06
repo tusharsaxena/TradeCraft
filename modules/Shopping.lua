@@ -239,7 +239,9 @@ function NS.addon:OnShoppingRegen()
     if #deferred == 0 then return end
     local waiting = deferred
     deferred = {}
-    for _, add in ipairs(waiting) do SH:Add(add.recipeID, add.qty) end
+    local added = 0
+    for _, add in ipairs(waiting) do added = added + SH:Add(add.recipeID, add.qty) end
+    if added > 0 and not NS.IsStoodDown() then SH.Verb() end   -- the clicks' open, now they landed
 end
 
 local autoOpened = false    -- the window auto-opened (or was dismissed) this merchant visit
@@ -284,10 +286,11 @@ end
 local target = NS.NewBusTarget()
 if target then
     -- Every `+ Shopping list` (the reagent badges, the Recipe tree's action bar, its row menu) adds and
-    -- opens the list (round 5): beside the merchant at a vendor, else where it was last dropped.
+    -- opens the list (round 5): beside the merchant at a vendor, else where it was last dropped. An add
+    -- that put nothing new on it (the bags hold it all, nothing is a vendor mat) only prints; one that
+    -- waits on combat opens the list when it lands.
     target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, recipeID, qty)
-        SH:Add(recipeID, qty)
-        if not NS.IsStoodDown() then SH.Verb() end
+        if SH:Add(recipeID, qty) > 0 and not NS.IsStoodDown() then SH.Verb() end
     end)
     -- What arrived in the bags lowers the list (a purchase seen, never one assumed).
     local function reconcileBags()

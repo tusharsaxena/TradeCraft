@@ -142,6 +142,21 @@ function TC.ShowQtyControls(parent, on)
     end
 end
 
+--- Where a dragged window was dropped, as the point its window saves and restores against UIParent:
+--- its own first anchor while that is against UIParent (or the screen), else its top-left against
+--- UIParent's bottom-left, so a window still anchored to another frame (the merchant) is saved
+--- where it stands. Nil with no anchor, or no box to read.
+--- @param frame table
+--- @return table|nil { point, relativePoint, x, y }
+function TC.ScreenPoint(frame)
+    local point, rel, relativePoint, x, y = frame:GetPoint(1)
+    if not point then return nil end
+    if rel == nil or rel == UIParent then return { point, relativePoint, x, y } end
+    local left, top = frame:GetLeft(), frame:GetTop()
+    if not (tonumber(left) and tonumber(top)) then return nil end
+    return { "TOPLEFT", "BOTTOMLEFT", left, top }
+end
+
 --- A header mark on or off: off is disabled and rests in `icon.dim`, on takes the tint off (the
 --- back, forward and swap marks). Nil-safe (no library, no marks).
 --- @param btn table|nil
