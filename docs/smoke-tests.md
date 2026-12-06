@@ -120,7 +120,7 @@ plan's M4, and CARD with its M5.
   both open → both close, and the next open brings the tree back. Turn off Open the Recipe tree
   with the Professions window (Recipe tree page) → the next open leaves it closed, and the button or
   the side tab still opens it. Pin it on an item (`/tc tree 2589`), then click the button → it shows
-  the selected recipe instead of closing. Result:
+  the selected recipe instead of closing. Result: pass (owner, WoW Forever, 2026-12-07).
 - **TREE-14. Drag to float, the dock mark.** With the tree docked, drag its title bar → it tears off
   and floats where you drop it; Dock beside the Professions window is now off on the Recipe tree page.
   Click the dock mark (the `external-link` icon, turned over while floating) → it docks again beside the window; click it again → it floats where it
@@ -272,7 +272,7 @@ plan's M4, and CARD with its M5.
   the bags fall short on but the bank holds → its Have cell reads `<box> N` in pale blue before
   held/needed, uncut (the column is wider); the footer leads with `Fetch: N` and To gather or To buy
   no longer counts what the bank or an alt covers. Without Loot History or Syndicator → the column,
-  the cell and the footer read as before. Result:
+  the cell and the footer read as before. Result: pass (owner, WoW Forever, 2026-12-07).
 
 ## Mats bar
 
@@ -612,11 +612,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Gathered, Cost, Profit / Loss), the skill bar, every row under them, the `Craft now` line under the
   title, Track and + Shopping list, and on a reagent the Sources and Used in tabs → each shows a
   tooltip saying what it is; a cost row gives the unit price, the count and the price's source.
-  Result:
+  Result: pass (owner, WoW Forever, 2026-12-07).
 - **CARD-17. The list's scroll bar** (round 5d). Select a reagent with many sources (Earthroot) →
   a thin bar runs right of the list, its thumb at the top and shorter than the bar; the wheel moves
   it; drag the thumb or click low on the bar → the list follows. A reagent with a few sources → the
-  bar still shows, its thumb filling it. The column labels line up with the rows. Result:
+  bar still shows, its thumb filling it. The column labels line up with the rows. Result: pass (owner, WoW Forever, 2026-12-07).
 
 ## Probe
 
@@ -725,18 +725,18 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   and a last line `With <icons>` reads `×N`. Take the mats out of the bank → within a moment the hint
   and the tooltip follow. Turn off Count the bank and alts (Recipe list page) → the hint and the
   counts go. Disable Loot History and enable Syndicator → the same, from Syndicator. Neither → the
-  setting is grayed and every row reads as before. Result:
+  setting is grayed and every row reads as before. Result: pass (owner, WoW Forever, 2026-12-07).
 - **ROWS-13. No client count after the name** (round 5d). With the pips on → no recipe name is
   followed by the client's `[N]` (Linen Bandage reads `Linen Bandage`, its pip `×16`), and the
   bank/alts hint sits one space after the name. Turn Show mats pips off → the `[N]` comes back; on →
-  gone again. `/tc disable` → back. Result:
+  gone again. `/tc disable` → back. Result: pass (owner, WoW Forever, 2026-12-07).
 - **ROWS-14. One pip size** (round 5d). A recipe you can craft (`×8`) and one you hold some mats
   for (`1/3`) → both pips' numbers are the same size, the `×N` size; under the WoW Forever skin too.
-  If both now read too small or too large, the size is `C.RECIPE_LIST.PIP_FONT_SIZE`. Result:
+  If both now read too small or too large, the size is `C.RECIPE_LIST.PIP_FONT_SIZE`. Result: pass (owner, WoW Forever, 2026-12-07).
 - **ROWS-15. The tooltip clears the side tabs** (round 5d). Move the Professions window to the
   screen's left edge so a recipe's tooltip opens on the right, with the Recipe tree closed → the
   tooltip starts past the profession icons hanging off the window's right edge, not over them.
-  Result:
+  Result: pass (owner, WoW Forever, 2026-12-07).
 
 ## Reagent badges
 
@@ -928,7 +928,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   none heavier than the others; each is still easy to click. Result:
 - **SHOP-14. What the bank holds is not left to buy** (issues #1 and #3). With Ka0s Loot History, add a
   recipe whose vendor mat the bank partly holds → its row asks for the rest only; one the bank or an
-  alt covers whole does not appear. Result:
+  alt covers whole does not appear. Result: pass (owner, WoW Forever, 2026-12-07).
 
 ## Tracker
 
@@ -1000,4 +1000,3 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TREE-14, TREE-17, TREE-18, TREE-22..25, TREE-27, TREE-28, NAV-1..4, NAV-7, CARD-2, CARD-3, CARD-7..12, BAR-8, BAR-12, BAR-16, BAR-27, TEST-1 | Recipe Tree round 3 (R1 to R4, gathered at R5; branch `feat/2026-12-05-recipe-tree-round3`) | every check the round added or rewrote, in one list for the owner's pre-merge pass on WoW Forever: R1 the ItemTree skill bar, the icon header and the always-visible ↗ (CARD-2, CARD-8, CARD-9, CARD-10, NAV-1, NAV-7, TREE-24); R2 the 820 px window, the separated right pane and the fold mark (TREE-14, TREE-17, TREE-18, TREE-23, TREE-25, TREE-27, TREE-28); R3 the reagent card's Sources and Used in tabs (CARD-7, CARD-11, CARD-12, TEST-1); R4 the Mats tree retired, its job in the mat view (NAV-2..4, TREE-22, BAR-8, BAR-12, BAR-16, CARD-3, BAR-27; MATS-1..5 and NAV-5 retired). All have only the headless suite behind them; `SetVertexOffset` (the needle's triangles), the char-scope fold store across a `/reload` and ForeverDB's NPC `subname` and levels are unverified on WoW Forever |
 | TREE-13, TREE-26, TREE-31, TREE-32, ROWS-7..10, SHOP-11..13, TRACK-4, TRACK-7..9 | Recipe Tree round 5 (branch `feat/2026-12-06-recipe-tree-round5`) | the owner's in-game review of round 4: the side tab from `LargeSideTabButtonTemplate` (its `Icon`, `SetFillToInterior`, its checked art and ForeverCore stacking under a ProfessionsFrame child of ours), the row tooltip's re-hook (the probe counter is the evidence), the shopping list's drag, remembered point and open-on-add, the − + × controls, the tracker mark and its remembered close, the tree opening with every Professions window and the pip's difficulty color have only the headless suite behind them; round 5b's name color (a color call on the client's Label, and whether the client's own OnEnter / OnLeave reset it), the prefix cover (whether `SetMouseClickEnabled(false)` passes the click through), the tooltip's skill bar (its room in three blank lines at 0.75 scale), the tooltip's left side, the tracker over the tree and the − + × size likewise; all unverified on WoW Forever |
 | TREE-24, TREE-26, TREE-27, TREE-29..31, NAV-1, NAV-7, CARD-2, CARD-11, CARD-13..15, ROWS-7 | Recipe Tree round 4 (branch `feat/2026-12-06-recipe-tree-round4`) | the owner's feedback on round 3: the right pane on the window's fill, the rows' hover and selection, the ↗ gone (NAV-1, NAV-7 retired), the card's bands and stripes, its icon tooltip and slim pin, the Chance / Price column, the recipe row's reagent tooltip (a post-hook on the Blizzard row), the side button's slot among the side tabs (ForeverCore's, SkillUp's and whatever else is installed) and its tree icon, the border-width split to the footer, the stepper's removal and the root band's double-click have only the headless suite behind them; the side tabs' geometry reads and the row's `HookScript` are unverified on WoW Forever |
-| ROWS-12..15, TREE-13, TREE-33, CARD-16, CARD-17, SHOP-14 | the bank and alt counts and round 5d (issues #1 and #3, branch `feat/2026-12-06-bank-alt-counts`) | read from Ka0s Loot History and Syndicator through their public APIs, which have only the headless suite's fakes behind them; the alts icon `INV_Misc_GroupNeedMore` and both addons' WoW Forever builds are unverified in the client |
