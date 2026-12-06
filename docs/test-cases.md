@@ -43,7 +43,7 @@ Total.
 - glyphs: the guard is falsifiable, an unsafe character in a literal is found
 - locale: no key names a Mats tree (retired in round 3 R4)
 
-### test_database.lua (6)
+### test_database.lua (7)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -51,6 +51,7 @@ Total.
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives
 - migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3
+- migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps 4
 
 ### test_bus.lua (5)
 
@@ -582,7 +583,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (48)
+### test_shopping.lua (49)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -632,8 +633,9 @@ Total.
 - shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list
 - shopping window: each row's − + × under the pointer change the need and remove
 - shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
+- shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden
 
-### test_tracker.lua (24)
+### test_tracker.lua (25)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -659,6 +661,7 @@ Total.
 - tracker: its close mark is remembered per character, so a reload does not bring it back
 - tracker: with char.trackerOpen false in the store it stays away after a reload; a Track or /tc track opens it and remembers
 - tracker: each band's − + × change the crafts and remove, and a control's click does not fold the band
+- tracker: a band repainted away from the pointer has its controls hidden
 
 ### test_probe.lua (8)
 
@@ -882,7 +885,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 9 |
 | test_locale.lua | 8 |
-| test_database.lua | 6 |
+| test_database.lua | 7 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
@@ -910,8 +913,8 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 48 |
-| test_tracker.lua | 24 |
+| test_shopping.lua | 49 |
+| test_tracker.lua | 25 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
@@ -933,4 +936,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **707** |
+| **Total** | **710** |

@@ -14,7 +14,7 @@ Nothing is read from any other addon's SavedVariables (library-stack-§6).
 ```
 TradeCraftDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (3)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (4)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
   char
     known = {}                   -- the learned-recipe cache (modules/Known.lua):
@@ -191,7 +191,7 @@ the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.b
 
 ## Migrations
 
-`core/Database.lua`'s runner, three steps (`NS.SCHEMA_VERSION` 3): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
+`core/Database.lua`'s runner, four steps (`NS.SCHEMA_VERSION` 4): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
 stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
 `"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
 stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
@@ -212,3 +212,10 @@ new char key with a default: no step.
 `tree.matsPoint` (drag-only state only that window read, written by its title-bar drag stop since
 v0.2.0's M4), is removed. Every other `tree` key (`point`, `dock`, `locked`, `open`, `depth`, ...) is
 left as it is; a second run changes nothing (Review Focus 5, `tests/test_database.lua`).
+
+3 → 4 (Recipe Tree round 5, every stored profile): `tree.open` changed meaning. v0.2.0 wrote `false`
+on every close (a remembered close); round 5 makes it a drawn preference that no close writes, so a
+stored `false` is dropped once and the default (on) applies: the tree opens with the Professions
+window again for a player whose last v0.2.0 act was closing it. A player who turns it off afterwards
+keeps that; a second run changes nothing. `char.trackerOpen` and `char.shopPoint` (round 5) are new
+char keys: no step.

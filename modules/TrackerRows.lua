@@ -125,6 +125,7 @@ function TRR.PaintBand(band, name, qty, open, ready)
     band.label:SetText(ready and L["%s · %s"]:format(name, L["ready"]) or name)
     band.count:SetText(L["×%d"]:format(qty))
     band.chevron:SetTexture(NS.Icon(open and "chevron-down" or "chevron-right"))
+    showControls(band, overBand(band))   -- a pooled band comes back at rest unless the pointer is on it
 end
 
 -- ── the mat row ─────────────────────────────────────────────────────────────────────────────

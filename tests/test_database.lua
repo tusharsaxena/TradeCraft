@@ -82,8 +82,8 @@ test("migration: a stored tree.matsPoint is dropped, every other tree key surviv
     } }
     iNS.addon:OnInitialize()
     local p = _G.TradeCraftDB.profiles
-    assertEqual(iNS.SCHEMA_VERSION, 3, "the code's target is 3")
-    assertEqual(iNS.db.global.schemaVersion, 3, "stamped 3")
+    assertTrue(iNS.SCHEMA_VERSION >= 3, "the code's target is 3 or later")
+    assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION, "stamped at the target")
     assertEqual(p.Default.tree.matsPoint, nil, "the drop point is gone")
     assertEqual(p.Default.tree.point[3], 300, "tree.point survives")
     assertEqual(p.Default.tree.point[4], 700)
@@ -92,8 +92,31 @@ test("migration: a stored tree.matsPoint is dropped, every other tree key surviv
     assertEqual(p.Other.tree.matsPoint, nil, "every stored profile, not the active one alone")
     assertEqual(iNS.GetSetting("tree.locked"), true, "the active profile reads its lock")
     iNS:RunMigrations()
-    assertEqual(iNS.db.global.schemaVersion, 3, "a second run changes nothing")
+    assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION, "a second run changes nothing")
     assertEqual(p.Default.tree.point[3], 300)
     assertEqual(p.Default.tree.locked, true)
+    _G.TradeCraftDB = nil
+end)
+
+test("migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps 4", function()
+    -- red under: round 5's drawn preference silently off for every player whose last v0.2.0 act was
+    -- closing the tree (the final review's Important 1), or a step a second run repeats
+    local iNS = T.newAddon()
+    _G.TradeCraftDB = { global = { schemaVersion = 3 }, profiles = {
+        Default = { tree = { open = false, dock = false } },
+        Other   = { tree = { open = false } },
+        Fresh   = {},
+    } }
+    iNS.addon:OnInitialize()
+    local p = _G.TradeCraftDB.profiles
+    assertEqual(iNS.SCHEMA_VERSION, 4, "the code's target is 4")
+    assertEqual(iNS.db.global.schemaVersion, 4, "stamped 4")
+    assertEqual(p.Default.tree.open, nil, "the old close is gone: the default (on) applies")
+    assertEqual(p.Default.tree.dock, false, "tree.dock survives")
+    assertEqual(p.Other.tree.open, nil, "every stored profile")
+    assertEqual(iNS.GetSetting("tree.open"), true, "opens with the Professions window")
+    iNS.SetByPath("tree.open", false)            -- the player turns it off on the page, after the step
+    iNS:RunMigrations()
+    assertEqual(iNS.GetSetting("tree.open"), false, "a second run leaves the player's choice")
     _G.TradeCraftDB = nil
 end)

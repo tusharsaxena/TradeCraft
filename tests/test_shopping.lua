@@ -979,3 +979,23 @@ test("shopping: SetNeed down to what the bags hold takes the item off; a need of
     assertFalse(SH:SetNeed(F.ore, 5), "not on the list: nothing set")
     c.done()
 end)
+
+test("shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden", function()
+    -- red under: − + × left shown on a pooled row the pointer is no longer on (the final review's
+    -- Important 2): leaveRow keeps them while IsMouseOver, and paintRow never hid them
+    local c = setup()
+    local NS, SH = c.NS, c.NS.Shopping
+    SH:Add(KIT, 1)
+    NS.ShoppingWindow.Show({})
+    local r = c.row(F.ore)
+    r.IsMouseOver = function() return true end   -- the pointer on the row as it is released
+    r:__fire("OnEnter")
+    assertTrue(r.plus:IsShown(), "precondition: shown under the pointer")
+    r.remove:__fire("OnClick", "LeftButton")      -- the row leaves the list, released while hovered
+    r.IsMouseOver = function() return false end
+    assertFalse(r.plus:IsShown(), "released: its controls hidden")
+    SH:Add(KIT, 1)                                -- the pooled row comes back
+    local again = c.row(F.ore)
+    assertFalse(again.minus:IsShown() or again.plus:IsShown() or again.remove:IsShown(), "repainted at rest")
+    c.done()
+end)

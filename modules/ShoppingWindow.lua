@@ -184,9 +184,11 @@ local function leaveRow(r)
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, r) end
 end
 
--- A row leaving the screen (a relayout, the window closing) drops its hover and its tooltip.
+-- A row leaving the screen (a relayout, the window closing) drops its hover, its tooltip and its
+-- controls (the pointer may still be on it: leaveRow alone would keep them).
 local function releaseRow(r)
     if r.hover then leaveRow(r) end
+    showControls(r, false)
 end
 
 local function releaseRows()
@@ -213,6 +215,7 @@ local function paintRow(r, info)
     else
         r.hover = false
         wash(r)
+        showControls(r, false)
     end
 end
 

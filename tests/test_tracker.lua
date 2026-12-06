@@ -567,3 +567,18 @@ test("tracker: each band's − + × change the crafts and remove, and a control'
     assertEqual(#TR:List(), 0, "×: no longer tracked")
     c.done()
 end)
+
+test("tracker: a band repainted away from the pointer has its controls hidden", function()
+    -- red under: a pooled band keeping − + × shown after × on it (the final review's Important 2)
+    local c = setup()
+    local TR = c.NS.Tracker
+    TR:Add(I.dagger, 1)
+    local band = TR.Rows()[1]
+    band:__fire("OnEnter")
+    assertTrue(band.plus:IsShown(), "precondition")
+    band.remove:__fire("OnClick", "LeftButton")
+    TR:Add(I.potion, 1)                           -- the pooled band comes back
+    local again = TR.Rows()[1]
+    assertFalse(again.plus:IsShown() or again.minus:IsShown() or again.remove:IsShown(), "repainted at rest")
+    c.done()
+end)
