@@ -34,6 +34,12 @@ the Sources list's Chance / Price column, no row ↗, a distinct hover and selec
 row's reagent tooltip, the side button in the side-tab column, one border-width split to the
 footer, no qty stepper and the root band's double-click fold) is
 [docs/superpowers/specs/2026-12-06-tradecraft-recipe-tree-round4-design.md](superpowers/specs/2026-12-06-tradecraft-recipe-tree-round4-design.md).
+Recipe Tree round 5 (the owner's in-game review of round 4: the side button in the host's side-tab
+art, the row tooltip's re-hook, a movable shopping list its buttons open, the tracker mark, quantity
+controls, the tracker's remembered close, the tree opening with every Professions window and the pip
+in its difficulty color) is
+[docs/superpowers/specs/2026-12-06-tradecraft-recipe-tree-round5-design.md](superpowers/specs/2026-12-06-tradecraft-recipe-tree-round5-design.md),
+built from [docs/superpowers/plans/2026-12-06-tradecraft-recipe-tree-round5.md](superpowers/plans/2026-12-06-tradecraft-recipe-tree-round5.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.

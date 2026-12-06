@@ -150,10 +150,11 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (26)
+### test_recipe_list.lua (27)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
+- recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script
 - recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
 - recipe list: the pip sits left of the row's label
 - recipe list: header rows (no recipeInfo) untouched
@@ -875,7 +876,7 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 26 |
+| test_recipe_list.lua | 27 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 20 |
 | test_tree_view.lua | 15 |
@@ -918,4 +919,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **692** |
+| **Total** | **693** |

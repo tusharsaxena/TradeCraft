@@ -37,9 +37,12 @@ local addonName, NS = ...
 -- then one line per reagent (RL.ReagentLines): a check (the client's ready-check mark) or a cross,
 -- the reagent's name and, at the right, held/needed in the tree's Have colors (`tc.pipFull` held in
 -- full, `tc.pipPartial` short), as the Recipe tree's Have column reads. It opens beside the
--- Professions window (the body placement). The row's own OnEnter and OnLeave are post-hooked once
--- per pooled row (HookScript, as the list's OnShow is: the row's scripts run first and untouched,
--- nothing is written to the row, and the hooks do nothing while stood down or with no pip shown).
+-- Professions window (the body placement). The row's own OnEnter and OnLeave are post-hooked
+-- (HookScript, as the list's OnShow is: the row's scripts run first and untouched, nothing is written
+-- to the row, and the hooks do nothing while stood down or with no pip shown). Round 5: the client's
+-- initializer may set a reused row's scripts again, which drops a hook, so each init hooks the row
+-- again only when its OnEnter is no longer the one we hooked (RL.Rehooks counts those, `/tc probe`
+-- reports them).
 --
 -- THE HAVE MATS FILTER. A chip (our own Button) above the list's Filter dropdown toggles it, for the
 -- session (NS.State.listFilter). While on, a row with no pip is dimmed. "Hide" is not taken yet: it
@@ -198,12 +201,28 @@ local function decorate(row)
     text:SetPoint("CENTER", pip, "CENTER", 0, 0)
     local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text }
     deco[row] = d
-    if type(row.HookScript) == "function" then   -- once per pooled row: the decoration is made once
-        pcall(row.HookScript, row, "OnEnter", rowEnter)
-        pcall(row.HookScript, row, "OnLeave", rowLeave)
-    end
     return d
 end
+
+local rehooks = 0   -- re-hooks this session, after the client re-set a row's OnEnter (`/tc probe`)
+
+-- Hook the row's own OnEnter / OnLeave when its OnEnter is not the one we hooked last (see the header):
+-- the first init, and any reuse after the client's initializer set the row's scripts again. `d.hooked`
+-- is the row's OnEnter as it read right after our hook, kept in the side table, never on the row.
+local function hookRow(row, d)
+    if type(row.HookScript) ~= "function" or type(row.GetScript) ~= "function" then return end
+    local ok, now = pcall(row.GetScript, row, "OnEnter")
+    if not ok or (d.hooked ~= nil and now == d.hooked) then return end
+    if d.hooked ~= nil then rehooks = rehooks + 1 end
+    pcall(row.HookScript, row, "OnEnter", rowEnter)
+    pcall(row.HookScript, row, "OnLeave", rowLeave)
+    local ok2, after = pcall(row.GetScript, row, "OnEnter")
+    d.hooked = ok2 and after or false
+end
+
+--- How many times a row was hooked again this session, after the client re-set its OnEnter.
+--- @return integer
+function RL.Rehooks() return rehooks end
 
 local function showPip(d, e)
     local tokens = PIP[e.state]
@@ -236,6 +255,7 @@ local function paintRow(row, data)
         return
     end
     d = d or decorate(row)
+    hookRow(row, d)
     d.recipeID = id
     local e = NS.Compat.RecipeLearned(id) and NS.Craft:Evaluate(id) or NONE
     showPip(d, e)

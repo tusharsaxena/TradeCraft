@@ -155,6 +155,34 @@ test("recipe list: pip text per state", function()
     c.fake.restore()
 end)
 
+test("recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script", function()
+    -- red under: a one-time HookScript the client's re-init SetScript("OnEnter") drops (round 5, the
+    -- owner: no tooltip on Forever), or a re-hook on every init that stacks the tooltip
+    local c, P = setup()
+    local NS = c.NS
+    local RL = NS.RecipeList
+    c.bags[I.bar], c.bags[I.herb], c.bags[I.vial] = 5, 3, 0
+    local row, data = P.make(I.potion)
+    row.Label:SetText("Fixture Potion")
+    P.init(row, data)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, shown = Tip.ShowLines, 0
+    Tip.ShowLines = function() shown = shown + 1 end
+    row:SetScript("OnEnter", function() end)   -- the client's initializer, on reuse
+    P.init(row, data)
+    row:__fire("OnEnter")
+    assertEqual(shown, 1, "the tooltip after the client's SetScript")
+    P.init(row, data)                          -- a reuse with no SetScript
+    row:__fire("OnEnter")
+    assertEqual(shown, 2, "once per hover, no stacked hook")
+    assertEqual(RL.Rehooks(), 1, "one re-hook counted")
+    local probed = false
+    for _, line in ipairs(NS.Probe.Lines()) do probed = probed or line:find(NS.L["Recipe row tooltip re-hooks"], 1, true) ~= nil end
+    assertTrue(probed, "/tc probe reports the re-hooks")
+    Tip.ShowLines = real
+    c.fake.restore()
+end)
+
 test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent", function()
     -- red under: a tooltip on the pip alone (round 4, the owner: "anywhere on the recipe name row"),
     -- commentary lines, a header that is not the recipe's name, a reagent line with no mark or count
