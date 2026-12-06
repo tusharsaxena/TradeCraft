@@ -62,10 +62,12 @@ Every surface the two designs name ships, in five layers:
   view (`NS.TreeView`) in one window, the Recipe tree (`NS.RecipeTree`, v0.2.0's M2), a child of
   UIParent with two placements: docked beside the Professions window's right edge (past other
   addons' side tabs, following the window through a follower frame of ours) or floating. Its
-  `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); while it is
-  closed with the Professions window open, a square side button (an in-game tree icon) in the column
-  of side tabs on the window's right edge, in the first slot no other addon's tab takes
-  (`NS.TreeReopen`), opens it again; dragging the
+  `Recipe tree ›` button opens and closes it; since round 5 it docks with every show of the
+  Professions window while `tree.open` (a drawn preference) holds, and a close hides it for that
+  visit only. The Professions window carries the tree's own side tab while it shows, made from the
+  client's `LargeSideTabButtonTemplate` (`Ability_Repair`, checked while the tree shows, a click
+  toggles it) in the column of side tabs on the window's right edge, in the first slot no other
+  addon's tab takes (`NS.TreeReopen`; its host look is an accepted deviation below); dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
   `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, fold, dock, lock,
@@ -266,8 +268,9 @@ persisted position) are not owed in full, and no deviation row is needed:
   opens the Shopping and tracker page). The tracker is 310 px wide, not the mockup's 270, so the
   centered title clears the three marks.
 - The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
-  placed by an anchor to the merchant's right edge (the screen's center with no merchant), so it is
-  not movable and persists no position; it still takes the window tier, SetToplevel and Escape
+  at a vendor placed by an anchor to the merchant's right edge; since round 5 its title bar drags it
+  (always, no lock) and the drop is kept per character (`char.shopPoint`), used whenever it opens
+  away from a vendor (the screen's center before any drop); it takes the window tier, SetToplevel and Escape
   (UISpecialFrames). Since v0.2.0's M6 it is built on the shared chrome (`NS.TreeChrome`, as a
   companion: `HeaderButtons` with `companion = true`, so the close mark alone and no settings mark),
   titled `TradeCraft - Shopping List`, with the column header, striped rows, the action bar (Later
