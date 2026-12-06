@@ -91,6 +91,13 @@ local function shopRows()
         L["Show a message when your bags hold the mats for a tracked craft."], tracker)
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
         L["Keep the tracker where it is. Unlock it to drag it by its title bar."], tracker)
+    -- Whether the tracker is open (round 5): its close mark, the Recipe tree's tracker mark, `/tc
+    -- track` and a new Track write it (modules/Tracker.lua, its one writer) into this character's
+    -- store, so a reload keeps a closed tracker closed and no profile switch reaches it. A preference
+    -- with a row (architecture-§5), drawn by no control.
+    M.bool("char.trackerOpen", NS.defaults.char.trackerOpen, L["Show the tracker"],
+        L["Whether the tracker shows while something is tracked. Its close mark, the tracker mark on the Recipe tree and /tc track set it, for this character."],
+        { page = "shop", group = L["Tracker"], skipRender = true, onChange = trackerChanged })
     M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
         L["Point an arrow at a source's nearest spot when you click it in the Recipe tree. Off, a chat line names the map and the spot instead."],
         { page = "shop", group = L["Waypoints"], onChange = function() NS.Waypoint:ApplySettings() end })

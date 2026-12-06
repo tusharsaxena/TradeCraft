@@ -499,3 +499,44 @@ test("tracker: it updates in combat and takes nothing protected", function()
     c.m.inCombat = false
     c.done()
 end)
+
+test("tracker: its close mark is remembered per character, so a reload does not bring it back", function()
+    -- red under: a close that holds for the session only (round 5, the owner: "whenever I do a
+    -- /reload the tracker always shows up and I can't find a way to turn this off")
+    local c = setup()
+    local NS = c.NS
+    NS.Tracker:Add(I.dagger, 1)
+    assertTrue(NS.Tracker.IsShown(), "precondition: a Track opens it")
+    assertEqual(NS.GetSetting("char.trackerOpen"), true, "remembered open")
+    NS.Tracker.Frame().chrome.hb.close:__fire("OnClick", "LeftButton")
+    assertFalse(NS.Tracker.IsShown(), "the close mark puts it away")
+    assertEqual(NS.GetSetting("char.trackerOpen"), false, "and remembers it, for this character")
+    assertEqual(NS.db.char.trackerOpen, false, "in the char store")
+    assertTrue(NS.db.profile.char == nil, "not in the profile")
+    NS.Tracker.Refresh()   -- what a reload's first paint does, with the recipe still tracked
+    assertFalse(NS.Tracker.IsShown(), "still away")
+    c.done()
+end)
+
+test("tracker: with char.trackerOpen false in the store it stays away after a reload; a Track or /tc track opens it and remembers", function()
+    -- red under: a session flag the store does not reach
+    local c = setup()
+    local NS = c.NS
+    NS.db.char.tracked = { { recipeID = I.dagger, qty = 1 } }
+    NS.db.char.trackerOpen = false
+    NS.Tracker.Refresh()
+    assertFalse(NS.Tracker.IsShown(), "the stored close holds")
+    NS.Tracker.Toggle(true)
+    assertTrue(NS.Tracker.IsShown(), "/tc track opens it")
+    assertEqual(NS.db.char.trackerOpen, true, "and remembers")
+    NS.Tracker.Toggle(false)
+    NS.Tracker:Add(I.potion, 2)
+    assertTrue(NS.Tracker.IsShown(), "a new Track opens it")
+    assertEqual(NS.db.char.trackerOpen, true)
+    NS.Tracker.Toggle(false)
+    NS.ToggleTestMode()
+    assertTrue(NS.Tracker.IsShown(), "test mode shows the sample whatever the row says")
+    NS.ToggleTestMode()
+    assertFalse(NS.Tracker.IsShown(), "and its end leaves the player's close")
+    c.done()
+end)
