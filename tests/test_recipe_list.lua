@@ -155,6 +155,34 @@ test("recipe list: pip text per state", function()
     c.fake.restore()
 end)
 
+test("recipe list: the pip's number takes the recipe's difficulty color, the state's color without one", function()
+    -- red under: a pip always in its state's color (round 5, the owner: "color code the ×39 ... by
+    -- difficulty (e.g. mageweave bandage is currently yellow)")
+    local c, P = setup()
+    local NS = c.NS
+    local RL, Compat = NS.RecipeList, NS.Compat
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local realTh, realSkill = Compat.RecipeSkillThresholds, Compat.ProfessionSkill
+    local th, skill = { orange = 1, yellow = 210, green = 240, gray = 270 }, 233
+    Compat.RecipeSkillThresholds = function() return th end
+    Compat.ProfessionSkill = function() return skill end
+    local dagger = P.row(I.dagger)
+    local d = RL.Deco(dagger)
+    local e = d.pip.eval
+    assertEqual(RL.PipToken(I.dagger, e), "tc.diffYellow", "233 in 210..240: yellow")
+    assertEqual(select(1, d.text:GetTextColor()), (NS.SkinColor("tc.diffYellow")), "painted yellow")
+    skill = 280
+    assertEqual(RL.PipToken(I.dagger, e), "tc.diffGray", "past gray")
+    skill = 100
+    assertEqual(RL.PipToken(I.dagger, e), "tc.diffOrange")
+    th = nil
+    assertEqual(RL.PipToken(I.dagger, e), "tc.pipFull", "no thresholds: the state's own color")
+    th, skill = { orange = 1, yellow = 210, green = 240, gray = 270 }, nil
+    assertEqual(RL.PipToken(I.dagger, e), "tc.pipFull", "no skill (another profession): the state's own color")
+    Compat.RecipeSkillThresholds, Compat.ProfessionSkill = realTh, realSkill
+    c.fake.restore()
+end)
+
 test("recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script", function()
     -- red under: a one-time HookScript the client's re-init SetScript("OnEnter") drops (round 5, the
     -- owner: no tooltip on Forever), or a re-hook on every init that stacks the tooltip

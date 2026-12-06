@@ -62,7 +62,8 @@ local RL = NS.RecipeList
 local L, C = NS.L, NS.Constants
 local LIST, LAYERS = C.RECIPE_LIST, C.LAYERS
 
--- The pip's text and fill tokens by Craft state; "none" draws no pip.
+-- The pip's text and fill tokens by Craft state; "none" draws no pip. Round 5: the text takes the
+-- recipe's difficulty color instead whenever the skill and thresholds read (RL.PipToken).
 local PIP = {
     full    = { fg = "tc.pipFull", bg = "tc.pipFullBg" },
     partial = { fg = "tc.pipPartial", bg = "tc.pipPartialBg" },
@@ -224,6 +225,23 @@ end
 --- @return integer
 function RL.Rehooks() return rehooks end
 
+--- The pip's text token (round 5, the owner: color the number by difficulty): the recipe's band at the
+--- player's skill (NS.RecipeCard.BandOf on Compat.RecipeSkillThresholds and Compat.ProfessionSkill,
+--- RC.BAND_TOKEN, the card's skill-bar colors); the state's own color with no skill or no usable
+--- thresholds. Its backing keeps the state's tint.
+--- @param recipeID number
+--- @param e table the row's eval ({ state, ... })
+--- @return string|nil
+function RL.PipToken(recipeID, e)
+    local tokens = e and PIP[e.state]
+    local RC = NS.RecipeCard
+    local th, skill = NS.Compat.RecipeSkillThresholds(recipeID), NS.Compat.ProfessionSkill(recipeID)
+    if RC and type(skill) == "number" and RC.SkillBar(th, skill) then
+        return RC.BAND_TOKEN[RC.BandOf(skill, th)]
+    end
+    return tokens and tokens.fg
+end
+
 local function showPip(d, e)
     local tokens = PIP[e.state]
     if not tokens or NS.GetSetting("list.pips") ~= true then
@@ -232,7 +250,7 @@ local function showPip(d, e)
     end
     d.pip.eval, d.pip.recipeID = e, d.recipeID
     d.text:SetText(pipText(e))
-    tintText(d.text, tokens.fg)
+    tintText(d.text, RL.PipToken(d.recipeID, e))
     tintFill(d.bg, tokens.bg)
     local w = tonumber(d.text:GetStringWidth()) or 0
     d.pip:SetWidth(math.max(LIST.PIP_MIN_W, w + 2 * LIST.PIP_PAD))
