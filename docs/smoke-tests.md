@@ -707,7 +707,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Result:
 - **ROWS-12. The bank and alt counts** (issues #1 and #3). With Ka0s Loot History installed and
   mats for a recipe in the bank and on an alt (not in the bags) → the recipe row's pip keeps its bags
-  count and a pale blue `×N` sits just left of the profit, led by a box icon (the bank, the same icon
+  count and a pale blue `×N` follows the recipe's name one space on (round 5d; not at the row's right), led by a box icon (the bank, the same icon
   Loot History draws for it) and a group icon (the alts) as each holds some; both icons draw (the
   group icon is unconfirmed on WoW Forever: a green square or nothing means it is missing). Point at
   the row → each reagent the bank or an alt holds reads `<box> N · <group> N ·` before its held/needed,

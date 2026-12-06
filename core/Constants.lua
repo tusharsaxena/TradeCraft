@@ -226,7 +226,7 @@ C.RECIPE_LIST = {
     -- measured in the tooltip's title font plus TIP_INSET a side, at least TIP_MIN_W; TIP_GAP between
     -- a line's left and right; the row's profit PROFIT_PAD in from its right edge.
     TIP_SAMPLE = "Undermine Clam Chowder (0/3)", TIP_MIN_W = 220, TIP_INSET = 10, TIP_GAP = 12,
-    PROFIT_PAD = 6, HINT_GAP = 6,   -- HINT_GAP: the owned-crafts hint left of the profit (#1, #3)
+    PROFIT_PAD = 6, HINT_GAP = 4,   -- HINT_GAP: one space between the recipe's name and the owned-crafts hint (#1, #3)
 }
 
 -- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the

@@ -201,7 +201,7 @@ Total.
 - recipe list: RL.Fit cuts a line to a width with an ellipsis, keeping a suffix
 - recipe list: the row tooltip is one width, the profit under the skill bar, vendor always, auction when priced
 - recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text
-- recipe list: with Loot History, a hint at the row's right reads the crafts from everything owned, its icons saying where
+- recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
 
 ### test_reagent_badges.lua (26)

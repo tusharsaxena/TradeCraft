@@ -79,7 +79,7 @@ and unregistered by the stand-down.
   History's `HoldingsChanged`, Syndicator's `BagCacheUpdate` and `MailCacheUpdate`, registered at
   the stand-up), on `BAGS_CHANGED` and on the switch, and sends `HOLDINGS_CHANGED`. `NS.Craft:Owned`
   runs the same simulation as `Possible` with its pool seeded from `Holdings:Owned` (bags + bank +
-  alts). Readers: the recipe list's `×N` hint and tooltip lines (`RL.Owned`), the Recipe tree's Have
+  alts). Readers: the recipe list's `×N` hint (one space past the name's text, capped at the label's width) and tooltip lines (`RL.Owned`), the Recipe tree's Have
   chip and the roll-up's `fetch` (taken off gather and buy first; the footer's `Fetch: N`), and the
   shopping list's left to buy. The pip, the tracker, the mats bar and the recipe card stay bags-only.
 
