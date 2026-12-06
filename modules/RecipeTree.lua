@@ -39,15 +39,18 @@ local _, NS = ...
 -- follows this file's window and follower: their OnShow / OnHide, ApplySettings and the stand-down
 -- call NS.TreeReopen (Update, Hide) at call time.
 --
--- THE REMEMBERED OPEN STATE: tree.open, a bool schema row drawn by no control (skipRender), written
--- through NS.SetByPath by this file alone. A show the player asked for writes true; a hide the host
--- did not cause (the close mark, Escape, `/tc hide`, the button) writes false; the follower's hide
--- and the stand-down hide quietly and write nothing; test mode's own show and hide are quiet too,
--- and so is ANY hide of the window test mode put up (testShown: Escape, the close mark, the skin
--- picker's preview), until a show the player asks for makes it the player's window again.
--- Escape closes both windows: when ProfessionsFrame hides first, the tree is already hidden and its
--- own hide is a no-op; when the tree hides first in the same frame (GetTime()), the follower's OnHide
--- puts tree.open back. The host's next show brings a docked tree back only while tree.open holds.
+-- OPENING WITH THE HOST (round 5, the owner: "the recipe tree window should open by default whenever
+-- I open a profession window"): tree.open is a drawn preference on the Recipe tree page, `Open the
+-- Recipe tree with the Professions window` (default on), and nothing in this file writes it. While it
+-- holds, every show of the Professions window docks the tree (while tree.dock). A hide the player
+-- makes (the close mark, Escape, `/tc hide`, the button, the side button) hides it for that visit
+-- only (closedVisit): no setting change brings it back, the host's hide ends the visit, and its next
+-- show docks the tree again. A show the player asks for ends the visit's close. The follower's hide
+-- and the stand-down hide quietly; test mode's own show and hide are quiet too, and so is ANY hide of
+-- the window test mode put up (testShown: Escape, the close mark, the skin picker's preview), until a
+-- show the player asks for makes it the player's window again. Escape closes both windows in either
+-- order: the host's hide ends the visit whichever hid first. Turning the preference off leaves an
+-- open tree up; it says what the host's next show does.
 --
 -- FOLLOWING THE SELECTION. Every stand-up registers one EventRegistry callback for
 -- "ProfessionsRecipeListMixin.Event.OnRecipeSelected" (owner NS.RecipeTree), the stand-down
@@ -100,10 +103,9 @@ local offset = 0      -- how far past the host's edge other addons' tabs reach
 local placed          -- the placement the last place() laid out
 local laidW           -- the width the last place() gave the window (RT.Width)
 local laidFolded      -- whether the last place() laid the window out folded
-local quiet = false   -- a hide or show in progress writes no tree.open
-local testShown = false   -- test mode put the window up (RT.Show{quiet}): its hide writes no tree.open
-local hostGoneAt      -- GetTime() of the follower's last OnHide
-local closedAt        -- GetTime() of the last docked hide that wrote tree.open = false
+local quiet = false   -- a hide or show in progress is not the player's (no closedVisit)
+local testShown = false   -- test mode put the window up (RT.Show{quiet}): its hide is not the player's
+local closedVisit = false -- the player hid the tree during this visit of the Professions window
 local requested, registered, hooked = false, false, false
 
 local function running() return not NS.IsStoodDown() end
@@ -112,8 +114,6 @@ local function isId(n) return type(n) == "number" and n > 0 and n % 1 == 0 end
 local function dockWanted() return NS.GetSetting("tree.dock") == true end
 local function openWanted() return NS.GetSetting("tree.open") == true end
 local function locked() return NS.GetSetting("tree.locked") == true end
-local function now() return Compat.FrameTime() end
-local function setOpen(v) NS.SetByPath("tree.open", v) end
 local function folded() return NS.GetSetting("char.treeFolded") == true end
 -- Folded on screen: the player's fold, except on test mode's sample window (the skin preview's card).
 local function shownFolded() return folded() and not testShown end
@@ -317,19 +317,16 @@ local function buildBody(f)
     f.body = view.empty
 end
 
--- The window's own hide: a hide the host did not cause remembers the tree closed (see the header).
--- Still flagged shown, an ancestor hid it (UIParent: Alt+Z, a cinematic), not the player.
+-- The window's own hide: a hide the player made keeps the tree closed for the rest of this visit of
+-- the Professions window (see the header). Still flagged shown, an ancestor hid it (UIParent: Alt+Z,
+-- a cinematic), not the player.
 local function onWindowHide()
     NS.TreeNav.CloseMenu(view)   -- the shared row menu outlives the window (every hide, quiet ones too)
     if frame:IsShown() then return end
     local sample = testShown
     testShown = false
-    if quiet or sample then return end   -- test mode's sample window never moves tree.open (F-001)
-    local t = now()
-    local hostGone = t ~= nil and hostGoneAt == t
-    if placed == "docked" and (hostGone or not Compat.Shown(pf)) then return end
-    if placed == "docked" then closedAt = t end
-    setOpen(false)
+    if quiet or sample then return end   -- test mode's sample window is not the player's (F-001)
+    if Compat.Shown(pf) then closedVisit = true end
 end
 
 local function build()
@@ -400,9 +397,9 @@ function RT.Root() return root end
 function RT.ShownItem() return itemShown end
 function RT.IsAttached() return follower ~= nil end
 
---- Show the window, placed for where it is. Refused while stood down. `opts.quiet` (test mode)
---- writes no tree.open, nor does any later hide of the window it put up; otherwise the player asked
---- for it and tree.open becomes true.
+--- Show the window, placed for where it is. Refused while stood down. `opts.quiet` (test mode): no
+--- later hide of the window it put up is the player's; otherwise the player asked for it, which ends
+--- this visit's close.
 --- @param opts table|nil
 --- @return boolean shown
 function RT.Show(opts)
@@ -413,13 +410,13 @@ function RT.Show(opts)
     if asked then testShown = false elseif not wasShown then testShown = true end
     place()   -- after testShown: the sample is laid out unfolded
     f:Show()
-    if asked then setOpen(true) end
+    if asked then closedVisit = false end
     RT.Refresh()
     return true
 end
 
---- Hide the window. `opts.quiet` (test mode) writes no tree.open; otherwise the window's OnHide
---- remembers it closed.
+--- Hide the window. `opts.quiet` (test mode) is not the player's; otherwise the tree stays closed for
+--- the rest of this visit of the Professions window.
 --- @param opts table|nil
 function RT.Hide(opts)
     if not frame then return end
@@ -581,33 +578,29 @@ end
 hostShown = function(shown)
     if frame then paintMarks() end   -- the dock mark's tooltip follows the host on both edges
     if not shown then
-        local t = now()
-        hostGoneAt = t
-        if t ~= nil and closedAt == t then setOpen(true) end   -- Escape hid the tree first, this frame
-        closedAt = nil
+        closedVisit = false   -- the visit is over: the next show docks the tree again
         if frame and frame:IsShown() and placed == "docked" then quietly(function() frame:Hide() end) end
         return
     end
     if not (running() and dockWanted()) then return end
-    if not (openWanted() or RT.IsShown()) then return end
+    if not ((openWanted() and not closedVisit) or RT.IsShown()) then return end
     local f = ensureFrame()
     placeSoon()
     if not f:IsShown() then quietly(function() f:Show() end) end
     RT.Refresh()
 end
 
---- Re-place and repaint (a setting changed, a profile switch, the stand-up): a docked tree follows
---- tree.open, back with its host while it holds and down when it does not (test mode's own show
---- aside). The side button follows (NS.TreeReopen.Update), window or none.
+--- Re-place and repaint (a setting changed, a profile switch, the stand-up): a docked tree the host
+--- wants (tree.open, not closed this visit) comes up with it; an open tree is never taken down here.
+--- The side button follows (NS.TreeReopen.Update), window or none.
 function RT.ApplySettings()
-    if running() and RT.Placement() == "docked" and openWanted() then ensureFrame() end
+    local wanted = openWanted() and not closedVisit
+    if running() and RT.Placement() == "docked" and wanted then ensureFrame() end
     if not frame then return NS.TreeReopen.Update() end
     place()
     local docked = running() and placed == "docked"
-    if docked and openWanted() and not frame:IsShown() then
+    if docked and wanted and not frame:IsShown() then
         quietly(function() frame:Show() end)
-    elseif docked and not openWanted() and frame:IsShown() and not NS.IsTestMode() then
-        quietly(function() frame:Hide() end)
     end
     RT.Refresh()
     NS.TreeReopen.Update()

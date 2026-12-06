@@ -135,6 +135,7 @@ L["Count position"] = true
 L["Craft now: %d · after sub-crafts: +%d"] = true
 L["Crafted"] = true
 L["Ctrl-click: where it's used · Shift-click: link · Right-click: menu"] = true   -- a Recipe tree row's hint (round 3 R4)
+L["Dock the Recipe tree beside the Professions window every time it opens. Closing the tree hides it until the Professions window opens again."] = true
 L["Need one fewer"] = true
 L["Need one more"] = true
 L["One craft fewer"] = true
@@ -515,7 +516,6 @@ L["Where this addon's look comes from: the Ka0s skin chosen below, or EllesmereU
 L["Whether a category's items open when you point at it or when you click it."] = true
 L["Whether a category's name sits under its icon or over it."] = true
 L["Whether the Recipe tree shows its tree alone, with the details pane folded away. The fold mark on its title bar sets it, for this character."] = true
-L["Whether the docked Recipe tree comes back when the Professions window opens. The Recipe tree button, the close mark and Escape set it."] = true
 L["Whether the first-run skin picker was closed on this profile."] = true
 L["Whether the tracker shows while something is tracked. Its close mark, the tracker mark on the Recipe tree and /tc track set it, for this character."] = true
 L["Which corner of the icon the count sits in."] = true

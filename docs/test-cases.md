@@ -269,17 +269,17 @@ Total.
 - recipe tree: never writes to ProfessionsFrame
 - recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
 - recipe tree: Placement reads the follower's visibility, not its shown flag
-- recipe tree: the Recipe tree button toggles it and remembers
+- recipe tree: the Recipe tree button toggles it for this visit and writes nothing
+- recipe tree: the close mark, Escape and /tc hide hide it until the Professions window opens again
+- recipe tree: with Open with the Professions window off the host's show leaves it closed, and the button opens it
 - recipe tree: the button shows this recipe when the tree shows another root
-- recipe tree: tree.open is a schema row, default true, drawn by no control
+- recipe tree: tree.open is a schema row, default true, drawn on the Recipe tree page
 - recipe tree: docked hides with ProfessionsFrame and returns on its next show only when left open; floating stays
 - recipe tree: the whole UI hidden (Alt+Z) leaves tree.open alone
-- recipe tree: a profile whose tree.open is false takes a docked tree down
-- recipe tree: an unreadable GetTime never stops a docked close from remembering closed
-- recipe tree: Escape (a plain hide) remembers closed
+- recipe tree: a profile whose tree.open is false leaves an open tree up; the next host show leaves it closed
+- recipe tree: Escape (a plain hide) writes nothing
 - recipe tree: Escape while docked closes both and keeps it open for next time
 - recipe tree: closing test mode's sample window writes no tree.open
-- recipe tree: a player show during test mode makes its close count again
 - recipe tree: dragging the docked title bar floats it where it was
 - recipe tree: the dock mark docks and undocks
 - recipe tree: docking with the Professions window closed stays where it floats and docks on the next show
@@ -312,8 +312,8 @@ Total.
 - tree reopen: without the template it falls back to the Ka0s look
 - tree reopen: a tab another addon adds where ours stands moves ours on the recheck, never under it
 - tree reopen: the close mark, Escape and `/tc hide` each bring the tab with the host open
-- tree reopen: the tab hides with the host and comes back with it while the tree stays closed
-- tree reopen: a click opens the tree docked on the current recipe and writes tree.open
+- tree reopen: the tab hides with the host and comes back with it, the tree with it
+- tree reopen: a click opens the tree docked on the current recipe and writes no tree.open
 - tree reopen: with no recipe selected a click shows the tree on what it had
 - tree reopen: the floating tree closed with the host open shows the tab too
 - tree reopen: never shown while the Professions window is closed

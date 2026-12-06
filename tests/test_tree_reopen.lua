@@ -1,7 +1,7 @@
 -- tests/test_tree_reopen.lua — the Recipe tree's side button (modules/TreeReopen.lua; a slim tab until
 -- round 4): a square button of ours in the side-tab column on the Professions window's right edge, shown exactly while the addon stands up, the Professions
 -- window is on screen and the Recipe tree is not shown (either placement); a click opens the tree as
--- the player asked (tree.open = true, docked while tree.dock) on the window's current recipe.
+-- the player asked (docked while tree.dock) on the window's current recipe.
 --
 -- The fixture is tests/tree_env.lua's: a fake ProfessionsFrame (right edge at 1040), and frames whose
 -- Show / Hide fire OnShow / OnHide down the tree and whose anchors are recorded.
@@ -116,7 +116,7 @@ test("tree reopen: the close mark, Escape and `/tc hide` each bring the tab with
     c.done()
 end)
 
-test("tree reopen: the tab hides with the host and comes back with it while the tree stays closed", function()
+test("tree reopen: the tab hides with the host and comes back with it, the tree with it", function()
     -- red under: a tab left on screen where the Professions window was
     local c, P = setup()
     local NS = c.NS
@@ -128,26 +128,27 @@ test("tree reopen: the tab hides with the host and comes back with it while the 
     assertFalse(tab(NS):IsShown(), "the host's hide takes the tab down")
     nextFrame(c)
     openHost(c, P)
-    assertFalse(NS.RecipeTree.IsShown(), "the tree was left closed")
+    assertTrue(NS.RecipeTree.IsShown(), "the tree opens with the host (round 5)")
     assertTrue(tabShown(NS), "the host's next show brings the tab")
     c.done()
 end)
 
-test("tree reopen: a click opens the tree docked on the current recipe and writes tree.open", function()
-    -- red under: a click that opens the tree floating, or shows it without remembering it open
+test("tree reopen: a click opens the tree docked on the current recipe and writes no tree.open", function()
+    -- red under: a click that opens the tree floating, or one that moves the open-with-the-host
+    -- preference (round 5: only the settings page writes it)
     local c, P = setup()
     local NS = c.NS
     local RT = NS.RecipeTree
     openHost(c, P)
     RT.Hide()
-    assertEqual(NS.GetSetting("tree.open"), false, "precondition: closed by the player")
+    assertFalse(RT.IsShown(), "precondition: closed by the player")
     local current = NS.ReagentBadges.Current
     NS.ReagentBadges.Current = function() return I.dagger end
     tab(NS):__fire("OnClick", "LeftButton")
     NS.ReagentBadges.Current = current
     assertTrue(RT.IsShown(), "the click shows the tree")
     assertEqual(RT.Placement(), "docked", "docked, as tree.dock asks")
-    assertEqual(NS.GetSetting("tree.open"), true, "a show the player asked for")
+    assertEqual(NS.GetSetting("tree.open"), true, "untouched")
     assertEqual(RT.Current(), I.dagger, "on the Professions window's current recipe")
     assertTrue(RT.IsFollowing(), "following the selection, as the Recipe tree button leaves it")
     c.done()
@@ -160,7 +161,6 @@ test("tree reopen: with no recipe selected a click shows the tree on what it had
     NS.RecipeTree.Hide()
     tab(NS):__fire("OnClick", "LeftButton")
     assertTrue(NS.RecipeTree.IsShown())
-    assertEqual(NS.GetSetting("tree.open"), true)
     c.done()
 end)
 

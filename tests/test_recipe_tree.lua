@@ -1,12 +1,12 @@
 -- tests/test_recipe_tree.lua — the Recipe tree window (modules/RecipeTree.lua, v0.2.0's M2): one frame
 -- with two placements, docked beside the Professions window through a follower frame of ours or
--- floating; the remembered open state (tree.open), the dock and lock marks, drag to float, the
+-- floating; the open-with-the-host preference (tree.open), the dock and lock marks, drag to float, the
 -- RECIPE_SELECTED sender, the `Recipe tree ›` button (TREE_TOGGLE) and the v0.1.0 window's openers.
 -- Review Focus 1 (the Professions window closes while docked, then opens again) is here.
 --
 -- The fixture is tests/tree_env.lua's: a fake ProfessionsFrame, and frames whose Show / Hide fire
 -- OnShow / OnHide down the tree, whose IsVisible walks the parents and whose anchors are recorded.
--- GetTime() is the mock's `__now`: `nextFrame` moves it, since the Escape rule compares frames.
+-- GetTime() is the mock's `__now`: `nextFrame` moves it between a close and the host's next show.
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 local Core = dofile("tests/datacore_env.lua")
@@ -160,8 +160,9 @@ end)
 
 -- ── the button and the remembered open state ────────────────────────────────────────────────
 
-test("recipe tree: the Recipe tree button toggles it and remembers", function()
-    -- red under: the open state kept for the session only, or written around the seam
+test("recipe tree: the Recipe tree button toggles it for this visit and writes nothing", function()
+    -- red under: a close remembered across visits (round 5, the owner: "the recipe tree window should
+    -- open by default whenever I open a profession window")
     local c, P = setup()
     local NS = c.NS
     openHost(c, P)
@@ -169,18 +170,60 @@ test("recipe tree: the Recipe tree button toggles it and remembers", function()
     NS.bus:SendMessage(NS.MSG.TREE_TOGGLE, I.dagger)
     assertTrue(NS.RecipeTree.IsShown(), "shown on that recipe")
     assertEqual(NS.RecipeTree.Current(), I.dagger)
-    assertEqual(NS.GetSetting("tree.open"), true)
     NS.bus:SendMessage(NS.MSG.TREE_TOGGLE, I.dagger)
     assertFalse(NS.RecipeTree.IsShown(), "the second click hides it")
-    assertEqual(NS.GetSetting("tree.open"), false, "remembered closed")
     nextFrame(c)
     P.pf:Hide()
     nextFrame(c)
     openHost(c, P)
-    assertFalse(NS.RecipeTree.IsShown(), "the Professions window reopens without it")
-    assertEqual(writes[#writes], false, "the writes went through NS.SetByPath")
-    assertTrue(#writes >= 2, "both writes seen")
+    assertTrue(NS.RecipeTree.IsShown(), "the Professions window's next open brings it back")
+    assertEqual(#writes, 0, "no tree.open write")
     restore()
+    c.done()
+end)
+
+test("recipe tree: the close mark, Escape and /tc hide hide it until the Professions window opens again", function()
+    -- red under: any of them writing tree.open = false, or a close that a setting change undoes
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    local writes, restore = spyWrites(NS, "tree.open")
+    local closes = {
+        { "the close mark", function() RT.Chrome().hb.close:__fire("OnClick", "LeftButton") end },
+        { "Escape", function() RT.Frame():Hide() end },
+        { "/tc hide", function() NS.Slash:OnSlash("hide") end },
+    }
+    for _, close in ipairs(closes) do
+        openHost(c, P)
+        assertTrue(RT.IsShown(), close[1] .. ": open with the host")
+        nextFrame(c)
+        close[2]()
+        assertFalse(RT.IsShown(), close[1] .. ": hidden")
+        NS.SetByPath("tree.locked", not NS.GetSetting("tree.locked"))   -- any setting: ApplySettings
+        assertFalse(RT.IsShown(), close[1] .. ": a setting change leaves it closed this visit")
+        nextFrame(c)
+        P.pf:Hide()
+        nextFrame(c)
+    end
+    openHost(c, P)
+    assertTrue(RT.IsShown(), "back with the host")
+    assertEqual(#writes, 0, "no tree.open write")
+    restore()
+    c.done()
+end)
+
+test("recipe tree: with Open with the Professions window off the host's show leaves it closed, and the button opens it", function()
+    -- red under: a preference the host's show ignores
+    local c, P = setup()
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    NS.SetByPath("tree.open", false)
+    openHost(c, P)
+    assertFalse(RT.IsShown(), "closed with the host")
+    NS.bus:SendMessage(NS.MSG.TREE_TOGGLE, I.dagger)
+    assertTrue(RT.IsShown(), "the button opens it")
+    assertEqual(RT.Placement(), "docked")
+    assertEqual(NS.GetSetting("tree.open"), false, "and writes nothing")
     c.done()
 end)
 
@@ -203,14 +246,15 @@ test("recipe tree: the button shows this recipe when the tree shows another root
     c.done()
 end)
 
-test("recipe tree: tree.open is a schema row, default true, drawn by no control", function()
-    -- red under: a stray checkbox on the Recipe tree page, or a default written outside defaults/
+test("recipe tree: tree.open is a schema row, default true, drawn on the Recipe tree page", function()
+    -- red under: a preference the player cannot reach (round 5: it became a drawn setting), or a
+    -- default written outside defaults/
     local c = setup()
     local NS = c.NS
     local row = NS.FindSchemaRow("tree.open")
     assertTrue(row ~= nil, "the row exists")
     assertEqual(row.type, "bool")
-    assertEqual(row.skipRender, true)
+    assertTrue(not row.skipRender, "drawn")
     assertEqual(NS.defaults.profile.tree.open, true)
     assertEqual(NS.defaults.profile.tree.locked, false)
     local AceGUI = c.m.LibStub("AceGUI-3.0")
@@ -233,7 +277,7 @@ test("recipe tree: tree.open is a schema row, default true, drawn by no control"
         return false
     end
     assertTrue(drawn(NS.L["Lock the Recipe tree"]), "the page draws its rows (tree.locked)")
-    assertFalse(drawn(NS.L["Open the Recipe tree with the Professions window"]), "tree.open has no control")
+    assertTrue(drawn(NS.L["Open the Recipe tree with the Professions window"]), "tree.open's checkbox")
     c.done()
 end)
 
@@ -275,8 +319,8 @@ test("recipe tree: the whole UI hidden (Alt+Z) leaves tree.open alone", function
     c.done()
 end)
 
-test("recipe tree: a profile whose tree.open is false takes a docked tree down", function()
-    -- red under: ApplySettings only ever showing the docked tree
+test("recipe tree: a profile whose tree.open is false leaves an open tree up; the next host show leaves it closed", function()
+    -- red under: the preference closing a tree the player has open (it says what the host's show does)
     local c, P = setup()
     local NS = c.NS
     local RT = NS.RecipeTree
@@ -284,39 +328,23 @@ test("recipe tree: a profile whose tree.open is false takes a docked tree down",
     assertTrue(RT.IsShown())
     NS.db.profile.tree.open = false
     RT.ApplySettings()
-    assertFalse(RT.IsShown(), "down with the new profile")
-    assertEqual(NS.GetSetting("tree.open"), false, "the quiet hide writes nothing")
-    c.done()
-end)
-
-test("recipe tree: an unreadable GetTime never stops a docked close from remembering closed", function()
-    -- red under: Compat.FrameTime answering 0, so every docked hide matches the host's last hide
-    local c, P = setup()
-    local NS, m = c.NS, c.m
-    local RT = NS.RecipeTree
-    local realTime = m.GetTime
-    local function broken() error("no time") end
-    openHost(c, P)
-    m.GetTime = broken
-    assertEqual(NS.Compat.FrameTime(), nil, "nil when it cannot be read")
+    assertTrue(RT.IsShown(), "still up")
+    nextFrame(c)
     P.pf:Hide()
-    m.GetTime = realTime
+    nextFrame(c)
     openHost(c, P)
-    assertTrue(RT.IsShown(), "back docked")
-    m.GetTime = broken
-    RT.Hide()
-    m.GetTime = realTime
-    assertEqual(NS.GetSetting("tree.open"), false, "the player's close is remembered")
+    assertFalse(RT.IsShown(), "the next show leaves it closed")
     c.done()
 end)
 
-test("recipe tree: Escape (a plain hide) remembers closed", function()
+test("recipe tree: Escape (a plain hide) writes nothing", function()
     local c = setup()
     local NS = c.NS
     NS.RecipeTree.Show()
     assertEqual(NS.RecipeTree.Placement(), "floating")
     NS.RecipeTree.Frame():Hide()
-    assertEqual(NS.GetSetting("tree.open"), false)
+    assertFalse(NS.RecipeTree.IsShown())
+    assertEqual(NS.GetSetting("tree.open"), true)
     c.done()
 end)
 
@@ -369,20 +397,6 @@ test("recipe tree: closing test mode's sample window writes no tree.open", funct
     assertTrue(RT.IsShown(), "the tree docks on the next host show")
     assertEqual(RT.Placement(), "docked")
     restore()
-    c.done()
-end)
-
-test("recipe tree: a player show during test mode makes its close count again", function()
-    -- red under: the test-mode flag outliving a show the player asked for, swallowing a real close
-    local c = setup()
-    local NS = c.NS
-    local RT = NS.RecipeTree
-    NS.ToggleTestMode()
-    assertTrue(RT.IsShown())
-    RT.Show()                                           -- `/tc show` while the sample is up
-    RT.Frame():Hide()
-    assertEqual(NS.GetSetting("tree.open"), false, "the player's close is remembered")
-    NS.ToggleTestMode()
     c.done()
 end)
 

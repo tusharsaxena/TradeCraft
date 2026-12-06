@@ -41,12 +41,10 @@ local function treeRows()
         L["Show the Recipe tree on the Professions window's right edge while it is open. The dock mark and dragging the title bar also set this."], at)
     M.bool("tree.locked", P.tree.locked, L["Lock the Recipe tree"],
         L["Keep the Recipe tree from moving: its title bar does not drag, so a docked tree does not tear off to float. The lock mark on its title bar also sets this."], at)
-    -- Whether the tree opens with the Professions window: the button, the close mark, Escape and
-    -- `/tc hide` write it (modules/RecipeTree.lua, its one writer), so it is a preference with a row
-    -- (architecture-§5), drawn by no control.
+    -- Whether the tree opens with the Professions window (round 5: a drawn preference; a close hides
+    -- the tree for that visit only and writes nothing, modules/RecipeTree.lua).
     M.bool("tree.open", P.tree.open, L["Open the Recipe tree with the Professions window"],
-        L["Whether the docked Recipe tree comes back when the Professions window opens. The Recipe tree button, the close mark and Escape set it."],
-        { page = "tree", group = L["Recipe tree"], skipRender = true })
+        L["Dock the Recipe tree beside the Professions window every time it opens. Closing the tree hides it until the Professions window opens again."], at)
     -- Whether the right pane is folded away (round 3 R2): the fold mark writes it (modules/RecipeTree.lua,
     -- its one writer) into this character's store, so no profile switch, copy or reset reaches it.
     -- Any write (the mark, this page's Defaults, the CLI) re-places the window: its onChange.
