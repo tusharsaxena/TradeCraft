@@ -15,11 +15,11 @@ free number in its theme, and a retired number is never reused.
 | TREE-1..32 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
-| CARD-1..15 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, a potion's Use text, a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15) |
+| CARD-1..15 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15) |
 | BAR-1..27 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's four tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and when to show; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
-| ROWS-1..10 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10) |
+| ROWS-1..11 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11) |
 | BADGES-1..6 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock |
 | PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
@@ -490,7 +490,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **CARD-2. The sections and the skill bar.** Select a recipe of the open profession → at the top a
   fixed header: the crafted item's 44 px icon, and right of it the recipe's name in gold, a size up,
   with the craft counts muted under it, the two lines centered on the icon's height (round 3 R1); then the sections `Skill`, `Skill-up chance`,
-  `Use`, `Gathered` and `Cost`, each head in gold with a clear gap above it, scrolling under the
+  `Gathered`, `Cost` and `Profit / Loss` (no `Use` since round 5c), each head in gold with a clear gap above it, scrolling under the
   header. Under `Skill`: `Skill range starts at N` (muted) only when the recipe's orange level is a
   real learn rank, then the bar across the pane's full width: four bands, orange, yellow, green and
   gray, each as wide as its range, a crisp 1 px dark line between two bands, each band lit at the top
@@ -506,13 +506,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **CARD-3. The skill-up chance.** For a recipe between yellow and gray, check the value at the right
   of `Skill-up chance` against (gray - skill) / (gray - yellow), in the color of the band you are in:
   orange up to yellow reads 100% in orange, yellow and green read in their colors, gray or above
-  reads 0% in gray and the caption under the cost table says `no skill-ups`; a recipe you cannot learn
-  yet (skill below orange) shows the bar but no chance. A recipe of another profession (open it from
-  a reagent card's Used in list) shows no bar or chance and its profit reads per craft. Result:
-- **CARD-4. The Use text.** Select a potion recipe (Minor Healing Potion) → `Use` and the potion's
-  effect under it. If it arrives a moment late it fills in by itself. A recipe whose item has no Use
-  shows no such section. Dock the Recipe tree and pick a food with a long Use text (one that says you
-  must remain seated) → the text reads in full over several lines, and no line overlaps another. Open
+  reads 0% in gray; a recipe you cannot learn yet (skill below orange) shows the bar but no chance. A
+  recipe of another profession (open it from a reagent card's Used in list) shows no bar or chance.
+  The profit always reads per craft (round 5c). Result:
+- **CARD-4. No Use section; a linked view** (round 5c took the Use section off). Select a potion
+  recipe (Minor Healing Potion) → no `Use` section and no effect text anywhere on the card. Open
   a guild or linked profession view and select one of its recipes → no `Skill` section, bar or
   chance. Result:
 - **CARD-5. A gathered reagent's line.** With ForeverDB loaded, select Minor Rejuvenation Potion (or
@@ -525,11 +523,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   house scanned, select a recipe → each mat reads `<item> ×N` (just `<item>` for one), its price
   source (`vendor` or `Auctionator`) small and gray
   before the price, and the price right-aligned with the game's gold, silver and copper coin icons.
-  Under them `Reagents` (the total), `Vendor sell price` and `Auction price` (the auction price less
-  5%) in gold, each sale with its profit after the price, a loss in red, and a gray caption under
-  them (`profit per skill-up`). A mat with no price reads `no price` in gray (and so does a missing
-  vendor sell price), the total says `(partial)` and
-  the caption says how many mats have no price. Disable Auctionator and `/reload` → `No auction
+  Under them `Total` in gold (round 5c: was `Reagents`). Round 5b: under it a `Profit / Loss`
+  section, `Vendor sell price` on one row and `Vendor profit` (gold) on the next, then `Auction price`
+  (the auction price less 5%, with no note) and `Auction profit`, each profit per craft and a loss in
+  red; no caption under them (round 5c). A mat with no price reads `no price` in gray (and so does a
+  missing vendor sell price), the total says `(partial)` and no profit rows show. Disable Auctionator and `/reload` → `No auction
   data`, and mats only a vendor sells still priced. Nothing new appears in the SavedVariables.
   Result:
 - **CARD-7. The reagent card.** Click a reagent row → its card in the same style: the header with
@@ -591,10 +589,10 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   recipes, and clicking a row opens its tree with no taint. This and BAR-27 cover what v0.2.0's
   used-in window (MATS-1..5) did. Result:
 - **CARD-13. The card's bands and stripes** (Recipe Tree round 4). Open a recipe with gathered
-  reagents and a price → each section (Skill, Skill-up chance, Use, Gathered, Cost) opens on a dark
+  reagents and a price → each section (Skill, Skill-up chance, Gathered, Cost, Profit / Loss) opens on a dark
   header band like the Sources list's `Drops` and `Vendors` bands, its title in gold; the Gathered
   and Cost rows alternate plain and striped as the Sources rows do, starting plain in each section;
-  the skill bar, the Use text and the profit caption are not striped. Text keeps a small margin from
+  the skill bar is not striped. Text keeps a small margin from
   both edges of the pane. Result:
 - **CARD-14. The icon's tooltip** (Recipe Tree round 4). Point at the big icon on a recipe card → the
   crafted item's game tooltip opens beside the window; on a reagent's card → the reagent's; on an
@@ -675,7 +673,8 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   bands, the pip's number reads in the recipe's band color at your skill (Mageweave Bandage yellow
   when it is yellow in the list): orange, yellow, green, gray, the same colors as the card's skill
   bar; the pip's backing keeps its state's tint. A recipe the game gives no skill range keeps the
-  state's color. Switch the skin → the colors follow. Result:
+  state's color. Switch the skin → the colors follow, except the orange band, which stays the game's
+  orange (round 5b: not a skin's red) on the bar, the pip and the name in every Ka0s skin. Result:
 - **ROWS-9. The name's color, a pip on every row** (round 5b). The same profession → every recipe's
   whole name reads in its band color (the pip's color), not the client's white; a recipe the game
   gives no skill range keeps the client's color. Point at a row and move off → its color stays. Every
@@ -689,12 +688,25 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   the Recipe tree docked the tooltip opens LEFT of the Professions window, never over the tree; drag
   the Professions window to the screen's left edge → it opens right of the tree instead. Move off →
   the tooltip and its bar go; hover a bag item → no bar left in its tooltip. Result:
+- **ROWS-11. Profit on the row and in the tooltip** (round 5b). With Auctionator's prices scanned →
+  each recipe row shows its profit per craft right-aligned at the row's right edge (the auction
+  house's, a loss in red); disable Auctionator → the vendor's. A recipe with an unpriced mat shows
+  none. Point at a recipe → under the skill bar `Auction profit` (only while the auction house prices
+  it) and `Vendor profit` (always; `no price` without one), never over the bar. Point at a short name
+  and at Undermine Clam Chowder, then at a longer name → the tooltip is the same width each time; a
+  name too long for it is cut with `…`, its `(0/N)` kept. Hover a bag item after → its tooltip is
+  its own width again. In the Recipe tree, the recipe's band shows no `×1`. Round 5c: a small gap under
+  the title, an even gap above and below the skill bar, and the bar runs from the text's left edge to
+  its right edge, the same margin each side. In the Recipe tree's Source column `Gathered` reads teal
+  and `Vendor` orchid, apart from the Have column's green and gold, under the WoW Forever skin too.
+  Result:
 
 ## Reagent badges
 
 - **BADGES-1. Badge per kind.** With ForeverDB installed, open Blacksmithing (or any profession) and
-  select a recipe → under each reagent's name a small tag reads green `Gathered · <kind>` (Herb,
-  Mining, Skinning, Fishing, Mob drop or Container), gold `Vendor · <price>` or blue `Crafted`; a
+  select a recipe → under each reagent's name a small tag reads teal `Gathered · <kind>` (Herb,
+  Mining, Skinning, Fishing, Mob drop or Container), orchid `Vendor · <price>` or blue `Crafted`
+  (round 5c: teal and orchid, never the Have column's green or gold, under every Ka0s skin); a
   reagent nothing places carries none. The tag stays inside the reagent's box and covers neither the
   icon nor the count; it overlaps the bottom of the name's box, so check a two-line and a three-line
   reagent name and record whether the text touches the tag. Hover a tag → its tooltip names the best source
@@ -720,9 +732,9 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   select another recipe → nothing is drawn; `/tc enable` → they come back. Result:
 - **BADGES-6. A herb sold in limited stock.** With ForeverDB installed, open Alchemy and select a
   recipe taking Peacebloom or Earthroot (Minor Healing Potion, Elixir of Lion's Strength) → the herb's
-  tag reads green `Gathered · Herb`, not `Vendor`, although a vendor sells it in limited stock.
+  tag reads teal `Gathered · Herb`, not `Vendor`, although a vendor sells it in limited stock.
   Select a recipe taking an unlimited vendor mat (Empty Vial, or Weak Flux in Blacksmithing) → that
-  mat still reads gold `Vendor · <price>`. Result:
+  mat still reads orchid `Vendor · <price>`. Result:
 
 ## Panel
 

@@ -59,7 +59,7 @@ test("recipe card: without thresholds or skill the bar and chance hide, gray == 
     NS.RecipeTree.ShowRecipe(PRICED)
     NS.RecipeTree.View():Refresh()
     assertFalse(barShown(NS), "no skill: no bar")
-    assertTrue(has(lines(NS), L["profit per craft"]), "the profit reads per craft:\n" .. lines(NS))
+    assertTrue(entryOf(entries(NS), L["Vendor profit"]) ~= nil, "the profit still shows, per craft")
     c.done()
 end)
 
@@ -123,20 +123,17 @@ test("recipe card: no thresholds when neither the client nor LibKa0s-Recipes has
     c.done()
 end)
 
-test("recipe card: the Use text comes from the crafted item's spell; none for an item with no Use", function()
-    -- red under: no Use text for an item with a spell, an empty description taken as text, or a
-    -- Use text invented for an item with none
+test("recipe card: the card draws no Use text, even for an item with one (round 5c)", function()
+    -- red under: the Use text back on the card (round 5c, the owner: "remove the use section")
     local c = setup()
     local NS = c.NS
     c.m.C_Item.GetItemSpell = function(id) if id == I.daggerItem then return "Fixture Spell", 990700 end end
     c.m.C_Spell = c.m.C_Spell or {}
     c.m.C_Spell.GetSpellDescription = function(id) return id == 990700 and "Restores fixture health." or "" end
-    assertEqual(NS.Compat.ItemUseText(I.daggerItem), "Restores fixture health.")
-    assertEqual(NS.RecipeCard.Recipe(I.dagger).useText, "Restores fixture health.")
-    assertTrue(NS.RecipeCard.Recipe(I.smelt).useText == nil, "the bar has no Use")
-    assertTrue(NS.RecipeCard.Recipe(I.enchant).useText == nil, "an enchant makes no item")
+    assertEqual(NS.Compat.ItemUseText(I.daggerItem), "Restores fixture health.", "the client has one")
+    assertTrue(NS.RecipeCard.Recipe(I.dagger).useText == nil, "the model reads none")
     NS.RecipeTree.ShowRecipe(I.dagger)
-    assertTrue(has(lines(NS), "Restores fixture health."), "the pane shows it")
+    assertFalse(has(lines(NS), "Restores fixture health."), "the pane shows none")
     c.done()
 end)
 
@@ -157,7 +154,7 @@ test("recipe card: one source line per gathered reagent from ForeverDB; none for
     c.done()
 end)
 
-test("recipe card: the cost table prices vendor first, then auction; the total sums the priced; profit per skill-up = profit / chance", function()
+test("recipe card: the cost table prices vendor first, then auction; the total sums the priced; the model's profit per skill-up = profit / chance", function()
     -- red under: a wrong sum, the yield ignored in the sell value, or profit per skill-up not divided
     -- by the chance
     local c = setup()
@@ -186,10 +183,9 @@ test("recipe card: the cost table prices vendor first, then auction; the total s
     assertTrue(math.abs(a.profit - (a.value - 74)) < 1e-9, "its profit from the net value")
     NS.RecipeTree.ShowRecipe(PRICED)
     local es = entries(NS)
-    assertEqual(entryOf(es, L["Reagents"]).right, NS.TreeCard.Coins(74), "the total")
-    local sell = entryOf(es, L["Vendor sell price"])
-    assertTrue(has(sell.right, L["-%s"]:format(NS.Format.Money(28))), "the profit per skill-up: " .. sell.right)
-    assertTrue(has(lines(NS), L["profit per skill-up"]), "its caption:\n" .. lines(NS))
+    assertEqual(entryOf(es, L["Total"]).right, NS.TreeCard.Coins(74), "the total")
+    local sell = entryOf(es, L["Vendor profit"])
+    assertTrue(has(sell.right, L["-%s"]:format(NS.Format.Money(14))), "the card's profit per craft (round 5c): " .. sell.right)
     assertEqual(entryOf(es, L["Skill-up chance"]).right, "50%", "the chance")
     c.done()
 end)
@@ -207,8 +203,8 @@ test("recipe card: an unpriced reagent marks the total partial and withholds pro
     assertTrue(k.sell.profit == nil and k.sell.perSkillUp == nil, "no profit while partial")
     NS.RecipeTree.ShowRecipe(PARTIAL)
     local text = lines(NS)
-    assertEqual(entryOf(entries(NS), L["Reagents"]).right, L["%s (partial)"]:format(NS.TreeCard.Coins(74)), "the partial total")
-    assertTrue(has(text, L["Profit: %d reagent has no price"]:format(1)), "the profit line says why:\n" .. text)
+    assertEqual(entryOf(entries(NS), L["Total"]).right, L["%s (partial)"]:format(NS.TreeCard.Coins(74)), "the partial total")
+    assertTrue(entryOf(entries(NS), L["Vendor profit"]) == nil, "no profit row while partial:\n" .. text)
     assertTrue(has(text, L["no price"]), "the unpriced row says so:\n" .. text)
     c.done()
 end)
@@ -231,9 +227,8 @@ test("recipe card: a recipe of another profession reads no skill", function()
     c.done()
 end)
 
-test("recipe card: late item and spell data repaint the pane", function()
-    -- red under: a sell line that never appears once the item loads, a Use text that never appears
-    -- once its spell loads, or a repaint for a node no longer selected
+test("recipe card: late item data repaints the pane", function()
+    -- red under: a sell line that never appears once the item loads
     local c = setup()
     local NS, L, m = c.NS, c.NS.L, c.m
     stubSkill(NS, T100, 110)
@@ -250,7 +245,6 @@ test("recipe card: late item and spell data repaint the pane", function()
         return recipe(id)
     end
     NS.RecipeTree.ShowRecipe(PRICED)
-    local view = NS.RecipeTree.View()
     assertEqual(entryOf(entries(NS), L["Vendor sell price"]).right, L["no price"], "no sell price yet")
     local before = builds
     sell = 30
@@ -258,66 +252,11 @@ test("recipe card: late item and spell data repaint the pane", function()
     m.__fireTimers()
     assertEqual(builds, before + 1, "one repaint")
     assertTrue(entryOf(entries(NS), L["Vendor sell price"]).right ~= L["no price"], "the sell price:\n" .. lines(NS))
-    -- the Use text waits on its spell: Spell:CreateFromSpellID is a colon method
-    local waits = {}
-    m.Spell = {}
-    m.Spell.CreateFromSpellID = function(self, id)
-        assertTrue(self == m.Spell, "CreateFromSpellID is called with the Spell table as self")
-        return { ContinueOnSpellLoad = function(_, fn) waits[#waits + 1] = { id = id, fn = fn } end }
-    end
-    local desc = ""
-    m.C_Item.GetItemSpell = function(id) if id == MADE then return "Fixture Spell", 990701 end end
-    m.C_Spell = m.C_Spell or {}
-    m.C_Spell.GetSpellDescription = function() return desc end
-    view:Refresh()
-    assertEqual(#waits, 1, "waits on the spell")
-    assertEqual(waits[1].id, 990701)
-    for _ = 1, 4 do view:Refresh() end
-    assertEqual(#waits, 1, "refreshes add no second wait")
-    -- the callback fires while the root is selected: the repaint comes next frame, never inside it
-    before = builds
-    desc = "Fixture use."
-    waits[1].fn()
-    assertEqual(builds, before, "nothing rebuilds inside the callback")
-    m.__fireTimers()
-    assertEqual(builds, before + 1, "one repaint next frame")
-    assertTrue(has(lines(NS), "Fixture use."), "the Use text arrives:\n" .. lines(NS))
-    c.done()
-    -- a callback for a row no longer selected repaints nothing; the root again reads the loaded text
-    c = setup()
-    NS, m = c.NS, c.m
-    stubSkill(NS, T100, 110)
-    waits, desc = {}, ""
-    m.Spell = {}
-    m.Spell.CreateFromSpellID = function(_, id)
-        return { ContinueOnSpellLoad = function(_, fn) waits[#waits + 1] = { id = id, fn = fn } end }
-    end
-    m.C_Item.GetItemSpell = function(id) if id == MADE then return "Fixture Spell", 990701 end end
-    m.C_Spell = m.C_Spell or {}
-    m.C_Spell.GetSpellDescription = function() return desc end
-    builds, recipe = 0, NS.RecipeCard.Recipe
-    NS.RecipeCard.Recipe = function(id)
-        builds = builds + 1
-        return recipe(id)
-    end
-    NS.RecipeTree.ShowRecipe(PRICED)
-    view = NS.RecipeTree.View()
-    assertEqual(#waits, 1, "waits on the spell")
-    rowFor(view, I.ore).select:__fire("OnClick")
-    before = builds
-    desc = "Fixture use."
-    waits[1].fn()
-    m.__fireTimers()
-    assertEqual(builds, before, "the root is no longer selected: nothing repaints")
-    assertFalse(has(lines(NS), "Fixture use."), "the reagent card stays")
-    view:Rows()[1].select:__fire("OnClick")
-    assertEqual(#waits, 1, "the spell is waited on once a session")
-    assertTrue(has(lines(NS), "Fixture use."), "the root again reads the loaded text:\n" .. lines(NS))
     c.done()
 end)
 
-test("recipe card: at gray the profit lines read no skill-ups", function()
-    -- red under: a profit per skill-up printed (or divided) at a chance of 0
+test("recipe card: at gray the profit lines read per craft", function()
+    -- red under: a profit per skill-up divided at a chance of 0
     local c = setup()
     local NS, L = c.NS, c.NS.L
     stubPrices(NS, UNITS, 30, 45)
@@ -326,10 +265,8 @@ test("recipe card: at gray the profit lines read no skill-ups", function()
     assertEqual(card.chance, 0)
     assertTrue(card.costs.sell.perSkillUp == nil and card.costs.auction.perSkillUp == nil, "nothing to divide")
     NS.RecipeTree.ShowRecipe(PRICED)
-    local text = lines(NS)
-    assertTrue(has(text, L["%s · %s"]:format(L["profit per craft"], L["no skill-ups"])), "the caption says so:\n" .. text)
     local es = entries(NS)
-    assertTrue(has(entryOf(es, L["Vendor sell price"]).right, L["-%s"]:format(NS.Format.Money(14))), "the sell line per craft")
+    assertTrue(has(entryOf(es, L["Vendor profit"]).right, L["-%s"]:format(NS.Format.Money(14))), "the sell profit per craft")
     assertTrue(entryOf(es, L["Auction price"]).right ~= nil, "the auction line")
     c.done()
 end)
@@ -446,47 +383,11 @@ test("recipe card: building a card never loads ForeverDB", function()
     c.done()
 end)
 
-test("recipe card: a Use spell already cached with no description is waited on once and never re-enters the painter", function()
-    -- red under: the client running the load callback at once (a cached spell) and the callback
-    -- repainting inside it, which rebuilds the card, which waits again, without end; or one more wait
-    -- per refresh; or a wait with no description API to read afterwards
+test("recipe card: the pane's lines never wrap", function()
+    -- red under: a line button left word-wrapping (a long line drawn over its neighbors in the
+    -- docked pane)
     local c = setup()
     local NS, m = c.NS, c.m
-    stubSkill(NS, T100, 110)
-    local calls = 0
-    m.Spell = {}
-    m.Spell.CreateFromSpellID = function(_, id)
-        return { ContinueOnSpellLoad = function(_, fn) calls = calls + 1 fn(id) end }
-    end
-    m.C_Item.GetItemSpell = function(id) if id == MADE then return "Fixture Spell", 990702 end end
-    m.C_Spell = m.C_Spell or {}
-    m.C_Spell.GetSpellDescription = function() return "" end
-    local builds, recipe = 0, NS.RecipeCard.Recipe
-    NS.RecipeCard.Recipe = function(id)
-        builds = builds + 1
-        return recipe(id)
-    end
-    NS.RecipeTree.ShowRecipe(PRICED)
-    assertEqual(builds, 1, "one build per ShowRecipe")
-    assertEqual(calls, 1, "one wait")
-    m.__fireTimers()
-    assertEqual(builds, 2, "the callback's one repaint, next frame")
-    local view = NS.RecipeTree.View()
-    for _ = 1, 4 do view:Refresh() end
-    m.__fireTimers()
-    assertEqual(calls, 1, "refreshes never wait again")
-    assertEqual(builds, 6, "one build per refresh, nothing more")
-    m.C_Spell.GetSpellDescription = nil
-    local text, spell = NS.Compat.ItemUseText(MADE)
-    assertTrue(text == nil and spell == nil, "no description API: nothing to wait for")
-    c.done()
-end)
-
-test("recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own", function()
-    -- red under: a line button left word-wrapping (a long line drawn over its neighbors in the
-    -- docked pane), a line break kept inside a line, or a Use part past C.CARD.WRAP characters
-    local c = setup()
-    local NS, L, m = c.NS, c.NS.L, c.m
     stubSkill(NS, T100, 110)
     local long = "Restores 455 to 585 health over 21 sec.\nMust remain seated while eating. If you spend at least"
         .. " 10 seconds eating you will become well fed. Fixture words run on long enough to wrap twice more."
@@ -499,21 +400,6 @@ test("recipe card: the pane's lines never wrap, and a long Use text splits onto 
         assertFalse(b.Text:CanWordWrap(), "no word wrap: " .. tostring(b.Text:GetText()))
         assertEqual(b.Text:GetMaxLines(), 1, "one line")
     end
-    local es = NS.TreeCard.Entries(view)
-    local _, at = entryOf(es, L["Use"])
-    assertTrue(at ~= nil and es[at].head, "a Use section:\n" .. lines(NS))
-    -- the lines after the head, up to the next head, are its parts
-    local parts, i = {}, at + 1
-    while es[i] and not es[i].head do
-        parts[#parts + 1] = es[i].text
-        i = i + 1
-    end
-    assertTrue(#parts >= 3, "the text takes several lines:\n" .. lines(NS))
-    for _, p in ipairs(parts) do
-        assertTrue(#p <= NS.Constants.CARD.WRAP, "a part within the wrap width: " .. p)
-        assertTrue(not p:find("[\r\n]"), "no line break inside a line")
-    end
-    assertEqual(table.concat(parts, " "), (long:gsub("\n", " ")), "the whole text, in order")
     c.done()
 end)
 
@@ -560,7 +446,7 @@ test("recipe card: a degenerate LibKa0s-Recipes record is none, an orange past y
     assertTrue(card.chance == nil, "below orange: no chance")
     NS.RecipeTree.ShowRecipe(PRICED)
     assertFalse(hasHead(NS, NS.L["Skill-up chance"]), "no chance section")
-    assertTrue(has(lines(NS), NS.L["profit per craft"]), "the profit reads per craft")
+    assertTrue(entryOf(entries(NS), NS.L["Vendor profit"]) ~= nil, "the profit still shows")
     c.done()
 end)
 
@@ -607,5 +493,80 @@ test("recipe card: a reagent row picked before the made item loads drops the car
     m.__fireEvent("ITEM_DATA_LOAD_RESULT", MADE, true)
     m.__fireTimers()
     assertEqual(builds, 0, "nothing rebuilds for the recipe card's item")
+    c.done()
+end)
+
+test("recipe card: a Profit / Loss section under Cost, each sale's price and its profit on rows of their own", function()
+    -- red under: one row reading "2s -13c", a price and a profit with nothing to tell them apart (round
+    -- 5b, the owner: "split them up ... move the sell price to a new section called Profit / Loss")
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    stubPrices(NS, UNITS, 30, 45)
+    stubSkill(NS, T100, 125)
+    NS.RecipeTree.ShowRecipe(PRICED)
+    local es = entries(NS)
+    local _, reagentsAt = entryOf(es, L["Total"])
+    local pl, plAt = entryOf(es, L["Profit / Loss"])
+    assertTrue(pl ~= nil and pl.head == true, "a section head")
+    assertTrue(plAt > reagentsAt, "under Cost")
+    local sell, sellAt = entryOf(es, L["Vendor sell price"])
+    assertEqual(sell.right, NS.TreeCard.Coins(60), "the vendor price alone")
+    local vp, vpAt = entryOf(es, L["Vendor profit"])
+    assertTrue(vpAt > sellAt and vpAt > plAt, "its profit on the next row")
+    assertTrue(has(vp.right, NS.TreeCard.Coins(-14)), "the loss per craft: " .. vp.right)
+    local auction = entryOf(es, L["Auction price"])
+    local net = 45 * 2 * (1 - NS.Constants.PRICES.AUCTION_CUT)
+    assertEqual(auction.right, NS.TreeCard.Coins(net), "the auction price alone")
+    assertTrue(entryOf(es, L["Auction profit"]) ~= nil, "and its profit")
+    c.done()
+end)
+
+test("recipe card: RC.Profit, the per-craft profit at the auction house and at a vendor", function()
+    -- red under: a profit per skill-up where the recipe list and the row tooltip show per craft, or the
+    -- auction value taken before the cut (round 5b)
+    local c = setup()
+    local NS = c.NS
+    stubPrices(NS, UNITS, 30, 45)
+    stubSkill(NS, T100, 125)
+    local p = NS.RecipeCard.Profit(PRICED)
+    assertEqual(p.sell, -14, "30c x 2 less 74c")
+    assertTrue(math.abs(p.auction - (45 * 2 * (1 - NS.Constants.PRICES.AUCTION_CUT) - 74)) < 1e-9, "net of the cut")
+    assertEqual(p.best, p.auction, "the auction house first")
+    assertEqual(p.bestSource, "auction")
+    stubPrices(NS, UNITS, 30, nil)
+    p = NS.RecipeCard.Profit(PRICED)
+    assertEqual(p.best, -14, "no auction data: the vendor's")
+    assertEqual(p.bestSource, "vendor")
+    p = NS.RecipeCard.Profit(PARTIAL)
+    assertTrue(p.best == nil and p.partial, "an unpriced reagent: no profit")
+    c.done()
+end)
+
+test("tree rows: the recipe's band shows no count since the stepper went", function()
+    -- red under: a `×1` on the root band (round 5b, the owner: "we removed the count functionality")
+    local NS = T.newAddon()
+    assertEqual(NS.TreeRows.CountText({ root = true, depth = -1, need = 1 }), "")
+    assertEqual(NS.TreeRows.CountText({ depth = 0, have = 0, need = 2 }), "0/2", "a reagent keeps held/needed")
+end)
+
+test("recipe card: the total reads Total, no Use section, no profit caption or cut note, the profit per craft", function()
+    -- red under: "Reagents" as the total's label, a Use section, "profit per skill-up" or "after the
+    -- cut" still drawn (round 5c, the owner), or a profit per skill-up left on the card with no caption
+    -- to say so (it would disagree with the row tooltip's per-craft figure)
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    stubPrices(NS, UNITS, 30, 45)
+    stubSkill(NS, T100, 125)
+    NS.RecipeTree.ShowRecipe(PRICED)
+    local es = entries(NS)
+    assertEqual(entryOf(es, L["Total"]).right, NS.TreeCard.Coins(74), "the total reads Total")
+    assertTrue(entryOf(es, L["Reagents"]) == nil, "no Reagents row")
+    assertFalse(hasHead(NS, L["Use"]), "no Use section")
+    local text = lines(NS)
+    assertFalse(has(text, L["profit per skill-up"]) or has(text, L["profit per craft"]), "no caption:\n" .. text)
+    assertTrue(entryOf(es, L["Auction price"]).note == nil, "no cut note")
+    assertTrue(has(entryOf(es, L["Vendor profit"]).right, NS.TreeCard.Coins(-14)), "per craft: 60 less 74")
+    NS.RecipeTree.ShowRecipe(MIXED)
+    assertFalse(hasHead(NS, L["Use"]), "a recipe with a Use text: still no section")
     c.done()
 end)

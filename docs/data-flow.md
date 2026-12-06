@@ -208,9 +208,8 @@ and unregistered by the stand-down.
   of order draw no Skill section. A threshold number that would overlap one already placed hides
   (the gray one and the first are placed first). **Skill-up chance** (`SkillUpChance`: 1 at or below
   yellow, 0 at gray, else (gray - skill) / (gray - yellow), hidden while the skill is below orange),
-  its value at the right in the token of the band the skill sits in (`BandOf`). **Use**: the made
-  item's Use text (`Compat.ItemUseText`, word-wrapped onto lines of `C.CARD.WRAP` characters: a pane
-  line never wraps). **Gathered**: each gathered reagent's name, and at the right
+  its value at the right in the token of the band the skill sits in (`BandOf`). (Round 5c took the
+  Use section off.) **Gathered**: each gathered reagent's name, and at the right
   `NS.RecipeCard.Gathered`: its best ForeverDB node, skin or drop (only while ForeverDB is loaded),
   as the node's kind and skill (`NS.Recipes.GatherNode`) or the creature, and the zone of its nearest
   spot on the player's continent (`NS.Waypoint:Pick`; none for its `far` answer), small and muted,

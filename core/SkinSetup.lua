@@ -82,6 +82,18 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- reagent card's tab underline drawn without the library (modules/TreeCardList.lua) in `tc.tabLine`
 -- (gold, the library's selected-tab line, `tab.onLine`, when it is there): an owner token, so the
 -- fallback facade, which resolves owner tokens alone, still answers it.
+local DIFF_ORANGE = { 1.00, 0.50, 0.25, 1 }   -- the game's difficulty orange (the "optimal" band)
+-- Round 5c (the owner: "change the color of Gathered and Vendor so it doesn't overlap the color of the
+-- Have column ... wherever this is used"): the source colors leave green and gold to the Have column
+-- (tc.pipFull, tc.pipPartial), blue to Crafted and orange to the difficulty band. Every Ka0s skin
+-- answers them through skinning-§1's `skins` (a follow alone gave sem.good and sem.statusWarn, the
+-- Have column's own colors); EllesmereUI, which answers only the follow, still draws those.
+local SRC_GATHERED = { 0.20, 0.80, 0.70, 1 }  -- teal
+local SRC_VENDOR   = { 0.95, 0.55, 0.95, 1 }  -- orchid
+local function everySkin(c)
+    return { obsidian = c, azeroth = c, glass = c, contrast = c, ember = c, wow = c, midnight = c, forever = c }
+end
+
 NS.SKIN_TOKENS = {
     ["tc.pipFull"]      = { default = { 0.624, 0.941, 0.651, 1 }, follow = "sem.good" },
     ["tc.pipFullBg"]    = { default = { 0.122, 0.302, 0.137, 0.95 }, follow = "card.bg" },
@@ -90,11 +102,16 @@ NS.SKIN_TOKENS = {
     ["tc.pipSub"]       = { default = { 0.624, 0.816, 1.000, 1 }, follow = "sem.info" },
     ["tc.pipSubBg"]     = { default = { 0.075, 0.192, 0.302, 0.95 }, follow = "card.bg" },
     ["tc.dim"]          = { default = { 0, 0, 0, 0.6 }, follow = "cover.dim" },
-    ["tc.badgeGathered"] = { default = { 0.435, 0.827, 0.478, 1 }, follow = "sem.good" },
-    ["tc.badgeVendor"]   = { default = { 0.949, 0.757, 0.306, 1 }, follow = "sem.statusWarn" },
+    ["tc.badgeGathered"] = { default = SRC_GATHERED, follow = "sem.good", skins = everySkin(SRC_GATHERED) },
+    ["tc.badgeVendor"]   = { default = SRC_VENDOR, follow = "sem.statusWarn", skins = everySkin(SRC_VENDOR) },
     ["tc.badgeCrafted"]  = { default = { 0.498, 0.749, 1.000, 1 }, follow = "sem.info" },
     ["tc.badgeUnknown"]  = { default = { 0.620, 0.620, 0.620, 1 }, follow = "sem.unknown" },
-    ["tc.diffOrange"]   = { default = { 1.00, 0.50, 0.25, 1 }, follow = "sem.danger" },
+    -- The orange band keeps the game's difficulty orange in every Ka0s skin (round 5b, the owner: "make
+    -- the red part of this bar more orange", as SkillUp Forever draws it): `sem.danger` is a red, which
+    -- reads wrong for a skill band (skinning-§1's `skins`). EllesmereUI still answers the follow.
+    ["tc.diffOrange"]   = { default = DIFF_ORANGE, follow = "sem.danger", skins = {
+        obsidian = DIFF_ORANGE, azeroth = DIFF_ORANGE, glass = DIFF_ORANGE, contrast = DIFF_ORANGE,
+        ember = DIFF_ORANGE, wow = DIFF_ORANGE, midnight = DIFF_ORANGE, forever = DIFF_ORANGE } },
     ["tc.diffYellow"]   = { default = { 1.00, 1.00, 0.00, 1 }, follow = "sem.statusWarn" },
     ["tc.diffGreen"]    = { default = { 0.25, 0.75, 0.25, 1 }, follow = "sem.good" },
     ["tc.diffGray"]     = { default = { 0.50, 0.50, 0.50, 1 }, follow = "sem.unknown" },

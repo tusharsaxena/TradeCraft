@@ -151,7 +151,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (33)
+### test_recipe_list.lua (37)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -186,6 +186,10 @@ Total.
 - recipe list: the prefix area under the pointer shows the row's tooltip, not the client's skill-up one
 - recipe list: the row tooltip carries a mini skill bar under the reagents, none without thresholds
 - recipe list: the row tooltip opens left of the Professions window, the docked tree in its group
+- recipe list: each recipe row shows its profit per craft at its right, the auction house's first, a loss in danger
+- recipe list: RL.Fit cuts a line to a width with an ellipsis, keeping a suffix
+- recipe list: the row tooltip is one width, the profit under the skill bar, vendor always, auction when priced
+- recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text
 
 ### test_reagent_badges.lua (26)
 
@@ -394,40 +398,43 @@ Total.
 - mats bar: in test mode a slot click leaves the tree's real state alone
 - tree rows: a row with no item hints only its menu, never Ctrl-click or Shift-click
 
-### test_recipe_card.lua (22)
+### test_recipe_card.lua (25)
 
 - recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
 - recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
 - recipe card: client threshold fields win over LibKa0s-Recipes
 - recipe card: thresholds fall back to LibKa0s-Recipes when the client lacks them
 - recipe card: no thresholds when neither the client nor LibKa0s-Recipes has them
-- recipe card: the Use text comes from the crafted item's spell; none for an item with no Use
+- recipe card: the card draws no Use text, even for an item with one (round 5c)
 - recipe card: one source line per gathered reagent from ForeverDB; none for vendor or crafted reagents; none before ForeverDB loads
-- recipe card: the cost table prices vendor first, then auction; the total sums the priced; profit per skill-up = profit / chance
+- recipe card: the cost table prices vendor first, then auction; the total sums the priced; the model's profit per skill-up = profit / chance
 - recipe card: an unpriced reagent marks the total partial and withholds profit
 - recipe card: a recipe of another profession reads no skill
-- recipe card: late item and spell data repaint the pane
-- recipe card: at gray the profit lines read no skill-ups
+- recipe card: late item data repaints the pane
+- recipe card: at gray the profit lines read per craft
 - recipe card: the reagent card shows held and needed in its header, its sources as waypoints on the Sources tab, and the recipes using it on Used in
 - recipe card: the pane follows the selected row: a recipe row draws the recipe card, a reagent row the reagent card
 - recipe card: a reagent's note (a cycle, the depth cap) shows muted on its card
 - recipe card: building a card never loads ForeverDB
-- recipe card: a Use spell already cached with no description is waited on once and never re-enters the painter
-- recipe card: the pane's lines never wrap, and a long Use text splits onto lines of its own
+- recipe card: the pane's lines never wrap
 - recipe card: a linked or guild view reads no skill, and a skill of 0 is none
 - recipe card: a degenerate LibKa0s-Recipes record is none, an orange past yellow is clamped, and below orange the chance hides
 - recipe card: a skin switch repaints the bar's segments and the loss color (Review Focus 1)
 - recipe card: a reagent row picked before the made item loads drops the card's wait
+- recipe card: a Profit / Loss section under Cost, each sale's price and its profit on rows of their own
+- recipe card: RC.Profit, the per-craft profit at the auction house and at a vendor
+- tree rows: the recipe's band shows no count since the stepper went
+- recipe card: the total reads Total, no Use section, no profit caption or cut note, the profit per craft
 
 ### test_recipe_card_layout.lua (21)
 
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are header bands in the heading token, 8 px apart
-- recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar, Use and caption take none
+- recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar takes none
 - recipe card: the bar has four segments sized by orange..yellow..green..gray, a marker at the skill, the four thresholds and You: N under it, no text inside
 - recipe card: Skill range starts at N
 - recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)
 - recipe card: a gathered line names where the herb comes from, never the item twice
-- recipe card: the cost table right-aligns prices with coins, the source small and muted, and Reagents, Vendor sell price and Auction price in gold, a loss in sem.danger
+- recipe card: the cost table right-aligns prices with coins, the source small and muted, and Total and the profits in gold, a loss in sem.danger
 - reagent card: the icon header, then the Sources and Used in tabs, with no line sections
 - recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1
 - recipe card: thresholds out of order draw no bar and the bar's scale is never empty
@@ -722,7 +729,7 @@ Total.
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 
-### test_skinsetup.lua (6)
+### test_skinsetup.lua (8)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
@@ -730,6 +737,8 @@ Total.
 - skin: /tc skin opens the library's picker
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 - skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none
+- skin setup: the orange skill band draws the game's difficulty orange under every Ka0s skin
+- skin setup: the Gathered and Vendor source colors stand apart from the Have column's green and gold under every Ka0s skin
 
 ### test_perf.lua (7)
 
@@ -909,7 +918,7 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 33 |
+| test_recipe_list.lua | 37 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 20 |
 | test_tree_view.lua | 15 |
@@ -919,7 +928,7 @@ Total.
 | test_tree_chrome.lua | 17 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
-| test_recipe_card.lua | 22 |
+| test_recipe_card.lua | 25 |
 | test_recipe_card_layout.lua | 21 |
 | test_reagent_card.lua | 14 |
 | test_prices.lua | 5 |
@@ -935,7 +944,7 @@ Total.
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 6 |
+| test_skinsetup.lua | 8 |
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
@@ -952,4 +961,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **726** |
+| **Total** | **735** |
