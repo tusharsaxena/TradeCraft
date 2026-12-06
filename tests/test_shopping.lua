@@ -1035,3 +1035,26 @@ test("shopping window: a drop anchored to another frame saves a point against th
         "the window's top-left against the screen's bottom-left")
     c.done()
 end)
+
+test("shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike", function()
+    -- red under: the catalog art at the full control size, + and × edge to edge beside a thin −
+    -- (round 5b, the owner: "horribly sized")
+    local c = setup()
+    local NS, SH = c.NS, c.NS.Shopping
+    local TREE = NS.Constants.TREE
+    SH:Add(KIT, 1)
+    NS.ShoppingWindow.Show({})
+    local r = c.row(F.ore)
+    for _, k in ipairs({ "minus", "plus", "remove" }) do
+        local art = r[k].art
+        assertTrue(art ~= nil, k .. ": its art")
+        assertEqual(art:GetWidth(), TREE.CTL_ART, k .. ": CTL_ART wide")
+        assertEqual((art:GetPoint(1)), "CENTER", k .. ": centered in its control")
+        assertTrue(TREE.CTL_ART < TREE.CTL, k .. ": smaller than the control it sits in")
+    end
+    assertEqual(r.plus.art:GetHeight(), TREE.CTL_ART, "+ square")
+    assertTrue(r.minus.art:GetHeight() < TREE.CTL_ART, "− keeps its ink's proportions")
+    local ul = select(1, r.minus.art:GetTexCoord())
+    assertTrue(ul > 0, "− cropped to its ink box")
+    c.done()
+end)

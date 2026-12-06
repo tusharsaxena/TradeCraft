@@ -24,12 +24,18 @@ local addonName, NS = ...
 --     SchematicForm 2 px to its right (so nothing of ours may hang off the list's right edge).
 --
 -- NOTHING IS WRITTEN TO A BLIZZARD FRAME. Each decorated row's state lives in `deco`, a weak-keyed
--- side table: { holder, pip, bg, text, dim }, every one our own frame or region, parented to the row.
+-- side table: { holder, pip, bg, text, dim, cover }, every one our own frame or region, parented to
+-- the row. The one call on the client's row is the Label's color (round 5b, the owner: the whole name
+-- in its difficulty color): a color call as a skin primitive makes (skinning-§7), the client's own
+-- color read first and kept in the side table, and given back with no band, with the row bare and on
+-- the stand-down. Our post-hooked OnLeave paints it again after the client's own.
 -- The pip sits LEFT of the row's Label, clear of the right edge where SkillUpForever draws its text;
 -- the Have mats dim is our own texture from the row's left edge to the Label's right end, so the
 -- right edge (SkillUpForever's numbers, Blizzard's skill-up mark) stays readable and the row's own
--- alpha is never set. A header row (no recipeInfo), a linked or guild view, and a recipe the open
--- profession lists as not learned carry no pip.
+-- alpha is never set. A header row (no recipeInfo) and a linked or guild view carry no pip. Round 5b
+-- (the owner: "show the prefix for all recipe rows"): a recipe with reagents and none in the bags
+-- shows `0/N`, a recipe not learned shows its pip too, and the Have mats dim and count still take only
+-- a learned recipe in a counted state.
 --
 -- THE ROW'S TOOLTIP (round 4, the owner asked what the numbers mean, then: "show this tooltip when
 -- hovering anywhere on the recipe name row", no commentary, the recipe's name as its header): under
@@ -42,7 +48,15 @@ local addonName, NS = ...
 -- to the row, and the hooks do nothing while stood down or with no pip shown). Round 5: the client's
 -- initializer may set a reused row's scripts again, which drops a hook, so each init hooks the row
 -- again only when its OnEnter is no longer the one we hooked (RL.Rehooks counts those, `/tc probe`
--- reports them).
+-- reports them). Round 5b, the owner: the tooltip shows on EVERY decorated recipe row (the name alone
+-- as its title with no pip), and over the prefix too, where the client's SkillUps mark showed its own
+-- tooltip: `cover`, our frame from the row's left edge to the Label, takes the pointer's motion (its
+-- clicks pass through to the row). Under the reagents, the recipe card's skill bar (NS.TreeCardBar)
+-- at C.RECIPE_LIST.TIP_BAR_SCALE in room TIP_BAR_LINES blank lines reserve: our frame, GameTooltip's
+-- child, hidden on the row's leave and by a one-time HookScript post-hook on GameTooltip's OnHide.
+-- It opens LEFT of the Professions window first (`place.prefer`, the owner's ruling: an accepted
+-- deviation from standalone-windows' Tooltip placement), its group the window and, docked, the tree,
+-- so the right-hand fallback stands past the tree.
 --
 -- THE HAVE MATS FILTER. A chip (our own Button) above the list's Filter dropdown toggles it, for the
 -- session (NS.State.listFilter). While on, a row with no pip is dimmed. "Hide" is not taken yet: it
@@ -69,7 +83,15 @@ local PIP = {
     partial = { fg = "tc.pipPartial", bg = "tc.pipPartialBg" },
     sub     = { fg = "tc.pipSub", bg = "tc.pipSubBg" },
 }
-local NONE = { state = "none" }   -- what an unlearned recipe paints as
+-- Round 5b (the owner: "show the prefix for all recipe rows"): a recipe with reagents and none in the
+-- bags shows `0/N` too, in the partial colors. PIP alone still says what the Have mats filter counts.
+local SHOWN = { full = PIP.full, partial = PIP.partial, sub = PIP.sub, none = PIP.partial }
+
+-- Whether `e` draws a pip: a counted state, or "none" for a recipe with reagents.
+local function pipStyle(e)
+    if e.state == "none" then return (tonumber(e.total) or 0) > 0 and SHOWN.none or nil end
+    return SHOWN[e.state]
+end
 
 local deco = setmetatable({}, { __mode = "k" })   -- [Blizzard row] = our decoration
 local requested = false   -- Attach() handed its callback to EventUtil and it has not failed
@@ -111,7 +133,7 @@ end
 -- The pip's text for an evaluation.
 local function pipText(e)
     if e.state == "full" then return L["×%d"]:format(e.now) end
-    if e.state == "partial" then return L["%d/%d"]:format(e.satisfied, e.total) end
+    if e.state == "partial" or e.state == "none" then return L["%d/%d"]:format(e.satisfied, e.total) end
     return L["+%d"]:format(e.extra)
 end
 
@@ -139,31 +161,110 @@ function RL.ReagentLines(recipeID)
 end
 
 --- What a recipe row's tooltip says for an evaluation of `recipeID` named `name`: its title,
---- `<name> (<pip>)`, and one line per reagent (nil for a row with no pip).
---- @return string|nil, table|nil
+--- `<name> (<pip>)` (the name alone for a recipe with no pip), and one line per reagent.
+--- @return string, table
 function RL.PipTip(e, recipeID, name)
-    if not PIP[e.state] then return nil end
-    return L["%s (%s)"]:format(name or L["Unknown"], pipText(e)), RL.ReagentLines(recipeID)
+    name = name or L["Unknown"]
+    local title = (e and pipStyle(e)) and L["%s (%s)"]:format(name, pipText(e)) or name
+    return title, RL.ReagentLines(recipeID)
 end
 
 local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 
--- The row's tooltip (see the header): only for a decorated row whose pip shows, while standing up.
+-- The recipe card's skill bar for `recipeID` at the player's skill (NS.RecipeCard.SkillBar), or nil
+-- with no skill or no usable thresholds.
+local function barModel(recipeID)
+    local RC = NS.RecipeCard
+    local th, skill = NS.Compat.RecipeSkillThresholds(recipeID), NS.Compat.ProfessionSkill(recipeID)
+    if not (RC and type(skill) == "number") then return nil end
+    return RC.SkillBar(th, skill)
+end
+
+--- The recipe's difficulty token at the player's skill (RC.BAND_TOKEN), or nil with no band.
+--- @param recipeID number
+--- @return string|nil
+function RL.DiffToken(recipeID)
+    local model = barModel(recipeID)
+    if not model then return nil end
+    return NS.RecipeCard.BAND_TOKEN[NS.RecipeCard.BandOf(model.skill, NS.Compat.RecipeSkillThresholds(recipeID))]
+end
+
+-- ── the tooltip's mini skill bar (round 5b) ──────────────────────────────────────────────────
+
+local tipBar          -- the recipe card's bar (NS.TreeCardBar), GameTooltip's child, built on first need
+local tipHooked = false
+
+local function hideTipBar()
+    if tipBar then tipBar:Hide() end
+end
+
+--- The row tooltip's skill bar, nil until a tooltip first wanted one.
+--- @return table|nil
+function RL.TipBar() return tipBar end
+
+-- Lay the bar in the room the blank lines reserved at the tooltip's bottom: TIP_BAR_PAD in from its
+-- edges, its caret's top where the room starts (the card's own BAR_LINE_H block, at TIP_BAR_SCALE).
+local function showTipBar(tip, model)
+    if not tipBar then
+        tipBar = NS.TreeCardBar.Create(tip)
+        tipBar:SetScale(LIST.TIP_BAR_SCALE)
+    end
+    if not tipHooked and type(tip.HookScript) == "function" then
+        tipHooked = true
+        tip:HookScript("OnHide", hideTipBar)   -- a post-hook: the bar never outlives our tooltip
+    end
+    local s = LIST.TIP_BAR_SCALE
+    local pad = LIST.TIP_BAR_PAD / s
+    local rise = pad + C.CARD.BAR_LINE_H - (C.CARD.OUTER + C.CARD.TRI_H + 1)
+    tipBar:ClearAllPoints()
+    tipBar:SetPoint("TOPLEFT", tip, "BOTTOMLEFT", pad, rise)
+    tipBar:SetPoint("TOPRIGHT", tip, "BOTTOMRIGHT", -pad, rise)
+    NS.TreeCardBar.Set(tipBar, model)
+    tipBar.model = model
+    tipBar:Show()
+end
+
+-- What a row's tooltip opens beside: the Professions window, and the Recipe tree with it while docked,
+-- so the right-hand fallback stands past the tree. Read at placement.
+local function tipGroup()
+    local pf = NS.Compat.ProfessionsFrame()
+    local RT = NS.RecipeTree
+    if RT and RT.IsShown() and RT.Placement() == "docked" and RT.Frame() then
+        return { main = pf, panels = { RT.Frame() } }
+    end
+    return pf
+end
+
+-- The row's tooltip (see the header): any decorated recipe row, while standing up.
 local function rowEnter(row)
     if NS.IsStoodDown() or not (Tip and type(Tip.ShowLines) == "function") then return end
     local d = deco[row]
-    if not (d and d.holder:IsShown() and d.pip:IsShown() and d.pip.eval) then return end
+    if not (d and d.holder:IsShown() and d.recipeID) then return end
     local name = row.Label and row.Label:GetText() or nil
-    local title, lines = RL.PipTip(d.pip.eval, d.recipeID, name)
-    if not title then return end
+    local title, lines = RL.PipTip(d.pip:IsShown() and d.pip.eval or nil, d.recipeID, name)
+    local model = barModel(d.recipeID)
+    if model then
+        for _ = 1, LIST.TIP_BAR_LINES do lines[#lines + 1] = " " end
+    end
     d.tipOn = true
-    Tip.ShowLines(row, title, lines, "body", { skin = addonName, group = NS.Compat.ProfessionsFrame() })
+    hideTipBar()
+    Tip.ShowLines(row, title, lines, "body",
+        { skin = addonName, group = tipGroup, place = { prefer = "left" } })
+    local tip = GameTooltip
+    if model and tip and not (type(tip.IsForbidden) == "function" and tip:IsForbidden() == true) then
+        showTipBar(tip, model)
+    end
 end
+
+local paintName   -- defined with the row decoration
 
 local function rowLeave(row)
     local d = deco[row]
-    if not (d and d.tipOn) then return end
+    if not d then return end
+    paintName(row, d)   -- the client's own OnLeave may have reset the name's color
+    if not d.tipOn then return end
     d.tipOn = false
+    hideTipBar()
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, row) end
 end
 
@@ -200,9 +301,64 @@ local function decorate(row)
     bg:SetAllPoints(pip)
     local text = pip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetPoint("CENTER", pip, "CENTER", 0, 0)
-    local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text }
+    -- The prefix area, the row's left edge to the label (the pip and the client's SkillUps mark): ours
+    -- under the pointer, so the row's tooltip shows there too; clicks pass through to the row.
+    local cover = CreateFrame("Frame", nil, holder)
+    cover:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
+    cover:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
+    cover:SetPoint("RIGHT", label or pip, "LEFT", 0, 0)
+    if type(cover.SetMouseMotionEnabled) == "function" then cover:SetMouseMotionEnabled(true) else cover:EnableMouse(true) end
+    if type(cover.SetMouseClickEnabled) == "function" then cover:SetMouseClickEnabled(false) end
+    cover:SetScript("OnEnter", function() rowEnter(row) end)
+    cover:SetScript("OnLeave", function() rowLeave(row) end)
+    local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, cover = cover }
     deco[row] = d
     return d
+end
+
+-- The row's name in the recipe's difficulty color (round 5b, the owner: "make the entire recipe name
+-- colored by difficulty"), a color call on the client's Label as a skin primitive's (skinning-§7: no
+-- field written to the row). The client's own color is read before ours goes on and kept in `d`, the
+-- side table, and given back with no band, with the row bare, and on the stand-down.
+local function labelColor(label)
+    if not (label and type(label.GetTextColor) == "function") then return nil end
+    local r, g, b, a = label:GetTextColor()
+    return r and { r, g, b, a or 1 } or nil
+end
+
+local function same(c1, c2)
+    if not (c1 and c2) then return false end
+    for i = 1, 3 do
+        if math.abs((c1[i] or 0) - (c2[i] or 0)) > 0.001 then return false end
+    end
+    return true
+end
+
+local function restoreName(row, d)
+    local label = row.Label
+    if d.ours and d.host and label then
+        local cur = labelColor(label)
+        if same(cur, d.ours) then label:SetTextColor(d.host[1], d.host[2], d.host[3], d.host[4]) end
+    end
+    d.ours = nil
+end
+
+paintName = function(row, d)
+    local label = row.Label
+    if not (label and type(label.SetTextColor) == "function") then return end
+    local token = running() and d.holder:IsShown() and d.recipeID and RL.DiffToken(d.recipeID)
+    if not token then return restoreName(row, d) end
+    local cur = labelColor(label)
+    if not same(cur, d.ours) then d.host = cur end   -- the client's color, not one we painted
+    local r, g, b = NS.SkinColor(token)
+    if not r then return restoreName(row, d) end
+    label:SetTextColor(r, g, b, 1)
+    d.ours = { r, g, b, 1 }
+end
+
+--- Give every decorated row's name its client color back (the stand-down).
+function RL.RestoreNames()
+    for row, d in pairs(deco) do restoreName(row, d) end
 end
 
 local rehooks = 0   -- re-hooks this session, after the client re-set a row's OnEnter (`/tc probe`)
@@ -233,17 +389,12 @@ function RL.Rehooks() return rehooks end
 --- @param e table the row's eval ({ state, ... })
 --- @return string|nil
 function RL.PipToken(recipeID, e)
-    local tokens = e and PIP[e.state]
-    local RC = NS.RecipeCard
-    local th, skill = NS.Compat.RecipeSkillThresholds(recipeID), NS.Compat.ProfessionSkill(recipeID)
-    if RC and type(skill) == "number" and RC.SkillBar(th, skill) then
-        return RC.BAND_TOKEN[RC.BandOf(skill, th)]
-    end
-    return tokens and tokens.fg
+    local style = e and pipStyle(e)
+    return RL.DiffToken(recipeID) or (style and style.fg)
 end
 
 local function showPip(d, e)
-    local tokens = PIP[e.state]
+    local tokens = pipStyle(e)
     if not tokens or NS.GetSetting("list.pips") ~= true then
         d.pip:Hide()
         return
@@ -269,17 +420,22 @@ local function paintRow(row, data)
     local id = running() and recipeOf(row, data)
     local d = deco[row]
     if not id or not rowsWanted() or NS.Compat.TradeSkillForeign() then
-        if d then d.holder:Hide() end
+        if d then
+            d.holder:Hide()
+            restoreName(row, d)
+        end
         return
     end
     d = d or decorate(row)
     hookRow(row, d)
     d.recipeID = id
-    local e = NS.Compat.RecipeLearned(id) and NS.Craft:Evaluate(id) or NONE
+    local e = NS.Craft:Evaluate(id)
+    local craftable = NS.Compat.RecipeLearned(id) and PIP[e.state] ~= nil   -- what the filter counts
     showPip(d, e)
     tintFill(d.dim, "tc.dim")
-    d.dim:SetShown(NS.State.listFilter == true and PIP[e.state] == nil)
+    d.dim:SetShown(NS.State.listFilter == true and not craftable)
     d.holder:Show()
+    paintName(row, d)
 end
 
 -- The ScrollBox's initializer. The live ScrollUtil wrapper calls back (owner, frame, elementData),
@@ -560,7 +716,11 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     NS.State.listFilter = false
     cancelPass()
     count = nil
-    for _, d in pairs(deco) do d.holder:Hide() end
+    for row, d in pairs(deco) do
+        d.holder:Hide()
+        restoreName(row, d)
+    end
+    hideTipBar()
     if chip then chip:Hide() end
 end
 NS.STAND_UP = NS.STAND_UP or {}

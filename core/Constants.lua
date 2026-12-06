@@ -33,7 +33,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE;
 --              a slot's count and label overlay (modules/MatsBarSlot.lua) at its slot's level
 --              + SLOT_TEXT, over the icon edge's holder at + 1
---   T1 HUD     the tracker (modules/Tracker.lua), MEDIUM
+--   T1 HUD     the tracker (modules/Tracker.lua), HIGH (STRATA.TRACKER, round 5b: over the Recipe
+--              tree; an accepted deviation), toplevel, raised again whenever the tree's window shows
 --   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
 --              opens from, set once at build; a child of the bar at its level + OVERLAY
 --   T4 window  the Recipe tree (modules/RecipeTree.lua), a child of UIParent: floating, HIGH (opened
@@ -50,7 +51,9 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
 -- LibKa0s-Toast-1.0) and the waypoint arrow MEDIUM (LibKa0s-WaypointArrow-1.0).
 C.LAYERS = {
-    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH" },
+    -- TRACKER (round 5b, the owner): the tracker HUD at HIGH, over the Recipe tree; an accepted
+    -- deviation from frame-layering-§1's T1 (docs/ARCHITECTURE.md, Documented deviations).
+    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH", TRACKER = "HIGH" },
     LEVEL  = { CONTENT = 2, SLOT_TEXT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
@@ -106,7 +109,7 @@ C.TREE = {
     LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112,
     QTY_MAX = 99, PAD = 6, GAP = 4, SPLIT_GAP = 8,
     COL_SOURCE = 72, COL_HAVE = 56, ACTION_H = 26, HEADER_H = 20, SEL_EDGE = 3, NAME_MIN_W = 120,
-    SHOP_W_FOLDED = 60, HAIRLINE_W = 1, CTL = 14, CTL_GAP = 2,
+    SHOP_W_FOLDED = 60, HAIRLINE_W = 1, CTL = 14, CTL_ART = 9, CTL_GAP = 2,
 }
 -- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px. The body is
 -- 1 px in from each side (the chrome's BodyWidth), so the folded pane draws 328 px with PAD each side.
@@ -204,11 +207,13 @@ C.TRACKER = {
 -- dropdown sits 9 px under the list's top, so 13 leaves the chip 4 px clear of the list) and its gap
 -- above the list when there is no dropdown; the delay before the filter's full pass starts (past the
 -- data core's 0.2 s debounces), how often the pass waits that long again for a list that is not ready
--- yet, and the pass's budget per frame.
+-- yet, and the pass's budget per frame. Round 5b: the row tooltip's mini skill bar, the recipe card's
+-- bar at TIP_BAR_SCALE in the room TIP_BAR_LINES blank lines reserve, TIP_BAR_PAD in from the edges.
 C.RECIPE_LIST = {
     PIP_H = 14, PIP_PAD = 3, PIP_GAP = 3, PIP_MIN_W = 18,
     CHIP_W = 84, CHIP_H = 20, CHIP_GAP = 4, CHIP_RISE = 13,
     PASS_DELAY = 0.25, READY_TRIES = 8, SLICE_MS = 2,
+    TIP_BAR_LINES = 3, TIP_BAR_SCALE = 0.75, TIP_BAR_PAD = 10,
 }
 
 -- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the

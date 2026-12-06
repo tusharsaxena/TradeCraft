@@ -146,7 +146,7 @@ test("recipe list: pip text per state", function()
     local potion = P.row(I.potion)
     assertEqual(pip(c, potion), "1/2", "partial: satisfied/total slots")
     local enchant = P.row(I.enchant)
-    assertEqual(pip(c, enchant), nil, "none: no pip")
+    assertEqual(pip(c, enchant), "0/" .. #NS.RecipeFacts:Get(I.enchant).reagents, "none: 0 of its slots (round 5b)")
     c.bags[I.bar], c.bags[I.herb], c.bags[I.ore] = 0, 2, 4
     c.learn(I.smelt)
     c.bump()
@@ -252,8 +252,8 @@ test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` an
     local enchant = P.row(I.enchant)
     seen = nil
     enchant:__fire("OnEnter")
-    assertEqual(seen, nil, "no pip, no tooltip")
-    assertEqual(RL.PipTip({ state = "none" }), nil)
+    assertTrue(seen ~= nil and seen.title:find("0/", 1, true) ~= nil, "nothing held: the tooltip still shows, 0/N (round 5b)")
+    assertEqual((RL.PipTip({ state = "none", total = 0 }, nil, "X")), "X", "no reagents: the name alone")
     local title = RL.PipTip({ state = "sub", now = 0, extra = 3, satisfied = 0, total = 2 }, I.dagger, "X")
     assertEqual(title, L["%s (%s)"]:format("X", "+3"), "sub")
     NS.SetByPath("enabled", false)
@@ -335,7 +335,7 @@ test("recipe list: repaint on BAGS_CHANGED", function()
     -- red under: pips painted only when the ScrollBox lays a row out
     local c, P = setup()
     local row = P.row(I.dagger)
-    assertEqual(pip(c, row), nil, "nothing held")
+    assertEqual(pip(c, row), "0/2", "nothing held")
     c.bags[I.bar], c.bags[I.herb] = 2, 1
     c.bump()
     assertEqual(pip(c, row), "×1", "repainted after the bag generation bumped")
@@ -571,7 +571,7 @@ test("recipe list: a hidden list costs nothing on a bag change, and repaints whe
     for _ = 1, 10 do if m.__fireTimers() == 0 then break end end
     NS.Craft.Evaluate = real
     assertEqual(calls, 0, "no row repaint and no pass while the list is hidden")
-    assertEqual(pip(c, row), nil, "the row is stale while hidden")
+    assertEqual(pip(c, row), "0/2", "the row is stale while hidden")
     P.list:Show()
     P.list:__fire("OnShow")
     assertEqual(pip(c, row), "×1", "the OnShow repaints the rows")
@@ -580,15 +580,15 @@ test("recipe list: a hidden list costs nothing on a bag change, and repaints whe
     c.fake.restore()
 end)
 
-test("recipe list: a recipe not learned carries no pip, so the dim and the count agree", function()
-    -- red under: pips on unlearned rows while the chip's count skips them
+test("recipe list: a recipe not learned shows its pip but is dimmed and not counted, so the dim and the count agree", function()
+    -- red under: an unlearned recipe counted as one you can craft (round 5b: every row shows its pip)
     local c, P = setup()
     local NS, m = c.NS, c.m
     c.bags[I.bar], c.bags[I.herb] = 5, 3
     P.unlearned[I.dagger] = true
     P.ids = { I.dagger }
     local row = P.row(I.dagger)
-    assertEqual(pip(c, row), nil, "no pip on an unlearned recipe")
+    assertEqual(pip(c, row), "×2", "its pip shows (round 5b)")
     NS.RecipeList:SetFilter(true)
     for _ = 1, 10 do if m.__fireTimers() == 0 then break end end
     assertTrue(dimmed(c, row), "dimmed under the filter")
@@ -661,5 +661,154 @@ test("recipe list: a hook that failed is tried again on the next data-source cha
     c.m.__fireEvent("TRADE_SKILL_DATA_SOURCE_CHANGED")
     assertTrue(NS.RecipeList:IsAttached(), "attached on the retry")
     assertEqual(#P.inits, 1, "one initializer")
+    c.fake.restore()
+end)
+
+-- Round 5b: the thresholds and skill every row reads, stubbed; `restore` puts the client's back.
+local function difficulty(c, th, skill)
+    local Compat = c.NS.Compat
+    local realTh, realSkill = Compat.RecipeSkillThresholds, Compat.ProfessionSkill
+    local cur = { th = th, skill = skill }
+    Compat.RecipeSkillThresholds = function() return cur.th end
+    Compat.ProfessionSkill = function() return cur.skill end
+    function cur.restore() Compat.RecipeSkillThresholds, Compat.ProfessionSkill = realTh, realSkill end
+    return cur
+end
+
+local BANDS = { orange = 1, yellow = 210, green = 240, gray = 270 }
+
+test("recipe list: the whole recipe name takes its difficulty color, the client's own back without one", function()
+    -- red under: only the pip colored (round 5b, the owner: "make the entire recipe name colored by
+    -- difficulty"), a color lost to the client's own OnLeave, or a name left recolored with no band
+    local c, P = setup()
+    local NS = c.NS
+    local diff = difficulty(c, BANDS, 233)
+    local row, data = P.make(I.dagger)
+    row.Label:SetTextColor(0.9, 0.9, 0.9)                 -- the client's own color
+    row:SetScript("OnLeave", function(self) self.Label:SetTextColor(0.9, 0.9, 0.9) end)
+    P.init(row, data)
+    local yr = NS.SkinColor("tc.diffYellow")
+    assertEqual(select(1, row.Label:GetTextColor()), yr, "233 in 210..240: the name is yellow")
+    row:__fire("OnLeave")                                 -- the client resets it, our hook after
+    assertEqual(select(1, row.Label:GetTextColor()), yr, "still yellow after the row's own OnLeave")
+    diff.th = nil
+    P.init(row, data)
+    assertEqual(select(1, row.Label:GetTextColor()), 0.9, "no thresholds: the client's own color back")
+    diff.th = BANDS
+    P.init(row, data)
+    NS.SetByPath("enabled", false)
+    assertEqual(select(1, row.Label:GetTextColor()), 0.9, "the stand-down gives the client's color back")
+    diff.restore()
+    c.fake.restore()
+end)
+
+test("recipe list: every recipe row with reagents carries a pip, `0/N` when the bags hold none", function()
+    -- red under: a pip only where some mat is held (round 5b, the owner: "show the prefix for all
+    -- recipe rows")
+    local c, P = setup()
+    local NS = c.NS
+    local enchant = P.row(I.enchant)
+    local total = #NS.RecipeFacts:Get(I.enchant).reagents
+    assertEqual(pip(c, enchant), NS.L["%d/%d"]:format(0, total), "none: 0 of its slots")
+    NS.RecipeList:SetFilter(true)
+    assertTrue(dimmed(c, enchant), "still dimmed by Have mats: nothing to craft with")
+    c.fake.restore()
+end)
+
+test("recipe list: the prefix area under the pointer shows the row's tooltip, not the client's skill-up one", function()
+    -- red under: the client's SkillUps tooltip ("Guaranteed chance of gaining 1 skill ups") over the
+    -- pip (round 5b), or a cover that eats the row's click
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local create = c.m.CreateFrame
+    c.m.CreateFrame = function(...)
+        local f = create(...)
+        rawset(f, "SetMouseClickEnabled", function(self, v) rawset(self, "__mouseClick", v) end)
+        return f
+    end
+    local row = P.row(I.dagger)
+    c.m.CreateFrame = create
+    row.Label:SetText("Fixture Dagger")
+    local d = NS.RecipeList.Deco(row)
+    assertTrue(d.cover ~= nil, "a cover over the prefix area")
+    local _, rel, relPoint = d.cover:GetPoint(3)
+    assertTrue(rel == row.Label and relPoint == "LEFT", "up to the label's left")
+    assertTrue(rawget(d.cover, "__mouseClick") == false, "clicks pass through to the row")
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, hide, seen, hidden = Tip.ShowLines, Tip.HideFor, nil, 0
+    Tip.ShowLines = function(el, title) seen = { el = el, title = title } end
+    Tip.HideFor = function() hidden = hidden + 1 end
+    d.cover:__fire("OnEnter")
+    assertTrue(seen ~= nil and seen.el == row, "the row's tooltip, for the row")
+    d.cover:__fire("OnLeave")
+    assertEqual(hidden, 1, "hidden on leave")
+    Tip.ShowLines, Tip.HideFor = real, hide
+    c.fake.restore()
+end)
+
+test("recipe list: the row tooltip carries a mini skill bar under the reagents, none without thresholds", function()
+    -- red under: no skill bar in the tooltip (round 5b, the owner: "add a mini version of this"), a bar
+    -- left over another tooltip after the leave, or room reserved with nothing in it
+    local c, P = setup()
+    local NS = c.NS
+    local RL, LIST = NS.RecipeList, NS.Constants.RECIPE_LIST
+    local diff = difficulty(c, BANDS, 233)
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(_, _, lines) seen = { lines = lines } end
+    local create, scale = NS.TreeCardBar.Create, nil
+    NS.TreeCardBar.Create = function(...)
+        local b = create(...)
+        rawset(b, "SetScale", function(_, v) scale = v end)
+        return b
+    end
+    row:__fire("OnEnter")
+    NS.TreeCardBar.Create = create
+    local bar = RL.TipBar()
+    local reagents = #NS.RecipeFacts:Get(I.dagger).reagents
+    assertTrue(bar ~= nil and bar:IsShown(), "the bar shows")
+    assertTrue(bar:GetParent() == c.m.GameTooltip, "inside the tooltip")
+    assertEqual(bar.model and bar.model.skill, 233, "the recipe's bar at the player's skill")
+    assertEqual(#seen.lines, reagents + LIST.TIP_BAR_LINES, "room reserved under the reagents")
+    assertEqual(seen.lines[#seen.lines], " ", "blank lines")
+    assertEqual(scale, LIST.TIP_BAR_SCALE, "a mini version")
+    row:__fire("OnLeave")
+    assertFalse(bar:IsShown(), "gone with the tooltip")
+    diff.th = nil
+    row:__fire("OnEnter")
+    assertFalse(bar:IsShown(), "no thresholds: no bar")
+    assertEqual(#seen.lines, reagents, "and no room for one")
+    Tip.ShowLines = real
+    diff.restore()
+    c.fake.restore()
+end)
+
+test("recipe list: the row tooltip opens left of the Professions window, the docked tree in its group", function()
+    -- red under: the tooltip opening right, over the docked Recipe tree (round 5b, the owner)
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, seen = Tip.ShowLines, nil
+    Tip.ShowLines = function(_, _, _, kind, opts) seen = { kind = kind, opts = opts } end
+    row:__fire("OnEnter")
+    assertEqual(seen.kind, "body")
+    assertEqual(seen.opts.place and seen.opts.place.prefer, "left", "left first")
+    local RT = NS.RecipeTree
+    local tree = c.m.CreateFrame("Frame")
+    local isShown, placement, frame = RT.IsShown, RT.Placement, RT.Frame
+    RT.IsShown, RT.Placement, RT.Frame = function() return true end, function() return "docked" end, function() return tree end
+    local g = type(seen.opts.group) == "function" and seen.opts.group() or seen.opts.group
+    assertTrue(type(g) == "table" and g.main == NS.Compat.ProfessionsFrame(), "the Professions window first")
+    assertTrue(g.panels and g.panels[1] == tree, "the docked tree with it, so the fallback stands past it")
+    RT.Placement = function() return "floating" end
+    g = seen.opts.group()
+    assertTrue(g == NS.Compat.ProfessionsFrame(), "a floating tree is not in the group")
+    RT.IsShown, RT.Placement, RT.Frame = isShown, placement, frame
+    Tip.ShowLines = real
     c.fake.restore()
 end)

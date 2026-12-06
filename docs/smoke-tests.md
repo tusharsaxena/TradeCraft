@@ -19,7 +19,7 @@ free number in its theme, and a retired number is never reused.
 | BAR-1..27 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's four tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and when to show; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
-| ROWS-1..8 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8) |
+| ROWS-1..10 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10) |
 | BADGES-1..6 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock |
 | PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
@@ -30,8 +30,8 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
-| SHOP-1..12 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12) |
-| TRACK-1..8 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8) |
+| SHOP-1..13 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13) |
+| TRACK-1..9 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9) |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
@@ -676,6 +676,19 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   when it is yellow in the list): orange, yellow, green, gray, the same colors as the card's skill
   bar; the pip's backing keeps its state's tint. A recipe the game gives no skill range keeps the
   state's color. Switch the skin → the colors follow. Result:
+- **ROWS-9. The name's color, a pip on every row** (round 5b). The same profession → every recipe's
+  whole name reads in its band color (the pip's color), not the client's white; a recipe the game
+  gives no skill range keeps the client's color. Point at a row and move off → its color stays. Every
+  recipe with reagents carries a pip: one you hold none of reads `0/N`. `/tc disable` → the names
+  take the client's colors back. Result:
+- **ROWS-10. The tooltip everywhere, with its skill bar, on the left** (round 5b). Point at a recipe
+  you hold no mats for → its tooltip opens, `<recipe> (0/N)`. Point at the pip, and at the skill-up
+  arrow left of a name → the same tooltip, not the client's "Guaranteed chance of gaining 1 skill
+  ups"; click there → the recipe is selected. Under the reagents a small skill bar: the four bands,
+  the caret at your skill and the numbers under it, inside the tooltip and not past its edges. With
+  the Recipe tree docked the tooltip opens LEFT of the Professions window, never over the tree; drag
+  the Professions window to the screen's left edge → it opens right of the tree instead. Move off →
+  the tooltip and its bar go; hover a bag item → no bar left in its tooltip. Result:
 
 ## Reagent badges
 
@@ -861,6 +874,9 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   each with a tooltip (Need one fewer, Need one more, Remove); move off the row → they go. Click `+`
   → Need goes up by one; `−` → down by one; `−` until what the bags already hold → the row leaves
   the list; `×` → the row goes at once. Result:
+- **SHOP-13. The controls' size** (round 5b). Point at a shopping row and at a tracker band → `−`,
+  `+` and `×` are small (about the height of the row's text), the same width each, evenly spaced,
+  none heavier than the others; each is still easy to click. Result:
 
 ## Tracker
 
@@ -895,6 +911,10 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   count (One craft fewer, One more craft, Stop tracking); move off → they go. `+` → ×2 and the bars'
   needs double; `−` → ×1; `−` at ×1 → stays ×1; `×` → the recipe leaves the tracker. A click on a
   control never folds the band. Result:
+- **TRACK-9. Over the Recipe tree** (round 5b). Drag the tracker over the docked tree → the tracker
+  shows on top. Float the tree and drag it under the tracker → the tracker stays on top; close and
+  open the tree → still on top. Note whether the tracker also covers the game's Settings window when
+  they overlap (the accepted cost). Result:
 
 ## Waypoints
 
@@ -926,5 +946,5 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TREE-26, TREE-15 | the reopen tab (2026-12-05, branch `feat/2026-12-05-tree-reopen-tab`) | the tab's edge, size, look, hover and tooltip, and its show and hide around the tree and the Professions window, have only the headless suite (`test_tree_reopen`) behind them |
 | BADGES-6 | v0.2.0 (the classification fix, aa633ce; the row added in the v0.2.0 plan's M1) | the herb-over-limited-vendor order has only the headless suite behind it |
 | TREE-14, TREE-17, TREE-18, TREE-22..25, TREE-27, TREE-28, NAV-1..4, NAV-7, CARD-2, CARD-3, CARD-7..12, BAR-8, BAR-12, BAR-16, BAR-27, TEST-1 | Recipe Tree round 3 (R1 to R4, gathered at R5; branch `feat/2026-12-05-recipe-tree-round3`) | every check the round added or rewrote, in one list for the owner's pre-merge pass on WoW Forever: R1 the ItemTree skill bar, the icon header and the always-visible ↗ (CARD-2, CARD-8, CARD-9, CARD-10, NAV-1, NAV-7, TREE-24); R2 the 820 px window, the separated right pane and the fold mark (TREE-14, TREE-17, TREE-18, TREE-23, TREE-25, TREE-27, TREE-28); R3 the reagent card's Sources and Used in tabs (CARD-7, CARD-11, CARD-12, TEST-1); R4 the Mats tree retired, its job in the mat view (NAV-2..4, TREE-22, BAR-8, BAR-12, BAR-16, CARD-3, BAR-27; MATS-1..5 and NAV-5 retired). All have only the headless suite behind them; `SetVertexOffset` (the needle's triangles), the char-scope fold store across a `/reload` and ForeverDB's NPC `subname` and levels are unverified on WoW Forever |
-| TREE-13, TREE-26, TREE-31, TREE-32, ROWS-7, ROWS-8, SHOP-11, SHOP-12, TRACK-4, TRACK-7, TRACK-8 | Recipe Tree round 5 (branch `feat/2026-12-06-recipe-tree-round5`) | the owner's in-game review of round 4: the side tab from `LargeSideTabButtonTemplate` (its `Icon`, `SetFillToInterior`, its checked art and ForeverCore stacking under a ProfessionsFrame child of ours), the row tooltip's re-hook (the probe counter is the evidence), the shopping list's drag, remembered point and open-on-add, the − + × controls, the tracker mark and its remembered close, the tree opening with every Professions window and the pip's difficulty color have only the headless suite behind them; all unverified on WoW Forever |
+| TREE-13, TREE-26, TREE-31, TREE-32, ROWS-7..10, SHOP-11..13, TRACK-4, TRACK-7..9 | Recipe Tree round 5 (branch `feat/2026-12-06-recipe-tree-round5`) | the owner's in-game review of round 4: the side tab from `LargeSideTabButtonTemplate` (its `Icon`, `SetFillToInterior`, its checked art and ForeverCore stacking under a ProfessionsFrame child of ours), the row tooltip's re-hook (the probe counter is the evidence), the shopping list's drag, remembered point and open-on-add, the − + × controls, the tracker mark and its remembered close, the tree opening with every Professions window and the pip's difficulty color have only the headless suite behind them; round 5b's name color (a color call on the client's Label, and whether the client's own OnEnter / OnLeave reset it), the prefix cover (whether `SetMouseClickEnabled(false)` passes the click through), the tooltip's skill bar (its room in three blank lines at 0.75 scale), the tooltip's left side, the tracker over the tree and the − + × size likewise; all unverified on WoW Forever |
 | TREE-24, TREE-26, TREE-27, TREE-29..31, NAV-1, NAV-7, CARD-2, CARD-11, CARD-13..15, ROWS-7 | Recipe Tree round 4 (branch `feat/2026-12-06-recipe-tree-round4`) | the owner's feedback on round 3: the right pane on the window's fill, the rows' hover and selection, the ↗ gone (NAV-1, NAV-7 retired), the card's bands and stripes, its icon tooltip and slim pin, the Chance / Price column, the recipe row's reagent tooltip (a post-hook on the Blizzard row), the side button's slot among the side tabs (ForeverCore's, SkillUp's and whatever else is installed) and its tree icon, the border-width split to the footer, the stepper's removal and the root band's double-click have only the headless suite behind them; the side tabs' geometry reads and the row's `HookScript` are unverified on WoW Forever |
