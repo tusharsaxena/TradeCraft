@@ -43,7 +43,7 @@ Total.
 - glyphs: the guard is falsifiable, an unsafe character in a literal is found
 - locale: no key names a Mats tree (retired in round 3 R4)
 
-### test_database.lua (6)
+### test_database.lua (7)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -51,6 +51,7 @@ Total.
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives
 - migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3
+- migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps 4
 
 ### test_bus.lua (5)
 
@@ -150,10 +151,12 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (26)
+### test_recipe_list.lua (28)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
+- recipe list: the pip's number takes the recipe's difficulty color, the state's color without one
+- recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script
 - recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
 - recipe list: the pip sits left of the row's label
 - recipe list: header rows (no recipeInfo) untouched
@@ -260,7 +263,7 @@ Total.
 - slash: /tc help lists every verb the plan's M8 names, each with its description
 - slash: help names the Recipe tree
 
-### test_recipe_tree.lua (41)
+### test_recipe_tree.lua (42)
 
 - recipe tree: one frame, a child of UIParent in both placements
 - recipe tree: docked and floating are 820 px wide, the tree pane is 330 and the right pane 490
@@ -268,17 +271,17 @@ Total.
 - recipe tree: never writes to ProfessionsFrame
 - recipe tree: strata is ProfessionsFrame's while docked and HIGH while floating
 - recipe tree: Placement reads the follower's visibility, not its shown flag
-- recipe tree: the Recipe tree button toggles it and remembers
+- recipe tree: the Recipe tree button toggles it for this visit and writes nothing
+- recipe tree: the close mark, Escape and /tc hide hide it until the Professions window opens again
+- recipe tree: with Open with the Professions window off the host's show leaves it closed, and the button opens it
 - recipe tree: the button shows this recipe when the tree shows another root
-- recipe tree: tree.open is a schema row, default true, drawn by no control
+- recipe tree: tree.open is a schema row, default true, drawn on the Recipe tree page
 - recipe tree: docked hides with ProfessionsFrame and returns on its next show only when left open; floating stays
 - recipe tree: the whole UI hidden (Alt+Z) leaves tree.open alone
-- recipe tree: a profile whose tree.open is false takes a docked tree down
-- recipe tree: an unreadable GetTime never stops a docked close from remembering closed
-- recipe tree: Escape (a plain hide) remembers closed
+- recipe tree: a profile whose tree.open is false leaves an open tree up; the next host show leaves it closed
+- recipe tree: Escape (a plain hide) writes nothing
 - recipe tree: Escape while docked closes both and keeps it open for next time
 - recipe tree: closing test mode's sample window writes no tree.open
-- recipe tree: a player show during test mode makes its close count again
 - recipe tree: dragging the docked title bar floats it where it was
 - recipe tree: the dock mark docks and undocks
 - recipe tree: docking with the Professions window closed stays where it floats and docks on the next show
@@ -303,13 +306,17 @@ Total.
 - recipe tree: floating, HIGH strata from the layers table, closed by Escape
 - recipe tree: `/tc tree <link>` opens on the linked item; a word it cannot read prints the usage
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
+- recipe tree: a drop anchored to another frame saves a point against the screen
 
-### test_tree_reopen.lua (17)
+### test_tree_reopen.lua (24)
 
-- tree reopen: hidden while the tree shows, docked or floating
+- tree reopen: built from LargeSideTabButtonTemplate as the Professions window's child, Ability_Repair filling it
+- tree reopen: stays while the tree is open, checked; a click toggles the tree
+- tree reopen: without the template it falls back to the Ka0s look
+- tree reopen: a tab another addon adds where ours stands moves ours on the recheck, never under it
 - tree reopen: the close mark, Escape and `/tc hide` each bring the tab with the host open
-- tree reopen: the tab hides with the host and comes back with it while the tree stays closed
-- tree reopen: a click opens the tree docked on the current recipe and writes tree.open
+- tree reopen: the tab hides with the host and comes back with it, the tree with it
+- tree reopen: a click opens the tree docked on the current recipe and writes no tree.open
 - tree reopen: with no recipe selected a click shows the tree on what it had
 - tree reopen: the floating tree closed with the host open shows the tab too
 - tree reopen: never shown while the Professions window is closed
@@ -317,18 +324,23 @@ Total.
 - tree reopen: in the side-tab column it takes the column's size and spacing, under the last tab
 - tree reopen: it takes the first gap in the column that holds it, and never overlaps another addon's tab on UIParent
 - tree reopen: with no room left in the column it stands where the docked tree starts
-- tree reopen: an in-game tree icon inside the skin's icon edge and the tooltip `Open the Recipe Tree`
-- tree reopen: hover shows a wash in the skin's hover color, a skin switch repaints it
+- tree reopen: the tooltip `Open the Recipe Tree`
+- tree reopen: the Ka0s fallback's hover shows a wash in the skin's hover color, a skin switch repaints it
 - tree reopen: never writes to ProfessionsFrame and polls nothing
 - tree reopen: hidden while stood down, back on stand-up
 - tree reopen: test mode's sample window covers it, and its end brings it back
 - tree reopen: nothing is built with no Professions window
+- tree reopen: the tooltip says Close while the tree shows, Open while it does not
+- tree reopen: a click the tree refuses leaves the button unchecked
+- tree reopen: with no side-tab column the docked tree never starts under the button, even on the host's first frame
+- tree reopen: the button moving into a column re-places the docked tree
 
-### test_tree_chrome.lua (16)
+### test_tree_chrome.lua (17)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
-- tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark
+- tree chrome: the title marks are shop, track, fold, dock, lock, settings, close; no swap mark
 - tree chrome: the shop mark toggles the shopping list
+- tree chrome: the track mark toggles the tracker, and the toggle is remembered
 - tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
 - tree rows: no row carries sub-text under its name
 - tree chrome: the column header reads Reagent / Source / Have, painted by SortHeaderBar
@@ -576,7 +588,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (42)
+### test_shopping.lua (51)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -620,8 +632,17 @@ Total.
 - shopping: a row's tooltip opens beside the window and the merchant
 - shopping: the window's height follows the chrome's layout and a skin's title height
 - shopping: the Price cell is wide enough for gold, silver and copper
+- shopping window: its title bar drags it, never locked, and the drop is remembered per character
+- shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant
+- shopping window: movable and clamped on screen from its build
+- shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list
+- shopping window: each row's − + × under the pointer change the need and remove
+- shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
+- shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden
+- shopping: SHOP_ADD that adds nothing opens no list
+- shopping window: a drop anchored to another frame saves a point against the screen
 
-### test_tracker.lua (21)
+### test_tracker.lua (27)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -644,6 +665,12 @@ Total.
 - tracker: a mat row's bar is trough, fill and centered have / need, in the done color when complete
 - tracker: a skin switch repaints the bands and bars
 - tracker: it updates in combat and takes nothing protected
+- tracker: its close mark is remembered per character, so a reload does not bring it back
+- tracker: with char.trackerOpen false in the store it stays away after a reload; a Track or /tc track opens it and remembers
+- tracker: each band's − + × change the crafts and remove, and a control's click does not fold the band
+- tracker: a band repainted away from the pointer has its controls hidden
+- tracker: a Track, − or + lays the list out once
+- tracker: a drop anchored to another frame saves a point against the screen
 
 ### test_probe.lua (8)
 
@@ -867,7 +894,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 9 |
 | test_locale.lua | 8 |
-| test_database.lua | 6 |
+| test_database.lua | 7 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_known.lua | 9 |
@@ -875,14 +902,14 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 26 |
+| test_recipe_list.lua | 28 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 20 |
 | test_tree_view.lua | 15 |
 | test_slash.lua | 8 |
-| test_recipe_tree.lua | 41 |
-| test_tree_reopen.lua | 17 |
-| test_tree_chrome.lua | 16 |
+| test_recipe_tree.lua | 42 |
+| test_tree_reopen.lua | 24 |
+| test_tree_chrome.lua | 17 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
 | test_recipe_card.lua | 22 |
@@ -895,8 +922,8 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 42 |
-| test_tracker.lua | 21 |
+| test_shopping.lua | 51 |
+| test_tracker.lua | 27 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
@@ -918,4 +945,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **692** |
+| **Total** | **719** |

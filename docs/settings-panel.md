@@ -47,9 +47,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   it), Sub-recipe depth
   (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
   Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
-  `tree.open` (whether the docked tree comes back with the Professions window) is a schema row drawn
-  by no control (`skipRender`): the `Recipe tree ›` button, the close mark and Escape write it, and
-  `/tc set` and the resets reach it like any row. `char.treeFolded` (round 3 R2: whether the right
+  Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn; a close hides the
+  tree for that visit only and writes nothing). On the Shopping and tracker page, `char.trackerOpen`
+  (round 5: whether the tracker shows) is a char-scope row drawn by no control (`skipRender`): the
+  tracker's close mark, the Recipe tree's tracker mark and `/tc track` write it, for this character. `char.treeFolded` (round 3 R2: whether the right
   pane is folded away) is a char-scope row drawn by no control (`skipRender`) on the same page: the
   fold mark on the Recipe tree's title bar writes it, for this character; a profile switch, copy or
   reset leaves it, and the page's Defaults button unfolds it (the window with it, through the row's

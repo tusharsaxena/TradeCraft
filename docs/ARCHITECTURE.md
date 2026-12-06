@@ -34,6 +34,12 @@ the Sources list's Chance / Price column, no row ↗, a distinct hover and selec
 row's reagent tooltip, the side button in the side-tab column, one border-width split to the
 footer, no qty stepper and the root band's double-click fold) is
 [docs/superpowers/specs/2026-12-06-tradecraft-recipe-tree-round4-design.md](superpowers/specs/2026-12-06-tradecraft-recipe-tree-round4-design.md).
+Recipe Tree round 5 (the owner's in-game review of round 4: the side button in the host's side-tab
+art, the row tooltip's re-hook, a movable shopping list its buttons open, the tracker mark, quantity
+controls, the tracker's remembered close, the tree opening with every Professions window and the pip
+in its difficulty color) is
+[docs/superpowers/specs/2026-12-06-tradecraft-recipe-tree-round5-design.md](superpowers/specs/2026-12-06-tradecraft-recipe-tree-round5-design.md),
+built from [docs/superpowers/plans/2026-12-06-tradecraft-recipe-tree-round5.md](superpowers/plans/2026-12-06-tradecraft-recipe-tree-round5.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
@@ -56,10 +62,12 @@ Every surface the two designs name ships, in five layers:
   view (`NS.TreeView`) in one window, the Recipe tree (`NS.RecipeTree`, v0.2.0's M2), a child of
   UIParent with two placements: docked beside the Professions window's right edge (past other
   addons' side tabs, following the window through a follower frame of ours) or floating. Its
-  `Recipe tree ›` button opens and closes it and the choice is remembered (`tree.open`); while it is
-  closed with the Professions window open, a square side button (an in-game tree icon) in the column
-  of side tabs on the window's right edge, in the first slot no other addon's tab takes
-  (`NS.TreeReopen`), opens it again; dragging the
+  `Recipe tree ›` button opens and closes it; since round 5 it docks with every show of the
+  Professions window while `tree.open` (a drawn preference) holds, and a close hides it for that
+  visit only. The Professions window carries the tree's own side tab while it shows, made from the
+  client's `LargeSideTabButtonTemplate` (`Ability_Repair`, checked while the tree shows, a click
+  toggles it) in the column of side tabs on the window's right edge, in the first slot no other
+  addon's tab takes (`NS.TreeReopen`; its host look is an accepted deviation below); dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
   `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, fold, dock, lock,
@@ -238,6 +246,7 @@ Frozen and generated material is out of the map and named once per directory (do
 
 | Rule | What differs | Why | Decided | Re-check trigger |
 |---|---|---|---|---|
+| skinning-§1 / skinning-§9 (the side button) | The Recipe tree's side button (`modules/TreeReopen.lua`) is made from the client's `LargeSideTabButtonTemplate` and draws its art, with the game icon `Ability_Repair`, not the Ka0s skin: no `NS.Skin` call or SkinPaint reaches it. A client without the template gets the round 4 Ka0s look | It sits in the Professions window's own side-tab column beside the client's, ForeverCore's and SkillUp's tabs, all from that template; the owner ruled that matching them is the point (round 5: "does not match the look and feel of the other tabs"), as OutfitterReborn's `DEV-SKIN-SHEET-BUTTON` did for the character window | 2026-12-06 owner ruling ([round 5](superpowers/specs/2026-12-06-tradecraft-recipe-tree-round5-design.md)) | The standard gains a host-matched ingress exception, or the client changes its side tabs |
 | frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
 | library-stack-§7 (a documented-internal `__` member is not contract) | Three header marks set `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so their tooltips follow the state: the Recipe tree's dock mark (the placement: Undock / Dock beside the Professions window / Docks beside the Professions window when it opens), its fold mark (round 3 R2, the fold: Hide the details pane / Show the details pane, `modules/RecipeTree.lua` `paintFold`), and the tracker's lock mark (`modules/Tracker.lua`, locked or not) | v1.127.0 publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review; widened 2026-12-05 (round 3 R2 review) to the fold mark and the tracker's lock mark | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the writes; a renamed field turns `recipe tree: the dock mark docks and undocks`, the `test_tree_fold` fold-mark case (`recipe tree: the fold mark folds the right pane away to 342 px and back`) and `tracker: a title band TradeCraft - Tracker with lock and close marks` (its tooltip read through the library's OnEnter) red |
 | options-ui-§16 (border groups composed by `O.BorderGroup`; anti-pattern #73) | The Mats bar page's Look tab writes its border block by hand in `settings/PageMatsBar.lua` (Bar border, Border color with `bar.borderColorFromSkin`, Border thickness), and the backdrop's swatch with `bar.backdropColorFromSkin` beside it, instead of composing them | The bar draws no border-style picker (a thickness of 0 follows the skin's bar border through `S.BarBorder`) and no class color, so the composer's Border style and Use class color rows would govern nothing, and its swatch tooltip appends a class-color sentence the bar does not honor; its words are English, not locale keys. Everything skinning-§6 asks is kept: each color's `<color>FromSkin` companion (default true in the row and the defaults), the swatch live, and the border read through `S.BarBorder` with a real style winning | 2026-12-05, window redo R5 review | A LibKa0s re-vendor whose `O.BorderGroup` composes without a style picker or class color and takes host words, or the owner rules the bar should offer a border style |
@@ -259,8 +268,9 @@ persisted position) are not owed in full, and no deviation row is needed:
   opens the Shopping and tracker page). The tracker is 310 px wide, not the mockup's 270, so the
   centered title clears the three marks.
 - The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
-  placed by an anchor to the merchant's right edge (the screen's center with no merchant), so it is
-  not movable and persists no position; it still takes the window tier, SetToplevel and Escape
+  at a vendor placed by an anchor to the merchant's right edge; since round 5 its title bar drags it
+  (always, no lock) and the drop is kept per character (`char.shopPoint`), used whenever it opens
+  away from a vendor (the screen's center before any drop); it takes the window tier, SetToplevel and Escape
   (UISpecialFrames). Since v0.2.0's M6 it is built on the shared chrome (`NS.TreeChrome`, as a
   companion: `HeaderButtons` with `companion = true`, so the close mark alone and no settings mark),
   titled `TradeCraft - Shopping List`, with the column header, striped rows, the action bar (Later

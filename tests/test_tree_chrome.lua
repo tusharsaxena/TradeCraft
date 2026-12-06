@@ -53,7 +53,7 @@ test("tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating
     c.done()
 end)
 
-test("tree chrome: the title marks are shop, fold, dock, lock, settings, close; no swap mark", function()
+test("tree chrome: the title marks are shop, track, fold, dock, lock, settings, close; no swap mark", function()
     -- red under: the round 3 swap mark still there (its job ended with round 3), the fold mark
     -- missing, or marks in another order
     local c, P = setup()
@@ -61,7 +61,7 @@ test("tree chrome: the title marks are shop, fold, dock, lock, settings, close; 
     local RT = NS.RecipeTree
     openHost(c, P)
     local hb = RT.Chrome().hb
-    assertEqual(table.concat(hb.order, ","), "shop,fold,dock,lock,settings,close")
+    assertEqual(table.concat(hb.order, ","), "shop,track,fold,dock,lock,settings,close")
     assertTrue(hb.extras.swap == nil, "no swap mark")
     local fold = hb.extras.fold
     assertEqual(fold:GetArt(), "chevron-left", "the fold mark draws a declared chevron")
@@ -77,7 +77,7 @@ test("tree chrome: the shop mark toggles the shopping list", function()
     local RT, SW = NS.RecipeTree, NS.ShoppingWindow
     openHost(c, P)
     local hb = RT.Chrome().hb
-    assertEqual(table.concat(hb.order, ","), "shop,fold,dock,lock,settings,close")
+    assertEqual(table.concat(hb.order, ","), "shop,track,fold,dock,lock,settings,close")
     local shop = hb.extras.shop
     assertEqual(NS.Constants.ICONS_PENDING.cart, nil, "cart is restored (owner ruling, window redo)")
     assertEqual(shop:GetArt(), "cart", "the shop mark draws its cart art")
@@ -87,6 +87,29 @@ test("tree chrome: the shop mark toggles the shopping list", function()
     assertTrue(SW.IsShown(), "a click opens the shopping list")
     shop:__fire("OnClick", "LeftButton")
     assertFalse(SW.IsShown(), "a second click closes it")
+    c.done()
+end)
+
+test("tree chrome: the track mark toggles the tracker, and the toggle is remembered", function()
+    -- red under: no way into the tracker from the tree (round 5, the owner: "no ingress to tracking
+    -- window - add it to recipe tree header like shopping list")
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RT, TRK = NS.RecipeTree, NS.Tracker
+    openHost(c, P)
+    local mark = RT.Chrome().hb.extras.track
+    assertTrue(mark ~= nil, "the track mark")
+    assertEqual(mark:GetArt(), "task", "it draws the declared task art")
+    assertEqual(mark.__tip, L["Show or hide the tracker"], "its tooltip")
+    TRK:Add(I.dagger, 1)
+    TRK.Toggle(false)
+    assertFalse(TRK.IsShown(), "precondition: put away")
+    mark:__fire("OnClick", "LeftButton")
+    assertTrue(TRK.IsShown(), "a click brings it back")
+    assertEqual(NS.db.char.trackerOpen, true, "remembered open")
+    mark:__fire("OnClick", "LeftButton")
+    assertFalse(TRK.IsShown(), "a second click puts it away")
+    assertEqual(NS.db.char.trackerOpen, false, "remembered closed")
     c.done()
 end)
 
@@ -521,6 +544,7 @@ test("tree chrome: the action bar holds Track ×N and + Shopping list, no steppe
     assertEqual(c.got.TRACK_ADD[1][2], 3)
     assertEqual(c.got.SHOP_ADD[1][1], I.dagger, "SHOP_ADD(recipeID, qty)")
     assertEqual(c.got.SHOP_ADD[1][2], 3)
+    assertFalse(NS.ShoppingWindow.IsShown(), "no vendor mat here: an add of nothing opens no list (test_shopping: an add opens it)")
     view:SetQty(0)
     assertEqual(view:Qty(), 1, "never below one")
     c.done()

@@ -37,9 +37,12 @@ local addonName, NS = ...
 -- then one line per reagent (RL.ReagentLines): a check (the client's ready-check mark) or a cross,
 -- the reagent's name and, at the right, held/needed in the tree's Have colors (`tc.pipFull` held in
 -- full, `tc.pipPartial` short), as the Recipe tree's Have column reads. It opens beside the
--- Professions window (the body placement). The row's own OnEnter and OnLeave are post-hooked once
--- per pooled row (HookScript, as the list's OnShow is: the row's scripts run first and untouched,
--- nothing is written to the row, and the hooks do nothing while stood down or with no pip shown).
+-- Professions window (the body placement). The row's own OnEnter and OnLeave are post-hooked
+-- (HookScript, as the list's OnShow is: the row's scripts run first and untouched, nothing is written
+-- to the row, and the hooks do nothing while stood down or with no pip shown). Round 5: the client's
+-- initializer may set a reused row's scripts again, which drops a hook, so each init hooks the row
+-- again only when its OnEnter is no longer the one we hooked (RL.Rehooks counts those, `/tc probe`
+-- reports them).
 --
 -- THE HAVE MATS FILTER. A chip (our own Button) above the list's Filter dropdown toggles it, for the
 -- session (NS.State.listFilter). While on, a row with no pip is dimmed. "Hide" is not taken yet: it
@@ -59,7 +62,8 @@ local RL = NS.RecipeList
 local L, C = NS.L, NS.Constants
 local LIST, LAYERS = C.RECIPE_LIST, C.LAYERS
 
--- The pip's text and fill tokens by Craft state; "none" draws no pip.
+-- The pip's text and fill tokens by Craft state; "none" draws no pip. Round 5: the text takes the
+-- recipe's difficulty color instead whenever the skill and thresholds read (RL.PipToken).
 local PIP = {
     full    = { fg = "tc.pipFull", bg = "tc.pipFullBg" },
     partial = { fg = "tc.pipPartial", bg = "tc.pipPartialBg" },
@@ -198,11 +202,44 @@ local function decorate(row)
     text:SetPoint("CENTER", pip, "CENTER", 0, 0)
     local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text }
     deco[row] = d
-    if type(row.HookScript) == "function" then   -- once per pooled row: the decoration is made once
-        pcall(row.HookScript, row, "OnEnter", rowEnter)
-        pcall(row.HookScript, row, "OnLeave", rowLeave)
-    end
     return d
+end
+
+local rehooks = 0   -- re-hooks this session, after the client re-set a row's OnEnter (`/tc probe`)
+
+-- Hook the row's own OnEnter / OnLeave when its OnEnter is not the one we hooked last (see the header):
+-- the first init, and any reuse after the client's initializer set the row's scripts again. `d.hooked`
+-- is the row's OnEnter as it read right after our hook, kept in the side table, never on the row.
+local function hookRow(row, d)
+    if type(row.HookScript) ~= "function" or type(row.GetScript) ~= "function" then return end
+    local ok, now = pcall(row.GetScript, row, "OnEnter")
+    if not ok or (d.hooked ~= nil and now == d.hooked) then return end
+    if d.hooked ~= nil then rehooks = rehooks + 1 end
+    pcall(row.HookScript, row, "OnEnter", rowEnter)
+    pcall(row.HookScript, row, "OnLeave", rowLeave)
+    local ok2, after = pcall(row.GetScript, row, "OnEnter")
+    d.hooked = ok2 and after or false
+end
+
+--- How many times a row was hooked again this session, after the client re-set its OnEnter.
+--- @return integer
+function RL.Rehooks() return rehooks end
+
+--- The pip's text token (round 5, the owner: color the number by difficulty): the recipe's band at the
+--- player's skill (NS.RecipeCard.BandOf on Compat.RecipeSkillThresholds and Compat.ProfessionSkill,
+--- RC.BAND_TOKEN, the card's skill-bar colors); the state's own color with no skill or no usable
+--- thresholds. Its backing keeps the state's tint.
+--- @param recipeID number
+--- @param e table the row's eval ({ state, ... })
+--- @return string|nil
+function RL.PipToken(recipeID, e)
+    local tokens = e and PIP[e.state]
+    local RC = NS.RecipeCard
+    local th, skill = NS.Compat.RecipeSkillThresholds(recipeID), NS.Compat.ProfessionSkill(recipeID)
+    if RC and type(skill) == "number" and RC.SkillBar(th, skill) then
+        return RC.BAND_TOKEN[RC.BandOf(skill, th)]
+    end
+    return tokens and tokens.fg
 end
 
 local function showPip(d, e)
@@ -213,7 +250,7 @@ local function showPip(d, e)
     end
     d.pip.eval, d.pip.recipeID = e, d.recipeID
     d.text:SetText(pipText(e))
-    tintText(d.text, tokens.fg)
+    tintText(d.text, RL.PipToken(d.recipeID, e))
     tintFill(d.bg, tokens.bg)
     local w = tonumber(d.text:GetStringWidth()) or 0
     d.pip:SetWidth(math.max(LIST.PIP_MIN_W, w + 2 * LIST.PIP_PAD))
@@ -236,6 +273,7 @@ local function paintRow(row, data)
         return
     end
     d = d or decorate(row)
+    hookRow(row, d)
     d.recipeID = id
     local e = NS.Compat.RecipeLearned(id) and NS.Craft:Evaluate(id) or NONE
     showPip(d, e)

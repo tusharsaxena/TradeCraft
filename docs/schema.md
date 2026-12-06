@@ -14,7 +14,7 @@ Nothing is read from any other addon's SavedVariables (library-stack-§6).
 ```
 TradeCraftDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (3)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (4)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
   char
     known = {}                   -- the learned-recipe cache (modules/Known.lua):
@@ -28,7 +28,11 @@ TradeCraftDB
     treeFolded = false           -- the Recipe tree's right pane folded away (round 3 R2): a bool
                                  --   row with skipRender, written through NS.SetByPath by the fold
                                  --   mark (modules/RecipeTree.lua, its one writer)
-                                 -- drag-only, no default: trackerPoint
+    trackerOpen = true           -- whether the tracker shows while something is tracked (round 5): a
+                                 --   bool row with skipRender, written through NS.SetByPath by
+                                 --   modules/Tracker.lua alone (its close mark false; the Recipe
+                                 --   tree's tracker mark, /tc track and a new Track true)
+                                 -- drag-only, no default: trackerPoint, shopPoint (round 5)
   profiles.<name>
     enabled    = true            -- Enable Ka0s TradeCraft; /tc enable, /tc disable
     visibility = "always"        -- when the mats bar shows: always, inCombat, outOfCombat, never
@@ -108,7 +112,9 @@ Every control write goes through `NS.SetByPath` (architecture-§5). Two keys are
 control sets, each written by one module: `tree.point` (modules/RecipeTree.lua alone: its title-bar
 drag stop while floating, and `RT.Float`, which floats the docked window where it is) and
 `bar.point` (modules/MatsBar.lua's drag, cleared by Master controls' Reset position); a third,
-per character, is `char.trackerPoint` (modules/Tracker.lua's header drag). `bar.order` and
+per character, is `char.trackerPoint` (modules/Tracker.lua's header drag), and a fourth, also per
+character, `char.shopPoint` (round 5: modules/ShoppingWindow.lua's title-bar drag, read whenever the
+list opens away from a vendor). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
 engine): `NS.MatsBar.MoveCategoryTo(from, to)` writes the whole order from the Mats bar page's drag list
 (LibKa0s-Widgets-1.0 ReorderList, options-ui-§18), and
@@ -149,10 +155,12 @@ plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived
 (Shopping and tracker page, Waypoints tab): off, `NS.Waypoint:To` builds no arrow and names the spot
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
 reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). `tree.open` (v0.2.0's M2) is a
-`bool` row drawn by no control (`skipRender`): its one writer is modules/RecipeTree.lua, through
-`NS.SetByPath` (true on a show the player asked for, false on a close the host did not cause; the
-host's own hide, the stand-down and test mode write nothing), and `/tc set` and the resets reach it
-as rows. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and
+`bool` row; since round 5 it is drawn on the Recipe tree page (`Open the Recipe tree with the
+Professions window`) and nothing else writes it: a close hides the tree for that visit only
+(modules/RecipeTree.lua), and `/tc set` and the resets reach it as rows. `char.trackerOpen` (round 5)
+is a second char-scope row, drawn by no control (`skipRender`): modules/Tracker.lua is its one writer
+(the tracker's close mark writes false; the Recipe tree's tracker mark, `/tc track` and a new Track
+write true), so a closed tracker stays closed across a `/reload`. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and
 the Recipe tree page's row. `char.treeFolded` (round 3 R2) is the schema's one char-scope row: the
 schema's `resolveRoot` sends a `char.*` path to AceDB's per-character store (`NS.db.char`, as
 `global.*` goes to `NS.db.global`), so `NS.SetByPath("char.treeFolded", v)` never writes the profile,
@@ -183,7 +191,7 @@ the badges add no row. Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.b
 
 ## Migrations
 
-`core/Database.lua`'s runner, three steps (`NS.SCHEMA_VERSION` 3): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
+`core/Database.lua`'s runner, four steps (`NS.SCHEMA_VERSION` 4): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
 stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
 `"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
 stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
@@ -204,3 +212,10 @@ new char key with a default: no step.
 `tree.matsPoint` (drag-only state only that window read, written by its title-bar drag stop since
 v0.2.0's M4), is removed. Every other `tree` key (`point`, `dock`, `locked`, `open`, `depth`, ...) is
 left as it is; a second run changes nothing (Review Focus 5, `tests/test_database.lua`).
+
+3 → 4 (Recipe Tree round 5, every stored profile): `tree.open` changed meaning. v0.2.0 wrote `false`
+on every close (a remembered close); round 5 makes it a drawn preference that no close writes, so a
+stored `false` is dropped once and the default (on) applies: the tree opens with the Professions
+window again for a player whose last v0.2.0 act was closing it. A player who turns it off afterwards
+keeps that; a second run changes nothing. `char.trackerOpen` and `char.shopPoint` (round 5) are new
+char keys: no step.

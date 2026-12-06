@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 3
+NS.SCHEMA_VERSION = 4
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -18,6 +18,10 @@ NS.SCHEMA_VERSION = 3
 -- 2 -> 3 (round 3 R4): the retired used-in window's drop point, profile.tree's `matsPoint` (drag-only
 -- state only that window read), is dropped; every other tree key (point, dock, locked, open, ...) is
 -- left as it is.
+-- 3 -> 4 (Recipe Tree round 5): tree.open changed meaning. v0.2.0 wrote false on every close (a
+-- remembered close); round 5 makes it a drawn preference, `Open the Recipe tree with the Professions
+-- window`, that no close writes. A stored false is dropped once, so the default (on) applies and the
+-- tree opens with the Professions window again; a player who wants it off turns it off after this.
 local SENTINEL = "@skin"   -- LibKa0s-Skin-1.0's FROM_SKIN, read here only to retire it
 
 local function foldOrientation(_, profile)
@@ -37,10 +41,16 @@ local function dropMatsPoint(_, profile)
     if type(tree) == "table" then tree.matsPoint = nil end
 end
 
+local function resetTreeOpen(_, profile)
+    local tree = type(profile) == "table" and profile.tree
+    if type(tree) == "table" then tree.open = nil end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldOrientation },
     { to = 3, perProfile = true, run = dropMatsPoint },
+    { to = 4, perProfile = true, run = resetTreeOpen },
 }
 
 function NS:InitDB()

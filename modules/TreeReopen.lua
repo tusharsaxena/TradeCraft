@@ -1,6 +1,6 @@
 local addonName, NS = ...
--- modules/TreeReopen.lua — NS.TreeReopen, the Recipe tree's side button: the way back in once the tree
--- is closed. Round 4 (the owner: "make it like a button on the right side of the profession pane, like
+-- modules/TreeReopen.lua — NS.TreeReopen, the Recipe tree's side button: the tree's own tab in the
+-- Professions window's side-tab column, a toggle for the tree. Round 4 (the owner: "make it like a button on the right side of the profession pane, like
 -- the SkillUp button", and "make sure it doesn't overlap any other addons"): a square icon Button of
 -- ours in the column of side tabs other addons hang off the Professions window's right edge
 -- (ForeverCore's profession tabs, SkillUp's button, ...), in the first free slot under them.
@@ -11,31 +11,43 @@ local addonName, NS = ...
 -- width, kept within SIDE_MIN..SIDE_MAX) and its spacing (the median gap between two tabs, SIDE_GAP
 -- when there is none), and walks down from the top tab: the first gap that holds it with that spacing
 -- on both sides, else under the last tab while that still fits the window's height. Nothing is ever
--- placed over a frame the scan found. With no column, or no room in it, the button stands where the
--- docked tree would start (NS.RecipeTree.DockX: past every side tab), level with its title bar,
--- SIDE_DEFAULT square. The slot is read on every Update, and again C.RECIPE_TREE.SIDE_RECHECK s
+-- placed over a frame the scan found. With no column, or no room in it, the button stands past every
+-- other side tab (NS.RecipeTree.DockX with the button skipped), level with the docked title bar,
+-- SIDE_DEFAULT square; the docked tree's own edge read counts the button, so it stands past it. The slot is read on every Update, and again C.RECIPE_TREE.SIDE_RECHECK s
 -- after a show, since another addon may lay its own tab out after the Professions window's OnShow.
 --
--- SHOWN exactly while the addon stands up, the Professions window is on screen (the Recipe tree's
--- follower IsVisible) and the Recipe tree is not shown, in either placement. Test mode's sample
--- window is the tree itself, so it covers the button with no rule of its own. NS.RecipeTree calls
+-- SHOWN exactly while the addon stands up and the Professions window is on screen (the Recipe tree's
+-- follower IsVisible), whatever the tree's state (round 5, the owner: "when the recipe tree is opened,
+-- the icon goes away"); CHECKED while the tree shows, in either placement, as a profession tab is
+-- while its page shows. NS.RecipeTree calls
 -- Update on the window's OnShow / OnHide, the follower's OnShow / OnHide, ApplySettings and the
 -- stand-down; nothing polls (no OnUpdate; the recheck is one AceTimer per show).
 --
--- A CLICK is a show the player asked for: RT.ShowRecipe on the Professions window's current recipe
--- (NS.ReagentBadges.Current, what the `Recipe tree ›` button sends), else RT.Show; either writes
--- tree.open = true and docks while tree.dock. Refused while stood down, as every opener is.
+-- A CLICK toggles the tree: shown, RT.Hide; else a show the player asked for, RT.ShowRecipe on the
+-- Professions window's current recipe (NS.ReagentBadges.Current, what the `Recipe tree ›` button
+-- sends), else RT.Show, docked while tree.dock. Refused while stood down, as every opener is.
+-- The CheckButton checks itself on the click; the click then sets the check from the tree's state,
+-- so a show the tree refuses leaves it unchecked. No path writes tree.open (the player's setting).
 --
--- THE LOOK: an in-game tree icon (C.RECIPE_TREE.SIDE_ICONS, the first the client loads; the owner
--- asked for the client's own art, not a LibKa0s glyph) inside the skin's icon edge (S.IconBorder), and
--- under the pointer a wash in `btn.hover` over it (`btn.hot`, ADD-blend), repainted on a skin switch
--- (NS.SkinPaint). The tooltip `Open the Recipe Tree` is LibKa0s-Tooltip-1.0's ShowLines (Own, then
--- PlaceOr's body placement: beside it). The other tabs' gold frame is the client's spellbook art;
--- the button keeps the Ka0s icon edge (skinning) rather than borrowing it.
+-- THE LOOK (round 5, TR.Look): "sidetab", one more tab of the strip, a CheckButton made from the
+-- client's own C.RECIPE_TREE.SIDE_TEMPLATE (LargeSideTabButtonTemplate, the profession tabs', and
+-- ForeverCore's and SkillUp's), SIDE_ICON (`Ability_Repair`, the owner's pick) filling its interior
+-- through SetFillToInterior as the strip's tabs do. It wears the host's art, not the skin: the
+-- accepted deviation in docs/ARCHITECTURE.md (skinning-§1 / §9); EllesmereUI leaves these tabs stock,
+-- so it matches with or without it. A client without the template gets "ka0s", round 4's look: the
+-- icon inside the skin's icon edge (S.IconBorder) and a `btn.hover` wash under the pointer (`btn.hot`,
+-- ADD-blend, repainted on a skin switch). Either way the tooltip, `Close the Recipe Tree` while the
+-- tree shows and `Open the Recipe Tree` while it does not, is LibKa0s-Tooltip-1.0's ShowLines (Own,
+-- then PlaceOr's body placement: beside it).
 --
--- TAINT: the button is UIParent's child, like the tree window, only anchored to ProfessionsFrame at
--- the host's strata (Compat.FrameStrata). Nothing is hooked on ProfessionsFrame or on another addon's
--- tab, and no field is written to either (docs/taint.md).
+-- THE DOCKED TREE follows the button: the button is placed before the tree on the host's show, so
+-- the tree's edge read counts it from the first frame, and a button that moves (the recheck, a tab
+-- another addon laid out) re-places a shown tree (NS.RecipeTree.Replace).
+--
+-- TAINT: the button is ProfessionsFrame's child (round 5), as the tree's follower already is and as
+-- ForeverCore's tabs are, so ForeverCore's column walk, which reads the window's children, sees it and
+-- stacks its own tabs under it. Creating a child writes no field on the window; nothing is hooked on
+-- ProfessionsFrame or on another addon's tab, and no field is written to either (docs/taint.md).
 --
 -- Conventional: built on first need, read by NS.RecipeTree at call time.
 
@@ -46,6 +58,7 @@ local WIN = C.RECIPE_TREE
 local Compat = NS.Compat
 
 local tab
+local look   -- "sidetab" (the host's LargeSideTabButtonTemplate) | "ka0s" (round 4's look, the fallback)
 
 local Tip = LibStub and LibStub("LibKa0s-Tooltip-1.0", true)
 
@@ -60,18 +73,22 @@ local function host()
     return Compat.ProfessionsFrame(), follower
 end
 
---- Whether the tab should show: standing up, the host on screen and the tree not shown.
+--- Which look the button was built in: "sidetab" or "ka0s"; nil before it is built.
+--- @return string|nil
+function TR.Look() return look end
+
+--- Whether the button should show: standing up and the host on screen, whatever the tree's state
+--- (round 5: it stays while the tree is open, checked).
 --- @return boolean
 function TR.Wanted()
     if NS.IsStoodDown() then return false end
     local pf, follower = host()
-    if not (pf and follower:IsVisible() == true) then return false end
-    return not NS.RecipeTree.IsShown()
+    return pf ~= nil and follower:IsVisible() == true
 end
 
--- The hover wash: `btn.hover` over the logo while the pointer is on the button.
+-- The Ka0s fallback's hover wash: `btn.hover` over the icon while the pointer is on the button.
 local function tint(hot)
-    if not tab then return end
+    if not (tab and tab.hot) then return end
     tab.hot:SetShown(hot == true)
 end
 
@@ -83,7 +100,8 @@ end
 local function onEnter(self)
     tint(true)
     if Tip and type(Tip.ShowLines) == "function" then
-        Tip.ShowLines(self, L["Open the Recipe Tree"], {}, "body", { skin = addonName })
+        local title = NS.RecipeTree.IsShown() and L["Close the Recipe Tree"] or L["Open the Recipe Tree"]
+        Tip.ShowLines(self, title, {}, "body", { skin = addonName })
     end
 end
 
@@ -92,44 +110,70 @@ local function onLeave(self)
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, self) end
 end
 
---- The click: the tree on the Professions window's current recipe, as the player asked.
+--- The click: the tree shown closes it; otherwise the tree on the Professions window's current
+--- recipe, as the player asked.
 --- @return boolean shown
 function TR.Click()
     if NS.IsStoodDown() then return false end
     local RT = NS.RecipeTree
+    if RT.IsShown() then
+        RT.Hide()
+        return false
+    end
     local id = NS.ReagentBadges and NS.ReagentBadges.Current()
     if id then return RT.ShowRecipe(id) end
     return RT.Show()
 end
 
---- Put the side button's icon on `tex`: the first of C.RECIPE_TREE.SIDE_ICONS the client loads (a
---- SetTexture that answers false moves on to the next), cropped as the client crops its own icons.
---- @return string the path set
-function TR.SetIcon(tex)
-    local icons, set = WIN.SIDE_ICONS, nil
-    for _, path in ipairs(icons) do
-        set = path
-        if tex:SetTexture(path) ~= false then break end
+-- The host's look: one more tab of the side-tab strip, from the strip's own template, its icon
+-- filling the tab's interior as the profession tabs' do (an unsized template Icon draws nothing).
+-- No NS.Skin call reaches it (the accepted deviation, docs/ARCHITECTURE.md). Nil without the template.
+local function buildSideTab(pf)
+    local ok, b = pcall(CreateFrame, "CheckButton", nil, pf, WIN.SIDE_TEMPLATE)
+    if not (ok and b) then return nil end
+    local icon = rawget(b, "Icon") or (type(b.Icon) == "table" and b.Icon) or nil
+    if type(icon) ~= "table" or type(icon.SetTexture) ~= "function" then
+        b:Hide()   -- a frame without the template's Icon: not the strip's tab
+        return nil
     end
-    tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-    return set
+    b.Icon:SetTexture(WIN.SIDE_ICON)
+    if type(b.SetFillToInterior) == "function" then
+        b:SetFillToInterior(true)
+    else
+        b.Icon:SetSize(WIN.SIDE_ICON_SIZE, WIN.SIDE_ICON_SIZE)
+    end
+    if type(b.SetChecked) == "function" then b:SetChecked(false) end
+    look = "sidetab"
+    return b
 end
 
-local function build()
-    local b = CreateFrame("Button", nil, UIParent)
-    b:Hide()
-    b:EnableMouse(true)
-    b:RegisterForClicks("LeftButtonUp")
+-- Round 4's look, kept for a client without the template: the icon in the skin's icon edge and a
+-- `btn.hover` wash under the pointer.
+local function buildKa0s(pf)
+    local b = CreateFrame("Button", nil, pf)
     b.art = b:CreateTexture(nil, "ARTWORK")
     b.art:SetAllPoints(b)
-    TR.SetIcon(b.art)
+    b.art:SetTexture(WIN.SIDE_ICON)
+    b.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     NS.Skin.IconBorder(b.art)
     b.hot = b:CreateTexture(nil, "HIGHLIGHT")
     b.hot:SetAllPoints(b)
     b.hot:SetBlendMode("ADD")
     b.hot:Hide()
     NS.SkinPaint(b.hot, paintHot)
-    b:SetScript("OnClick", function() TR.Click() end)
+    look = "ka0s"
+    return b
+end
+
+local function build(pf)
+    local b = buildSideTab(pf) or buildKa0s(pf)
+    b:Hide()
+    b:EnableMouse(true)
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetScript("OnClick", function(self)
+        TR.Click()
+        if type(self.SetChecked) == "function" then self:SetChecked(NS.RecipeTree.IsShown() == true) end
+    end)
     b:SetScript("OnEnter", onEnter)
     b:SetScript("OnLeave", onLeave)
     tab = b
@@ -176,17 +220,24 @@ function TR.Slot(pf)
     return x, y, size
 end
 
--- Lay the button in its slot in the side-tab column, else where the docked tree would start, at the
--- host's strata.
+local laidAt   -- "x,y,size" where the button was last laid
+
+-- Lay the button in its slot in the side-tab column, else past every other side tab (the docked
+-- tree's edge read with this button skipped, so the docked tree then stands past the button), level
+-- with the docked title bar, at the host's strata. A move re-places a shown tree (see the header).
 local function place(pf)
     local x, y, size = TR.Slot(pf)
     if not x then
-        x, y, size = NS.RecipeTree.DockX(), NS.TreeChrome.TITLE_INSET, WIN.SIDE_DEFAULT
+        x, y, size = NS.RecipeTree.DockX(tab), NS.TreeChrome.TITLE_INSET, WIN.SIDE_DEFAULT
     end
     tab:ClearAllPoints()
     tab:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, -y)
     tab:SetSize(size, size)
     tab:SetFrameStrata(Compat.FrameStrata(pf))
+    local at = x .. "," .. y .. "," .. size
+    local moved = laidAt ~= nil and laidAt ~= at
+    laidAt = at
+    if moved and tab:IsShown() then NS.RecipeTree.Replace() end
 end
 
 -- One recheck of the slot a moment after a show (another addon's tab may come up after ours).
@@ -194,14 +245,16 @@ local function recheck()
     if tab and tab:IsShown() and TR.Wanted() then place((host())) end
 end
 
---- Show or hide the button for the current state (see the header), placing it when it shows.
+--- Show or hide the button for the current state (see the header), placing it when it shows; it is
+--- checked while the tree shows.
 function TR.Update()
     local want = TR.Wanted()
-    if want and not tab then build() end
+    if want and not tab then build((host())) end
     if not tab then return end
     local was = tab:IsShown()
     if want then place((host())) end
     tab:SetShown(want)
+    if type(tab.SetChecked) == "function" then tab:SetChecked(NS.RecipeTree.IsShown() == true) end
     if want and not was and NS.addon and type(NS.addon.ScheduleTimer) == "function" then
         pcall(NS.addon.ScheduleTimer, NS.addon, recheck, WIN.SIDE_RECHECK)   -- a clock that will not read skips it
     end

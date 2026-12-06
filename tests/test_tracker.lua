@@ -499,3 +499,120 @@ test("tracker: it updates in combat and takes nothing protected", function()
     c.m.inCombat = false
     c.done()
 end)
+
+test("tracker: its close mark is remembered per character, so a reload does not bring it back", function()
+    -- red under: a close that holds for the session only (round 5, the owner: "whenever I do a
+    -- /reload the tracker always shows up and I can't find a way to turn this off")
+    local c = setup()
+    local NS = c.NS
+    NS.Tracker:Add(I.dagger, 1)
+    assertTrue(NS.Tracker.IsShown(), "precondition: a Track opens it")
+    assertEqual(NS.GetSetting("char.trackerOpen"), true, "remembered open")
+    NS.Tracker.Frame().chrome.hb.close:__fire("OnClick", "LeftButton")
+    assertFalse(NS.Tracker.IsShown(), "the close mark puts it away")
+    assertEqual(NS.GetSetting("char.trackerOpen"), false, "and remembers it, for this character")
+    assertEqual(NS.db.char.trackerOpen, false, "in the char store")
+    assertTrue(NS.db.profile.char == nil, "not in the profile")
+    NS.Tracker.Refresh()   -- what a reload's first paint does, with the recipe still tracked
+    assertFalse(NS.Tracker.IsShown(), "still away")
+    c.done()
+end)
+
+test("tracker: with char.trackerOpen false in the store it stays away after a reload; a Track or /tc track opens it and remembers", function()
+    -- red under: a session flag the store does not reach
+    local c = setup()
+    local NS = c.NS
+    NS.db.char.tracked = { { recipeID = I.dagger, qty = 1 } }
+    NS.db.char.trackerOpen = false
+    NS.Tracker.Refresh()
+    assertFalse(NS.Tracker.IsShown(), "the stored close holds")
+    NS.Tracker.Toggle(true)
+    assertTrue(NS.Tracker.IsShown(), "/tc track opens it")
+    assertEqual(NS.db.char.trackerOpen, true, "and remembers")
+    NS.Tracker.Toggle(false)
+    NS.Tracker:Add(I.potion, 2)
+    assertTrue(NS.Tracker.IsShown(), "a new Track opens it")
+    assertEqual(NS.db.char.trackerOpen, true)
+    NS.Tracker.Toggle(false)
+    NS.ToggleTestMode()
+    assertTrue(NS.Tracker.IsShown(), "test mode shows the sample whatever the row says")
+    NS.ToggleTestMode()
+    assertFalse(NS.Tracker.IsShown(), "and its end leaves the player's close")
+    c.done()
+end)
+
+test("tracker: each band's − + × change the crafts and remove, and a control's click does not fold the band", function()
+    -- red under: a count that only Track ×N on the tree can change (round 5, the owner)
+    local c = setup()
+    local NS, TR = c.NS, c.NS.Tracker
+    TR:Add(I.dagger, 1)
+    local function band() return TR.Rows()[1] end
+    local function leaves() return #TR.Rows() - 1 end
+    local open = leaves()
+    assertTrue(open > 0, "precondition: the band is open")
+    for _, k in ipairs({ "minus", "plus", "remove" }) do assertFalse(band()[k]:IsShown(), k .. " hidden at rest") end
+    band():__fire("OnEnter")
+    assertTrue(band().plus:IsShown(), "shown under the pointer")
+    band():__fire("OnLeave")
+    assertFalse(band().plus:IsShown(), "gone when it leaves")
+    band().plus:__fire("OnClick", "LeftButton")
+    assertEqual(TR:List()[1].qty, 2, "+: one more craft")
+    assertEqual(band().count:GetText(), NS.L["×%d"]:format(2))
+    assertEqual(leaves(), open, "the band stays open")
+    band().minus:__fire("OnClick", "LeftButton")
+    assertEqual(TR:List()[1].qty, 1, "−: one fewer")
+    band().minus:__fire("OnClick", "LeftButton")
+    assertEqual(TR:List()[1].qty, 1, "−: never under one")
+    band().remove:__fire("OnClick", "LeftButton")
+    assertEqual(#TR:List(), 0, "×: no longer tracked")
+    c.done()
+end)
+
+test("tracker: a band repainted away from the pointer has its controls hidden", function()
+    -- red under: a pooled band keeping − + × shown after × on it (the final review's Important 2)
+    local c = setup()
+    local TR = c.NS.Tracker
+    TR:Add(I.dagger, 1)
+    local band = TR.Rows()[1]
+    band:__fire("OnEnter")
+    assertTrue(band.plus:IsShown(), "precondition")
+    band.remove:__fire("OnClick", "LeftButton")
+    TR:Add(I.potion, 1)                           -- the pooled band comes back
+    local again = TR.Rows()[1]
+    assertFalse(again.plus:IsShown() or again.minus:IsShown() or again.remove:IsShown(), "repainted at rest")
+    c.done()
+end)
+
+test("tracker: a Track, − or + lays the list out once", function()
+    -- red under: TR:Add repainting through changed() and again through setOpen's Refresh (round 5 review)
+    local c = setup()
+    local NS = c.NS
+    NS.Tracker:Add(I.dagger, 1)
+    local real, n = NS.Tracker.Refresh, 0
+    NS.Tracker.Refresh = function(...) n = n + 1 return real(...) end
+    NS.Tracker:Add(I.dagger, 2)                 -- + on an open list
+    assertEqual(n, 1, "an open list: once")
+    NS.Tracker.Toggle(false)
+    n = 0
+    NS.Tracker:Add(I.potion, 1)                 -- a Track that reopens it
+    assertEqual(n, 1, "a closed list reopened: once")
+    assertTrue(NS.Tracker.IsShown(), "and it shows")
+    NS.Tracker.Refresh = real
+    c.done()
+end)
+
+test("tracker: a drop anchored to another frame saves a point against the screen", function()
+    -- red under: char.trackerPoint keeping the relative point of a frame other than UIParent (round 5 review)
+    local c = setup()
+    local NS = c.NS
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    local other = c.m.CreateFrame("Frame", nil, c.m.UIParent)
+    rawset(f, "GetLeft", function() return 900 end)
+    rawset(f, "GetTop", function() return 500 end)
+    rawset(f, "GetPoint", function() return "TOPLEFT", other, "TOPRIGHT", 4, 0 end)
+    f.titleBar:__fire("OnDragStop")
+    local p = NS.db.char.trackerPoint
+    assertEqual(table.concat({ p[1], p[2], p[3], p[4] }, ","), "TOPLEFT,BOTTOMLEFT,900,500")
+    c.done()
+end)

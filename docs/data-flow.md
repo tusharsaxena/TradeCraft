@@ -281,17 +281,19 @@ and unregistered by the stand-down.
   Every `place()` reads the fold, so a `/reload` keeps it, and a profile
   switch, copy or reset (which re-place through `ApplySettings`) never touches the char store.
 - **Following the host.** The follower's OnShow brings the docked window up while `tree.open` holds
-  (or re-places a tree the binding opened floating with `tree.dock` on) and repaints it; its OnHide
-  hides a docked window quietly, writing nothing. A floating window ignores the host, but both edges
-  repaint the dock mark's tooltip. `ApplySettings` (a setting, a profile switch, the stand-up) shows a
-  docked tree while `tree.open` holds and hides it quietly when it does not (test mode aside).
-- **The open state.** `tree.open` (through `NS.SetByPath`): a show the player asked for writes true;
-  the window's own OnHide (the close mark, Escape, `/tc hide`, the button) writes false, except while
-  docked when the host is gone or goes in the same frame (`GetTime()`, compared only when it was
-  read): then the follower's OnHide puts it back. A hide an ancestor caused (UIParent hidden by Alt+Z
-  or a cinematic, the window's own shown flag still set) writes nothing either, nor do the
-  follower's and the stand-down's hides and test mode's own show and hide. A refused open (stood
-  down) moves neither the root nor the pin.
+  and the player has not closed it this visit (or re-places a tree the binding opened floating with
+  `tree.dock` on) and repaints it; its OnHide hides a docked window quietly and ends the visit. A
+  floating window ignores the host, but both edges repaint the dock mark's tooltip. `ApplySettings`
+  (a setting, a profile switch, the stand-up) shows a docked tree the host wants and never takes an
+  open one down.
+- **Opening with the host** (round 5). `tree.open` is a preference only the settings page and `/tc
+  set` write. The window's own OnHide while the Professions window shows (the close mark, Escape,
+  `/tc hide`, the button, the side button) marks the visit closed (`closedVisit`); the follower's
+  OnHide clears it, so Escape in either order and the next show bring the tree back. A show the
+  player asks for clears it too. A hide an ancestor caused (UIParent hidden by Alt+Z or a cinematic,
+  the window's own shown flag still set) marks nothing, nor do the follower's and the stand-down's
+  hides and test mode's own show and hide. A refused open (stood down) moves neither the root nor
+  the pin.
 - **The selection.** The EventRegistry callback sends `RECIPE_SELECTED(recipeID)` (either callback
   shape), which the tree follows in both placements unless pinned by `ShowItem` or `PinRecipe` (a mat view's pin gives way; the same recipe
   again rebuilds in place, keeping its folds). `TREE_TOGGLE(recipeID)` (the `Recipe tree ›` button)
@@ -300,15 +302,17 @@ and unregistered by the stand-down.
 - **The side button** (`NS.TreeReopen`, a slim reopen tab until round 4). The tree window's OnShow /
   OnHide, the follower's OnShow / OnHide (again on the next frame, the edge re-read),
   `RT.ApplySettings` and the stand-down call `NS.TreeReopen.Update` (or `Hide`): the button shows
-  exactly while the addon stands up, the follower is visible and the tree is not shown. Each Update
+  exactly while the addon stands up and the follower is visible, checked while the tree shows
+  (round 5). It is a ProfessionsFrame child made from `LargeSideTabButtonTemplate`
+  (`Ability_Repair` through `SetFillToInterior`; round 4's Ka0s look without the template). Each Update
   reads its slot (`TR.Slot`): `Compat.EdgeColumn` lists the shown frames, the window's children or
   UIParent's, at most `SIDE_MAX` px each way, that start on the window's right edge (the side-tab
   column: ForeverCore's, SkillUp's, ...), and the button takes the column's size and spacing in the
   first gap that holds it, else under the last tab while the window's height allows; with no column
-  or no room it stands at `RT.DockX()`, level with the docked title bar. One AceTimer rechecks the
-  slot `SIDE_RECHECK` s after a show (another addon's tab may come up later); nothing else polls. Its click is `RT.ShowRecipe(NS.ReagentBadges.Current())` (else `RT.Show()`), a show the
-  player asked for: `tree.open = true`, docked while `tree.dock`; the window's OnShow then hides the
-  tab.
+  or no room it stands at `RT.DockX(button)` (past the other tabs; the docked tree then stands past
+  it), level with the docked title bar. One AceTimer rechecks the
+  slot `SIDE_RECHECK` s after a show (another addon's tab may come up later); nothing else polls. Its click toggles the tree: shown, `RT.Hide()`; else `RT.ShowRecipe(NS.ReagentBadges.Current())`
+  (else `RT.Show()`), a show the player asked for, docked while `tree.dock`.
 - **The title bar.** Dragging the docked title bar floats the window where it was (`RT.Float`:
   `tree.point` takes its screen spot, `tree.dock = false` through the seam) and moves it; the drag
   stop saves `tree.point` and clears the client's user-placed flag (`SetUserPlaced(false)`), so

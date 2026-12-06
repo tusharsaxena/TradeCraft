@@ -3,7 +3,8 @@ local _, NS = ...
 -- the per-character list (db.char.shopping) the "+ Shopping list" buttons feed, and the match
 -- against the open merchant that NS.ShoppingWindow shows.
 --
--- ADD (SHOP_ADD from the reagent badges' button and the Recipe tree's footer, recipeID and qty): the
+-- ADD (SHOP_ADD from the reagent badges' button, the Recipe tree's footer and its row menu, recipeID
+-- and qty, each then opening the window): the
 -- recipe's Recipe tree at qty crafts (NS.TreeModel) and the GROSS need of its vendor-kind leaves,
 -- sub-recipes expanded, a held crafted reagent not looked through, and an unlearned sub-recipe not
 -- expanded (its mats are no use to a player who cannot make it). An entry keeps the summed need of
@@ -162,6 +163,24 @@ function SH:Remove(itemID)
     return true
 end
 
+--- Set what the list needs of `itemID` in all (the shopping window's − and +, round 5): what is left
+--- to buy is that less what the bags hold, and an item that leaves nothing to buy, or a need of 0 or
+--- less, comes off the list. False when the item is not listed.
+--- @param itemID number
+--- @param need number
+--- @return boolean
+function SH:SetNeed(itemID, need)
+    local list = store()
+    local entry, i = find(list, itemID)
+    if not entry then return false end
+    need = math.floor(tonumber(need) or 0)
+    entry.need = need
+    entry.n = need > 0 and outstanding(entry) or 0
+    if entry.n == 0 then table.remove(list, i) end
+    changed()
+    return true
+end
+
 --- Empty the list.
 function SH:Clear()
     local list = store()
@@ -220,7 +239,9 @@ function NS.addon:OnShoppingRegen()
     if #deferred == 0 then return end
     local waiting = deferred
     deferred = {}
-    for _, add in ipairs(waiting) do SH:Add(add.recipeID, add.qty) end
+    local added = 0
+    for _, add in ipairs(waiting) do added = added + SH:Add(add.recipeID, add.qty) end
+    if added > 0 and not NS.IsStoodDown() then SH.Verb() end   -- the clicks' open, now they landed
 end
 
 local autoOpened = false    -- the window auto-opened (or was dismissed) this merchant visit
@@ -264,7 +285,13 @@ end
 
 local target = NS.NewBusTarget()
 if target then
-    target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, recipeID, qty) SH:Add(recipeID, qty) end)
+    -- Every `+ Shopping list` (the reagent badges, the Recipe tree's action bar, its row menu) adds and
+    -- opens the list (round 5): beside the merchant at a vendor, else where it was last dropped. An add
+    -- that put nothing new on it (the bags hold it all, nothing is a vendor mat) only prints; one that
+    -- waits on combat opens the list when it lands.
+    target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, recipeID, qty)
+        if SH:Add(recipeID, qty) > 0 and not NS.IsStoodDown() then SH.Verb() end
+    end)
     -- What arrived in the bags lowers the list (a purchase seen, never one assumed).
     local function reconcileBags()
         if reconcile(store()) then changed() end

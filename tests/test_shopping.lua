@@ -843,3 +843,195 @@ test("shopping: the Price cell is wide enough for gold, silver and copper", func
     assertTrue(C.SHOP_WINDOW.COL_PRICE - C.TREE.GAP >= 76, "the Price cell's width")
     c.done()
 end)
+
+-- Record the window's anchors and moves (the kit's base frame keeps neither).
+local function spyFrame(f)
+    local spy = { points = {}, moves = 0 }
+    f.SetPoint = function(_, ...) spy.points[#spy.points + 1] = { ... } end
+    f.ClearAllPoints = function() spy.points = {} end
+    f.GetPoint = function() local p = spy.drop or spy.points[1]; if p then return unpack(p) end end
+    f.StartMoving = function() spy.moves = spy.moves + 1 end
+    f.StopMovingOrSizing = function() end
+    f.SetMovable = function(_, v) spy.movable = v end
+    f.SetClampedToScreen = function(_, v) spy.clamped = v end
+    return spy
+end
+
+test("shopping window: its title bar drags it, never locked, and the drop is remembered per character", function()
+    -- red under: a window stuck where it opens (round 5, the owner: "make it always movable without a lock")
+    local c = setup()
+    local NS = c.NS
+    NS.ShoppingWindow.Show({})
+    local f = NS.ShoppingWindow.Frame()
+    local spy = spyFrame(f)
+    NS.SetByPath("tree.locked", true)        -- no lock reaches the list
+    local bar = f.titleBar
+    bar:__fire("OnDragStart", "LeftButton")
+    assertEqual(spy.moves, 1, "the drag moves it")
+    spy.drop = { "TOPLEFT", c.m.UIParent, "BOTTOMLEFT", 300, 500 }
+    bar:__fire("OnDragStop")
+    local pt = NS.db.char.shopPoint
+    assertTrue(type(pt) == "table", "the drop is kept")
+    assertEqual(pt[1], "TOPLEFT")
+    assertEqual(pt[2], "BOTTOMLEFT")
+    assertEqual(pt[3], 300)
+    assertEqual(pt[4], 500)
+    assertTrue(NS.db.profile.char == nil or NS.db.profile.char.shopPoint == nil, "not in the profile")
+    c.done()
+end)
+
+test("shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant", function()
+    -- red under: a remembered point never read, or one that moves the window off the merchant's side
+    local c = setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    NS.ShoppingWindow.Show({})
+    local spy = spyFrame(NS.ShoppingWindow.Frame())
+    NS.ShoppingWindow.Hide()
+    NS.db.char.shopPoint = { "TOPLEFT", "BOTTOMLEFT", 300, 500 }
+    NS.ShoppingWindow.Show({})
+    local p = spy.points[1]
+    assertEqual(p[1], "TOPLEFT", "the remembered point")
+    assertTrue(p[2] == c.m.UIParent, "against UIParent")
+    assertEqual(p[3], "BOTTOMLEFT")
+    assertEqual(p[4], 300)
+    assertEqual(p[5], 500)
+    NS.ShoppingWindow.Hide()
+    c.M.open()
+    NS.ShoppingWindow.Show({})
+    p = spy.points[1]
+    assertEqual(p[1], "TOPLEFT")
+    assertTrue(p[2] == c.m.MerchantFrame, "beside the merchant at a vendor")
+    assertEqual(p[3], "TOPRIGHT")
+    c.done()
+end)
+
+test("shopping window: movable and clamped on screen from its build", function()
+    -- red under: a remembered point from a bigger screen leaving it off the edge
+    local c = setup()
+    local NS = c.NS
+    local spy
+    local create = c.m.CreateFrame
+    c.m.CreateFrame = function(...)
+        local f = create(...)
+        if select(2, ...) == NS.Constants.SHOP_WINDOW.NAME then spy = spyFrame(f) end
+        return f
+    end
+    NS.ShoppingWindow.Show({})
+    c.m.CreateFrame = create
+    assertTrue(spy ~= nil, "the window built here")
+    assertEqual(spy.clamped, true, "clamped to the screen")
+    assertEqual(spy.movable, true, "movable")
+    c.done()
+end)
+
+test("shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list", function()
+    -- red under: an add that only prints (round 5, the owner: "+ Shopping list should open the shopping list")
+    local c = setup()
+    assertFalse(c.NS.ShoppingWindow.IsShown(), "precondition")
+    c.NS.bus:SendMessage(c.NS.MSG.SHOP_ADD, KIT, 1)
+    assertEqual(c.entry(F.ore).n, 3, "added")
+    assertTrue(c.NS.ShoppingWindow.IsShown(), "and the list opens")
+    c.done()
+end)
+
+test("shopping window: each row's − + × under the pointer change the need and remove", function()
+    -- red under: no way to change what the list holds (round 5, the owner: "add controls to
+    -- add/remove/change qty of items")
+    local c = setup()
+    local NS, SH = c.NS, c.NS.Shopping
+    SH:Add(KIT, 1)                                -- 3 ore, none held
+    NS.ShoppingWindow.Show({})
+    local r = c.row(F.ore)
+    assertTrue(r ~= nil, "the ore's row")
+    for _, k in ipairs({ "minus", "plus", "remove" }) do
+        assertTrue(r[k] ~= nil, k .. " built")
+        assertFalse(r[k]:IsShown(), k .. " hidden at rest")
+    end
+    r:__fire("OnEnter")
+    for _, k in ipairs({ "minus", "plus", "remove" }) do assertTrue(r[k]:IsShown(), k .. " shown under the pointer") end
+    r:__fire("OnLeave")
+    assertFalse(r.plus:IsShown(), "gone when the pointer leaves")
+    r.plus:__fire("OnClick", "LeftButton")
+    assertEqual(c.entry(F.ore).n, 4, "+: one more")
+    c.row(F.ore).minus:__fire("OnClick", "LeftButton")
+    assertEqual(c.entry(F.ore).n, 3, "−: one fewer")
+    c.row(F.ore).remove:__fire("OnClick", "LeftButton")
+    assertTrue(c.entry(F.ore) == nil, "×: off the list")
+    assertTrue(c.row(F.ore) == nil, "and off the window")
+    c.done()
+end)
+
+test("shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it", function()
+    -- red under: an entry left at 0 to buy, kept forever out of sight
+    local c = setup()
+    local SH = c.NS.Shopping
+    c.bags[F.ore] = 2
+    SH:Add(KIT, 1)                                -- need 3, 2 held: 1 to buy
+    assertEqual(c.entry(F.ore).n, 1)
+    assertEqual(c.entry(F.ore).need, 3, "the gross need")
+    local before = c.changed
+    assertTrue(SH:SetNeed(F.ore, 2), "set")
+    assertTrue(c.entry(F.ore) == nil, "need 2 with 2 held: nothing to buy, off the list")
+    assertTrue(c.changed > before, "SHOP_CHANGED")
+    SH:Add(KIT, 1)
+    assertTrue(SH:SetNeed(F.ore, 0))
+    assertTrue(c.entry(F.ore) == nil, "0 removes")
+    assertFalse(SH:SetNeed(F.ore, 5), "not on the list: nothing set")
+    c.done()
+end)
+
+test("shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden", function()
+    -- red under: − + × left shown on a pooled row the pointer is no longer on (the final review's
+    -- Important 2): leaveRow keeps them while IsMouseOver, and paintRow never hid them
+    local c = setup()
+    local NS, SH = c.NS, c.NS.Shopping
+    SH:Add(KIT, 1)
+    NS.ShoppingWindow.Show({})
+    local r = c.row(F.ore)
+    r.IsMouseOver = function() return true end   -- the pointer on the row as it is released
+    r:__fire("OnEnter")
+    assertTrue(r.plus:IsShown(), "precondition: shown under the pointer")
+    r.remove:__fire("OnClick", "LeftButton")      -- the row leaves the list, released while hovered
+    r.IsMouseOver = function() return false end
+    assertFalse(r.plus:IsShown(), "released: its controls hidden")
+    SH:Add(KIT, 1)                                -- the pooled row comes back
+    local again = c.row(F.ore)
+    assertFalse(again.minus:IsShown() or again.plus:IsShown() or again.remove:IsShown(), "repainted at rest")
+    c.done()
+end)
+
+test("shopping: SHOP_ADD that adds nothing opens no list", function()
+    -- red under: the window opened empty or unchanged on an add that found nothing to buy, or one
+    -- that waits on combat (round 5 review)
+    local c = setup()
+    c.bags[F.ore] = 3                 -- the bags hold all the kit needs
+    c.NS.bus:SendMessage(c.NS.MSG.SHOP_ADD, KIT, 1)
+    assertFalse(c.NS.ShoppingWindow.IsShown(), "nothing left to buy: no list")
+    c.bags[F.ore] = 0
+    c.m.inCombat = true
+    c.NS.bus:SendMessage(c.NS.MSG.SHOP_ADD, KIT, 1)
+    assertFalse(c.NS.ShoppingWindow.IsShown(), "waiting on combat: no list yet")
+    c.m.inCombat = false
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertTrue(c.NS.ShoppingWindow.IsShown(), "the add lands after the fight, and the list opens then")
+    c.done()
+end)
+
+test("shopping window: a drop anchored to another frame saves a point against the screen", function()
+    -- red under: savePoint storing the relative point of a frame other than UIParent (the merchant
+    -- the window opened beside), restored against UIParent somewhere else
+    local c = setup()
+    local NS = c.NS
+    NS.ShoppingWindow.Show({})
+    local f = NS.ShoppingWindow.Frame()
+    local spy = spyFrame(f)
+    rawset(f, "GetLeft", function() return 300 end)
+    rawset(f, "GetTop", function() return 650 end)
+    spy.drop = { "TOPLEFT", c.m.CreateFrame("Frame", nil, c.m.UIParent), "TOPRIGHT", 4, 0 }
+    f.titleBar:__fire("OnDragStop")
+    local pt = NS.db.char.shopPoint
+    assertTrue(type(pt) == "table", "a point saved")
+    assertEqual(table.concat({ pt[1], pt[2], pt[3], pt[4] }, ","), "TOPLEFT,BOTTOMLEFT,300,650",
+        "the window's top-left against the screen's bottom-left")
+    c.done()
+end)

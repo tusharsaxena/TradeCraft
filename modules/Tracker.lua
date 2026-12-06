@@ -49,7 +49,6 @@ local frame, bands, leaves                            -- the frame and its two r
 local shown = {}                                     -- the bands and mat rows on screen, top to bottom
 local lineInfo = setmetatable({}, { __mode = "k" })   -- line -> { kind = "header" | "leaf", recipeID, itemID }
 local folded = {}                                    -- recipeID -> true: its band is folded (this session)
-local hiddenByPlayer = false                          -- the close mark or `/tc track` put it away
 
 -- ── the store ───────────────────────────────────────────────────────────────────────────────
 
@@ -145,8 +144,8 @@ local function locked() return NS.GetSetting("tracker.locked") == true end
 
 local function savePoint()
     local ch = charStore()
-    local point, _, relativePoint, x, y = frame:GetPoint(1)
-    if ch and point then ch.trackerPoint = { point, relativePoint, x, y } end
+    local pt = NS.TreeChrome.ScreenPoint(frame)
+    if ch and pt then ch.trackerPoint = pt end
 end
 
 local function applyPoint()
@@ -209,7 +208,29 @@ local function onBandClick(band)
     TR.Refresh()
 end
 
-local function newBand() return NS.TrackerRows.NewBand(frame, onBandClick) end
+-- A band's − + × (round 5): the crafts by one (1..C.TREE.QTY_MAX, TR:Add clamps), or stop tracking.
+local function bandRecipe(band)
+    local info = lineInfo[band]
+    if not info or NS.IsTestMode() then return nil end   -- test mode's sample is not the player's list
+    return find(info.recipeID)
+end
+
+local BAND_CONTROLS = {
+    onMinus = function(band)
+        local entry = bandRecipe(band)
+        if entry and entry.qty > 1 then TR:Add(entry.recipeID, entry.qty - 1) end
+    end,
+    onPlus = function(band)
+        local entry = bandRecipe(band)
+        if entry then TR:Add(entry.recipeID, entry.qty + 1) end
+    end,
+    onRemove = function(band)
+        local entry = bandRecipe(band)
+        if entry then TR:Remove(entry.recipeID) end
+    end,
+}
+
+local function newBand() return NS.TrackerRows.NewBand(frame, onBandClick, BAND_CONTROLS) end
 local function newLeaf() return NS.TrackerRows.NewLeaf(frame) end
 
 -- One recipe's band and, unless it is folded, a row per leaf, from `y`; answers the y under them.
@@ -291,7 +312,13 @@ end
 local function wanted()
     if NS.IsStoodDown() then return false end
     if NS.IsTestMode() then return true end
-    return not hiddenByPlayer and #store() > 0
+    return NS.GetSetting("char.trackerOpen") ~= false and #store() > 0
+end
+
+-- Remember the tracker open or closed for this character (char.trackerOpen; its onChange repaints).
+local function setOpen(v)
+    if NS.GetSetting("char.trackerOpen") == v then return TR.Refresh() end
+    NS.SetByPath("char.trackerOpen", v)
 end
 
 --- Repaint the list from the tracked recipes, or hide it (nothing tracked, put away, stood down).
@@ -309,10 +336,16 @@ end
 
 -- ── the surface ─────────────────────────────────────────────────────────────────────────────
 
-local function changed()
+-- The list changed: say so, check the crafts, and repaint once. `open` (a Track, − or +) brings a
+-- closed list back too, its row's onChange doing the one repaint.
+local function changed(open)
     NS.bus:SendMessage(NS.MSG.TRACK_CHANGED)
     TR.Check()
-    TR.Refresh()
+    if open and NS.GetSetting("char.trackerOpen") == false then
+        NS.SetByPath("char.trackerOpen", true)
+    else
+        TR.Refresh()
+    end
 end
 
 --- Track `qty` crafts of `recipeID` (1..C.TREE.QTY_MAX), or set the count of a tracked one. Shows
@@ -328,8 +361,7 @@ function TR:Add(recipeID, qty)
         list[#list + 1] = { recipeID = recipeID, qty = qty }
         folded[recipeID] = nil
     end
-    hiddenByPlayer = false
-    changed()
+    changed(true)
     return true
 end
 
@@ -346,16 +378,16 @@ end
 --- The tracked recipes, { { recipeID, qty, done } } (the stored table: read only).
 function TR:List() return store() end
 
---- `/tc track` and the list's close mark: put the list away or bring it back (session state).
+--- `/tc track`, the list's close mark and the Recipe tree's tracker mark: put the list away or bring
+--- it back, remembered for this character (char.trackerOpen), so a reload keeps it as it was left.
 --- While test mode draws its sample this does nothing: the sample stays up (preview-mode), and the
 --- player's own choice is left as it was for when test mode ends.
 --- @param on boolean|nil nil flips it
 function TR.Toggle(on)
     if NS.IsTestMode() then return end
-    if on == nil then on = hiddenByPlayer or not TR.IsShown() end
-    hiddenByPlayer = not on
+    if on == nil then on = not TR.IsShown() end
     if on and #store() == 0 then NS.Print(L["Nothing is tracked. Track a recipe from the Recipe tree's footer."]) end
-    TR.Refresh()
+    setOpen(on == true)
 end
 
 --- Lock the list where it is (the `tracker.locked` row, through NS.SetByPath), or let its title

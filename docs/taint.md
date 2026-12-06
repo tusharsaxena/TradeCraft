@@ -18,9 +18,11 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   ProfessionsFrame's right edge (past other addons' side tabs, read on every host show through
   pcall-guarded geometry reads). A 1x1 follower frame of ours, parented to ProfessionsFrame, drives
   the docked window through its own OnShow / OnHide; nothing is hooked on ProfessionsFrame and
-  nothing is written to it. The side button (`NS.TreeReopen`), shown on that edge while the tree is
-  closed, is a plain Button of ours parented to UIParent and only anchored to ProfessionsFrame; it
-  follows the same follower and the window's own OnShow / OnHide, with no hook and no OnUpdate. To
+  nothing is written to it. The side button (`NS.TreeReopen`), shown on that edge with the window, is a
+  CheckButton of ours made from the client's side-tab template and parented to ProfessionsFrame
+  (round 5), as the follower is and as ForeverCore's tabs are: creating a child writes no field on the
+  window. It follows the same follower and the window's own OnShow / OnHide, with no hook and no
+  OnUpdate. To
   find its slot it only reads other addons' side tabs (`Compat.EdgeColumn`: shown, non-forbidden
   frames, every geometry read pcall- and secret-guarded); it never writes to or hooks them.
   The window's library Footer runs LibKa0s-Core's pixel watch, which

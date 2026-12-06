@@ -155,6 +155,62 @@ test("recipe list: pip text per state", function()
     c.fake.restore()
 end)
 
+test("recipe list: the pip's number takes the recipe's difficulty color, the state's color without one", function()
+    -- red under: a pip always in its state's color (round 5, the owner: "color code the ×39 ... by
+    -- difficulty (e.g. mageweave bandage is currently yellow)")
+    local c, P = setup()
+    local NS = c.NS
+    local RL, Compat = NS.RecipeList, NS.Compat
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local realTh, realSkill = Compat.RecipeSkillThresholds, Compat.ProfessionSkill
+    local th, skill = { orange = 1, yellow = 210, green = 240, gray = 270 }, 233
+    Compat.RecipeSkillThresholds = function() return th end
+    Compat.ProfessionSkill = function() return skill end
+    local dagger = P.row(I.dagger)
+    local d = RL.Deco(dagger)
+    local e = d.pip.eval
+    assertEqual(RL.PipToken(I.dagger, e), "tc.diffYellow", "233 in 210..240: yellow")
+    assertEqual(select(1, d.text:GetTextColor()), (NS.SkinColor("tc.diffYellow")), "painted yellow")
+    skill = 280
+    assertEqual(RL.PipToken(I.dagger, e), "tc.diffGray", "past gray")
+    skill = 100
+    assertEqual(RL.PipToken(I.dagger, e), "tc.diffOrange")
+    th = nil
+    assertEqual(RL.PipToken(I.dagger, e), "tc.pipFull", "no thresholds: the state's own color")
+    th, skill = { orange = 1, yellow = 210, green = 240, gray = 270 }, nil
+    assertEqual(RL.PipToken(I.dagger, e), "tc.pipFull", "no skill (another profession): the state's own color")
+    Compat.RecipeSkillThresholds, Compat.ProfessionSkill = realTh, realSkill
+    c.fake.restore()
+end)
+
+test("recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script", function()
+    -- red under: a one-time HookScript the client's re-init SetScript("OnEnter") drops (round 5, the
+    -- owner: no tooltip on Forever), or a re-hook on every init that stacks the tooltip
+    local c, P = setup()
+    local NS = c.NS
+    local RL = NS.RecipeList
+    c.bags[I.bar], c.bags[I.herb], c.bags[I.vial] = 5, 3, 0
+    local row, data = P.make(I.potion)
+    row.Label:SetText("Fixture Potion")
+    P.init(row, data)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, shown = Tip.ShowLines, 0
+    Tip.ShowLines = function() shown = shown + 1 end
+    row:SetScript("OnEnter", function() end)   -- the client's initializer, on reuse
+    P.init(row, data)
+    row:__fire("OnEnter")
+    assertEqual(shown, 1, "the tooltip after the client's SetScript")
+    P.init(row, data)                          -- a reuse with no SetScript
+    row:__fire("OnEnter")
+    assertEqual(shown, 2, "once per hover, no stacked hook")
+    assertEqual(RL.Rehooks(), 1, "one re-hook counted")
+    local probed = false
+    for _, line in ipairs(NS.Probe.Lines()) do probed = probed or line:find(NS.L["Recipe row tooltip re-hooks"], 1, true) ~= nil end
+    assertTrue(probed, "/tc probe reports the re-hooks")
+    Tip.ShowLines = real
+    c.fake.restore()
+end)
+
 test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent", function()
     -- red under: a tooltip on the pip alone (round 4, the owner: "anywhere on the recipe name row"),
     -- commentary lines, a header that is not the recipe's name, a reagent line with no mark or count
