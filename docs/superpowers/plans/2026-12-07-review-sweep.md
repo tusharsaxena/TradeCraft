@@ -40,5 +40,5 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 - [x] G4 Complexity refactors + band dispositions (C05)
 - [x] G5 Shopping window settings gear + smoke rows (C06)
 - [x] G6 Docs: message-bus.md, hub strata, .pkgmeta, spec tooltip, scope (C07, C08, C09, C14, C16)
-- [ ] G7 Flyout SafeRegisterEvent (C18)
+- [x] G7 Flyout SafeRegisterEvent (C18)
 - [ ] G8 Four-suite automated-test record (C05 tail)

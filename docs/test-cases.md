@@ -543,7 +543,7 @@ Total.
 - mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
 - layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
 
-### test_matsbar_layout.lua (15)
+### test_matsbar_layout.lua (16)
 
 - mats bar: bar layout, one button per held category with its top icon, total and label
 - mats bar: layout switch rebuilds without leaking frames (Pool)
@@ -557,6 +557,7 @@ Total.
 - mats bar: with bar.flyout on click, hover does nothing and a click toggles
 - mats bar: the flyout is a popup one strata above the bar (frame-layering-§1)
 - mats bar: in click mode a press outside the flyout closes it, a press on it does not
+- mats bar: a refused flyout listener is recorded, not raised, and the flyout still opens
 - mats bar: a category label is one step wide and one line
 - mats bar: bar grows right, left, up or down and wraps after N in the wrap direction
 - mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality
@@ -978,7 +979,7 @@ Total.
 | test_reagent_card.lua | 16 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
-| test_matsbar_layout.lua | 15 |
+| test_matsbar_layout.lua | 16 |
 | test_matsbar_look.lua | 13 |
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
@@ -1007,4 +1008,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **769** |
+| **Total** | **770** |

@@ -540,7 +540,8 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   and rows of `bar.flyCols` past that (`NS.MatsBarBar.FlyoutLayout`), at `bar.flyScale` and
   `bar.flyGap`, clamped to the screen; a hover flyout closes `bar.flyCloseDelay` after the pointer
   leaves; a rebuild re-opens it on the same category. It sits one strata above the bar
-  (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
+  (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open (registered through `NS.SafeRegisterEvent`, a
+  refusal landing in `NS.rejectedEvents`): a press
   outside it and its category button closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's tooltip
   is the game's item tooltip beside the bar (beside the bar and its flyout for a flyout slot) with
