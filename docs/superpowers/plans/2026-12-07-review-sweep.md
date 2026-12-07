@@ -12,7 +12,7 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 - [x] M3 — Collated findings (`docs/reviews/2026-12-07/COLLATED.md`) + owner Q&A recorded
 - [x] M4 — Fixes implemented (one commit per fix group, gate green each time)
 - [x] M5 — Adversarial verification of fixes, docs synced
-- [ ] M6 — Push, owner go-ahead, merge, cleanup (branch, stashes, worktrees)
+- [x] M6 — Push, owner go-ahead, merge, cleanup (branch, stashes, worktrees)
 
 ## Green gate (every commit)
 
@@ -30,6 +30,7 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 - C06 owner: add the settings gear to the shopping window (conform).
 - C14 owner: fix the spec to match the code; file a LibKa0s issue for function tooltips.
 - C17 refuted (stale local standards clone); no change.
+- 2026-12-07 owner: SHOP-15 and SHOP-16 pass on WoW Forever; merge approved.
 - G4 band dispositions (layout-§1, automated-tests-§4), re-measured after the refactor: `tests/test_shopping.lua` (1162) split into `test_shopping.lua` 547 + `test_shopping_window.lua` 543 over `tests/shopping_env.lua`; `tests/test_recipe_list.lua` (1160) split into `test_recipe_list.lua` 637 + `test_recipe_list_tip.lua` 388 over `tests/recipelist_env.lua`; `core/Compat.lua` (1002) split per compat's *When to split* into the root (937) + `core/CompatMerchant.lua` (79). Left in the band: `modules/RecipeList.lua` 1024. G8 writes its RESULTS.md Disposition cell: *peel next: the row tooltip (THE ROW'S TOOLTIP: tipTarget to rowLeave, its bar, width and holdings helpers) into its own module; 1024 after the C05 rowEnter extraction (review 2026-12-07)*.
 
 ## M4 fix groups (commit each, gate green)

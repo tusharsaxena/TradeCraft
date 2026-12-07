@@ -176,7 +176,6 @@ test("docs: the pending sign-off owes every unsigned smoke check a dated review 
         end
     end
     assertEqual(#missing, 0, "unsigned review checks not owed: " .. table.concat(missing, ", "))
-    assertOwed("the 2026-12-07 review sweep", "SHOP-15, SHOP-16")
 end)
 
 test("docs: no live smoke check sends the tester to the Mats tree", function()
