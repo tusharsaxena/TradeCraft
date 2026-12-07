@@ -321,14 +321,6 @@ end
 
 -- ── the bank and alt counts (TradeCraft #1, #3) ──────────────────────────────────────────────
 
--- `text` in `token`'s color as an inline escape.
-local function tinted(token, text)
-    local r, g, b = NS.SkinColor(token)
-    if not r then return text end
-    local function hex(x) return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5) end
-    return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), text)
-end
-
 --- The crafts of `recipeID` from everything owned and the marks for where the rest is, when that is
 --- more than the bags make (sub-crafts included); else nil. NS.Holdings inactive: nil.
 --- @param recipeID number
@@ -352,7 +344,7 @@ local function elsewhereNote(itemID)
     if bank > 0 then parts[#parts + 1] = NS.Holdings.Mark("bank") .. " " .. bank end
     if alts > 0 then parts[#parts + 1] = NS.Holdings.Mark("alts") .. " " .. alts end
     if #parts == 0 then return "" end
-    return tinted("tc.elsewhere", table.concat(parts, L["%s · %s"]:format("", "")) .. L["%s · %s"]:format("", ""))
+    return NS.SkinEscape("tc.elsewhere", table.concat(parts, L[" · "]) .. L[" · "])
 end
 
 -- The profit lines under the bar: the auction house's when it prices the made item, the vendor's

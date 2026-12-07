@@ -1051,6 +1051,9 @@ test("recipe list: the row tooltip prefixes each reagent's bank and alts counts 
     assertTrue(herb.right:find(H.Mark("bank") .. " 2", 1, true) ~= nil, "the bank's 2: " .. herb.right)
     assertTrue(herb.right:find(H.Mark("alts") .. " 1", 1, true) ~= nil, "the alt's 1: " .. herb.right)
     assertTrue(herb.right:find(L["%d/%d"]:format(0, 1), 1, true) ~= nil, "held/needed from the bags: " .. herb.right)
+    -- the prefix and its trailing separator in tc.elsewhere, then held/needed (pinned through C13)
+    local note = H.Mark("bank") .. " 2" .. L[" · "] .. H.Mark("alts") .. " 1" .. L[" · "]
+    assertEqual(herb.right, NS.SkinEscape("tc.elsewhere", note) .. L["%d/%d"]:format(0, 1), "the whole line")
     local last = seen[#seen]
     assertTrue(last.left:find(H.Mark("bank"), 1, true) ~= nil, "the closing line names where: " .. last.left)
     assertEqual(last.right, L["×%d"]:format(1), "the owned crafts")

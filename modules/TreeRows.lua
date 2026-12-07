@@ -97,9 +97,7 @@ function TR.CountText(node)
     if (node.have or 0) >= (node.need or 0) or bank + alts <= 0 then return count end
     -- The chip (TradeCraft #1, #3, option A): where the rest is, how many, in tc.elsewhere.
     local mark = (bank > 0 and NS.Holdings.Mark("bank") or "") .. (alts > 0 and NS.Holdings.Mark("alts") or "")
-    local r, g, b = NS.SkinColor("tc.elsewhere")
-    local chip = L["%s %s"]:format(mark, bank + alts)
-    if r then chip = ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, chip) end
+    local chip = NS.SkinEscape("tc.elsewhere", L["%s %s"]:format(mark, bank + alts))
     return L["%s %s"]:format(chip, count)
 end
 

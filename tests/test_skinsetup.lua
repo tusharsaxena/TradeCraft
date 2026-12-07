@@ -105,3 +105,19 @@ test("skin setup: the Gathered and Vendor source colors stand apart from the Hav
     end
     NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
 end)
+
+test("skin setup: NS.SkinEscape wraps text in a token's color, clamped and rounded, and passes it through untinted", function()
+    -- red under: no shared escape builder (three hand-rolled ones, the tree chip's truncating r * 255
+    -- with no clamp; review 2026-12-07 C12)
+    assertEqual(type(NS.SkinEscape), "function", "core/SkinSetup.lua publishes NS.SkinEscape")
+    local real = NS.Skin.Color
+    local colors = { hot = { 1.5, -0.2, 0.784 }, half = { 0.5, 0.5, 0.5, 0.4 } }
+    NS.Skin.Color = function(name) local c = colors[name] if c then return unpack(c) end end
+    local ok, err = pcall(function()
+        assertEqual(NS.SkinEscape("hot", "x"), "|cffff00c8x|r", "a channel past 1 is ff, below 0 is 00, 0.784 rounds to c8")
+        assertEqual(NS.SkinEscape("half", 3), "|cff8080803|r", "alpha dropped; a number is written as text")
+        assertEqual(NS.SkinEscape("nothing", 7), "7", "a token the skin leaves alone: the text as it is")
+    end)
+    NS.Skin.Color = real
+    assertTrue(ok, tostring(err))
+end)

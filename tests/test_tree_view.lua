@@ -322,6 +322,19 @@ test("tree view: the Have cell of a short node carries the bank and alts chip; t
     local text = NS.TreeRows.CountText(herb)
     assertTrue(text:find(NS.Holdings.Mark("bank"), 1, true) ~= nil, "the bank chip: " .. text)
     assertTrue(text:find("0/2", 1, true) ~= nil, "then held/needed: " .. text)
+    -- red under: the chip's truncating r * 255 (|cffa9c7e6), a step off the tooltip's rounded
+    -- tc.elsewhere for the same token (review 2026-12-07 C12)
+    assertTrue(text:find(NS.SkinEscape("tc.elsewhere", NS.Holdings.Mark("bank") .. " 3"), 1, true) ~= nil,
+        "the chip is NS.SkinEscape's tc.elsewhere: " .. text)
+    -- the token's own default (0.663, 0.784, 0.902), as a skin that draws it unchanged would answer it
+    local realColor = NS.Skin.Color
+    NS.Skin.Color = function(name)
+        if name == "tc.elsewhere" then return unpack(NS.SKIN_TOKENS["tc.elsewhere"].default) end
+        return realColor(name)
+    end
+    local atDefault = NS.TreeRows.CountText(herb)
+    NS.Skin.Color = realColor
+    assertTrue(atDefault:find("|cffa9c8e6", 1, true) ~= nil, "tc.elsewhere rounded at its default: " .. atDefault)
     assertEqual(NS.TreeRows.CountText({ itemID = I.herb, have = 2, need = 2, bank = 3, alts = 0 }), "2/2",
         "the bags cover it: no chip")
     c.learn(I.potion)

@@ -35,7 +35,7 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 
 - [x] G1 Holdings stand-down + lazy hook + unreadable holder + RecipeTree timer (C02, C04, C10, C11)
 - [x] G2 Shopping: bags remove, holdings hide; cache key (C01)
-- [ ] G3 SkinEscape + separator key (C12, C13)
+- [x] G3 SkinEscape + separator key (C12, C13)
 - [ ] G4 Complexity refactors + band dispositions (C05)
 - [ ] G5 Shopping window settings gear + smoke rows (C06)
 - [ ] G6 Docs: message-bus.md, hub strata, .pkgmeta, spec tooltip, scope (C07, C08, C09, C14, C16)

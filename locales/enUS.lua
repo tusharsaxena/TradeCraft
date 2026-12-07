@@ -8,6 +8,7 @@ local L = NS.L
 
 -- Every key below is the English string itself (localization-§1), in key order. The fourteen mat
 -- categories (core/Constants.lua C.CATEGORIES) are looked up by their key, L[cat.key].
+L[" · "] = true   -- a separator between parts (RecipeList's bank and alts prefix)
 L["%d / %d"] = true
 L["%d in stock"] = true
 L["%d items"] = true

@@ -32,7 +32,7 @@ Total.
 - schema: every schema row has defaults + enUS
 - schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
 
-### test_locale.lua (8)
+### test_locale.lua (9)
 
 - locale: the TOC loads one enUS file, locales/enUS.lua
 - locale: every enUS key is written once
@@ -42,6 +42,7 @@ Total.
 - glyphs: every display string uses only characters every shipped skin face draws (localization-§7)
 - glyphs: the guard is falsifiable, an unsafe character in a literal is found
 - locale: no key names a Mats tree (retired in round 3 R4)
+- locale: no format key is filled with empty strings to borrow its literal text
 
 ### test_database.lua (7)
 
@@ -758,7 +759,7 @@ Total.
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 
-### test_skinsetup.lua (8)
+### test_skinsetup.lua (9)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
@@ -768,6 +769,7 @@ Total.
 - skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none
 - skin setup: the orange skill band draws the game's difficulty orange under every Ka0s skin
 - skin setup: the Gathered and Vendor source colors stand apart from the Have column's green and gold under every Ka0s skin
+- skin setup: NS.SkinEscape wraps text in a token's color, clamped and rounded, and passes it through untinted
 
 ### test_perf.lua (7)
 
@@ -938,7 +940,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 9 |
 | test_schema.lua | 9 |
-| test_locale.lua | 8 |
+| test_locale.lua | 9 |
 | test_database.lua | 7 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
@@ -974,7 +976,7 @@ Total.
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 8 |
+| test_skinsetup.lua | 9 |
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
@@ -991,4 +993,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **761** |
+| **Total** | **763** |
