@@ -978,6 +978,47 @@ test("recipe list: the row tooltip spaces its header and its bar, the bar as wid
     c.fake.restore()
 end)
 
+test("recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-places only where it can", function()
+    -- red under: a refactor of rowEnter (review 2026-12-07 C05) that shows on a forbidden tooltip,
+    -- skips the Show and Tip.Replace after the one width, calls them on a tooltip with no
+    -- SetMinimumWidth, or stops showing the lines there
+    local c, P = setup()
+    local NS = c.NS
+    local RL = NS.RecipeList
+    local row = P.row(I.dagger)
+    local tip = c.m.GameTooltip
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local realShow, realReplace = Tip.ShowLines, Tip.Replace
+    local shown, replaced, shows, minW = 0, {}, 0, nil
+    Tip.ShowLines = function() shown = shown + 1 end
+    Tip.Replace = function(t) replaced[#replaced + 1] = t end
+    local realTipShow = tip.Show
+    rawset(tip, "Show", function(self, ...) shows = shows + 1 return realTipShow(self, ...) end)
+    rawset(tip, "IsForbidden", function() return true end)
+    row:__fire("OnEnter")
+    assertEqual(shown, 0, "a forbidden tooltip shows nothing")
+    rawset(tip, "IsForbidden", function() return false end)
+    rawset(tip, "SetMinimumWidth", function(_, w) minW = w end)
+    row:__fire("OnEnter")
+    assertEqual(shown, 1, "the lines shown")
+    assertEqual(minW, RL.TipWidth(), "the one width")
+    assertEqual(shows, 1, "laid out again at the one width")
+    assertTrue(#replaced == 1 and replaced[1] == tip, "re-placed once, the tooltip itself")
+    row:__fire("OnLeave")
+    rawset(tip, "SetMinimumWidth", false)   -- a client without it (the kit's frame carries one)
+    shows, replaced = 0, {}
+    row:__fire("OnEnter")
+    assertEqual(shown, 2, "no SetMinimumWidth: the lines still shown")
+    assertEqual(shows, 0, "no SetMinimumWidth: no second layout")
+    assertEqual(#replaced, 0, "no SetMinimumWidth: no re-place")
+    row:__fire("OnLeave")
+    Tip.ShowLines, Tip.Replace = realShow, realReplace
+    rawset(tip, "Show", nil)
+    rawset(tip, "IsForbidden", nil)
+    rawset(tip, "SetMinimumWidth", nil)
+    c.fake.restore()
+end)
+
 -- TradeCraft #1, #3: Loot History's API over `byItem` ({ [itemID] = { [holder] = { [container] = n } } }),
 -- "Me" the current character.
 local function holdings(c, byItem)

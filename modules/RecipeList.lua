@@ -397,27 +397,54 @@ local function tipGroup()
     return pf
 end
 
--- The row's tooltip (see the header): any decorated recipe row, while standing up.
-local function rowEnter(row)
-    if NS.IsStoodDown() or not (Tip and type(Tip.ShowLines) == "function") then return end
+-- The row and GameTooltip a hover may paint: a decorated recipe row, while standing up, the
+-- tooltip not forbidden; else nil.
+local function tipTarget(row)
+    if NS.IsStoodDown() or not (Tip and type(Tip.ShowLines) == "function") then return nil end
     local d = deco[row]
-    if not (d and d.holder:IsShown() and d.recipeID) then return end
+    if not (d and d.holder:IsShown() and d.recipeID) then return nil end
     local tip = GameTooltip
-    if not tip or (type(tip.IsForbidden) == "function" and tip:IsForbidden() == true) then return end
+    if not tip or (type(tip.IsForbidden) == "function" and tip:IsForbidden() == true) then return nil end
+    return d, tip
+end
+
+-- The tooltip's title: the row's name, then its pip when one shows, fitted to `inner`.
+local function tipTitle(row, d, tip, inner)
     local e = d.pip:IsShown() and d.pip.eval or nil
     local name = (row.Label and row.Label:GetText()) or L["Unknown"]
     local suffix = (e and pipStyle(e)) and L["%s (%s)"]:format("", pipText(e)) or ""
-    local width = RL.TipWidth()
-    local inner = width - 2 * LIST.TIP_INSET
-    local title = RL.Fit(name, suffix, inner, measurer(tipLine(tip, 1), "GameTooltipHeaderText"))
-    local body = measurer(tipLine(tip, 2), "GameTooltipText")
-    local lines = { " " }   -- a gap under the header (round 5c, the owner)
-    for _, ln in ipairs(RL.ReagentLines(d.recipeID)) do
+    return RL.Fit(name, suffix, inner, measurer(tipLine(tip, 1), "GameTooltipHeaderText"))
+end
+
+-- One line per reagent onto `lines`: its mark and name fitted to what the right side (the bank and
+-- alts prefix, then held/needed) leaves of `inner`.
+local function reagentTipLines(lines, recipeID, inner, body)
+    for _, ln in ipairs(RL.ReagentLines(recipeID)) do
         ln.right = elsewhereNote(ln.item) .. ln.right
         local room = inner - body(ln.right) - LIST.TIP_GAP - body(L["%s %s"]:format(ln.mark, ""))
         ln.left = L["%s %s"]:format(ln.mark, RL.Fit(ln.name, "", room, body))
         lines[#lines + 1] = ln
     end
+end
+
+-- The tooltip at its one width: laid out again and re-placed, where the client has the call.
+local function widenTip(tip, width)
+    if type(tip.SetMinimumWidth) ~= "function" then return end
+    tip:SetMinimumWidth(width)
+    widened = true
+    tip:Show()                                         -- laid out again at the one width
+    if type(Tip.Replace) == "function" then Tip.Replace(tip) end
+end
+
+-- The row's tooltip (see the header): any decorated recipe row, while standing up.
+local function rowEnter(row)
+    local d, tip = tipTarget(row)
+    if not d then return end
+    local width = RL.TipWidth()
+    local inner = width - 2 * LIST.TIP_INSET
+    local title = tipTitle(row, d, tip, inner)
+    local lines = { " " }   -- a gap under the header (round 5c, the owner)
+    reagentTipLines(lines, d.recipeID, inner, measurer(tipLine(tip, 2), "GameTooltipText"))
     local barLine = #lines + 2   -- the title, the gap and the reagents, then the bar's first blank line
     local model = barModel(d.recipeID)
     if model then
@@ -433,12 +460,7 @@ local function rowEnter(row)
     hideTipBar()
     Tip.ShowLines(row, title, lines, "body",
         { skin = addonName, group = tipGroup, place = { prefer = "left" } })
-    if type(tip.SetMinimumWidth) == "function" then
-        tip:SetMinimumWidth(width)
-        widened = true
-        tip:Show()                                         -- laid out again at the one width
-        if type(Tip.Replace) == "function" then Tip.Replace(tip) end
-    end
+    widenTip(tip, width)
     if model then showTipBar(tip, model, barLine) end
 end
 

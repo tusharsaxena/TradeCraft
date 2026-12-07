@@ -454,6 +454,40 @@ local function tip(m)
     return t
 end
 
+-- Every surface case 11 brings up, as { label, frame } pairs.
+local function surfacesOf(TC, r1, s1)
+    local treeBtn, shopBtn = TC.ReagentBadges.Buttons()
+    local listDeco, badgeDeco = TC.RecipeList.Deco(r1), TC.ReagentBadges.Deco(s1)
+    return {
+        { "the recipe list's pip", listDeco and listDeco.holder },
+        { "the Have mats chip", TC.RecipeList.Chip() },
+        { "the reagent badge", badgeDeco and badgeDeco.holder },
+        { "the Recipe tree button", treeBtn }, { "the + Shopping list button", shopBtn },
+        { "the Recipe tree (docked)", TC.RecipeTree.Frame() }, { "the mats bar", TC.MatsBar.Frame() },
+        { "the shopping window", TC.ShoppingWindow.Frame() }, { "the tracker", TC.Tracker.Frame() },
+        { "the waypoint arrow", TC.Waypoint:Arrow():Frame() },
+    }
+end
+
+-- Case 11's entry points after the stand-down: a row laid out, a slot shown, the form's init and
+-- allocations, a recipe selected, a tooltip filled and every feature message sent. Returns the row,
+-- the slot and the tooltip, for the case to read.
+local function driveEntryPoints(TC, m, P, I)
+    local r2, n2 = row(m, P, I.smelt)
+    for _, cb in ipairs(P.inits) do cb(nil, r2, n2) end
+    local s2 = slot(m, P, I.ore)
+    P.form:Init(P.current)
+    for _, a in ipairs(P.alloc) do a.fn(a.owner, P.form) end
+    TC.RecipeTree.OnRecipeSelected({ recipeID = I.smelt })
+    local after = tip(m)
+    for _, fn in ipairs(P.posts) do fn(after, { id = I.ore }) end
+    for _, msg in ipairs({ "BAGS_CHANGED", "KNOWN_CHANGED", "TRACK_ADD", "SHOP_ADD", "TREE_TOGGLE", "RECIPE_SELECTED",
+                           "FDB_LOADED", "TEST_MODE_CHANGED" }) do
+        TC.bus:SendMessage(TC.MSG[msg], I.smelt, 1)
+    end
+    return r2, s2, after
+end
+
 test("disabled 11: every surface since the scaffold stands down, and no handler of theirs fires", function()
     -- red under: any module's STAND_DOWN step or running() gate missing: the recipe list's pips and
     -- chip, the reagent badges and their buttons, the Recipe tree (docked),
@@ -497,16 +531,7 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     local hovered = tip(m)
     for _, fn in ipairs(P.posts) do fn(hovered, { id = I.ore }) end
     assertTrue(#hovered.lines > 0, "precondition: the tooltip block writes")
-    local treeBtn, shopBtn = TC.ReagentBadges.Buttons()
-    local surfaces = {
-        { "the recipe list's pip", TC.RecipeList.Deco(r1) and TC.RecipeList.Deco(r1).holder },
-        { "the Have mats chip", TC.RecipeList.Chip() },
-        { "the reagent badge", TC.ReagentBadges.Deco(s1) and TC.ReagentBadges.Deco(s1).holder },
-        { "the Recipe tree button", treeBtn }, { "the + Shopping list button", shopBtn },
-        { "the Recipe tree (docked)", TC.RecipeTree.Frame() }, { "the mats bar", TC.MatsBar.Frame() },
-        { "the shopping window", TC.ShoppingWindow.Frame() }, { "the tracker", TC.Tracker.Frame() },
-        { "the waypoint arrow", TC.Waypoint:Arrow():Frame() },
-    }
+    local surfaces = surfacesOf(TC, r1, s1)
     for _, sf in ipairs(surfaces) do
         assertTrue(sf[2] ~= nil and sf[2]:IsShown(), "precondition: " .. sf[1] .. " is up")
     end
@@ -534,18 +559,7 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     m.__resetPrinted()
     m.__resetSvWrites()
     local shown = shownTopOf(m)
-    local r2, n2 = row(m, P, I.smelt)
-    for _, cb in ipairs(P.inits) do cb(nil, r2, n2) end
-    local s2 = slot(m, P, I.ore)
-    P.form:Init(P.current)
-    for _, a in ipairs(P.alloc) do a.fn(a.owner, P.form) end
-    TC.RecipeTree.OnRecipeSelected({ recipeID = I.smelt })
-    local after = tip(m)
-    for _, fn in ipairs(P.posts) do fn(after, { id = I.ore }) end
-    for _, msg in ipairs({ "BAGS_CHANGED", "KNOWN_CHANGED", "TRACK_ADD", "SHOP_ADD", "TREE_TOGGLE", "RECIPE_SELECTED",
-                           "FDB_LOADED", "TEST_MODE_CHANGED" }) do
-        TC.bus:SendMessage(TC.MSG[msg], I.smelt, 1)
-    end
+    local r2, s2, after = driveEntryPoints(TC, m, P, I)
     -- every feature event passes the one dispatcher, which counts it through NS.Probe.Seen first:
     -- a spy there proves no handler of theirs ran, not only that nothing visible happened
     local dispatched = {}

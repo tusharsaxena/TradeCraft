@@ -344,3 +344,28 @@ test("tree view: the Have cell of a short node carries the bank and alts chip; t
     c.m.LootHistory = nil
     c.done()
 end)
+
+test("tree view: the Have cell reads every node shape, the chip's marks bank first, absent counts as 0", function()
+    -- red under: a refactor of TR.CountText (review 2026-12-07 C05) that reads a node shape another
+    -- way: an item root or mat not `Held: N`, an unknown need not `N/?`, the recipe root not blank,
+    -- an absent have, need, bank or alts not read as 0, or the chip's marks in another order or count
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local CT, Mark = NS.TreeRows.CountText, NS.Holdings.Mark
+    local function chip(mark, n) return NS.SkinEscape("tc.elsewhere", L["%s %s"]:format(mark, n)) end
+    assertEqual(CT({ usedIn = true, have = 4 }), L["Held: %d"]:format(4), "an item root holds")
+    assertEqual(CT({ mat = true }), L["Held: %d"]:format(0), "a mat with no have holds 0")
+    assertEqual(CT({ unknownNeed = true, have = 2, need = 9 }), L["%d/?"]:format(2), "an unknown need")
+    assertEqual(CT({ unknownNeed = true }), L["%d/?"]:format(0), "an unknown need with no have")
+    assertEqual(CT({ root = true, depth = -1, have = 1, need = 1 }), "", "the recipe root")
+    assertEqual(CT({}), "0/0", "nothing known: 0/0")
+    assertEqual(CT({ have = 1 }), "1/0", "no need: covered, no chip")
+    assertEqual(CT({ need = 3 }), "0/3", "no have and nothing elsewhere: no chip")
+    assertEqual(CT({ have = 1, need = 3, bank = 0, alts = 0 }), "1/3", "short, nothing elsewhere: no chip")
+    assertEqual(CT({ need = 3, alts = 2 }), L["%s %s"]:format(chip(Mark("alts"), 2), "0/3"), "the alts alone")
+    assertEqual(CT({ have = 1, need = 3, bank = 2 }), L["%s %s"]:format(chip(Mark("bank"), 2), "1/3"), "the bank alone")
+    assertEqual(CT({ have = 1, need = 3, bank = 2, alts = 5 }),
+        L["%s %s"]:format(chip(Mark("bank") .. Mark("alts"), 7), "1/3"), "both: bank then alts, the sum")
+    assertEqual(CT({ have = 3, need = 3, bank = 2, alts = 5 }), "3/3", "covered: no chip")
+    c.done()
+end)

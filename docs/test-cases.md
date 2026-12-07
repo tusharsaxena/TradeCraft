@@ -167,7 +167,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (41)
+### test_recipe_list.lua (42)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -206,6 +206,7 @@ Total.
 - recipe list: RL.Fit cuts a line to a width with an ellipsis, keeping a suffix
 - recipe list: the row tooltip is one width, the profit under the skill bar, vendor always, auction when priced
 - recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text
+- recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-places only where it can
 - recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
 - recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
@@ -264,7 +265,7 @@ Total.
 - tree model: a mat root is one band with no children, keyed m<id>
 - tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them
 
-### test_tree_view.lua (16)
+### test_tree_view.lua (17)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -282,6 +283,7 @@ Total.
 - tree view: a recipe root's craft counts lead its card, not the one-line status
 - tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line
 - tree view: the Have cell of a short node carries the bank and alts chip; the footer counts what to fetch
+- tree view: the Have cell reads every node shape, the chip's marks bank first, absent counts as 0
 
 ### test_slash.lua (8)
 
@@ -950,10 +952,10 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 41 |
+| test_recipe_list.lua | 42 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 21 |
-| test_tree_view.lua | 16 |
+| test_tree_view.lua | 17 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 24 |
@@ -993,4 +995,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **763** |
+| **Total** | **765** |
