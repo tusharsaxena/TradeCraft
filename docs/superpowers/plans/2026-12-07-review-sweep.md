@@ -7,9 +7,9 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 ## Status ledger
 
 - [x] M0 — Branch + this plan
-- [ ] M1 — Standards audit -> `docs/audits/2026-12-07/`
-- [ ] M2 — WoW review -> `docs/reviews/2026-12-07/`
-- [ ] M3 — Collated findings (`docs/reviews/2026-12-07/COLLATED.md`) + owner Q&A recorded
+- [x] M1 — Standards audit -> `docs/audits/2026-12-07/`
+- [x] M2 — WoW review -> `docs/reviews/2026-12-07/`
+- [x] M3 — Collated findings (`docs/reviews/2026-12-07/COLLATED.md`) + owner Q&A recorded
 - [ ] M4 — Fixes implemented (one commit per fix group, gate green each time)
 - [ ] M5 — Adversarial verification of fixes, docs synced
 - [ ] M6 — Push, owner go-ahead, merge, cleanup (branch, stashes, worktrees)
@@ -21,4 +21,23 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 
 ## Decisions log
 
-(filled in during M3)
+- 2026-12-07 owner: standards gaps -> conform by default; ask only when it changes what players notice or clashes with a deliberate design.
+- 2026-12-07 owner: re-vendor LibKa0s in this sweep if a newer tag exists (via /dev-copilot:wow-revendor-libka0s).
+- 2026-12-07 owner: in-game-only behaviour fixes -> fix + add docs/smoke-tests.md rows; owner signs off in-game before merge.
+- 2026-12-07 owner: merge with --no-ff merge commit.
+- LibKa0s v1.127.0 is the newest tag: re-vendor is a no-op.
+- C01 owner: bags remove an entry; bank/alt holdings only hide it (option a), plus the cache-key fix.
+- C06 owner: add the settings gear to the shopping window (conform).
+- C14 owner: fix the spec to match the code; file a LibKa0s issue for function tooltips.
+- C17 refuted (stale local standards clone); no change.
+
+## M4 fix groups (commit each, gate green)
+
+- [ ] G1 Holdings stand-down + lazy hook + unreadable holder + RecipeTree timer (C02, C04, C10, C11)
+- [ ] G2 Shopping: bags remove, holdings hide; cache key (C01)
+- [ ] G3 SkinEscape + separator key (C12, C13)
+- [ ] G4 Complexity refactors + band dispositions (C05)
+- [ ] G5 Shopping window settings gear + smoke rows (C06)
+- [ ] G6 Docs: message-bus.md, hub strata, .pkgmeta, spec tooltip, scope (C07, C08, C09, C14, C16)
+- [ ] G7 Flyout SafeRegisterEvent (C18)
+- [ ] G8 Four-suite automated-test record (C05 tail)
