@@ -71,7 +71,7 @@ Total.
 - counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
 - counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
 
-### test_holdings.lua (11)
+### test_holdings.lua (12)
 
 - holdings: with neither Loot History nor Syndicator, no source, nothing elsewhere, owned is the bags
 - holdings: Loot History counts this character's bank and the alts' bags, bank and mail; never equipped, auctions or the warband
@@ -84,6 +84,7 @@ Total.
 - holdings: an unreadable holder or an unknown current character counts nothing elsewhere
 - holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate stays the bags
 - holdings: the Count the bank and alts row sits on the Recipe list page, grayed with neither data addon
+- holdings: no cached count outlives a bag generation
 
 ### test_known.lua (9)
 
@@ -624,7 +625,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (53)
+### test_shopping.lua (56)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -679,6 +680,9 @@ Total.
 - shopping window: a drop anchored to another frame saves a point against the screen
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
 - shopping: with Loot History, what the bank and alts hold is not left to buy
+- shopping: a bank withdraw does not take off an entry still short
+- shopping: turning Count the bank and alts on hides a covered entry and off shows it again
+- shopping: a data addon counting the bags twice hides an entry, never deletes it
 
 ### test_tracker.lua (28)
 
@@ -938,7 +942,7 @@ Total.
 | test_database.lua | 7 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
-| test_holdings.lua | 11 |
+| test_holdings.lua | 12 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
@@ -964,7 +968,7 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 53 |
+| test_shopping.lua | 56 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
@@ -987,4 +991,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **757** |
+| **Total** | **761** |

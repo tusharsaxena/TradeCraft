@@ -291,3 +291,20 @@ test("holdings: the Count the bank and alts row sits on the Recipe list page, gr
     lootHistory(c.m, {})
     assertTrue(row.disabledIf(row) == false, "live with Loot History")
 end)
+
+test("holdings: no cached count outlives a bag generation", function()
+    -- red under: the cache keyed on the source and the holdings generation alone, so a read at
+    -- BAGS_CHANGED, before this module's debounced bump, answered the old bank count
+    local c = Core.new(T)
+    local per = { Me = { bank = 4 } }
+    lootHistory(c.m, { [I.herb] = per })
+    local H = c.NS.Holdings
+    H:Elsewhere(I.herb)
+    c.m.__fireTimers()                      -- the source change's bump, settled
+    assertEqual(H:Elsewhere(I.herb), 4, "the bank's 4, cached")
+    per.Me.bank = 0                         -- withdrawn, the data addon already knows
+    local seen
+    c.NS.NewBusTarget():RegisterMessage(c.NS.MSG.BAGS_CHANGED, function() seen = H:Elsewhere(I.herb) end)
+    c.bump()
+    assertEqual(seen, 0, "read again at the bag change")
+end)

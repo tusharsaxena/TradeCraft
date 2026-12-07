@@ -1077,3 +1077,86 @@ test("shopping: with Loot History, what the bank and alts hold is not left to bu
     assertEqual(c.entry(F.ore).n, 4, "without Loot History: the bags alone")
     c.done()
 end)
+
+-- A Loot History fake whose holdings the case moves: `held` is { holder -> { bags, bank, mail } }
+-- for the ore, and `current` names the holder that is this character.
+local function lootHistory(c, held, current)
+    c.m.LootHistory = { API = { v1 = {
+        IsAvailable = function() return true end,
+        HolderInfo = function(h) return { name = h, isCurrent = h == current } end,
+        ItemCount = function(id) return 0, id == F.ore and held or {} end,
+    } } }
+end
+
+-- The stored entry for `itemID` (db.char.shopping), shown or not.
+local function stored(c, itemID)
+    for _, e in ipairs(c.NS.db.char.shopping or {}) do if e.itemID == itemID then return e end end
+end
+
+test("shopping: a bank withdraw does not take off an entry still short", function()
+    -- red under: an entry removed whenever bags + bank + alts reach its need, so the withdrawn
+    -- stack, in the bags while the bank's count is still the old one, wiped an entry still short
+    local c = setup()
+    local held = { Me = { bank = 3 } }
+    lootHistory(c, held, "Me")
+    c.bags[I.vial] = 5
+    c.bags[F.ore] = 2
+    c.NS.Shopping:Add(KIT, 2)
+    assertEqual(c.entry(F.ore).n, 1, "6 needed, 2 in the bags, 3 in the bank")
+    c.bags[F.ore] = 5                       -- the 3 withdrawn; Loot History has not seen it yet
+    c.bump()
+    assertTrue(stored(c, F.ore) ~= nil, "still stored: the bags hold 5 of 6")
+    assertTrue(c.entry(F.ore) == nil, "out of sight while the stale bank count covers it")
+    held.Me.bank = 0                        -- Loot History catches up
+    c.NS.Holdings:Changed()
+    c.m.__fireTimers()
+    assertEqual(c.entry(F.ore).n, 1, "back, 1 to buy")
+    c.bags[F.ore] = 6                       -- the bags alone cover it: now it leaves
+    c.bump()
+    assertTrue(stored(c, F.ore) == nil, "the bags take it off")
+    c.done()
+end)
+
+test("shopping: turning Count the bank and alts on hides a covered entry and off shows it again", function()
+    -- red under: the switch's reconcile deleting every entry the bank and alts cover, for good
+    local c = setup()
+    lootHistory(c, { Me = { bank = 4 } }, "Me")
+    c.NS.SetByPath("list.elsewhere", false)
+    c.m.__fireTimers()
+    c.bags[I.vial] = 5
+    c.bags[F.ore] = 2
+    c.NS.Shopping:Add(KIT, 2)
+    assertEqual(c.entry(F.ore).n, 4, "the bags alone: 6 needed, 2 held")
+    c.NS.SetByPath("list.elsewhere", true)
+    c.m.__fireTimers()
+    assertTrue(c.entry(F.ore) == nil, "the bank covers it: out of the list")
+    assertTrue(stored(c, F.ore) ~= nil, "and still stored")
+    c.NS.SetByPath("list.elsewhere", false)
+    c.m.__fireTimers()
+    assertEqual(c.entry(F.ore).n, 4, "off again: back, 4 to buy")
+    c.done()
+end)
+
+test("shopping: a data addon counting the bags twice hides an entry, never deletes it", function()
+    -- red under: the current character's bags, read again as an alt's (C11's double count), taking
+    -- the entry off the list for good
+    local c = setup()
+    local held = {}
+    lootHistory(c, held, "Me")
+    c.bags[I.vial] = 5
+    c.bags[F.ore] = 2
+    c.NS.Shopping:Add(KIT, 2)
+    assertEqual(c.entry(F.ore).n, 4)
+    c.bags[F.ore] = 3
+    held.Other = { bags = 3 }               -- the same 3 ore, under a holder not marked current
+    c.bump()
+    c.NS.Holdings:Changed()
+    c.m.__fireTimers()
+    assertTrue(c.entry(F.ore) == nil, "6 counted: out of the list")
+    assertTrue(stored(c, F.ore) ~= nil, "but the bags hold 3 of 6: still stored")
+    held.Other = nil                        -- the data addon sorts itself out
+    c.NS.Holdings:Changed()
+    c.m.__fireTimers()
+    assertEqual(c.entry(F.ore).n, 3, "back, 3 to buy")
+    c.done()
+end)

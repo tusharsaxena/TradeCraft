@@ -15,10 +15,11 @@ local _, NS = ...
 -- History holder counts.
 --
 -- ACTIVE while a source answers and the list.elsewhere setting is on. Counts are cached per
--- generation. The generation bumps once per debounce window (Holdings.DEBOUNCE): a change callback
--- of the source (Loot History's HoldingsChanged; Syndicator's BagCacheUpdate and MailCacheUpdate,
--- hooked at stand-up, or on the first read that finds a source that became ready later, Hook), a
--- change of source, a bag bump (BAGS_CHANGED) or the switch; each bump sends HOLDINGS_CHANGED with
+-- generation, keyed on the bag generation too (NS.Counts:Generation) so no answer outlives a bag
+-- change waiting on this module's own debounced bump. The generation bumps once per debounce
+-- window (Holdings.DEBOUNCE): a change callback of the source (Loot History's HoldingsChanged;
+-- Syndicator's BagCacheUpdate and MailCacheUpdate, hooked at stand-up, or on the first read that
+-- finds a source that became ready later, Hook), a change of source, a bag bump (BAGS_CHANGED) or the switch; each bump sends HOLDINGS_CHANGED with
 -- the new generation. The stand-down unregisters those callbacks (Unhook), and a change arriving
 -- while stood down arms nothing (slash-commands-§7).
 --
@@ -34,7 +35,7 @@ H.DEBOUNCE = 0.2   -- seconds, as NS.Counts'
 
 local generation = 0
 local cache = {}         -- itemID -> { bank, alts }
-local cacheKey           -- the source and generation the cache was filled under
+local cacheKey           -- the source, generation and bag generation the cache was filled under
 local pending            -- the armed AceTimer handle
 local hooked = {}        -- source -> true once its callbacks were registered (tried) this stand-up
 local hookedLH           -- the Loot History API table HoldingsChanged was registered on
@@ -122,7 +123,7 @@ end
 function H:Elsewhere(itemID)
     if type(itemID) ~= "number" or not H:Active() then return 0, 0 end
     local source = H:Source()
-    local key = source .. ":" .. generation
+    local key = source .. ":" .. generation .. ":" .. NS.Counts:Generation()
     if key ~= cacheKey then cache, cacheKey = {}, key end
     local hit = cache[itemID]
     if not hit then

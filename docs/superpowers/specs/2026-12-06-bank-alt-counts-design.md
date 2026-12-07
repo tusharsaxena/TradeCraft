@@ -33,6 +33,15 @@ already owned.
 5. **Fetch, not buy** (Claude's recommendation, taken with "go ahead"): the tree footer's To
    gather / To buy subtract what the bank and alts can cover, and a `Fetch: N` part counts it; the
    shopping list's left-to-buy subtracts it too.
+   - **The bank and alts hide a shopping entry; only the bags remove one** (owner ruling,
+     2026-12-07 review C01, option a). Each entry keeps `bagsN` (its need less the bags alone)
+     beside the shown `n` (its need less the bags, bank and alts), and leaves the list only when
+     `bagsN` falls to 0 from above. An entry the bank and alts cover sits at `n` 0, stored and out
+     of sight, and shows again when `list.elsewhere` goes off or that stock is used. A bank
+     withdraw, read while the data addon's bank count is still the old one, or turning the setting
+     on, so never deletes an entry the bags are still short on. An entry stored before `bagsN`
+     reads its stored `n` instead (no migration). The holdings cache keys on the bag generation
+     too, so no bank or alt answer outlives a bag change.
 6. **Stays bags-only:** the tracker's ready-to-craft, the mats bar, and the recipe card's craft
    counts (all "can I craft now").
 
@@ -51,7 +60,8 @@ already owned.
 - `modules/Holdings.lua`, `NS.Holdings`: `Source()` ("loothistory", "syndicator" or nil),
   `Active()` (a source and the `list.elsewhere` setting on), `Elsewhere(itemID)` → bank, alts
   (0, 0 inactive), `Owned(itemID)` (bags + bank + alts), `Generation()` (bumps on the source's
-  change callback, debounced, and on BAGS_CHANGED), `HOLDINGS_CHANGED` on the bus.
+  change callback, debounced, and on BAGS_CHANGED), `HOLDINGS_CHANGED` on the bus. Its per-item
+  cache is keyed on the source, its generation and `NS.Counts:Generation()`.
 - `NS.Craft:Owned(recipeID)`: the crafts possible with everything owned (the same simulation,
   its pool seeded from `Holdings:Owned`), memoized with the holdings generation.
 - Setting `list.elsewhere` (default on), on the Recipe list page, grayed with no source; its

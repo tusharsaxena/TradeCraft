@@ -21,8 +21,10 @@ TradeCraftDB
                                  --   known[parentSkillLineID][spellID] = true, replaced whole per
                                  --   profession by a refresh of this character's own open profession
     shopping = {}                -- the shopping list (modules/Shopping.lua):
-                                 --   { { itemID, need, n, for = { recipeID, ... } } }, vendor mats
-                                 --   only: need summed over every add, n = need less the bags
+                                 --   { { itemID, need, n, bagsN, for = { recipeID, ... } } }, vendor
+                                 --   mats only: need summed over every add, n = need less the bags
+                                 --   (and the bank and alts while counted: shown when > 0), bagsN =
+                                 --   need less the bags alone (the entry leaves when it falls to 0)
     tracked = {}                 -- the tracked recipes (modules/Tracker.lua): { { recipeID, qty, done } },
                                  --   done set on the edge into craftable (the one toast), cleared below it
     treeFolded = false           -- the Recipe tree's right pane folded away (round 3 R2): a bool

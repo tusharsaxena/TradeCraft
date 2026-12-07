@@ -14,8 +14,8 @@ local addonName, NS = ...
 -- right). The title bar takes the skin's title.height through the chrome (D7 retired).
 --
 -- ROUND 5: under the pointer each row shows − + × (NS.TreeChrome.QtyControls) left of the Need
--- column: − and + move the item's gross need by one (NS.Shopping:SetNeed; − down to what the bags hold
--- takes it off), × removes it. The title bar drags the window, always (no lock); the drop is kept
+-- column: − and + move the item's gross need by one (NS.Shopping:SetNeed; − down to what the bags,
+-- and the bank and alts while counted, hold takes it off), × removes it. The title bar drags the window, always (no lock); the drop is kept
 -- per character (char.shopPoint) and used whenever it opens away from a vendor.
 --
 -- BUYING: BuyMerchantItem (through NS.Compat.BuyMerchantItem) is called from one place, the Buy
