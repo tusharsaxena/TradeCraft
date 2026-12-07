@@ -75,9 +75,14 @@ and unregistered by the stand-down.
   while `IsReady()`, asked for the connected realms), else none. `Elsewhere(itemID)` is this
   character's bank and every other character's bags, bank and mail (never equipped, auctions, a guild
   or the warband bank), 0, 0 while there is no source or `list.elsewhere` is off; cached per holdings
-  generation. The generation bumps once per 0.2 s window on the source's change callback (Loot
-  History's `HoldingsChanged`, Syndicator's `BagCacheUpdate` and `MailCacheUpdate`, registered at
-  the stand-up), on `BAGS_CHANGED` and on the switch, and sends `HOLDINGS_CHANGED`. `NS.Craft:Owned`
+  generation. A Loot History holder whose `HolderInfo` raises or answers no table is skipped, and
+  with Syndicator's current character unknown nothing counts elsewhere (either could be the current
+  character's bags counted twice). The generation bumps once per 0.2 s window on the source's change
+  callback (Loot History's `HoldingsChanged`, Syndicator's `BagCacheUpdate` and `MailCacheUpdate`,
+  registered at the stand-up, or by the first read that finds a source ready only later), on a
+  change of source, on `BAGS_CHANGED` and on the switch, and sends `HOLDINGS_CHANGED`. The
+  stand-down forgets the pending timer and unregisters those callbacks (`Holdings:Unhook`); a change
+  arriving while stood down arms nothing, and the next stand-up registers them again. `NS.Craft:Owned`
   runs the same simulation as `Possible` with its pool seeded from `Holdings:Owned` (bags + bank +
   alts). Readers: the recipe list's `×N` hint (one space past the name's text, capped at the label's width) and tooltip lines (`RL.Owned`), the Recipe tree's Have
   chip and the roll-up's `fetch` (taken off gather and buy first; the footer's `Fetch: N`), and the

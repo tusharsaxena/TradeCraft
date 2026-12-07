@@ -142,7 +142,7 @@ Profiles ([settings-panel.md](settings-panel.md)).
 | Message | Sender | Payload |
 |---|---|---|
 | `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
-| `HOLDINGS_CHANGED` (`Ka0s_TradeCraft_HoldingsChanged`) | `modules/Holdings.lua`, once per debounced change of the bank and alt counts (its data addon's callback, a bag bump, the `list.elsewhere` switch); the recipe list repaints, the open trees rebuild and the shopping list reconciles on it | the new generation (integer) |
+| `HOLDINGS_CHANGED` (`Ka0s_TradeCraft_HoldingsChanged`) | `modules/Holdings.lua`, once per debounced change of the bank and alt counts (its data addon's callback, a change of data addon, a bag bump, the `list.elsewhere` switch; never while stood down); the recipe list repaints, the open trees rebuild and the shopping list reconciles on it | the new generation (integer) |
 | `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED`; the open trees rebuild and the mats bar scans the bags again on it | the new generation (integer) |
 | `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
 | `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/RecipeTree.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the Recipe tree follows it in both placements while it is not pinned | `recipeID` |

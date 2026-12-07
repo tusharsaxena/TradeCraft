@@ -33,7 +33,7 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 
 ## M4 fix groups (commit each, gate green)
 
-- [ ] G1 Holdings stand-down + lazy hook + unreadable holder + RecipeTree timer (C02, C04, C10, C11)
+- [x] G1 Holdings stand-down + lazy hook + unreadable holder + RecipeTree timer (C02, C04, C10, C11)
 - [ ] G2 Shopping: bags remove, holdings hide; cache key (C01)
 - [ ] G3 SkinEscape + separator key (C12, C13)
 - [ ] G4 Complexity refactors + band dispositions (C05)

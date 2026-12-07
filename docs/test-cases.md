@@ -71,7 +71,7 @@ Total.
 - counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
 - counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
 
-### test_holdings.lua (8)
+### test_holdings.lua (11)
 
 - holdings: with neither Loot History nor Syndicator, no source, nothing elsewhere, owned is the bags
 - holdings: Loot History counts this character's bank and the alts' bags, bank and mail; never equipped, auctions or the warband
@@ -79,6 +79,9 @@ Total.
 - holdings: the list.elsewhere setting off turns the counts off
 - holdings: a raising data addon reads as nothing elsewhere
 - holdings: the source's change callback bumps the generation once per window and sends HOLDINGS_CHANGED
+- holdings: the stand-down unregisters both sources' callbacks, a callback fired while disabled arms nothing, the stand-up registers again
+- holdings: a data addon ready only after enable is hooked on the next read, and the source change bumps once
+- holdings: an unreadable holder or an unknown current character counts nothing elsewhere
 - holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate stays the bags
 - holdings: the Count the bank and alts row sits on the Recipe list page, grayed with neither data addon
 
@@ -935,7 +938,7 @@ Total.
 | test_database.lua | 7 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
-| test_holdings.lua | 8 |
+| test_holdings.lua | 11 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
@@ -984,4 +987,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **754** |
+| **Total** | **757** |

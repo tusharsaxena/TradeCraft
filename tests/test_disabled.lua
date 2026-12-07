@@ -3,12 +3,50 @@ local T = _G.TC_TEST
 local NS, M = T.NS, T.mocks
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 
+-- The bank and alt counts' data addons (modules/Holdings.lua): a Loot History API v1 and a
+-- Syndicator whose callback registries record into `sources` (source|event -> { owner, fn }), so
+-- the registration set below carries their callbacks and a stand-down that leaves one registered
+-- goes red. Each unregister takes the owner's registration alone (CallbackHandler for Loot
+-- History, CallbackRegistryMixin for Syndicator).
+local function installSources(m, sources)
+    local function unreg(key, owner)
+        if sources[key] and sources[key].owner == owner then sources[key] = nil end
+    end
+    m.LootHistory = { API = { v1 = {
+        Version = function() return 1 end,
+        IsAvailable = function() return true end,
+        Holders = function() return { "Me" } end,
+        HolderInfo = function(h) return { name = h, isCurrent = true } end,
+        ItemCount = function() return 0, {} end,
+        RegisterCallback = function(owner, event, fn)
+            sources["loothistory|" .. event] = { owner = owner, fn = fn }
+            return true
+        end,
+        UnregisterCallback = function(owner, event) unreg("loothistory|" .. event, owner) end,
+    } } }
+    m.Syndicator = {
+        API = {
+            IsReady = function() return true end,
+            GetCurrentCharacter = function() return "Me-Realm" end,
+            GetInventoryInfoByItemID = function() return { characters = {} } end,
+        },
+        CallbackRegistry = {
+            RegisterCallback = function(_, event, fn, owner)
+                sources["syndicator|" .. event] = { owner = owner, fn = fn }
+            end,
+            UnregisterCallback = function(_, event, owner) unreg("syndicator|" .. event, owner) end,
+        },
+    }
+end
+local sources   -- the shared instance's data-addon registrations, once bringUp installs them
+
 local function regKey(r)
     return ("%s|%s|%s|%s"):format(r.kind, tostring(r.event), tostring(r.unit), tostring(r.target or r.owner))
 end
 local function regSet()
     local out = {}
     for i, r in ipairs(M.__registrations()) do out[i] = regKey(r) end
+    for key, r in pairs(sources or {}) do out[#out + 1] = "source|" .. key .. "|" .. tostring(r.owner) end
     table.sort(out)
     return out
 end
@@ -59,6 +97,11 @@ local function disable() NS.SetByPath("enabled", false) end
 local function enable() NS.SetByPath("enabled", true) end
 
 local function bringUp()
+    -- Both data addons answer before the baseline, so their callbacks are in it.
+    if not sources then
+        sources = {}
+        installSources(M, sources)
+    end
     -- The skin library's EllesmereUI retry frame waits on PLAYER_LOGIN; the client fires it once.
     local skinLib = M.LibStub("LibKa0s-Skin-1.0", true)
     local retry = skinLib and skinLib.__euiEventFrame
@@ -74,6 +117,8 @@ end
 test("disabled 1: the enabled addon registers something to stand down from", function()
     local R_on = bringUp()
     assertTrue(#R_on > 0, "the baseline registration set is empty")
+    assertTrue(sources["loothistory|HoldingsChanged"] ~= nil and sources["syndicator|BagCacheUpdate"] ~= nil
+        and sources["syndicator|MailCacheUpdate"] ~= nil, "the baseline misses the data addons' callbacks")
     -- The other two baselines: the armed timers and the frames on screen.
     NS.addon:ScheduleTimer(function() end, 5)
     showEverything()
@@ -87,6 +132,8 @@ end)
 test("disabled 2-3: writing `enabled` through the seam leaves NOTHING registered", function()
     -- red under: drop addon:UnregisterAllEvents() (or NS.BusStandDown()) from NS.StandDown
     -- (core/TradeCraft.lua): the addon's events or the window's bus target survive the disable.
+    -- red under: a Holdings STAND_DOWN step without H:Unhook (modules/Holdings.lua): Loot History's
+    -- HoldingsChanged and Syndicator's BagCacheUpdate / MailCacheUpdate survive the disable.
     bringUp()
     disable()
     assertEqual(#regSet(), 0, "survivors:\n  " .. joined(regSet()))
@@ -315,6 +362,9 @@ test("disabled 10: releasing ONE hold does not resurrect an addon the other hold
         setEnabled = function(on) NS.SetByPath("enabled", on) end,
         regSet = regSet, label = "TradeCraft",
     }
+    -- The data-addon fakes leave the shared mock with the shared-instance steps.
+    NS.Holdings:Unhook()
+    M.LootHistory, M.Syndicator, sources = nil, nil, nil
 end)
 
 -- ── step 11: every surface added since the scaffold ─────────────────────────────────────────
@@ -411,7 +461,8 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     -- or one of their entry points painting, printing or writing after the stand-down
     local I = Core.IDS
     local P = { rows = {}, slots = {}, inits = {}, alloc = {}, posts = {}, recipe = I.smelt }
-    local c = Core.new(T, { mock = function(m) professionsWindow(m, P) end })
+    local held = {}   -- the data addons' registrations (installSources)
+    local c = Core.new(T, { mock = function(m) professionsWindow(m, P) installSources(m, held) end })
     local TC, m = c.NS, c.m
     local fdb = FDBK.install(m, { preset = "present", client = "forever" })
     TC.Classify:LoadSources()
@@ -421,6 +472,10 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     m.__fireTimers()
 
     -- every hook attached
+    assertTrue(held["loothistory|HoldingsChanged"] ~= nil and held["syndicator|BagCacheUpdate"] ~= nil,
+        "precondition: the data addons' callbacks registered")
+    local heldFns = {}
+    for _, r in pairs(held) do heldFns[#heldFns + 1] = r.fn end
     assertTrue(TC.RecipeList:IsAttached(), "precondition: the recipe list attached")
     assertTrue(TC.ReagentBadges:IsAttached(), "precondition: the reagent badges attached")
     assertTrue(TC.RecipeTree.IsAttached(), "precondition: the Recipe tree's follower attached")
@@ -463,6 +518,17 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     end
     assertTrue(TC.Waypoint:Arrow():Suspended(), "the arrow suspended")
     assertFalse(TC.RecipeList:IsFilterOn(), "the Have mats filter off")
+    assertEqual(next(held), nil, "a data addon's callback left registered")
+
+    -- the Professions window closed and shown again, and a data addon's callback fired, while stood down: no
+    -- timer armed. Read before m.__fireTimers() below, which would empty the queue and hide it.
+    -- red under: RT.OnHostShown's ScheduleTimer without the running() gate (modules/RecipeTree.lua)
+    for i = #m.__timers, 1, -1 do m.__timers[i] = nil end
+    local follower = TC.RecipeTree.Follower()   -- this mock's Show runs no OnShow: fire its scripts
+    follower:__fire("OnHide")
+    follower:__fire("OnShow")
+    for _, fn in ipairs(heldFns) do fn("HoldingsChanged", "Me") end
+    assertEqual(#m.__timers(), 0, "a timer armed while stood down")
 
     -- every entry point, after the stand-down: nothing paints, prints, writes or shows
     m.__resetPrinted()

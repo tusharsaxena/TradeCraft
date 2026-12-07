@@ -58,7 +58,7 @@ fills, the kit's invented recipe table, a known-recipe helper). The seed generat
 Three suites are named by the rules that mandate them: `test_surface_parity` (testing-§8, every
 degradation stub against a real library-absent load from `tests/degraded_env.lua`),
 `test_vendor_sync` (testing-§11, delegating to the kit with its default provenance
-pattern) and `test_disabled` (slash-commands-§7's ten steps, and an eleventh on a fake Professions window: every
+pattern) and `test_disabled` (slash-commands-§7's ten steps over a baseline holding the bank and alt counts' data-addon callbacks, and an eleventh on a fake Professions window: every
 surface M3 to M8 added, the recipe list, badges, the Recipe tree (docked), bar, tooltip block,
 shopping window, tracker and waypoint arrow, stood down with none of their entry points firing). The counts live in
 [test-cases.md](test-cases.md) alone.
