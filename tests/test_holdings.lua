@@ -222,12 +222,16 @@ test("holdings: a data addon ready only after enable is hooked on the next read,
     c.m.__fireTimers()
     assertEqual(H:Generation(), gen + 2, "its BagCacheUpdate bumps")
     -- while disabled a read neither hooks nor arms
+    -- red under: H:Source without its NS.IsStoodDown() guard, or H:Hook() run outside it (Loot
+    -- History's HoldingsChanged registered on a stood-down addon; slash-commands-§7)
     NS.SetByPath("enabled", false)
     c.m.Syndicator = nil
-    lootHistory(c.m, {})
+    local _, lhCbs = lootHistory(c.m, {})
     assertEqual(H:Source(), "loothistory")
+    assertTrue(lhCbs.HoldingsChanged == nil, "a stood-down read hooked Loot History")
     assertEqual(#c.m.__timers(), 0, "a stood-down read armed a timer")
     NS.SetByPath("enabled", true)
+    assertTrue(lhCbs.HoldingsChanged ~= nil, "re-enabled: Loot History hooked")
 end)
 
 test("holdings: an unreadable holder or an unknown current character counts nothing elsewhere", function()

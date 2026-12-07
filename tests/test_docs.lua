@@ -2,8 +2,9 @@
 -- the module map against the TOC, the smoke page's index and pending sign-off against its checks,
 -- the hub's links to the designs and plans, and the README's word on the window redo's surfaces;
 -- Recipe Tree round 3's R5 adds its sign-off row, the retired Mats tree checks and its README answers.
--- The 2026-12-07 review (C07, C08, C09, C16) adds message-bus.md against the bus catalog, the hub's
--- tracker strata prose, .pkgmeta's agent-tooling ignore lines and scope.md's bank and alt counts.
+-- The 2026-12-07 review (C07, C08, C09, C16) adds message-bus.md against the bus catalog (and its
+-- Subscribers cells against the RegisterMessage call sites), the hub's tracker strata prose,
+-- .pkgmeta's agent-tooling ignore line and scope.md's bank and alt counts.
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 local Loader = dofile("tests/_kit/loader.lua")
@@ -157,6 +158,27 @@ local function smokeBlocks(smoke)
     return out
 end
 
+test("docs: the pending sign-off owes every unsigned smoke check a dated review added", function()
+    -- red under: SHOP-15 (2026-12-07 review C01) added with a blank Result and the sweep's sign-off
+    -- row owing SHOP-16 alone
+    local smoke = read("docs/smoke-tests.md")
+    local owed = {}
+    for _, line in ipairs(lines(section(smoke, "Pending sign-off"))) do
+        local ids = line:match("^| ([^|]-) | [^|]- |")
+        if ids then for id in pairs(expandIds(ids)) do owed[id] = true end end
+    end
+    local missing = {}
+    for _, b in ipairs(smokeBlocks(smoke)) do
+        local first = b.text:match("^[^\n]*")
+        local unsigned = b.text:find("Result:%s*$") or b.text:find("Result:%s*\n")
+        if not b.retired and first:find("%(%d%d%d%d%-%d%d%-%d%d review") and unsigned and not owed[b.id] then
+            missing[#missing + 1] = b.id
+        end
+    end
+    assertEqual(#missing, 0, "unsigned review checks not owed: " .. table.concat(missing, ", "))
+    assertOwed("the 2026-12-07 review sweep", "SHOP-15, SHOP-16")
+end)
+
 test("docs: no live smoke check sends the tester to the Mats tree", function()
     local smoke = read("docs/smoke-tests.md")
     local _, defined = smokeChecks(smoke)
@@ -288,6 +310,29 @@ test("docs: message-bus.md holds a row per catalog message; the hub summarizes a
         "common-tasks' add-a-message step names message-bus.md")
 end)
 
+test("docs: message-bus.md's Subscribers cell names every module that registers for the message", function()
+    -- red under: a table of Sender and Payload alone, its subscriber notes partial (BAGS_CHANGED naming
+    -- the trees and the mats bar only), while the hub says the page lists subscribers (2026-12-07 review)
+    local page = read("docs/message-bus.md")
+    assertTrue(page:find("| Message | Sender | Payload | Subscribers |", 1, true) ~= nil, "a Subscribers column")
+    local cells = {}
+    for _, line in ipairs(lines(page)) do
+        local name, last = line:match("^| `([%u_]+)` %(`Ka0s_TradeCraft_%w+`%) |.*| ([^|]*) |$")
+        if name then cells[name] = last end
+    end
+    local missing = {}
+    for _, path in ipairs(Loader.tocFiles("TradeCraft.toc")) do
+        if path:find("%.lua$") and not path:find("^libs/") then
+            for name in read(path):gmatch("RegisterMessage%(NS%.MSG%.([%u_]+)") do
+                if not (cells[name] or ""):find("`" .. path .. "`", 1, true) then
+                    missing[#missing + 1] = name .. " <- " .. path
+                end
+            end
+        end
+    end
+    assertEqual(#missing, 0, "subscribers not in message-bus.md: " .. table.concat(missing, ", "))
+end)
+
 test("docs: the hub's prose never says the tracker is MEDIUM or not toplevel (its register row rules)", function()
     local hub = read("docs/ARCHITECTURE.md")
     -- red under: Surface classification's "HUD strata, no Escape close, not toplevel" and Window
@@ -298,19 +343,13 @@ test("docs: the hub's prose never says the tracker is MEDIUM or not toplevel (it
     assertTrue(hub:find("NS.Constants.LAYERS", 1, true) ~= nil, "the prose points at NS.Constants.LAYERS")
 end)
 
-test("docs: .pkgmeta ignores every root agent-tooling directory present (packaging)", function()
+test("docs: .pkgmeta ignores the root .superpowers agent-tooling directory (packaging)", function()
+    -- Unconditional: the packager builds from the git tree, so probing the working tree for the
+    -- directory (untracked, holding only empty folders) made the case fail on a fresh clone.
+    -- .claude/ is gitignored and never reaches the packager, so it needs no ignore line.
     local pkg = read(".pkgmeta")
-    for _, dir in ipairs({ ".superpowers", ".claude" }) do
-        local ok, p = pcall(io.popen, "ls -d " .. dir .. " 2>/dev/null")
-        local present = false
-        if ok and p then
-            present = (p:read("*l") or "") ~= ""
-            p:close()
-        end
-        local listed = pkg:find("\n  %- " .. dir:gsub("%.", "%%.") .. "[%s\n]") ~= nil
-        -- red under: the root .superpowers/ present with no ignore line (2026-12-07 C09)
-        assertEqual(listed, present, dir .. (present and " is present and listed" or " is absent and not listed"))
-    end
+    -- red under: no ignore line for the root .superpowers/ (2026-12-07 C09)
+    assertTrue(pkg:find("\n  %- %.superpowers[%s\n]") ~= nil, ".pkgmeta lists .superpowers")
 end)
 
 test("docs: scope.md keeps bank and alt counts in scope through the two data addons' APIs", function()
