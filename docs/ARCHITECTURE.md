@@ -218,7 +218,7 @@ or a smoke row confirms them, and nothing has been run in the client yet. The fu
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (59 counted by the standard's grep, 2026-12-04, v0.2.0's M5) |
+| `compat-layer.md` | Present | The compat family (`core/Compat.lua`, `core/CompatMerchant.lua`) publishes three or more addon-specific shims (59 counted by the standard's grep, 2026-12-04, v0.2.0's M5) |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (74 at v0.2.0); the hub keeps a pointer |
 | `taint.md` | Present | Taint Notes passed 60 lines (76 at v0.2.0); the hub keeps a pointer |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |

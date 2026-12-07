@@ -167,13 +167,11 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (42)
+### test_recipe_list.lua (32)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
 - recipe list: the pip's number takes the recipe's difficulty color, the state's color without one
-- recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script
-- recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
 - recipe list: the pip sits left of the row's label
 - recipe list: header rows (no recipeInfo) untouched
 - recipe list: no field written to row
@@ -199,18 +197,23 @@ Total.
 - recipe list: a hook that failed is tried again on the next data-source change
 - recipe list: the whole recipe name takes its difficulty color, the client's own back without one
 - recipe list: every recipe row with reagents carries a pip, `0/N` when the bags hold none
+- recipe list: each recipe row shows its profit per craft at its right, the auction house's first, a loss in danger
+- recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
+- recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
+- recipe list: every pip draws in one pinned font and size, ×N and a/b alike
+
+### test_recipe_list_tip.lua (10)
+
+- recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script
+- recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
 - recipe list: the prefix area under the pointer shows the row's tooltip, not the client's skill-up one
 - recipe list: the row tooltip carries a mini skill bar under the reagents, none without thresholds
 - recipe list: the row tooltip opens left of the Professions window, the docked tree in its group
-- recipe list: each recipe row shows its profit per craft at its right, the auction house's first, a loss in danger
 - recipe list: RL.Fit cuts a line to a width with an ellipsis, keeping a suffix
 - recipe list: the row tooltip is one width, the profit under the skill bar, vendor always, auction when priced
 - recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text
 - recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-places only where it can
-- recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
-- recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
-- recipe list: every pip draws in one pinned font and size, ×N and a/b alike
 
 ### test_reagent_badges.lua (26)
 
@@ -628,7 +631,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (56)
+### test_shopping.lua (34)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -659,6 +662,14 @@ Total.
 - shopping: the window takes the plan's colon call and lists sold rows first
 - shopping: an item whose load failed reads Unknown item
 - shopping: an unlearned sub-recipe's vendor mats are not listed
+- shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
+- shopping: with Loot History, what the bank and alts hold is not left to buy
+- shopping: a bank withdraw does not take off an entry still short
+- shopping: turning Count the bank and alts on hides a covered entry and off shows it again
+- shopping: a data addon counting the bags twice hides an entry, never deletes it
+
+### test_shopping_window.lua (22)
+
 - shopping: titled TradeCraft - Shopping List; a companion with the close alone
 - shopping: the column header reads Item / Need / Price
 - shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
@@ -677,15 +688,10 @@ Total.
 - shopping window: movable and clamped on screen from its build
 - shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list
 - shopping window: each row's − + × under the pointer change the need and remove
-- shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
 - shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden
 - shopping: SHOP_ADD that adds nothing opens no list
 - shopping window: a drop anchored to another frame saves a point against the screen
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
-- shopping: with Loot History, what the bank and alts hold is not left to buy
-- shopping: a bank withdraw does not take off an entry still short
-- shopping: turning Count the bank and alts on hides a covered entry and off shows it again
-- shopping: a data addon counting the bags twice hides an entry, never deletes it
 
 ### test_tracker.lua (28)
 
@@ -952,7 +958,8 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 42 |
+| test_recipe_list.lua | 32 |
+| test_recipe_list_tip.lua | 10 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 17 |
@@ -972,7 +979,8 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 56 |
+| test_shopping.lua | 34 |
+| test_shopping_window.lua | 22 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |

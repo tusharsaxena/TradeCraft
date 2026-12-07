@@ -299,7 +299,7 @@ the plan's conservative defaults hold:
   from the tooltip's own `GetItem`. Whichever attaches is never removed, so the body gates on the
   stand-down. `/tc probe` lists `TooltipDataProcessor.AddTooltipPostCall` and `GameTooltip`; the
   diagnostics report names the mode. *Measured:* not yet.
-- **The merchant reads and the one buy** (the plan's M7, `core/Compat.lua`). The shopping window
+- **The merchant reads and the one buy** (the plan's M7, `core/CompatMerchant.lua`). The shopping window
   reads a merchant slot through `C_MerchantFrame.GetItemInfo(index)` (Retail's table: price for a
   stack of `stackCount`, `numAvailable` -1 for unlimited, `isPurchasable`), `GetMerchantItemID` and
   `GetMerchantItemMaxStack`, and buys with `BuyMerchantItem(index, qty)` from its Buy click alone.

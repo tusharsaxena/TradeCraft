@@ -30,13 +30,14 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 - C06 owner: add the settings gear to the shopping window (conform).
 - C14 owner: fix the spec to match the code; file a LibKa0s issue for function tooltips.
 - C17 refuted (stale local standards clone); no change.
+- G4 band dispositions (layout-§1, automated-tests-§4), re-measured after the refactor: `tests/test_shopping.lua` (1162) split into `test_shopping.lua` 547 + `test_shopping_window.lua` 543 over `tests/shopping_env.lua`; `tests/test_recipe_list.lua` (1160) split into `test_recipe_list.lua` 637 + `test_recipe_list_tip.lua` 388 over `tests/recipelist_env.lua`; `core/Compat.lua` (1002) split per compat's *When to split* into the root (937) + `core/CompatMerchant.lua` (79). Left in the band: `modules/RecipeList.lua` 1024. G8 writes its RESULTS.md Disposition cell: *peel next: the row tooltip (THE ROW'S TOOLTIP: tipTarget to rowLeave, its bar, width and holdings helpers) into its own module; 1024 after the C05 rowEnter extraction (review 2026-12-07)*.
 
 ## M4 fix groups (commit each, gate green)
 
 - [x] G1 Holdings stand-down + lazy hook + unreadable holder + RecipeTree timer (C02, C04, C10, C11)
 - [x] G2 Shopping: bags remove, holdings hide; cache key (C01)
 - [x] G3 SkinEscape + separator key (C12, C13)
-- [ ] G4 Complexity refactors + band dispositions (C05)
+- [x] G4 Complexity refactors + band dispositions (C05)
 - [ ] G5 Shopping window settings gear + smoke rows (C06)
 - [ ] G6 Docs: message-bus.md, hub strata, .pkgmeta, spec tooltip, scope (C07, C08, C09, C14, C16)
 - [ ] G7 Flyout SafeRegisterEvent (C18)

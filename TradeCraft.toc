@@ -54,6 +54,8 @@ core\CoreSetup.lua
 core\SkinSetup.lua
 # Conventional: NS.Compat, the client reads, called inside functions only.
 core\Compat.lua
+# Conventional: the compat family's merchant file, extending NS.Compat; directly after its root (compat).
+core\CompatMerchant.lua
 # Conventional: NS.Format (money, a drop chance), read inside functions only.
 core\Format.lua
 # LOAD-BEARING: NS.MSG and NS.bus; the catalog must exist before any module subscribes at load.
