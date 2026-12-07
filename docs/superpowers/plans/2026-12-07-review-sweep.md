@@ -10,8 +10,8 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 - [x] M1 — Standards audit -> `docs/audits/2026-12-07/`
 - [x] M2 — WoW review -> `docs/reviews/2026-12-07/`
 - [x] M3 — Collated findings (`docs/reviews/2026-12-07/COLLATED.md`) + owner Q&A recorded
-- [ ] M4 — Fixes implemented (one commit per fix group, gate green each time)
-- [ ] M5 — Adversarial verification of fixes, docs synced
+- [x] M4 — Fixes implemented (one commit per fix group, gate green each time)
+- [x] M5 — Adversarial verification of fixes, docs synced
 - [ ] M6 — Push, owner go-ahead, merge, cleanup (branch, stashes, worktrees)
 
 ## Green gate (every commit)
@@ -42,3 +42,4 @@ Resume rule: find the first unchecked box below and continue from it. Every chec
 - [x] G6 Docs: message-bus.md, hub strata, .pkgmeta, spec tooltip, scope (C07, C08, C09, C14, C16)
 - [x] G7 Flyout SafeRegisterEvent (C18)
 - [x] G8 Four-suite automated-test record (C05 tail)
+- [x] Review panel (correctness, standards, tests-and-docs): 12 issues, all fixed (incl. C15 perf scenarios, missed in grouping); gate 772/0/1
