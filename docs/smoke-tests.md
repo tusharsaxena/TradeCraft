@@ -30,7 +30,7 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
-| SHOP-1..15 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15) |
+| SHOP-1..16 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16) |
 | TRACK-1..9 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9) |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
@@ -898,7 +898,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   over it → the shopping window stays on top (HIGH); open the Settings panel over it → clicking
   either brings it to the front. Result:
 - **SHOP-9. The chrome.** With the shopping list open beside a merchant → the title band reads
-  "TradeCraft - Shopping List" (no "Ka0s") with the close mark alone (no settings mark); the column
+  "TradeCraft - Shopping List" (no "Ka0s") with the settings and close marks (SHOP-16); the column
   header band reads Item / Need / Price over the cells (no label over the boxes); the rows stripe
   every other row and wash on hover (the box's hover too); each row's tooltip opens beside the
   window and never over the merchant window, and names the item, its need, its price each and in all
@@ -937,6 +937,12 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   turn Count the bank and alts off → the row shows the bags' shortfall; on again → it hides; off →
   it is back. No Lua error.
   Result:
+- **SHOP-16. The settings mark** (2026-12-07 review C06). Open the shopping list beside a merchant
+  and again away from one with `/tc shop` → its title band shows the gear left of the close, both the
+  same size, and the title "TradeCraft - Shopping List" reads in full, not cut off and clear of both
+  marks; check two skins. Hover the gear → its tooltip says it opens the settings panel. Click it →
+  the settings panel opens on the Shopping and tracker page, in front of the shopping list (click
+  either to bring it forward, as SHOP-8). No Lua error. Result:
 
 ## Tracker
 
@@ -1008,3 +1014,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TREE-14, TREE-17, TREE-18, TREE-22..25, TREE-27, TREE-28, NAV-1..4, NAV-7, CARD-2, CARD-3, CARD-7..12, BAR-8, BAR-12, BAR-16, BAR-27, TEST-1 | Recipe Tree round 3 (R1 to R4, gathered at R5; branch `feat/2026-12-05-recipe-tree-round3`) | every check the round added or rewrote, in one list for the owner's pre-merge pass on WoW Forever: R1 the ItemTree skill bar, the icon header and the always-visible ↗ (CARD-2, CARD-8, CARD-9, CARD-10, NAV-1, NAV-7, TREE-24); R2 the 820 px window, the separated right pane and the fold mark (TREE-14, TREE-17, TREE-18, TREE-23, TREE-25, TREE-27, TREE-28); R3 the reagent card's Sources and Used in tabs (CARD-7, CARD-11, CARD-12, TEST-1); R4 the Mats tree retired, its job in the mat view (NAV-2..4, TREE-22, BAR-8, BAR-12, BAR-16, CARD-3, BAR-27; MATS-1..5 and NAV-5 retired). All have only the headless suite behind them; `SetVertexOffset` (the needle's triangles), the char-scope fold store across a `/reload` and ForeverDB's NPC `subname` and levels are unverified on WoW Forever |
 | TREE-13, TREE-26, TREE-31, TREE-32, ROWS-7..10, SHOP-11..13, TRACK-4, TRACK-7..9 | Recipe Tree round 5 (branch `feat/2026-12-06-recipe-tree-round5`) | the owner's in-game review of round 4: the side tab from `LargeSideTabButtonTemplate` (its `Icon`, `SetFillToInterior`, its checked art and ForeverCore stacking under a ProfessionsFrame child of ours), the row tooltip's re-hook (the probe counter is the evidence), the shopping list's drag, remembered point and open-on-add, the − + × controls, the tracker mark and its remembered close, the tree opening with every Professions window and the pip's difficulty color have only the headless suite behind them; round 5b's name color (a color call on the client's Label, and whether the client's own OnEnter / OnLeave reset it), the prefix cover (whether `SetMouseClickEnabled(false)` passes the click through), the tooltip's skill bar (its room in three blank lines at 0.75 scale), the tooltip's left side, the tracker over the tree and the − + × size likewise; all unverified on WoW Forever |
 | TREE-24, TREE-26, TREE-27, TREE-29..31, NAV-1, NAV-7, CARD-2, CARD-11, CARD-13..15, ROWS-7 | Recipe Tree round 4 (branch `feat/2026-12-06-recipe-tree-round4`) | the owner's feedback on round 3: the right pane on the window's fill, the rows' hover and selection, the ↗ gone (NAV-1, NAV-7 retired), the card's bands and stripes, its icon tooltip and slim pin, the Chance / Price column, the recipe row's reagent tooltip (a post-hook on the Blizzard row), the side button's slot among the side tabs (ForeverCore's, SkillUp's and whatever else is installed) and its tree icon, the border-width split to the footer, the stepper's removal and the root band's double-click have only the headless suite behind them; the side tabs' geometry reads and the row's `HookScript` are unverified on WoW Forever |
+| SHOP-16 | the 2026-12-07 review sweep (C06) | the shopping window's settings mark, its order beside the close, the title's room at 300 px and the Shopping and tracker page it opens have only the headless suite behind them; unverified on WoW Forever |

@@ -25,22 +25,38 @@ local function on(state, key)
     return state == key
 end
 
-test("shopping: titled TradeCraft - Shopping List; a companion with the close alone", function()
-    -- red under: the v0.1.0 "Buy missing mats" title, a settings mark on a companion, or a title bar
-    -- whose height is a copy of title.height (C.SHOP_WINDOW.TITLE_H, D7)
+test("shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both", function()
+    -- red under: the v0.1.0 "Buy missing mats" title, a companion with the close alone (C06: it opens
+    -- on MERCHANT_SHOW and from /tc shop and keeps its own point, so it owes the settings mark), a
+    -- settings mark opening any page but Shopping and tracker, or a title bar whose height is a copy
+    -- of title.height (C.SHOP_WINDOW.TITLE_H, D7)
     local c = setup({ items = { { id = F.ore } } })
     c.NS.Shopping:Add(KIT, 1)
     c.M.open()
     local SW = c.NS.ShoppingWindow
     local chrome = SW.Chrome()
     assertTrue(chrome ~= nil, "built through NS.TreeChrome")
-    assertEqual(chrome.title:GetText(), "TradeCraft - Shopping List")
-    assertEqual(chrome.title:GetText(), c.NS.TreeChrome.Title(c.NS.L["Shopping List"]))
+    local title = chrome.title
+    assertEqual(title:GetText(), "TradeCraft - Shopping List")
+    assertEqual(title:GetText(), c.NS.TreeChrome.Title(c.NS.L["Shopping List"]))
     local hb = chrome.hb
-    assertEqual(hb.settings, nil, "no settings mark on a companion")
-    assertEqual(hb.companion, true, "a companion window")
+    assertTrue(hb.companion ~= true, "not a companion")
+    assertTrue(hb.settings ~= nil, "the settings mark")
     assertTrue(hb.close ~= nil, "the close mark")
-    assertEqual(table.concat(hb.order, ","), "close", "the close alone")
+    assertEqual(table.concat(hb.order, ","), "settings,close", "settings, then close in the corner")
+    -- The centered title clears both marks at the window's width (7 px a character, as the card
+    -- layout test reads text): its right end at least 4 px left of the settings mark.
+    local H = c.NS.Widgets.HEADER
+    local barW = c.NS.Constants.SHOP_WINDOW.WIDTH - 2 * c.NS.TreeChrome.TITLE_INSET
+    local textW = #title:GetText() * 7
+    local marksW = H.PAD + #hb.order * H.SIZE + (#hb.order - 1) * H.GAP
+    assertEqual((title:GetPoint(1)), "CENTER", "centered on the title bar")
+    assertTrue((barW - textW) / 2 >= marksW + 4, "the title clears settings and close")
+    local realOpen, page = c.NS.OpenOptionsPanel, nil
+    c.NS.OpenOptionsPanel = function(key) page = key end
+    hb.settings:__fire("OnClick", "LeftButton")
+    c.NS.OpenOptionsPanel = realOpen
+    assertEqual(page, "shop", "the settings mark opens the Shopping and tracker page")
     hb.close:__fire("OnClick", "LeftButton")
     assertFalse(SW.IsShown(), "the close mark closes it")
     assertEqual(c.NS.Constants.SHOP_WINDOW.TITLE_H, nil, "no copy of title.height (D7 retired)")

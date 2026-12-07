@@ -670,7 +670,7 @@ Total.
 
 ### test_shopping_window.lua (22)
 
-- shopping: titled TradeCraft - Shopping List; a companion with the close alone
+- shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both
 - shopping: the column header reads Item / Need / Price
 - shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
 - shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>

@@ -274,20 +274,23 @@ persisted position) are not owed in full, and no deviation row is needed:
   screen and moves with Locked, so standalone-windows' primary-window marks apply (the settings mark
   opens the Shopping and tracker page). The tracker is 310 px wide, not the mockup's 270, so the
   centered title clears the three marks.
-- The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
-  at a vendor placed by an anchor to the merchant's right edge; since round 5 its title bar drags it
+- The **shopping window** (`modules/ShoppingWindow.lua`) is a secondary window, opened by an event
+  (MERCHANT_SHOW) and by a slash verb (`/tc shop`), with a saved position of its own. It is not a
+  companion of MerchantFrame: it fails standalone-windows' Owned and Bound tests (2026-12-07 review
+  C06, owner decision), so it carries the settings mark. At a vendor it is placed by an anchor to the
+  merchant's right edge; since round 5 its title bar drags it
   (always, no lock) and the drop is kept per character (`char.shopPoint`), used whenever it opens
   away from a vendor (the screen's center before any drop); it takes the window tier, SetToplevel and Escape
-  (UISpecialFrames). Since v0.2.0's M6 it is built on the shared chrome (`NS.TreeChrome`, as a
-  companion: `HeaderButtons` with `companion = true`, so the close mark alone and no settings mark),
-  titled `TradeCraft - Shopping List`, with the column header, striped rows, the action bar (Later
+  (UISpecialFrames), so the standalone-window placement rules need no register row. Since v0.2.0's
+  M6 it is built on the shared chrome (`NS.TreeChrome`; its marks are settings · close through
+  `HeaderButtons`, the settings mark opening the Shopping and tracker page, and no lock), titled `TradeCraft - Shopping List`, with the column header, striped rows, the action bar (Later
   and Buy) and the library Footer (the total, the version); its title bar takes `title.height`
   through the chrome, so the D7 copy (`C.SHOP_WINDOW.TITLE_H`) and its register row are gone. The Recipe tree is not a companion: since v0.2.0's M2 it is one primary window
   in both placements, movable (its docked title bar drags off to float), with a saved `tree.point`
   and the close, settings and lock marks. (v0.2.0's second primary window, the used-in tree, retired
   with round 3 R4; its drop point is dropped by the store's 2 -> 3 step.)
 
-If the owner reads either as a standalone window, these become Documented deviations rows.
+If the owner reads the tracker as a standalone window, that becomes a Documented deviations row.
 
 **Window strata (frame-layering-§1, T4).** The Recipe tree window and the shopping window are windows
 opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
