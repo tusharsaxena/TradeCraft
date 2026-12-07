@@ -43,7 +43,10 @@ round 3), the recipe card and the bar's new look. What was built in which milest
   into this repository; test fixtures use invented ids (990000 and up), and the mat categories are
   generated from wago.tools' `wowf` DB2 extract (`tools/seeds/matcats.py`, [validate-seeds.md](validate-seeds.md)).
 - **A simulator.** Test mode is the preview; there is no Sim mode.
-- **Count the bank or alts.** Counts are the character's bags only (TradeCraft#1).
+- **Record the bank or alts itself.** Bank and alt counts come only from Ka0s Loot History's or
+  Syndicator's public API; TradeCraft captures nothing. The guild bank, the warband bank, equipped
+  gear and auction listings never count, and the pip, ready-to-craft, the mats bar and the recipe
+  card stay bags-only ([known-limitations.md](known-limitations.md)).
 - **Buy without a click, or in combat.** The shopping window calls `BuyMerchantItem` only inside its
   Buy button's click, out of combat; nothing buys on its own.
 - **Hide recipe rows.** The Have mats filter dims; hiding needs a write into Blizzard's recipe list
@@ -52,6 +55,9 @@ round 3), the recipe card and the bar's new look. What was built in which milest
   through LibKa0s-ForeverDB-1.0. Of the other addons it sits beside, it reads only whether they are
   loaded (the diagnostics report), Auctionator's crafting frame, to place its buttons under it, and
   (v0.2.0, the owner's approval lifting v0.1's auction non-goal) Auctionator's auction prices through
-  its public API, `Auctionator.API.v1.GetAuctionPriceByItemID`, read when the card paints.
+  its public API, `Auctionator.API.v1.GetAuctionPriceByItemID`, read when the card paints. With
+  "Count the bank and alts" on, it also reads the bank and alt counts through Ka0s Loot History's
+  public API (`LootHistory.API.v1`) or Syndicator's (`Syndicator.API`), both reached through Compat
+  and only while that setting is on.
 - **Keep prices.** Prices are read when shown and never stored: no price history, no scan of its own,
   nothing in the SavedVariables.

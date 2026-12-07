@@ -65,8 +65,14 @@ already owned.
 - `NS.Craft:Owned(recipeID)`: the crafts possible with everything owned (the same simulation,
   its pool seeded from `Holdings:Owned`), memoized with the holdings generation.
 - Setting `list.elsewhere` (default on), on the Recipe list page, grayed with no source; its
-  tooltip names the source or recommends installing Loot History.
-- TOC `## OptionalDeps` gains `LootHistory, Syndicator`. `/tc probe` reports the source.
+  tooltip is fixed text: it names both data addons, recommends Loot History, and says the bags count
+  alone without either. (As built, 2026-12-07 review C14: the tooltip does not name the active
+  source, because LibKa0s v1.127.0's options rows take a string tooltip only, and a string computed
+  at load would be stale once Syndicator readies late. Naming it on hover waits on a LibKa0s
+  function tooltip, filed upstream as LibKa0s#133.)
+- TOC `## OptionalDeps` gains `LootHistory, Syndicator`. `/tc probe` reports whether each data
+  addon's API (`LootHistory.API.v1`, `Syndicator.API`) is reachable; the active source is named by
+  the diagnostics report (`/tc diagnostics`: `holdings: source=... active=...`).
 
 ## Left to the builder
 

@@ -812,7 +812,7 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_docs.lua (8)
+### test_docs.lua (12)
 
 - docs: the module map lists every file the TOC loads, in load order
 - docs: the smoke index's ID ranges match the checks the page defines
@@ -822,6 +822,10 @@ Total.
 - docs: the hub links every design spec and plan under docs/superpowers
 - docs: the README tells where the shopping list opens and how to keep, hide or move a mat
 - docs: the README tells where the Mats tree went and how the details pane folds
+- docs: message-bus.md holds a row per catalog message; the hub summarizes and links once
+- docs: the hub's prose never says the tracker is MEDIUM or not toplevel (its register row rules)
+- docs: .pkgmeta ignores every root agent-tooling directory present (packaging)
+- docs: scope.md keeps bank and alt counts in scope through the two data addons' APIs
 
 ### test_disabled.lua (10)
 
@@ -990,7 +994,7 @@ Total.
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
-| test_docs.lua | 8 |
+| test_docs.lua | 12 |
 | test_disabled.lua | 10 |
 | test_diagnostics.lua | 7 |
 | test_diagnostics_contract.lua | 8 |
@@ -1003,4 +1007,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **765** |
+| **Total** | **769** |

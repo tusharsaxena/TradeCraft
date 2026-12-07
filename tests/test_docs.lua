@@ -2,6 +2,8 @@
 -- the module map against the TOC, the smoke page's index and pending sign-off against its checks,
 -- the hub's links to the designs and plans, and the README's word on the window redo's surfaces;
 -- Recipe Tree round 3's R5 adds its sign-off row, the retired Mats tree checks and its README answers.
+-- The 2026-12-07 review (C07, C08, C09, C16) adds message-bus.md against the bus catalog, the hub's
+-- tracker strata prose, .pkgmeta's agent-tooling ignore lines and scope.md's bank and alt counts.
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
 local Loader = dofile("tests/_kit/loader.lua")
@@ -248,4 +250,78 @@ test("docs: the README tells where the Mats tree went and how the details pane f
         assertTrue(usage:find(needle, 1, true) ~= nil, "Usage names " .. needle)
     end
     assertTrue(not usage:lower():find("mats tree", 1, true), "Usage no longer names the Mats tree")
+end)
+
+-- every name in the strict catalog (core/Bus.lua's NS.MSG), read off its source lines
+local function busCatalog()
+    local out = {}
+    for _, line in ipairs(lines(read("core/Bus.lua"))) do
+        local name, wire = line:match('^%s+([%u_]+)%s*=%s*"(Ka0s_TradeCraft_%w+)"')
+        if name then out[#out + 1] = { name = name, wire = wire } end
+    end
+    return out
+end
+
+test("docs: message-bus.md holds a row per catalog message; the hub summarizes and links once", function()
+    local catalog = busCatalog()
+    assertTrue(#catalog > 10, "the catalog holds more than ten messages (the Tier 2 trigger)")
+    local f = io.open("docs/message-bus.md", "rb")
+    -- red under: no docs/message-bus.md, the 11 messages' table still in the hub alone (2026-12-07 C07)
+    assertTrue(f ~= nil, "docs/message-bus.md exists")
+    if not f then return end
+    f:close()
+    local page = read("docs/message-bus.md")
+    local missing = {}
+    for _, m in ipairs(catalog) do
+        if not page:find("| `" .. m.name .. "` (`" .. m.wire .. "`) |", 1, true) then
+            missing[#missing + 1] = m.name
+        end
+    end
+    assertEqual(#missing, 0, "no row in message-bus.md: " .. table.concat(missing, ", "))
+    local hub = read("docs/ARCHITECTURE.md")
+    local bus = section(hub, "Message Bus")
+    local _, links = bus:gsub("%(message%-bus%.md%)", "")
+    assertEqual(links, 1, "the hub's Message Bus links message-bus.md exactly once")
+    assertTrue(not bus:find("| Message | Sender | Payload |", 1, true), "the hub no longer copies the table")
+    assertTrue(hub:find("| `message-bus.md` | Present |", 1, true) ~= nil, "the map's row reads Present")
+    assertTrue(read("docs/common-tasks.md"):find("message-bus.md", 1, true) ~= nil,
+        "common-tasks' add-a-message step names message-bus.md")
+end)
+
+test("docs: the hub's prose never says the tracker is MEDIUM or not toplevel (its register row rules)", function()
+    local hub = read("docs/ARCHITECTURE.md")
+    -- red under: Surface classification's "HUD strata, no Escape close, not toplevel" and Window
+    -- strata's "The HUD pair (mats bar, tracker) stays `MEDIUM`" against STRATA.TRACKER = "HIGH"
+    -- (2026-12-07 C08)
+    assertTrue(not hub:find("not toplevel", 1, true), "no 'not toplevel' claim")
+    assertTrue(not hub:find("(mats bar, tracker) stays", 1, true), "no 'HUD pair stays MEDIUM' claim")
+    assertTrue(hub:find("NS.Constants.LAYERS", 1, true) ~= nil, "the prose points at NS.Constants.LAYERS")
+end)
+
+test("docs: .pkgmeta ignores every root agent-tooling directory present (packaging)", function()
+    local pkg = read(".pkgmeta")
+    for _, dir in ipairs({ ".superpowers", ".claude" }) do
+        local ok, p = pcall(io.popen, "ls -d " .. dir .. " 2>/dev/null")
+        local present = false
+        if ok and p then
+            present = (p:read("*l") or "") ~= ""
+            p:close()
+        end
+        local listed = pkg:find("\n  %- " .. dir:gsub("%.", "%%.") .. "[%s\n]") ~= nil
+        -- red under: the root .superpowers/ present with no ignore line (2026-12-07 C09)
+        assertEqual(listed, present, dir .. (present and " is present and listed" or " is absent and not listed"))
+    end
+end)
+
+test("docs: scope.md keeps bank and alt counts in scope through the two data addons' APIs", function()
+    local scope = read("docs/scope.md")
+    -- red under: "**Count the bank or alts.** Counts are the character's bags only" still out of
+    -- scope, and the outside-data bullet naming Auctionator alone (2026-12-07 C16)
+    assertTrue(not scope:find("Count the bank or alts.", 1, true), "no 'Count the bank or alts' exclusion")
+    for _, needle in ipairs({ "LootHistory.API.v1", "Syndicator.API" }) do
+        assertTrue(scope:find(needle, 1, true) ~= nil, "scope.md names " .. needle)
+    end
+    local readme = read("README.md")
+    assertTrue(not readme:find("The bank and other characters are not counted", 1, true),
+        "the README no longer says flatly that the bank and alts are not counted")
 end)
