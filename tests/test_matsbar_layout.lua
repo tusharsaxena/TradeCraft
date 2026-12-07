@@ -295,6 +295,30 @@ test("mats bar: in click mode a press outside the flyout closes it, a press on i
     assertFalse(fly:IsEventRegistered("GLOBAL_MOUSE_DOWN"), "and stops listening")
 end)
 
+test("mats bar: a refused flyout listener is recorded, not raised, and the flyout still opens", function()
+    -- red under: a raw fly:RegisterEvent(GLOBAL_MOUSE_DOWN) in BL.Open, its refusal raising out of
+    -- the open and never reaching NS.rejectedEvents (/debug, Diagnostics)
+    local B = bags(HELD)
+    B.NS.SetByPath("bar.flyout", "click")
+    local herb = B.NS.MatsBar.Icons()[1]
+    herb:__fire("OnClick", "LeftButton")
+    local fly = B.NS.MatsBarBar.Flyout()
+    herb:__fire("OnClick", "LeftButton")
+    assertFalse(fly:IsShown(), "closed again before the refusal is staged")
+    local calls = 0
+    rawset(fly, "RegisterEvent", function(_, event)
+        calls = calls + 1
+        error("refused " .. tostring(event))
+    end)
+    local ok = pcall(herb.__fire, herb, "OnClick", "LeftButton")
+    assertTrue(ok, "the open does not raise")
+    assertEqual(calls, 1, "the registration is still attempted")
+    assertTrue(fly:IsShown(), "the flyout opens")
+    local seen = false
+    for _, e in ipairs(B.NS.rejectedEvents) do if e == "GLOBAL_MOUSE_DOWN" then seen = true end end
+    assertTrue(seen, "the refusal is recorded in NS.rejectedEvents")
+end)
+
 test("mats bar: a category label is one step wide and one line", function()
     local B = bags(HELD)
     local b = B.NS.MatsBar.Icons()[1]

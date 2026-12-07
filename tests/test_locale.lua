@@ -175,3 +175,19 @@ test("locale: no key names a Mats tree (retired in round 3 R4)", function()
     assertTrue(#stray == 0, #stray .. " key(s) name the retired Mats tree:\n" .. table.concat(stray, "\n"))
     assertTrue(rawget(L, "Recipe tree \226\128\186") ~= nil, "the reagents' button key \"Recipe tree ›\"")
 end)
+
+test("locale: no format key is filled with empty strings to borrow its literal text", function()
+    -- red under: RecipeList's elsewhereNote taking its separator from L["%s · %s"]:format("", "")
+    -- (review 2026-12-07 C13); a translator who reorders the key would move the separator
+    local hits = {}
+    for _, rel in ipairs(addonFiles()) do
+        local f = assert(io.open(rel, "r"))
+        local n = 0
+        for line in f:lines() do
+            n = n + 1
+            if line:find('%]:format%(""%s*,%s*""') then hits[#hits + 1] = rel .. ":" .. n end
+        end
+        f:close()
+    end
+    assertTrue(#hits == 0, #hits .. " call site(s) format a key with empty strings:\n" .. table.concat(hits, "\n"))
+end)

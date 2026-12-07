@@ -18,7 +18,7 @@ local _, NS = ...
 -- out of combat only; "click" opens and
 -- closes it on a click, and a click with Shift or Alt still acts on the category's top item. A
 -- rebuild while it is open re-opens it on the same category (or closes it when that category went).
--- While it is open it listens for GLOBAL_MOUSE_DOWN, and a press outside it and its category button
+-- While it is open it listens for GLOBAL_MOUSE_DOWN (through NS.SafeRegisterEvent), and a press outside it and its category button
 -- closes it in either mode. It sits one strata above the bar (LAYERS.STRATA.HUD_POPUP), set once.
 --
 -- Its slots come from a pool of its own (LibKa0s-Pool-1.0 through NS.Pool) and are painted and
@@ -213,7 +213,9 @@ function BL.Open(btn, cat)
     fly:SetSize(laySlots(cat, look, dir))
     anchor(btn, dir, look)
     fly:Show()
-    fly:RegisterEvent(MOUSE_DOWN)
+    -- a refusal is recorded for /debug and Diagnostics rather than raised; re-registering while
+    -- open is idempotent, and Close's raw unregister of a refused name is harmless
+    NS.SafeRegisterEvent(fly, MOUSE_DOWN, nil, NS.rejectedEvents)
 end
 
 --- Close the flyout (a no-op while it is closed).

@@ -322,6 +322,19 @@ test("tree view: the Have cell of a short node carries the bank and alts chip; t
     local text = NS.TreeRows.CountText(herb)
     assertTrue(text:find(NS.Holdings.Mark("bank"), 1, true) ~= nil, "the bank chip: " .. text)
     assertTrue(text:find("0/2", 1, true) ~= nil, "then held/needed: " .. text)
+    -- red under: the chip's truncating r * 255 (|cffa9c7e6), a step off the tooltip's rounded
+    -- tc.elsewhere for the same token (review 2026-12-07 C12)
+    assertTrue(text:find(NS.SkinEscape("tc.elsewhere", NS.Holdings.Mark("bank") .. " 3"), 1, true) ~= nil,
+        "the chip is NS.SkinEscape's tc.elsewhere: " .. text)
+    -- the token's own default (0.663, 0.784, 0.902), as a skin that draws it unchanged would answer it
+    local realColor = NS.Skin.Color
+    NS.Skin.Color = function(name)
+        if name == "tc.elsewhere" then return unpack(NS.SKIN_TOKENS["tc.elsewhere"].default) end
+        return realColor(name)
+    end
+    local atDefault = NS.TreeRows.CountText(herb)
+    NS.Skin.Color = realColor
+    assertTrue(atDefault:find("|cffa9c8e6", 1, true) ~= nil, "tc.elsewhere rounded at its default: " .. atDefault)
     assertEqual(NS.TreeRows.CountText({ itemID = I.herb, have = 2, need = 2, bank = 3, alts = 0 }), "2/2",
         "the bags cover it: no chip")
     c.learn(I.potion)
@@ -329,5 +342,30 @@ test("tree view: the Have cell of a short node carries the bank and alts chip; t
     local status = NS.RecipeTree.View():Status()
     assertTrue(status:find(L["Fetch: %d"]:format(2), 1, true) ~= nil, "2 herbs to fetch from the bank: " .. status)
     c.m.LootHistory = nil
+    c.done()
+end)
+
+test("tree view: the Have cell reads every node shape, the chip's marks bank first, absent counts as 0", function()
+    -- red under: a refactor of TR.CountText (review 2026-12-07 C05) that reads a node shape another
+    -- way: an item root or mat not `Held: N`, an unknown need not `N/?`, the recipe root not blank,
+    -- an absent have, need, bank or alts not read as 0, or the chip's marks in another order or count
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local CT, Mark = NS.TreeRows.CountText, NS.Holdings.Mark
+    local function chip(mark, n) return NS.SkinEscape("tc.elsewhere", L["%s %s"]:format(mark, n)) end
+    assertEqual(CT({ usedIn = true, have = 4 }), L["Held: %d"]:format(4), "an item root holds")
+    assertEqual(CT({ mat = true }), L["Held: %d"]:format(0), "a mat with no have holds 0")
+    assertEqual(CT({ unknownNeed = true, have = 2, need = 9 }), L["%d/?"]:format(2), "an unknown need")
+    assertEqual(CT({ unknownNeed = true }), L["%d/?"]:format(0), "an unknown need with no have")
+    assertEqual(CT({ root = true, depth = -1, have = 1, need = 1 }), "", "the recipe root")
+    assertEqual(CT({}), "0/0", "nothing known: 0/0")
+    assertEqual(CT({ have = 1 }), "1/0", "no need: covered, no chip")
+    assertEqual(CT({ need = 3 }), "0/3", "no have and nothing elsewhere: no chip")
+    assertEqual(CT({ have = 1, need = 3, bank = 0, alts = 0 }), "1/3", "short, nothing elsewhere: no chip")
+    assertEqual(CT({ need = 3, alts = 2 }), L["%s %s"]:format(chip(Mark("alts"), 2), "0/3"), "the alts alone")
+    assertEqual(CT({ have = 1, need = 3, bank = 2 }), L["%s %s"]:format(chip(Mark("bank"), 2), "1/3"), "the bank alone")
+    assertEqual(CT({ have = 1, need = 3, bank = 2, alts = 5 }),
+        L["%s %s"]:format(chip(Mark("bank") .. Mark("alts"), 7), "1/3"), "both: bank then alts, the sum")
+    assertEqual(CT({ have = 3, need = 3, bank = 2, alts = 5 }), "3/3", "covered: no chip")
     c.done()
 end)

@@ -42,6 +42,8 @@ in its difficulty color) is
 built from [docs/superpowers/plans/2026-12-06-tradecraft-recipe-tree-round5.md](superpowers/plans/2026-12-06-tradecraft-recipe-tree-round5.md).
 The bank and alt counts (issues #1 and #3: read from Ka0s Loot History or Syndicator, never captured
 here) are [docs/superpowers/specs/2026-12-06-bank-alt-counts-design.md](superpowers/specs/2026-12-06-bank-alt-counts-design.md).
+The 2026-12-07 review sweep (the standards audit and the WoW review, collated and fixed) follows
+[docs/superpowers/plans/2026-12-07-review-sweep.md](superpowers/plans/2026-12-07-review-sweep.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
@@ -137,25 +139,11 @@ Profiles ([settings-panel.md](settings-panel.md)).
 
 ## Message Bus
 
-| Message | Sender | Payload |
-|---|---|---|
-| `TEST_MODE_CHANGED` (`Ka0s_TradeCraft_TestModeChanged`) | `core/TradeCraft.lua`, every test-mode edge | `on` (boolean) |
-| `HOLDINGS_CHANGED` (`Ka0s_TradeCraft_HoldingsChanged`) | `modules/Holdings.lua`, once per debounced change of the bank and alt counts (its data addon's callback, a bag bump, the `list.elsewhere` switch); the recipe list repaints, the open trees rebuild and the shopping list reconciles on it | the new generation (integer) |
-| `BAGS_CHANGED` (`Ka0s_TradeCraft_BagsChanged`) | `modules/Counts.lua`, once per debounced `BAG_UPDATE_DELAYED`; the open trees rebuild and the mats bar scans the bags again on it | the new generation (integer) |
-| `KNOWN_CHANGED` (`Ka0s_TradeCraft_KnownChanged`) | `modules/Known.lua`, a refresh that changed a learned set | `parentSkillLineID` |
-| `RECIPE_SELECTED` (`Ka0s_TradeCraft_RecipeSelected`) | `modules/RecipeTree.lua`, from EventRegistry's `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (M5); the Recipe tree follows it in both placements while it is not pinned | `recipeID` |
-| `TRACK_CHANGED` (`Ka0s_TradeCraft_TrackChanged`) | `modules/Tracker.lua` (M7), on add, remove or a count change | none |
-| `SHOP_CHANGED` (`Ka0s_TradeCraft_ShopChanged`) | `modules/Shopping.lua` (M7), on add, buy, remove or clear; the shopping window repaints | none |
-| `FDB_LOADED` (`Ka0s_TradeCraft_ForeverDBLoaded`) | `modules/TreeView.lua` after the first open's `LoadFull()` (M5); `modules/ReagentBadges.lua` repaints the recipe on screen on it and every open tree rebuilds | `ok` (boolean), `reason` |
-| `TREE_TOGGLE` (`Ka0s_TradeCraft_TreeToggle`) | `modules/ReagentBadges.lua`, the schematic's "Recipe tree ›" button (M4; renamed from `TREE_OPEN` in v0.2.0's M2); `modules/RecipeTree.lua` `RT.ToggleFromButton` hides the tree when it is shown, following and on that recipe, else shows that recipe | `recipeID` |
-| `SHOP_ADD` (`Ka0s_TradeCraft_ShopAdd`) | `modules/ReagentBadges.lua`, the schematic's "+ Shopping list" button (M4), and the Recipe tree's action bar (M5; the footer until v0.2.0's M3); `modules/Shopping.lua` subscribes (M7) | `recipeID`, `qty` |
-| `TRACK_ADD` (`Ka0s_TradeCraft_TrackAdd`) | `modules/TreeView.lua`, the Recipe tree action bar's "Track xN" (M5; the footer until v0.2.0's M3); `modules/Tracker.lua` subscribes (M7) | `recipeID`, `qty` |
-
-The catalog is strict (LibKa0s-Bus-1.0's `Catalog`), so a misspelled name raises. `NS.Bus` is the
-same table as `NS.MSG`, the spelling the plan's interfaces use. `modules/RecipeFacts.lua` subscribes
-to `KNOWN_CHANGED` (its cache); `modules/Known.lua` also invalidates it directly when a profession
-becomes readable. Round 3 R4 changed no message: the retired used-in window only ever subscribed
-through `NS.TreeView`'s open-view refreshes.
+Eleven messages in one strict catalog (`NS.MSG`, `core/Bus.lua`, over LibKa0s-Bus-1.0's `Catalog`,
+so a misspelled name raises); `NS.Bus` is the same table as `NS.MSG`. One publisher target
+(`NS.bus`) sends, and every consumer registers on its own target from `NS.NewBusTarget()`, all taken
+down by the stand-down. Each message's sender, payload and subscribers are in
+[message-bus.md](message-bus.md).
 
 ## Slash Commands
 
@@ -216,11 +204,11 @@ or a smoke row confirms them, and nothing has been run in the client yet. The fu
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | `core/Compat.lua` publishes three or more addon-specific shims (59 counted by the standard's grep, 2026-12-04, v0.2.0's M5) |
+| `compat-layer.md` | Present | The compat family (`core/Compat.lua`, `core/CompatMerchant.lua`) publishes three or more addon-specific shims (59 counted by the standard's grep, 2026-12-04, v0.2.0's M5) |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (74 at v0.2.0); the hub keeps a pointer |
 | `taint.md` | Present | Taint Notes passed 60 lines (76 at v0.2.0); the hub keeps a pointer |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
-| `message-bus.md` | Not applicable | Ten messages, not more than ten |
+| `message-bus.md` | Present | 11 messages, more than ten (2026-12-07) |
 
 ### Verification and record (documentation-§3)
 
@@ -265,33 +253,42 @@ The plan lists Skin as a page of its own; skinning-§3 puts the skin on General 
 standalone windows, so the standalone-window MUSTs (UISpecialFrames, SetToplevel, window tier,
 persisted position) are not owed in full, and no deviation row is needed:
 
-- The **tracker** (`modules/Tracker.lua`) is a T1 HUD element, like the mats bar: HUD strata, no
-  Escape close, not toplevel, moved by its title band and locked by the `tracker.locked` row, its drop
-  point persisted per character (`char.trackerPoint`). Since the window redo's R4 its title band
+- The **tracker** (`modules/Tracker.lua`) is a T1 HUD element, like the mats bar: no Escape close,
+  moved by its title band and locked by the `tracker.locked` row, its drop point persisted per
+  character (`char.trackerPoint`). Its strata and toplevel are not the T1 HUD's: they are a
+  Documented deviations row (frame-layering-§1, T1), set in `NS.Constants.LAYERS`
+  (`core/Constants.lua`, whose header comment lists every frame's tier). Since the window redo's R4
+  its title band
   (`NS.TreeChrome.BuildHud`) carries lock · settings · close: it is a display the player keeps on
   screen and moves with Locked, so standalone-windows' primary-window marks apply (the settings mark
   opens the Shopping and tracker page). The tracker is 310 px wide, not the mockup's 270, so the
   centered title clears the three marks.
-- The **shopping window** (`modules/ShoppingWindow.lua`) is a companion docked to MerchantFrame:
-  at a vendor placed by an anchor to the merchant's right edge; since round 5 its title bar drags it
+- The **shopping window** (`modules/ShoppingWindow.lua`) is a secondary window, opened by an event
+  (MERCHANT_SHOW) and by a slash verb (`/tc shop`), with a saved position of its own. It is not a
+  companion of MerchantFrame: it fails standalone-windows' Owned and Bound tests (2026-12-07 review
+  C06, owner decision), so it carries the settings mark. At a vendor it is placed by an anchor to the
+  merchant's right edge; since round 5 its title bar drags it
   (always, no lock) and the drop is kept per character (`char.shopPoint`), used whenever it opens
   away from a vendor (the screen's center before any drop); it takes the window tier, SetToplevel and Escape
-  (UISpecialFrames). Since v0.2.0's M6 it is built on the shared chrome (`NS.TreeChrome`, as a
-  companion: `HeaderButtons` with `companion = true`, so the close mark alone and no settings mark),
-  titled `TradeCraft - Shopping List`, with the column header, striped rows, the action bar (Later
+  (UISpecialFrames), so the standalone-window placement rules need no register row. Since v0.2.0's
+  M6 it is built on the shared chrome (`NS.TreeChrome`; its marks are settings · close through
+  `HeaderButtons`, the settings mark opening the Shopping and tracker page, and no lock), titled `TradeCraft - Shopping List`, with the column header, striped rows, the action bar (Later
   and Buy) and the library Footer (the total, the version); its title bar takes `title.height`
   through the chrome, so the D7 copy (`C.SHOP_WINDOW.TITLE_H`) and its register row are gone. The Recipe tree is not a companion: since v0.2.0's M2 it is one primary window
   in both placements, movable (its docked title bar drags off to float), with a saved `tree.point`
   and the close, settings and lock marks. (v0.2.0's second primary window, the used-in tree, retired
   with round 3 R4; its drop point is dropped by the store's 2 -> 3 step.)
 
-If the owner reads either as a standalone window, these become Documented deviations rows.
+If the owner reads the tracker as a standalone window, that becomes a Documented deviations row.
 
 **Window strata (frame-layering-§1, T4).** The Recipe tree window and the shopping window are windows
 opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's
 ruling of 2026-12-04. The Recipe tree is HIGH while floating; docked, it takes ProfessionsFrame's
 strata (`Compat.FrameStrata`, MEDIUM when unreadable), so it does not cover the panels pushed beside
-the Professions window (v0.2.0 plan D10, a register row; smoke row TREE-15). The HUD pair (mats bar, tracker) stays `MEDIUM`, and the flyout `HIGH` (`HUD_POPUP`).
+the Professions window (v0.2.0 plan D10, a register row; smoke row TREE-15). Every other frame's
+strata and level, the HUD's and the flyout's among them, are in the header comment of
+`NS.Constants.LAYERS` (`core/Constants.lua`); the tracker's is a Documented deviations row
+(frame-layering-§1, T1).
 
 ### Files over the 1500-line cap
 

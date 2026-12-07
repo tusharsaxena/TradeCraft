@@ -34,8 +34,8 @@ read_globals = {
   "GetTime",
   -- the mats bar (the plan's M6): the bag scan and the Shift+click chat link
   "C_Container", "ChatEdit_InsertLink", "ChatFrameUtil",
-  -- the extras (the plan's M7): the waypoint's world positions, the merchant (BuyMerchantItem only in
-  -- the shopping window's Buy click, and its money check) and the tooltip hook's fallback
+  -- the extras (the plan's M7): the waypoint's world positions, the merchant (core/CompatMerchant.lua:
+  -- BuyMerchantItem only in the shopping window's Buy click, and its money check) and the tooltip hook's fallback
   "CreateVector2D", "GetMerchantNumItems", "GetMerchantItemID", "C_MerchantFrame", "GetMerchantItemMaxStack",
   "BuyMerchantItem", "GetMoney", "GameTooltip",
   -- the recipe card (v0.2.0's M5): the Use text's spell and its late load, and Auctionator's public

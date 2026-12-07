@@ -1,7 +1,10 @@
 # Compat layer — Ka0s TradeCraft
 
-Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat`
-(`core/Compat.lua`, compat). ForeverDB's reads are LibKa0s-ForeverDB-1.0's and the recipe data
+Every client call this addon makes outside LibKa0s's majors goes through `NS.Compat`, the compat
+family (compat): `core/Compat.lua`, its root, and `core/CompatMerchant.lua`, the merchant file
+(`MerchantOpen`, `MerchantNumItems`, `MerchantItemID`, `MerchantItem`, `Money` and
+`BuyMerchantItem`), split out on 2026-12-07 when the family passed layout-§1's 1000-line on-notice
+line. Every other member below is the root's. ForeverDB's reads are LibKa0s-ForeverDB-1.0's and the recipe data
 LibKa0s-Recipes-1.0's; neither is repeated here.
 
 ## The rules

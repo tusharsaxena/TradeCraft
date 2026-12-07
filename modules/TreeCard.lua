@@ -77,15 +77,9 @@ function Card.Coins(copper)
     return text
 end
 
--- `text` in the color of `token` (an inline escape; the token as the skin draws it now). LibKa0s
--- publishes no escape helper (W.Escape is IconBrowser's internal seam, not a member), so this builds
--- its own. Baked into the cached lines, so a skin switch rebuilds them (repaintOnSkin).
-local function tint(token, text)
-    local r, g, b = NS.SkinColor(token)
-    if not r then return tostring(text) end
-    local function hex(x) return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5) end
-    return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), tostring(text))
-end
+-- `text` in the color of `token` (NS.SkinEscape). Baked into the cached lines, so a skin switch
+-- rebuilds them (repaintOnSkin).
+local tint = NS.SkinEscape
 
 local function itemName(id) return NS.Compat.ItemName(id) or L["Loading item %d"]:format(id) end
 

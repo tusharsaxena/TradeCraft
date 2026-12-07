@@ -5,17 +5,19 @@ local addonName, NS = ...
 -- it is for, its need and its price, a total of the ticked rows, and Later and Buy. A row the merchant
 -- does not sell is grayed, unticked, and reads "not sold here".
 --
--- THE CHROME is NS.TreeChrome's, as a companion: the title `TradeCraft - Shopping List` with the close
--- mark alone (no settings mark: a companion of the merchant window), the column header (an unlabeled
--- check column, Item, Need, Price), striped rows with a hover wash (S.ListRow, read from the pointer at
--- paint time) and a tooltip each (the item, its need, the vendor's stock when that is less, its price
--- each and in all, the recipes it is for), the action bar (the hint "Buy
--- missing mats" left, Later and Buy right) and the library Footer (the total left, `v<version>`
+-- THE CHROME is NS.TreeChrome's: the title `TradeCraft - Shopping List` with the settings and close
+-- marks (the settings mark opens the Shopping and tracker page). It is not a companion of the merchant
+-- window (standalone-windows): MERCHANT_SHOW and /tc shop open it, it opens away from a vendor too,
+-- and it keeps its own saved point, so it owes the settings mark. Below the title: the column
+-- header (an unlabeled check column, Item, Need, Price), striped rows with a hover wash (S.ListRow,
+-- read from the pointer at paint time) and a tooltip each (the item, its need, the vendor's stock
+-- when that is less, its price each and in all, the recipes it is for), the action bar (the hint
+-- "Buy missing mats" left, Later and Buy right) and the library Footer (the total left, `v<version>`
 -- right). The title bar takes the skin's title.height through the chrome (D7 retired).
 --
 -- ROUND 5: under the pointer each row shows − + × (NS.TreeChrome.QtyControls) left of the Need
--- column: − and + move the item's gross need by one (NS.Shopping:SetNeed; − down to what the bags hold
--- takes it off), × removes it. The title bar drags the window, always (no lock); the drop is kept
+-- column: − and + move the item's gross need by one (NS.Shopping:SetNeed; − down to what the bags,
+-- and the bank and alts while counted, hold takes it off), × removes it. The title bar drags the window, always (no lock); the drop is kept
 -- per character (char.shopPoint) and used whenever it opens away from a vendor.
 --
 -- BUYING: BuyMerchantItem (through NS.Compat.BuyMerchantItem) is called from one place, the Buy
@@ -452,7 +454,9 @@ local function build()
     frame = f
     chrome = NS.TreeChrome.Build(f, {
         title = NS.TreeChrome.Title(L["Shopping List"]), close = function() SW.Hide() end,
-        companion = true, columns = columns(), actions = true,
+        -- The settings mark opens the Shopping and tracker page (C06: not a companion, below).
+        settings = function() NS.OpenOptionsPanel("shop") end,
+        columns = columns(), actions = true,
         onDragStart = function() f:StartMoving() end,
         onDragStop = function()
             f:StopMovingOrSizing()

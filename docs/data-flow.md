@@ -75,13 +75,20 @@ and unregistered by the stand-down.
   while `IsReady()`, asked for the connected realms), else none. `Elsewhere(itemID)` is this
   character's bank and every other character's bags, bank and mail (never equipped, auctions, a guild
   or the warband bank), 0, 0 while there is no source or `list.elsewhere` is off; cached per holdings
-  generation. The generation bumps once per 0.2 s window on the source's change callback (Loot
-  History's `HoldingsChanged`, Syndicator's `BagCacheUpdate` and `MailCacheUpdate`, registered at
-  the stand-up), on `BAGS_CHANGED` and on the switch, and sends `HOLDINGS_CHANGED`. `NS.Craft:Owned`
+  generation. A Loot History holder whose `HolderInfo` raises or answers no table is skipped, and
+  with Syndicator's current character unknown nothing counts elsewhere (either could be the current
+  character's bags counted twice). The generation bumps once per 0.2 s window on the source's change
+  callback (Loot History's `HoldingsChanged`, Syndicator's `BagCacheUpdate` and `MailCacheUpdate`,
+  registered at the stand-up, or by the first read that finds a source ready only later), on a
+  change of source, on `BAGS_CHANGED` and on the switch, and sends `HOLDINGS_CHANGED`. The
+  stand-down forgets the pending timer and unregisters those callbacks (`Holdings:Unhook`); a change
+  arriving while stood down arms nothing, and the next stand-up registers them again. `NS.Craft:Owned`
   runs the same simulation as `Possible` with its pool seeded from `Holdings:Owned` (bags + bank +
   alts). Readers: the recipe list's `×N` hint (one space past the name's text, capped at the label's width) and tooltip lines (`RL.Owned`), the Recipe tree's Have
   chip and the roll-up's `fetch` (taken off gather and buy first; the footer's `Fetch: N`), and the
-  shopping list's left to buy. The pip, the tracker, the mats bar and the recipe card stay bags-only.
+  shopping list's left to buy (which the bank and alts only lower and hide: the bags alone remove an
+  entry, below). The per-item cache keys on the source, the holdings generation and the bag
+  generation, so no answer outlives a bag change. The pip, the tracker, the mats bar and the recipe card stay bags-only.
 
 ## The recipe list (the plan's M3)
 
@@ -424,10 +431,14 @@ and unregistered by the stand-down.
   `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
   needs it), then the recipe's tree at qty crafts and the GROSS need of its vendor leaves (a held or
   unlearned crafted reagent not looked through), summed into `char.shopping` by item (`need`, each
-  recipe named once), one chat line, `SHOP_CHANGED`. What is left to buy (`n`) is `need` less the
-  bags, read again on every read and on `BAGS_CHANGED`, so one held stack counts once across adds;
-  an entry whose `n` falls to 0 from above leaves (`SHOP_CHANGED`), one covered from its first add
-  stays at 0, out of sight. `MERCHANT_SHOW` matches what is left against the merchant
+  recipe named once), one chat line, `SHOP_CHANGED`. What is left to buy (`n`, what the list shows)
+  is `need` less the bags and, while `NS.Holdings` counts, the bank and alts; `bagsN` is `need` less
+  the bags alone. Both are read again on every read, on `BAGS_CHANGED` and on `HOLDINGS_CHANGED`,
+  so one held stack counts once across adds. Only the bags remove an entry: one whose `bagsN` falls
+  to 0 from above leaves (`SHOP_CHANGED`). One the bank and alts cover sits at `n` 0, stored and out
+  of sight, and shows again when `list.elsewhere` goes off or that stock is used (a stale bank count
+  after a withdraw, or the switch, never deletes it). An entry stored before `bagsN` reads its
+  stored `n` (no migration); one the bags covered from its first add stays at 0, out of sight. `MERCHANT_SHOW` matches what is left against the merchant
   (`NS.Compat.MerchantItem`: price per item, bundle size, stock in items, the most one purchase
   takes), n capped at a limited slot's stock; with any match and `shop.autoOpen`, the window opens
   beside MerchantFrame once a visit (`MERCHANT_UPDATE` retries it while the visit has not opened it;
@@ -529,7 +540,8 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   and rows of `bar.flyCols` past that (`NS.MatsBarBar.FlyoutLayout`), at `bar.flyScale` and
   `bar.flyGap`, clamped to the screen; a hover flyout closes `bar.flyCloseDelay` after the pointer
   leaves; a rebuild re-opens it on the same category. It sits one strata above the bar
-  (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open: a press
+  (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open (registered through `NS.SafeRegisterEvent`, a
+  refusal landing in `NS.rejectedEvents`): a press
   outside it and its category button closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's tooltip
   is the game's item tooltip beside the bar (beside the bar and its flyout for a flyout slot) with

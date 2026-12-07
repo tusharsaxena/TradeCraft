@@ -152,6 +152,20 @@ function NS.SkinColor(name)
     return r, g, b, a
 end
 
+--- `text` in the color of `token` as an inline escape (the token as the skin draws it now; alpha
+--- dropped, each channel clamped to [0, 1] and rounded), or `tostring(text)` for a token the skin
+--- leaves alone. LibKa0s publishes no escape helper (W.Escape is IconBrowser's internal seam, not a
+--- member), so this builds its own. A caller that caches the result rebuilds it on a skin switch.
+--- @param token string
+--- @param text any
+--- @return string
+function NS.SkinEscape(token, text)
+    local r, g, b = NS.SkinColor(token)
+    if not r then return tostring(text) end
+    local function hex(x) return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5) end
+    return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), tostring(text))
+end
+
 --- True while Ignore settings panel is applied for this owner (Skin:GetIgnore).
 function NS.SkinPanelIgnored()
     if not Skin or type(Skin.GetIgnore) ~= "function" then return false end

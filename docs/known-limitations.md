@@ -40,7 +40,11 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   stay bags-only ("craft now"). The Recipe tree's wider Have column (the chip's room) is chosen when a
   view is built: after turning Count the bank and alts on or off, or installing a data addon, it
   takes effect on the next `/reload`. The alts icon (`INV_Misc_GroupNeedMore`) is unconfirmed on the
-  WoW Forever client (smoke ROWS-12).
+  WoW Forever client (smoke ROWS-12). On the shopping list the bank and alts only hide an entry:
+  one they cover stays stored, out of sight, until the bags cover it, and shows again when the
+  setting goes off or that stock is used (only Remove, Clear, the window's − down to what is held, the bank and alts included, or the bags
+  take it off). Right after
+  a bank withdraw, the data addon's old bank count can hide a row for a moment (smoke SHOP-15).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as
   known sub-recipes until the saved data is cleared. Pruning it waits on reading which lines
   `GetProfessions` lists on WoW Forever (a `/tc probe` fact; [forever-quirks.md](forever-quirks.md)).

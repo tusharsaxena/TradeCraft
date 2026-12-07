@@ -19,7 +19,8 @@
 
 - Add the constant to `NS.MSG` in `core/Bus.lua` with its sender and payload in a comment.
 - Send with `NS.bus:SendMessage(NS.MSG.X, ...)`; subscribe on a target from `NS.NewBusTarget()`.
-- Add its row to `ARCHITECTURE.md`'s Message Bus table and to `test_bus`.
+- Add its row to the table in [message-bus.md](message-bus.md) (the hub keeps only a summary) and to
+  `test_bus`.
 
 ## Add a game event
 

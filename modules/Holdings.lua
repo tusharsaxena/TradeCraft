@@ -15,11 +15,18 @@ local _, NS = ...
 -- History holder counts.
 --
 -- ACTIVE while a source answers and the list.elsewhere setting is on. Counts are cached per
--- generation. The generation bumps once per debounce window (Holdings.DEBOUNCE): a change callback
--- of the source (Loot History's HoldingsChanged; Syndicator's BagCacheUpdate and MailCacheUpdate,
--- hooked once at stand-up, Hook), a bag bump (BAGS_CHANGED) or the switch; each bump sends
--- HOLDINGS_CHANGED with the new generation. Every read is pcall'd: a raising data addon reads as
--- nothing elsewhere.
+-- generation, keyed on the bag generation too (NS.Counts:Generation) so no answer outlives a bag
+-- change waiting on this module's own debounced bump. The generation bumps once per debounce
+-- window (Holdings.DEBOUNCE): a change callback of the source (Loot History's HoldingsChanged;
+-- Syndicator's BagCacheUpdate and MailCacheUpdate, hooked at stand-up, or on the first read that
+-- finds a source that became ready later, Hook), a change of source, a bag bump (BAGS_CHANGED) or the switch; each bump sends HOLDINGS_CHANGED with
+-- the new generation. The stand-down unregisters those callbacks (Unhook), and a change arriving
+-- while stood down arms nothing (slash-commands-§7).
+--
+-- Every read is pcall'd: a raising data addon reads as nothing elsewhere. A Loot History holder
+-- whose HolderInfo raises or answers no table is skipped (it might be the current character, whose
+-- bags NS.Counts already has); with Syndicator's current character unknown nothing counts
+-- elsewhere, for the same reason.
 
 NS.Holdings = NS.Holdings or {}
 local H = NS.Holdings
@@ -28,21 +35,39 @@ H.DEBOUNCE = 0.2   -- seconds, as NS.Counts'
 
 local generation = 0
 local cache = {}         -- itemID -> { bank, alts }
-local cacheKey           -- the source and generation the cache was filled under
+local cacheKey           -- the source, generation and bag generation the cache was filled under
 local pending            -- the armed AceTimer handle
-local hooked = {}        -- source -> true once its callbacks are registered
+local hooked = {}        -- source -> true once its callbacks were registered (tried) this stand-up
+local hookedLH           -- the Loot History API table HoldingsChanged was registered on
+local hookedReg          -- the Syndicator registry BagCacheUpdate / MailCacheUpdate were registered on
+local lastSource         -- the source last seen (seeded at stand-up); a change bumps the generation
 
 local function num(v)
     v = tonumber(v)
     return v and v > 0 and math.floor(v) or 0
 end
 
---- The data addon the counts come from: "loothistory", "syndicator", or nil with neither ready.
---- @return string|nil
-function H:Source()
+-- The source as it stands, with no side effect.
+local function current()
     if NS.Compat.LootHistoryAPI() then return "loothistory" end
     if NS.Compat.SyndicatorAPI() then return "syndicator" end
     return nil
+end
+
+--- The data addon the counts come from: "loothistory", "syndicator", or nil with neither ready.
+--- While standing up, a source that became ready after the stand-up is hooked here, and a change
+--- of source arms one debounced bump (the owned-crafts memo keys on the generation).
+--- @return string|nil
+function H:Source()
+    local source = current()
+    if (source ~= lastSource or (source and not hooked[source])) and not NS.IsStoodDown() then
+        if source and not hooked[source] then H:Hook() end
+        if source ~= lastSource then
+            lastSource = source
+            H:Changed()
+        end
+    end
+    return source
 end
 
 --- Whether the bank and alts count: a source answers and the list.elsewhere setting is on.
@@ -58,8 +83,8 @@ local function fromLootHistory(api, itemID)
     local bank, alts = 0, 0
     for holder, cs in pairs(per) do
         local okInfo, info = pcall(api.HolderInfo, holder)
-        info = okInfo and type(info) == "table" and info or {}
-        if type(cs) == "table" and not info.isWarband then
+        -- an unreadable holder is skipped: it may be the current character, already in the bags
+        if okInfo and type(info) == "table" and type(cs) == "table" and not info.isWarband then
             if info.isCurrent then
                 bank = bank + num(cs.bank)
             else
@@ -76,7 +101,8 @@ local function fromSyndicator(api, itemID)
     local ok, info = pcall(api.GetInventoryInfoByItemID, itemID, true, false)
     if not ok or type(info) ~= "table" or type(info.characters) ~= "table" then return 0, 0 end
     local okMe, me = pcall(api.GetCurrentCharacter)
-    me = okMe and me or nil
+    -- no current character, no split: every character would count as an alt, the bags twice
+    if not okMe or type(me) ~= "string" then return 0, 0 end
     local bank, alts = 0, 0
     for _, ch in ipairs(info.characters) do
         if type(ch) == "table" then
@@ -97,7 +123,7 @@ end
 function H:Elsewhere(itemID)
     if type(itemID) ~= "number" or not H:Active() then return 0, 0 end
     local source = H:Source()
-    local key = source .. ":" .. generation
+    local key = source .. ":" .. generation .. ":" .. NS.Counts:Generation()
     if key ~= cacheKey then cache, cacheKey = {}, key end
     local hit = cache[itemID]
     if not hit then
@@ -159,37 +185,60 @@ local function bump()
     NS.bus:SendMessage(NS.MSG.HOLDINGS_CHANGED, generation)
 end
 
---- Arm one debounced bump (the window's later calls are absorbed).
+--- Arm one debounced bump (the window's later calls are absorbed); nothing while stood down.
 function H:Changed()
-    if pending then return end
+    if pending or NS.IsStoodDown() then return end
     pending = NS.addon:ScheduleTimer(bump, H.DEBOUNCE)
 end
 
 local function onChange() H:Changed() end
 
---- Register the sources' change callbacks, once each (the stand-up; a source that loads later is
---- hooked on the next).
+--- Register the ready sources' change callbacks, tried once each per stand-up (from the stand-up,
+--- and from H:Source for a source that became ready later). The tables registered on are kept for
+--- Unhook: Compat's accessors answer nil once a source stops answering, which would strand them.
 function H:Hook()
     local lh = NS.Compat.LootHistoryAPI()
-    if lh and not hooked.loothistory and type(lh.RegisterCallback) == "function" then
-        hooked.loothistory = pcall(lh.RegisterCallback, H, "HoldingsChanged", onChange) or nil
+    if lh and not hooked.loothistory then
+        hooked.loothistory = true
+        if type(lh.RegisterCallback) == "function" and pcall(lh.RegisterCallback, H, "HoldingsChanged", onChange) then
+            hookedLH = lh
+        end
     end
     local _, reg = NS.Compat.SyndicatorAPI()
-    if reg and not hooked.syndicator and type(reg.RegisterCallback) == "function" then
-        local ok1 = pcall(reg.RegisterCallback, reg, "BagCacheUpdate", onChange, H)
-        local ok2 = pcall(reg.RegisterCallback, reg, "MailCacheUpdate", onChange, H)
-        hooked.syndicator = (ok1 and ok2) or nil
+    if reg and not hooked.syndicator then
+        hooked.syndicator = true
+        if type(reg.RegisterCallback) == "function" then
+            local ok1 = pcall(reg.RegisterCallback, reg, "BagCacheUpdate", onChange, H)
+            local ok2 = pcall(reg.RegisterCallback, reg, "MailCacheUpdate", onChange, H)
+            if ok1 or ok2 then hookedReg = reg end
+        end
     end
+end
+
+--- Unregister every callback Hook registered (Loot History v1's UnregisterCallback(owner, event),
+--- CallbackHandler; Syndicator's reg:UnregisterCallback(event, owner), CallbackRegistryMixin), each
+--- pcall'd, and forget them all so the next stand-up registers again.
+function H:Unhook()
+    if hookedLH then pcall(hookedLH.UnregisterCallback, H, "HoldingsChanged") end
+    if hookedReg then
+        pcall(hookedReg.UnregisterCallback, hookedReg, "BagCacheUpdate", H)
+        pcall(hookedReg.UnregisterCallback, hookedReg, "MailCacheUpdate", H)
+    end
+    hookedLH, hookedReg, hooked = nil, nil, {}
 end
 
 local target = NS.NewBusTarget()
 if target then target:RegisterMessage(NS.MSG.BAGS_CHANGED, onChange) end
 
 NS.STAND_DOWN = NS.STAND_DOWN or {}
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() pending = nil end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    pending = nil
+    H:Unhook()
+end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     H:Hook()
+    lastSource = current()   -- this bump covers it: the first read arms no second one
     generation = generation + 1
     cache, cacheKey = {}, nil
 end

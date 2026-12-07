@@ -594,7 +594,8 @@ function RT.OnHostShown(shown)
     if shown then NS.TreeReopen.Update() end   -- the button first: the tree's edge read counts it
     hostShown(shown)
     NS.TreeReopen.Update()
-    if shown then NS.addon:ScheduleTimer(function() NS.TreeReopen.Update() end, 0) end
+    -- no timer while stood down (slash-commands-§7): the button is down with the addon anyway
+    if shown and running() then NS.addon:ScheduleTimer(function() NS.TreeReopen.Update() end, 0) end
 end
 
 hostShown = function(shown)

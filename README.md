@@ -3,7 +3,7 @@
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-754%2F754_passing-green)
+![Tests](https://img.shields.io/badge/Tests-772%2F772_passing-green)
 
 WoW Forever only. TradeCraft works on WoW Forever's Professions window and reads its recipe and source data from LibKa0s-Recipes and the ForeverDB addon, and that data only exists on WoW Forever.
 
@@ -45,7 +45,7 @@ Everything else is on the addon's page under Settings, AddOns, and `/tc help` (o
 
 ## How the mats and sources work
 
-- Your bags are counted after they settle, a fifth of a second after the last change, so looting a pile of items counts once. The bank and other characters are not counted.
+- Your bags are counted after they settle, a fifth of a second after the last change, so looting a pile of items counts once. Without Ka0s Loot History or Syndicator, the bank and other characters are not counted.
 - A recipe's mark compares its mats with your bags. The blue `+N` also tries the recipes you know for its missing mats, up to four sub-recipes deep, using each item in your bags only once.
 - Sources come from two places. The recipe data that ships with the addon knows what is crafted and from what. ForeverDB, if you have it, adds vendors, drops, nodes and containers. A reagent counts as Crafted when a recipe makes it, else Gathered when a profession gathers it (a herb or mining node, skinning, or a herb, ore, stone, leather or fish trade good), else Vendor if someone sells it without a limit, else a mob drop or container, and a vendor who sells it in limited stock counts only when that is the only source.
 - ForeverDB is optional. TradeCraft never loads it at login and never from a tooltip. The first recipe you select in a session loads it, out of combat (in a fight it waits until the fight ends). ForeverDB (Full), which adds drop rates and map spots, loads only the first time you open the Recipe tree, and the Recipe tree page can tell it never to load.

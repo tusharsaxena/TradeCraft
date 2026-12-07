@@ -42,7 +42,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --              host's own strata (Compat.FrameStrata, MEDIUM when unreadable: v0.2.0 plan D10);
 --              toplevel, clamped; its title-bar marks at + CHROME and its test strip at + OVERLAY;
 --   T4 window  the shopping window (modules/ShoppingWindow.lua), HIGH (the same ruling), toplevel,
---              clamped, beside MerchantFrame; its close mark at + CHROME
+--              clamped, beside MerchantFrame; its settings and close marks at + CHROME
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
 --   follower   the Recipe tree's 1x1 follower (modules/RecipeTree.lua), parented to ProfessionsFrame
 --              so its OnShow / OnHide track the host; it draws nothing

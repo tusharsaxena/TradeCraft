@@ -7,9 +7,12 @@ local _, NS = ...
 -- Professions window's recipe list and its row initializer (the plan's M3), and its SchematicForm,
 -- the hooks the reagent badges hang on, Auctionator's frame under the reagents and the map reads of
 -- the badges' detail line (the plan's M4), the mats bar's bag scan and links (M6), and the extras'
--- world positions and merchant (M7), and the recipe card's reads (v0.2.0's M5): the skill thresholds,
--- the player's skill, an item's Use text and sell price, and Auctionator's auction price, and the
--- card's paint reads (round 3 R1): a vertical gradient, a triangle cut from a texture, a spell's icon.
+-- world positions (M7), and the recipe card's reads (v0.2.0's M5): the skill thresholds, the
+-- player's skill, an item's Use text and sell price, and Auctionator's auction price, and the card's
+-- paint reads (round 3 R1): a vertical gradient, a triangle cut from a texture, a spell's icon.
+--
+-- THE COMPAT FAMILY (compat): this file, the root, and core/CompatMerchant.lua (the merchant window
+-- and its slots, the player's money and the one buy), which loads directly after it.
 --
 -- THE RULES: globals read bare at call time, a value that may be secret meets nothing but IsSecret
 -- first, a missing API answers its documented absent value and never raises.
@@ -483,13 +486,6 @@ function Compat.EdgeColumn(pf, skip, maxSize)
     return out
 end
 
---- Whether the merchant window is open (MerchantFrame shown; false without it or when forbidden).
---- @return boolean
-function Compat.MerchantOpen()
-    local f = MerchantFrame
-    return f ~= nil and not Compat.Forbidden(f) and Compat.Shown(f) == true
-end
-
 --- The map the player stands on (C_Map.GetBestMapForUnit("player")), or nil.
 --- @return number|nil
 function Compat.PlayerMap()
@@ -592,7 +588,7 @@ function Compat.InsertLink(link)
     return false
 end
 
--- ── the extras' reads (the plan's M7): world positions, the merchant ────────────────────────
+-- ── the extras' reads (the plan's M7): world positions ─────────────────────────────────────
 
 local function xyOf(pos)
     if Compat.IsSecret(pos) or type(pos) ~= "table" then return nil end
@@ -629,58 +625,6 @@ function Compat.PlayerWorldPos()
     return Compat.MapWorldPos(map, x, y)
 end
 
---- How many items the open merchant lists (GetMerchantNumItems), 0 without the API.
---- @return integer
-function Compat.MerchantNumItems()
-    if type(GetMerchantNumItems) ~= "function" then return 0 end
-    return plainNumber(GetMerchantNumItems()) or 0
-end
-
---- The item at merchant slot `index` (GetMerchantItemID), or nil.
---- @return number|nil
-function Compat.MerchantItemID(index)
-    if type(index) ~= "number" or type(GetMerchantItemID) ~= "function" then return nil end
-    return plainNumber(GetMerchantItemID(index))
-end
-
--- C_MerchantFrame.GetItemInfo's record for `index`, or nil.
-local function merchantInfo(index)
-    local api = C_MerchantFrame
-    if type(api) ~= "table" or type(api.GetItemInfo) ~= "function" then return nil end
-    local ok, info = pcall(api.GetItemInfo, index)
-    if not ok or Compat.IsSecret(info) or type(info) ~= "table" then return nil end
-    return info
-end
-
---- What merchant slot `index` offers: { itemID, price (copper per item), stack (the items one
---- bundle holds, its stackCount), available (items in stock: numAvailable bundles times stack; -1
---- for unlimited), maxStack (the most one purchase takes), purchasable }, or nil (an empty slot, a
---- missing API, a secret). A Classic-derived merchant sells a bundle item in whole bundles and
---- counts its limited stock in bundles (docs/forever-quirks.md, unverified on WoW Forever).
---- @param index number
---- @return table|nil
-function Compat.MerchantItem(index)
-    local id = Compat.MerchantItemID(index)
-    local info = id and merchantInfo(index)
-    if not info then return nil end
-    local price = plainNumber(info.price) or 0
-    local per = math.max(1, math.floor(plainNumber(info.stackCount) or 1))
-    local maxStack = type(GetMerchantItemMaxStack) == "function" and plainNumber(GetMerchantItemMaxStack(index))
-    local avail = plainNumber(info.numAvailable) or -1
-    local buyable = info.isPurchasable
-    return {
-        itemID = id, price = price / per, stack = per, available = avail >= 0 and avail * per or -1,
-        maxStack = math.max(1, maxStack or 1), purchasable = Compat.IsSecret(buyable) or buyable ~= false,
-    }
-end
-
---- The player's money in copper (GetMoney), or nil without the API or for a secret.
---- @return number|nil
-function Compat.Money()
-    if type(GetMoney) ~= "function" then return nil end
-    return plainNumber(GetMoney())
-end
-
 --- `copper` (a whole number of copper, 0 or more) as the game draws money, with its gold, silver and
 --- copper coin icons (C_CurrencyInfo.GetCoinTextureString, else the older global of the same name);
 --- nil without either, for a non-string answer or a secret (the caller writes the plain text).
@@ -692,15 +636,6 @@ function Compat.CoinText(copper)
     local ok, text = pcall(api, copper)
     if not ok or Compat.IsSecret(text) or type(text) ~= "string" or text == "" then return nil end
     return text
-end
-
---- Buy `qty` of merchant slot `index` (BuyMerchantItem). The shopping window's Buy click is the
---- one caller (modules/ShoppingWindow.lua). False without the API.
---- @return boolean
-function Compat.BuyMerchantItem(index, qty)
-    if type(BuyMerchantItem) ~= "function" or type(index) ~= "number" or type(qty) ~= "number" then return false end
-    BuyMerchantItem(index, qty)
-    return true
 end
 
 -- ── the recipe card's reads (v0.2.0's M5) ──────────────────────────────────────────────────

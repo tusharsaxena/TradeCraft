@@ -85,22 +85,25 @@ local function tint(fs, token)
     if r then fs:SetTextColor(r, g, b, a) end
 end
 
+-- The chip (TradeCraft #1, #3, option A): where the rest of a short node is, how many, in
+-- tc.elsewhere; the bank's mark before the alts'.
+local function elsewhereChip(bank, alts)
+    local mark = (bank > 0 and NS.Holdings.Mark("bank") or "") .. (alts > 0 and NS.Holdings.Mark("alts") or "")
+    return NS.SkinEscape("tc.elsewhere", L["%s %s"]:format(mark, bank + alts))
+end
+
 --- A node's count as the Have cell reads it.
 --- @param node table
 --- @return string
 function TR.CountText(node)
-    if node.usedIn or node.mat then return L["Held: %d"]:format(node.have or 0) end
-    if node.unknownNeed then return L["%d/?"]:format(node.have or 0) end
+    local have, need = node.have or 0, node.need or 0
+    if node.usedIn or node.mat then return L["Held: %d"]:format(have) end
+    if node.unknownNeed then return L["%d/?"]:format(have) end
     if node.root and node.depth == -1 then return "" end   -- round 5b: no count since the stepper went
-    local count = L["%d/%d"]:format(node.have or 0, node.need or 0)
+    local count = L["%d/%d"]:format(have, need)
     local bank, alts = node.bank or 0, node.alts or 0
-    if (node.have or 0) >= (node.need or 0) or bank + alts <= 0 then return count end
-    -- The chip (TradeCraft #1, #3, option A): where the rest is, how many, in tc.elsewhere.
-    local mark = (bank > 0 and NS.Holdings.Mark("bank") or "") .. (alts > 0 and NS.Holdings.Mark("alts") or "")
-    local r, g, b = NS.SkinColor("tc.elsewhere")
-    local chip = L["%s %s"]:format(mark, bank + alts)
-    if r then chip = ("|cff%02x%02x%02x%s|r"):format(r * 255, g * 255, b * 255, chip) end
-    return L["%s %s"]:format(chip, count)
+    if have >= need or bank + alts <= 0 then return count end
+    return L["%s %s"]:format(elsewhereChip(bank, alts), count)
 end
 
 --- A node's source kind: its word and its badge token.

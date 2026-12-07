@@ -30,7 +30,7 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
-| SHOP-1..14 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14) |
+| SHOP-1..16 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16) |
 | TRACK-1..9 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9) |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
@@ -898,7 +898,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   over it → the shopping window stays on top (HIGH); open the Settings panel over it → clicking
   either brings it to the front. Result:
 - **SHOP-9. The chrome.** With the shopping list open beside a merchant → the title band reads
-  "TradeCraft - Shopping List" (no "Ka0s") with the close mark alone (no settings mark); the column
+  "TradeCraft - Shopping List" (no "Ka0s") with the settings and close marks (SHOP-16); the column
   header band reads Item / Need / Price over the cells (no label over the boxes); the rows stripe
   every other row and wash on hover (the box's hover too); each row's tooltip opens beside the
   window and never over the merchant window, and names the item, its need, its price each and in all
@@ -929,6 +929,20 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **SHOP-14. What the bank holds is not left to buy** (issues #1 and #3). With Ka0s Loot History, add a
   recipe whose vendor mat the bank partly holds → its row asks for the rest only; one the bank or an
   alt covers whole does not appear. Result: pass (owner, WoW Forever, 2026-12-07).
+- **SHOP-15. The bank and alts hide an entry; only the bags remove it** (2026-12-07 review C01).
+  With Ka0s Loot History and Count the bank and alts on, add a recipe needing 6 of a vendor mat with
+  2 in the bags and 3 in the bank → its row asks for 1. Withdraw the 3 from the bank → the row may
+  vanish for a moment but comes back asking for 1 as soon as Loot History sees the withdraw; it is
+  never gone for good. Buy 1 → the row leaves. Add it again with the bank covering the rest, then
+  turn Count the bank and alts off → the row shows the bags' shortfall; on again → it hides; off →
+  it is back. No Lua error.
+  Result: pass (owner, WoW Forever, 2026-12-07).
+- **SHOP-16. The settings mark** (2026-12-07 review C06). Open the shopping list beside a merchant
+  and again away from one with `/tc shop` → its title band shows the gear left of the close, both the
+  same size, and the title "TradeCraft - Shopping List" reads in full, not cut off and clear of both
+  marks; check two skins. Hover the gear → its tooltip says it opens the settings panel. Click it →
+  the settings panel opens on the Shopping and tracker page, in front of the shopping list (click
+  either to bring it forward, as SHOP-8). No Lua error. Result: pass (owner, WoW Forever, 2026-12-07).
 
 ## Tracker
 

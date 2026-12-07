@@ -24,6 +24,7 @@ local function lootHistory(m, byItem, opts)
             return out
         end,
         HolderInfo = function(h)
+            if opts.holderInfo then return opts.holderInfo(h) end
             return { name = h, isCurrent = h == "Me", isWarband = h == "§warband" }
         end,
         ItemCount = function(id)
@@ -34,7 +35,10 @@ local function lootHistory(m, byItem, opts)
             return total, per
         end,
         RegisterCallback = function(owner, event, fn) cbs[event] = { owner = owner, fn = fn } return true end,
-        UnregisterCallback = function(_, event) cbs[event] = nil end,
+        -- CallbackHandler semantics: the owner's registration alone comes off
+        UnregisterCallback = function(owner, event)
+            if cbs[event] and cbs[event].owner == owner then cbs[event] = nil end
+        end,
     }
     m.LootHistory = { API = { v1 = api } }
     return api, cbs
@@ -46,7 +50,10 @@ local function syndicator(m, byItem, opts)
     m.Syndicator = {
         API = {
             IsReady = function() return opts.ready ~= false end,
-            GetCurrentCharacter = function() return "Me-Realm" end,
+            GetCurrentCharacter = function()
+                if opts.current then return opts.current() end
+                return "Me-Realm"
+            end,
             GetInventoryInfoByItemID = function(id, sameRealm, sameFaction)
                 asked[#asked + 1] = { sameRealm = sameRealm, sameFaction = sameFaction }
                 return byItem[id] or { characters = {}, guilds = {}, warband = { 0 } }
@@ -54,7 +61,10 @@ local function syndicator(m, byItem, opts)
         },
         CallbackRegistry = {
             RegisterCallback = function(_, event, fn, owner) cbs[event] = { fn = fn, owner = owner } end,
-            UnregisterCallback = function(_, event) cbs[event] = nil end,
+            -- CallbackRegistryMixin: reg:UnregisterCallback(event, owner)
+            UnregisterCallback = function(_, event, owner)
+                if cbs[event] and cbs[event].owner == owner then cbs[event] = nil end
+            end,
         },
     }
     return asked, cbs
@@ -166,6 +176,101 @@ test("holdings: the source's change callback bumps the generation once per windo
     HERB.Me.bank = 4
 end)
 
+test("holdings: the stand-down unregisters both sources' callbacks, a callback fired while disabled arms nothing, the stand-up registers again", function()
+    -- red under: a Holdings STAND_DOWN step that only clears `pending` (no H:Unhook), or an H:Changed
+    -- with no NS.IsStoodDown() guard (a callback still held arms an AceTimer after CancelAllTimers)
+    local c = Core.new(T)
+    local _, lhCbs = lootHistory(c.m, { [I.herb] = HERB })
+    local _, synCbs = syndicator(c.m, {})
+    local NS = c.NS
+    local H = NS.Holdings
+    H:Hook()
+    local fns = { lhCbs.HoldingsChanged.fn, synCbs.BagCacheUpdate.fn, synCbs.MailCacheUpdate.fn }
+    NS.SetByPath("enabled", false)
+    assertEqual(lhCbs.HoldingsChanged, nil, "Loot History's HoldingsChanged left registered")
+    assertTrue(synCbs.BagCacheUpdate == nil and synCbs.MailCacheUpdate == nil, "Syndicator's updates left registered")
+    local gen = H:Generation()
+    for _, fn in ipairs(fns) do fn("HoldingsChanged", "Me") end
+    H:Source()
+    assertEqual(#c.m.__timers(), 0, "a callback fired while disabled armed a timer")
+    c.m.__fireTimers()
+    assertEqual(H:Generation(), gen, "a callback fired while disabled bumped the generation")
+    NS.SetByPath("enabled", true)
+    assertTrue(lhCbs.HoldingsChanged ~= nil and lhCbs.HoldingsChanged.owner == H, "re-registered on Loot History")
+    assertTrue(synCbs.BagCacheUpdate ~= nil and synCbs.MailCacheUpdate ~= nil, "re-registered on Syndicator")
+end)
+
+test("holdings: a data addon ready only after enable is hooked on the next read, and the source change bumps once", function()
+    -- red under: H:Hook run from the stand-up alone (Syndicator's updates never registered for the
+    -- session), or a source change that leaves Craft:Owned's memo on the old generation
+    local c = Core.new(T)
+    local _, synCbs = syndicator(c.m, {}, { ready = false })
+    local NS = c.NS
+    local H = NS.Holdings
+    assertTrue(H:Source() == nil, "not ready at enable")
+    c.m.__fireTimers()
+    local gen = H:Generation()
+    c.m.Syndicator.API.IsReady = function() return true end
+    assertEqual(H:Source(), "syndicator")
+    assertTrue(synCbs.BagCacheUpdate ~= nil and synCbs.MailCacheUpdate ~= nil, "hooked on the read")
+    H:Source()
+    c.m.__fireTimers()
+    assertEqual(H:Generation(), gen + 1, "the source change: one bump")
+    H:Source()
+    assertEqual(c.m.__fireTimers(), 0, "the same source again arms nothing")
+    synCbs.BagCacheUpdate.fn()
+    c.m.__fireTimers()
+    assertEqual(H:Generation(), gen + 2, "its BagCacheUpdate bumps")
+    -- while disabled a read neither hooks nor arms
+    -- red under: H:Source without its NS.IsStoodDown() guard, or H:Hook() run outside it (Loot
+    -- History's HoldingsChanged registered on a stood-down addon; slash-commands-§7)
+    NS.SetByPath("enabled", false)
+    c.m.Syndicator = nil
+    local _, lhCbs = lootHistory(c.m, {})
+    assertEqual(H:Source(), "loothistory")
+    assertTrue(lhCbs.HoldingsChanged == nil, "a stood-down read hooked Loot History")
+    assertEqual(#c.m.__timers(), 0, "a stood-down read armed a timer")
+    NS.SetByPath("enabled", true)
+    assertTrue(lhCbs.HoldingsChanged ~= nil, "re-enabled: Loot History hooked")
+end)
+
+test("holdings: an unreadable holder or an unknown current character counts nothing elsewhere", function()
+    -- red under: a failed HolderInfo read falling back to {} (the current holder's bags counted again
+    -- as an alt's), or an unknown Syndicator current character counting every character as an alt
+    local c = Core.new(T)
+    local H = c.NS.Holdings
+    local mode = "raise"
+    lootHistory(c.m, { [I.herb] = HERB, [I.vial] = HERB }, { holderInfo = function(h)
+        if h == "Me" then
+            if mode == "raise" then error("boom") end
+            return nil
+        end
+        return { name = h, isCurrent = false, isWarband = h == "§warband" }
+    end })
+    local bank, alts = H:Elsewhere(I.herb)
+    assertEqual(bank, 0, "an unreadable holder: no bank")
+    assertEqual(alts, 6, "a raising HolderInfo: the holder skipped, Alt still counts")
+    mode = "nil"
+    bank, alts = H:Elsewhere(I.vial)
+    assertTrue(bank == 0 and alts == 6, "a nil HolderInfo: the holder skipped (" .. bank .. ", " .. alts .. ")")
+    c.m.LootHistory = nil
+    local who = "raise"
+    syndicator(c.m, { [I.herb] = { characters = {
+        { character = "Me", realmNormalized = "Realm", bags = 1, bank = 4 },
+        { character = "Alt", realmNormalized = "Realm", bags = 3, bank = 2, mail = 1 },
+    } } }, { current = function()
+        if who == "raise" then error("boom") end
+        return nil
+    end })
+    bank, alts = H:Elsewhere(I.herb)
+    assertTrue(bank == 0 and alts == 0, "a raising GetCurrentCharacter: nothing (" .. bank .. ", " .. alts .. ")")
+    who = "nil"
+    H:Changed()
+    c.m.__fireTimers()
+    bank, alts = H:Elsewhere(I.herb)
+    assertTrue(bank == 0 and alts == 0, "a nil current character: nothing (" .. bank .. ", " .. alts .. ")")
+end)
+
 test("holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate stays the bags", function()
     -- red under: the pip's craft-now counting the bank, or the owned count missing the bank or alts
     local c = Core.new(T)
@@ -189,4 +294,21 @@ test("holdings: the Count the bank and alts row sits on the Recipe list page, gr
     assertTrue(row.disabledIf(row) == true, "grayed with no source")
     lootHistory(c.m, {})
     assertTrue(row.disabledIf(row) == false, "live with Loot History")
+end)
+
+test("holdings: no cached count outlives a bag generation", function()
+    -- red under: the cache keyed on the source and the holdings generation alone, so a read at
+    -- BAGS_CHANGED, before this module's debounced bump, answered the old bank count
+    local c = Core.new(T)
+    local per = { Me = { bank = 4 } }
+    lootHistory(c.m, { [I.herb] = per })
+    local H = c.NS.Holdings
+    H:Elsewhere(I.herb)
+    c.m.__fireTimers()                      -- the source change's bump, settled
+    assertEqual(H:Elsewhere(I.herb), 4, "the bank's 4, cached")
+    per.Me.bank = 0                         -- withdrawn, the data addon already knows
+    local seen
+    c.NS.NewBusTarget():RegisterMessage(c.NS.MSG.BAGS_CHANGED, function() seen = H:Elsewhere(I.herb) end)
+    c.bump()
+    assertEqual(seen, 0, "read again at the bag change")
 end)

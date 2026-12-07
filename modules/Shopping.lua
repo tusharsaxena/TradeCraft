@@ -14,12 +14,17 @@ local _, NS = ...
 -- (NS.Classify:LoadSources); in combat it waits, and without ForeverDB nothing is a vendor mat.
 --
 -- RECONCILE (every read, BAGS_CHANGED and HOLDINGS_CHANGED): `n` = max(0, need - held), held being
--- the bags plus, while NS.Holdings counts (TradeCraft #1, #3), the bank and the alts. An entry whose `n` falls
--- to 0 from above (a purchase arrived, or the mats came another way) leaves the list; one the
--- bags covered from its first add stays, at 0 and out of sight, so a later add sharing that stack
--- still counts it. Nothing lowers the list but the bags: a buy the server refuses (no gold, bags
--- full) leaves it as it was. A recipe crafted from held mats is not taken off: Remove or Clear
--- does that.
+-- the bags plus, while NS.Holdings counts (TradeCraft #1, #3), the bank and the alts; that is what
+-- the list shows. ONLY THE BAGS REMOVE an entry: `bagsN` = max(0, need - bags) is kept beside `n`,
+-- and an entry whose `bagsN` falls to 0 from above (a purchase arrived, or the mats came another
+-- way) leaves the list. The bank and the alts only HIDE one: at `n` 0 with `bagsN` above 0 it stays
+-- stored and out of sight, and shows again when the setting goes off or that stock is used (owner,
+-- 2026-12-07 review C01: a bank withdraw, read while the data addon's bank count is still the old
+-- one, or the switch, must never delete an entry still short in the bags). An entry stored before
+-- `bagsN` existed reads its stored `n` instead, so none needs migrating. One the bags covered from
+-- its first add stays, at 0 and out of sight, so a later add sharing that stack still counts it. A
+-- buy the server refuses (no gold, bags full) leaves the list as it was. A recipe crafted from held
+-- mats is not taken off: Remove or Clear does that.
 --
 -- THE MATCH (MERCHANT_SHOW, and MERCHANT_UPDATE while the merchant is open): every merchant slot
 -- whose item is still to buy, { itemID, n, index, price, stack, available, maxStack, for }, n
@@ -63,25 +68,33 @@ local function recipeName(recipeID)
     return f and f.name or L["Recipe %d"]:format(recipeID)
 end
 
--- What is left to buy of `entry`: its summed need less what the bags (and, while NS.Holdings counts,
--- the bank and the alts) hold.
+local function needOf(entry) return tonumber(entry.need) or tonumber(entry.n) or 0 end
+
+-- What is left to buy of `entry` (what the list shows): its summed need less what the bags (and,
+-- while NS.Holdings counts, the bank and the alts) hold.
 local function outstanding(entry)
-    local need = tonumber(entry.need) or tonumber(entry.n) or 0
-    return math.max(0, need - NS.Holdings:Owned(entry.itemID))
+    return math.max(0, needOf(entry) - NS.Holdings:Owned(entry.itemID))
 end
 
--- Every entry's `n` read again from the bags; an entry covered from above leaves. Answers whether
--- anything changed.
+-- What the bags alone leave of `entry`: the count that decides whether it leaves the list.
+local function bagsLeft(entry)
+    return math.max(0, needOf(entry) - NS.Counts:Have(entry.itemID))
+end
+
+-- Every entry's `n` and `bagsN` read again; an entry the bags cover from above leaves, one the bank
+-- and alts cover stays at `n` 0 (hidden). Answers whether anything shown changed.
 local function reconcile(list)
     local moved = false
     for i = #list, 1, -1 do
         local e = list[i]
-        local n = outstanding(e)
-        if n == 0 and (tonumber(e.n) or 0) > 0 then
+        local left = bagsLeft(e)
+        if left == 0 and (tonumber(e.bagsN) or tonumber(e.n) or 0) > 0 then
             table.remove(list, i)
             moved = true
-        elseif n ~= e.n then
-            e.n, moved = n, true
+        else
+            e.bagsN = left
+            local n = outstanding(e)
+            if n ~= e.n then e.n, moved = n, true end
         end
     end
     return moved
@@ -125,7 +138,7 @@ local function merge(list, itemID, need, recipeID)
     end
     local before = outstanding(entry)
     entry.need = (tonumber(entry.need) or 0) + need
-    entry.n = outstanding(entry)
+    entry.n, entry.bagsN = outstanding(entry), bagsLeft(entry)
     addFor(entry, recipeID)
     return entry.n - before
 end
@@ -178,6 +191,7 @@ function SH:SetNeed(itemID, need)
     need = math.floor(tonumber(need) or 0)
     entry.need = need
     entry.n = need > 0 and outstanding(entry) or 0
+    entry.bagsN = need > 0 and bagsLeft(entry) or 0
     if entry.n == 0 then table.remove(list, i) end
     changed()
     return true
@@ -190,8 +204,9 @@ function SH:Clear()
     changed()
 end
 
---- What is left to buy, { { itemID, n, need, for = { recipeID, ... } } }, n > 0 each (the stored
---- entries, reconciled with the bags first: read only).
+--- What is left to buy, { { itemID, n, need, bagsN, for = { recipeID, ... } } }, n > 0 each (the
+--- stored entries, reconciled with the bags first: read only). An entry the bank and alts cover (n 0,
+--- bagsN above 0) is stored but not listed.
 --- @return table
 function SH:List()
     local list, out = store(), {}
@@ -294,7 +309,8 @@ if target then
     target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, recipeID, qty)
         if SH:Add(recipeID, qty) > 0 and not NS.IsStoodDown() then SH.Verb() end
     end)
-    -- What arrived in the bags lowers the list (a purchase seen, never one assumed).
+    -- What arrived in the bags lowers the list (a purchase seen, never one assumed); a holdings change
+    -- only hides or shows an entry.
     local function reconcileBags()
         if reconcile(store()) then changed() end
     end

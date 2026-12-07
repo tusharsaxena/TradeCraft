@@ -15,6 +15,14 @@
 --                             five times a second): the block's memo, its mark and its rows
 --   haveMatsPass              one Have mats full pass over 200 learned recipes (the filter's time-sliced
 --                             pass, run to its end)
+--   rows / rowsHoldings       one repaint of 200 recipe-list rows (the ScrollBox's initializer, pips on):
+--                             rows with no data addon, rowsHoldings with a Loot History fake answering
+--                             and every reagent also in the bank and with an alt, so each row's
+--                             owned-crafts hint runs (RL.Owned, Craft:Owned, Holdings.Where) on a warm
+--                             memo
+--   rowsHoldingsMiss          rowsHoldings with one holdings bump before each repaint, so Craft:Owned
+--                             misses its memo on every row (the bump's own HOLDINGS_CHANGED subscribers
+--                             included)
 --   recipeIndexBuild          LibKa0s-Recipes-1.0's lazy index build over WoW Forever's real recipe
 --                             table (some 2,500 recipes): the one-time cost the tooltip's warm or the
 --                             first ByMade / ByReagent pays. No bracket wraps it, so it runs once, not
@@ -154,14 +162,17 @@ end
 
 -- The Professions window's recipe list, enough for the Have mats pass: the list and its ScrollBox
 -- (no rows on screen), the Filter dropdown, the two hooks it attaches through, the trade-skill reads.
-local function professions(m, ids)
+local function professions(m, ids, inits)
     local list = m.CreateFrame("Frame")
     local box = m.CreateFrame("Frame", nil, list)
     list.ScrollBox = box
     list.FilterDropdown = m.CreateFrame("Frame", nil, list)
     function box.ForEachFrame() end
     m.ProfessionsFrame = { CraftingPage = { RecipeList = list } }
-    m.ScrollUtil = { AddInitializedFrameCallback = function() end }
+    -- `inits`, when given, records the row initializers (the rows scenarios call them)
+    m.ScrollUtil = { AddInitializedFrameCallback = function(_, cb, owner)
+        if inits then inits[#inits + 1] = { cb = cb, owner = owner } end
+    end }
     m.EventUtil = { ContinueOnAddOnLoaded = function(_, fn) return fn() end }
     m.C_TradeSkillUI = {
         IsTradeSkillReady  = function() return true end,
@@ -286,6 +297,69 @@ do
     NS.RecipeList:SetFilter(false)
     c.fake.restore()
 end
+
+-- The recipe list's rows: 200 rows repainted through the ScrollBox's initializer, pips on, with no
+-- data addon and then with a Loot History fake whose bank and alt hold every reagent (owned > bags,
+-- so every row's owned-crafts hint is computed). `rowsHoldingsMiss` bumps the holdings generation
+-- before each repaint, so Craft:Owned's memo misses on every row.
+local function rowsScenario(name, iters, withHoldings, miss)
+    local ids = {}
+    for i = 0, 199 do ids[#ids + 1] = 990100 + i end
+    local slots = heldSlots()
+    local inits = {}
+    local c = Core.new(T, { recipes = passRecipes(), mock = function(m)
+        professions(m, ids, inits)
+        bagFake(m, slots)
+    end })
+    local NS, m = c.NS, c.m
+    for i = 1, HELD do c.bags[990599 + i] = slots[i][2] end
+    for _, id in ipairs(ids) do c.learn(id) end
+    NS.SetByPath("list.pips", true)
+    if withHoldings then
+        local per = { Me = { bank = 5 }, Alt = { bags = 3 } }
+        m.LootHistory = { API = { v1 = {
+            IsAvailable = function() return true end,
+            HolderInfo = function(h) return { name = h, isCurrent = h == "Me" } end,
+            ItemCount = function(id)
+                if id >= 990600 and id <= 990799 then return 8, per end
+                return 0, {}
+            end,
+            RegisterCallback = function() return true end,
+            UnregisterCallback = function() end,
+        } } }
+        assert(NS.Holdings:Source() == "loothistory", name .. ": Loot History answers")
+    end
+    m.__fireTimers()
+    local frames = {}
+    for i, id in ipairs(ids) do
+        local frame = m.CreateFrame("Button", nil, m.ProfessionsFrame.CraftingPage.RecipeList.ScrollBox)
+        frame.Label = frame:CreateFontString(nil, "OVERLAY")
+        local payload = { recipeInfo = { recipeID = id } }
+        frames[i] = { frame = frame, data = { GetData = function() return payload end } }
+    end
+    local function repaint()
+        for _, r in ipairs(frames) do
+            for _, h in ipairs(inits) do h.cb(h.owner, r.frame, r.data) end
+        end
+    end
+    repaint()
+    if withHoldings then
+        local d = NS.RecipeList.Deco(frames[1].frame)
+        assert(d and d.hint:IsShown(), name .. ": the owned-crafts hint shows (owned > bags)")
+    end
+    countApi(m)
+    both(NS, name, iters, function()
+        if miss then
+            NS.Holdings:Changed()
+            m.__fireTimers()
+        end
+        repaint()
+    end)
+    c.fake.restore()
+end
+rowsScenario("rows", 50)
+rowsScenario("rowsHoldings", 50, true)
+rowsScenario("rowsHoldingsMiss", 20, true, true)
 
 -- The recipe table's index, built from scratch over the real WoW Forever table: the kit's fake
 -- (tests/_kit/mock_recipes.lua) restored, then before each build lib.__built cleared and the data
