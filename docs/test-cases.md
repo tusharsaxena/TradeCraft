@@ -815,6 +815,11 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
+### test_lintconfig.lua (2)
+
+- lintconfig: .luacheckrc carries no top-level ignore and no ignore wider than one file
+- lintconfig: the check is falsifiable, a planted top-level ignore or directory stanza fails
+
 ### test_docs.lua (14)
 
 - docs: the module map lists every file the TOC loads, in load order
@@ -999,6 +1004,7 @@ Total.
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
+| test_lintconfig.lua | 2 |
 | test_docs.lua | 14 |
 | test_disabled.lua | 10 |
 | test_diagnostics.lua | 7 |
@@ -1012,4 +1018,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **774** |
+| **Total** | **776** |
