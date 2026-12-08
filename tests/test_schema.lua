@@ -11,7 +11,10 @@ test("schema: every row carries a group, a label and a desc (options-ui-§13)", 
     for _, row in ipairs(NS.Schema) do
         assertTrue(type(row.group) == "string", tostring(row.path) .. " has no group")
         assertTrue(type(row.label) == "string", tostring(row.path) .. " has no label")
-        assertTrue(type(row.desc) == "string" or type(row.tooltip) == "string", tostring(row.path) .. " has no desc")
+        -- a function tooltip (LibKa0s#133) counts when it answers a non-empty string
+        local tip = row.desc or row.tooltip
+        if type(tip) == "function" then tip = tip(row) end
+        assertTrue(type(tip) == "string" and tip ~= "", tostring(row.path) .. " has no desc")
     end
 end)
 
@@ -110,7 +113,17 @@ test("schema: every schema row has defaults + enUS", function()
         if not libraryRow[row] then
             assertTrue(rawget(L, row.label) ~= nil, row.path .. ": label '" .. tostring(row.label) .. "' has an enUS key")
             local desc = row.desc or row.tooltip
-            assertTrue(rawget(L, desc) ~= nil, row.path .. ": desc has an enUS key")
+            if type(desc) == "function" then
+                -- a function tooltip (LibKa0s#133): its answer opens on an enUS sentence (the sentences it
+                -- adds are L[...] literals, which test_locale's static scan holds to enUS keys)
+                local answer, keyed = desc(row), false
+                for key in pairs(L) do
+                    if type(key) == "string" and #key > 20 and answer:sub(1, #key) == key then keyed = true end
+                end
+                assertTrue(keyed, row.path .. ": the function tooltip's answer opens on an enUS key")
+            else
+                assertTrue(rawget(L, desc) ~= nil, row.path .. ": desc has an enUS key")
+            end
         end
     end
 end)

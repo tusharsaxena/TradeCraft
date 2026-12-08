@@ -312,3 +312,61 @@ test("holdings: no cached count outlives a bag generation", function()
     c.bump()
     assertEqual(seen, 0, "read again at the bag change")
 end)
+
+-- ── LibKa0s#133 (ISS-LK133): the row's tooltip names the source counting, read on every hover ──
+
+local BASE_TIP = "Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone."
+
+-- The row's tooltip as the library reads it on OnEnter (Options' function tooltips: called with the row).
+local function hover(row)
+    assertEqual(type(row.tooltip), "function", "list.elsewhere's tooltip is a function (LibKa0s#133)")
+    return row.tooltip(row)
+end
+
+test("settings: Count the bank and alts names Ka0s Loot History while it counts", function()
+    -- red under: the fixed sentence naming both addons, with nothing saying which one counts
+    local c = Core.new(T)
+    lootHistory(c.m, {})
+    syndicator(c.m, {})
+    local L = c.NS.L
+    assertEqual(hover(c.NS.FindSchemaRow("list.elsewhere")), L[BASE_TIP] .. " " .. L["Counting through Ka0s Loot History."])
+end)
+
+test("settings: Count the bank and alts names Syndicator while it counts", function()
+    -- red under: the fixed sentence, or Loot History named while only Syndicator answers
+    local c = Core.new(T)
+    syndicator(c.m, {})
+    local L = c.NS.L
+    assertEqual(hover(c.NS.FindSchemaRow("list.elsewhere")), L[BASE_TIP] .. " " .. L["Counting through Syndicator."])
+end)
+
+test("settings: Count the bank and alts falls back to the fixed words with neither", function()
+    -- red under: a source named with no data addon, or an empty tooltip
+    local c = Core.new(T)
+    assertEqual(hover(c.NS.FindSchemaRow("list.elsewhere")), c.NS.L[BASE_TIP])
+end)
+
+test("settings: Count the bank and alts follows a source that becomes ready after the panel is built", function()
+    -- red under: the answer computed once at build (Syndicator turns ready late)
+    local c = Core.new(T)
+    syndicator(c.m, {}, { ready = false })
+    local L = c.NS.L
+    local row = c.NS.FindSchemaRow("list.elsewhere")
+    assertEqual(hover(row), L[BASE_TIP], "not ready: the fixed words")
+    c.m.Syndicator.API.IsReady = function() return true end
+    assertEqual(hover(row), L[BASE_TIP] .. " " .. L["Counting through Syndicator."], "ready: named on the next hover")
+end)
+
+test("settings: hovering Count the bank and alts arms no holdings bump", function()
+    -- red under: H:Source() in the tooltip (a hover that hooks the source and arms a generation bump)
+    local c = Core.new(T)
+    local H = c.NS.Holdings
+    syndicator(c.m, {}, { ready = false })
+    assertTrue(H:Source() == nil, "not ready at enable")
+    c.m.__fireTimers()
+    local gen = H:Generation()
+    c.m.Syndicator.API.IsReady = function() return true end
+    hover(c.NS.FindSchemaRow("list.elsewhere"))
+    assertEqual(#c.m.__timers(), 0, "a hover armed a timer")
+    assertEqual(H:Generation(), gen, "a hover bumped the generation")
+end)

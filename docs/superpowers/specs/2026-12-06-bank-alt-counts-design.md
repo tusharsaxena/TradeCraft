@@ -69,7 +69,10 @@ already owned.
   alone without either. (As built, 2026-12-07 review C14: the tooltip does not name the active
   source, because LibKa0s v1.127.0's options rows take a string tooltip only, and a string computed
   at load would be stale once Syndicator readies late. Naming it on hover waits on a LibKa0s
-  function tooltip, filed upstream as LibKa0s#133.)
+  function tooltip, filed upstream as LibKa0s#133.) As built from LibKa0s v1.129.0 (the 2026-12-08
+  collection sweep): the tooltip is a function, read on every hover, adding `Counting through Ka0s
+  Loot History.` or `Counting through Syndicator.` to the fixed sentence through the pure
+  `Holdings:CurrentSource()`, so a hover hooks nothing and arms no bump (smoke ROWS-16).
 - TOC `## OptionalDeps` gains `LootHistory, Syndicator`. `/tc probe` reports whether each data
   addon's API (`LootHistory.API.v1`, `Syndicator.API`) is reachable; the active source is named by
   the diagnostics report (`/tc diagnostics`: `holdings: source=... active=...`).

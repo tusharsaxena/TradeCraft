@@ -36,7 +36,9 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 - **Recipe list** (tab): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
   Hide; Hide dims too until a safe hiding path is measured), Count the bank and alts
-  (`list.elsewhere`, on; grayed without Ka0s Loot History or Syndicator, issues #1 and #3). Either change repaints the rows on
+  (`list.elsewhere`, on; grayed without Ka0s Loot History or Syndicator, issues #1 and #3; its
+  tooltip names the source counting now, read on each hover through `NS.Holdings:CurrentSource()`,
+  LibKa0s#133). Either change repaints the rows on
   screen. The pip colors are skin owner tokens (`tc.pip*`, `core/SkinSetup.lua`), drawn by the
   chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
   the session.
