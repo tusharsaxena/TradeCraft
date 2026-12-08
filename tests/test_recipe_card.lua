@@ -462,6 +462,13 @@ test("recipe card: a skin switch repaints the bar's segments and the loss color 
         if token == "tc.diffOrange" or token == "sem.danger" then return color[1], color[2], color[3] end
         return skinColor(token)
     end
+    -- the loss escape is LibKa0s-Skin-1.0's Escape (TC-35), which reads the library's own Color
+    local skinLib = m.LibStub("LibKa0s-Skin-1.0")
+    local libColor = skinLib.Color
+    skinLib.Color = function(self, owner, token)
+        if token == "tc.diffOrange" or token == "sem.danger" then return color[1], color[2], color[3] end
+        return libColor(self, owner, token)
+    end
     NS.RecipeTree.ShowRecipe(PRICED)
     local bar = NS.TreeCard.Bar(NS.RecipeTree.View())
     local seg = m.__paint(bar.segs[1]).color
@@ -473,6 +480,7 @@ test("recipe card: a skin switch repaints the bar's segments and the loss color 
     assertTrue(seg[1] == 0 and seg[3] == 1, "the new orange segment after the switch")
     assertTrue(has(lines(NS), "|cff0000ff"), "the new loss color after the switch:\n" .. lines(NS))
     assertFalse(has(lines(NS), "|cffff0000"), "the old color gone")
+    skinLib.Color = libColor
     c.done()
 end)
 

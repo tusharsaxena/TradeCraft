@@ -773,7 +773,7 @@ Total.
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 
-### test_skinsetup.lua (9)
+### test_skinsetup.lua (11)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
@@ -784,6 +784,8 @@ Total.
 - skin setup: the orange skill band draws the game's difficulty orange under every Ka0s skin
 - skin setup: the Gathered and Vendor source colors stand apart from the Have column's green and gold under every Ka0s skin
 - skin setup: NS.SkinEscape wraps text in a token's color, clamped and rounded, and passes it through untinted
+- skin setup: NS.SkinEscape answers the same bytes for every TradeCraft token, under every skin (TC-35)
+- skin setup: NS.SkinEscape is the library's Skin.Escape when the facade carries it (TC-35)
 
 ### test_perf.lua (7)
 
@@ -1005,7 +1007,7 @@ Total.
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 9 |
+| test_skinsetup.lua | 11 |
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
@@ -1023,4 +1025,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **781** |
+| **Total** | **783** |

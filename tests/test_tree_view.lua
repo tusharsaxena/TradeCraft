@@ -327,13 +327,16 @@ test("tree view: the Have cell of a short node carries the bank and alts chip; t
     assertTrue(text:find(NS.SkinEscape("tc.elsewhere", NS.Holdings.Mark("bank") .. " 3"), 1, true) ~= nil,
         "the chip is NS.SkinEscape's tc.elsewhere: " .. text)
     -- the token's own default (0.663, 0.784, 0.902), as a skin that draws it unchanged would answer it
-    local realColor = NS.Skin.Color
-    NS.Skin.Color = function(name)
+    -- (read through LibKa0s-Skin-1.0's own Color: NS.SkinEscape is the library's Escape, TC-35)
+    local skinLib = c.m.LibStub("LibKa0s-Skin-1.0")
+    local libColor = skinLib.Color
+    skinLib.Color = function(self, owner, name)
         if name == "tc.elsewhere" then return unpack(NS.SKIN_TOKENS["tc.elsewhere"].default) end
-        return realColor(name)
+        return libColor(self, owner, name)
     end
-    local atDefault = NS.TreeRows.CountText(herb)
-    NS.Skin.Color = realColor
+    local ok, atDefault = pcall(NS.TreeRows.CountText, herb)
+    skinLib.Color = libColor
+    assertTrue(ok, tostring(atDefault))
     assertTrue(atDefault:find("|cffa9c8e6", 1, true) ~= nil, "tc.elsewhere rounded at its default: " .. atDefault)
     assertEqual(NS.TreeRows.CountText({ itemID = I.herb, have = 2, need = 2, bank = 3, alts = 0 }), "2/2",
         "the bags cover it: no chip")
