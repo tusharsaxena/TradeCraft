@@ -820,7 +820,7 @@ Total.
 - lintconfig: .luacheckrc carries no top-level ignore and no ignore wider than one file
 - lintconfig: the check is falsifiable, a planted top-level ignore or directory stanza fails
 
-### test_docs.lua (14)
+### test_docs.lua (15)
 
 - docs: the module map lists every file the TOC loads, in load order
 - docs: the smoke index's ID ranges match the checks the page defines
@@ -835,6 +835,7 @@ Total.
 - docs: message-bus.md's Subscribers cell names every module that registers for the message
 - docs: the hub's prose never says the tracker is MEDIUM or not toplevel (its register row rules)
 - docs: .pkgmeta ignores the root .superpowers agent-tooling directory (packaging)
+- docs: .pkgmeta ignores the root CLAUDE.md and DEPENDENCIES.md developer docs (packaging)
 - docs: scope.md keeps bank and alt counts in scope through the two data addons' APIs
 
 ### test_disabled.lua (10)
@@ -1005,7 +1006,7 @@ Total.
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
 | test_lintconfig.lua | 2 |
-| test_docs.lua | 14 |
+| test_docs.lua | 15 |
 | test_disabled.lua | 10 |
 | test_diagnostics.lua | 7 |
 | test_diagnostics_contract.lua | 8 |
@@ -1018,4 +1019,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **776** |
+| **Total** | **777** |

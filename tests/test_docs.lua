@@ -351,6 +351,13 @@ test("docs: .pkgmeta ignores the root .superpowers agent-tooling directory (pack
     assertTrue(pkg:find("\n  %- %.superpowers[%s\n]") ~= nil, ".pkgmeta lists .superpowers")
 end)
 
+test("docs: .pkgmeta ignores the root CLAUDE.md and DEPENDENCIES.md developer docs (packaging)", function()
+    local pkg = read(".pkgmeta")
+    -- red under: no ignore line for CLAUDE.md or DEPENDENCIES.md (2026-12-08 TC-26)
+    assertTrue(pkg:find("\n  %- CLAUDE%.md[%s\n]") ~= nil, ".pkgmeta lists CLAUDE.md")
+    assertTrue(pkg:find("\n  %- DEPENDENCIES%.md[%s\n]") ~= nil, ".pkgmeta lists DEPENDENCIES.md")
+end)
+
 test("docs: scope.md keeps bank and alt counts in scope through the two data addons' APIs", function()
     local scope = read("docs/scope.md")
     -- red under: "**Count the bank or alts.** Counts are the character's bags only" still out of
