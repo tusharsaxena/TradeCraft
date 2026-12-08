@@ -199,6 +199,13 @@ function SH:SetNeed(itemID, need)
     return true
 end
 
+--- How many entries are stored, the bank-and-alts-covered hidden ones included, with no reconcile
+--- (the diagnostics report's side-effect-free read).
+--- @return number
+function SH:StoredCount()
+    return #store()
+end
+
 --- Empty the list.
 function SH:Clear()
     local list = store()

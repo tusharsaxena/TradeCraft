@@ -70,6 +70,13 @@ function H:Source()
     return source
 end
 
+--- The data addon the counts would come from, with no side effect: no hook, no generation bump
+--- (the diagnostics report's read; H:Source is the one that acts).
+--- @return string|nil
+function H:CurrentSource()
+    return current()
+end
+
 --- Whether the bank and alts count: a source answers and the list.elsewhere setting is on.
 --- @return boolean
 function H:Active()

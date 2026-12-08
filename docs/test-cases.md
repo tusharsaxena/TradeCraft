@@ -851,7 +851,7 @@ Total.
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
-### test_diagnostics.lua (7)
+### test_diagnostics.lua (8)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
@@ -859,6 +859,7 @@ Total.
 - diagnostics sections
 - diagnostics: the caches and the recipe table are read, never built
 - diagnostics: an index another module built reads count=unknown, never 'not built'
+- diagnostics: the report reconciles no shopping entry, hooks no Holdings source and arms no timer
 - debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand
 
 ### test_diagnostics_contract.lua (9)
@@ -1008,7 +1009,7 @@ Total.
 | test_lintconfig.lua | 2 |
 | test_docs.lua | 15 |
 | test_disabled.lua | 10 |
-| test_diagnostics.lua | 7 |
+| test_diagnostics.lua | 8 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -1019,4 +1020,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **777** |
+| **Total** | **778** |

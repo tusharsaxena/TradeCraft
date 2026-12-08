@@ -38,16 +38,16 @@ per section. This addon writes the sections, in `modules/Diagnostics.lua`:
 |---|---|
 | `identity` | stored and code schema version, the profile, `enabled` and stood-down, the latch's holds |
 | `settings` | every setting that differs from its default, plus `enabled`, `skin.source`, `skin.skin` always |
-| `state` | the Recipe tree window shown and the item it was asked for; the mats bar shown, wanted and locked, test mode, its layout and how many categories, buttons and grid slots it drew; or "stood down: runtime state released" |
+| `state` | the Recipe tree window shown and the item it was asked for; the mats bar shown, wanted and locked, test mode, its layout and how many categories, buttons and grid slots it drew; the shopping list's stored entries (hidden ones included, never reconciled by the read) and its window; or "stood down: runtime state released" |
 | `data` | ForeverDB present and loaded (never a load: `Available()` is the call that loads it, so the report reads `Status` and `IsLoaded`), ForeverDB_Full's status and the `tree.fullDB` policy, LibKa0s-Recipes-1.0's presence, the build its table was generated from, `tooltipWarm` (the tooltip's warm flag, the one built state the addon can see: the library keeps its own private, and the badges, the tree and the recipe list build the index through their first lookup too) and, only once warm, the recipe count, else `count=unknown` (the report never builds the index to find out) |
 | `caches` | the learned-recipe cache's size (recipes and skill lines, this character), the tooltip memo's entries, the shopping list's and the tracker's entries |
-| `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); the reagent badges' hook (attached, the recipe shown, a ForeverDB load waiting for combat to end); the tooltip hook's mode, the waypoint library and its target; every `/tc probe` fact by presence |
+| `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); the reagent badges' hook (attached, the recipe shown, a ForeverDB load waiting for combat to end); the tooltip hook's mode, the waypoint library and its target; the bank-and-alts source as it stands (read with no hook and no bump), whether it counts and its generation; every `/tc probe` fact by presence |
 | `coexisting` | loaded or not, one line: TomTom, Auctionator, ForeverDB, ForeverDB_Full, SkillUpForever, ItemTree, TradeSkillMaster, Skillet, EllesmereUI, ElvUI (`C_AddOns.IsAddOnLoaded`; nothing is loaded) |
 | `skin` | the skin engine's minor, the stored and the applied choice |
 | `rejected` | the events `SafeRegisterEvent` refused this session |
 
-The report reads state only. It registers no event, takes no hold, starts no timer, calls no
-protected function and is safe in combat. It does not read other addons' data or the chat log.
+The report reads state only. It registers no event, takes no hold, starts no timer, reconciles no
+shopping entry, hooks no data addon, calls no protected function and is safe in combat. It does not read other addons' data or the chat log.
 
 ## The probe
 
