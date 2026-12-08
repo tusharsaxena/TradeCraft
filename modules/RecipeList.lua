@@ -932,13 +932,16 @@ end
 
 -- ── the surface ─────────────────────────────────────────────────────────────────────────────
 
+-- The `rows` bracket's body, built once: no closure per repaint while capture is off (performance-§2).
+local function repaintRows() box:ForEachFrame(paintRow) end
+
 --- Repaint the chip, and every row on screen (ScrollBox:ForEachFrame) in one `rows` bracket. The
 --- rows are skipped while the list is hidden; its OnShow repaints them.
 function RL:Repaint()
     if not box or not running() then return end
     paintChip()
     if not listShown() then return end
-    bracket("rows", function() box:ForEachFrame(paintRow) end)
+    bracket("rows", repaintRows)
 end
 
 --- Turn the Have mats filter on or off for the session. Refused while stood down, and turning it on

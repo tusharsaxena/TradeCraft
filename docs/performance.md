@@ -47,6 +47,12 @@ Perf.Note(key, debugprofilestop() - t0, prev)
 if not ok then error(err, 0) end
 ```
 
+**The body is built once.** Every call site hands `NS.PerfBracket` a function made at load, never a
+`function() ... end` written at the call, so the capture off allocates nothing: a body that needs
+arguments reads them from file-level upvalues set just before the call and put back after it (the
+recipe list's `repaintRows`, the badges' `paintBody`, the tree view's `inTree`, the tooltip's
+`fillBody`; 2026-12-08 TC-33).
+
 **Nesting, observed.** `BAGS_CHANGED` is sent inside the `bags` bump, so `bar`, `rows`, `filter`
 restarts, `tracker` and `shop` run inside `bags` on a bag change and at top level on their other
 triggers. None declares a `within` (the work is mixed, not always nested); the record carries each

@@ -655,6 +655,28 @@ function View:IsOpen()
     return self.isOpen == nil or self.isOpen() == true
 end
 
+-- The `tree` bracket's bodies, built once and reading the view from `paintTarget`, set just before
+-- the call (saved and put back, so a nested view's bracket is safe): no closure per paint while
+-- capture is off (performance-§2).
+local paintTarget
+local function paintOnly() paintTarget:Paint() end
+local function rebuild()
+    local self = paintTarget
+    if self.rootSpec and not self.static then
+        self.node = NS.TreeModel:Build(self.rootSpec, self.qty)
+        self.byKey = self.node and index(self.node, {}) or nil
+        self.srcCache, self.cardWaiting = nil, nil
+        self.rollText = rollupText(self)
+    end
+    self:Paint()
+end
+local function inTree(view, body)
+    local prev = paintTarget
+    paintTarget = view
+    bracket("tree", body)
+    paintTarget = prev
+end
+
 --- Show the tree of `root` ({ recipeID = } or { itemID = }) at `qty` (kept when nil), starting the
 --- first open's ForeverDB loads while the host is on screen (View:Refresh asks).
 function View:SetRoot(root, qty)
@@ -673,7 +695,7 @@ function View:ShowNode(node, status)
     self.cardTab, self.cardFolds, self.cardScroll = nil, nil, 0
     self.byKey = node and index(node, {}) or nil
     self.rollText, self.srcCache, self.cardWaiting = status, nil, nil
-    bracket("tree", function() self:Paint() end)
+    inTree(self, paintOnly)
 end
 
 --- Back to the empty state, saying `text`.
@@ -693,15 +715,7 @@ function View:Refresh()
         TV.EnsureSources()
         self.ensuring = false
     end
-    bracket("tree", function()
-        if self.rootSpec and not self.static then
-            self.node = NS.TreeModel:Build(self.rootSpec, self.qty)
-            self.byKey = self.node and index(self.node, {}) or nil
-            self.srcCache, self.cardWaiting = nil, nil
-            self.rollText = rollupText(self)
-        end
-        self:Paint()
-    end)
+    inTree(self, rebuild)
 end
 
 function View:Paint()

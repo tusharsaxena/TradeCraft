@@ -37,7 +37,8 @@
 ## Add a perf bucket
 
 - Declare it in `core/PerfSetup.lua`'s `buckets`, bracket the code as `TW.Refresh` does (the key put
-  back on exit and on an error), and extend `tests/test_perf.lua` so the bucket is shown to be
+  back on exit and on an error) with a body built once at load, never a closure at the call
+  ([performance.md](performance.md)), and extend `tests/test_perf.lua` so the bucket is shown to be
   reached. `bags` (modules/Counts.lua) and every later bucket, `shop` the last, were added this way.
 
 ## Move an item to another mat category

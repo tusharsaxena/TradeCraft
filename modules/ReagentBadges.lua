@@ -344,12 +344,18 @@ local function paint(recipeID)
     showButtons(true)
 end
 
+local paintID   -- the `badges` bracket's argument, set just before the call
+local function paintBody() paint(paintID) end   -- built once: no closure per refresh (performance-§2)
+
 --- Draw the badges for `recipeID` on the form's active reagent slots, and the buttons under them,
 --- in one `badges` bracket. A no-op until attached and while stood down.
 --- @param recipeID number|nil nil clears them
 function RB:Refresh(recipeID)
     if not form or not running() then return end
-    bracket("badges", function() paint(recipeID) end)
+    local prev = paintID
+    paintID = recipeID
+    bracket("badges", paintBody)
+    paintID = prev
 end
 
 -- Auctionator builds its frame in its own Init hook, which may run after ours: once more next frame.
