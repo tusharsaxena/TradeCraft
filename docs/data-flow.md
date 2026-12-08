@@ -27,11 +27,11 @@ under pcall) to every handler of a shared event.
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
 | `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes; the visit's auto-open mark clears) | `modules/Shopping.lua` |
-| `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again), then `OnCardZoneChanged` (the recipe card's kept gathered zones drop, `NS.RecipeCard.ForgetZones`) | `modules/Tooltip.lua`, `modules/RecipeCard.lua` |
+| `ZONE_CHANGED_NEW_AREA` | `OnCardZoneChanged` (the recipe card's kept gathered zones drop, `NS.RecipeCard.ForgetZones`, and so does the profit memo, `NS.RecipeCard.ForgetProfits`: the nearest vendor moved), then `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/RecipeCard.lua`, `modules/Tooltip.lua` |
 | `GET_ITEM_INFO_RECEIVED` | `OnMatsBarSlotItemInfo` (the hovered mats-bar slot's item tooltip, showing "Loading item N", refills when that item arrives; nothing once the pointer left) | `modules/MatsBarSlot.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
-| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
+| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook), then `OnCardSourceChanged` (the profit memo drops, so a newer Auctionator scan is read from the next paint) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua`, `modules/RecipeCard.lua` |
 
 Not an event row: the Recipe tree's selection comes from one EventRegistry callback,
 `ProfessionsRecipeListMixin.Event.OnRecipeSelected`, registered by `NS.RecipeTree` on every stand-up

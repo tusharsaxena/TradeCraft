@@ -75,6 +75,7 @@ the first bag scan), and the order alternates scenario by scenario:
 | `haveMatsPass` | one Have mats full pass over 200 learned recipes, run to its end |
 | `rows`, `rowsHoldings` | one repaint of 200 recipe-list rows through the ScrollBox's initializer, `list.pips` on: `rows` with no data addon, `rowsHoldings` with a Loot History fake whose bank and alt hold every reagent, so each row's owned-crafts hint (`RL.Owned`, `Craft:Owned`, `Holdings.Where`) runs on a warm memo |
 | `rowsHoldingsMiss` | `rowsHoldings` with one holdings bump before each repaint, so `Craft:Owned` misses its memo on every row (the bump's own `HOLDINGS_CHANGED` subscribers included) |
+| `rowsFdb`, `rowsFdbMiss` | `rows` with the ForeverDB fake loaded and every reagent sold by two vendors, so each row's profit (`NS.RecipeCard.Profit`) prices its reagents through `Classify:Sources` and `RankVendors`: `rowsFdb` on the profit memo, warm; `rowsFdbMiss` with the memo dropped before each repaint, so every row re-prices (the cost the memo saves) |
 | `recipeIndexBuild` | LibKa0s-Recipes-1.0's lazy index build over WoW Forever's real recipe table (some 2,500 recipes), the one-time cost the tooltip's warm or the first lookup pays; no bracket wraps it, so it runs once, not Off and On |
 | `bracketOff`, `bracketAbsent` | the zero-overhead pin: an empty function through `NS.PerfBracket` with the capture off against the bare call; the run exits 1 when the bracket allocates more |
 | `settingsRead` | one `NS.GetSetting` |

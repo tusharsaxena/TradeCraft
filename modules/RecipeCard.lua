@@ -28,6 +28,14 @@ local _, NS = ...
 -- Nothing here loads ForeverDB, and nothing is stored but the sources' zones (a session cache shared
 -- by the gathered lines and RC.ZoneOf, dropped on ZONE_CHANGED_NEW_AREA and FDB_LOADED:
 -- RC.ForgetZones).
+--
+-- THE PROFIT MEMO. RC.Profit (every recipe-list row paint and its tooltip) keeps its answer per recipe:
+-- pricing a recipe reads each reagent's ForeverDB sources and ranks their vendors (NS.Prices.Unit), too
+-- much to redo per row per repaint. The memo is dropped by FDB_LOADED, ZONE_CHANGED_NEW_AREA (the
+-- nearest vendor), TRADE_SKILL_DATA_SOURCE_CHANGED (a profession opened or switched: a newer Auctionator
+-- scan is read there) and the stand-down, and whenever RecipeFacts' version or ForeverDB's loaded state
+-- differs from the one it was built under. An answer waiting on the made item's sell price is never kept.
+-- An Auctionator scan in between is not seen until one of those (docs/known-limitations.md).
 
 NS.RecipeCard = NS.RecipeCard or {}
 local RC = NS.RecipeCard
@@ -263,7 +271,20 @@ end
 --- has one, else the vendor's, `bestSource` "auction" or "vendor".
 --- @param recipeID number
 --- @return table
+local profits, profitsFacts, profitsLoaded = {}, nil, nil   -- the profit memo (see the header)
+
+--- Drop the profit memo (the events below and the stand-down do it on their own; tests and diagnostics).
+function RC.ForgetProfits()
+    profits = {}
+end
+
 function RC.Profit(recipeID)
+    local factsVersion, loaded = NS.RecipeFacts:Version(), NS.ForeverDB.IsLoaded() == true
+    if factsVersion ~= profitsFacts or loaded ~= profitsLoaded then
+        profits, profitsFacts, profitsLoaded = {}, factsVersion, loaded
+    end
+    local hit = profits[recipeID]
+    if hit then return hit end
     local facts = NS.RecipeFacts:Get(recipeID)
     local card = { made = facts and facts.made, madeMin = math.max(1, tonumber(facts and facts.madeMin) or 1),
                    waiting = {} }
@@ -272,7 +293,9 @@ function RC.Profit(recipeID)
     local sell = k.sell and k.sell.profit or nil
     local best, source = auction, auction and "auction" or nil
     if best == nil and sell ~= nil then best, source = sell, "vendor" end
-    return { auction = auction, sell = sell, best = best, bestSource = source, partial = k.partial }
+    local p = { auction = auction, sell = sell, best = best, bestSource = source, partial = k.partial }
+    if #card.waiting == 0 then profits[recipeID] = p end
+    return p
 end
 
 function RC.Recipe(recipeID)
@@ -299,9 +322,22 @@ function RC.Reagent(node)
 end
 
 local target = NS.NewBusTarget()
-if target then target:RegisterMessage(NS.MSG.FDB_LOADED, RC.ForgetZones) end
+if target then
+    target:RegisterMessage(NS.MSG.FDB_LOADED, function()
+        RC.ForgetZones()
+        RC.ForgetProfits()
+    end)
+end
 
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ZONE_CHANGED_NEW_AREA", "OnCardZoneChanged" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_DATA_SOURCE_CHANGED", "OnCardSourceChanged" }
 
-function NS.addon:OnCardZoneChanged() RC.ForgetZones() end
+function NS.addon:OnCardZoneChanged()
+    RC.ForgetZones()
+    RC.ForgetProfits()
+end
+function NS.addon:OnCardSourceChanged() RC.ForgetProfits() end
+
+NS.STAND_DOWN = NS.STAND_DOWN or {}
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = RC.ForgetProfits

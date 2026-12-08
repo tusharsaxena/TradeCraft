@@ -425,7 +425,7 @@ Total.
 - mats bar: in test mode a slot click leaves the tree's real state alone
 - tree rows: a row with no item hints only its menu, never Ctrl-click or Shift-click
 
-### test_recipe_card.lua (25)
+### test_recipe_card.lua (26)
 
 - recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
 - recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
@@ -450,6 +450,7 @@ Total.
 - recipe card: a reagent row picked before the made item loads drops the card's wait
 - recipe card: a Profit / Loss section under Cost, each sale's price and its profit on rows of their own
 - recipe card: RC.Profit, the per-craft profit at the auction house and at a vendor
+- recipe card: RC.Profit is memoized per recipe until a price input moves
 - tree rows: the recipe's band shows no count since the stepper went
 - recipe card: the total reads Total, no Use section, no profit caption or cut note, the profit per craft
 
@@ -976,7 +977,7 @@ Total.
 | test_tree_chrome.lua | 17 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
-| test_recipe_card.lua | 25 |
+| test_recipe_card.lua | 26 |
 | test_recipe_card_layout.lua | 23 |
 | test_reagent_card.lua | 16 |
 | test_prices.lua | 5 |
@@ -1010,4 +1011,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **772** |
+| **Total** | **773** |
