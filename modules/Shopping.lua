@@ -151,7 +151,9 @@ end
 function SH:Add(recipeID, qty)
     if type(recipeID) ~= "number" or NS.IsStoodDown() then return 0 end
     if not NS.Classify:LoadSources() then return refused(recipeID, qty) end
-    local root = NS.TreeModel:Build({ recipeID = recipeID }, qty)
+    -- every sub-recipe level, whatever the Recipe tree's display depth (tree.depth): a crafted
+    -- reagent capped there would drop its vendor mats from the list
+    local root = NS.TreeModel:Build({ recipeID = recipeID }, qty, { maxDepth = NS.Craft.MAX_DEPTH })
     local needs = { order = {} }
     for _, ch in ipairs(root and root.children or {}) do vendorNeeds(ch, needs) end
     local list, added = store(), 0

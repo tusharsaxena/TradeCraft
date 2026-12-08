@@ -633,7 +633,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (34)
+### test_shopping.lua (35)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -664,6 +664,7 @@ Total.
 - shopping: the window takes the plan's colon call and lists sold rows first
 - shopping: an item whose load failed reads Unknown item
 - shopping: an unlearned sub-recipe's vendor mats are not listed
+- shopping: vendor mats do not depend on tree.depth
 - shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
 - shopping: with Loot History, what the bank and alts hold is not left to buy
 - shopping: a bank withdraw does not take off an entry still short
@@ -987,7 +988,7 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 34 |
+| test_shopping.lua | 35 |
 | test_shopping_window.lua | 22 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
@@ -1011,4 +1012,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **773** |
+| **Total** | **774** |

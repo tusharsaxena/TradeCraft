@@ -164,7 +164,7 @@ and unregistered by the stand-down.
   crafts and lists its reagents times `qty`; a crafted reagent expands through its first known maker
   (else its first maker, noted "not learned") in ceil(short / madeMin) batches (a held one in
   ceil(need / madeMin), collapsed by default). Reagents sit at depth 0 and expand below
-  `tree.depth` (at most 4); an item or recipe already on the path is listed but not expanded
+  `tree.depth` (at most 4; `TM:Build`'s `opts.maxDepth` overrides it, as the shopping list does); an item or recipe already on the path is listed but not expanded
   (`cycle`). Bag stock is handed out once per build from one pool (as `NS.Craft` does): each node's
   `have` is min(need, what is left), depth first, so a reagent under two parents is not counted
   twice, and a held node's display-only children read a scratch copy. An uncached item reads
@@ -433,7 +433,9 @@ and unregistered by the stand-down.
 - **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
   click is where the player asked; in combat it says the add waits and queues it, replayed once on
   `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
-  needs it), then the recipe's tree at qty crafts and the GROSS need of its vendor leaves (a held or
+  needs it), then the recipe's tree at qty crafts, built to every sub-recipe level
+  (`NS.Craft.MAX_DEPTH`, never the Recipe tree's display `tree.depth`, which would drop the vendor
+  mats under a capped crafted reagent), and the GROSS need of its vendor leaves (a held or
   unlearned crafted reagent not looked through), summed into `char.shopping` by item (`need`, each
   recipe named once), one chat line, `SHOP_CHANGED`. What is left to buy (`n`, what the list shows)
   is `need` less the bags and, while `NS.Holdings` counts, the bank and alts; `bagsN` is `need` less

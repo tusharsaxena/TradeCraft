@@ -76,8 +76,10 @@ function TM:ResetRequests()
     requested, failed = {}, {}
 end
 
-local function depthCap()
-    local d = tonumber(NS.GetSetting and NS.GetSetting("tree.depth")) or NS.Craft.MAX_DEPTH
+-- The sub-recipe depth: `want` when given (a caller that needs every level, such as the shopping
+-- list), else the Recipe tree's display setting (tree.depth); clamped to 1..NS.Craft.MAX_DEPTH.
+local function depthCap(want)
+    local d = tonumber(want) or tonumber(NS.GetSetting and NS.GetSetting("tree.depth")) or NS.Craft.MAX_DEPTH
     return math.max(1, math.min(math.floor(d), NS.Craft.MAX_DEPTH))
 end
 
@@ -315,14 +317,17 @@ end
 --- The tree for `root` ({ recipeID = } or { itemID = }) at `qty` (crafts of a recipe, or items),
 --- 1..C.TREE.QTY_MAX. `{ itemID =, usedIn = true }` is instead the item and the recipes using it
 --- (qty unused), and `{ itemID =, mat = true }` the item alone (the mat view, round 3 R3). The root
---- carries `pending`, the uncached item ids it asked the client for.
+--- carries `pending`, the uncached item ids it asked the client for. `opts.maxDepth` overrides the
+--- Recipe tree's display depth (tree.depth), clamped to NS.Craft.MAX_DEPTH: a model that must not
+--- depend on a display setting (the shopping list) passes NS.Craft.MAX_DEPTH.
 --- @param root table
 --- @param qty number
+--- @param opts table|nil
 --- @return table|nil node
-function TM:Build(root, qty)
+function TM:Build(root, qty, opts)
     if type(root) ~= "table" then return nil end
     qty = clampQty(qty)
-    local ctx = { maxDepth = depthCap(), pending = {}, pool = {} }
+    local ctx = { maxDepth = depthCap(type(opts) == "table" and opts.maxDepth or nil), pending = {}, pool = {} }
     local node
     if type(root.recipeID) == "number" then
         node = recipeRoot(root.recipeID, qty, ctx)

@@ -12,6 +12,7 @@ local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
 local E = dofile("tests/shopping_env.lua")
 local I, F = Core.IDS, FDBK.IDS
 local KIT, BLADE_KIT, CASING, SHELL, RECIPES = E.KIT, E.BLADE_KIT, E.CASING, E.SHELL, E.RECIPES
+local CRATE = E.CRATE
 local setup = E.setup
 
 test("shopping only vendor leaves", function()
@@ -421,6 +422,23 @@ test("shopping: an unlearned sub-recipe's vendor mats are not listed", function(
     c.NS.Shopping:Add(SHELL, 1)
     assertEqual(c.entry(F.ore).n, 2, "once the casing is learned, its ore")
     c.done()
+end)
+
+test("shopping: vendor mats do not depend on tree.depth", function()
+    -- red under: Add building its tree at the Recipe tree's display depth (tree.depth), so a crafted
+    -- sub-reagent at the cap is capped with no children and its vendor mats silently dropped
+    local counts = {}
+    for _, depth in ipairs({ 1, 4 }) do
+        local c = setup()
+        c.learn(CASING, SHELL)
+        c.NS.SetByPath("tree.depth", depth)
+        c.NS.Shopping:Add(CRATE, 1)
+        local e = c.entry(F.ore)
+        counts[depth] = e and e.n or 0
+        c.done()
+    end
+    assertEqual(counts[1], 2, "tree.depth 1: the casing's two ore, under the shell")
+    assertEqual(counts[4], counts[1], "the same at depth 1 and 4")
 end)
 
 -- ── v0.2.0's M6: the shopping list on the shared Ka0s window chrome (NS.TreeChrome) ─────────

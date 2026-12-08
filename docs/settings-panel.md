@@ -46,7 +46,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Recipe tree** (tab): Dock beside the Professions window (`tree.dock`; the dock mark and dragging
   the docked title bar also set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets
   it), Sub-recipe depth
-  (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
+  (`tree.depth`, 1 to 4; the Recipe tree's display only, the shopping list always reads every level), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
   Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
   Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn). The player's close
   and open of the tree are remembered in `char.treeOpen` (round 5d), a char-scope row drawn by no
