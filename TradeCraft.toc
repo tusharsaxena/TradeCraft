@@ -52,9 +52,10 @@ core\CoreSetup.lua
 # LOAD-BEARING: RegisterOwner at FILE SCOPE; NS.DEFAULT_SKIN is read by defaults\Profile.lua and the
 # skin option lists by settings\General.lua, both at FILE SCOPE.
 core\SkinSetup.lua
-# Conventional: NS.Compat, the client reads, called inside functions only.
+# LOAD-BEARING: NS.Compat, the client reads, read at FILE SCOPE by core\CompatMerchant.lua and core\WaypointSetup.lua below.
 core\Compat.lua
-# Conventional: the compat family's merchant file, extending NS.Compat; directly after its root (compat).
+# LOAD-BEARING: reads NS.Compat at FILE SCOPE (core\Compat.lua above) to extend it, the compat family's merchant file;
+# directly after its root (compat).
 core\CompatMerchant.lua
 # Conventional: NS.Format (money, a drop chance), read inside functions only.
 core\Format.lua
@@ -79,7 +80,8 @@ core\ForeverDBSetup.lua
 # Conventional: NS.Recipes (LibKa0s-Recipes-1.0, the recipe table, or its empty stand-in), read
 # inside functions only; the library builds its indexes on the first lookup.
 core\RecipesSetup.lua
-# Conventional: NS.Waypoint (LibKa0s-WaypointArrow-1.0, the arrow to a source's nearest spot, or its
+# LOAD-BEARING: reads NS.Compat at FILE SCOPE (core\Compat.lua above): Compat.MapWorldPos and Compat.PlayerWorldPos
+# when the library lacks them. NS.Waypoint (LibKa0s-WaypointArrow-1.0, the arrow to a source's nearest spot, or its
 # stub), called by the Recipe tree's source lines at call time; appends a stand-down and a stand-up step.
 core\WaypointSetup.lua
 
