@@ -1,0 +1,1 @@
+M6 review r1: pass; luacheck 0 warnings / 0 errors in 127 files; lua tests/run.lua 792 passed, 0 failed, 1 skipped (793); KA0S_KIT_CLIENT=forever 792 passed, 0 failed, 1 skipped (793); payload and kit byte-identical to v1.129.0 minus declared prune; 6 adoption tests verified red without their change
