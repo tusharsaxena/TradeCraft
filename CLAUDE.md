@@ -30,7 +30,8 @@ Start here, then read the docs:
   `docs/known-limitations.md`. What this addon actually is.
 - **`docs/testing.md`** — how to verify: the headless harness, lint, and the green commit gate.
 - Topic detail in `docs/` as needed (`scope.md`, `module-map.md`, `schema.md`, `settings-panel.md`,
-  `data-flow.md`, `common-tasks.md`, `debug.md`, `forever-quirks.md`, `smoke-tests.md`, …),
+  `data-flow.md`, `common-tasks.md`, `debug.md`, `forever-quirks.md`, `forever-probes.md`,
+  `smoke-tests.md`, …),
   registered in `docs/ARCHITECTURE.md` -> `## Documentation map`.
 - **`DEPENDENCIES.md`** — the toolchain contract: what to install to build, run, test or release.
 - The design spec and the implementation plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.

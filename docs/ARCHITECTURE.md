@@ -201,6 +201,7 @@ or a smoke row confirms them, and nothing has been run in the client yet. The fu
 |---|---|---|
 | `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (25 as measured on 2026-12-04) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
+| `forever-probes.md` | Present | Clients is `Forever` and 14 probes are unanswered (2026-12-08); the own section of `forever-quirks.md` points at it |
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
