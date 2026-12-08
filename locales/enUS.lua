@@ -342,6 +342,7 @@ L["Recipe Tree"] = true
 L["Recipe info fields"] = true
 L["Recipe list"] = true
 L["Recipe row tooltip re-hooks"] = true
+L["Recipe rows at the re-hook cap"] = true
 L["Recipe tree"] = true
 L["Recipe tree ›"] = true
 L["Reload your interface (/reload) to finish changing the skin."] = true

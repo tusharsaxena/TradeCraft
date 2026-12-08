@@ -686,7 +686,10 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   with no pip shows only the client's own behavior. Click the row → the recipe is selected, as before;
   the client's own row hover still shows. `/tc disable` → no tooltip. Round 5: this was silent on
   WoW Forever; run `/tc probe` after hovering a few rows and note the Recipe row tooltip re-hooks
-  count (above 0 confirms the client re-sets the row's OnEnter). Result:
+  count (above 0 confirms the client re-sets the row's OnEnter). 2026-12-08 TC-34: scroll the list up
+  and down a few times, then hover one row → the tooltip opens once, laid out once; `/tc probe` shows
+  Recipe rows at the re-hook cap 0 with no other addon hooking the rows (a nonzero count with one
+  says that addon hooks them after TradeCraft, and the tooltip still opens once). Result:
 - **ROWS-8. The pip's difficulty color** (round 5). On a profession with recipes across the skill
   bands, the pip's number reads in the recipe's band color at your skill (Mageweave Bandage yellow
   when it is yellow in the list): orange, yellow, green, gray, the same colors as the card's skill

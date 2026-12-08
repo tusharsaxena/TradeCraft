@@ -62,7 +62,9 @@ pieces (`ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoad
 `TRADE_SKILL_LIST_UPDATE`, `TRADE_SKILL_DATA_SOURCE_CHANGED`, the merchant's and every other feature
 event, counted once by the event dispatcher, `OnFeatureEvent` in `core/TradeCraft.lua`), plus the
 tooltip's post call (`TooltipDataProcessor.AddTooltipPostCall`, `Enum.TooltipDataType.Item`), the
-merchant window and the addon-loaded read the diagnostics report uses. It reads presence only.
+merchant window and the addon-loaded read the diagnostics report uses. It reads presence only, apart
+from two counters: the recipe rows re-hooked this session and the rows at the re-hook cap
+(`C.RECIPE_LIST.REHOOK_CAP`, reached only when another addon hooks the rows after TradeCraft).
 
 The report goes through `NS.DebugLog:Report` (debug-logging-§15): it lands under a `/tc probe`
 header whether or not logging is on, the console opens if it is hidden, chat gets exactly one

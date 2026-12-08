@@ -156,6 +156,8 @@ function PR.Lines()
     for _, row in ipairs(PR.RecipeRows()) do out[#out + 1] = row end
     local rehooks = NS.RecipeList and NS.RecipeList.Rehooks and NS.RecipeList.Rehooks() or 0
     out[#out + 1] = ("  %s: %d"):format(L["Recipe row tooltip re-hooks"], rehooks)
+    local capped = NS.RecipeList and NS.RecipeList.RehookCapped and NS.RecipeList.RehookCapped() or 0
+    out[#out + 1] = ("  %s: %d"):format(L["Recipe rows at the re-hook cap"], capped)
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

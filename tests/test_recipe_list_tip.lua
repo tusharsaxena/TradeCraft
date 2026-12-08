@@ -38,6 +38,56 @@ test("recipe list: the row tooltip survives the client re-setting the row's OnEn
     c.fake.restore()
 end)
 
+test("recipe list: another addon hooking the row after TradeCraft never stacks the row tooltip, and the re-hooks are capped", function()
+    -- red under: a re-hook test on GetScript identity alone (2026-12-08 TC-34): a second addon that
+    -- HookScripts the row after TradeCraft changes GetScript's answer, so each init hooked rowEnter and
+    -- rowLeave again and every hover built the tooltip once per stacked hook, the chain growing unbounded
+    local c, P = setup()
+    local NS = c.NS
+    local RL = NS.RecipeList
+    c.bags[I.bar], c.bags[I.herb], c.bags[I.vial] = 5, 3, 0
+    local row, data = P.make(I.potion)
+    row.Label:SetText("Fixture Potion")
+    -- the other addon: hooks the row on every init whose OnEnter is not the one it saw last
+    local seen = nil
+    local function other() end
+    local function initBoth()
+        P.init(row, data)
+        if row:GetScript("OnEnter") ~= seen then
+            row:HookScript("OnEnter", other)
+            seen = row:GetScript("OnEnter")
+        end
+    end
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, shown = Tip.ShowLines, 0
+    Tip.ShowLines = function() shown = shown + 1 end
+    for _ = 1, 4 do initBoth() end   -- the first init and three re-inits
+    row:__fire("OnEnter")
+    assertEqual(shown, 1, "the tooltip built once per hover")
+    -- the ping-pong at length: the chain stops growing at the cap
+    for _ = 1, 40 do initBoth() end
+    assertTrue(RL.Rehooks() <= NS.Constants.RECIPE_LIST.REHOOK_CAP, "re-hooks capped per row")
+    shown = 0
+    row:__fire("OnEnter")
+    assertEqual(shown, 1, "still once per hover at the cap")
+    local capped = false
+    for _, line in ipairs(NS.Probe.Lines()) do
+        capped = capped or line:find(NS.L["Recipe rows at the re-hook cap"] .. ": 1", 1, true) ~= nil
+    end
+    assertTrue(capped, "/tc probe reports the rows at the cap")
+    -- the client re-setting the scripts of a row under the cap still gets the tooltip back
+    local fresh, fdata = P.make(I.potion)
+    fresh.Label:SetText("Fixture Potion")
+    P.init(fresh, fdata)
+    fresh:SetScript("OnEnter", function() end)
+    P.init(fresh, fdata)
+    shown = 0
+    fresh:__fire("OnEnter")
+    assertEqual(shown, 1, "a client reset re-hooks the row")
+    Tip.ShowLines = real
+    c.fake.restore()
+end)
+
 test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent", function()
     -- red under: a tooltip on the pip alone (round 4, the owner: "anywhere on the recipe name row"),
     -- commentary lines, a header that is not the recipe's name, a reagent line with no mark or count

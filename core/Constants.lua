@@ -230,6 +230,9 @@ C.RECIPE_LIST = {
     -- a line's left and right; the row's profit PROFIT_PAD in from its right edge.
     TIP_SAMPLE = "Undermine Clam Chowder (0/3)", TIP_MIN_W = 220, TIP_INSET = 10, TIP_GAP = 12,
     PROFIT_PAD = 6, HINT_GAP = 4,   -- HINT_GAP: one space between the recipe's name and the owned-crafts hint (#1, #3)
+    -- A row's re-hooks between hovers that find no stale hook in its chain (TC-34): another addon
+    -- hooking the row after us stops it here instead of growing the chain for the session.
+    REHOOK_CAP = 8,
 }
 
 -- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the

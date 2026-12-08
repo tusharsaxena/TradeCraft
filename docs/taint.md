@@ -12,7 +12,8 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
   its owner, so it could be removed) and a `HookScript("OnShow")` on the list. Round 4's row tooltip
   post-hooks each pooled recipe row's own OnEnter and OnLeave (`HookScript`, once per row, when its
-  decoration is made): the row's scripts run first and untouched, nothing is written to the row, and
+  decoration is made; again when the client re-sets them, generation-guarded and capped per row so
+  another addon's later hook never stacks ours, TC-34): the row's scripts run first and untouched, nothing is written to the row, and
   the hooks only call LibKa0s-Tooltip-1.0 (they do nothing while stood down). Round 5b: the one call
   on the client's row is its Label's text color (the recipe's difficulty color), a color call as a
   skin primitive makes (skinning-§7): the client's own color is read first and kept in the side
