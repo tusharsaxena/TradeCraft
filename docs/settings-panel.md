@@ -134,7 +134,7 @@ Four tabs (the window redo's R5, spec 8), one per schema group; the rows and the
     by side, and the settings canvas has no two-column holder) and shows an override's category as
     its gray suffix: to change one, pick another in the slot's right-click Move to category, or
     Remove it and add it again under a new Move it to. O.IdList has no per-entry dropdown.
-- **Order** (tab, the page's own render): Category order, a drag list with one row per category, the
+- **Order** (tab, the page's own render): Category order, its note (drawn with `gapBelow`, the row gap above the list, LibKa0s#127), a drag list with one row per category, the
   player's own among the built-in ones by their names (a row more is made when one is added)
   (`bar.order`, shared by both layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row
   box and the drag, options-ui-§18, and a drop writes the whole order through the seam; its controller
