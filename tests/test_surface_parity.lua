@@ -39,9 +39,7 @@ test("parity: the Options stub carries every helper the degraded build can reach
 end)
 
 test("parity: the Slash stub carries every dispatcher member the addon calls", function()
-    -- Slash 24 (LibKa0s v1.129.0): PerfHeldLine is the perf-hold refusal, which the descriptor never
-    -- arms (no isPerfHeld), so the addon never calls it.
-    T.assertSurfaceParity(loadDegraded().Slash, "LibKa0s-Slash-1.0", { "PerfHeldLine" })
+    T.assertSurfaceParity(loadDegraded().Slash, "LibKa0s-Slash-1.0")
 end)
 
 test("parity: the Launcher stub carries the whole live surface", function()

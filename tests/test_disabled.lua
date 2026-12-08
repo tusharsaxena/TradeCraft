@@ -261,6 +261,37 @@ test("disabled 7: every live verb answers, and each feature verb refuses on one 
     NS.RecipeTree.Hide()
 end)
 
+test("disabled 7b: under the perf hold alone every feature verb refuses on the capture line, writing nothing", function()
+    -- red under: a dispatcher with no isPerfHeld (LibKa0s-Slash-1.0 24), so a feature verb whose
+    -- handler has no stand-down check of its own runs and writes under the perf hold
+    local LIVE = {
+        help = true, config = true, version = true, enable = true, disable = true, debug = true,
+        perf = true, get = true, set = true, list = true, reset = true, resetall = true,
+        diagnostics = true,
+    }
+    bringUp()
+    local line = NS.Slash:PerfHeldLine()
+    T.assertLibraryConstant(line, "LibKa0s-Slash-1.0", "PERF_HELD_LINE")
+    local shown, bad = shownTop(), {}
+    for _, entry in ipairs(NS.COMMANDS) do
+        local verb = entry[1]
+        if not LIVE[verb] then
+            NS.Lifecycle:Hold(NS.HOLD_PERF)
+            M.__resetPrinted()
+            M.__resetSvWrites()
+            NS.Slash:OnSlash(verb)
+            local out, writes = M.__printed(), #M.__svWrites()
+            NS.Lifecycle:Release(NS.HOLD_PERF)
+            if #out ~= 1 or not out[1]:find(line, 1, true) or writes ~= 0 then
+                bad[#bad + 1] = ("/tc %s: %d line(s), %d write(s): %s"):format(verb, #out, writes, joined(out))
+            end
+        end
+    end
+    assertEqual(joined(bad), "", "each feature verb answers the capture line on one line and writes nothing")
+    assertEqual(joined(newShows(shown, shownTop())), "", "a verb showed a frame under the perf hold")
+    hideEverything()
+end)
+
 --- A headless MenuUtil: CreateContextMenu runs the generator on a recording root and answers it.
 local function menuMock()
     local root = { rows = {} }
