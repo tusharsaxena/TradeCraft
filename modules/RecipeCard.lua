@@ -261,16 +261,6 @@ local function crafts(recipeID)
     return now, math.max(0, (NS.Craft:Possible(recipeID) or 0) - now)
 end
 
---- The recipe card for `recipeID` (see the header): { recipeID, name, made, madeMin, craftNow,
---- afterSub, thresholds, skill, chance, sources, costs, waiting }.
---- @param recipeID number
---- @return table
---- The profit per craft of `recipeID` (round 5b: the recipe list's row and its tooltip): { auction,
---- sell, best, bestSource, partial }, `auction` net of the house's cut and `sell` at a vendor, each nil
---- without its price or while a reagent is unpriced (`partial`); `best` the auction house's when it
---- has one, else the vendor's, `bestSource` "auction" or "vendor".
---- @param recipeID number
---- @return table
 local profits, profitsFacts, profitsLoaded = {}, nil, nil   -- the profit memo (see the header)
 
 --- Drop the profit memo (the events below and the stand-down do it on their own; tests and diagnostics).
@@ -278,6 +268,12 @@ function RC.ForgetProfits()
     profits = {}
 end
 
+--- The profit per craft of `recipeID` (round 5b: the recipe list's row and its tooltip): { auction,
+--- sell, best, bestSource, partial }, `auction` net of the house's cut and `sell` at a vendor, each nil
+--- without its price or while a reagent is unpriced (`partial`); `best` the auction house's when it
+--- has one, else the vendor's, `bestSource` "auction" or "vendor".
+--- @param recipeID number
+--- @return table
 function RC.Profit(recipeID)
     local factsVersion, loaded = NS.RecipeFacts:Version(), NS.ForeverDB.IsLoaded() == true
     if factsVersion ~= profitsFacts or loaded ~= profitsLoaded then
@@ -298,6 +294,10 @@ function RC.Profit(recipeID)
     return p
 end
 
+--- The recipe card for `recipeID` (see the header): { recipeID, name, made, madeMin, craftNow,
+--- afterSub, thresholds, skill, chance, sources, costs, waiting }.
+--- @param recipeID number
+--- @return table
 function RC.Recipe(recipeID)
     local facts = NS.RecipeFacts:Get(recipeID)
     local card = { recipeID = recipeID, waiting = {},

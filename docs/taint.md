@@ -9,8 +9,10 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
 - Nothing writes a field onto a Blizzard frame. The recipe-list pips (the plan's M3) keep each row's
   decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
   texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
-  (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
-  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. Round 4's row tooltip
+  (keyed to `NS.RecipeList` as its owner: the stand-down unregisters it, `Compat.RemoveRowInitializer`,
+  slash-commands-§7, and the stand-up registers it again; a registry that refuses keeps it, and it
+  returns at once while stood down) and a `HookScript("OnShow")` on the list, which has no undo and
+  stays, gated. Round 4's row tooltip
   post-hooks each pooled recipe row's own OnEnter and OnLeave (`HookScript`, once per row, when its
   decoration is made; again when the client re-sets them, generation-guarded and capped per row so
   another addon's later hook never stacks ours, TC-34): the row's scripts run first and untouched, nothing is written to the row, and

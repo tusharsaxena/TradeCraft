@@ -313,7 +313,9 @@ test("recipe list: a repaint is one rows bracket and a pass slice one filter bra
 end)
 
 test("recipe list: disabled → callback no-ops (latch)", function()
-    -- red under: the init callback (kept registered by choice) still painting while stood down
+    -- red under: the init callback still painting while stood down on the refused-unregister path
+    -- (this fake has no ScrollBoxListMixin, so Compat.RemoveRowInitializer answers false, the
+    -- initializer stays registered and only its stood-down gate keeps the row bare)
     local c, P = setup()
     local NS = c.NS
     c.bags[I.bar], c.bags[I.herb] = 5, 3
