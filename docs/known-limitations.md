@@ -42,7 +42,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   takes effect on the next `/reload`. The alts icon (`INV_Misc_GroupNeedMore`) is unconfirmed on the
   WoW Forever client (smoke ROWS-12). On the shopping list the bank and alts only hide an entry:
   one they cover stays stored, out of sight, until the bags cover it, and shows again when the
-  setting goes off or that stock is used (only Remove, Clear, the window's − down to what is held, the bank and alts included, or the bags
+  setting goes off or that stock is used (only Remove, Clear, the window's − down to what the bags hold, or the bags
   take it off). Right after
   a bank withdraw, the data addon's old bank count can hide a row for a moment (smoke SHOP-15).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as

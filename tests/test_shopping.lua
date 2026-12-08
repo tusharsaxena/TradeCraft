@@ -520,6 +520,25 @@ test("shopping: a bank withdraw does not take off an entry still short", functio
     c.done()
 end)
 
+test("shopping: - down to what bank and alts cover hides the entry; turning Count the bank and alts off shows it", function()
+    -- red under: SetNeed's removal on n == 0 (bags + bank + alts), which took off an entry the bags
+    -- alone leave short, on the data addon's word, contrary to the bags-only removal rule
+    -- (2026-12-08 TC-31)
+    local c = setup()
+    lootHistory(c, { Me = { bank = 3 } }, "Me")
+    c.bags[I.vial] = 5
+    c.bags[F.ore] = 2
+    c.NS.Shopping:Add(KIT, 2)
+    assertEqual(c.entry(F.ore).n, 1, "6 needed, 2 in the bags, 3 in the bank")
+    assertTrue(c.NS.Shopping:SetNeed(F.ore, 5), "set")
+    assertTrue(c.entry(F.ore) == nil, "need 5, 2 in the bags and 3 in the bank: out of sight")
+    assertTrue(stored(c, F.ore) ~= nil, "but the bags hold 2 of 5: still stored")
+    c.NS.SetByPath("list.elsewhere", false)
+    c.m.__fireTimers()
+    assertEqual(c.entry(F.ore).n, 3, "off: back, 3 to buy")
+    c.done()
+end)
+
 test("shopping: turning Count the bank and alts on hides a covered entry and off shows it again", function()
     -- red under: the switch's reconcile deleting every entry the bank and alts cover, for good
     local c = setup()

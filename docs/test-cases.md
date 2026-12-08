@@ -633,7 +633,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (35)
+### test_shopping.lua (36)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -668,6 +668,7 @@ Total.
 - shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
 - shopping: with Loot History, what the bank and alts hold is not left to buy
 - shopping: a bank withdraw does not take off an entry still short
+- shopping: - down to what bank and alts cover hides the entry; turning Count the bank and alts off shows it
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
@@ -995,7 +996,7 @@ Total.
 | test_matsbar_items.lua | 13 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 35 |
+| test_shopping.lua | 36 |
 | test_shopping_window.lua | 22 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
@@ -1020,4 +1021,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **778** |
+| **Total** | **779** |
