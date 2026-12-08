@@ -7,7 +7,7 @@ The first part below is the collection's Forever quirks catalog (`forever-quirks
 from the standard and replaced wholesale on every revendor (never edit inside its markers); the
 second, `## TradeCraft-specific quirks`, is this addon's own.
 
-<!-- BEGIN VENDORED: forever quirks catalog v2.126.0 (source: WowAddonStandards) -->
+<!-- BEGIN VENDORED: forever quirks catalog v2.127.0 (source: WowAddonStandards) -->
 > Part of the **[Ka0s WoW Addon Standard](https://github.com/tusharsaxena/WowAddonStandards/blob/master/standards/STANDARDS.md)** — the split standard. This section is vendored whole into the `docs/forever-quirks.md` of every addon that ships on WoW Forever (§1), so its links are absolute. Cross-references use the `filename-§N` form (see the index's section map).
 
 ## Forever quirks
@@ -19,12 +19,12 @@ client needs only that client's catalog, and because a behavior measured on one 
 hold on the other.
 
 *Why this section exists.* Through v2.116.0 the collection had one catalog, client-quirks, written on
-Retail, and one Forever entry inside it (the two-word names, now §4). Ka0s Skill Master, Forever-only
-since v2.105.0 (clients-§9), carried that Retail catalog whole in its `docs/midnight-quirks.md` and had
+Retail, and one Forever entry inside it (the two-word names, now §4). Ka0s Skill Master (renamed Ka0s
+Character Ledger in v2.122.2), Forever-only since v2.105.0 (clients-§9), carried that Retail catalog whole in its `docs/midnight-quirks.md` and had
 nowhere upstream to put what it measured on Forever: on 2026-11-10 (build 70862) the client answered a
 secret number and refused an aura read, the Retail secret-value rules measured again on the other client.
 The owner's ruling of 2026-11-10 split the catalog per client, one file per client an addon ships on
-(SkillMaster `docs/superpowers/plans/2026-11-10-feedback-1.md`, *Owner decisions*).
+(CharacterLedger `docs/superpowers/plans/2026-11-10-feedback-1.md`, *Owner decisions*).
 
 ### 1. How an entry is written, promoted and vendored (MUST)
 
@@ -66,7 +66,7 @@ described here rather than shown, for client-quirks-§1's reason: this text trav
 
 ## <Addon>-specific quirks
 
-… the addon's own Forever quirks: one no second repo has met, its probe tables, its measured API shapes …
+… the addon's own Forever quirks: one no second repo has met, its measured API shapes, a pointer to its probe sheet …
 ```
 
 - The block is copied whole, replaced wholesale and never edited inside the markers, under client-quirks-§1's
@@ -79,24 +79,35 @@ described here rather than shown, for client-quirks-§1's reason: this text trav
   Forever-only addon is a retired name (documentation-§3), and its own findings move into
   `docs/forever-quirks.md`. A `Retail` or `Retail (port pending)` addon carries no `docs/forever-quirks.md`.
 - An addon with no Forever quirks of its own still carries the block, with an empty own section.
+- **The probe sheet lives in `docs/forever-probes.md` while any probe is unanswered** (documentation-§3,
+  Tier 2, which carries the trigger), and the own section cites it rather than carrying the probes inline. One entry per unanswered probe: what to run,
+  what to read, the safe default the code ships until it answers, and a `Result:` line. The owner runs
+  each probe on the client and records the result there, dated and stamped with the client build; an
+  agent never fills a `Result:` line, because a result is a measurement and an agent did not take it. A
+  recorded result that contradicts the default becomes a finding in the own section, with its build, and
+  from there a harvest can promote it under the bars above.
 
 ### 2. Which Retail entries hold on Forever
 
 WoW Forever runs on the modern engine: it carries modern client APIs (clients-§3) alongside its
 vanilla-era game data, and §3 measured its secret-value system and its taint attribution at work.
 That is a reason to expect the Retail catalog's engine behaviors here, and it is **not** a measurement. Each
-Retail section's status on Forever, as of build 70862:
+Retail section's status on Forever, as of the build each row names (the newest is 71139):
 
 | Retail entry | Status on Forever | Evidence |
 |---|---|---|
 | client-quirks-§2, secret values | **measured**: the secret-value system is live on Forever (§3) | §3, build 70862 |
-| client-quirks-§2, a secret cannot be a table key; a secret written to SavedVariables as `nil`; secret geometry | **assumed**: follows from §3, not probed on Forever | none |
+| client-quirks-§2, secret geometry | **measured**: a frame anchored to `GameTooltip` answered a secret width (§3) | §3, build 70888 |
+| client-quirks-§2, the aura readers raise while auras are secret | **measured**: the aura read raises in combat and reads plain out of combat (§3) | §3, builds 70862 and 71139 |
+| client-quirks-§2, the number-formatter instances refuse a secret; `AbbreviateNumbers` takes it | **measured** (§3) | §3, build 70888 |
+| client-quirks-§2, a secret cannot be a table key; a secret written to SavedVariables as `nil`; a non-boolean secret compared with `nil` | **assumed**: follows from §3, not probed on Forever | none |
 | client-quirks-§2, restricted spell cooldowns, `notInterruptible`, `InChatMessagingLockdown` | **assumed**, not probed on Forever | none |
 | client-quirks-§3, events (silent valid events, state lagging its event, empowered casts, `ADDON_RESTRICTION_STATE_CHANGED`) | **assumed**, not probed on Forever. The instances that name a Retail-only feature (the warband bank tab, a Mythic+ observation) do not arise there, because the feature is absent (clients) | none |
-| client-quirks-§4, Blizzard's aura buttons, escape and protected `Hide()` | **assumed**, not probed on Forever | none |
+| client-quirks-§4, Blizzard's aura buttons, escape and protected `Hide()`, a boot-time write to the secure surface tainting the game menu | **assumed**, not probed on Forever | none |
 | client-quirks-§5, item cache, `C_TooltipInfo` templates, secret tooltip text, enum renumbering | **assumed**, not probed on Forever | none |
 | client-quirks-§5, `GetNormalizedRealmName` nil early in login | **assumed**; on Forever the realm a character is keyed by is the ruleset, not this name (§4) | §4 |
 | client-quirks-§5, a template-less `FontString` raises on `SetText` | **assumed**; the kit's mock enforces it under both profiles, which is not a client measurement | none |
+| client-quirks-§5, an addon-supplied font loads lazily | **assumed**, not probed on Forever | none |
 | client-quirks-§6, the open probes | open on Forever as on Retail | none |
 
 An *assumed* row is a working assumption: write the Retail workaround on Forever too, and record what you
@@ -107,24 +118,60 @@ one-repo bar.
 
 **`UnitStat` can answer a secret number.** *Client:* Forever (1.60.1, build 70862). *Measured:* the owner's
 in-game error, 2026-11-10: inside an AceTimer callback, a comparison on the value `UnitStat("player", i)`
-answered raised "attempt to compare field 'value' (a secret number value)" (the error as SkillMaster's
+answered raised "attempt to compare field 'value' (a secret number value)" (the error as CharacterLedger's
 `tests/test_statdata.lua` records it). Whether the player was in combat is not recorded. *Cost:* a raise on every rescan of the
 path that compares the stat; the stat line stops updating. *Do:* client-quirks-§2's rule: test
 `issecretvalue` before any comparison or arithmetic on a stat reader's return, keep the last plain value
 (marked stale) rather than the secret, and rescan on `PLAYER_REGEN_ENABLED`. The combat edge is assumed:
 if the secret persists out of combat, the stale value stands until a later scan reads it plain. *Retail entry:*
-client-quirks-§2, the secret-value family. *Source:* SkillMaster `docs/forever-quirks.md`, its own
+client-quirks-§2, the secret-value family. *Source:* CharacterLedger `docs/forever-quirks.md`, its own
 section's measured findings; promoted under §1's one-repo bar for an engine behavior.
 
 **`C_UnitAuras.GetBuffDataByIndex` can raise instead of answering a secret.** *Client:* Forever (1.60.1,
-build 70862). *Measured:* the owner's in-game error, 2026-11-10: the read raised "Auras cannot be accessed
-when secret while tainted by 'SkillMaster'". The call fails outright; it does not hand back a secret table
-to test. *Cost:* a raise that takes down the whole scan, not one missing value, so an `issecretvalue` guard
-on the return never runs. *Do:* call the aura reader through `pcall` and treat a failure as "auras are
-secret now": keep the last plain list and read again after combat (the combat edge is assumed; if the
-raise persists out of combat, the last list stands until a later read succeeds). *Retail entry:* client-quirks-§2, the
-secret-value family. *Source:* SkillMaster `docs/forever-quirks.md`, its own section's measured findings;
-promoted under §1's one-repo bar for an engine behavior.
+build 70862; the combat edge, build 71139). *Measured:* the owner's in-game error, 2026-11-10: the read
+raised "Auras cannot be accessed when secret while tainted by 'SkillMaster'" (recorded before the rename to
+CharacterLedger). The call fails outright; it does not hand back a secret table to test. CombatTrail
+measured the edge, build 71139, 2026-11-26: `C_UnitAuras.GetAuraDataByIndex` raised at every index of
+every filter walk in combat and read plain out of combat, and every in-combat `UNIT_AURA` it counted
+carried the full-update shape (or a flag it could not read plain), so no added or removed list was there to
+read instead. *Cost:* a raise that takes down the whole scan, not one missing value, so an `issecretvalue`
+guard on the return never runs. *Do:* the Retail entry's rule: call the aura reader through `pcall` and
+treat a failure as "auras are secret now", keep the last plain list, and read again after combat.
+*Retail entry:* client-quirks-§2, "While auras are secret, the aura readers raise rather than answer".
+*Source:* CharacterLedger `docs/forever-quirks.md`, its own section's measured findings; the combat edge,
+CombatTrail `docs/forever-quirks.md`, "The Combat Sequence cannot read auras by index in combat"; promoted
+under §1's one-repo bar for an engine behavior.
+
+**In combat the damage meter is secret and the casts are not.** *Client:* Forever (1.60.1, build 70888).
+*Measured:* `/ct probe`, four solo Hunter fights, 2026-11-11: five seconds into combat the player source's
+total read secret, and two seconds after combat plain; every cast heard in combat (the player's and the
+pet's) carried a plain spell ID and a plain castGUID; every meter spell row's `creatureName` read secret in
+combat. Whether a pet's GUID is secret in combat is not measured (§5). *Cost:* arithmetic or a comparison on
+a live meter value raises, and a pet's meter row cannot be told from its owner's in combat. *Do:*
+client-quirks-§2's rule for every meter value in combat; a cast's spell ID and castGUID may be keyed and
+compared. *Retail entry:* client-quirks-§2, the secret-value family. *Source:* CombatTrail
+`docs/forever-quirks.md`, "In combat on WoW Forever, the meter is secret and the casts are not"; promoted
+under §1's one-repo bar for an engine behavior.
+
+**A frame anchored to `GameTooltip` can answer a secret width.** *Client:* Forever (1.60.1, build 70888).
+*Measured:* the owner's in-game errors, 2026-11-12: a bar anchored to a `GameTooltipTextLeftN` line after
+`SetWidth(200)` answered `GetWidth()` as a secret number, and its layout raised "attempt to perform
+arithmetic on a secret number value" on every hover. *Cost:* a raise per hover, and the bar stops laying
+out. *Do:* client-quirks-§2's rule: never read geometry back from a frame under a tooltip; keep the width
+you set, and test `issecretvalue` on any geometry read before arithmetic. *Retail entry:* client-quirks-§2,
+"A frame handed a secret has secret geometry". *Source:* CharacterLedger `docs/forever-quirks.md`, "The
+character panel and secret geometry"; promoted under §1's one-repo bar for an engine behavior.
+
+**The number-formatter instances refuse a secret here too.** *Client:* Forever (1.60.1, build 70888).
+*Measured:* `/ct probe`'s formatter trial, 2026-11-11, in combat, on the live DPS figure: the
+`CreateAbbreviatedNumberFormatter` and `CreateNumericRuleFormatter` instances' `FormatNumber` raised
+"Secret values are only allowed during untainted execution for this argument", while `AbbreviateNumbers`,
+`C_StringUtil.FloorToNearestString`, `RoundToNearestString` and `TruncateWhenZero` each answered a secret
+string. *Cost:* as the Retail entry's: a raise per secret cell per refresh. *Do:* the Retail entry's
+routing; `FloorToNearestString` is a further reader that takes a secret here. *Retail entry:*
+client-quirks-§2, "The `C_StringUtil` number-formatter instances refuse a secret; `AbbreviateNumbers` takes
+it". *Source:* CombatTrail `docs/forever-quirks.md`, "The client number formatters refuse a secret from
+addon code; FloorToNearestString takes it"; promoted under §1's one-repo bar for an engine behavior.
 
 ### 4. Names and realms
 
@@ -142,7 +189,9 @@ surname, and only the pair is unique; `RegionalUniqueNamesEnabled()` answers tru
 | AceDB-3.0 40's `db.keys` | `char` `"Traxex Silentshot"`, `realm` `"PvP"`, `factionrealm` `"Alliance - PvP"` | `"Name - Realm"`, the realm |
 
 Players know a realm by its ruleset (Normal, PvP, RP-PvP), not by its label, and there is no cross-realm play to
-put a realm on another player. *Cost:* `local name, realm = UnitName(unit)` reads the surname as a realm and
+put a realm on another player. A surname cannot hold a hyphen: the game does not allow one (the owner,
+2026-11-24, recorded in LootHistory `docs/forever-quirks.md`), which is why a realm cut on `-` finds nothing
+on Forever and leaves the name whole. *Cost:* `local name, realm = UnitName(unit)` reads the surname as a realm and
 builds `"Traxex-Silentshot"`; a one-value `UnitName(unit)` keeps only the first name, so two characters that
 share one ("Traxex Silentshot", "Traxex Ironhide") collide in a key, a filter or a roster; a surface sized for
 one Retail word truncates the pair; a `Name-Realm` key built from `GetNormalizedRealmName` is unique but is
@@ -168,188 +217,116 @@ Each needs an in-game probe, recorded with the build, or a second repo, before i
 - **The missing-API surface.** The Forever client (build 70790) lacks some Retail APIs, `SetDesaturation`
   among them, which LibKa0s tracks in LibKa0s#44. Feature-detect at the call site or in the compat family
   (clients-§3) until the library's list is complete.
-- **Secret values in combat on Forever.** §3's two measurements are out of a timer callback and a buff
-  scan, with combat state not recorded. Whether meter values, cast spell IDs, castGUIDs and a pet's GUID are
-  secret in combat on Forever is not measured; CombatTrail treats each as possibly secret, and an in-combat
-  probe would settle it.
+- **A pet's GUID in combat on Forever.** §3 measured the meter values secret and the cast spell IDs and
+  castGUIDs plain in combat (build 70888), which settled the rest of what this probe asked. Whether a
+  pet's GUID is secret in combat is not measured; CombatTrail treats it as possibly secret, and an
+  in-combat probe would settle it.
 - **One repo, awaiting a second.** Each is recorded in that repo's own section of its quirks doc and
   promotes under §1 when a second repo meets it:
   - `C_SkillInfo.GetSkillLineInfo(i)` answers one table with `isCollapsed`, `rank`, `maxRank`, `modifier`,
     `skillID` and `parentSkillLineID`, not the Retail-style `skillRank` / `skillMaxRank`; none of the 1.12
-    skill globals exist. *Measured:* build 70862. *Source:* SkillMaster.
+    skill globals exist. *Measured:* build 70862. *Source:* CharacterLedger.
   - `C_Item.GetWeaponEnchantInfo(weaponSlot)` takes an `Enum.WeaponSlot` (`MainHand` 0, `OffHand` 1,
     `Ranged` 2), raises on 16 and without one, and answers an array of records. *Measured:* build 70862.
-    *Source:* SkillMaster.
+    *Source:* CharacterLedger.
   - Each profession and secondary skill is listed twice in the skill list, the vanilla line and a child line
     whose `parentSkillLineID` is the vanilla one, in either order. *Measured:* build 70862. *Source:*
-    SkillMaster.
+    CharacterLedger.
   - Registering `COMBAT_LOG_EVENT_UNFILTERED` raises `ADDON_ACTION_FORBIDDEN`, which `pcall` does not
     catch. *Measured:* build 70862. *Source:* CombatTrail.
   - `C_DamageMeter` ships whole, its two enums match Retail, and the player source's `amountPerSecond` is
-    nil out of combat. *Measured:* build 70862, out of combat. *Source:* CombatTrail.
+    nil in and out of combat. *Measured:* build 70862, out of combat; build 70888, in combat. *Source:*
+    CombatTrail.
   - `Enum.ItemConsumableSubclass` keeps Retail's numbers and adds Draught 13, Device 14 and
     ItemenhancementTemporary 15, while the stones and oils report subclass 8. *Measured:* the enum is read
     from BlizzardInterfaceResources' `forever` 1.60.1 (70532) dump, not probed in game; the stones' and oils'
     subclass 8 is from the owner's item dump on build 70862. *Source:* ConsumableMaster.
+  - `ToggleCharacter("PaperDollFrame")` from addon code taints `CharacterFrame:OnShow`, which raised
+    "attempt to compare a secret number value" in `TextStatusBar.lua`, out of combat; a secure
+    `/click CharacterMicroButton` opens the panel untainted. A Forever witness for events-frames-taint-§10.
+    *Measured:* build 70888, 2026-11-12. *Source:* CharacterLedger.
+  - The character panel's Skills tab is `SkillsFrame`; `ToggleCharacter("SkillFrame")`, the 1.12 name,
+    finds no frame and silently does nothing. *Measured:* build 70888, 2026-11-12. *Source:* CharacterLedger.
+  - A color curve's `Evaluate` on a secret raises "Secret values are only allowed during untainted
+    execution". *Measured:* build 70888, 2026-11-11, in combat. *Source:* CombatTrail.
+  - `string.format("%d", secret)` answers a secret string rather than raising. *Measured:* build 70888,
+    2026-11-11, in combat. *Source:* CombatTrail. A lead for client-quirks-§6's `string.format` probe,
+    which is a Retail probe this does not settle.
+  - The pet is folded into its owner's meter source, its melee a second Auto Attack row, each row's
+    `creatureName` the pet's name or `""` for the owner. *Measured:* build 70888, 2026-11-11, out of combat.
+    *Source:* CombatTrail.
+  - The EnemyDamageTaken view has one row per enemy, keyed by `sourceCreatureID`, with no `sourceGUID`.
+    *Measured:* build 70888, 2026-11-11. *Source:* CombatTrail.
+  - The ammo slot (inventory slot 0) is a reference to a carried ammo type, the stack staying in its bag;
+    `GetInventoryItemsForSlot(0, t)` fills nothing. *Measured:* the owner's probes on 1.60.1, 2026-11-28.
+    *Source:* OutfitterReborn.
+  - A nameplate sits on WORLD strata at level 100, under every UI strata. *Measured:* the owner,
+    2026-11-20. *Source:* RangeMaster.
+  - `C_Spell.GetSpellInfo(id).maxRange` reports the talented range (41 yards for Auto Shot at Hawk Eye
+    3/3). *Measured:* the owner, 2026-11-19. *Source:* RangeMaster, filed in its `docs/midnight-quirks.md`.
+  - A melee spell whose range is 0 to 0 (Raptor Strike, Attack) answers in range from any distance.
+    *Measured:* the owner, 2026-11-19 and 2026-11-24. *Source:* RangeMaster, filed in its
+    `docs/midnight-quirks.md`.
+  - Class ids skip 6 and 10, and `GetNumClasses` answers 9, so a `1..GetNumClasses()` loop with
+    `GetClassInfo` loses the Druid; `C_SpecializationInfo.GetAllClassIDs` lists them. *Measured:* not
+    measured, read from the client's data and documentation. *Source:* KickCD.
+  - `UnitCastingInfo`'s `notInterruptible` is documented nilable. *Measured:* not measured, the
+    generated documentation. *Source:* KickCD.
+  - `C_LootHistory`'s drop key is `lootListKey`, where Retail names it `lootListID`. *Measured:* the
+    1.60.1 interface files, not in game. *Source:* DropWatcher.
+  - The character bank is bags (`CharacterBankTab_1..9`, 6 to 14), the warband bank is locked, `Keyring`
+    (-1) is a live container, a bank container can answer 0 slots at the open, and there is no bare
+    `GetCoinTextureString`. *Measured:* not measured beyond the keyring-to-bank move (the owner,
+    2026-11-24). *Source:* LootHistory and BankLedger, which count as **one** witness: they share one
+    port research and one set of rulings, so neither is the other's second repo.
+  - Whether Forever's `TooltipDataProcessor` exists and takes `AddTooltipPostCall` for the Item and
+    Currency data types. *Measured:* not measured. *Source:* LootHistory, TradeCraft and ItemSearch, each
+    unmeasured, so no witness yet.
+  - Which event a talent point fires (`CHARACTER_POINTS_CHANGED`, `PLAYER_TALENT_UPDATE`,
+    `TRAIT_CONFIG_UPDATED`): DropWatcher names two, RangeMaster calls it unknown. *Measured:* not
+    measured. *Source:* DropWatcher, RangeMaster.
+
+### 6. Classes, specs and spell ranks
+
+Appended after §5 rather than placed before it, so that an addon's own section citing forever-quirks-§5
+keeps pointing at the open probes.
+
+**A class has one class-wide spec, and its talent trees are trait groups.** *Client:* Forever (1.60.1,
+build 70862). *Measured:* the owner's probe, 2026-11-10, out of combat, on a Hunter: `GetSpecialization`
+answered 1 and `GetSpecializationInfo` a pseudo spec named for the class (1485, "Hunter", no icon) whatever
+the points; `GetNumTalentTabs` and `GetTalentTabInfo` are absent; the three classic trees are `C_Traits`
+groups of the active config (`C_Traits.GetGroupDisplayInfoByTreeID`, the points spent per group from
+`C_Traits.GetGroupCurrencyInfo`). The DB2 `ChrSpecialization` (1.60.1) carries one class-named row per
+class, 1482 to 1491, and 1493 for pets. Only the Hunter's runtime answer has been read, and in combat is
+not measured. *Cost:* a table keyed by Retail spec ids finds no row, and a per-spec record files every
+fight of a class under one spec. *Do:* key class data by class, and by tree where it matters; read the
+trees through the trait groups behind feature detection in the compat family (clients-§3), never through
+`GetSpecializationInfo` on Forever, and treat each answer on the way as possibly secret until in-combat is
+measured. *Source:* CombatTrail `docs/forever-quirks.md`, "WoW Forever's talent trees come from C_Traits;
+its specialization is class-wide"; two repos, with KickCD `docs/forever-quirks.md`, "One spec per class"
+(harvest 2026-12-07).
+
+**Every spell rank is its own spell ID.** *Client:* Forever (1.60.1). *Measured:* the DB2 spell tables:
+Kick is 1766 to 1769, Earth Shock seven ids, Pummel 6552 and 6554, and a higher rank can cost far more
+(Earth Shock 30 mana at rank 1, 450 at rank 7). Whether a superseded rank still answers
+`C_SpellBook.IsSpellKnown` or `C_Spell.IsSpellInRange` once the next is learned is *not measured*. *Cost:*
+a seed list keyed by one rank can read not learned, or never in range, once the next rank is trained, and a
+cost read from one rank is wrong for another. *Do:* store one row per ability and resolve it live to the
+highest known rank (by a rank table, or by `C_Spell.GetSpellInfo(name).spellID`), refreshed on
+`SPELLS_CHANGED` and `LEARNED_SPELL_IN_SKILL_LINE`. *Source:* KickCD `docs/forever-quirks.md`, "Every rank
+is its own spell id"; two repos, with RangeMaster `docs/forever-quirks.md` (harvest 2026-12-07).
 <!-- END VENDORED -->
 
 ## TradeCraft-specific quirks
 
 None measured yet. TradeCraft hangs off WoW Forever's Professions window, and the facts it rests on
-are open probes until someone reads them in game with `/tc probe` (modules/Probe.lua). Until then
-the plan's conservative defaults hold:
-
-- **The Professions window's recipe list.** The pips (the plan's M3, `modules/RecipeList.lua`) hang
-  on Retail's shapes: `EventUtil.ContinueOnAddOnLoaded("Blizzard_Professions")`,
-  `ProfessionsFrame.CraftingPage.RecipeList.ScrollBox` with
-  `ScrollUtil.AddInitializedFrameCallback` (rows handed as `frame, elementData`, the node's
-  `GetData().recipeInfo.recipeID`), the row's `Label`, and `RecipeList.FilterDropdown` for the chip
-  (`FilterButton`, then `SearchBox`, as fallbacks). A missing piece leaves the list bare with no
-  error and a debug line. Checked against Retail's source at wow-ui-source@7e99107
-  (Gethe/wow-ui-source, `live`, 2026-12-04):
-  `Interface/AddOns/Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:21-30`
-  (`AddInitializedFrameCallback` registers through `RegisterCallback(…, owner)`, so it could be
-  removed by owner; the live wrapper calls back `(owner, frame, elementData)`, an older one
-  `(frame, elementData)`, and the initializer reads both),
-  `Interface/AddOns/Blizzard_SharedXML/EventUtil.lua:67` (`ContinueOnAddOnLoaded`, at once when
-  loaded), `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:23,41`
-  (`node:GetData().recipeInfo`),
-  `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml:32` (the
-  `FilterDropdown`, TOPRIGHT −8, −9 of the list), `:53-59` (the `SearchBox`, its RIGHT on the
-  dropdown's LEFT), `:140` (the row's `SkillUps` difficulty icon at its LEFT), `:178` (`Label`, LEFT
-  on `SkillUps`' RIGHT + 4), `:184` (`Count`, right of the label), and
-  `Interface/AddOns/Blizzard_Professions/Blizzard_ProfessionsCrafting.xml:135-148` (`RecipeList` 274
-  wide, the `SchematicForm` 2 px to its right). So the chip sits above the Filter dropdown, not
-  beside it, and the pip, left of the label, may cover the skill-up icon (smoke row ROWS-1 records
-  what WoW Forever draws there). Whether the list exposes a filter or data-provider hook
-  (`ScrollBox.GetDataProvider` is a probe fact) decides whether the Have mats filter can hide rows;
-  until it is measured the filter dims under both `list.filterMode` values, which needs no hook into
-  the list's data. `/tc probe` reads each path (smoke rows DATA-1, ROWS-1 to ROWS-4). *Measured:* not
-  yet.
-- **The SchematicForm's reagent slots** (the plan's M4, `modules/ReagentBadges.lua`). The badges
-  hang on Retail's shapes: `ProfessionsFrame.CraftingPage.SchematicForm` with a `hooksecurefunc`
-  on `Init(recipeInfo)` and its `AllocationsModified` callback
-  (`ProfessionsRecipeSchematicFormMixin.Event`, through the form's `RegisterCallback`), its
-  `reagentSlotPool:EnumerateActive()`, and each slot's `GetReagentSlotSchematic()` (`reagentType`,
-  `reagents[1].itemID`) and `Name`. Checked against wow-ui-source@7e99107:
-  `Interface/AddOns/Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeSchematicForm.lua:72-76`
-  (the callback events), `:97` (the slot pool), `:361` (`Init`), `:872-882` (each slot acquired and
-  `Init` with its schematic), `:1530-1545` (`GetRecipeInfo`, `EnumerateActive`);
-  `Blizzard_ProfessionsRecipeSchematicForm.xml:66,75` (`Reagents`, `OptionalReagents` under it);
-  `Blizzard_ProfessionsRecipeReagentSlotBase.xml` (a slot 180 x 50, its `Name` 108 x 36 at LEFT +
-  46, its `Button` at LEFT); `Blizzard_ProfessionsRecipeReagentSlot.lua:402`
-  (`GetReagentSlotSchematic`). Auctionator treats Forever as mainline and parents
-  `AuctionatorCraftingInfoProfessionsFrame` to the form under `Reagents`, so the buttons move below
-  it while it shows. The `AllocationsModified` callback sits in the form's own CallbackRegistry:
-  Retail's `TriggerEvent` isolates callbacks through `secureexecuterange`, and whether WoW Forever's
-  does is read by `/tc probe` (`secureexecuterange`) together with smoke row BADGES-4 (change an
-  allocation, then craft: no `ADDON_ACTION_BLOCKED`, no taint log). `/tc probe` lists the form, its
-  pool, `Init`, `RegisterCallback`, the event, `hooksecurefunc`, `secureexecuterange`, Auctionator's frame and the two `C_Map` reads, and records the first slot's
-  fields (`Reagent slot fields`). A missing piece leaves the details bare with a `[Badges]` debug
-  line (smoke rows BADGES-1 to BADGES-4, PROBE-1). *Measured:* not yet.
-- **The Recipe tree's hooks** (the plan's M5, `modules/RecipeTree.lua` since v0.2.0's M2). The
-  Recipe tree takes the selection from Retail's EventRegistry event
-  `ProfessionsRecipeListMixin.Event.OnRecipeSelected` (read in both callback shapes, `(owner,
-  recipeInfo, list)` and `(recipeInfo, list)`), and the item link's Alt+click post-hooks the global
-  `HandleModifiedItemClick`; uncached names come from `C_Item.GetItemNameByID` with
-  `C_Item.RequestLoadItemDataByID` and `ITEM_DATA_LOAD_RESULT`. None of these has been checked
-  against a Forever source tree; `/tc probe` lists each (`EventRegistry`, `OnRecipeSelected`,
-  `HandleModifiedItemClick`, the two `C_Item` reads). A missing event leaves the tree on its empty
-  line (the "Recipe tree ›" button still opens it on the recipe); a missing hook target leaves Alt+click
-  off. Other addons' side tabs (ForeverCore, WhatsTraining) are found by reading ProfessionsFrame's
-  shown children at its right edge (a child that ends past the edge and starts within 8 px of it),
-  re-read on every show of the Professions window (the follower's OnShow) and once more on the next
-  frame, an
-  assumption smoke row TREE-6 checks. `HandleModifiedItemClick` also runs for a merchant's own item
-  buttons, where Alt+click buys a stack: while the merchant window is open, a click that carries no
-  item location (not a bag item) opens no tree (smoke row TREE-10). An `ITEM_DATA_LOAD_RESULT` with
-  success false marks the item failed for the session ("Unknown item <id>", never requested again).
-  *Measured:* not yet.
-- **Opening a recipe (v0.2.0).** The tree row menu's "Show in Professions" is offered only when
-  `C_TradeSkillUI.OpenRecipe` is present (`NS.Compat.CanOpenRecipe`; `/tc probe` lists it), for a
-  learned recipe, out of combat, not while the Professions window shows a linked or guild profession
-  (`NS.Compat.TradeSkillForeign`: OpenRecipe would switch it away from that view), and behind the
-  kill switch `C.NAV.SHOW_IN_PROFESSIONS` (set false if smoke row NAV-6 sees taint or a blocked
-  action). Without the API the row is absent.
-  *Measured:* not yet.
-- **The recipe card's reads (v0.2.0's M5, `core/Compat.lua`).** Whether WoW Forever's
-  `C_TradeSkillUI.GetRecipeInfo` carries a recipe's skill thresholds is unknown, so
-  `C.SKILL_THRESHOLD_FIELDS` ships empty and the thresholds come from LibKa0s-Recipes-1.0 (`min`,
-  `yellow`, `gray`; green their midpoint); `/tc probe` lists every field of the selected recipe's info
-  (its "Recipe info fields" row, smoke row CARD-1), and naming the four fields there makes the client's
-  numbers win. The player's skill is `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel`
-  where present (Retail's), else `GetChildProfessionInfo().skillLevel` (then the base's) only for a
-  recipe of the open profession; neither `skillLevel` read is confirmed here. A `skillLevel` of 0
-  (Retail answers a profession the player lacks that way) reads as no skill, and in a linked or guild
-  view (`IsTradeSkillLinked` / `IsTradeSkillGuild`) no skill is read at all: `GetChildProfessionInfo`
-  then answers the viewed player's profession, and whether `GetProfessionInfoByRecipeID` does too is
-  unverified. LibKa0s-Recipes-1.0 carries a few records with yellow = gray = 0 (read as no
-  thresholds) and a few with `min` above yellow (orange clamped to yellow). The Use text is
-  `C_Item.GetItemSpell` then `C_Spell.GetSpellDescription`, waiting on
-  `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` when the description is empty
-  (`CreateFromSpellID` is a colon method, called with `Spell` as its self; the client runs the
-  callback at once for a spell already cached, so the card waits once a session per spell and
-  repaints on the next frame); all three are
-  Retail's and unverified on WoW Forever, each guarded (an absent one hides its line). The sell price
-  is `C_Item.GetItemInfo`'s 11th answer, nil while the item is uncached. `/tc probe` lists each path and
-  `Auctionator.API.v1` (smoke rows CARD-1 to CARD-6). *Measured:* not yet.
-- **The tooltip hook.** `TooltipDataProcessor` may be absent on Forever's tooltip stack; the
-  tooltip lines (the plan's M7, `modules/Tooltip.lua`) fall back to a GameTooltip
-  `OnTooltipSetItem` HookScript when it is (only after `HasScript` answers true), reading the item
-  from the tooltip's own `GetItem`. Whichever attaches is never removed, so the body gates on the
-  stand-down. `/tc probe` lists `TooltipDataProcessor.AddTooltipPostCall` and `GameTooltip`; the
-  diagnostics report names the mode. *Measured:* not yet.
-- **The merchant reads and the one buy** (the plan's M7, `core/CompatMerchant.lua`). The shopping window
-  reads a merchant slot through `C_MerchantFrame.GetItemInfo(index)` (Retail's table: price for a
-  stack of `stackCount`, `numAvailable` -1 for unlimited, `isPurchasable`), `GetMerchantItemID` and
-  `GetMerchantItemMaxStack`, and buys with `BuyMerchantItem(index, qty)` from its Buy click alone.
-  If Forever kept the older `GetMerchantItemInfo` instead, no slot reads and nothing matches (the
-  window lists every entry "not sold here"); `/tc probe` lists each path (smoke rows SHOP-2, SHOP-3).
-  A bundle item (`stackCount` above 1) is assumed sold in whole bundles, as on the Classic merchant
-  (its split frame steps by the bundle), with a limited `numAvailable` counting bundles, so the stock
-  reads as `numAvailable * stackCount` items and a buy rounds up to whole bundles, capped at whole
-  bundles of `GetMerchantItemMaxStack`; `BuyMerchantItem`'s quantity is assumed to count items. A
-  purchase is never assumed: the shopping list lowers only on what the bags show arrived, so a
-  refused buy (gold, bag space, a stock race) leaves it listed (smoke row SHOP-7). *Measured:* not
-  yet.
-- **World positions** (the waypoint, the plan's M7). The nearest spot is chosen by
-  `C_Map.GetWorldPosFromMapPos(mapID, CreateVector2D(x, y))` (the instance id and a world vector)
-  against the player's `C_Map.GetBestMapForUnit("player")` and `GetPlayerMapPosition`. Without it
-  every spot reads as far (the first spot, no distance). `/tc probe` lists it (smoke row WAY-1).
-  *Measured:* not yet.
-- **Reagent slots.** `Enum.CraftingReagentType.Basic` and the field names of
-  `C_TradeSkillUI.GetRecipeSchematic` for the selected recipe decide how the live schematic is read
-  (the plan's M2). `/tc probe` reports both. *Measured:* not yet.
-- **Recipe yields.** The library's `madeMin` and `madeMax` come from DB2 data; the in-game check is
-  smoke row PROBE-YIELD (Heavy Dynamite, spell 3946). *Measured:* not yet.
-- **The open profession's identity and learned list** (the data core, `core/Compat.lua`). The
-  learned-recipe cache keys by `C_TradeSkillUI.GetChildProfessionInfo().parentProfessionID`, falling
-  back to `GetBaseProfessionInfo().professionID`; it reads `GetAllRecipeIDs` and
-  `GetRecipeInfo(id).learned`, skips a view `IsTradeSkillLinked` or `IsTradeSkillGuild` reports, and
-  refreshes (debounced 0.2 s) on `TRADE_SKILL_LIST_UPDATE` and `TRADE_SKILL_DATA_SOURCE_CHANGED`,
-  reading nothing until `IsTradeSkillReady` answers true. All are Retail's shapes; the parent line is
-  expected to match LibKa0s-Recipes-1.0's `skillLine` (164, 186, ...). `/tc probe` lists every one of
-  those API paths, `C_Item.GetItemInfoInstant` (the category fallback) and `GetProfessions`, and
-  counts the two events (smoke rows DATA-1, DATA-2). A missing `IsTradeSkillReady` would leave the
-  cache empty and every "+N" at 0 with no error, which is why it is a probe fact. `GetProfessions` is
-  read by nothing yet: pruning a dropped profession from the cache waits on knowing which lines it
-  lists here (the skill list carries each profession twice, and First Aid exists). *Measured:* not yet.
-- **Bag counts.** `C_Item.GetItemCount(item, false)` is read as bags only, secret-guarded, after a
-  0.2 s debounce on `BAG_UPDATE_DELAYED`. *Measured:* not yet.
-- **The mats bar's bag scan and chat link** (the plan's M6, `core/Compat.lua`). The bar scans
-  `C_Container.GetContainerNumSlots` / `GetContainerItemInfo` (Retail's table shape: `itemID`,
-  `stackCount`) over bags 0..4, plus `Enum.BagIndex.ReagentBag` only when the client defines it (the
-  kit's Forever profile fills 27 `Enum.BagIndex` members, but whether a reagent bag exists on WoW
-  Forever is not known). Shift+click links through `C_Item.GetItemInfo`'s link and
-  `ChatEdit_InsertLink`, or `ChatFrameUtil.InsertLink` where the client moved it; neither name is in
-  the kit's client-globals lists, so both are existence-checked. `/tc probe` lists all five (smoke
-  rows BAR-5 and BAR-8). *Measured:* not yet.
-- **The mats bar's quality reads** (the window redo's R5, `core/Compat.lua`). Slot border Item
-  quality and the flyout's By quality sort read `C_Item.GetItemQualityByID`, falling back to
-  `C_Item.GetItemInfo`'s third answer (cached items only), and draw the color from
-  `C_Item.GetItemQualityColor`, falling back to the client's `ITEM_QUALITY_COLORS`. Neither
-  `GetItemQualityByID` nor `GetItemQualityColor` has been checked on WoW Forever; each read is
-  existence-checked and secret-guarded. `/tc probe` lists both (smoke row BAR-21). *Measured:* not yet.
+are open probes until the owner reads them in game. They are on the probe sheet,
+[`forever-probes.md`](forever-probes.md) (P1 to P14: the recipe list, the SchematicForm, the Recipe
+tree's hooks, opening a recipe, the recipe card's reads, the tooltip hook, the merchant, world
+positions, the live schematic, recipe yields, the open profession, bag counts, the mats bar's bag
+scan and its quality reads), each with `/tc probe` or the smoke steps that answer it and the safe
+default the code ships until then. A result there that contradicts its default becomes a finding
+here, with its client build.
 
 Taint rules the addon keeps regardless (the plan's Global Constraints): it never writes a field onto
 a Blizzard frame (weak-keyed side tables instead), never calls `C_TradeSkillUI.CraftRecipe` or

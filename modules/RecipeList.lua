@@ -5,9 +5,9 @@ local addonName, NS = ...
 -- HOW IT HANGS ON. Attach() waits for Blizzard_Professions (EventUtil.ContinueOnAddOnLoaded), then
 -- registers one ScrollUtil.AddInitializedFrameCallback on CraftingPage.RecipeList.ScrollBox. The
 -- ScrollBox calls it for each row it lays out, so a pip is evaluated only for a row on screen, and
--- NS.Craft's memo keeps a repeat free. The callback stays registered by choice (it is keyed to RL as
--- its owner, so it could be removed): while the addon is stood down it returns at once (the
--- Lifecycle latch), which keeps a stand-up from having to find the list again. A failed hook is
+-- NS.Craft's memo keeps a repeat free. The callback is keyed to RL as its owner: the stand-down
+-- removes it (Compat.RemoveRowInitializer, slash-commands-§7) and the stand-up registers it again on
+-- the ScrollBox already found, so a stand-up never has to find the list again. A failed hook is
 -- retried on the next stand-up and on the next data-source change. Nothing hooks CraftRecipe,
 -- CraftingPage:Init or ShowUIPanel, and nothing is called that is protected.
 --
@@ -50,7 +50,9 @@ local addonName, NS = ...
 -- to the row, and the hooks do nothing while stood down or with no pip shown). Round 5: the client's
 -- initializer may set a reused row's scripts again, which drops a hook, so each init hooks the row
 -- again only when its OnEnter is no longer the one we hooked (RL.Rehooks counts those, `/tc probe`
--- reports them). Round 5b, the owner: the tooltip shows on EVERY decorated recipe row (the name alone
+-- reports them). 2026-12-08 TC-34: another addon hooking the row after us changes that answer too, so
+-- each hook pair is generation-guarded (only the newest acts) and a row re-hooks at most
+-- C.RECIPE_LIST.REHOOK_CAP times between hovers that find no stale hook (RL.RehookCapped, in the probe). Round 5b, the owner: the tooltip shows on EVERY decorated recipe row (the name alone
 -- as its title with no pip), and over the prefix too, where the client's SkillUps mark showed its own
 -- tooltip: `cover`, our frame from the row's left edge to the Label, takes the pointer's motion (its
 -- clicks pass through to the row). Under the reagents, the recipe card's skill bar (NS.TreeCardBar)
@@ -98,6 +100,7 @@ end
 local deco = setmetatable({}, { __mode = "k" })   -- [Blizzard row] = our decoration
 local requested = false   -- Attach() handed its callback to EventUtil and it has not failed
 local box, list           -- the hooked ScrollBox and its RecipeList, once attached
+local rowInitHooked = false -- the row initializer is registered on `box`
 local chip
 local job, slice          -- the filter's running pass and its pending AceTimer handle
 local gen = 0             -- the pass generation: a timer from an older one returns at once
@@ -602,16 +605,43 @@ end
 
 local rehooks = 0   -- re-hooks this session, after the client re-set a row's OnEnter (`/tc probe`)
 
+-- The row's hook pair for generation `myGen`: only the newest generation acts, so a hook left in the chain
+-- by an earlier generation never builds the tooltip again (2026-12-08 TC-34). Older closures fire first
+-- (HookScript runs the earlier script before the later one); one that does marks the hover, and the live
+-- one gives the row its re-hook budget back only on a hover with no stale hook in the chain (the client's
+-- SetScript drops every hook, so a clean chain says the re-hooks were resets, not another addon's hook).
+local function hookPair(d, myGen)
+    local function enter(row)
+        if d.gen ~= myGen then d.staleHit = true return end
+        if d.staleHit then d.staleHit = false else d.rehooks = 0 end
+        rowEnter(row)
+    end
+    local function leave(row)
+        if d.gen == myGen then rowLeave(row) end
+    end
+    return enter, leave
+end
+
 -- Hook the row's own OnEnter / OnLeave when its OnEnter is not the one we hooked last (see the header):
 -- the first init, and any reuse after the client's initializer set the row's scripts again. `d.hooked`
 -- is the row's OnEnter as it read right after our hook, kept in the side table, never on the row.
+-- GetScript identity cannot tell a client reset from another addon hooking the row after us, so a row
+-- re-hooks at most LIST.REHOOK_CAP times between clean hovers (hookPair), and the generation guard keeps
+-- a stacked hook from acting twice; `/tc probe` reports the rows at the cap (RL.RehookCapped).
 local function hookRow(row, d)
     if type(row.HookScript) ~= "function" or type(row.GetScript) ~= "function" then return end
     local ok, now = pcall(row.GetScript, row, "OnEnter")
     if not ok or (d.hooked ~= nil and now == d.hooked) then return end
-    if d.hooked ~= nil then rehooks = rehooks + 1 end
-    pcall(row.HookScript, row, "OnEnter", rowEnter)
-    pcall(row.HookScript, row, "OnLeave", rowLeave)
+    if d.hooked ~= nil then
+        if (d.rehooks or 0) >= LIST.REHOOK_CAP then return end
+        d.rehooks = (d.rehooks or 0) + 1
+        rehooks = rehooks + 1
+    end
+    d.gen = (d.gen or 0) + 1
+    d.staleHit = false
+    local enter, leave = hookPair(d, d.gen)
+    pcall(row.HookScript, row, "OnEnter", enter)
+    pcall(row.HookScript, row, "OnLeave", leave)
     local ok2, after = pcall(row.GetScript, row, "OnEnter")
     d.hooked = ok2 and after or false
 end
@@ -619,6 +649,16 @@ end
 --- How many times a row was hooked again this session, after the client re-set its OnEnter.
 --- @return integer
 function RL.Rehooks() return rehooks end
+
+--- How many decorated rows stopped re-hooking at LIST.REHOOK_CAP (another addon hooking them after us).
+--- @return integer
+function RL.RehookCapped()
+    local n = 0
+    for _, d in pairs(deco) do
+        if (d.rehooks or 0) >= LIST.REHOOK_CAP then n = n + 1 end
+    end
+    return n
+end
 
 --- The pip's text token (round 5, the owner: color the number by difficulty): the recipe's band at the
 --- player's skill (NS.RecipeCard.BandOf on Compat.RecipeSkillThresholds and Compat.ProfessionSkill,
@@ -901,6 +941,7 @@ function RL:Hook()
         return false
     end
     box, list = sb, l
+    rowInitHooked = true
     buildChip()
     if type(l.HookScript) == "function" then l:HookScript("OnShow", onListShow) end
     NS.Debug("List", "recipe list attached")
@@ -930,13 +971,16 @@ end
 
 -- ── the surface ─────────────────────────────────────────────────────────────────────────────
 
+-- The `rows` bracket's body, built once: no closure per repaint while capture is off (performance-§2).
+local function repaintRows() box:ForEachFrame(paintRow) end
+
 --- Repaint the chip, and every row on screen (ScrollBox:ForEachFrame) in one `rows` bracket. The
 --- rows are skipped while the list is hidden; its OnShow repaints them.
 function RL:Repaint()
     if not box or not running() then return end
     paintChip()
     if not listShown() then return end
-    bracket("rows", function() box:ForEachFrame(paintRow) end)
+    bracket("rows", repaintRows)
 end
 
 --- Turn the Have mats filter on or off for the session. Refused while stood down, and turning it on
@@ -1002,10 +1046,13 @@ function NS.addon:OnRecipeListSource()
     if NS.State.listFilter then restartPass() end
 end
 
--- The stand-down: the filter off, the pass canceled, every decoration and the chip hidden (the row
--- initializer stays registered and no-ops). The stand-up: attach if not yet, repaint, chip back.
+-- The stand-down: the filter off, the pass canceled, every decoration and the chip hidden, the row
+-- initializer unregistered (Compat.RemoveRowInitializer, slash-commands-§7; a registry that refuses
+-- keeps it, gated). The stand-up: attach if not yet, the initializer registered again, repaint, chip
+-- back. The list's OnShow HookScript has no undo and stays, its steps gated by running().
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if box and rowInitHooked and NS.Compat.RemoveRowInitializer(box, RL) then rowInitHooked = false end
     NS.State.listFilter = false
     cancelPass()
     count = nil
@@ -1020,5 +1067,6 @@ end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     RL:Attach()
+    if box and not rowInitHooked then rowInitHooked = NS.Compat.AddRowInitializer(box, onRowInit, RL) end
     RL:Repaint()
 end

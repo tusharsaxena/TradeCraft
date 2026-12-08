@@ -9,9 +9,11 @@ local addonName, NS = ...
 -- recipe: Init repaints at once; AllocationsModified only re-anchors the buttons while the recipe is
 -- the one painted (badges do not depend on allocations), and a changed recipe is repainted once on
 -- the next frame however many callbacks arrived. Both hook bodies run under pcall and send an error
--- to the debug console, never into Blizzard's Init path. Both stay registered by choice: while the
--- addon is stood down they return at once (the Lifecycle latch). A failed hook is retried on the next
--- stand-up and the next data-source change. Nothing hooks CraftRecipe, CraftingPage:Init or
+-- to the debug console, never into Blizzard's Init path. The stand-down unregisters the
+-- AllocationsModified callback (Compat.OffAllocationsModified) and the stand-up registers it again
+-- (slash-commands-§7); the Init post-hook has no undo (hooksecurefunc), so it stays and returns at once
+-- while the addon is stood down (the Lifecycle latch). A failed hook is retried on the next stand-up
+-- and the next data-source change. Nothing hooks CraftRecipe, CraftingPage:Init or
 -- ShowUIPanel, and nothing protected is called. The AllocationsModified callback sits in the form's
 -- own CallbackRegistry; whether WoW Forever's registry isolates callbacks (Retail's runs them through
 -- secureexecuterange) is `/tc probe`'s secureexecuterange fact and smoke row BADGES-4.
@@ -74,6 +76,7 @@ local SLOT_FIELDS = { "Name", "Button", "GetReagentSlotSchematic" }
 local deco = setmetatable({}, { __mode = "k" })   -- [Blizzard reagent slot] = our badge
 local form                -- the hooked SchematicForm, once attached
 local requested = false   -- Attach() handed its hook to EventUtil and it has not failed
+local allocHooked = false -- the AllocationsModified callback is registered on `form`
 local treeBtn, shopBtn
 local current             -- the recipe the badges show
 local loadTried = false   -- the first-use ForeverDB load ran this session
@@ -341,12 +344,18 @@ local function paint(recipeID)
     showButtons(true)
 end
 
+local paintID   -- the `badges` bracket's argument, set just before the call
+local function paintBody() paint(paintID) end   -- built once: no closure per refresh (performance-§2)
+
 --- Draw the badges for `recipeID` on the form's active reagent slots, and the buttons under them,
 --- in one `badges` bracket. A no-op until attached and while stood down.
 --- @param recipeID number|nil nil clears them
 function RB:Refresh(recipeID)
     if not form or not running() then return end
-    bracket("badges", function() paint(recipeID) end)
+    local prev = paintID
+    paintID = recipeID
+    bracket("badges", paintBody)
+    paintID = prev
 end
 
 -- Auctionator builds its frame in its own Init hook, which may run after ours: once more next frame.
@@ -417,7 +426,8 @@ function RB:Hook()
         return false
     end
     form = f
-    if not Compat.OnAllocationsModified(f, onAllocations, RB) then
+    allocHooked = Compat.OnAllocationsModified(f, onAllocations, RB)
+    if not allocHooked then
         NS.Debug("Badges", "AllocationsModified unavailable: badges follow Init only")
     end
     buildButtons()
@@ -479,15 +489,19 @@ function NS.addon:OnBadgesSource()
     if running() then RB:Attach() end
 end
 
--- The stand-down hides every badge and the buttons (the hooks stay and no-op); the stand-up
--- attaches if not yet and repaints the form's recipe.
+-- The stand-down hides every badge and the buttons and unregisters the AllocationsModified callback
+-- (the Init post-hook has no undo: it stays and no-ops); the stand-up attaches if not yet, registers
+-- the callback again and repaints the form's recipe. A registry that refuses the unregister keeps the
+-- callback, gated, and is not registered twice.
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     hideAll()
     showButtons(false)
+    if form and allocHooked and Compat.OffAllocationsModified(form, RB) then allocHooked = false end
 end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     RB:Attach()
+    if form and not allocHooked then allocHooked = Compat.OnAllocationsModified(form, onAllocations, RB) end
     if form and call(form, "IsVisible") == true then RB:Refresh(recipeOf()) end
 end

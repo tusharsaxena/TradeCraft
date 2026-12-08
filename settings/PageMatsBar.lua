@@ -372,7 +372,9 @@ end
 -- The Order tab: the category order (the drag list above).
 local function orderTab(ctx)
     H.Section(ctx, L["Category order"])
-    H.TextRow(ctx, L["Both layouts list the categories in this order. Drag a category by its handle to move it. A category you hold nothing of is left out."])
+    -- gapBelow (LibKa0s#127, OptionsWidgets 47): the row gap between the note and the drag list.
+    H.TextRow(ctx, L["Both layouts list the categories in this order. Drag a category by its handle to move it. A category you hold nothing of is left out."],
+        { gapBelow = true })
     local scroll = H.EnsureScroll(ctx)
     if NS.AceGUI and scroll then orderList(ctx, scroll) end
 end

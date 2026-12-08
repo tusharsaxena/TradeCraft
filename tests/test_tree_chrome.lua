@@ -514,9 +514,34 @@ test("tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-0
     assertTrue(RT.Chrome().footer.line ~= nil, "the library Footer is built")
     assertTrue(rawget(RT.Frame(), "SetScale") ~= nil, "the watch ran: it post-hooked our window")
     assertTrue(rawget(P.pf, "SetScale") == nil, "and never ProfessionsFrame")
-    assertTrue(rawget(c.m.UIParent, "SetScale") ~= nil,
-        "UIParent carries the library's documented secure post-hook (docs/taint.md)")
+    assertTrue(c.m.LibStub("LibKa0s-Core-1.0").__pxStops[RT.Frame()] == true,
+        "our window is a registered pixel stop (LibKa0s#132), so no walk passes above it")
     assertEqual(Env.keys(P.pf), before, "ProfessionsFrame's own keys are unchanged")
+    c.done()
+end)
+
+test("tree chrome: the Footer's pixel watch stops at our window (LibKa0s#132)", function()
+    -- red under: NS.MakeFooter without pixelStopAt (the Footer's walk post-hooks SetScale on UIParent)
+    local c, P = setup({ noLoad = true })
+    local RT = c.NS.RecipeTree
+    -- UIParent as no watch has seen it yet: earlier surfaces (the mats bar) already post-hooked it,
+    -- and the library hooks a frame once, so without this the check below could not go red
+    local CoreLib, ui = c.m.LibStub("LibKa0s-Core-1.0"), c.m.UIParent
+    local scale, hooked = CoreLib.__pxScales[ui], rawget(ui, "SetScale")
+    CoreLib.__pxScales[ui] = nil
+    rawset(ui, "SetScale", nil)
+    P.load()
+    openHost(c, P)
+    assertEqual(RT.Placement(), "docked")
+    local docked = rawget(ui, "SetScale")
+    RT.Float()
+    assertEqual(RT.Placement(), "floating")
+    local floating = rawget(ui, "SetScale")
+    CoreLib.__pxScales[ui] = CoreLib.__pxScales[ui] or scale
+    rawset(ui, "SetScale", rawget(ui, "SetScale") or hooked)
+    assertTrue(rawget(RT.Frame(), "SetScale") ~= nil, "the watch ran on our window")
+    assertTrue(docked == nil, "docked: nothing written on UIParent")
+    assertTrue(floating == nil, "floating: nothing written on UIParent")
     c.done()
 end)
 

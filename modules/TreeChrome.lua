@@ -20,11 +20,11 @@ local addonName, NS = ...
 --   the body          the host's content, from under the header to above the action bar.
 --   the action bar    optional (`spec.actions`): ACTION_H high, above the Footer, for the host's buttons.
 --   the Footer        LibKa0s-Widgets' Footer (NS.MakeFooter): the status line left (chrome:SetStatus)
---                     and `v<version>` right. Its pixel watch post-hooks SetScale on the window and
---                     each ancestor; every tree window is UIParent's, so it never reaches
---                     ProfessionsFrame (TC-07 retired, tests/test_tree_chrome.lua). It does post-hook
---                     SetScale on UIParent: a hooksecurefunc the library makes once for every Ka0s
---                     window, which the standard allows (docs/taint.md).
+--                     and `v<version>` right. Its pixel watch stops at our window (pixelStopAt,
+--                     LibKa0s#132): it post-hooks SetScale on the window alone, never an ancestor,
+--                     so it reaches neither ProfessionsFrame (TC-07 retired) nor UIParent's SetScale
+--                     (tests/test_tree_chrome.lua). UIParent's OnSizeChanged HookScript, made once
+--                     for every Ka0s window, still re-lays it on a UI scale change (docs/taint.md).
 -- The shell and the title band are painted by S.Shell and S.Header, as every Ka0s window is.
 --
 -- A HUD DISPLAY (NS.TreeChrome.BuildHud, the tracker: the window redo's R4, spec 7) takes the title bar

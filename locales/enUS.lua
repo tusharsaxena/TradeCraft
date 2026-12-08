@@ -342,6 +342,7 @@ L["Recipe Tree"] = true
 L["Recipe info fields"] = true
 L["Recipe list"] = true
 L["Recipe row tooltip re-hooks"] = true
+L["Recipe rows at the re-hook cap"] = true
 L["Recipe tree"] = true
 L["Recipe tree ›"] = true
 L["Reload your interface (/reload) to finish changing the skin."] = true
@@ -532,6 +533,8 @@ L["Where it comes from, how many your bags hold and how many this tree needs."] 
 L["Show the Recipe tree"] = true
 L["Whether the Recipe tree comes back with the Professions window. Closing it sets this off, opening it sets it on, for this character."] = true               -- the Recipe tree's footer: what the bank and alts hold of the shortfall                 -- the row tooltip's closing line: with the bank and alts (icons)
 L["Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone."] = true
+L["Counting through Ka0s Loot History."] = true
+L["Counting through Syndicator."] = true
 L["Total"] = true                  -- the recipe card's Cost total (round 5c: was Reagents)
 L["Vendor sell price"] = true
 L["Vendor profit"] = true          -- the recipe card's Profit / Loss, the row tooltip

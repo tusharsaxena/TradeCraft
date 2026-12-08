@@ -26,11 +26,13 @@ NS.Widgets = W or {
 --- A window's footer along `parent`'s bottom edge (standalone-windows, The footer): the library's
 --- Footer, owned by this addon's skin, with its status line (`foot.left`, `foot:SetLeft`) and the
 --- optional right line (`foot.right`, `foot:SetRight`). Without the library, a bare FOOTER.HEIGHT
---- frame with the same two lines and setters, so a host reads one shape either way.
+--- frame with the same two lines and setters, so a host reads one shape either way. `parent` is
+--- always one of our own windows, registered as the Footer's pixel stop (`pixelStopAt`, LibKa0s#132,
+--- CorePixel 3): the hairline's watch walks the window and ends there, never above it.
 --- @param parent table
 --- @return table
 function NS.MakeFooter(parent)
-    local foot = NS.Widgets.Footer(parent, { owner = addonName })
+    local foot = NS.Widgets.Footer(parent, { owner = addonName, pixelStopAt = parent })
     if foot then return foot end
     local pad = NS.Widgets.FOOTER.PAD
     foot = CreateFrame("Frame", nil, parent)

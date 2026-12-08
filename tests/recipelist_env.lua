@@ -138,6 +138,7 @@ end
 local BANDS = { orange = 1, yellow = 210, green = 240, gray = 270 }
 
 -- Round 5b: prices every reagent at 10c a unit, the made item `sell` at a vendor and `auction` there.
+-- A swap is a price change the game would signal: both it and the restore drop RC.Profit's memo.
 local function prices(c, sell, auction)
     local P = c.NS.Prices
     local real = { P.Unit, P.Sell, P.Auction, c.NS.Compat.ItemSellPrice }
@@ -145,7 +146,11 @@ local function prices(c, sell, auction)
     P.Sell = function() return sell end
     P.Auction = function() return auction end
     c.NS.Compat.ItemSellPrice = function() return sell or 0 end
-    return function() P.Unit, P.Sell, P.Auction, c.NS.Compat.ItemSellPrice = real[1], real[2], real[3], real[4] end
+    c.NS.RecipeCard.ForgetProfits()
+    return function()
+        P.Unit, P.Sell, P.Auction, c.NS.Compat.ItemSellPrice = real[1], real[2], real[3], real[4]
+        c.NS.RecipeCard.ForgetProfits()
+    end
 end
 
 -- TradeCraft #1, #3: Loot History's API over `byItem` ({ [itemID] = { [holder] = { [container] = n } } }),

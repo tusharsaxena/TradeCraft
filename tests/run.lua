@@ -203,6 +203,8 @@ Kit.run{
         "test_perf",
         "test_surface_parity",
         "test_vendor_sync",
+        -- no blanket suppression in .luacheckrc (lint)
+        "test_lintconfig",
         -- the doc set against the code and the smoke page (the window redo's R7)
         "test_docs",
         -- slash-commands-§7: drives OnEnable and full disable/enable cycles on the shared

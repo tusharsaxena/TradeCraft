@@ -457,3 +457,28 @@ test("mats bar: Mats bar settings follows combat while its menu is open", functi
     B.m.inCombat = false
     assertFalse(isOn(settings, "disabled"), "and enabled once combat ends, the menu still open")
 end)
+
+test("mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)", function()
+    -- red under: the Order tab's note drawn with a bare TextRow over the drag list's holder (0 px
+    -- between them; OptionsWidgets 47's gapBelow gives the row gap)
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    -- The Items tab's three empty-list lines are LibKa0s-Options-1.0's own O.IdList `emptyText`, drawn
+    -- inside the library maker over its add row: not a host TextRow, so not the host's gap to give
+    -- (recorded in docs/revendor/2026-12-08-v1.129.0/03_DECISIONS.md).
+    local libraryOwned = {
+        [L["No mats are on Always show."]] = true,
+        [L["No mats are hidden. Alt+click a mat on the bar to hide it."]] = true,
+        [L["No mats are moved to another category."]] = true,
+    }
+    for _, tab in ipairs({ L["Layout"], L["Look"], L["Items"], L["Order"] }) do
+        E.renderTab(B, tab)
+        local scroll = NS.Helpers.__panelFor("bar").scroll
+        assertTrue(scroll ~= nil, tab .. ": the page's scroll")
+        -- the spacer record of this suite's own library copy (B.m), not the shared run's
+        local flush = T.flushNotes(scroll, libraryOwned, B.m.LibStub("LibKa0s-Options-1.0").__isSpacer)
+        local texts = {}
+        for _, f in ipairs(flush) do texts[#texts + 1] = tostring(f.text) .. " -> " .. tostring(f.next) end
+        assertEqual(#flush, 0, tab .. ": a note sits flush: " .. table.concat(texts, " | "))
+    end
+end)

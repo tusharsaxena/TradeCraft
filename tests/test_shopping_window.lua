@@ -161,6 +161,33 @@ test("shopping: Later and Buy sit in the action bar above the Footer; the Footer
     c.done()
 end)
 
+test("shopping window: the Footer's pixel watch stops at our window", function()
+    -- red under: NS.MakeFooter without pixelStopAt (the Footer's walk post-hooks SetScale on UIParent)
+    local c = setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    -- UIParent as no watch has seen it yet (the library hooks a frame once), counted through the
+    -- kit's hook record (revision 72)
+    local Core, ui = c.m.LibStub("LibKa0s-Core-1.0"), c.m.UIParent
+    local function uiHooks()
+        local n = 0
+        for _, h in ipairs(c.m.__hooks()) do
+            if h.target == ui and h.name == "SetScale" then n = n + 1 end
+        end
+        return n
+    end
+    local scale, before = Core.__pxScales[ui], uiHooks()
+    Core.__pxScales[ui] = nil
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local after = uiHooks()
+    Core.__pxScales[ui] = Core.__pxScales[ui] or scale
+    local SW = NS.ShoppingWindow
+    assertTrue(SW.Chrome().footer.line ~= nil, "the library Footer is built")
+    assertTrue(Core.__pxStops[SW.Frame()] == true, "our window is a pixel stop")
+    assertEqual(after, before, "no SetScale post-hook on UIParent")
+    c.done()
+end)
+
 -- ── the M6 review: the hover read from the pointer, the list's own need, the tooltip's group ──
 
 -- Records every Tip.ShowLines and Tip.HideFor call; answers the two logs and a restore.

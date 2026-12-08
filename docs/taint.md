@@ -9,10 +9,13 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
 - Nothing writes a field onto a Blizzard frame. The recipe-list pips (the plan's M3) keep each row's
   decoration in a weak-keyed side table, parent only our own frames to the row, dim with our own
   texture rather than the row's alpha, and hang on through `ScrollUtil.AddInitializedFrameCallback`
-  (kept registered by choice and latch-gated while stood down; it is keyed to `NS.RecipeList` as
-  its owner, so it could be removed) and a `HookScript("OnShow")` on the list. Round 4's row tooltip
+  (keyed to `NS.RecipeList` as its owner: the stand-down unregisters it, `Compat.RemoveRowInitializer`,
+  slash-commands-§7, and the stand-up registers it again; a registry that refuses keeps it, and it
+  returns at once while stood down) and a `HookScript("OnShow")` on the list, which has no undo and
+  stays, gated. Round 4's row tooltip
   post-hooks each pooled recipe row's own OnEnter and OnLeave (`HookScript`, once per row, when its
-  decoration is made): the row's scripts run first and untouched, nothing is written to the row, and
+  decoration is made; again when the client re-sets them, generation-guarded and capped per row so
+  another addon's later hook never stacks ours, TC-34): the row's scripts run first and untouched, nothing is written to the row, and
   the hooks only call LibKa0s-Tooltip-1.0 (they do nothing while stood down). Round 5b: the one call
   on the client's row is its Label's text color (the recipe's difficulty color), a color call as a
   skin primitive makes (skinning-§7): the client's own color is read first and kept in the side
@@ -35,16 +38,17 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   OnUpdate. To
   find its slot it only reads other addons' side tabs (`Compat.EdgeColumn`: shown, non-forbidden
   frames, every geometry read pcall- and secret-guarded); it never writes to or hooks them.
-  The window's library Footer runs LibKa0s-Core's pixel watch, which
-  post-hooks `SetScale` on the window and each ancestor; the window is UIParent's in both
-  placements, so the walk is window → UIParent and never reaches ProfessionsFrame (v0.2.0's M3,
-  pinned by `tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)`;
-  the one Blizzard frame it touches is UIParent, whose `SetScale` it post-hooks with
-  `hooksecurefunc` and whose `OnSizeChanged` it `HookScript`s, once for every Ka0s window, the
-  library-made secure post-hook the standard allows and the only exception to "no field on a
-  Blizzard frame";
-  [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) stays open as a library issue
-  and gates nothing here). The selection comes from an EventRegistry callback owned by
+  The window's library Footer runs LibKa0s-Core's pixel watch, and each window of ours is that
+  watch's stop (`NS.MakeFooter`'s `pixelStopAt = parent`, LibKa0s-Core `PixelStop`, CorePixel 3,
+  [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132), shipped in v1.129.0): the walk
+  post-hooks `SetScale` on our window alone and ends there, inclusive, whoever starts it (the Footer,
+  a skin edge under the window). The window is UIParent's in both placements (v0.2.0's M3), so the
+  walk never reached ProfessionsFrame before the stop either; now it does not reach UIParent's
+  `SetScale` (pinned by `tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07
+  retired)`, `tree chrome: the Footer's pixel watch stops at our window (LibKa0s#132)` and `shopping
+  window: the Footer's pixel watch stops at our window`). The one Blizzard touch left is UIParent's
+  `OnSizeChanged`, which the library `HookScript`s once for every Ka0s window (it writes no key), so
+  a UI scale change still re-lays the hairline. The selection comes from an EventRegistry callback owned by
   `NS.RecipeTree`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`
   post-hook on the global `HandleModifiedItemClick` (never a replacement), made once; its body runs
   under pcall, returns at once while stood down, and opens the window only for Alt alone, so a

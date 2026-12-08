@@ -42,7 +42,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   takes effect on the next `/reload`. The alts icon (`INV_Misc_GroupNeedMore`) is unconfirmed on the
   WoW Forever client (smoke ROWS-12). On the shopping list the bank and alts only hide an entry:
   one they cover stays stored, out of sight, until the bags cover it, and shows again when the
-  setting goes off or that stock is used (only Remove, Clear, the window's − down to what is held, the bank and alts included, or the bags
+  setting goes off or that stock is used (only Remove, Clear, the window's − down to what the bags hold, or the bags
   take it off). Right after
   a bank withdraw, the data addon's old bank count can hide a row for a moment (smoke SHOP-15).
 - A profession the character drops stays in the learned-recipe cache, so its recipes still count as
@@ -135,6 +135,11 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
   without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
   or auction price marks the total partial and withholds the profit.
+- The recipe list's profit (on the row and in its tooltip) is memoized per recipe
+  (`NS.RecipeCard.Profit`). An Auctionator scan taken while the Professions window stays on one
+  profession is not seen there until the memo drops: a zone change, a profession opened or switched
+  (`TRADE_SKILL_DATA_SOURCE_CHANGED`), ForeverDB loading or widening, a recipe-facts change, or a
+  stand-down. The Recipe tree's card reads its prices fresh on every paint.
 - The card's lines never wrap (one line of text per pane line); a long line (a cost row with a long item name, a profit line) is cut at the pane's width.
 - The auction line nets out the auction house's 5% cut (`C.PRICES.AUCTION_CUT`) but not the deposit.
 - In a linked or guild view the card shows no skill, bar or chance: whether

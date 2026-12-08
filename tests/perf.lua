@@ -23,6 +23,10 @@
 --   rowsHoldingsMiss          rowsHoldings with one holdings bump before each repaint, so Craft:Owned
 --                             misses its memo on every row (the bump's own HOLDINGS_CHANGED subscribers
 --                             included)
+--   rowsFdb / rowsFdbMiss     rows with the ForeverDB fake loaded and every reagent sold by its two
+--                             vendors, so each row's profit (RC.Profit) prices its reagents through
+--                             Classify:Sources and RankVendors: rowsFdb on RC.Profit's warm memo,
+--                             rowsFdbMiss with the memo dropped before each repaint (every row re-prices)
 --   recipeIndexBuild          LibKa0s-Recipes-1.0's lazy index build over WoW Forever's real recipe
 --                             table (some 2,500 recipes): the one-time cost the tooltip's warm or the
 --                             first ByMade / ByReagent pays. No bracket wraps it, so it runs once, not
@@ -302,7 +306,29 @@ end
 -- data addon and then with a Loot History fake whose bank and alt hold every reagent (owned > bags,
 -- so every row's owned-crafts hint is computed). `rowsHoldingsMiss` bumps the holdings generation
 -- before each repaint, so Craft:Owned's memo misses on every row.
-local function rowsScenario(name, iters, withHoldings, miss)
+-- `fdb` ("warm" or "miss") installs the ForeverDB fake with every reagent sold by the fixture's two
+-- vendors and loads it; "miss" drops RC.Profit's memo before each repaint.
+local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
+local function vendorData()
+    local D, F = FDBK.fixture(), FDBK.IDS
+    for id = 990600, 990799 do
+        D.vend[id] = { F.vendor, F.trainer }
+        D.vp[F.vendor][id] = { 20 + (id % 7), 1 }
+        D.vp[F.trainer] = D.vp[F.trainer] or {}
+        D.vp[F.trainer][id] = { 25 + (id % 5), 1 }
+    end
+    return D
+end
+local function mapFake(m)
+    m.CreateVector2D = function(x, y) return { x = x, y = y } end
+    m.C_Map = {
+        GetBestMapForUnit = function() return FDBK.IDS.mapA end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.3, 0.4 end } end,
+        GetMapInfo = function(map) return { name = "Perf Map " .. map } end,
+    }
+end
+
+local function rowsScenario(name, iters, withHoldings, miss, fdbMode)
     local ids = {}
     for i = 0, 199 do ids[#ids + 1] = 990100 + i end
     local slots = heldSlots()
@@ -315,6 +341,15 @@ local function rowsScenario(name, iters, withHoldings, miss)
     for i = 1, HELD do c.bags[990599 + i] = slots[i][2] end
     for _, id in ipairs(ids) do c.learn(id) end
     NS.SetByPath("list.pips", true)
+    local fdb
+    if fdbMode then
+        mapFake(m)
+        fdb = FDBK.install(m, { preset = "present", client = "forever", data = vendorData() })
+        assert(NS.Classify:LoadSources(), name .. ": ForeverDB readable")
+        NS.Compat.ItemSellPrice = function() return 75 end   -- the made items cached
+        local src = NS.Classify:Sources(990600)
+        assert(src and #src >= 2, name .. ": a reagent's two vendors")
+    end
     if withHoldings then
         local per = { Me = { bank = 5 }, Alt = { bags = 3 } }
         m.LootHistory = { API = { v1 = {
@@ -353,13 +388,17 @@ local function rowsScenario(name, iters, withHoldings, miss)
             NS.Holdings:Changed()
             m.__fireTimers()
         end
+        if fdbMode == "miss" then NS.RecipeCard.ForgetProfits() end
         repaint()
     end)
+    if fdb then fdb.restore() end
     c.fake.restore()
 end
 rowsScenario("rows", 50)
 rowsScenario("rowsHoldings", 50, true)
 rowsScenario("rowsHoldingsMiss", 20, true, true)
+rowsScenario("rowsFdb", 50, false, false, "warm")
+rowsScenario("rowsFdbMiss", 20, false, false, "miss")
 
 -- The recipe table's index, built from scratch over the real WoW Forever table: the kit's fake
 -- (tests/_kit/mock_recipes.lua) restored, then before each build lib.__built cleared and the data

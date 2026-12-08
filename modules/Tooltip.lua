@@ -373,10 +373,19 @@ local function onPostCall(tip, data)
     refillExtras(tip, id)
 end
 
--- Without TooltipBlock the fill is bracketed here.
+-- Without TooltipBlock the fill is bracketed here. The body is built once and reads its arguments
+-- from these upvalues, set just before the call (saved and put back, so a nested fill is safe): no
+-- closure per fill while capture is off (performance-§2).
+local fillTip, fillID
+local function fillBody() write(fillTip, fillID) end
+
 local function bracketed(tip, id)
     local bracket = NS.PerfBracket
-    if bracket then bracket("tooltip", function() write(tip, id) end) else write(tip, id) end
+    if not bracket then return write(tip, id) end
+    local pTip, pID = fillTip, fillID
+    fillTip, fillID = tip, id
+    bracket("tooltip", fillBody)
+    fillTip, fillID = pTip, pID
 end
 
 -- The fallback: the item a tooltip shows, read from its own GetItem (pcall-guarded, secret-guarded).

@@ -36,7 +36,9 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 - **Recipe list** (tab): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
   Hide; Hide dims too until a safe hiding path is measured), Count the bank and alts
-  (`list.elsewhere`, on; grayed without Ka0s Loot History or Syndicator, issues #1 and #3). Either change repaints the rows on
+  (`list.elsewhere`, on; grayed without Ka0s Loot History or Syndicator, issues #1 and #3; its
+  tooltip names the source counting now, read on each hover through `NS.Holdings:CurrentSource()`,
+  LibKa0s#133). Either change repaints the rows on
   screen. The pip colors are skin owner tokens (`tc.pip*`, `core/SkinSetup.lua`), drawn by the
   chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
   the session.
@@ -46,7 +48,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Recipe tree** (tab): Dock beside the Professions window (`tree.dock`; the dock mark and dragging
   the docked title bar also set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets
   it), Sub-recipe depth
-  (`tree.depth`, 1 to 4), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
+  (`tree.depth`, 1 to 4; the Recipe tree's display only, the shopping list always reads every level), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
   Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
   Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn). The player's close
   and open of the tree are remembered in `char.treeOpen` (round 5d), a char-scope row drawn by no
@@ -132,7 +134,7 @@ Four tabs (the window redo's R5, spec 8), one per schema group; the rows and the
     by side, and the settings canvas has no two-column holder) and shows an override's category as
     its gray suffix: to change one, pick another in the slot's right-click Move to category, or
     Remove it and add it again under a new Move it to. O.IdList has no per-entry dropdown.
-- **Order** (tab, the page's own render): Category order, a drag list with one row per category, the
+- **Order** (tab, the page's own render): Category order, its note (drawn with `gapBelow`, the row gap above the list, LibKa0s#127), a drag list with one row per category, the
   player's own among the built-in ones by their names (a row more is made when one is added)
   (`bar.order`, shared by both layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row
   box and the drag, options-ui-§18, and a drop writes the whole order through the seam; its controller

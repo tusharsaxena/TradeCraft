@@ -189,6 +189,22 @@ function Compat.AddRowInitializer(scrollBox, fn, owner)
     return true
 end
 
+--- Undo AddRowInitializer: remove `owner`'s row initializer from `scrollBox`
+--- (scrollBox:UnregisterCallback(ScrollBoxListMixin.Event.OnInitializedFrame, owner), pcall-guarded;
+--- ScrollUtil.AddInitializedFrameCallback registers on the box's own CallbackRegistry under that
+--- event). False without the event or the registry, or when the registry refuses: the caller then
+--- treats the initializer as still registered.
+--- @return boolean
+function Compat.RemoveRowInitializer(scrollBox, owner)
+    local mixin = ScrollBoxListMixin
+    local events = type(mixin) == "table" and mixin.Event
+    local event = type(events) == "table" and events.OnInitializedFrame
+    if event == nil or type(scrollBox) ~= "table" or type(scrollBox.UnregisterCallback) ~= "function" then
+        return false
+    end
+    return (pcall(scrollBox.UnregisterCallback, scrollBox, event, owner))
+end
+
 --- Run `fn` once `addon` has loaded, at once if it already has
 --- (EventUtil.ContinueOnAddOnLoaded). False without the API, and `fn` is not run.
 --- @return boolean
@@ -272,6 +288,19 @@ function Compat.OnAllocationsModified(form, fn, owner)
     local event = type(events) == "table" and events.AllocationsModified
     if event == nil or type(form) ~= "table" or type(form.RegisterCallback) ~= "function" then return false end
     return (pcall(form.RegisterCallback, form, event, fn, owner))
+end
+
+--- Undo OnAllocationsModified: remove `owner`'s AllocationsModified callback from the form
+--- (form:UnregisterCallback(ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified, owner),
+--- pcall-guarded). False without the event or the registry, or when the registry refuses: the caller
+--- then treats the callback as still registered.
+--- @return boolean
+function Compat.OffAllocationsModified(form, owner)
+    local mixin = ProfessionsRecipeSchematicFormMixin
+    local events = type(mixin) == "table" and mixin.Event
+    local event = type(events) == "table" and events.AllocationsModified
+    if event == nil or type(form) ~= "table" or type(form.UnregisterCallback) ~= "function" then return false end
+    return (pcall(form.UnregisterCallback, form, event, owner))
 end
 
 --- Auctionator's To Craft / Profit frame (AuctionatorCraftingInfoProfessionsFrame, drawn under the

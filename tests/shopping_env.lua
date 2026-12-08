@@ -7,20 +7,24 @@
 -- (990000+): the ore is the ForeverDB fake's vendor item (60c at the fixture vendor).
 --
 --   local E = dofile("tests/shopping_env.lua")
---   local c = E.setup({ items = { { id = F.ore, price = 60 } } })   -- E.KIT, E.BLADE_KIT, E.CASING, E.SHELL
+--   local c = E.setup({ items = { { id = F.ore, price = 60 } } })   -- E.KIT, E.BLADE_KIT, E.CASING, E.SHELL,
+--                                                                    -- E.CRATE
 local T = _G.TC_TEST
 local Core = dofile("tests/datacore_env.lua")
 local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
 local I, F = Core.IDS, FDBK.IDS
 local E = {}
 
-local KIT, BLADE_KIT, CASING, SHELL = 990950, 990951, 990952, 990953
+local KIT, BLADE_KIT, CASING, SHELL, CRATE = 990950, 990951, 990952, 990953, 990954
 local RECIPES = {
     -- a casing from ore x2, and a shell from one casing: the casing is a crafted sub-reagent
     [CASING] = { skillLine = 164, made = 990962, madeMin = 1, madeMax = 1, name = "Fixture Casing",
         reagents = { [F.ore] = 2 } },
     [SHELL] = { skillLine = 164, made = 990963, madeMin = 1, madeMax = 1, name = "Fixture Shell",
         reagents = { [990962] = 1 } },
+    -- a crate from one shell: crate -> shell -> casing -> ore, two crafted levels under the root
+    [CRATE] = { skillLine = 164, made = 990964, madeMin = 1, madeMax = 1, name = "Fixture Crate",
+        reagents = { [990963] = 1 } },
     -- ore x3 (a vendor mat), herb x2 (gathered), vial x1
     [KIT] = { skillLine = 164, made = 990960, madeMin = 1, madeMax = 1, name = "Fixture Kit",
         reagents = { [F.ore] = 3, [I.herb] = 2, [I.vial] = 1 } },
@@ -99,7 +103,7 @@ local function setup(opts)
     return c
 end
 
-E.KIT, E.BLADE_KIT, E.CASING, E.SHELL, E.RECIPES = KIT, BLADE_KIT, CASING, SHELL, RECIPES
+E.KIT, E.BLADE_KIT, E.CASING, E.SHELL, E.CRATE, E.RECIPES = KIT, BLADE_KIT, CASING, SHELL, CRATE, RECIPES
 E.setup = setup
 
 return E

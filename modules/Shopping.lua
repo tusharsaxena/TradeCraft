@@ -151,7 +151,9 @@ end
 function SH:Add(recipeID, qty)
     if type(recipeID) ~= "number" or NS.IsStoodDown() then return 0 end
     if not NS.Classify:LoadSources() then return refused(recipeID, qty) end
-    local root = NS.TreeModel:Build({ recipeID = recipeID }, qty)
+    -- every sub-recipe level, whatever the Recipe tree's display depth (tree.depth): a crafted
+    -- reagent capped there would drop its vendor mats from the list
+    local root = NS.TreeModel:Build({ recipeID = recipeID }, qty, { maxDepth = NS.Craft.MAX_DEPTH })
     local needs = { order = {} }
     for _, ch in ipairs(root and root.children or {}) do vendorNeeds(ch, needs) end
     local list, added = store(), 0
@@ -179,8 +181,9 @@ function SH:Remove(itemID)
 end
 
 --- Set what the list needs of `itemID` in all (the shopping window's − and +, round 5): what is left
---- to buy is that less what the bags hold, and an item that leaves nothing to buy, or a need of 0 or
---- less, comes off the list. False when the item is not listed.
+--- to buy is that less what the bags (and, counted, the bank and alts) hold. A need of 0 or less, or
+--- one the bags alone cover, takes the item off; one only the bank and alts cover keeps it stored at
+--- `n` 0, hidden, as a reconcile does. False when the item is not listed.
 --- @param itemID number
 --- @param need number
 --- @return boolean
@@ -192,9 +195,16 @@ function SH:SetNeed(itemID, need)
     entry.need = need
     entry.n = need > 0 and outstanding(entry) or 0
     entry.bagsN = need > 0 and bagsLeft(entry) or 0
-    if entry.n == 0 then table.remove(list, i) end
+    if need <= 0 or entry.bagsN == 0 then table.remove(list, i) end
     changed()
     return true
+end
+
+--- How many entries are stored, the bank-and-alts-covered hidden ones included, with no reconcile
+--- (the diagnostics report's side-effect-free read).
+--- @return number
+function SH:StoredCount()
+    return #store()
 end
 
 --- Empty the list.

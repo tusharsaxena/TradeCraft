@@ -69,6 +69,7 @@ local function stubPrices(NS, units, sell, auction)
     NS.Prices.Sell = function() return sell end
     NS.Prices.Auction = function() return auction end
     NS.Compat.ItemSellPrice = function() return sell or 0 end
+    NS.RecipeCard.ForgetProfits()   -- a swap is a price change the game would signal
 end
 
 local UNITS = { [I.ore] = { 12, "vendor" }, [I.vial] = { 50, "auction" } }

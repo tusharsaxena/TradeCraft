@@ -72,7 +72,7 @@ Total.
 - counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
 - counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
 
-### test_holdings.lua (12)
+### test_holdings.lua (17)
 
 - holdings: with neither Loot History nor Syndicator, no source, nothing elsewhere, owned is the bags
 - holdings: Loot History counts this character's bank and the alts' bags, bank and mail; never equipped, auctions or the warband
@@ -86,6 +86,11 @@ Total.
 - holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate stays the bags
 - holdings: the Count the bank and alts row sits on the Recipe list page, grayed with neither data addon
 - holdings: no cached count outlives a bag generation
+- settings: Count the bank and alts names Ka0s Loot History while it counts
+- settings: Count the bank and alts names Syndicator while it counts
+- settings: Count the bank and alts falls back to the fixed words with neither
+- settings: Count the bank and alts follows a source that becomes ready after the panel is built
+- settings: hovering Count the bank and alts arms no holdings bump
 
 ### test_known.lua (9)
 
@@ -202,9 +207,10 @@ Total.
 - recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
 - recipe list: every pip draws in one pinned font and size, ×N and a/b alike
 
-### test_recipe_list_tip.lua (10)
+### test_recipe_list_tip.lua (11)
 
 - recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script
+- recipe list: another addon hooking the row after TradeCraft never stacks the row tooltip, and the re-hooks are capped
 - recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
 - recipe list: the prefix area under the pointer shows the row's tooltip, not the client's skill-up one
 - recipe list: the row tooltip carries a mini skill bar under the reagents, none without thresholds
@@ -371,7 +377,7 @@ Total.
 - tree reopen: with no side-tab column the docked tree never starts under the button, even on the host's first frame
 - tree reopen: the button moving into a column re-places the docked tree
 
-### test_tree_chrome.lua (17)
+### test_tree_chrome.lua (18)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
 - tree chrome: the title marks are shop, track, fold, dock, lock, settings, close; no swap mark
@@ -388,6 +394,7 @@ Total.
 - tree chrome: a row's name never runs under the Source and Have cells
 - tree chrome: the footer is the library Footer, the roll-up left and v<version> right
 - tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
+- tree chrome: the Footer's pixel watch stops at our window (LibKa0s#132)
 - tree chrome: the action bar holds Track ×N and + Shopping list, no stepper, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
@@ -425,7 +432,7 @@ Total.
 - mats bar: in test mode a slot click leaves the tree's real state alone
 - tree rows: a row with no item hints only its menu, never Ctrl-click or Shift-click
 
-### test_recipe_card.lua (25)
+### test_recipe_card.lua (26)
 
 - recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
 - recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
@@ -450,6 +457,7 @@ Total.
 - recipe card: a reagent row picked before the made item loads drops the card's wait
 - recipe card: a Profit / Loss section under Cost, each sale's price and its profit on rows of their own
 - recipe card: RC.Profit, the per-craft profit at the auction house and at a vendor
+- recipe card: RC.Profit is memoized per recipe until a price input moves
 - tree rows: the recipe's band shows no count since the stepper went
 - recipe card: the total reads Total, no Use section, no profit caption or cut note, the profit per craft
 
@@ -479,7 +487,7 @@ Total.
 - recipe card: every section head and row explains itself in a tooltip on hover
 - recipe card: the header's craft counts and the action buttons explain themselves on hover
 
-### test_reagent_card.lua (16)
+### test_reagent_card.lua (17)
 
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
 - reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
@@ -496,6 +504,7 @@ Total.
 - reagent card: the Chance / Price column fits a gold, silver and copper price, and the zone gives it the room
 - reagent card: without the library a tab marks its selection with an underline in an owner token
 - reagent card: the list has an always-shown scroll bar whose thumb follows the scroll and moves it
+- reagent card: a scroll-bar drag that leaves the offset where it is repaints nothing
 - reagent card: the Sources and Used in tabs explain themselves on hover
 
 ### test_prices.lua (5)
@@ -578,7 +587,7 @@ Total.
 - mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
 - mats bar: an open flyout holds the bar's fade until it closes
 
-### test_matsbar_items.lua (13)
+### test_matsbar_items.lua (14)
 
 - mats bar items: an override moves an item to another category, built-in or custom
 - mats bar items: always-show items stay at count 0, grayed
@@ -593,6 +602,7 @@ Total.
 - mats bar items: a non-mat on Never show reads Other; an unknown id is refused; a mat added to its own category says so
 - mats bar items: the Items tab dims while the bar is off, and My categories refuses in combat
 - mats bar: Mats bar settings follows combat while its menu is open
+- mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
 
 ### test_waypoint.lua (12)
 
@@ -632,7 +642,7 @@ Total.
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (34)
+### test_shopping.lua (36)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
@@ -663,18 +673,21 @@ Total.
 - shopping: the window takes the plan's colon call and lists sold rows first
 - shopping: an item whose load failed reads Unknown item
 - shopping: an unlearned sub-recipe's vendor mats are not listed
+- shopping: vendor mats do not depend on tree.depth
 - shopping: SetNeed down to what the bags hold takes the item off; a need of 0 or less removes it
 - shopping: with Loot History, what the bank and alts hold is not left to buy
 - shopping: a bank withdraw does not take off an entry still short
+- shopping: - down to what bank and alts cover hides the entry; turning Count the bank and alts off shows it
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (22)
+### test_shopping_window.lua (23)
 
 - shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both
 - shopping: the column header reads Item / Need / Price
 - shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
 - shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>
+- shopping window: the Footer's pixel watch stops at our window
 - shopping: a hovered row the window closed on reopens with no hover and no tooltip
 - shopping: a hovered row its item left hides its tooltip
 - shopping: the leave hides the row's tooltip, and a repaint under a still pointer shows it again
@@ -768,7 +781,7 @@ Total.
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 
-### test_skinsetup.lua (9)
+### test_skinsetup.lua (11)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
@@ -779,6 +792,8 @@ Total.
 - skin setup: the orange skill band draws the game's difficulty orange under every Ka0s skin
 - skin setup: the Gathered and Vendor source colors stand apart from the Have column's green and gold under every Ka0s skin
 - skin setup: NS.SkinEscape wraps text in a token's color, clamped and rounded, and passes it through untinted
+- skin setup: NS.SkinEscape answers the same bytes for every TradeCraft token, under every skin (TC-35)
+- skin setup: NS.SkinEscape is the library's Skin.Escape when the facade carries it (TC-35)
 
 ### test_perf.lua (7)
 
@@ -813,7 +828,12 @@ Total.
 - tests/_kit is the test kit that shipped with that release
 - the automated-test runner is recorded executable (100755)
 
-### test_docs.lua (14)
+### test_lintconfig.lua (2)
+
+- lintconfig: .luacheckrc carries no top-level ignore and no ignore wider than one file
+- lintconfig: the check is falsifiable, a planted top-level ignore or directory stanza fails
+
+### test_docs.lua (15)
 
 - docs: the module map lists every file the TOC loads, in load order
 - docs: the smoke index's ID ranges match the checks the page defines
@@ -828,9 +848,10 @@ Total.
 - docs: message-bus.md's Subscribers cell names every module that registers for the message
 - docs: the hub's prose never says the tracker is MEDIUM or not toplevel (its register row rules)
 - docs: .pkgmeta ignores the root .superpowers agent-tooling directory (packaging)
+- docs: .pkgmeta ignores the root CLAUDE.md and DEPENDENCIES.md developer docs (packaging)
 - docs: scope.md keeps bank and alt counts in scope through the two data addons' APIs
 
-### test_disabled.lua (10)
+### test_disabled.lua (11)
 
 - disabled 1: the enabled addon registers something to stand down from
 - disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
@@ -838,12 +859,13 @@ Total.
 - disabled 5: every frame that was on screen is hidden, and Show refuses
 - disabled 6: firing every baseline event writes nothing, says nothing, shows nothing
 - disabled 7: every live verb answers, and each feature verb refuses on one line
+- disabled 7b: under the perf hold alone every feature verb refuses on the capture line, writing nothing
 - disabled 8: the launcher's clicks and the key bindings while disabled
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
-### test_diagnostics.lua (7)
+### test_diagnostics.lua (8)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
@@ -851,6 +873,7 @@ Total.
 - diagnostics sections
 - diagnostics: the caches and the recipe table are read, never built
 - diagnostics: an index another module built reads count=unknown, never 'not built'
+- diagnostics: the report reconciles no shopping entry, hooks no Holdings source and arms no timer
 - debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand
 
 ### test_diagnostics_contract.lua (9)
@@ -959,47 +982,48 @@ Total.
 | test_database.lua | 7 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
-| test_holdings.lua | 12 |
+| test_holdings.lua | 17 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 32 |
-| test_recipe_list_tip.lua | 10 |
+| test_recipe_list_tip.lua | 11 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 17 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 24 |
-| test_tree_chrome.lua | 17 |
+| test_tree_chrome.lua | 18 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
-| test_recipe_card.lua | 25 |
+| test_recipe_card.lua | 26 |
 | test_recipe_card_layout.lua | 23 |
-| test_reagent_card.lua | 16 |
+| test_reagent_card.lua | 17 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 16 |
 | test_matsbar_look.lua | 13 |
-| test_matsbar_items.lua | 13 |
+| test_matsbar_items.lua | 14 |
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
-| test_shopping.lua | 34 |
-| test_shopping_window.lua | 22 |
+| test_shopping.lua | 36 |
+| test_shopping_window.lua | 23 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 9 |
+| test_skinsetup.lua | 11 |
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
-| test_docs.lua | 14 |
-| test_disabled.lua | 10 |
-| test_diagnostics.lua | 7 |
+| test_lintconfig.lua | 2 |
+| test_docs.lua | 15 |
+| test_disabled.lua | 11 |
+| test_diagnostics.lua | 8 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 15 |
@@ -1010,4 +1034,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **772** |
+| **Total** | **792** |

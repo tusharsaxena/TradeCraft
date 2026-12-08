@@ -38,6 +38,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `BasicReagentType()` | `Enum.CraftingReagentType.Basic` | `1` |
 | `RecipeListFrame()` | `ProfessionsFrame.CraftingPage.RecipeList`, field by field | `nil` |
 | `AddRowInitializer(box, fn, owner)` | `ScrollUtil.AddInitializedFrameCallback` | `false` |
+| `RemoveRowInitializer(box, owner)` | `box:UnregisterCallback(ScrollBoxListMixin.Event.OnInitializedFrame, owner)`, pcall-guarded (the stand-down's undo of `AddRowInitializer`) | `false` |
 | `ContinueOnAddOnLoaded(addon, fn)` | `EventUtil.ContinueOnAddOnLoaded` | `false` |
 | `Field(frame, key)` | `frame[key]`, pcall-guarded (a raising read is treated as forbidden) | `nil` |
 | `Call(frame, method)` | `frame:method()`, the method read through `Field`, pcall-guarded; its first answer | `nil` |
@@ -46,6 +47,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `SchematicForm()` | `ProfessionsFrame.CraftingPage.SchematicForm`, field by field; nil while forbidden | `nil` |
 | `PostHook(obj, method, fn)` | `hooksecurefunc(obj, method, fn)` | `false` |
 | `OnAllocationsModified(form, fn, owner)` | `form:RegisterCallback(ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified, fn, owner)`, pcall-guarded | `false` |
+| `OffAllocationsModified(form, owner)` | `form:UnregisterCallback(ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified, owner)`, pcall-guarded (the stand-down's undo of `OnAllocationsModified`) | `false` |
 | `AuctionatorCraftFrame()` | `AuctionatorCraftingInfoProfessionsFrame` (read, never written) | `nil` |
 | `ItemName(itemID)` | `C_Item.GetItemNameByID` (never waits), secret-guarded; nil for an uncached item | `nil` |
 | `RequestItem(itemID)` | `C_Item.RequestLoadItemDataByID`; `ITEM_DATA_LOAD_RESULT` answers | no-op |

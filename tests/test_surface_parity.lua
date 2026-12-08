@@ -33,6 +33,8 @@ test("parity: the Options stub carries every helper the degraded build can reach
         -- Options 39 (LibKa0s v1.124.0): the icon chooser row and its shared lease; no page file reaches them.
         "IconChooser", "IconChooserLease", "IconChooserStandDown", "IconChooserStandUp",
         "IconChooserIsStoodDown",
+        -- Options 40 (LibKa0s v1.129.0): the skin notice's combat retry; TradeCraft asks no skin notice.
+        "SkinNoticeArm",
     })
 end)
 

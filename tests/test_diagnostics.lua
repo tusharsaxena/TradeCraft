@@ -5,6 +5,8 @@ local NS = T.NS
 local test, assertTrue, assertEqual, assertFalse = T.test, T.assertTrue, T.assertEqual, T.assertFalse
 
 -- Each report line is { tag, text }.
+local I_ORE = dofile("tests/_kit/mock_foreverdb.lua").IDS.ore
+
 local function flat(report)
     local out = {}
     for i, line in ipairs(report.lines) do out[i] = tostring(line[1]) .. " " .. tostring(line[2]) end
@@ -83,6 +85,33 @@ test("diagnostics: an index another module built reads count=unknown, never 'not
     assertTrue(text:find("tooltipWarm=false count=unknown", 1, true) ~= nil, text)
     assertTrue(text:find("not built", 1, true) == nil, "no claim the index is not built: " .. text)
     fake.restore()
+end)
+
+test("diagnostics: the report reconciles no shopping entry, hooks no Holdings source and arms no timer", function()
+    -- red under: the state section's #NS.Shopping:List() (a reconcile that drops a bags-covered
+    -- entry with no SHOP_CHANGED) and the integrations section's H:Source() / H:Active() (a source
+    -- that turned ready hooked and a debounced bump armed) (2026-12-08 TC-30)
+    local E = dofile("tests/shopping_env.lua")
+    local c = E.setup({})
+    local NS2 = c.NS
+    NS2.Shopping:Add(E.KIT, 1)
+    local stored = #NS2.db.char.shopping
+    assertTrue(stored > 0, "the kit's mats are listed")
+    c.m.__fireTimers()
+    -- the bags now cover the ore, read straight through (no bag event, so no surface refresh
+    -- reconciles first): a reconcile in the report is the only thing that can drop the entry
+    local have = NS2.Counts.Have
+    NS2.Counts.Have = function(self, id) if id == I_ORE then return 3 end return have(self, id) end
+    c.m.Syndicator = { API = { IsReady = function() return true end,
+        GetCurrentCharacter = function() return "Me-Realm" end,
+        GetInventoryInfoByItemID = function() return { characters = {}, guilds = {}, warband = { 0 } } end } }
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(not text:find("raised", 1, true), "a section raised:\n" .. text)
+    assertTrue(text:find("holdings: source=syndicator active=true", 1, true) ~= nil, text)
+    assertEqual(#NS2.db.char.shopping, stored, "the report removed a stored shopping entry")
+    assertEqual(#c.m.__timers(), 0, "the report armed a timer")
+    NS2.Counts.Have = have
+    c.done()
 end)
 
 test("debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand", function()

@@ -110,7 +110,9 @@ test("skin setup: NS.SkinEscape wraps text in a token's color, clamped and round
     -- red under: no shared escape builder (three hand-rolled ones, the tree chip's truncating r * 255
     -- with no clamp; review 2026-12-07 C12)
     assertEqual(type(NS.SkinEscape), "function", "core/SkinSetup.lua publishes NS.SkinEscape")
-    local real = NS.Skin.Color
+    -- the library-absent stub's own body (TC-35): the facade without Escape, as under a pre-v1.129.0 Skin
+    local real, realEscape = NS.Skin.Color, rawget(NS.Skin, "Escape")
+    NS.Skin.Escape = nil
     local colors = { hot = { 1.5, -0.2, 0.784 }, half = { 0.5, 0.5, 0.5, 0.4 } }
     NS.Skin.Color = function(name) local c = colors[name] if c then return unpack(c) end end
     local ok, err = pcall(function()
@@ -118,6 +120,43 @@ test("skin setup: NS.SkinEscape wraps text in a token's color, clamped and round
         assertEqual(NS.SkinEscape("half", 3), "|cff8080803|r", "alpha dropped; a number is written as text")
         assertEqual(NS.SkinEscape("nothing", 7), "7", "a token the skin leaves alone: the text as it is")
     end)
-    NS.Skin.Color = real
+    NS.Skin.Color, NS.Skin.Escape = real, realEscape
+    assertTrue(ok, tostring(err))
+end)
+
+test("skin setup: NS.SkinEscape answers the same bytes for every TradeCraft token, under every skin (TC-35)", function()
+    -- characterization: the escape a chip, a tooltip line and the tree card bake in, per token and per
+    -- skin, against the body TradeCraft built before the library carried one
+    local function hex(x) return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5) end
+    local function expected(token, text)
+        local r, g, b = NS.SkinColor(token)
+        if not r then return tostring(text) end
+        return ("|cff%02x%02x%02x%s|r"):format(hex(r), hex(g), hex(b), tostring(text))
+    end
+    local n = 0
+    for _, key in ipairs({ NS.DEFAULT_SKIN, "ka0s" }) do
+        NS.SetByPath("skin.skin", key)
+        for token in pairs(NS.SKIN_TOKENS) do
+            assertEqual(NS.SkinEscape(token, "x"), expected(token, "x"), token .. " under " .. key)
+            n = n + 1
+        end
+        assertEqual(NS.SkinEscape("tc.noSuchToken", 7), "7", "an unknown token under " .. key)
+    end
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+    assertTrue(n > 20, "every token was read")
+end)
+
+test("skin setup: NS.SkinEscape is the library's Skin.Escape when the facade carries it (TC-35)", function()
+    -- red under: NS.SkinEscape building its own escape beside LibKa0s-Skin-1.0 minor 19's Escape
+    local realEscape = rawget(NS.Skin, "Escape")
+    assertEqual(type(realEscape), "function", "the v1.129.0 facade carries S.Escape")
+    local calls = {}
+    NS.Skin.Escape = function(token, text) calls[#calls + 1] = { token, text } return "LIB" end
+    local ok, err = pcall(function()
+        assertEqual(NS.SkinEscape("tc.elsewhere", "3"), "LIB", "the library's answer is the answer")
+        assertEqual(#calls, 1, "one call through the facade")
+        assertEqual(calls[1][1] .. "|" .. calls[1][2], "tc.elsewhere|3", "token and text passed through")
+    end)
+    NS.Skin.Escape = realEscape
     assertTrue(ok, tostring(err))
 end)

@@ -462,6 +462,13 @@ test("recipe card: a skin switch repaints the bar's segments and the loss color 
         if token == "tc.diffOrange" or token == "sem.danger" then return color[1], color[2], color[3] end
         return skinColor(token)
     end
+    -- the loss escape is LibKa0s-Skin-1.0's Escape (TC-35), which reads the library's own Color
+    local skinLib = m.LibStub("LibKa0s-Skin-1.0")
+    local libColor = skinLib.Color
+    skinLib.Color = function(self, owner, token)
+        if token == "tc.diffOrange" or token == "sem.danger" then return color[1], color[2], color[3] end
+        return libColor(self, owner, token)
+    end
     NS.RecipeTree.ShowRecipe(PRICED)
     local bar = NS.TreeCard.Bar(NS.RecipeTree.View())
     local seg = m.__paint(bar.segs[1]).color
@@ -473,6 +480,7 @@ test("recipe card: a skin switch repaints the bar's segments and the loss color 
     assertTrue(seg[1] == 0 and seg[3] == 1, "the new orange segment after the switch")
     assertTrue(has(lines(NS), "|cff0000ff"), "the new loss color after the switch:\n" .. lines(NS))
     assertFalse(has(lines(NS), "|cffff0000"), "the old color gone")
+    skinLib.Color = libColor
     c.done()
 end)
 
@@ -539,6 +547,45 @@ test("recipe card: RC.Profit, the per-craft profit at the auction house and at a
     assertEqual(p.bestSource, "vendor")
     p = NS.RecipeCard.Profit(PARTIAL)
     assertTrue(p.best == nil and p.partial, "an unpriced reagent: no profit")
+    c.done()
+end)
+
+test("recipe card: RC.Profit is memoized per recipe until a price input moves", function()
+    -- red under: no memo (every recipe-list row paint re-reads each reagent's ForeverDB sources and
+    -- re-ranks its vendors), or a memo that outlives FDB_LOADED, a zone change, a data-source change,
+    -- a RecipeFacts invalidation or the stand-down
+    local c = setup()
+    local NS, m = c.NS, c.m
+    NS.Compat.ItemSellPrice = function() return 30 end   -- the made item cached: the answer is final
+    assertTrue(NS.Classify:LoadSources(), "precondition: ForeverDB readable")
+    local reads, real = 0, NS.ForeverDB.ItemSources
+    NS.ForeverDB.ItemSources = function(...) reads = reads + 1 return real(...) end
+    local function fresh()
+        reads = 0
+        NS.RecipeCard.Profit(MIXED)
+        return reads
+    end
+    local first = NS.RecipeCard.Profit(MIXED)
+    assertTrue(reads > 0, "precondition: the first Profit reads the reagents' sources")
+    assertEqual(fresh(), 0, "a second Profit reads nothing")
+    assertTrue(NS.RecipeCard.Profit(MIXED) == first, "the same answer")
+    NS.bus:SendMessage(NS.MSG.FDB_LOADED, true)
+    assertTrue(fresh() > 0, "FDB_LOADED re-reads")
+    assertEqual(fresh(), 0, "and memoizes again")
+    m.__fireEvent("ZONE_CHANGED_NEW_AREA")
+    assertTrue(fresh() > 0, "a zone change re-reads (the nearest vendor)")
+    m.__fireEvent("TRADE_SKILL_DATA_SOURCE_CHANGED")
+    assertTrue(fresh() > 0, "a data-source change re-reads (a fresh Auctionator scan)")
+    NS.RecipeFacts:Invalidate()
+    assertTrue(fresh() > 0, "a RecipeFacts invalidation re-reads")
+    NS.SetByPath("enabled", false)
+    NS.SetByPath("enabled", true)
+    assertTrue(fresh() > 0, "the stand-down drops the memo")
+    NS.Compat.ItemSellPrice = function() return nil end   -- the made item not cached yet
+    NS.RecipeCard.ForgetProfits()
+    NS.RecipeCard.Profit(MIXED)
+    assertTrue(fresh() > 0, "an answer waiting on the made item's sell price is not kept")
+    NS.ForeverDB.ItemSources = real
     c.done()
 end)
 

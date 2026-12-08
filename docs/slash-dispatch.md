@@ -25,6 +25,10 @@
 | `perf` | `NS.Perf.OnCommand` | answers |
 | `version` | the library's version line | answers |
 
-Under the `perf` hold alone, a feature verb answers "Not available during a performance capture."
-(slash-commands-§7). On a library-absent load the host's minimal router answers, and `enable` /
+Under the `perf` hold alone, every feature verb (each one the table marks refused) answers "Not
+available during a performance capture." on one line and reaches no handler (slash-commands-§7): the
+dispatcher's own gate, the descriptor's `isPerfHeld` (LibKa0s-Slash-1.0 24, from v1.129.0), whose
+line `NS.Slash:PerfHeldLine()` is also what `NS.StoodDownRefusal` prints for the key binding and the
+launcher. Before it, `lock`, `unlock`, `track`, `shop`, `hide` and `probe` ran under the hold
+(`unlock` wrote the profile); `disabled 7b` pins every verb. On a library-absent load the host's minimal router answers, and `enable` /
 `disable` still write through the schema's `writeThrough` list.

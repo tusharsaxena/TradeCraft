@@ -154,12 +154,15 @@ end
 
 --- `text` in the color of `token` as an inline escape (the token as the skin draws it now; alpha
 --- dropped, each channel clamped to [0, 1] and rounded), or `tostring(text)` for a token the skin
---- leaves alone. LibKa0s publishes no escape helper (W.Escape is IconBrowser's internal seam, not a
---- member), so this builds its own. A caller that caches the result rebuilds it on a skin switch.
+--- leaves alone. LibKa0s-Skin-1.0 minor 19 (v1.129.0) carries the escape as the facade's `S.Escape`,
+--- built from this body (TC-35), so this answers it; the body below is the stub for a Skin without it.
+--- A caller that caches the result rebuilds it on a skin switch.
 --- @param token string
 --- @param text any
 --- @return string
 function NS.SkinEscape(token, text)
+    local escape = NS.Skin and NS.Skin.Escape
+    if type(escape) == "function" then return escape(token, text) end
     local r, g, b = NS.SkinColor(token)
     if not r then return tostring(text) end
     local function hex(x) return math.floor(math.max(0, math.min(1, x)) * 255 + 0.5) end

@@ -5,7 +5,8 @@ NS.Diagnostics = NS.Diagnostics or {}
 
 local TAG = "Diag"
 
--- Read state, never act: no hold, no event, no timer. `out:add` formats %s only, so raw values.
+-- Read state, never act: no hold, no event, no timer, no reconcile, no hook. `out:add` formats %s
+-- only, so raw values.
 local function identity(out)
     local db, LC = NS.db, NS.Lifecycle
     out:add(TAG, "schema stored=%s code=%s", db.global.schemaVersion, NS.SCHEMA_VERSION)
@@ -30,7 +31,8 @@ local function state(out)
     out:add(TAG, "bar shown=%s wanted=%s locked=%s testMode=%s layout=%s categories=%d buttons=%d slots=%d",
         NS.MatsBar.IsShown(), NS.MatsBar.Wanted(), NS.GetSetting("locked"), NS.IsTestMode(),
         NS.GetSetting("bar.layout"), #NS.MatsBar.Model(), #NS.MatsBar.Icons(), #NS.MatsBar.Slots())
-    out:add(TAG, "shopping items=%d window=%s rows=%d", #NS.Shopping:List(), NS.ShoppingWindow.IsShown(),
+    -- the stored count, never SH:List (which reconciles and can drop an entry)
+    out:add(TAG, "shopping stored=%d window=%s rows=%d", NS.Shopping:StoredCount(), NS.ShoppingWindow.IsShown(),
         #NS.ShoppingWindow.Rows())
     out:add(TAG, "tracker recipes=%d shown=%s lines=%d", #NS.Tracker:List(), NS.Tracker.IsShown(), #NS.Tracker.Rows())
 end
@@ -123,9 +125,11 @@ local function integrations(out)
     local arrow = NS.Waypoint:Arrow()
     out:add(TAG, "tooltip hook=%s waypoint library=%s target=%s", NS.Tooltip.Mode(), NS.Waypoint.available,
         arrow and arrow:Target() ~= nil or false)
+    -- CurrentSource, never H:Source / H:Active (which can hook a source and arm a bump)
     local H = NS.Holdings
-    out:add(TAG, "holdings: source=%s active=%s generation=%s", tostring(H:Source()), tostring(H:Active()),
-        tostring(H:Generation()))
+    local source = H:CurrentSource()
+    out:add(TAG, "holdings: source=%s active=%s generation=%s", tostring(source),
+        tostring(NS.GetSetting("list.elsewhere") ~= false and source ~= nil), tostring(H:Generation()))
     for _, fact in ipairs(NS.Probe.PATHS) do
         out:add(TAG, "probe: %s=%s", fact[1], NS.Compat.PathType(fact[2]))
     end

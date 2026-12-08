@@ -37,7 +37,8 @@
 ## Add a perf bucket
 
 - Declare it in `core/PerfSetup.lua`'s `buckets`, bracket the code as `TW.Refresh` does (the key put
-  back on exit and on an error), and extend `tests/test_perf.lua` so the bucket is shown to be
+  back on exit and on an error) with a body built once at load, never a closure at the call
+  ([performance.md](performance.md)), and extend `tests/test_perf.lua` so the bucket is shown to be
   reached. `bags` (modules/Counts.lua) and every later bucket, `shop` the last, were added this way.
 
 ## Move an item to another mat category
@@ -57,6 +58,9 @@
   and the diagnostics' integrations section both read the list. The report goes to the debug
   console through `NS.DebugLog:Report` (debug-logging-§15), never to chat line by line; add a
   line to `NS.Probe.Lines`, not a `NS.Print` in `NS.Probe.Run`.
+- A fact the code now assumes or guards against on WoW Forever is an unanswered probe: name it in
+  its entry on `docs/forever-probes.md` (Run, Read, what the code assumes, its safe default, and an
+  empty `Result:` the owner fills), or add an entry.
 
 ## Re-vendor LibKa0s
 

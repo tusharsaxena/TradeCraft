@@ -27,11 +27,11 @@ under pcall) to every handler of a shared event.
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
 | `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes; the visit's auto-open mark clears) | `modules/Shopping.lua` |
-| `ZONE_CHANGED_NEW_AREA` | `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again), then `OnCardZoneChanged` (the recipe card's kept gathered zones drop, `NS.RecipeCard.ForgetZones`) | `modules/Tooltip.lua`, `modules/RecipeCard.lua` |
+| `ZONE_CHANGED_NEW_AREA` | `OnCardZoneChanged` (the recipe card's kept gathered zones drop, `NS.RecipeCard.ForgetZones`, and so does the profit memo, `NS.RecipeCard.ForgetProfits`: the nearest vendor moved), then `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/RecipeCard.lua`, `modules/Tooltip.lua` |
 | `GET_ITEM_INFO_RECEIVED` | `OnMatsBarSlotItemInfo` (the hovered mats-bar slot's item tooltip, showing "Loading item N", refills when that item arrives; nothing once the pointer left) | `modules/MatsBarSlot.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
-| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua` |
+| `TRADE_SKILL_DATA_SOURCE_CHANGED` | `OnKnownRefresh`, then `OnRecipeListSource` (retries a failed hook, shows or hides the chip, restarts the Have mats pass), then `OnBadgesSource` (retries a failed badge hook), then `OnCardSourceChanged` (the profit memo drops, so a newer Auctionator scan is read from the next paint) | `modules/Known.lua`, `modules/RecipeList.lua`, `modules/ReagentBadges.lua`, `modules/RecipeCard.lua` |
 
 Not an event row: the Recipe tree's selection comes from one EventRegistry callback,
 `ProfessionsRecipeListMixin.Event.OnRecipeSelected`, registered by `NS.RecipeTree` on every stand-up
@@ -101,7 +101,9 @@ and unregistered by the stand-down.
   is tried again on the next stand-up and the next `TRADE_SKILL_DATA_SOURCE_CHANGED`.
 - **Rows.** The ScrollBox calls the initializer for each row it lays out, as `(owner, frame,
   elementData)` on Retail's live ScrollUtil or `(frame, elementData)` on an older one; both are read.
-  While stood down it returns at once (the callback stays registered by choice). A header (no
+  The stand-down unregisters it (`Compat.RemoveRowInitializer`, by owner) and the stand-up
+  registers it again (slash-commands-§7); a registry that refuses keeps it, and it returns at once
+  while stood down. The list's `OnShow` hook has no undo and stays, gated. A header (no
   `recipeInfo`), a linked or guild view, and every row while `list.pips` is off and the filter is
   off are left bare and unevaluated. A recipe the profession lists as not learned
   (`GetRecipeInfo().learned`) paints as "none": no pip, and dimmed under the filter, the same rule
@@ -132,8 +134,10 @@ and unregistered by the stand-down.
   bracket. `AllocationsModified` (called `(owner, ...)` or `(...)`; either is read, and the recipe
   comes from the form) only re-anchors the buttons while the form's recipe is the one painted; a
   changed recipe is repainted once on the next frame, however many callbacks arrived. Both hook
-  bodies run under pcall (an error goes to the `[Badges]` debug line). While stood down both return
-  at once. The refresh hides every badge, walks the
+  bodies run under pcall (an error goes to the `[Badges]` debug line). The stand-down unregisters the
+  `AllocationsModified` callback (`Compat.OffAllocationsModified`, by owner) and the stand-up
+  registers it again (slash-commands-§7); the `Init` post-hook has no undo, so it stays and returns
+  at once while stood down. The refresh hides every badge, walks the
   slot pool (`EnumerateActive`, pcall-guarded, as is each slot's `GetReagentSlotSchematic`), and on
   each Basic slot sets the badge from `NS.Classify:Primary(item)`: `Gathered · <sub>`,
   `Vendor · <price>` (the best vendor's price) or `Crafted`; an unknown item gets none. The badges
@@ -160,7 +164,7 @@ and unregistered by the stand-down.
   crafts and lists its reagents times `qty`; a crafted reagent expands through its first known maker
   (else its first maker, noted "not learned") in ceil(short / madeMin) batches (a held one in
   ceil(need / madeMin), collapsed by default). Reagents sit at depth 0 and expand below
-  `tree.depth` (at most 4); an item or recipe already on the path is listed but not expanded
+  `tree.depth` (at most 4; `TM:Build`'s `opts.maxDepth` overrides it, as the shopping list does); an item or recipe already on the path is listed but not expanded
   (`cycle`). Bag stock is handed out once per build from one pool (as `NS.Craft` does): each node's
   `have` is min(need, what is left), depth first, so a reagent under two parents is not counted
   twice, and a held node's display-only children read a scratch copy. An uncached item reads
@@ -429,7 +433,9 @@ and unregistered by the stand-down.
 - **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
   click is where the player asked; in combat it says the add waits and queues it, replayed once on
   `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
-  needs it), then the recipe's tree at qty crafts and the GROSS need of its vendor leaves (a held or
+  needs it), then the recipe's tree at qty crafts, built to every sub-recipe level
+  (`NS.Craft.MAX_DEPTH`, never the Recipe tree's display `tree.depth`, which would drop the vendor
+  mats under a capped crafted reagent), and the GROSS need of its vendor leaves (a held or
   unlearned crafted reagent not looked through), summed into `char.shopping` by item (`need`, each
   recipe named once), one chat line, `SHOP_CHANGED`. What is left to buy (`n`, what the list shows)
   is `need` less the bags and, while `NS.Holdings` counts, the bank and alts; `bagsN` is `need` less
@@ -478,8 +484,9 @@ and unregistered by the stand-down.
 
 `disabled` (the Enabled setting) and `perf` (a capture) are holds on one latch
 (`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
-off, its pass dropped, every recipe-row decoration and the chip hidden, every reagent badge and the
-two schematic buttons hidden, the docked tree and its tab hidden and its EventRegistry callback
+off, its pass dropped, every recipe-row decoration and the chip hidden and the row initializer
+unregistered, every reagent badge and the two schematic buttons hidden and the `AllocationsModified`
+callback unregistered, the docked tree and its tab hidden and its EventRegistry callback
 unregistered, a pending tree load and the card's item waits dropped, the waypoint arrow suspended, the tooltip block's
 regions released, the shopping window closed, the tracker hidden and its toast cleared), the two
 Recipe tree and the

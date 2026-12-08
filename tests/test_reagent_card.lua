@@ -518,6 +518,26 @@ test("reagent card: the list has an always-shown scroll bar whose thumb follows 
     c.done()
 end)
 
+test("reagent card: a scroll-bar drag that leaves the offset where it is repaints nothing", function()
+    -- red under: TCL.ScrollTo's unconditional PaintDetail, run every frame of a held drag by the
+    -- bar's OnUpdate even while the pointer rests (2026-12-08 TC-32)
+    local c = setup()
+    local NS = c.NS
+    local view, list = onBlade(c, drops(60))
+    local paint, paints = view.PaintDetail, 0
+    view.PaintDetail = function(...) paints = paints + 1 return paint(...) end
+    NS.TreeCardList.ScrollTo(view, list, 0.5)
+    assertEqual(paints, 1, "a move repaints once")
+    local at = view.cardScroll
+    NS.TreeCardList.ScrollTo(view, list, 0.5)
+    assertEqual(paints, 1, "the same fraction again: no repaint")
+    assertEqual(view.cardScroll, at, "and the offset stays")
+    NS.TreeCardList.ScrollTo(view, list, 1)
+    assertEqual(paints, 2, "a new offset repaints")
+    view.PaintDetail = paint
+    c.done()
+end)
+
 test("reagent card: the Sources and Used in tabs explain themselves on hover", function()
     -- red under: a tab with no tooltip (round 5d, the owner: tooltips on the card's elements)
     local c = setup()

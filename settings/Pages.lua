@@ -34,8 +34,16 @@ local function listRows()
         L["Have mats filter"],
         L["What the Have mats filter does to recipes you hold no mats for: dim them, or hide them. Hide dims too until hiding rows is confirmed safe on WoW Forever."], at)
     -- The bank and alt counts (TradeCraft #1, #3; modules/Holdings.lua): grayed with no data addon.
-    M.bool("list.elsewhere", P.list.elsewhere, L["Count the bank and alts"],
-        L["Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone."],
+    -- Its tooltip names the source counting now, read on every hover (LibKa0s#133, Options' function
+    -- tooltips) through H:CurrentSource, the pure read: a hover hooks nothing and arms no bump.
+    local baseTip = L["Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone."]
+    local sourceTip = { loothistory = L["Counting through Ka0s Loot History."],
+                        syndicator  = L["Counting through Syndicator."] }
+    local function elsewhereTip()
+        local now = sourceTip[NS.Holdings:CurrentSource() or ""]
+        return now and L["%s %s"]:format(baseTip, now) or baseTip
+    end
+    M.bool("list.elsewhere", P.list.elsewhere, L["Count the bank and alts"], elsewhereTip,
         M.with(at, { disabledIf = function() return NS.Holdings:Source() == nil end,
                      onChange = function() NS.Holdings:Changed(); listChanged() end }))
 end

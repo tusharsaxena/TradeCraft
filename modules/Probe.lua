@@ -26,6 +26,7 @@ PR.PATHS = {
     -- two hooks it hangs on, the Filter button its chip sits beside, and the data provider a safe
     -- "hide" would have to go through (until it is measured the filter dims).
     { "ScrollUtil.AddInitializedFrameCallback", "ScrollUtil.AddInitializedFrameCallback" },
+    { "OnInitializedFrame",               "ScrollBoxListMixin.Event.OnInitializedFrame" },
     { "EventUtil.ContinueOnAddOnLoaded",  "EventUtil.ContinueOnAddOnLoaded" },
     { "RecipeList.FilterDropdown",        "ProfessionsFrame.CraftingPage.RecipeList.FilterDropdown" },
     { "RecipeList.ScrollBox.GetDataProvider", "ProfessionsFrame.CraftingPage.RecipeList.ScrollBox.GetDataProvider" },
@@ -38,6 +39,7 @@ PR.PATHS = {
     { "SchematicForm.reagentSlotPool",    "ProfessionsFrame.CraftingPage.SchematicForm.reagentSlotPool" },
     { "SchematicForm.Init",               "ProfessionsFrame.CraftingPage.SchematicForm.Init" },
     { "SchematicForm.RegisterCallback",   "ProfessionsFrame.CraftingPage.SchematicForm.RegisterCallback" },
+    { "SchematicForm.UnregisterCallback", "ProfessionsFrame.CraftingPage.SchematicForm.UnregisterCallback" },
     { "AllocationsModified",              "ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified" },
     { "hooksecurefunc",                   "hooksecurefunc" },
     -- Whether the form's CallbackRegistry can isolate our AllocationsModified callback the way
@@ -154,6 +156,8 @@ function PR.Lines()
     for _, row in ipairs(PR.RecipeRows()) do out[#out + 1] = row end
     local rehooks = NS.RecipeList and NS.RecipeList.Rehooks and NS.RecipeList.Rehooks() or 0
     out[#out + 1] = ("  %s: %d"):format(L["Recipe row tooltip re-hooks"], rehooks)
+    local capped = NS.RecipeList and NS.RecipeList.RehookCapped and NS.RecipeList.RehookCapped() or 0
+    out[#out + 1] = ("  %s: %d"):format(L["Recipe rows at the re-hook cap"], capped)
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

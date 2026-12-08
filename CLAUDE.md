@@ -30,7 +30,8 @@ Start here, then read the docs:
   `docs/known-limitations.md`. What this addon actually is.
 - **`docs/testing.md`** — how to verify: the headless harness, lint, and the green commit gate.
 - Topic detail in `docs/` as needed (`scope.md`, `module-map.md`, `schema.md`, `settings-panel.md`,
-  `data-flow.md`, `common-tasks.md`, `debug.md`, `forever-quirks.md`, `smoke-tests.md`, …),
+  `data-flow.md`, `common-tasks.md`, `debug.md`, `forever-quirks.md`, `forever-probes.md`,
+  `smoke-tests.md`, …),
   registered in `docs/ARCHITECTURE.md` -> `## Documentation map`.
 - **`DEPENDENCIES.md`** — the toolchain contract: what to install to build, run, test or release.
 - The design spec and the implementation plan: `docs/superpowers/specs/` and `docs/superpowers/plans/`.
@@ -45,5 +46,5 @@ on WoW Forever. The suite runs under the Forever kit profile only, pinned in-rep
 `tests/_kit/` (vendored; re-vendor instead). Never auto-stage/commit/push and never bump the version
 without an explicit instruction.
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.127.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.129.0 (MIT).
 LibKa0s icons: add, cart, chevron-down, chevron-left, chevron-right, chevron-up, clear, close, confirm, copy, dash, external-link, info, lock, move, reset, settings, task, transfer, unlock, volume-high.
