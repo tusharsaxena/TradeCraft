@@ -46,5 +46,5 @@ on WoW Forever. The suite runs under the Forever kit profile only, pinned in-rep
 `tests/_kit/` (vendored; re-vendor instead). Never auto-stage/commit/push and never bump the version
 without an explicit instruction.
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.127.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.129.0 (MIT).
 LibKa0s icons: add, cart, chevron-down, chevron-left, chevron-right, chevron-up, clear, close, confirm, copy, dash, external-link, info, lock, move, reset, settings, task, transfer, unlock, volume-high.

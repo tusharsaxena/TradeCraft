@@ -33,11 +33,15 @@ test("parity: the Options stub carries every helper the degraded build can reach
         -- Options 39 (LibKa0s v1.124.0): the icon chooser row and its shared lease; no page file reaches them.
         "IconChooser", "IconChooserLease", "IconChooserStandDown", "IconChooserStandUp",
         "IconChooserIsStoodDown",
+        -- Options 40 (LibKa0s v1.129.0): the skin notice's combat retry; TradeCraft asks no skin notice.
+        "SkinNoticeArm",
     })
 end)
 
 test("parity: the Slash stub carries every dispatcher member the addon calls", function()
-    T.assertSurfaceParity(loadDegraded().Slash, "LibKa0s-Slash-1.0")
+    -- Slash 24 (LibKa0s v1.129.0): PerfHeldLine is the perf-hold refusal, which the descriptor never
+    -- arms (no isPerfHeld), so the addon never calls it.
+    T.assertSurfaceParity(loadDegraded().Slash, "LibKa0s-Slash-1.0", { "PerfHeldLine" })
 end)
 
 test("parity: the Launcher stub carries the whole live surface", function()
