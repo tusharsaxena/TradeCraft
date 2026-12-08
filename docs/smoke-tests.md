@@ -674,7 +674,9 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   back on your own profession they return. Close the window, loot a few items, reopen → the pips are
   right at once. Result:
 - **ROWS-6. Disable.** `/tc disable` with the window open → every pip, dim and the chip go; scroll
-  the list → nothing is drawn; `/tc enable` → they come back. Result:
+  the list → nothing is drawn; `/tc enable` → they come back, and scrolling the list draws pips on
+  the rows it lays out (the row initializer, unregistered by the disable, is registered again).
+  Result:
 - **ROWS-7. The recipe row's tooltip** (Recipe Tree round 4). Point anywhere on a recipe row with a
   pip (its name, the pip, the empty space right of the name) → the TradeCraft tooltip opens beside
   the Professions window, titled with the recipe's name and its pip (`Minor Healing Potion (1/2)`),
@@ -766,7 +768,9 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   `ADDON_ACTION_BLOCKED`, and `Logs/taint.log` names no TradeCraft entry. Record `/tc probe`'s
   `secureexecuterange` line. Result:
 - **BADGES-5. Disable.** `/tc disable` with a recipe selected → the tags and the two buttons go;
-  select another recipe → nothing is drawn; `/tc enable` → they come back. Result:
+  select another recipe → nothing is drawn; `/tc enable` → they come back, and changing a reagent's
+  quality allocation keeps the two buttons under the reagents (the `AllocationsModified` callback,
+  unregistered by the disable, is registered again). Result:
 - **BADGES-6. A herb sold in limited stock.** With ForeverDB installed, open Alchemy and select a
   recipe taking Peacebloom or Earthroot (Minor Healing Potion, Elixir of Lion's Strength) → the herb's
   tag reads teal `Gathered · Herb`, not `Vendor`, although a vendor sells it in limited stock.

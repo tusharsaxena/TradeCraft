@@ -399,11 +399,27 @@ local function professionsWindow(m, P)
     end }
     function form.Init() end
     function form.GetRecipeInfo() return P.current end
-    function form.RegisterCallback(_, _, fn, owner) P.alloc[#P.alloc + 1] = { fn = fn, owner = owner } end
+    -- An owner-keyed CallbackRegistry, as Blizzard's: RegisterCallback(event, fn, owner) and
+    -- UnregisterCallback(event, owner). The form's holds AllocationsModified, the ScrollBox's the row
+    -- initializer (ScrollUtil.AddInitializedFrameCallback registers on the box under its owner).
+    local function registry(t, into)
+        function t.RegisterCallback(_, event, fn, owner)
+            into[event] = into[event] or {}
+            into[event][owner] = fn
+        end
+        function t.UnregisterCallback(_, event, owner)
+            if into[event] then into[event][owner] = nil end
+        end
+    end
+    registry(box, P.inits)
+    registry(form, P.alloc)
     pf.CraftingPage = { RecipeList = list, SchematicForm = form }
     m.ProfessionsFrame = pf
     m.ProfessionsRecipeSchematicFormMixin = { Event = { AllocationsModified = 2 } }
-    m.ScrollUtil = { AddInitializedFrameCallback = function(_, cb) P.inits[#P.inits + 1] = cb end }
+    m.ScrollBoxListMixin = { Event = { OnInitializedFrame = "OnInitializedFrame" } }
+    m.ScrollUtil = { AddInitializedFrameCallback = function(sb, cb, owner)
+        sb:RegisterCallback(m.ScrollBoxListMixin.Event.OnInitializedFrame, cb, owner)
+    end }
     m.EventUtil = { ContinueOnAddOnLoaded = function(_, fn) return fn() end }
     m.C_TradeSkillUI = {
         IsTradeSkillReady = function() return true end, IsTradeSkillLinked = function() return false end,
@@ -474,10 +490,10 @@ end
 -- the slot and the tooltip, for the case to read.
 local function driveEntryPoints(TC, m, P, I)
     local r2, n2 = row(m, P, I.smelt)
-    for _, cb in ipairs(P.inits) do cb(nil, r2, n2) end
+    for owner, cb in pairs(P.inits.OnInitializedFrame or {}) do cb(owner, r2, n2) end
     local s2 = slot(m, P, I.ore)
     P.form:Init(P.current)
-    for _, a in ipairs(P.alloc) do a.fn(a.owner, P.form) end
+    for owner, fn in pairs(P.alloc[2] or {}) do fn(owner, P.form) end
     TC.RecipeTree.OnRecipeSelected({ recipeID = I.smelt })
     local after = tip(m)
     for _, fn in ipairs(P.posts) do fn(after, { id = I.ore }) end
@@ -514,10 +530,14 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     assertTrue(TC.ReagentBadges:IsAttached(), "precondition: the reagent badges attached")
     assertTrue(TC.RecipeTree.IsAttached(), "precondition: the Recipe tree's follower attached")
     assertEqual(TC.Tooltip.Mode(), "processor", "precondition: the tooltip post call")
+    local function rowInit() return (P.inits.OnInitializedFrame or {})[TC.RecipeList] end
+    local function allocCb() return (P.alloc[2] or {})[TC.ReagentBadges] end
+    assertTrue(rowInit() ~= nil, "precondition: the row initializer registered under NS.RecipeList")
+    assertTrue(allocCb() ~= nil, "precondition: AllocationsModified registered under NS.ReagentBadges")
 
     -- every surface up
     local r1, n1 = row(m, P, I.smelt)
-    for _, cb in ipairs(P.inits) do cb(nil, r1, n1) end
+    for owner, cb in pairs(P.inits.OnInitializedFrame or {}) do cb(owner, r1, n1) end
     TC.RecipeList:SetFilter(true)
     local s1 = slot(m, P, I.ore)
     P.current = { recipeID = I.smelt }
@@ -544,6 +564,10 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     assertTrue(TC.Waypoint:Arrow():Suspended(), "the arrow suspended")
     assertFalse(TC.RecipeList:IsFilterOn(), "the Have mats filter off")
     assertEqual(next(held), nil, "a data addon's callback left registered")
+    -- red under: a Blizzard CallbackRegistry registration left in place and only gated by running()
+    -- (the row initializer or AllocationsModified kept registered while stood down, slash-commands-§7)
+    assertEqual(rowInit(), nil, "the row initializer left registered on the ScrollBox")
+    assertEqual(allocCb(), nil, "AllocationsModified left registered on the SchematicForm")
 
     -- the Professions window closed and shown again, and a data addon's callback fired, while stood down: no
     -- timer armed. Read before m.__fireTimers() below, which would empty the queue and hide it.
@@ -586,6 +610,8 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     assertEqual(TC.RecipeTree.Placement(), "docked", "docked beside the Professions window")
     assertTrue(TC.Tracker.IsShown(), "the tracker is back")
     assertFalse(TC.Waypoint:Arrow():Suspended(), "the arrow resumed")
+    assertTrue(rowInit() ~= nil, "the row initializer registered again on the stand-up")
+    assertTrue(allocCb() ~= nil, "AllocationsModified registered again on the stand-up")
     m.__fireEvent("BAG_UPDATE_DELAYED")
     assertTrue(#dispatched > 0, "the spy sees a feature event once stood up (the check above can fail)")
     TC.Probe.Seen = realSeen

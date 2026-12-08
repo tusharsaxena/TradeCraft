@@ -24,6 +24,7 @@ read_globals = {
   -- TradeCraft's reads (core/Compat.lua)
   "STANDARD_TEXT_FONT", "issecretvalue", "C_Item", "C_TradeSkillUI", "Enum",
   "ProfessionsFrame", "ScrollUtil", "EventUtil",
+  "ScrollBoxListMixin",          -- the row initializer's event, for its stand-down unregister
   -- the reagent badges (the plan's M4): the post-hook, the form's callback event, Auctionator's
   -- frame under the reagents (read, never written) and the detail line's map reads
   "hooksecurefunc", "EventRegistry", "IsAltKeyDown", "IsShiftKeyDown", "IsControlKeyDown",

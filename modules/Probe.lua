@@ -26,6 +26,7 @@ PR.PATHS = {
     -- two hooks it hangs on, the Filter button its chip sits beside, and the data provider a safe
     -- "hide" would have to go through (until it is measured the filter dims).
     { "ScrollUtil.AddInitializedFrameCallback", "ScrollUtil.AddInitializedFrameCallback" },
+    { "OnInitializedFrame",               "ScrollBoxListMixin.Event.OnInitializedFrame" },
     { "EventUtil.ContinueOnAddOnLoaded",  "EventUtil.ContinueOnAddOnLoaded" },
     { "RecipeList.FilterDropdown",        "ProfessionsFrame.CraftingPage.RecipeList.FilterDropdown" },
     { "RecipeList.ScrollBox.GetDataProvider", "ProfessionsFrame.CraftingPage.RecipeList.ScrollBox.GetDataProvider" },
@@ -38,6 +39,7 @@ PR.PATHS = {
     { "SchematicForm.reagentSlotPool",    "ProfessionsFrame.CraftingPage.SchematicForm.reagentSlotPool" },
     { "SchematicForm.Init",               "ProfessionsFrame.CraftingPage.SchematicForm.Init" },
     { "SchematicForm.RegisterCallback",   "ProfessionsFrame.CraftingPage.SchematicForm.RegisterCallback" },
+    { "SchematicForm.UnregisterCallback", "ProfessionsFrame.CraftingPage.SchematicForm.UnregisterCallback" },
     { "AllocationsModified",              "ProfessionsRecipeSchematicFormMixin.Event.AllocationsModified" },
     { "hooksecurefunc",                   "hooksecurefunc" },
     -- Whether the form's CallbackRegistry can isolate our AllocationsModified callback the way

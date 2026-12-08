@@ -5,9 +5,9 @@ local addonName, NS = ...
 -- HOW IT HANGS ON. Attach() waits for Blizzard_Professions (EventUtil.ContinueOnAddOnLoaded), then
 -- registers one ScrollUtil.AddInitializedFrameCallback on CraftingPage.RecipeList.ScrollBox. The
 -- ScrollBox calls it for each row it lays out, so a pip is evaluated only for a row on screen, and
--- NS.Craft's memo keeps a repeat free. The callback stays registered by choice (it is keyed to RL as
--- its owner, so it could be removed): while the addon is stood down it returns at once (the
--- Lifecycle latch), which keeps a stand-up from having to find the list again. A failed hook is
+-- NS.Craft's memo keeps a repeat free. The callback is keyed to RL as its owner: the stand-down
+-- removes it (Compat.RemoveRowInitializer, slash-commands-§7) and the stand-up registers it again on
+-- the ScrollBox already found, so a stand-up never has to find the list again. A failed hook is
 -- retried on the next stand-up and on the next data-source change. Nothing hooks CraftRecipe,
 -- CraftingPage:Init or ShowUIPanel, and nothing is called that is protected.
 --
@@ -98,6 +98,7 @@ end
 local deco = setmetatable({}, { __mode = "k" })   -- [Blizzard row] = our decoration
 local requested = false   -- Attach() handed its callback to EventUtil and it has not failed
 local box, list           -- the hooked ScrollBox and its RecipeList, once attached
+local rowInitHooked = false -- the row initializer is registered on `box`
 local chip
 local job, slice          -- the filter's running pass and its pending AceTimer handle
 local gen = 0             -- the pass generation: a timer from an older one returns at once
@@ -901,6 +902,7 @@ function RL:Hook()
         return false
     end
     box, list = sb, l
+    rowInitHooked = true
     buildChip()
     if type(l.HookScript) == "function" then l:HookScript("OnShow", onListShow) end
     NS.Debug("List", "recipe list attached")
@@ -1002,10 +1004,13 @@ function NS.addon:OnRecipeListSource()
     if NS.State.listFilter then restartPass() end
 end
 
--- The stand-down: the filter off, the pass canceled, every decoration and the chip hidden (the row
--- initializer stays registered and no-ops). The stand-up: attach if not yet, repaint, chip back.
+-- The stand-down: the filter off, the pass canceled, every decoration and the chip hidden, the row
+-- initializer unregistered (Compat.RemoveRowInitializer, slash-commands-§7; a registry that refuses
+-- keeps it, gated). The stand-up: attach if not yet, the initializer registered again, repaint, chip
+-- back. The list's OnShow HookScript has no undo and stays, its steps gated by running().
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if box and rowInitHooked and NS.Compat.RemoveRowInitializer(box, RL) then rowInitHooked = false end
     NS.State.listFilter = false
     cancelPass()
     count = nil
@@ -1020,5 +1025,6 @@ end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     RL:Attach()
+    if box and not rowInitHooked then rowInitHooked = NS.Compat.AddRowInitializer(box, onRowInit, RL) end
     RL:Repaint()
 end
