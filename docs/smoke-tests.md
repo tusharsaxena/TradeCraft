@@ -176,7 +176,8 @@ plan's M4, and CARD with its M5.
   roll-up on the left, `v<version>` on the right (`v0.2.0` in this release), no fill under it; the
   action bar sits above it and the rows end above the action bar. Docked, `/tc diagnostics` and
   `/fstack` show nothing of ours on ProfessionsFrame (TC-07 retired: the Footer's pixel watch
-  stops at UIParent). Result:
+  stops at our window, LibKa0s#132). After `/console uiscale` to another value and back, the hairline
+  is still one pixel, docked and floating. Result:
 
 - **TREE-21. Escape with both windows open.** Open a profession with the tree docked and press
   Escape → both the Professions window and the tree close. Open the profession again → the tree

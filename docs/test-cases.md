@@ -372,7 +372,7 @@ Total.
 - tree reopen: with no side-tab column the docked tree never starts under the button, even on the host's first frame
 - tree reopen: the button moving into a column re-places the docked tree
 
-### test_tree_chrome.lua (17)
+### test_tree_chrome.lua (18)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
 - tree chrome: the title marks are shop, track, fold, dock, lock, settings, close; no swap mark
@@ -389,6 +389,7 @@ Total.
 - tree chrome: a row's name never runs under the Source and Have cells
 - tree chrome: the footer is the library Footer, the roll-up left and v<version> right
 - tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
+- tree chrome: the Footer's pixel watch stops at our window (LibKa0s#132)
 - tree chrome: the action bar holds Track ×N and + Shopping list, no stepper, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
@@ -674,12 +675,13 @@ Total.
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (22)
+### test_shopping_window.lua (23)
 
 - shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both
 - shopping: the column header reads Item / Need / Price
 - shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
 - shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>
+- shopping window: the Footer's pixel watch stops at our window
 - shopping: a hovered row the window closed on reopens with no hover and no tooltip
 - shopping: a hovered row its item left hides its tooltip
 - shopping: the leave hides the row's tooltip, and a repaint under a still pointer shows it again
@@ -987,7 +989,7 @@ Total.
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 24 |
-| test_tree_chrome.lua | 17 |
+| test_tree_chrome.lua | 18 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
 | test_recipe_card.lua | 26 |
@@ -1001,7 +1003,7 @@ Total.
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 36 |
-| test_shopping_window.lua | 22 |
+| test_shopping_window.lua | 23 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 13 |
@@ -1025,4 +1027,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **783** |
+| **Total** | **785** |

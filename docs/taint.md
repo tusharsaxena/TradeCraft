@@ -38,16 +38,17 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   OnUpdate. To
   find its slot it only reads other addons' side tabs (`Compat.EdgeColumn`: shown, non-forbidden
   frames, every geometry read pcall- and secret-guarded); it never writes to or hooks them.
-  The window's library Footer runs LibKa0s-Core's pixel watch, which
-  post-hooks `SetScale` on the window and each ancestor; the window is UIParent's in both
-  placements, so the walk is window → UIParent and never reaches ProfessionsFrame (v0.2.0's M3,
-  pinned by `tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)`;
-  the one Blizzard frame it touches is UIParent, whose `SetScale` it post-hooks with
-  `hooksecurefunc` and whose `OnSizeChanged` it `HookScript`s, once for every Ka0s window, the
-  library-made secure post-hook the standard allows and the only exception to "no field on a
-  Blizzard frame";
-  [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132) stays open as a library issue
-  and gates nothing here). The selection comes from an EventRegistry callback owned by
+  The window's library Footer runs LibKa0s-Core's pixel watch, and each window of ours is that
+  watch's stop (`NS.MakeFooter`'s `pixelStopAt = parent`, LibKa0s-Core `PixelStop`, CorePixel 3,
+  [LibKa0s#132](https://github.com/tusharsaxena/LibKa0s/issues/132), shipped in v1.129.0): the walk
+  post-hooks `SetScale` on our window alone and ends there, inclusive, whoever starts it (the Footer,
+  a skin edge under the window). The window is UIParent's in both placements (v0.2.0's M3), so the
+  walk never reached ProfessionsFrame before the stop either; now it does not reach UIParent's
+  `SetScale` (pinned by `tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07
+  retired)`, `tree chrome: the Footer's pixel watch stops at our window (LibKa0s#132)` and `shopping
+  window: the Footer's pixel watch stops at our window`). The one Blizzard touch left is UIParent's
+  `OnSizeChanged`, which the library `HookScript`s once for every Ka0s window (it writes no key), so
+  a UI scale change still re-lays the hairline. The selection comes from an EventRegistry callback owned by
   `NS.RecipeTree`, unregistered on stand-down. The item link's Alt+click (M5) is a `hooksecurefunc`
   post-hook on the global `HandleModifiedItemClick` (never a replacement), made once; its body runs
   under pcall, returns at once while stood down, and opens the window only for Alt alone, so a
