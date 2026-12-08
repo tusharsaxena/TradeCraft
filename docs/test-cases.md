@@ -480,7 +480,7 @@ Total.
 - recipe card: every section head and row explains itself in a tooltip on hover
 - recipe card: the header's craft counts and the action buttons explain themselves on hover
 
-### test_reagent_card.lua (16)
+### test_reagent_card.lua (17)
 
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
 - reagent card: the card is the icon header, then Sources and Used in tabs with their counts; Sources is the default on each new reagent
@@ -497,6 +497,7 @@ Total.
 - reagent card: the Chance / Price column fits a gold, silver and copper price, and the zone gives it the room
 - reagent card: without the library a tab marks its selection with an underline in an owner token
 - reagent card: the list has an always-shown scroll bar whose thumb follows the scroll and moves it
+- reagent card: a scroll-bar drag that leaves the offset where it is repaints nothing
 - reagent card: the Sources and Used in tabs explain themselves on hover
 
 ### test_prices.lua (5)
@@ -988,7 +989,7 @@ Total.
 | test_tree_nav.lua | 19 |
 | test_recipe_card.lua | 26 |
 | test_recipe_card_layout.lua | 23 |
-| test_reagent_card.lua | 16 |
+| test_reagent_card.lua | 17 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 34 |
 | test_matsbar_layout.lua | 16 |
@@ -1021,4 +1022,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **779** |
+| **Total** | **780** |

@@ -466,11 +466,13 @@ local function fill(token)
 end
 
 --- Scroll `view`'s list to `frac` of the way down (0 the top, 1 the last rows), in whole rows, and
---- repaint.
+--- repaint, only when the offset moves (a held drag calls this every frame).
 function TCL.ScrollTo(view, list, frac)
     local maxOff = math.max(0, (list.total or 0) - (list.fit or 0))
     frac = math.max(0, math.min(1, tonumber(frac) or 0))
-    view.cardScroll = math.floor(frac * maxOff + 0.5)
+    local off = math.floor(frac * maxOff + 0.5)
+    if off == view.cardScroll then return end
+    view.cardScroll = off
     view:PaintDetail()
 end
 
