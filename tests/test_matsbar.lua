@@ -538,9 +538,10 @@ test("mats bar settings: the page has General, Layout, Look, Items and Order tab
     assertEqual(NS.GetSetting("bar.wrapGrow"), NS.MatsBar.Look().wrapGrow, "the panel and the bar agree")
 end)
 
-test("mats bar settings: every row but Show the mats bar is dimmed while the bar is off; the grid dims the wrap and the flyout", function()
-    -- red under: a Look row whose own disabledIf replaced the bar-off one (M.with), or wrap and
-    -- flyout rows left live under the grid, which neither wraps nor opens a flyout
+test("mats bar settings: every row but Show the mats bar is dimmed while the bar is off; each layout's own rows switch with it", function()
+    -- red under: a Look row whose own disabledIf replaced the bar-off one (M.with), wrap and flyout
+    -- rows that only dim under the grid, which neither wraps nor opens a flyout, or the grid's sort
+    -- left drawn under the bar (options-ui-§22: hidden, not dimmed; settings rework S-1)
     local B = bags(HELD)
     local NS = B.NS
     local function dimmed(path)
@@ -555,12 +556,54 @@ test("mats bar settings: every row but Show the mats bar is dimmed while the bar
     end
     NS.SetByPath("bar.enabled", true)
     assertFalse(dimmed("bar.flyGrow"), "the bar layout's flyout rows are live")
-    NS.SetByPath("bar.layout", "grid")
     for _, path in ipairs({ "bar.wrapAfter", "bar.wrapGrow", "bar.flyout", "bar.flyGrow", "bar.flyColumnMax",
         "bar.flyCols", "bar.flySort", "bar.flyScale", "bar.flyGap", "bar.flyCloseDelay" }) do
-        assertTrue(dimmed(path), path .. " is dimmed under the grid")
+        local when = NS.FindSchemaRow(path).shownWhen
+        assertTrue(type(when) == "table" and when.path == "bar.layout" and when.equals == "bar",
+            path .. " is shown under the bar layout only")
     end
-    assertFalse(dimmed("bar.gridSort"), "the grid's own sort is live")
+    local sort = NS.FindSchemaRow("bar.gridSort").shownWhen
+    assertTrue(type(sort) == "table" and sort.path == "bar.layout" and sort.equals == "grid",
+        "the grid's sort is shown under the grid only")
+    NS.SetByPath("bar.layout", "grid")
+    assertFalse(dimmed("bar.flyGrow"), "a hidden row is not dimmed by the layout as well")
+    NS.SetByPath("bar.wrapAfter", 0)
+    NS.SetByPath("bar.layout", "bar")
+    assertTrue(dimmed("bar.wrapGrow"), "Wrap grows still dims at Buttons before wrap 0 (a boolean-style dependency)")
+end)
+
+test("mats bar settings: Layout draws only the rows its layout uses, and the Scale mirror once after the last of Bar", function()
+    -- red under: the Flyout block, Buttons before wrap or Wrap grows drawn under the grid, Sort the
+    -- grid drawn under the bar (options-ui-§22; settings rework S-1, amendment 3), or the Scale mirror
+    -- (afterSubgroup[Bar]) lost or drawn twice once the subsection's last declared row is hidden
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    local scaleLabel = NS.FindSchemaRow("scale").label
+    local barOnly = { L["Buttons before wrap (0 = never)"], L["Wrap grows"], L["Opens on"], L["Icons grow"],
+        L["Column holds up to"], L["Then rows of"], L["Sort"], L["Flyout scale (%)"], L["Gap from the bar (px)"],
+        L["Close after leaving (seconds)"] }
+    local function count(order, value)
+        local n = 0
+        for _, v in ipairs(order) do if v == value then n = n + 1 end end
+        return n
+    end
+    local function layoutUnder(layout)
+        NS.SetByPath("bar.layout", layout)
+        return drawnOrder(renderListsTab(B, L["Layout"]))
+    end
+    local bar = layoutUnder("bar")
+    for _, label in ipairs(barOnly) do assertTrue(indexOf(bar, label) ~= nil, "the bar layout draws " .. label) end
+    assertEqual(indexOf(bar, L["Sort the grid"]), nil, "the bar layout hides Sort the grid")
+    assertEqual(count(bar, scaleLabel), 1, "bar: Scale drawn once")
+    assertEqual(indexOf(bar, scaleLabel), indexOf(bar, L["Padding (px)"]) + 1, "bar: Scale follows Padding, the last row drawn")
+    assertEqual(indexOf(bar, "# " .. L["Flyout"]), indexOf(bar, scaleLabel) + 1, "bar: then the Flyout block")
+    local grid = layoutUnder("grid")
+    for _, label in ipairs(barOnly) do assertEqual(indexOf(grid, label), nil, "the grid hides " .. label) end
+    assertEqual(indexOf(grid, "# " .. L["Flyout"]), nil, "the grid hides the Flyout heading")
+    assertTrue(indexOf(grid, L["Sort the grid"]) ~= nil, "the grid draws Sort the grid")
+    assertEqual(count(grid, scaleLabel), 1, "grid: Scale drawn once")
+    assertEqual(indexOf(grid, scaleLabel), indexOf(grid, L["Sort the grid"]) + 1, "grid: Scale follows Sort the grid")
+    assertEqual(grid[#grid], scaleLabel, "grid: Scale is the tab's last control")
 end)
 
 test("mats bar settings: General leads with the unheaded switch, then Visibility; Look and Layout keep their subsections", function()

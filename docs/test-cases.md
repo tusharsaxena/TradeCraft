@@ -516,7 +516,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (37)
+### test_matsbar.lua (38)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -547,7 +547,8 @@ Total.
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
 - mats bar settings: the page has General, Layout, Look, Items and Order tabs, and every new row is a schema row with a default
-- mats bar settings: every row but Show the mats bar is dimmed while the bar is off; the grid dims the wrap and the flyout
+- mats bar settings: every row but Show the mats bar is dimmed while the bar is off; each layout's own rows switch with it
+- mats bar settings: Layout draws only the rows its layout uses, and the Scale mirror once after the last of Bar
 - mats bar settings: General leads with the unheaded switch, then Visibility; Look and Layout keep their subsections
 - mats bar settings: every row the bar's switch dims names it, with its location off the General tab
 - mats bar settings: the page's Defaults tooltip leads with the player's lists it resets
@@ -1007,7 +1008,7 @@ Total.
 | test_recipe_card_layout.lua | 23 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 37 |
+| test_matsbar.lua | 38 |
 | test_matsbar_layout.lua | 16 |
 | test_matsbar_look.lua | 13 |
 | test_matsbar_items.lua | 14 |
@@ -1038,4 +1039,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **796** |
+| **Total** | **797** |

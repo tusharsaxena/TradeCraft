@@ -8,7 +8,8 @@ local addonName, NS = ...
 --            and the Master controls' Opacity
 --   Layout   the bar (layout, which way it grows and wraps, icon size, spacing, padding, the grid's
 --            sort and the Master controls' Scale) and the flyout (how it opens, which way its icons
---            grow, its column and rows, sort, scale, gap and close delay)
+--            grow, its column and rows, sort, scale, gap and close delay); the wrap rows and the
+--            flyout are hidden under the grid, the grid's sort under the bar (options-ui-§22)
 --   Look     backdrop and border (each on or off, a color with its Use the skin's color companion,
 --            the thickness) and the slots (edge, zoom, count, labels, the category accents)
 --
@@ -72,10 +73,15 @@ local function offOr(also)
     end
 end
 
-local function isGrid() return NS.GetSetting("bar.layout") == "grid" end
 local function settingIs(path, value) return function() return NS.GetSetting(path) == value end end
 local function settingNot(path, value) return function() return NS.GetSetting(path) ~= value end end
-local function either(a, b) return function() return a() or b() end end
+
+-- The rows one layout uses and the other does not: hidden, not dimmed, under the layout that leaves
+-- them unread (options-ui-§22: the bar's wrap and flyout under the grid, the grid's sort under the bar).
+-- The library drops a row whose `shownWhen` fails from the render and redraws the page once when
+-- bar.layout changes; the row stays in the schema, so the CLI, the resets and Defaults still reach it.
+local BAR_ONLY = { path = "bar.layout", equals = "bar" }
+local GRID_ONLY = { path = "bar.layout", equals = "grid" }
 
 local DIRECTIONS = M.choices{ "right", L["Right"], "left", L["Left"], "up", L["Up"], "down", L["Down"] }
 local ACROSS_ROW = M.choices{ "down", L["Down"], "up", L["Up"] }
@@ -103,7 +109,7 @@ end
 
 local function barLayoutRows(on)
     local sub = M.with(on, { subgroup = BAR_SUB, disabledIf = offOr() })
-    local wrap = M.with(sub, { disabledIf = offOr(isGrid) })
+    local wrap = M.with(sub, { shownWhen = BAR_ONLY })
     M.pick("bar.layout", P.bar.layout, M.choices{ "bar", L["Bar"], "grid", L["Grid"] }, L["Layout"],
         L["A row of categories with a flyout each, or a grid of every item."], sub)
     M.pick("bar.grow", P.bar.grow, DIRECTIONS, L["Bar grows"],
@@ -115,7 +121,7 @@ local function barLayoutRows(on)
     M.pick("bar.wrapGrow", P.bar.wrapGrow, DIRECTIONS, L["Wrap grows"],
         L["Which way each new line of buttons goes, across the way the bar grows."],
         M.with(sub, { values = wrapChoices, validate = oneOfDirections,
-            disabledIf = offOr(either(isGrid, settingIs("bar.wrapAfter", 0))) }))
+            shownWhen = BAR_ONLY, disabledIf = offOr(settingIs("bar.wrapAfter", 0)) }))
     M.slider("bar.iconSize", P.bar.iconSize, 24, 64, 1, L["Icon size (px)"], L["The size of each icon."],
         M.with(sub, { validate = M.wholeIn(24, 64) }))
     M.slider("bar.spacing", P.bar.spacing, 0, 16, 1, L["Spacing (px)"], L["The gap between icons."],
@@ -123,11 +129,12 @@ local function barLayoutRows(on)
     M.slider("bar.padding", P.bar.padding, 0, 16, 1, L["Padding (px)"],
         L["The space between the bar's edge and its icons."], M.with(sub, { validate = M.wholeIn(0, 16) }))
     M.pick("bar.gridSort", P.bar.gridSort, M.choices{ "count", L["Most held first"], "name", L["By name"] },
-        L["Sort the grid"], L["How the grid orders the items in each category's row."], sub)
+        L["Sort the grid"], L["How the grid orders the items in each category's row."],
+        M.with(sub, { shownWhen = GRID_ONLY }))
 end
 
 local function flyoutRows(on)
-    local fly = M.with(on, { subgroup = FLYOUT_SUB, disabledIf = offOr(isGrid) })
+    local fly = M.with(on, { subgroup = FLYOUT_SUB, disabledIf = offOr(), shownWhen = BAR_ONLY })
     M.pick("bar.flyout", P.bar.flyout, M.choices{ "hover", L["On hover"], "click", L["On click"] },
         L["Opens on"], L["Whether a category's items open when you point at it or when you click it."], fly)
     M.pick("bar.flyGrow", P.bar.flyGrow,

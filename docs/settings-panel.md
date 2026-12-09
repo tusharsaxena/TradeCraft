@@ -92,8 +92,11 @@ the same tail.
     always shows one of its values), Icon size (px) (`bar.iconSize`, 24 to 64), Spacing (px)
     (`bar.spacing`, 0 to 16), Padding (px) (`bar.padding`, 0 to 16), Sort the grid (`bar.gridSort`:
     most held first, or by name), then Scale, a path-less mirror of the Master controls' `scale` (the
-    `afterSubgroup[Bar]` hook). Under the grid, Buttons before wrap, Wrap grows and the whole Flyout
-    block are dimmed (the grid neither wraps nor opens a flyout).
+    `afterSubgroup[Bar]` hook, drawn once after the last row shown). Under the grid, Buttons before
+    wrap, Wrap grows and the whole Flyout block are hidden (`shownWhen`: the grid neither wraps nor
+    opens a flyout), and under the bar Sort the grid is hidden; the page redraws when Layout changes
+    (options-ui-§22, side finding S-1 of the settings rework). Wrap grows still dims at Buttons before
+    wrap 0.
   - *Flyout*: Opens on (`bar.flyout`: hover or click), Icons grow (`bar.flyGrow`: away from the
     screen edge, up, down, left, right), Column holds up to (`bar.flyColumnMax`, 1 to 12), Then rows of
     (`bar.flyCols`, 1 to 12), Sort (`bar.flySort`: biggest stack first, by name, by quality), Flyout

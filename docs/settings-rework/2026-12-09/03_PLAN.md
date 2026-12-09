@@ -78,14 +78,14 @@ Words: `02_PROPOSAL.md` §2 *Words*, with amendment 2 (*When the bar shows*, not
 
 | # | Step | Status | Commit |
 |---|---|---|---|
-| 1 | Branch and plan: no branch (the run's fence), this file written | done | the rework commit |
-| 2 | Rows: Recipe list, Recipe tree, Tooltips and Shopping and tracker on group *General*; Recipe tree's three subsections and `waypoint.arrow` moved under *Sources*; Mats bar *General* tab with `bar.enabled` unheaded and *Visibility*; *Colors* merged into *Slots*; `solo` and `startsLine` in Backdrop and border | done | the rework commit |
-| 3 | Hooks: the Opacity mirror moved to `afterSubgroup[Visibility]` on General; `afterSubgroup[Bar]` (Scale) kept; one merged map | done | the rework commit |
+| 1 | Branch and plan: no branch (the run's fence), this file written | done | f00287e |
+| 2 | Rows: Recipe list, Recipe tree, Tooltips and Shopping and tracker on group *General*; Recipe tree's three subsections and `waypoint.arrow` moved under *Sources*; Mats bar *General* tab with `bar.enabled` unheaded and *Visibility*; *Colors* merged into *Slots*; `solo` and `startsLine` in Backdrop and border | done | f00287e |
+| 3 | Hooks: the Opacity mirror moved to `afterSubgroup[Visibility]` on General; `afterSubgroup[Bar]` (Scale) kept; one merged map | done | f00287e |
 | 4 | Duplicates: none to remove (the Scale and Opacity mirrors are a recorded ruling, `01_INVENTORY.md` §2) | n/a | — |
-| 5 | Words: unit labels, opacity names, *When the bar shows*, dependent and Master tails, D-9's surfaces sentence, the D-12 location strings, five Defaults tooltips (amendment 4 on Mats bar), orphaned keys removed | done | the rework commit |
-| 6 | Tests: the Mats bar tab and row cases rewritten (five tabs, the General order, the tails, the Defaults tooltip); a strip case for every feature page in `test_schema`; the page list, holdings tooltip, Items tab list and README FAQ needles updated; `docs/test-cases.md` and the badge regenerated | done | the rework commit |
-| 7 | Docs: `settings-panel.md`, `module-map.md`, `testing.md`, `common-tasks.md`, `schema.md`, `known-limitations.md`, `data-flow.md`, README and ARCHITECTURE; the settings files' header comments | done | the rework commit |
-| 8 | Smoke: BAR-18 and BAR-22 rewritten, WAY-3's path, the unit labels, BAR-23's hint and the *Pending sign-off* row | done | the rework commit |
-| 9 | Gate: `ka0s-bounded luacheck .` 0/0; `KA0S_KIT_CLIENT=forever ka0s-bounded lua tests/run.lua` 796 passed, 0 failed, 1 skipped; every changed file CRLF as `git check-attr eol` declares; no file past 1500 lines | done | the rework commit |
-| 10 | S-1: `shownWhen` on the bar-only and grid-only Layout rows (amendment 3), its test, docs and smoke | pending | — |
+| 5 | Words: unit labels, opacity names, *When the bar shows*, dependent and Master tails, D-9's surfaces sentence, the D-12 location strings, five Defaults tooltips (amendment 4 on Mats bar), orphaned keys removed | done | f00287e |
+| 6 | Tests: the Mats bar tab and row cases rewritten (five tabs, the General order, the tails, the Defaults tooltip); a strip case for every feature page in `test_schema`; the page list, holdings tooltip, Items tab list and README FAQ needles updated; `docs/test-cases.md` and the badge regenerated | done | f00287e |
+| 7 | Docs: `settings-panel.md`, `module-map.md`, `testing.md`, `common-tasks.md`, `schema.md`, `known-limitations.md`, `data-flow.md`, README and ARCHITECTURE; the settings files' header comments | done | f00287e |
+| 8 | Smoke: BAR-18 and BAR-22 rewritten, WAY-3's path, the unit labels, BAR-23's hint and the *Pending sign-off* row | done | f00287e |
+| 9 | Gate: `ka0s-bounded luacheck .` 0/0; `KA0S_KIT_CLIENT=forever ka0s-bounded lua tests/run.lua` 796 passed, 0 failed, 1 skipped; every changed file CRLF as `git check-attr eol` declares; no file past 1500 lines | done | f00287e |
+| 10 | S-1: `shownWhen = { path = "bar.layout", equals = "bar" }` on the Flyout subsection, Buttons before wrap and Wrap grows, `equals = "grid"` on Sort the grid; the layout's own `disabledIf` dropped from those rows, Wrap grows keeping its dim at `bar.wrapAfter == 0` (amendment 3); a case rendering Layout under both layouts (the hidden rows absent, the Scale mirror once after the last row shown, checked red with the `shownWhen` removed); `settings-panel.md`, `known-limitations.md`, `testing.md`, smoke BAR-18, the inventory and the badge (797). Gate: luacheck 0/0; 797 passed, 0 failed, 1 skipped | done | the S-1 commit (`SR: S-1 ...`, next after f00287e) |
 | 11 | Side findings S-2, S-3, S-6 and G-1 filed in the polish run's plan-data | done | outside this repo |
