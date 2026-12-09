@@ -505,7 +505,7 @@ sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Or
 Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
 previews once (`Toast:Preview`, its line led by the test marker); the shopping window opens (if it was
 closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
-waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under a host strip on its frame;
+waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`);
 and the item tooltip block on Mild Spices, Copper Ore and Copper Bar reads `NS.TestMode.TooltipLines`
 (the test marker, then the vendor, gathered or crafted line, then used-in). Off, combat or *Reset all
 settings*: the windows test mode opened close (a shopping window the player had open goes back to

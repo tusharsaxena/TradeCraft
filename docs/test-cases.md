@@ -610,7 +610,7 @@ Total.
 - mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
 - mats bar page: Defaults confirms first, names the curated lists, and refuses in combat (options-ui-§13)
 
-### test_waypoint.lua (13)
+### test_waypoint.lua (14)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
@@ -625,6 +625,7 @@ Total.
 - waypoint: turning waypoint.arrow off clears an arrow already up
 - waypoint: a profile switch to one with waypoint.arrow off clears the arrow
 - test mode: the waypoint arrow shows its sample under a strip, and off hides it, a real target waiting under it
+- test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
 ### test_tooltip.lua (20)
 
@@ -1026,7 +1027,7 @@ Total.
 | test_matsbar_layout.lua | 16 |
 | test_matsbar_look.lua | 13 |
 | test_matsbar_items.lua | 15 |
-| test_waypoint.lua | 13 |
+| test_waypoint.lua | 14 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
@@ -1053,4 +1054,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **811** |
+| **Total** | **812** |

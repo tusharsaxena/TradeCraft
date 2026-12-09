@@ -877,8 +877,9 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   sample replaces it under the band, and your list comes back with no band. Result:
 - **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6). With the arrow row on (Recipe tree >
   General > Sources), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
-  labeled Waypoint) with an amber band on its edge reading "Test mode: the waypoint arrow shows a
-  sample target."; drag it → it moves, unless its menu's lock is on; its right-click menu's Share in chat and Show on
+  labeled Waypoint) with one amber band on its edge (the arrow's own since LibKa0s v1.130.0) reading
+  "Test mode: the waypoint arrow shows a sample target."; `/tc disable` → the arrow and its band go;
+  `/tc enable`, `/tc test` → the band is back, still only one; drag it → it moves, unless its menu's lock is on; its right-click menu's Share in chat and Show on
   map are disabled, and Clear waypoint ends test mode (the bar's, tree's and tracker's samples go
   too). `/tc test` again, click a creature on a mat card's Sources tab (a real target), then `/tc test`
   → the sample covers it; `/tc test` off → the arrow points at the real target, with no band. With the
@@ -1099,3 +1100,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | BAR-18, BAR-22, WAY-3 | the settings rework (2026-12-09, `docs/settings-rework/2026-12-09/`) | BAR-18 and BAR-22 were rewritten against the new layout (the Mats bar's General tab and its Visibility block, the unit labels, the dependent-row tails, the Defaults tooltip, and side finding S-1: each layout's own rows hidden under the other) and owe a new sign-off; WAY-3's path moved to Recipe tree > General > Sources |
 | TEST-1..4, LOC-1 | the test and sim mode re-look (2026-12-09, `docs/test-sim/2026-12-09/`) | TEST-2, TEST-3 and TEST-4 are new (the shopping window in test mode, TS-5; the waypoint arrow's sample under a host strip, TS-6; Reset all settings ending test mode, which it did not before TS-11's fix); TEST-1 was rewritten for each reagent row's own sample lists (TS-1) the bar's sample (the player's order, Herb's overflow and grayed mat, a four-digit count, two qualities: TS-3, TS-4, TS-9, TS-10) the *Ready to craft* toast's preview (TS-7) and the gathered and crafted tooltip samples (TS-8); LOC-1 for the tooltip sample's three lines (TS-2) and the reagent sample's zones read by uiMapID (TS-13), whose ids are unverified on WoW Forever; each owes a sign-off |
 | BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
+| TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
