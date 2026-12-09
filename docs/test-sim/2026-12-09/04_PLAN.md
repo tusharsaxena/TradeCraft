@@ -55,10 +55,10 @@ TS-1, TS-2 (P1); TS-3, TS-4, TS-5, TS-6, TS-7 (P2); TS-8, TS-9, TS-10, TS-11, TS
 
 | ID | Fix | Status | Commit |
 |---|---|---|---|
-| — | Baseline: `docs/test-sim/` in the prose gate's `skipDirs` | done: the gate is green again | this commit |
-| TS-1 | Each reagent row's card lists that reagent's own sample lists | pending | |
-| TS-13 | The reagent sample's zones through `Compat.MapName` | pending | |
-| TS-2 | Smoke LOC-1 rewritten to the tooltip sample's lines | pending | |
+| — | Baseline: `docs/test-sim/` in the prose gate's `skipDirs` | done: the gate is green again | 6054db3 |
+| TS-1 | Each reagent row's card lists that reagent's own sample lists | done: both new cases and the reworked reagent-card case were red with the fix reverted (Tin Bar's card listed Copper Veins; 3923 under 2770); the Used in case reads `RecipesForever.lua` itself; TEST-1 rewritten | this commit |
+| TS-13 | The reagent sample's zones through `Compat.MapName` | done: the case stubs `Compat.MapName` (red under the English literals, which never asked it); LOC-1 reads the three map ids in game | this commit |
+| TS-2 | Smoke LOC-1 rewritten to the tooltip sample's lines | done: LOC-1 checks the block's three lines; Results blank | this commit |
 | TS-3 | The bar sample follows `bar.order` | pending | |
 | TS-4 | Herb overflows its flyout; a grayed Always show mat at 0 | pending | |
 | TS-9 | A four-digit Cloth total | pending | |

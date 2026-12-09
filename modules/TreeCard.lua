@@ -56,7 +56,7 @@ local addonName, NS = ...
 -- ITEM_DATA_LOAD_RESULT path).
 --
 -- In test mode (a static view) the recipe card is NS.TestMode.CardSample() and a reagent card reads
--- the sample node and NS.TestMode.ReagentLists() alone: nothing live is read.
+-- the sample node and NS.TestMode.ReagentLists(itemID) alone: nothing live is read.
 
 NS.TreeCard = NS.TreeCard or {}
 local Card = NS.TreeCard
@@ -267,7 +267,7 @@ local function build(view, node)
             local card = NS.TestMode.CardSample()
             return Card.RecipeLines(card), recipeHead(node, card)
         end
-        return {}, reagentHead(node, node.name, node.have, node.need), NS.TestMode.ReagentLists()
+        return {}, reagentHead(node, node.name, node.have, node.need), NS.TestMode.ReagentLists(node.itemID)
     end
     if not isRecipeRow(node) then
         local card = RC.Reagent(node)

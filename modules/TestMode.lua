@@ -164,36 +164,76 @@ end
 
 -- ── the reagent card's lists ────────────────────────────────────────────────────────────────
 
--- The reagent card's sample lists (round 3 R3), in NS.ReagentCard's Sources and UsedIn shapes, for
--- Copper Ore (2770): a Kobold Tunneler's drop and two Copper Veins, then Smelt Copper (2657, Copper Bar
--- 2840) known and Rough Copper Bomb (3923, item 4360) not learned. The creature, the node, the zones
--- and the recipes are game content (their English names stand in, as the recipes' do); every chance
--- and count is INVENTED. No row carries a source record, so nothing can be waypointed.
+-- The reagent card's sample lists (round 3 R3; the test-sim re-look's TS-1), in NS.ReagentCard's
+-- Sources and UsedIn shapes, one set per reagent of the tree sample, so each row's card lists its own:
+-- Copper Ore's drop and two veins, Tin Ore's vein, each bar's smelt, and the recipes each item really
+-- goes into (LibKa0s-Recipes-1.0's Forever table: Smelt Copper takes Copper Ore, Smelt Bronze Copper
+-- and Tin Bar, Rough Copper Bomb Copper Bar, Bronze Tube Bronze Bar and Weak Flux). Weak Flux has no
+-- source row: its vendor cannot be checked offline, so its card says no source is recorded. The
+-- creature, the nodes, the zones and the recipes are game content; every chance and count is INVENTED.
+-- A zone is the client's map name by uiMapID (TS-13; localization-§4), its English name the fallback
+-- until the map is read (docs/smoke-tests.md LOC-1 reads them in game). No row carries a source
+-- record, so nothing can be waypointed.
+local ELWYNN, DUN_MOROGH, REDRIDGE = { 1429, "Elwynn Forest" }, { 1426, "Dun Morogh" }, { 1433, "Redridge Mountains" }
+
+-- itemID -> { english, drops, nodes, crafted, used }. A drop or node row is { name, zone, chance }; a
+-- crafted row { recipeID, name } (known, as the tree's smelts are); a Used in row { recipeID, madeID,
+-- name, uses, known, can }.
 local LISTS = {
-    drops = { { "Kobold Tunneler", "Elwynn Forest", 0.04 } },
-    nodes = { { "Copper Vein", "Elwynn Forest", 0.62 }, { "Copper Vein", "Dun Morogh", 0.58 } },
-    used = { { 2657, 2840, "Smelt Copper", 1, true, 7 }, { 3923, 4360, "Rough Copper Bomb", 1, false } },
+    [2770] = { english = "Copper Ore",
+               drops = { { "Kobold Tunneler", ELWYNN, 0.04 } },
+               nodes = { { "Copper Vein", ELWYNN, 0.62 }, { "Copper Vein", DUN_MOROGH, 0.58 } },
+               used = { { 2657, 2840, "Smelt Copper", 1, true, 7 } } },
+    [2840] = { english = "Copper Bar", crafted = { { 2657, "Smelt Copper" } },
+               used = { { 2659, 2841, "Smelt Bronze", 1, true, 0 }, { 3923, 4360, "Rough Copper Bomb", 1, false } } },
+    [2771] = { english = "Tin Ore", nodes = { { "Tin Vein", REDRIDGE, 0.55 } },
+               used = { { 3304, 3576, "Smelt Tin", 1, true, 1 } } },
+    [3576] = { english = "Tin Bar", crafted = { { 3304, "Smelt Tin" } },
+               used = { { 2659, 2841, "Smelt Bronze", 1, true, 0 } } },
+    [2841] = { english = "Bronze Bar", crafted = { { 2659, "Smelt Bronze" } },
+               used = { { 3938, 4371, "Bronze Tube", 2, true, 0 } } },
+    [2880] = { english = "Weak Flux", used = { { 3938, 4371, "Bronze Tube", 1, true, 0 } } },
 }
 
 local function sampleRows(list, kind)
     local out = {}
-    for _, r in ipairs(list) do out[#out + 1] = { name = r[1], zone = r[2], chance = r[3], kind = kind } end
+    for _, r in ipairs(list or {}) do
+        out[#out + 1] = { name = r[1], zone = NS.Compat.MapName(r[2][1]) or r[2][2], chance = r[3], kind = kind }
+    end
     return out
 end
 
---- The reagent card's sample lists (a fresh copy each call): { sources, usedIn }.
+local function craftedRows(list)
+    local out = {}
+    for _, r in ipairs(list or {}) do out[#out + 1] = { name = r[2], kind = "crafted", recipeID = r[1], known = true } end
+    return out
+end
+
+--- The reagent card's sample lists for `itemID` (a fresh copy each call): { sources, usedIn }. An item
+--- with no sample set gets empty lists (no source recorded, used in no recipe).
+--- @param itemID number|nil
 --- @return table
-function TMODE.ReagentLists()
-    local sources = { itemID = 2770, name = NS.Compat.ItemName(2770) or "Copper Ore", count = 3, bands = {
-        { kind = "drop", title = L["Drops"], rows = sampleRows(LISTS.drops, "drop") },
-        { kind = "node", title = L["Gathering nodes"], rows = sampleRows(LISTS.nodes, "node") },
-    } }
-    local usedIn = { itemID = 2770, rows = {}, count = #LISTS.used, known = 0 }
-    for _, r in ipairs(LISTS.used) do
+function TMODE.ReagentLists(itemID)
+    local set = LISTS[itemID] or {}
+    local sources = { itemID = itemID, name = NS.Compat.ItemName(itemID) or set.english, count = 0, bands = {} }
+    for _, b in ipairs({
+        { kind = "drop", title = L["Drops"], rows = sampleRows(set.drops, "drop") },
+        { kind = "node", title = L["Gathering nodes"], rows = sampleRows(set.nodes, "node") },
+        { kind = "crafted", title = L["Crafted"], rows = craftedRows(set.crafted) },
+    }) do
+        if #b.rows > 0 then
+            sources.bands[#sources.bands + 1] = b
+            sources.count = sources.count + #b.rows
+        end
+    end
+    if sources.count == 0 then sources.status = "none" end
+    local usedIn = { itemID = itemID, rows = {}, count = 0, known = 0 }
+    for _, r in ipairs(set.used or {}) do
         usedIn.rows[#usedIn.rows + 1] = { recipeID = r[1], madeID = r[2], name = r[3], uses = r[4], known = r[5],
                                           can = r[6], icon = NS.Compat.ItemIcon(r[2]) or NS.TreeModel.PLACEHOLDER_ICON }
         if r[5] then usedIn.known = usedIn.known + 1 end
     end
+    usedIn.count = #usedIn.rows
     return { sources = sources, usedIn = usedIn }
 end
 

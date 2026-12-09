@@ -754,7 +754,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (13)
+### test_test_mode.lua (16)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -769,6 +769,9 @@ Total.
 - test mode: a sample item's tooltip block reads the mockup's lines
 - test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
 - test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
+- test mode: each reagent row's card lists that reagent's own sample sources and recipes
+- test mode: every sample Used in recipe takes the item it is listed under
+- test mode: the reagent sample's zones are the client's map names
 
 ### test_launcher.lua (5)
 
@@ -1021,7 +1024,7 @@ Total.
 | test_shopping_window.lua | 23 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 13 |
+| test_test_mode.lua | 16 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 11 |
@@ -1042,4 +1045,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **800** |
+| **Total** | **803** |

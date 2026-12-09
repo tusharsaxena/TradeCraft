@@ -243,15 +243,31 @@ test("test mode: a folded tree shows the sample unfolded, and the fold mark move
     RT.Hide()
 end)
 
+-- The sample tree's row for `itemID` in the open view, its parent row unfolded first if need be (a
+-- covered sub-craft, Copper Bar, draws folded, as the live tree does).
+local function rowOf(view, itemID)
+    for _ = 1, 2 do
+        for _, r in ipairs(view:Rows()) do
+            if r.node and r.node.itemID == itemID then return r end
+        end
+        for _, r in ipairs(view:Rows()) do
+            local kids = r.node and r.node.children or {}
+            for _, ch in ipairs(kids) do
+                if ch.itemID == itemID and not view:IsExpanded(r.node.key) then view:Toggle(r.node.key) end
+            end
+        end
+    end
+end
+
 test("test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing", function()
     -- red under: the sample reagent card reading live sources or recipes, no tabs, or a sample row
     -- that sets a waypoint, links or opens a recipe
     local NS = T.enableAddon()
     local L = NS.L
-    local s = NS.TestMode.ReagentLists()
+    local s = NS.TestMode.ReagentLists(2770)
     assertEqual(s.sources.count, 3, "three source rows")
     assertEqual(#s.sources.bands, 2, "in two bands")
-    assertEqual(s.usedIn.count, 2, "two Used in rows")
+    assertEqual(s.usedIn.count, 1, "one Used in row: Smelt Copper")
     local to, links, pins = 0, 0, 0
     NS.Waypoint.To = function() to = to + 1 return true end
     NS.TreeNav.LinkItem = function() links = links + 1 return true end
@@ -259,12 +275,12 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     NS.RecipeTree.PinRecipe = function(...) pins = pins + 1 return pin(...) end
     NS.ToggleTestMode()
     local view = NS.RecipeTree.View()
-    view:Select(view:Rows()[2].node.key)
+    view:Select(rowOf(view, 2770).node.key)
     assertTrue(NS.TreeCard.Head(view):IsShown(), "the header")
     local list = view.cardList
     local tabs = NS.TreeCardList.Tabs(list)
     assertEqual(tabs.sources.count:GetText(), "3")
-    assertEqual(tabs.usedIn.count:GetText(), "2")
+    assertEqual(tabs.usedIn.count:GetText(), "1")
     local rows = NS.TreeCardList.Rows(list)
     assertEqual(rows[1].text, L["Drops"], "the sample's first band")
     local function poke()
@@ -279,9 +295,93 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     end
     poke()
     tabs.usedIn:__fire("OnClick")
-    assertEqual(#NS.TreeCardList.Rows(list), 2, "the two sample recipes")
+    assertEqual(#NS.TreeCardList.Rows(list), 1, "Copper Ore's one sample recipe")
     poke()
     assertEqual(to + links + pins, 0, "nothing acted on")
     assertEqual(list.foot:GetText(), "", "no hint")
     NS.ToggleTestMode()
+end)
+
+test("test mode: each reagent row's card lists that reagent's own sample sources and recipes", function()
+    -- red under: one sample list set handed to every reagent row (TreeCard read ReagentLists() with no
+    -- item, so Tin Bar's card listed Copper Ore's Kobold Tunneler and two Copper Veins)
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    view:Select(rowOf(view, 3576).node.key)
+    local list = view.cardList
+    local text = {}
+    for _, r in ipairs(NS.TreeCardList.Rows(list)) do text[#text + 1] = r.text end
+    local all = table.concat(text, "\n")
+    assertTrue(all:find("Copper Vein", 1, true) == nil, "no Copper Vein on Tin Bar's card:\n" .. all)
+    assertTrue(all:find("Smelt Tin", 1, true) ~= nil, "Tin Bar is crafted by Smelt Tin:\n" .. all)
+    NS.TreeCardList.Tabs(list).usedIn:__fire("OnClick")
+    local used = NS.TreeCardList.Rows(list)
+    assertEqual(#used, 1, "one Used in row")
+    assertEqual(used[1].text, "Smelt Bronze", "Tin Bar goes into Smelt Bronze")
+    view:Select(rowOf(view, 2880).node.key)
+    NS.TreeCardList.Tabs(list).sources:__fire("OnClick")
+    local rows = NS.TreeCardList.Rows(list)
+    assertEqual(#rows, 1, "Weak Flux: no source row")
+    assertEqual(rows[1].text, NS.L["No source recorded"])
+    local none = NS.TestMode.ReagentLists(99999)
+    assertEqual(none.sources.count .. "/" .. none.usedIn.count, "0/0", "an item with no sample set: empty lists")
+    NS.ToggleTestMode()
+end)
+
+-- LibKa0s-Recipes-1.0's Forever table, read as text: recipeID -> { [reagentID] = count }.
+local function forever(ids)
+    local fh = assert(io.open("libs/LibKa0s/RecipesForever.lua", "rb"))
+    local src = fh:read("*a")
+    fh:close()
+    local out = {}
+    for id in pairs(ids) do
+        local rest = src:match("r%(" .. id .. ", [^\"]*\"[^\"]*\", ([^)]*)%)")
+        assert(rest, "recipe " .. id .. " is in RecipesForever.lua")
+        local fields = {}
+        for f in rest:gmatch("[^,%s]+") do fields[#fields + 1] = f end
+        local reagents = {}
+        for i = 2, #fields, 2 do reagents[tonumber(fields[i])] = tonumber(fields[i + 1]) end
+        out[id] = reagents
+    end
+    return out
+end
+
+test("test mode: every sample Used in recipe takes the item it is listed under", function()
+    -- red under: a Used in row whose recipe does not use the item (Rough Copper Bomb listed under
+    -- Copper Ore, where its reagents are Linen Cloth, Copper Bar, Rough Blasting Powder and Handful
+    -- of Copper Bolts), or a sample count that is not the recipe's
+    local NS = T.newAddon()
+    local lists, ids = {}, {}
+    for _, item in ipairs({ 2770, 2840, 2771, 3576, 2841, 2880 }) do
+        lists[item] = NS.TestMode.ReagentLists(item)
+        for _, r in ipairs(lists[item].usedIn.rows) do ids[r.recipeID] = true end
+    end
+    local recipes = forever(ids)
+    for item, l in pairs(lists) do
+        assertTrue(l.usedIn.count > 0, "item " .. item .. " goes into a sample recipe")
+        for _, r in ipairs(l.usedIn.rows) do
+            assertEqual(recipes[r.recipeID][item], r.uses, "recipe " .. r.recipeID .. " takes " .. r.uses .. " of item " .. item)
+        end
+    end
+end)
+
+test("test mode: the reagent sample's zones are the client's map names", function()
+    -- red under: English zone literals (Elwynn Forest, Dun Morogh) where the client can give its own
+    -- map name by uiMapID (localization-§4); the English stays the fallback until the map is read
+    local NS = T.newAddon()
+    local asked = {}
+    local mapName = NS.Compat.MapName
+    NS.Compat.MapName = function(id) asked[#asked + 1] = id return "Fixture Map " .. id end
+    local s = NS.TestMode.ReagentLists(2770)
+    local zones = {}
+    for _, b in ipairs(s.sources.bands) do
+        for _, r in ipairs(b.rows) do zones[#zones + 1] = r.zone end
+    end
+    assertEqual(table.concat(zones, ","), "Fixture Map 1429,Fixture Map 1429,Fixture Map 1426",
+        "Elwynn Forest, Elwynn Forest, Dun Morogh")
+    NS.Compat.MapName = function() return nil end
+    assertEqual(NS.TestMode.ReagentLists(2770).sources.bands[1].rows[1].zone, "Elwynn Forest", "English until read")
+    NS.Compat.MapName = mapName
+    assertTrue(#asked == 3, "each zone asked of the client")
 end)

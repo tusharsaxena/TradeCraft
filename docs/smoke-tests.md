@@ -839,10 +839,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Mild Spices in a bag → the tooltip's TradeCraft block reads "Test mode: sample data", then
   Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden, Goldshire, then Used in 7 of your recipes;
   the bar's Spice slot shows the item tooltip with its need and hint lines and no block.
-  Click Tin Bar in the tree → its reagent card shows the header, the `Sources 3` and `Used in 2`
-  tabs and the sample lists (a Kobold Tunneler under Drops, two Copper Veins under Gathering nodes;
-  Smelt Copper and Rough Copper Bomb under Used in) with no hint line; clicking or Shift-clicking a
-  sample row does nothing (round 3 R3).
+  Click Tin Bar in the tree → its reagent card shows the header, the `Sources 1` and `Used in 1`
+  tabs and Tin Bar's own sample lists (Smelt Tin under Crafted; Smelt Bronze under Used in) with no
+  hint line. Unfold Copper Bar and click Copper Ore → `Sources 3` and `Used in 1` (a Kobold Tunneler
+  under Drops, Copper Veins in Elwynn Forest and Dun Morogh under Gathering nodes; Smelt Copper under
+  Used in). Click Copper Bar → Used in lists Smelt Bronze and Rough Copper Bomb, not learned. Click
+  Weak Flux → its Sources tab reads No source recorded. Clicking or Shift-clicking a sample row does
+  nothing (round 3 R3; the test-sim re-look's TS-1).
   `/tc test` again → the tracker hides and the tooltip loses the sample lines and the marker.
   Result:
 
@@ -873,9 +876,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **LOC-1. deDE / frFR client.** What a translation could break: the probe's fact names are API
   names, not text; the mat categories are looked up by their English key through `NS.L`. On a deDE
   or frFR client run TREE-1, BAR-2, PROBE-1 and DIAG-1 → no stray `%s` or `%d` and no error. Then
-  TEST-1's tooltip: the two recipe names (Herb Baked Egg, Goretusk Liver Pie) come from the client
-  in its language once cached; the vendor (Tharynn Bouden) and Goldshire stay English, by design (no
-  client name read for an NPC by name, and Goldshire is a subzone with no uiMapID).
+  TEST-1's tooltip: the block's three lines (the marker, the vendor line, Used in 7 of your recipes)
+  show with no stray `%s` or `%d`, their words from the locale table; the vendor (Tharynn Bouden) and
+  Goldshire stay English, by design (no client name read for an NPC by name, and Goldshire is a
+  subzone with no uiMapID). And TEST-1's reagent cards: Copper Ore's zones (Elwynn Forest, Dun Morogh,
+  uiMapIDs 1429 and 1426) and Tin Ore's (Redridge Mountains, 1433) read in the client's language; an
+  English name there means the map id did not resolve on WoW Forever (the test-sim re-look's TS-2,
+  TS-13).
   Result:
 
 ## Item tooltip
@@ -1051,3 +1058,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TREE-24, TREE-26, TREE-27, TREE-29..31, NAV-1, NAV-7, CARD-2, CARD-11, CARD-13..15, ROWS-7 | Recipe Tree round 4 (branch `feat/2026-12-06-recipe-tree-round4`) | the owner's feedback on round 3: the right pane on the window's fill, the rows' hover and selection, the ↗ gone (NAV-1, NAV-7 retired), the card's bands and stripes, its icon tooltip and slim pin, the Chance / Price column, the recipe row's reagent tooltip (a post-hook on the Blizzard row), the side button's slot among the side tabs (ForeverCore's, SkillUp's and whatever else is installed) and its tree icon, the border-width split to the footer, the stepper's removal and the root band's double-click have only the headless suite behind them; the side tabs' geometry reads and the row's `HookScript` are unverified on WoW Forever |
 | TREE-20, ROWS-16, BAR-28, DIAG-3 | the 2026-12-08 collection sweep (LibKa0s v1.129.0 re-vendor, branch `feat/2026-12-08-collection-sweep`) | the Footer's pixel stop at our window (a UI scale change still re-lays the hairline) the bank and alts row naming its source on hover, the Order tab note's gap and the dispatcher's perf-hold gate have only the headless suite behind them |
 | BAR-18, BAR-22, WAY-3 | the settings rework (2026-12-09, `docs/settings-rework/2026-12-09/`) | BAR-18 and BAR-22 were rewritten against the new layout (the Mats bar's General tab and its Visibility block, the unit labels, the dependent-row tails, the Defaults tooltip, and side finding S-1: each layout's own rows hidden under the other) and owe a new sign-off; WAY-3's path moved to Recipe tree > General > Sources |
+| TEST-1, LOC-1 | the test and sim mode re-look (2026-12-09, `docs/test-sim/2026-12-09/`) | TEST-1 was rewritten for each reagent row's own sample lists (TS-1); LOC-1 for the tooltip sample's three lines (TS-2) and the reagent sample's zones read by uiMapID (TS-13), whose ids are unverified on WoW Forever; both owe a new sign-off |
