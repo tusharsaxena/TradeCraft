@@ -1,0 +1,33 @@
+Ka0s TradeCraft — offline perf  (v0.2.0, label 'release gate')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+treeRefreshOff             1000      0.51118        108.0      11419.5
+treeRefreshOn              1000      0.50021        110.0      11433.2
+barRefreshOff              1000      0.23812          8.0      14582.6
+barRefreshOn               1000      0.23122         10.0      14575.1
+settingsRead              10000      0.00053          0.0          0.0
+bagStormOff                 200      1.53015        223.0      61311.4
+bagStormOn                  200      1.58163        233.0      58502.7
+treeBuild4Off               500      0.52123         90.0       3906.2
+treeBuild4On                500      0.55661         92.0       3906.3
+barRefresh200Off            200      3.96801        357.0      93669.5
+barRefresh200On             200      4.55307        365.0      94788.2
+tooltipRefillOff           2000      0.11516         40.0       1040.3
+tooltipRefillOn            2000      0.11444         50.0       1040.3
+haveMatsPassOff              50      0.68844        440.0      33036.8
+haveMatsPassOn               50      0.55492        446.0      33036.8
+rowsOff                      50      9.01734       3800.0     377681.1
+rowsOn                       50     10.13128       3800.0     380062.7
+rowsHoldingsOff              50     15.89342       4200.0     492931.6
+rowsHoldingsOn               50     15.26562       4200.0     489699.8
+rowsHoldingsMissOff          20     27.29200       4207.0     296061.7
+rowsHoldingsMissOn           20     28.05340       4211.0     300963.4
+rowsFdbOff                   50      8.20462       4400.0      29501.0
+rowsFdbOn                    50      8.76500       4400.0      26927.8
+rowsFdbMissOff               20     24.77570       6390.0     248250.7
+rowsFdbMissOn                20     26.87725       6390.0     252964.4
+recipeIndexBuild              5      8.61340          0.0    1137797.4
+bracketOff               100000      0.00006          0.0          0.0
+bracketAbsent            100000      0.00003          0.0          0.0
+
+timings are for orientation only — compare scenarios within a run, never across machines

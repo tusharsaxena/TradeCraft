@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "addon": "TradeCraft",
+  "addonVersion": "0.2.0",
+  "run": "20261209-220036",
+  "startedAt": "2026-12-09T22:00:36+05:30",
+  "durationMs": 62494,
+  "label": "release gate",
+  "release": null,
+  "git": { "sha": "fca9994c36db822cc873c7168beaf8a5b28f7a71", "branch": "feat/2026-12-09-addon-polish", "dirty": false },
+  "host": { "lua": "Lua 5.1.5  Copyright (C) 1994-2012 Lua.org, PUC-Rio", "luacheck": "Luacheck: 1.2.0", "lizard": "1.24.0", "timingSource": "date +%s%3N" },
+  "suites": {
+    "lint": { "status": "pass", "durationMs": 5633, "warnings": 0, "errors": 0, "files": 127, "gating": true, "gates": { "commit": true, "release": true } },
+    "tests": { "status": "pass", "durationMs": 40843, "passed": 812, "failed": 0, "skipped": 1, "total": 813, "gating": true, "gates": { "commit": true, "release": true } },
+    "perf": { "status": "pass", "durationMs": 10616, "scenarios": 28, "gating": false, "gates": { "commit": false, "release": true } },
+    "complexity": { "status": "pass", "durationMs": 3909, "warnings": 0, "maxCcn": 15, "nloc": 28834, "functions": 3703, "avgCcn": 2.6, "avgNloc": 7.3, "avgToken": 68.5, "warnFunRatio": 0.00, "warnNlocRatio": 0.00, "bandFiles": 1, "overCapFiles": 0, "blindFiles": 0, "crashedFiles": 0, "gating": false, "gates": { "commit": false, "release": true } }
+  },
+  "verdict": "green"
+}
