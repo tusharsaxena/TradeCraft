@@ -156,4 +156,5 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   release: paint the bar's gloss and the icon header and card list fonts when built and on a skin
   switch (the `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile
   `treeRefresh` and `treeBuild4` again.
-- Nothing has been run in the client: every smoke check is pending ([smoke-tests.md](smoke-tests.md)).
+- Most of the client is unchecked: 11 smoke checks have passed in game (owner, WoW Forever,
+  2026-12-07) and every other check is pending ([smoke-tests.md](smoke-tests.md)).

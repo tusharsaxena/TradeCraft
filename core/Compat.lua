@@ -799,7 +799,7 @@ end
 --- Run `fn` once `spellID`'s data has loaded (Spell:CreateFromSpellID(id):ContinueOnSpellLoad(fn));
 --- a no-op without the API. CreateFromSpellID is a colon method (the Spell table is its self), and
 --- the client runs `fn` at once for a spell already cached: a caller must not re-enter itself from
---- `fn` (modules/TreeCard.lua waits once a session and repaints on the next frame).
+--- `fn`. No module calls it since round 5c dropped the recipe card's Use section.
 --- @param spellID number
 --- @param fn function
 function Compat.OnSpellLoad(spellID, fn)

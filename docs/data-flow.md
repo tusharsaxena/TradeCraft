@@ -269,10 +269,9 @@ and unregistered by the stand-down.
   switch (the pane is under `NS.SkinPaint`; a loss carries its color as an escape, the bar repaints
   under its own `NS.SkinPaint`). A made
   item whose sell price is uncached is requested once a session (`NS.TreeModel:Request`) and waited
-  on (a Select of another row or a rebuild drops the wait); a Use spell still loading is waited on
-  through `Compat.OnSpellLoad` once a session per spell, and its callback queues one repaint for the
-  next frame (`TV.QueueDetail`) only while that row is still selected, so a callback the client runs
-  at once (a cached spell) cannot re-enter the painter. The player's skill is nil in a linked or
+  on (a Select of another row or a rebuild drops the wait), and its `ITEM_DATA_LOAD_RESULT` queues one
+  repaint for the next frame (`TV.QueueDetail`), so a callback the client runs at once cannot re-enter
+  the painter. The card has had no Use section since round 5c, so no spell data is waited on. The player's skill is nil in a linked or
   guild view and for a skill of 0, and a LibKa0s-Recipes record with yellow or gray at 0 has no
   thresholds.
   Nothing is stored and nothing loads ForeverDB; the paint runs inside the `tree` bracket. Test mode's

@@ -57,7 +57,8 @@ Every surface the two designs name ships, in five layers:
   window key binding, and the event dispatcher with the stand-down latch.
 - **The data core** (M2): bag counts per debounced generation (`NS.Counts`), the learned-recipe
   cache (`NS.Known`), recipe facts (`NS.RecipeFacts`), craftability with the "+N" sub-recipe
-  simulation (`NS.Craft`), source classification (`NS.Classify`) and the generated mat-category seed.
+  simulation (`NS.Craft`), source classification (`NS.Classify`), the bank and alt counts read from
+  Ka0s Loot History or Syndicator (`NS.Holdings`) and the generated mat-category seed.
 - **The Professions window** (M3, M4): a mats pip on each recipe row and the Have mats filter
   (`NS.RecipeList`); a source badge on each reagent of the selected recipe, its best source on hover,
   and the "Recipe tree ›" and "+ Shopping list" buttons under them (`NS.ReagentBadges`).
@@ -127,8 +128,8 @@ In short: `core/` holds the identity, the constants, one setup file per LibKa0s 
 Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipes, WaypointArrow), the compat
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
-seed; `modules/` holds the data core (counts, known recipes, recipe facts, craftability,
-classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), the mats bar, the item tooltip's block, the
+seed; `modules/` holds the data core (counts, bank and alt holdings, known recipes, recipe facts,
+craftability, classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), the mats bar, the item tooltip's block, the
 shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
 
 ## Settings Schema
@@ -180,7 +181,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 ## Known Limitations
 
 The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
-or a smoke row confirms them, and nothing has been run in the client yet. The full list is in
+or a smoke row confirms them, and only 11 smoke checks have been run in the client (2026-12-07). The full list is in
 [known-limitations.md](known-limitations.md).
 
 ## Documentation map
@@ -235,9 +236,9 @@ own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`,
 `docs/test-sim/<date>/`, `docs/settings-rework/<date>/`, `docs/superpowers/` and
 `docs/investigations/`. The kit's US-English gate skips the same stores itself (kit revision 73), so
-this repo declares no prose waiver. `docs/automated-tests/<run>/`,
-`docs/settings-rework/2026-12-09/`, `docs/test-sim/2026-12-09/`, `docs/superpowers/` and
-`docs/seed-research/2026-12-04-forever-matcats/` exist today.
+this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
+`docs/revendor/<date>-v<tag>/`, `docs/settings-rework/2026-12-09/`, `docs/test-sim/2026-12-09/`,
+`docs/superpowers/` and `docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
 ## Documented deviations
 

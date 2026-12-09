@@ -121,7 +121,8 @@ The others name the smoke row whose steps answer them.
 - **The code assumes** (`core/Compat.lua`) the player's skill is
   `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel` where present (Retail's), else
   `GetChildProfessionInfo().skillLevel` (then the base's) only for a recipe of the open profession; a
-  `skillLevel` of 0 reads as no skill. The Use text is `C_Item.GetItemSpell` then
+  `skillLevel` of 0 reads as no skill. The Use text (drawn by no card since round 5c: `Compat.ItemUseText`
+and `Compat.OnSpellLoad` have no caller) is `C_Item.GetItemSpell` then
   `C_Spell.GetSpellDescription`, waiting on `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` when the
   description is empty (a colon method, called with `Spell` as its self; the client runs the
   callback at once for a spell already cached). The sell price is `C_Item.GetItemInfo`'s 11th answer,

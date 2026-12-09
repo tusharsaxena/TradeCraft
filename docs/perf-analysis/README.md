@@ -20,4 +20,4 @@ report and the dump out of the panel.
 
 ## Capture index
 
-No capture has been taken yet: nobody has played the addon.
+No capture has been taken yet.
