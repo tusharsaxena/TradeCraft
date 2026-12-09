@@ -340,7 +340,7 @@ end
 function MB.ClickItem(itemID, alt, shift)
     if alt then
         if MB.HideItem(itemID) then
-            NS.Print(L["%s is hidden from the mats bar. Unhide it on the Mats bar settings page."]:format(
+            NS.Print(L["%s is hidden from the mats bar. Unhide it on Mats bar > Items."]:format(
                 MB.ItemName(itemID) or L["Item %d"]:format(itemID)))
         end
         return

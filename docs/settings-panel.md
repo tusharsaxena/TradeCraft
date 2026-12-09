@@ -7,15 +7,18 @@ login; each page body builds on its first show.
 |---|---|
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
-| Recipe list | The mats pips and the Have mats filter |
-| Recipe tree | Docking beside the Professions window, the Recipe tree's lock, sub-recipe depth, when ForeverDB_Full loads, the predicted yield, Alt+click |
-| Mats bar | Layout (the bar and its flyout), Look (backdrop, border, slots, when to show, accents), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
-| Tooltips | The TradeCraft block on item tooltips and its Shift detail |
-| Shopping and tracker | The shopping list's auto-open; the tracker's ready toast and lock; the waypoint arrow |
+| Recipe list | General: the mats pips, the Have mats filter and the bank and alt counts |
+| Recipe tree | General: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, the waypoint arrow) |
+| Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, slots), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
+| Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
+| Shopping and tracker | General: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
-Every page but the landing has a Defaults button that resets that page's rows; the global reset is
-General's. The feature pages are registered by `settings/Pages.lua`. A tab is a row's `group`.
+Every page but the landing has a Defaults button that resets that page's rows, and its tooltip names
+them; the global reset is General's. The feature pages are registered by `settings/Pages.lua`. A tab is
+a row's `group`, a subsection heading its `subgroup`. Every feature page's first tab is *General*
+(options-ui-§13; the settings rework, `docs/settings-rework/2026-12-09/`), so a one-tab page draws a
+one-tab strip named General.
 
 ## Landing
 
@@ -34,74 +37,92 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Recipe list
 
-- **Recipe list** (tab): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
+- **General** (tab, the page's only one): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
   Hide; Hide dims too until a safe hiding path is measured), Count the bank and alts
   (`list.elsewhere`, on; grayed without Ka0s Loot History or Syndicator, issues #1 and #3; its
-  tooltip names the source counting now, read on each hover through `NS.Holdings:CurrentSource()`,
-  LibKa0s#133). Either change repaints the rows on
+  tooltip names the surfaces the counts reach, the recipe list's pips, the Recipe tree's Have column
+  and the shopping list, then the source counting now, read on each hover through
+  `NS.Holdings:CurrentSource()`, LibKa0s#133). Either change repaints the rows on
   screen. The pip colors are skin owner tokens (`tc.pip*`, `core/SkinSetup.lua`), drawn by the
   chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
   the session.
 
 ## Recipe tree
 
-- **Recipe tree** (tab): Dock beside the Professions window (`tree.dock`; the dock mark and dragging
-  the docked title bar also set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets
-  it), Sub-recipe depth
-  (`tree.depth`, 1 to 4; the Recipe tree's display only, the shopping list always reads every level), Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never),
-  Show predicted yield (`tree.showPredicted`), Alt+click opens the Recipe tree (`tree.altClick`).
-  Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn). The player's close
-  and open of the tree are remembered in `char.treeOpen` (round 5d), a char-scope row drawn by no
-  control (`skipRender`). On the Shopping and tracker page, `char.trackerOpen`
-  (round 5: whether the tracker shows) is a char-scope row drawn by no control (`skipRender`): the
-  tracker's close mark, the Recipe tree's tracker mark and `/tc track` write it, for this character. `char.treeFolded` (round 3 R2: whether the right
-  pane is folded away) is a char-scope row drawn by no control (`skipRender`) on the same page: the
-  fold mark on the Recipe tree's title bar writes it, for this character; a profile switch, copy or
-  reset leaves it, and the page's Defaults button unfolds it (the window with it, through the row's
-  onChange).
+- **General** (tab, the page's only one), in three subsections:
+  - *Window*: Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn), Dock
+    beside the Professions window (`tree.dock`; the dock mark and dragging the docked title bar also
+    set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets it), Alt+click opens the
+    Recipe tree (`tree.altClick`).
+  - *What it shows*: Sub-recipe depth (`tree.depth`, 1 to 4; the Recipe tree's display only, the
+    shopping list always reads every level), Show predicted yield (`tree.showPredicted`).
+  - *Sources*: Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never), Show
+    the waypoint arrow (`waypoint.arrow`; off, a source click names the spot's map and position in one
+    chat line instead; on this page since the settings rework, because it changes what a source click
+    in the tree does).
+  - The player's close and open of the tree are remembered in `char.treeOpen` (round 5d), and
+    `char.treeFolded` (round 3 R2: whether the right pane is folded away) is written by the fold mark
+    on the Recipe tree's title bar. Both are char-scope rows drawn by no control (`skipRender`),
+    declared last with no subsection so neither draws a heading; a profile switch, copy or reset leaves
+    them, and the page's Defaults button resets both (the fold through the row's onChange, the window
+    with it). The Defaults tooltip names them, and the waypoint arrow.
 
 ## Mats bar
 
-Four tabs (the window redo's R5, spec 8), one per schema group; the rows and the two host tabs are
-`settings/PageMatsBar.lua`'s, the Items tab's `settings/PageMatsBarItems.lua`'s (R6, spec 9). Every row but Show the mats bar is dimmed while the bar is off.
+Five tabs (the window redo's R5, spec 8; the General tab since the settings rework), one per schema
+group; the rows and the two host tabs are `settings/PageMatsBar.lua`'s, the Items tab's
+`settings/PageMatsBarItems.lua`'s (R6, spec 9). Every row but Show the mats bar is dimmed while the bar
+is off, and its tooltip ends *Needs Show the mats bar.* on the General tab or *Needs Show the mats bar
+(Mats bar > General).* on the others (options-ui-§21, *Dependent rows*); the Items tab's editors carry
+the same tail.
 
+- **General** (tab, first).
+  - Show the mats bar (`bar.enabled`), the page's switch, unheaded (options-ui-§7, §14).
+  - *Visibility*: When the bar shows (`bar.show`: always, out of combat only, on hover; General
+    visibility on the General page > Master controls applies as well, and the tooltip says Out of
+    combat only with its Only in combat never shows the bar), Combat opacity (%) (`bar.combatAlpha`),
+    Faded opacity (%) (`bar.fadeAlpha`, 100% does not fade; beside Opacity), then Opacity, a path-less
+    mirror of the Master controls' `alpha` (the `afterSubgroup[Visibility]` hook). Both opacity rows'
+    tooltips end *Multiplied by Master opacity on the General page > Master controls.*
 - **Layout** (tab).
-  - *Bar*: Show the mats bar (`bar.enabled`), Layout (`bar.layout`: bar or grid), Bar grows
-    (`bar.grow`: right, left, up, down), Buttons before wrap (`bar.wrapAfter`, 0 to 24; 0 never wraps),
+  - *Bar*: Layout (`bar.layout`: bar or grid), Bar grows
+    (`bar.grow`: right, left, up, down), Buttons before wrap (0 = never) (`bar.wrapAfter`, 0 to 24),
     Wrap grows (`bar.wrapGrow`: down or up for a bar growing sideways, right or left for one growing
     up or down; dimmed at 0; a change of Bar grows writes the wrap the bar reads, so the dropdown
-    always shows one of its values), Icon size (`bar.iconSize`, 24 to 64), Spacing (`bar.spacing`, 0 to 16),
-    Padding (`bar.padding`, 0 to 16), Sort the grid (`bar.gridSort`: most held first, or by name), then
-    Scale, a path-less mirror of the Master controls' `scale`. Under the grid, Buttons before wrap,
-    Wrap grows and the whole Flyout block are dimmed (the grid neither wraps nor opens a flyout).
+    always shows one of its values), Icon size (px) (`bar.iconSize`, 24 to 64), Spacing (px)
+    (`bar.spacing`, 0 to 16), Padding (px) (`bar.padding`, 0 to 16), Sort the grid (`bar.gridSort`:
+    most held first, or by name), then Scale, a path-less mirror of the Master controls' `scale` (the
+    `afterSubgroup[Bar]` hook, drawn once after the last row shown). Under the grid, Buttons before
+    wrap, Wrap grows and the whole Flyout block are hidden (`shownWhen`: the grid neither wraps nor
+    opens a flyout), and under the bar Sort the grid is hidden; the page redraws when Layout changes
+    (options-ui-§22, side finding S-1 of the settings rework). Wrap grows still dims at Buttons before
+    wrap 0.
   - *Flyout*: Opens on (`bar.flyout`: hover or click), Icons grow (`bar.flyGrow`: away from the
     screen edge, up, down, left, right), Column holds up to (`bar.flyColumnMax`, 1 to 12), Then rows of
     (`bar.flyCols`, 1 to 12), Sort (`bar.flySort`: biggest stack first, by name, by quality), Flyout
-    scale (`bar.flyScale`, 50% to 200%), Gap from the bar (`bar.flyGap`, 0 to 16), Close after leaving
-    (`bar.flyCloseDelay`, 0 to 2 seconds).
+    scale (%) (`bar.flyScale`, 50% to 200%; its tooltip ends *Multiplied by Master scale on the General
+    page > Master controls.*), Gap from the bar (px) (`bar.flyGap`, 0 to 16), Close after leaving
+    (seconds) (`bar.flyCloseDelay`, 0 to 2).
 - **Look** (tab).
-  - *Backdrop and border*: Bar backdrop (`bar.backdrop`), Backdrop color (`bar.backdropColor`) and
-    its Use the skin's color (`bar.backdropColorFromSkin`), Bar border (`bar.border`), Border color
-    (`bar.borderColor`) and its Use the skin's color (`bar.borderColorFromSkin`), Border thickness
-    (`bar.borderSize`, 0 to 8; 0 follows the skin's bar border), Fade when not hovered
-    (`bar.fadeAlpha`, 100% does not fade; beside Opacity, as the mockup has it), then Opacity, a
-    path-less mirror of the Master controls' `alpha`. Each companion starts on (the skin's `bar.bg` or
+  - *Backdrop and border*: Bar backdrop (`bar.backdrop`, alone on its line), Backdrop color
+    (`bar.backdropColor`) beside its Use the skin's color (`bar.backdropColorFromSkin`), Bar border
+    (`bar.border`, alone on its line), Border color (`bar.borderColor`) beside its Use the skin's color
+    (`bar.borderColorFromSkin`), Border thickness (px, 0 = the skin's) (`bar.borderSize`, 0 to 8; 0
+    follows the skin's bar border). Each swatch opens its own line (`startsLine`), so a later Use class
+    color companion (options-ui-§17, an open side finding) can take the cell right of the swatch.
+    Each companion starts on (the skin's `bar.bg` or
     `bar.border` draws, the swatch stays live and is not read); off, the swatch's color draws and
     survives a skin switch; on again, the row is back on the skin with nothing else reset. A skin
     with a real border style draws it while the thickness is 0, so Bar border reads ticked and is
     dimmed meanwhile. The border block is written by hand, not composed by `O.BorderGroup` (a register
     row in docs/ARCHITECTURE.md). A color is dimmed while its switch is off.
   - *Slots*: Slot border (`bar.slotBorder`: the skin's HUD edge, item quality, or the category's
-    accent), Icon zoom (`bar.iconZoom`, 0 to 25 percent off each side), Show counts (`bar.counts`),
+    accent), Icon zoom (%) (`bar.iconZoom`, 0 to 25 off each side), Show counts (`bar.counts`),
     Count position (`bar.countPoint`: a corner or the center), Show category names (`bar.labels`),
     Label text (`bar.labelText`: the name, or a short name for Elemental, Enchant and Leather), Label
     position (`bar.labelPoint`: below or above the slot), Label size (`bar.labelSize`, 6 to 16, scaled
-    by the skin's HUD size).
-  - *When to show*: Show the bar (`bar.show`: always, out of combat only, on hover; the Master
-    controls' visibility applies as well, and the tooltip says Out of combat only with its In combat
-    never shows the bar), In combat (`bar.combatAlpha`).
-  - *Colors*: Category accents (`bar.accents`: each category's name in its family's accent token,
-    `tc.catHerb` ... `tc.catOther`).
+    by the skin's HUD size), Category accents (`bar.accents`: each category's name in its family's
+    accent token, `tc.catHerb` ... `tc.catOther`).
 - **Items** (tab, the page's own render, `opts.tabs` keyed by the Items group; the window redo's R6,
   `settings/PageMatsBarItems.lua`):
   - *Which items*: Bar shows (`bar.mode`: every mat I hold, minus Never show; or only my Always show
@@ -138,20 +159,33 @@ Four tabs (the window redo's R5, spec 8), one per schema group; the rows and the
   player's own among the built-in ones by their names (a row more is made when one is added)
   (`bar.order`, shared by both layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row
   box and the drag, options-ui-§18, and a drop writes the whole order through the seam; its controller
-  is canceled before each render). The page's Defaults button resets every tab.
+  is canceled before each render).
+
+The page's Defaults button resets every tab, the player's own lists included: LibKa0s's page reset
+has no per-row veto. So its tooltip leads with them: Always show, Never show, the mats moved to another
+category, My categories and the category order. It then says the Scale and Opacity drawn here belong to
+the General page > Master controls and are not reset here. Because it reaches those lists, the button
+confirms first (options-ui-§13): it parks the `TRADECRAFT_RESET_MATSBAR_PAGE` popup (Yes / No, naming the
+page and the lists in the tooltip's words) as the page's `defaultsOnClick`, and the press and the accept
+both refuse in combat through LibKa0s's `O.RefuseInCombat` (options-ui-§2). The other pages reset on the
+click; none of them holds a curated list.
 
 ## Tooltips
 
-- **Item tooltip** (tab): Add TradeCraft to item tooltips (`tooltip.enabled`), Hold Shift for detail
-  (`tooltip.shiftDetail`, dimmed while the first is off).
+- **General** (tab, the page's only one): Add TradeCraft to item tooltips (`tooltip.enabled`), Hold
+  Shift for detail (`tooltip.shiftDetail`, dimmed while the first is off; its tooltip ends *Needs Add
+  TradeCraft to item tooltips.*).
 
 ## Shopping and tracker
 
-- **Shopping list** (tab): Open at a vendor (`shop.autoOpen`).
-- **Tracker** (tab): Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
-  (`tracker.locked`).
-- **Waypoints** (tab): Show the waypoint arrow (`waypoint.arrow`; off, a source click names the
-  spot's map and position in one chat line instead).
+- **General** (tab, the page's only one):
+  - *Shopping list*: Open at a vendor (`shop.autoOpen`).
+  - *Tracker*: Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
+    (`tracker.locked`).
+  - `char.trackerOpen` (round 5: whether the tracker shows) is a char-scope row drawn by no control
+    (`skipRender`), declared last with no subsection: the tracker's close mark, the Recipe tree's
+    tracker mark and `/tc track` write it, for this character, and the page's Defaults resets it.
+- The waypoint arrow moved to Recipe tree > General > Sources in the settings rework.
 
 ## Profiles
 

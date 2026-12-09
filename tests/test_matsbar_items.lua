@@ -125,7 +125,7 @@ test("mats bar items: mode always shows only the whitelist; an empty whitelist s
     assertEqual(#B.model(), 0, "nothing is on the list yet")
     local f = NS.MatsBar.Frame()
     assertTrue(NS.MatsBar.IsShown(), "the locked bar stays on screen")
-    assertEqual(MI.Hint(), L["Always show is empty. Add mats on the Mats bar settings' Items tab."])
+    assertEqual(MI.Hint(), L["Always show is empty. Add mats on Mats bar > Items."])
     assertTrue(f.hint:IsShown(), "it shows the hint")
     assertEqual(f.hint:GetText(), MI.Hint())
     assertTrue(f.hint:CanWordWrap() == false, "on one line")
@@ -471,7 +471,7 @@ test("mats bar page: no note sits flush on the control under it, on any tab (Lib
         [L["No mats are hidden. Alt+click a mat on the bar to hide it."]] = true,
         [L["No mats are moved to another category."]] = true,
     }
-    for _, tab in ipairs({ L["Layout"], L["Look"], L["Items"], L["Order"] }) do
+    for _, tab in ipairs({ L["General"], L["Layout"], L["Look"], L["Items"], L["Order"] }) do
         E.renderTab(B, tab)
         local scroll = NS.Helpers.__panelFor("bar").scroll
         assertTrue(scroll ~= nil, tab .. ": the page's scroll")
@@ -481,4 +481,46 @@ test("mats bar page: no note sits flush on the control under it, on any tab (Lib
         for _, f in ipairs(flush) do texts[#texts + 1] = tostring(f.text) .. " -> " .. tostring(f.next) end
         assertEqual(#flush, 0, tab .. ": a note sits flush: " .. table.concat(texts, " | "))
     end
+end)
+
+test("mats bar page: Defaults confirms first, names the curated lists, and refuses in combat (options-ui-§13)", function()
+    -- red under: a Defaults that wipes Always show, Never show, the category moves, My categories and
+    -- the category order on the click (options-ui-§13, v2.129.0: a page Defaults reaching player-curated
+    -- data MUST confirm), a popup without the house pair, or a press or accept that writes in combat
+    -- (O.RefuseInCombat, options-ui-§2)
+    local B = bags(HELD)
+    local NS, MI, L, m = B.NS, B.NS.MatsBarItems, B.NS.L, B.m
+    E.renderTab(B, L["General"])
+    local ctx = NS.Helpers.__panelFor("bar")
+    MI.SetCategory(HERB_B, "Cloth")
+    local popups = #m.__popups
+    -- the press parks the popup and writes nothing
+    ctx.panel.defaultsOnClick()
+    assertEqual(#m.__popups, popups + 1, "the press shows one popup")
+    assertEqual(m.__popups[#m.__popups], "TRADECRAFT_RESET_MATSBAR_PAGE", "the Mats bar page's own")
+    assertEqual(NS.GetSetting("bar.catOf")[HERB_B], "Cloth", "nothing reset on the press")
+    local d = m.StaticPopupDialogs.TRADECRAFT_RESET_MATSBAR_PAGE
+    assertTrue(d ~= nil, "the dialog is declared")
+    assertEqual(d.button1, m.YES, "Yes")
+    assertEqual(d.button2, m.NO, "No")
+    assertEqual(d.timeout, 0, "no timeout")
+    assertTrue(d.whileDead == true and d.hideOnEscape == true, "whileDead and hideOnEscape")
+    for _, name in ipairs({ "Mats bar", "Always show", "Never show", "My categories", "category order" }) do
+        assertTrue(d.text:find(name, 1, true) ~= nil, "the popup names " .. name)
+    end
+    -- an accept under the combat lock writes nothing
+    m.inCombat = true
+    m.__fireEvent("PLAYER_REGEN_DISABLED")
+    d.OnAccept(nil, ctx)
+    assertEqual(NS.GetSetting("bar.catOf")[HERB_B], "Cloth", "an accept in combat resets nothing")
+    -- nor does a press in combat show the popup
+    popups = #m.__popups
+    ctx.panel.defaultsOnClick()
+    assertEqual(#m.__popups, popups, "a press in combat shows no popup")
+    m.inCombat = false
+    m.__fireEvent("PLAYER_REGEN_ENABLED")
+    -- the accept out of combat resets the page, curated lists with it
+    d.OnAccept(nil, ctx)
+    assertEqual(NS.GetSetting("bar.catOf")[HERB_B], nil, "the category move is gone")
+    assertEqual(MI.CategoryOf(HERB_B), "Herb", "and the mat is back in its own category")
 end)

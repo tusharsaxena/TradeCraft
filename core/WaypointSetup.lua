@@ -18,6 +18,13 @@ local addonName, NS = ...
 -- position live on its right-click menu). The stand-down suspends it, forgetting the target; the
 -- stand-up resumes it.
 --
+-- TEST MODE (preview-mode; the test-sim re-look's TS-6): W:ShowSample builds the arrow if need be and
+-- shows the library's sample (ShowSample: the arrow at the sample distance, a real target waiting under
+-- it). The sample carries its own test strip on the arrow's frame (the descriptor's `sampleStrip`,
+-- WaypointArrow 4, LibKa0s v1.130.0: `dock = "hud"`, hidden by HideSample, Suspend and a take-down),
+-- so the host draws none (anti-pattern #97, never two). The sample's Clear waypoint ends test mode
+-- (`onSampleClear`); W:HideSample takes both down. With `waypoint.arrow` off no arrow is built.
+--
 -- THE ROW `waypoint.arrow` (the plan's M8, Shopping and tracker page): off, To builds no arrow and
 -- says in one chat line where the spot is (its map's name and its position in map percent).
 --
@@ -96,6 +103,8 @@ local function build()
     arrow = WA:New({
         addon = addonName, name = "TradeCraftWaypointArrow", skin = addonName,
         strings = { SAMPLE = L["Waypoint"] },
+        sampleStrip = { text = L["Test mode: the waypoint arrow shows a sample target."], icon = NS.Icon("info") },
+        onSampleClear = function() if NS.IsTestMode() then NS.ToggleTestMode() end end,
         onArrive = function(spec)
             NS.Print(L["You have reached %s."]:format(spec and spec.label or L["the waypoint"]))
         end,
@@ -144,6 +153,23 @@ function W:Clear()
     if arrow then arrow:Clear() end
 end
 
+--- Test mode: the library's sample on the arrow, under the arrow's own test strip. Builds the arrow if
+--- need be; nothing with the library absent or `waypoint.arrow` off. Answers whether the sample shows.
+--- @return boolean
+function W:ShowSample()
+    if not WA or NS.GetSetting("waypoint.arrow") == false then return false end
+    return (arrow or build()):ShowSample() == true
+end
+
+--- Test mode ended: the sample and its strip go (the library hides the strip first), and a real target
+--- is pointed at again.
+function W:HideSample()
+    if arrow then arrow:HideSample() end
+end
+
+--- The arrow's sample strip (WaypointArrow 4's SampleStrip), or nil before the first sample.
+function W:Strip() return arrow and arrow.SampleStrip and arrow:SampleStrip() or nil end
+
 --- Apply the `waypoint.arrow` row: off clears any arrow already up. Runs from the row's onChange
 --- and from every profile switch, copy and reset (core/TradeCraft.lua reloadProfile).
 function W:ApplySettings()
@@ -152,6 +178,8 @@ end
 
 -- The stand-down suspends the arrow (the target is forgotten); the stand-up resumes it.
 NS.STAND_DOWN = NS.STAND_DOWN or {}
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() if arrow then arrow:Suspend() end end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    if arrow then arrow:Suspend() end   -- Suspend hides the sample's strip too
+end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function() if arrow then arrow:Resume() end end

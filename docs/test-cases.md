@@ -20,7 +20,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
 
-### test_schema.lua (9)
+### test_schema.lua (10)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -29,6 +29,7 @@ Total.
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: every page the plan lists carries its rows, the pages in the plan's order
+- schema: every feature page's first tab is General, and the one-tab pages draw their subsections once each
 - schema: every schema row has defaults + enUS
 - schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
 
@@ -515,7 +516,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (34)
+### test_matsbar.lua (38)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -545,8 +546,12 @@ Total.
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
-- mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default
-- mats bar settings: every row but Show the mats bar is dimmed while the bar is off; the grid dims the wrap and the flyout
+- mats bar settings: the page has General, Layout, Look, Items and Order tabs, and every new row is a schema row with a default
+- mats bar settings: every row but Show the mats bar is dimmed while the bar is off; each layout's own rows switch with it
+- mats bar settings: Layout draws only the rows its layout uses, and the Scale mirror once after the last of Bar
+- mats bar settings: General leads with the unheaded switch, then Visibility; Look and Layout keep their subsections
+- mats bar settings: every row the bar's switch dims names it, with its location off the General tab
+- mats bar settings: the page's Defaults tooltip leads with the player's lists it resets
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
 - mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
 - mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
@@ -587,7 +592,7 @@ Total.
 - mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
 - mats bar: an open flyout holds the bar's fade until it closes
 
-### test_matsbar_items.lua (14)
+### test_matsbar_items.lua (15)
 
 - mats bar items: an override moves an item to another category, built-in or custom
 - mats bar items: always-show items stay at count 0, grayed
@@ -603,8 +608,9 @@ Total.
 - mats bar items: the Items tab dims while the bar is off, and My categories refuses in combat
 - mats bar: Mats bar settings follows combat while its menu is open
 - mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
+- mats bar page: Defaults confirms first, names the curated lists, and refuses in combat (options-ui-§13)
 
-### test_waypoint.lua (12)
+### test_waypoint.lua (14)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
@@ -618,6 +624,8 @@ Total.
 - waypoint: with waypoint.arrow off, To says where in one chat line and builds no arrow
 - waypoint: turning waypoint.arrow off clears an arrow already up
 - waypoint: a profile switch to one with waypoint.arrow off clears the arrow
+- test mode: the waypoint arrow shows its sample under a strip, and off hides it, a real target waiting under it
+- test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
 ### test_tooltip.lua (20)
 
@@ -681,7 +689,7 @@ Total.
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (23)
+### test_shopping_window.lua (24)
 
 - shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both
 - shopping: the column header reads Item / Need / Price
@@ -706,6 +714,7 @@ Total.
 - shopping: SHOP_ADD that adds nothing opens no list
 - shopping window: a drop anchored to another frame saves a point against the screen
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
+- test mode: the shopping window opens on its sample list under its strip, buys nothing, and off takes it down
 
 ### test_tracker.lua (28)
 
@@ -749,14 +758,14 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (13)
+### test_test_mode.lua (23)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
 - test mode: refused in combat, and combat ends it
 - test mode: the bar sample is real ids with invented counts, its totals and tops worked out
 - test mode: nothing is stored
-- test mode: the bar sample is the mockup's mats, in the default category order
+- test mode: the bar sample is the mockup's mats, in the default category order under the default setting
 - test mode: the tree sample is the mockup's Bronze Tube x3
 - test mode: the recipe card shows the sample card, with its bar
 - test mode: the tracker shows the mockup's sample under its strip, and off takes it down
@@ -764,6 +773,16 @@ Total.
 - test mode: a sample item's tooltip block reads the mockup's lines
 - test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
 - test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
+- test mode: each reagent row's card lists that reagent's own sample sources and recipes
+- test mode: every sample Used in recipe takes the item it is listed under
+- test mode: the reagent sample's zones are the client's map names
+- test mode: the bar sample follows bar.order
+- test mode: the Herb flyout overflows into rows and shows a grayed mat at 0
+- test mode: a four-digit category total reaches the button's count
+- test mode: the Ready to craft toast previews once with a test marker, and off removes it
+- test mode: the gathered and crafted sample items' tooltip blocks carry their badge tokens
+- test mode: the composed row declares default = false itself (OptionsComposeMaster 2)
+- test mode: Reset all settings ends it
 
 ### test_launcher.lua (5)
 
@@ -893,7 +912,7 @@ Total.
 - eol: every tracked file carries the terminator .gitattributes declares for it
 - eol: .gitattributes is line-endings-§5's canonical body for this repo kind
 
-### test_prose.lua (15)
+### test_prose.lua (16)
 
 - prose: no authored file carries a British spelling from localization-§5's published list
 - prose: the gate carries localization-§5's two lists whole, and nothing of its own
@@ -909,6 +928,7 @@ Total.
 - prose self-test: the scan and the refusals read the added exclusions through one reader
 - prose self-test: a narrowing is refused by what it suppresses, not by how it is written
 - prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+- prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
 - prose self-test: a malformed waived is a failure, not a silence
 
 ### test_layout_cap.lua (13)
@@ -977,7 +997,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 9 |
-| test_schema.lua | 9 |
+| test_schema.lua | 10 |
 | test_locale.lua | 9 |
 | test_database.lua | 7 |
 | test_bus.lua | 5 |
@@ -1003,17 +1023,17 @@ Total.
 | test_recipe_card_layout.lua | 23 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 34 |
+| test_matsbar.lua | 38 |
 | test_matsbar_layout.lua | 16 |
 | test_matsbar_look.lua | 13 |
-| test_matsbar_items.lua | 14 |
-| test_waypoint.lua | 12 |
+| test_matsbar_items.lua | 15 |
+| test_waypoint.lua | 14 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 36 |
-| test_shopping_window.lua | 23 |
+| test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 13 |
+| test_test_mode.lua | 23 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 11 |
@@ -1026,7 +1046,7 @@ Total.
 | test_diagnostics.lua | 8 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
-| test_prose.lua | 15 |
+| test_prose.lua | 16 |
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
@@ -1034,4 +1054,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **792** |
+| **Total** | **812** |

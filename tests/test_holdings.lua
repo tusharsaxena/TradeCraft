@@ -315,7 +315,7 @@ end)
 
 -- ── LibKa0s#133 (ISS-LK133): the row's tooltip names the source counting, read on every hover ──
 
-local BASE_TIP = "Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone."
+local BASE_TIP = "Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone. The counts reach the recipe list's pips, the Recipe tree's Have column and the shopping list."
 
 -- The row's tooltip as the library reads it on OnEnter (Options' function tooltips: called with the row).
 local function hover(row)

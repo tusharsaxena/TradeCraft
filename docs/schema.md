@@ -56,7 +56,8 @@ TradeCraftDB
                                  --   the lock mark and the row write it
                 -- drag-only, no default: point (the floating placement's drop point); the retired
                 --   used-in window's matsPoint is dropped by the 2 -> 3 step (round 3 R4) }
-    bar     = { -- Layout tab, Bar (the window redo's R5; scale is the Master controls' `scale`)
+    bar     = { -- General tab (enabled, unheaded) and Layout tab, Bar (the window redo's R5; the settings
+                --   rework's General tab; scale is the Master controls' `scale`)
                 enabled = true, layout = "bar",
                 grow = "right",       -- right, left, up, down (v0.2.0's orientation, migrated)
                 wrapAfter = 0,        -- buttons in a line before it wraps; 0 never wraps
@@ -68,7 +69,8 @@ TradeCraftDB
                 flyColumnMax = 6, flyCols = 4,   -- one column up to 6, then rows of 4
                 flySort = "count",    -- count (biggest stack), name, quality
                 flyScale = 1, flyGap = 4, flyCloseDelay = 0.3,   -- seconds
-                -- Look tab (opacity is the Master controls' `alpha`)
+                -- Look tab, Backdrop and border; fadeAlpha, show and combatAlpha are General > Visibility
+                --   (opacity is the Master controls' `alpha`)
                 backdrop = true, backdropColor = { 0, 0, 0, 0.5 },   -- { r, g, b, a }, Ka0s Default's bar.bg
                 backdropColorFromSkin = true,   -- true: draw the skin's bar.bg, not the swatch (skinning-§6)
                 border = true, borderColor = { 0, 0, 0, 1 },         -- Ka0s Default's bar.border
@@ -100,7 +102,8 @@ TradeCraftDB
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
 ```
 
-Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The Have mats filter's
+Session-only rows (never stored): `state.testMode` (its `default = false` declared by the host, so
+*Reset all settings* ends test mode: options-ui-§15), `state.debugConsole`. The Have mats filter's
 on/off (`NS.State.listFilter`, the chip on the Professions window) is session state too, and no row:
 a view toggle on Blizzard's list, off at every login and while stood down. Each tree's quantity (`View:SetQty`; round 4 took its stepper off the bar)
 and folds, and whether the Recipe tree follows the selection or is pinned on an item, are session
@@ -160,7 +163,8 @@ sets it), written through `NS.SetByPath` by the tracker's lock mark (`NS.Tracker
 its settings row, profile-scoped like the mats bar's `locked`. The tooltip, shopping and tracker rows
 (`tooltip.*`, `shop.autoOpen`, `tracker.toast`) were declared by the scaffold and are read from the
 plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived with the plan's M8
-(Shopping and tracker page, Waypoints tab): off, `NS.Waypoint:To` builds no arrow and names the spot
+(Shopping and tracker page, Waypoints tab; on Recipe tree > General > Sources since the settings
+rework, its path unchanged): off, `NS.Waypoint:To` builds no arrow and names the spot
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
 reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). `tree.open` (v0.2.0's M2) is a
 `bool` row; since round 5 it is drawn on the Recipe tree page (`Open the Recipe tree with the

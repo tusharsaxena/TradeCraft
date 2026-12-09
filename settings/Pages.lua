@@ -2,11 +2,15 @@ local addonName, NS = ...
 -- settings/Pages.lua — the feature pages, in the plan's order (its M8), between General
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
---   Recipe list            the mats pips and the Have mats filter (the plan's M3)
---   Recipe tree            the one window, docked or floating (M5; v0.2.0's M2)
---   Mats bar               the HUD's Layout, Look, Items and Order tabs (M6; settings/PageMatsBar.lua)
+--   Recipe list            the mats pips, the Have mats filter and the bank and alt counts (the plan's M3)
+--   Recipe tree            the one window, docked or floating (M5; v0.2.0's M2): Window, What it shows
+--                          and Sources, the waypoint arrow among them (M8)
+--   Mats bar               the HUD's General, Layout, Look, Items and Order tabs (M6; settings/PageMatsBar.lua)
 --   Tooltips               the item tooltip's "used in" lines (M7)
---   Shopping and tracker   the shopping list, the tracker (M7) and the waypoint arrow (M8)
+--   Shopping and tracker   the shopping list and the tracker (M7), under two headings
+--
+-- Every feature page's first tab is General (options-ui-§13; the settings rework,
+-- docs/settings-rework/2026-12-09/), and a one-tab page draws that one tab.
 --
 -- Every row's path, type, default and words are declared here now, so the CLI, the reset and the
 -- schema check see the whole surface from the first version; each feature reads its rows when its
@@ -26,8 +30,10 @@ end
 -- A recipe-list change repaints the rows on screen.
 local function listChanged() NS.RecipeList:Repaint() end
 
+local GENERAL = L["General"]
+
 local function listRows()
-    local at = { page = "list", group = L["Recipe list"], onChange = listChanged }
+    local at = { page = "list", group = GENERAL, onChange = listChanged }
     M.bool("list.pips", P.list.pips, L["Show mats pips"],
         L["Mark each recipe in the Professions window's list with how many you can craft from the mats in your bags."], at)
     M.pick("list.filterMode", P.list.filterMode, M.choices{ "dim", L["Dim"], "hide", L["Hide"] },
@@ -36,7 +42,7 @@ local function listRows()
     -- The bank and alt counts (TradeCraft #1, #3; modules/Holdings.lua): grayed with no data addon.
     -- Its tooltip names the source counting now, read on every hover (LibKa0s#133, Options' function
     -- tooltips) through H:CurrentSource, the pure read: a hover hooks nothing and arms no bump.
-    local baseTip = L["Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone."]
+    local baseTip = L["Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone. The counts reach the recipe list's pips, the Recipe tree's Have column and the shopping list."]
     local sourceTip = { loothistory = L["Counting through Ka0s Loot History."],
                         syndicator  = L["Counting through Syndicator."] }
     local function elsewhereTip()
@@ -49,44 +55,65 @@ local function listRows()
 end
 
 local function treeRows()
-    local at = { page = "tree", group = L["Recipe tree"], onChange = treeChanged }
-    M.bool("tree.dock", P.tree.dock, L["Dock beside the Professions window"],
-        L["Show the Recipe tree on the Professions window's right edge while it is open. The dock mark and dragging the title bar also set this."], at)
-    M.bool("tree.locked", P.tree.locked, L["Lock the Recipe tree"],
-        L["Keep the Recipe tree from moving: its title bar does not drag, so a docked tree does not tear off to float. The lock mark on its title bar also sets this."], at)
+    local at = { page = "tree", group = GENERAL, onChange = treeChanged }
+    local window = M.with(at, { subgroup = L["Window"] })
     -- Whether the tree opens with the Professions window (round 5: a drawn preference; a close hides
     -- the tree for that visit only and writes nothing, modules/RecipeTree.lua).
     M.bool("tree.open", P.tree.open, L["Open the Recipe tree with the Professions window"],
-        L["Dock the Recipe tree beside the Professions window every time it opens. Closing the tree hides it until the Professions window opens again."], at)
+        L["Dock the Recipe tree beside the Professions window every time it opens. Closing the tree hides it until the Professions window opens again."], window)
+    M.bool("tree.dock", P.tree.dock, L["Dock beside the Professions window"],
+        L["Show the Recipe tree on the Professions window's right edge while it is open. The dock mark and dragging the title bar also set this."], window)
+    M.bool("tree.locked", P.tree.locked, L["Lock the Recipe tree"],
+        L["Keep the Recipe tree from moving: its title bar does not drag, so a docked tree does not tear off to float. The lock mark on its title bar also sets this."], window)
+    M.bool("tree.altClick", P.tree.altClick, L["Alt+click opens the Recipe tree"],
+        L["Alt+click an item link to open the Recipe tree on that item."], window)
+    local shows = M.with(at, { subgroup = L["What it shows"] })
+    M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],
+        L["How many levels of sub-recipes the Recipe tree expands."], M.with(shows, { validate = M.wholeIn(1, 4) }))
+    M.bool("tree.showPredicted", P.tree.showPredicted, L["Show predicted yield"],
+        L["Show how many each craft makes, from the recipe data."], shows)
+    local sources = M.with(at, { subgroup = L["Sources"] })
+    M.pick("tree.fullDB", P.tree.fullDB,
+        M.choices{ "tree", L["When the Recipe tree first opens"], "never", L["Never"] },
+        L["Load ForeverDB_Full"],
+        L["When the full ForeverDB loads for drop rates and spots: on the Recipe tree's first open, out of combat, or never. A tooltip never loads it."], sources)
+    -- What a source click in the tree does (modules/TreeCardList.lua): an arrow, or a chat line. On
+    -- this page since the settings rework (it was Shopping and tracker > Waypoints).
+    M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
+        L["Point an arrow at a source's nearest spot when you click it in the Recipe tree. Off, a chat line names the map and the spot instead."],
+        M.with(sources, { onChange = function() NS.Waypoint:ApplySettings() end }))
+    -- The two per-character rows below are drawn by no control: declared last with no subgroup, so
+    -- neither draws a heading nor splits a subsection's run (LibKa0s OptionsFlow's startSubgroup).
     -- Whether the right pane is folded away (round 3 R2): the fold mark writes it (modules/RecipeTree.lua,
     -- its one writer) into this character's store, so no profile switch, copy or reset reaches it.
     -- Any write (the mark, this page's Defaults, the CLI) re-places the window: its onChange.
     M.bool("char.treeFolded", NS.defaults.char.treeFolded, L["Fold the Recipe tree's details pane"],
         L["Whether the Recipe tree shows its tree alone, with the details pane folded away. The fold mark on its title bar sets it, for this character."],
-        { page = "tree", group = L["Recipe tree"], skipRender = true,
+        { page = "tree", group = GENERAL, skipRender = true,
           onChange = function() NS.RecipeTree.ApplyFold() end })
-    M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],
-        L["How many levels of sub-recipes the Recipe tree expands."], M.with(at, { validate = M.wholeIn(1, 4) }))
-    M.pick("tree.fullDB", P.tree.fullDB,
-        M.choices{ "tree", L["When the Recipe tree first opens"], "never", L["Never"] },
-        L["Load ForeverDB_Full"],
-        L["When the full ForeverDB loads for drop rates and spots: on the Recipe tree's first open, out of combat, or never. A tooltip never loads it."], at)
-    M.bool("tree.showPredicted", P.tree.showPredicted, L["Show predicted yield"],
-        L["Show how many each craft makes, from the recipe data."], at)
-    M.bool("tree.altClick", P.tree.altClick, L["Alt+click opens the Recipe tree"],
-        L["Alt+click an item link to open the Recipe tree on that item."], at)
+    -- The Recipe tree's remembered open or close (round 5d, the owner: "if i closed it; next time i
+    -- reopen the professions tab it should stay closed"): a close the player makes writes false, a
+    -- show the player asks for writes true (modules/RecipeTree.lua, its one writer), per character.
+    M.bool("char.treeOpen", NS.defaults.char.treeOpen, L["Show the Recipe tree"],
+        L["Whether the Recipe tree comes back with the Professions window. Closing it sets this off, opening it sets it on, for this character."],
+        { page = "tree", group = GENERAL, skipRender = true })
 end
 
 -- The Mats bar page's rows and its two host tabs are settings/PageMatsBar.lua's (the window
--- redo's R5: Layout, Look, Items and Order).
+-- redo's R5; General, Layout, Look, Items and Order since the settings rework).
 local BAR_PAGE = NS.Settings.MatsBarPage
 
 local function tooltipRows()
-    local at = { page = "tooltip", group = L["Item tooltip"] }
+    local at = { page = "tooltip", group = GENERAL }
     M.bool("tooltip.enabled", P.tooltip.enabled, L["Add TradeCraft to item tooltips"],
         L["Add a short TradeCraft block to item tooltips outside TradeCraft: where the item comes from, and how many of your recipes use it."], at)
     M.bool("tooltip.shiftDetail", P.tooltip.shiftDetail, L["Hold Shift for detail"],
-        L["Hold Shift over an item to list every source: vendors first, then drops, nodes and containers."],
+        -- A function tooltip (LibKa0s#133), so the base sentence stays an enUS key: the dependent tail
+        -- (options-ui-§21), same tab, so no location.
+        function()
+            return L["%s %s"]:format(L["Hold Shift over an item to list every source: vendors first, then drops, nodes and containers."],
+                L["Needs Add TradeCraft to item tooltips."])
+        end,
         M.with(at, { disabledIf = M.unless("tooltip.enabled", true) }))
 end
 
@@ -96,8 +123,8 @@ local function trackerChanged() NS.Tracker.Refresh() end
 local function shopRows()
     M.bool("shop.autoOpen", P.shop.autoOpen, L["Open at a vendor"],
         L["Open the shopping list when you talk to a vendor who sells something on it."],
-        { page = "shop", group = L["Shopping list"] })
-    local tracker = { page = "shop", group = L["Tracker"], onChange = trackerChanged }
+        { page = "shop", group = GENERAL, subgroup = L["Shopping list"] })
+    local tracker = { page = "shop", group = GENERAL, subgroup = L["Tracker"], onChange = trackerChanged }
     M.bool("tracker.toast", P.tracker.toast, L["Say when a tracked craft is ready"],
         L["Show a message when your bags hold the mats for a tracked craft."], tracker)
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
@@ -105,19 +132,10 @@ local function shopRows()
     -- Whether the tracker is open (round 5): its close mark, the Recipe tree's tracker mark, `/tc
     -- track` and a new Track write it (modules/Tracker.lua, its one writer) into this character's
     -- store, so a reload keeps a closed tracker closed and no profile switch reaches it. A preference
-    -- with a row (architecture-§5), drawn by no control.
+    -- with a row (architecture-§5), drawn by no control: declared last with no subgroup.
     M.bool("char.trackerOpen", NS.defaults.char.trackerOpen, L["Show the tracker"],
         L["Whether the tracker shows while something is tracked. Its close mark, the tracker mark on the Recipe tree and /tc track set it, for this character."],
-        { page = "shop", group = L["Tracker"], skipRender = true, onChange = trackerChanged })
-    -- The Recipe tree's remembered open or close (round 5d, the owner: "if i closed it; next time i
-    -- reopen the professions tab it should stay closed"): a close the player makes writes false, a
-    -- show the player asks for writes true (modules/RecipeTree.lua, its one writer), per character.
-    M.bool("char.treeOpen", NS.defaults.char.treeOpen, L["Show the Recipe tree"],
-        L["Whether the Recipe tree comes back with the Professions window. Closing it sets this off, opening it sets it on, for this character."],
-        { page = "tree", group = L["Recipe tree"], skipRender = true })
-    M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
-        L["Point an arrow at a source's nearest spot when you click it in the Recipe tree. Off, a chat line names the map and the spot instead."],
-        { page = "shop", group = L["Waypoints"], onChange = function() NS.Waypoint:ApplySettings() end })
+        { page = "shop", group = GENERAL, skipRender = true, onChange = trackerChanged })
 end
 
 NS.RegisterSchemaRows(M.Collect(function()
@@ -130,16 +148,36 @@ end))
 
 local PAGES = {
     { key = "list", title = L["Recipe list"],
-      tip = L["Reset the Recipe list page's settings (the mats pips and the Have mats filter) to their defaults."] },
+      tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Have mats filter and Count the bank and alts."] },
     { key = "tree", title = L["Recipe tree"],
-      tip = L["Reset the Recipe tree page's settings to their defaults."] },
+      tip = L["Reset every Recipe tree setting to its default, Show the waypoint arrow among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
+    -- The lists lead (amendment 4 of the settings rework's approval): a page reset has no per-row
+    -- veto (LibKa0s Options' RestoreDefaults), so this Defaults wipes the player's own lists too and confirms first
+    -- (`confirm`, options-ui-§13).
     { key = "bar", title = L["Mats bar"],
-      tip = L["Reset the Mats bar page's settings (its layout, look, hidden mats and category order) to their defaults."],
-      opts = BAR_PAGE.opts, park = BAR_PAGE.Park },
+      tip = L["Reset your Always show and Never show lists, the mats moved to another category, My categories and the category order, with every other Mats bar setting. That is every tab: General, Layout, Look, Items and Order. The Scale and Opacity drawn here belong to the General page > Master controls and are not reset here."],
+      opts = BAR_PAGE.opts, park = BAR_PAGE.Park, confirm = "TRADECRAFT_RESET_MATSBAR_PAGE" },
     { key = "tooltip", title = L["Tooltips"],
-      tip = L["Reset the Tooltips page's settings to their defaults."] },
+      tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] },
     { key = "shop", title = L["Shopping and tracker"],
-      tip = L["Reset the Shopping and tracker page's settings to their defaults."] },
+      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, and whether the tracker shows for this character."] },
+}
+
+-- The Mats bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,
+-- v2.129.0): the house pair of options-ui-§12, the page and the lists named in the tooltip's words.
+-- The library refuses the click in combat; the press and the accept refuse again through
+-- O.RefuseInCombat, because a popup can stay open into a pull (options-ui-§2). `data` is the page's ctx.
+StaticPopupDialogs.TRADECRAFT_RESET_MATSBAR_PAGE = {
+    text         = L["Reset the Mats bar page to its defaults? Your Always show and Never show lists, the mats moved to another category, My categories and the category order are discarded with every other Mats bar setting."],
+    button1      = YES,
+    button2      = NO,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+    OnAccept     = function(_, ctx)
+        if H.RefuseInCombat("defaults", L["Mats bar"]) then return end
+        H.RestoreDefaults("bar", ctx)
+    end,
 }
 
 -- ── the builder ─────────────────────────────────────────────────────────────────────────────
@@ -149,7 +187,11 @@ local function builder(page)
         local ctx = H.CreatePanel(addonName .. page.key .. "Panel", page.title, {
             pageKey = page.key, defaultsButton = true, defaultsTooltip = page.tip,
         })
-        ctx.panel.defaultsOnClick = function() H.RestoreDefaults(page.key, ctx) end
+        ctx.panel.defaultsOnClick = function()
+            if not page.confirm then return H.RestoreDefaults(page.key, ctx) end
+            if H.RefuseInCombat("defaults", page.title) then return end
+            StaticPopup_Show(page.confirm, nil, nil, ctx)
+        end
         H.SetRenderer(ctx, function(c)
             if page.park then page.park(c) end   -- the category order's controller, canceled before anything clears
             H.ClearScroll(c)

@@ -1,9 +1,10 @@
 local _, NS = ...
 -- modules/TestMode.lua — what test mode shows (preview-mode; the plan's M8): the design mockup's
 -- sample values (https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd, its Mats bar, docked tree and
--- Extras boards) for the mats bar, the Recipe tree window, the tracker and one item tooltip, so
--- every surface can be seen, placed and skinned on a character with no profession, no mats and no
--- ForeverDB.
+-- Extras boards) for the mats bar, the Recipe tree window, the tracker and three item tooltips, and
+-- (the test-sim re-look, docs/test-sim/2026-12-09/) each reagent card's own lists and the shopping
+-- window's list, so every surface can be seen, placed and skinned on a character with no profession,
+-- no mats and no ForeverDB. The waypoint arrow's sample is the library's (core/WaypointSetup.lua).
 --
 -- The items, recipes and the one vendor are real game content (ids and names), so the client draws
 -- their icons and links; every count, price and seller tally is the mockup's, INVENTED, never a
@@ -11,7 +12,8 @@ local _, NS = ...
 -- characters*): the vendor is game content, not a sample character. Nothing is stored, and nothing
 -- here is read while test mode is off. Each surface draws its sample through its own render path:
 -- the tree window through NS.TreeView (the plan's M5), the bar through the real bar (M6), the
--- tracker through its real lines (M7) and the tooltip through the real block writer (M7).
+-- tracker through its real lines (M7), the tooltip through the real block writer (M7) and the
+-- shopping window through its real rows.
 --
 -- Where the mockup and the seed disagree the seed wins: Rough Stone is a Stone mat in
 -- defaults/MatCategories_Forever.lua (the mockup's bar files it under Ore), and the mockup's Ruined
@@ -23,15 +25,21 @@ local L = NS.L
 
 -- ── the mats bar ─────────────────────────────────────────────────────────────────────────────
 
--- The mats bar's sample, in MatsBar:Model()'s shape (the plan's M6): held categories in the default
--- order (core/Constants.lua C.CATEGORIES), each with its items; totals and tops are worked out.
+-- The mats bar's sample, in MatsBar:Model()'s shape (the plan's M6): held categories by key, each with
+-- its items; totals and tops are worked out, and BarModel lays them in the player's category order
+-- (the test-sim re-look's TS-3). Herb holds eight mats, so its flyout passes the default
+-- flyColumnMax of 6 into rows (TS-4), the last of them Stranglekelp at 0 and grayed, as an Always show
+-- mat none of is held draws; Linen Cloth's 1208 gives Cloth a four-digit count at the default icon
+-- size (TS-9); Lesser Magic Essence is uncommon beside the common Strange Dust, so Slot border:
+-- quality draws two colors (TS-10).
 local BAR = {
     { key = "Herb",      items = { { itemID = 2447, n = 14 }, { itemID = 765, n = 11 }, { itemID = 2449, n = 6 },
-                                   { itemID = 785, n = 3 } } },
+                                   { itemID = 2453, n = 5 }, { itemID = 2450, n = 4 }, { itemID = 785, n = 3 },
+                                   { itemID = 2452, n = 2 }, { itemID = 3820, n = 0, grayed = true } } },
     { key = "Ore",       items = { { itemID = 2770, n = 7 }, { itemID = 2771, n = 1 } } },
     { key = "Bar",       items = { { itemID = 2840, n = 5 }, { itemID = 2841, n = 2 } } },
     { key = "Stone",     items = { { itemID = 2835, n = 4 } } },
-    { key = "Cloth",     items = { { itemID = 2589, n = 32 }, { itemID = 2592, n = 8 } } },
+    { key = "Cloth",     items = { { itemID = 2589, n = 1208 }, { itemID = 2592, n = 8 } } },
     { key = "Leather",   items = { { itemID = 2318, n = 12 }, { itemID = 2934, n = 4 }, { itemID = 783, n = 2 } } },
     { key = "Meat",      items = { { itemID = 769, n = 4 }, { itemID = 2672, n = 3 }, { itemID = 3173, n = 2 },
                                    { itemID = 2674, n = 1 } } },
@@ -39,7 +47,7 @@ local BAR = {
     { key = "Egg",       items = { { itemID = 6889, n = 2 } } },
     { key = "Spice",     items = { { itemID = 2678, n = 4 } } },
     { key = "Elemental", items = { { itemID = 7067, n = 1 } } },
-    { key = "Enchant",   items = { { itemID = 10940, n = 3 } } },
+    { key = "Enchant",   items = { { itemID = 10940, n = 3 }, { itemID = 10938, n = 2 } } },
     { key = "Parts",     items = { { itemID = 4359, n = 5 } } },
 }
 
@@ -51,17 +59,23 @@ local function copy(t)
     return out
 end
 
---- The mats bar's sample model: each category's total and top item worked out from its items.
+--- The mats bar's sample model, in NS.MatsBar.Order()'s order (the keys it holds no sample for
+--- skipped): each category's total and top item worked out from its items.
 --- @return table
 function TMODE.BarModel()
+    local byKey = {}
+    for _, cat in ipairs(BAR) do byKey[cat.key] = cat end
     local out = {}
-    for i, cat in ipairs(BAR) do
-        local total, top = 0, nil
-        for _, item in ipairs(cat.items) do
-            total = total + item.n
-            if not top or item.n > top.n then top = item end
+    for _, key in ipairs(NS.MatsBar.Order()) do
+        local cat = byKey[key]
+        if cat then
+            local total, top = 0, nil
+            for _, item in ipairs(cat.items) do
+                total = total + item.n
+                if not top or item.n > top.n then top = item end
+            end
+            out[#out + 1] = { key = cat.key, total = total, top = copy(top), items = copy(cat.items) }
         end
-        out[i] = { key = cat.key, total = total, top = copy(top), items = copy(cat.items) }
     end
     return out
 end
@@ -164,36 +178,76 @@ end
 
 -- ── the reagent card's lists ────────────────────────────────────────────────────────────────
 
--- The reagent card's sample lists (round 3 R3), in NS.ReagentCard's Sources and UsedIn shapes, for
--- Copper Ore (2770): a Kobold Tunneler's drop and two Copper Veins, then Smelt Copper (2657, Copper Bar
--- 2840) known and Rough Copper Bomb (3923, item 4360) not learned. The creature, the node, the zones
--- and the recipes are game content (their English names stand in, as the recipes' do); every chance
--- and count is INVENTED. No row carries a source record, so nothing can be waypointed.
+-- The reagent card's sample lists (round 3 R3; the test-sim re-look's TS-1), in NS.ReagentCard's
+-- Sources and UsedIn shapes, one set per reagent of the tree sample, so each row's card lists its own:
+-- Copper Ore's drop and two veins, Tin Ore's vein, each bar's smelt, and the recipes each item really
+-- goes into (LibKa0s-Recipes-1.0's Forever table: Smelt Copper takes Copper Ore, Smelt Bronze Copper
+-- and Tin Bar, Rough Copper Bomb Copper Bar, Bronze Tube Bronze Bar and Weak Flux). Weak Flux has no
+-- source row: its vendor cannot be checked offline, so its card says no source is recorded. The
+-- creature, the nodes, the zones and the recipes are game content; every chance and count is INVENTED.
+-- A zone is the client's map name by uiMapID (TS-13; localization-§4), its English name the fallback
+-- until the map is read (docs/smoke-tests.md LOC-1 reads them in game). No row carries a source
+-- record, so nothing can be waypointed.
+local ELWYNN, DUN_MOROGH, REDRIDGE = { 1429, "Elwynn Forest" }, { 1426, "Dun Morogh" }, { 1433, "Redridge Mountains" }
+
+-- itemID -> { english, drops, nodes, crafted, used }. A drop or node row is { name, zone, chance }; a
+-- crafted row { recipeID, name } (known, as the tree's smelts are); a Used in row { recipeID, madeID,
+-- name, uses, known, can }.
 local LISTS = {
-    drops = { { "Kobold Tunneler", "Elwynn Forest", 0.04 } },
-    nodes = { { "Copper Vein", "Elwynn Forest", 0.62 }, { "Copper Vein", "Dun Morogh", 0.58 } },
-    used = { { 2657, 2840, "Smelt Copper", 1, true, 7 }, { 3923, 4360, "Rough Copper Bomb", 1, false } },
+    [2770] = { english = "Copper Ore",
+               drops = { { "Kobold Tunneler", ELWYNN, 0.04 } },
+               nodes = { { "Copper Vein", ELWYNN, 0.62 }, { "Copper Vein", DUN_MOROGH, 0.58 } },
+               used = { { 2657, 2840, "Smelt Copper", 1, true, 7 } } },
+    [2840] = { english = "Copper Bar", crafted = { { 2657, "Smelt Copper" } },
+               used = { { 2659, 2841, "Smelt Bronze", 1, true, 0 }, { 3923, 4360, "Rough Copper Bomb", 1, false } } },
+    [2771] = { english = "Tin Ore", nodes = { { "Tin Vein", REDRIDGE, 0.55 } },
+               used = { { 3304, 3576, "Smelt Tin", 1, true, 1 } } },
+    [3576] = { english = "Tin Bar", crafted = { { 3304, "Smelt Tin" } },
+               used = { { 2659, 2841, "Smelt Bronze", 1, true, 0 } } },
+    [2841] = { english = "Bronze Bar", crafted = { { 2659, "Smelt Bronze" } },
+               used = { { 3938, 4371, "Bronze Tube", 2, true, 0 } } },
+    [2880] = { english = "Weak Flux", used = { { 3938, 4371, "Bronze Tube", 1, true, 0 } } },
 }
 
 local function sampleRows(list, kind)
     local out = {}
-    for _, r in ipairs(list) do out[#out + 1] = { name = r[1], zone = r[2], chance = r[3], kind = kind } end
+    for _, r in ipairs(list or {}) do
+        out[#out + 1] = { name = r[1], zone = NS.Compat.MapName(r[2][1]) or r[2][2], chance = r[3], kind = kind }
+    end
     return out
 end
 
---- The reagent card's sample lists (a fresh copy each call): { sources, usedIn }.
+local function craftedRows(list)
+    local out = {}
+    for _, r in ipairs(list or {}) do out[#out + 1] = { name = r[2], kind = "crafted", recipeID = r[1], known = true } end
+    return out
+end
+
+--- The reagent card's sample lists for `itemID` (a fresh copy each call): { sources, usedIn }. An item
+--- with no sample set gets empty lists (no source recorded, used in no recipe).
+--- @param itemID number|nil
 --- @return table
-function TMODE.ReagentLists()
-    local sources = { itemID = 2770, name = NS.Compat.ItemName(2770) or "Copper Ore", count = 3, bands = {
-        { kind = "drop", title = L["Drops"], rows = sampleRows(LISTS.drops, "drop") },
-        { kind = "node", title = L["Gathering nodes"], rows = sampleRows(LISTS.nodes, "node") },
-    } }
-    local usedIn = { itemID = 2770, rows = {}, count = #LISTS.used, known = 0 }
-    for _, r in ipairs(LISTS.used) do
+function TMODE.ReagentLists(itemID)
+    local set = LISTS[itemID] or {}
+    local sources = { itemID = itemID, name = NS.Compat.ItemName(itemID) or set.english, count = 0, bands = {} }
+    for _, b in ipairs({
+        { kind = "drop", title = L["Drops"], rows = sampleRows(set.drops, "drop") },
+        { kind = "node", title = L["Gathering nodes"], rows = sampleRows(set.nodes, "node") },
+        { kind = "crafted", title = L["Crafted"], rows = craftedRows(set.crafted) },
+    }) do
+        if #b.rows > 0 then
+            sources.bands[#sources.bands + 1] = b
+            sources.count = sources.count + #b.rows
+        end
+    end
+    if sources.count == 0 then sources.status = "none" end
+    local usedIn = { itemID = itemID, rows = {}, count = 0, known = 0 }
+    for _, r in ipairs(set.used or {}) do
         usedIn.rows[#usedIn.rows + 1] = { recipeID = r[1], madeID = r[2], name = r[3], uses = r[4], known = r[5],
                                           can = r[6], icon = NS.Compat.ItemIcon(r[2]) or NS.TreeModel.PLACEHOLDER_ICON }
         if r[5] then usedIn.known = usedIn.known + 1 end
     end
+    usedIn.count = #usedIn.rows
     return { sources = sources, usedIn = usedIn }
 end
 
@@ -215,16 +269,49 @@ function TMODE.Tracked()
     return copy(TRACKER)
 end
 
+-- ── the shopping window ──────────────────────────────────────────────────────────────────────
+
+-- The shopping window's sample (the test-sim re-look's TS-5), in its own row shape (NS.ShoppingWindow's
+-- entries): the tree sample's vendor leaf, Weak Flux x3 at 2c each for Bronze Tube, sold and ticked.
+-- The price is the mockup's, INVENTED; the row carries no merchant slot, so nothing can be bought.
+local SHOP = {
+    { itemID = 2880, n = 3, need = 3, gross = 3, sold = true, checked = true, price = 2, ["for"] = { 3938 } },
+}
+
+--- The shopping window's sample rows (a fresh copy each call).
+--- @return table
+function TMODE.ShopRows()
+    return copy(SHOP)
+end
+
 -- ── the item tooltip ─────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Item tooltips board: Mild Spices, from a vendor at 9c with 85 sellers, the nearest in
 -- Goldshire, used in seven recipes. The vendor and the subzone stay English literals: the client has
 -- no name read for an NPC by name, and Goldshire is a subzone with no uiMapID of its own
 -- (docs/smoke-tests.md LOC-1 records both). The block is the live one's two lines since the window
--- redo's R3 (no brand, no recipe names, no held line).
+-- redo's R3 (no brand, no recipe names, no held line). Copper Ore (gathered, from a Copper Vein in
+-- Elwynn Forest, the zone by uiMapID as the reagent lists read it) and Copper Bar (crafted by Smelt
+-- Copper) join it (the test-sim re-look's TS-8), both on the bar and in the tree sample, so each badge
+-- color can be seen. Every count is INVENTED.
 local TOOLTIP = {
-    [2678] = { price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7 },
+    [2678] = { kind = "vendor", price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7 },
+    [2770] = { kind = "gathered", skill = 1, map = ELWYNN, usedIn = 4 },
+    [2840] = { kind = "crafted", maker = "Smelt Copper", usedIn = 6 },
 }
+
+-- The block's first line for sample `s`, as NS.Tooltip writes it for its kind, and its token.
+local function firstLine(s)
+    if s.kind == "gathered" then
+        local where = L["%s · %s"]:format(L["Mining node"], L["%s %d"]:format(L["Mining"], s.skill))
+        where = L["%s · %s"]:format(where, NS.Compat.MapName(s.map[1]) or s.map[2])
+        return L["Gathered · %s"]:format(where), "tc.badgeGathered"
+    elseif s.kind == "crafted" then
+        return L["%s · %s"]:format(L["Crafted"], L["Made by %s"]:format(s.maker)), "tc.badgeCrafted"
+    end
+    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
+    return L["%s · %s"]:format(badge, L["Nearest: %s, %s"]:format(s.vendor, s.zone)), "tc.badgeVendor"
+end
 
 --- The tooltip block's sample lines for `itemID`, in NS.Tooltip.Lines' row shape ({ text, token,
 --- kind }), or nil for an item with no sample: the test marker (preview-mode: the block says it is
@@ -234,11 +321,10 @@ local TOOLTIP = {
 function TMODE.TooltipLines(itemID)
     local s = TOOLTIP[itemID]
     if not s then return nil end
-    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
+    local text, token = firstLine(s)
     return {
         { text = L["Test mode: sample data"], token = "gtip.muted" },
-        { text = L["%s · %s"]:format(badge, L["Nearest: %s, %s"]:format(s.vendor, s.zone)), token = "tc.badgeVendor",
-          kind = "vendor" },
+        { text = text, token = token, kind = s.kind },
         { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" },
     }
 end

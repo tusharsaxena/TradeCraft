@@ -14,7 +14,7 @@ marked as such rather than listed as a requirement.
   so Retail does not list the addon (toc-file-§3, clients-§9).
 - **Nothing else.** Every library is vendored under `libs/` and committed (library-stack), so the
   player installs no separate library addon. `## OptionalDeps:` names the vendored libs for load
-  ordering, not as things to download. LibKa0s is vendored from its v1.129.0 tag (the root
+  ordering, not as things to download. LibKa0s is vendored from its v1.130.0 tag (the root
   `CLAUDE.md` provenance line).
 - **Optional: EllesmereUI.** A third-party addon, not required and not vendored. `## OptionalDeps:`
   also names it so it loads first when installed; with it present, the General page's Skin source
@@ -34,9 +34,16 @@ marked as such rather than listed as a requirement.
   (`GetAuctionPriceByItemID`, `core/Compat.lua`), when the card paints, and stores nothing. Without
   it, or with no scan of an item, the card says "No auction data" and prices reagents from vendors
   alone.
+- **Optional: Ka0s Loot History (`LootHistory`) or Syndicator.** Third-party bag addons, not
+  required and not vendored. With one installed, the bank and the player's other characters count
+  too: `modules/Holdings.lua` reads Loot History's public API v1 (`LootHistory.API.v1`) first, else
+  Syndicator's (`Syndicator.API`), through `core/Compat.lua`'s `LootHistoryAPI` and `SyndicatorAPI`,
+  and stores nothing itself; the Count the bank and alts setting (`list.elsewhere`) turns it off.
+  Without either, every count is the bags alone.
 
-All three are `## OptionalDeps:` lines (load order only); none is a `## Dependencies` line, and each
-is read only behind a presence check. The recipe data itself is LibKa0s-Recipes-1.0's, vendored.
+All six (EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, LootHistory, Syndicator) are
+`## OptionalDeps:` names (load order only); none is a `## Dependencies` line, and each is read only
+behind a presence check. The recipe data itself is LibKa0s-Recipes-1.0's, vendored.
 
 The addon is not published on CurseForge yet: the TOC carries no `X-Curse-Project-ID` (a commented
 line says so, toc-file-§1), and the README carries no published-version badge.

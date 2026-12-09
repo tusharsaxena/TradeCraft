@@ -8,7 +8,7 @@ exclude_files = { "libs/", "docs/audits/", "docs/reviews/", "docs/revendor/", "_
 globals = {
   "TradeCraftDB",                -- the SavedVariables write target
   "TradeCraftPerfDB",            -- the perf capture ring (core/PerfSetup.lua, performance-§5)
-  "StaticPopupDialogs",          -- the reset confirmation (settings/General.lua)
+  "StaticPopupDialogs",          -- the reset confirmations (settings/General.lua, settings/Pages.lua)
   "BINDING_HEADER_TRADECRAFT",   -- the key binding's category title (modules/RecipeTree.lua)
   "UISpecialFrames",             -- Escape closes the Recipe tree window (modules/RecipeTree.lua)
 }

@@ -201,3 +201,54 @@ test("waypoint: a profile switch to one with waypoint.arrow off clears the arrow
     db:SetProfile("Default")
     c.done()
 end)
+
+test("test mode: the waypoint arrow shows its sample under a strip, and off hides it, a real target waiting under it", function()
+    -- red under: an arrow test mode never shows (preview-mode: a HUD display the player drags; the
+    -- library's ShowSample was never called), a sample with no marker (the library's draws none, so
+    -- the host owes the strip: anti-pattern #97), or a sample left up after test mode ends
+    local c = setup()
+    local NS, W = c.NS, c.NS.Waypoint
+    assertTrue(NS.ToggleTestMode(), "on")
+    local a = W:Arrow()
+    assertTrue(a ~= nil and a:SampleShown(), "the arrow shows its sample")
+    local strip = W:Strip()
+    assertTrue(strip ~= nil and strip:IsShown(), "under its test strip")
+    assertTrue(strip == a:SampleStrip(), "the arrow's own strip (WaypointArrow 4's sampleStrip), never a second one")
+    assertTrue(a:Stats().sampleStrip == true, "the arrow reports it shown")
+    assertTrue(W:To(GNOLL), "a real target can be set under the sample")
+    assertTrue(a:SampleShown(), "and waits under it")
+    assertFalse(NS.ToggleTestMode(), "off")
+    assertFalse(a:SampleShown(), "the sample is gone")
+    assertFalse(strip:IsShown(), "and its strip")
+    assertTrue(a:Stats().sampleStrip == false, "the arrow reports it hidden")
+    assertEqual(a:Target().label, "Fixture Gnoll", "the real target is pointed at again")
+    -- the arrow menu's Clear waypoint under the sample ends test mode
+    NS.ToggleTestMode()
+    for _, item in ipairs(a:MenuItems()) do if item.id == "clear" then item.onClick() end end
+    assertFalse(NS.IsTestMode(), "the sample's Clear ends test mode")
+    -- with the arrow row off, test mode builds no arrow and shows no sample
+    local c2 = setup()
+    c2.NS.SetByPath("waypoint.arrow", false)
+    c2.NS.ToggleTestMode()
+    assertEqual(c2.NS.Waypoint:Arrow(), nil, "no arrow built with the row off")
+    c2.NS.ToggleTestMode()
+    c2.done()
+    c.done()
+end)
+
+test("test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it", function()
+    -- red under: a host strip the stand-down forgets (the arrow's Suspend hides its own sampleStrip;
+    -- WaypointArrow 4), or a strip built anew on each sample (two marks on one frame)
+    local c = setup()
+    local NS, W = c.NS, c.NS.Waypoint
+    assertTrue(NS.ToggleTestMode(), "on")
+    local strip = W:Strip()
+    assertTrue(strip ~= nil and strip:IsShown(), "the sample's strip shows")
+    NS.StandDown()
+    assertFalse(strip:IsShown(), "the stand-down hides it")
+    NS.StandUp()
+    assertTrue(NS.ToggleTestMode(), "on again")
+    assertTrue(W:Strip() == strip and strip:IsShown(), "the same strip, shown again")
+    NS.ToggleTestMode()
+    c.done()
+end)

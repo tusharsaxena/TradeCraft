@@ -69,13 +69,16 @@ end
 -- ---------------------------------------------------------------------------------------------
 -- Test mode (preview-mode): session-only, on until turned off, ended by combat. Three surfaces,
 -- one handler: the `test` verb, the launcher's Test mode entry and the Master-controls checkbox.
--- On, the mats bar shows its sample mats under its test strip and the Recipe tree window opens on its
--- sample recipe; off, the window goes back to how the player left it. Nothing is stored.
+-- On, the mats bar shows its sample mats under its test strip and the Recipe tree window and the
+-- shopping window open on their samples, and the waypoint arrow shows its sample; off, each goes back
+-- to how the player left it.
+-- Nothing is stored.
 -- ---------------------------------------------------------------------------------------------
 
 function NS.IsTestMode() return NS.State.testMode == true end
 
 local openedForTest = false   -- test mode put the window up, so turning it off takes it down
+local shopOpenedForTest = false   -- the same for the shopping window (the test-sim re-look's TS-5)
 
 local function announceTestMode(on)
     if NS.bus and NS.MSG then NS.bus:SendMessage(NS.MSG.TEST_MODE_CHANGED, on) end
@@ -91,6 +94,13 @@ local function endTestMode()
         openedForTest = false
         NS.RecipeTree.Hide({ quiet = true })   -- not the player's close: the tree is not kept closed this visit
     end
+    if shopOpenedForTest then
+        shopOpenedForTest = false
+        NS.ShoppingWindow.Hide()
+    else
+        NS.ShoppingWindow.Refresh()   -- the player's own window goes back to their list
+    end
+    NS.Waypoint:HideSample()
     announceTestMode(false)
 end
 
@@ -114,6 +124,9 @@ function NS.ToggleTestMode()
     NS.Debug("Test", "test mode on")
     openedForTest = not NS.RecipeTree.IsShown()
     if openedForTest then NS.RecipeTree.Show({ quiet = true }) end
+    shopOpenedForTest = not NS.ShoppingWindow.IsShown()
+    if shopOpenedForTest then NS.ShoppingWindow.Show() else NS.ShoppingWindow.Refresh() end
+    NS.Waypoint:ShowSample()   -- the arrow's sample under its strip, with the arrow row on (TS-6)
     announceTestMode(true)
     return true
 end
@@ -142,7 +155,7 @@ end
 --- canceled. The latch logs the edge; nothing here logs one of its own.
 function NS.StandDown()
     NS.State.testMode = false
-    openedForTest = false
+    openedForTest, shopOpenedForTest = false, false
     runAll(NS.STAND_DOWN)
     NS.RecipeTree.StandDown()
     NS.TreeNav.CloseMenu()   -- the shared row menu, should a window's hide not have closed it

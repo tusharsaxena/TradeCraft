@@ -40,11 +40,12 @@ Start here, then read the docs:
 Professions window and reads LibKa0s-ForeverDB-1.0 and LibKa0s-Recipes-1.0, whose data exists only
 on WoW Forever. The suite runs under the Forever kit profile only, pinned in-repo by
 `tests/client_pin.lua`, so a bare run is Forever too. Green gate before every commit:
-`KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6) and
-`~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0). The kit bounds the suite on load;
+`KA0S_KIT_CLIENT=forever lua tests/run.lua` (0 failed; clients-§6),
+`~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0) and `python3 tools/seeds/test_matcats.py`
+(the category seed's gate; `docs/testing.md`). The kit bounds the suite on load;
 `luacheck` loads no kit, so it runs through the bounded runner (testing-§15). Never edit `libs/` or
 `tests/_kit/` (vendored; re-vendor instead). Never auto-stage/commit/push and never bump the version
 without an explicit instruction.
 
-Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.129.0 (MIT).
+Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.130.0 (MIT).
 LibKa0s icons: add, cart, chevron-down, chevron-left, chevron-right, chevron-up, clear, close, confirm, copy, dash, external-link, info, lock, move, reset, settings, task, transfer, unlock, volume-high.

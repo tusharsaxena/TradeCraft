@@ -71,7 +71,7 @@ test("test mode: nothing is stored", function()
 end)
 
 -- The mockup (the design's boards: Mats bar, Docked mats tree, Extras), its sample values.
-test("test mode: the bar sample is the mockup's mats, in the default category order", function()
+test("test mode: the bar sample is the mockup's mats, in the default category order under the default setting", function()
     -- red under: the scaffold's six-category sample, or categories out of C.CATEGORIES' order
     local NS = T.newAddon()
     local model, keys, totals = NS.TestMode.BarModel(), {}, {}
@@ -81,8 +81,8 @@ test("test mode: the bar sample is the mockup's mats, in the default category or
     end
     assertEqual(table.concat(keys, ","),
         "Herb,Ore,Bar,Stone,Cloth,Leather,Meat,Fish,Egg,Spice,Elemental,Enchant,Parts")
-    assertEqual(totals.Herb, 34, "Peacebloom 14, Silverleaf 11, Earthroot 6, Mageroyal 3")
-    assertEqual(totals.Cloth, 40, "Linen 32, Wool 8")
+    assertEqual(totals.Herb, 45, "Peacebloom 14, Silverleaf 11, Earthroot 6, Bruiseweed 5, Briarthorn 4, Mageroyal 3, Swiftthistle 2, Stranglekelp 0")
+    assertEqual(totals.Cloth, 1216, "Linen 1208, Wool 8")
     assertEqual(totals.Meat, 10)
     assertEqual(model[1].top.itemID, 2447, "Peacebloom tops Herb")
     -- every sample item is a mat the seed files under the category it is shown in
@@ -243,15 +243,31 @@ test("test mode: a folded tree shows the sample unfolded, and the fold mark move
     RT.Hide()
 end)
 
+-- The sample tree's row for `itemID` in the open view, its parent row unfolded first if need be (a
+-- covered sub-craft, Copper Bar, draws folded, as the live tree does).
+local function rowOf(view, itemID)
+    for _ = 1, 2 do
+        for _, r in ipairs(view:Rows()) do
+            if r.node and r.node.itemID == itemID then return r end
+        end
+        for _, r in ipairs(view:Rows()) do
+            local kids = r.node and r.node.children or {}
+            for _, ch in ipairs(kids) do
+                if ch.itemID == itemID and not view:IsExpanded(r.node.key) then view:Toggle(r.node.key) end
+            end
+        end
+    end
+end
+
 test("test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing", function()
     -- red under: the sample reagent card reading live sources or recipes, no tabs, or a sample row
     -- that sets a waypoint, links or opens a recipe
     local NS = T.enableAddon()
     local L = NS.L
-    local s = NS.TestMode.ReagentLists()
+    local s = NS.TestMode.ReagentLists(2770)
     assertEqual(s.sources.count, 3, "three source rows")
     assertEqual(#s.sources.bands, 2, "in two bands")
-    assertEqual(s.usedIn.count, 2, "two Used in rows")
+    assertEqual(s.usedIn.count, 1, "one Used in row: Smelt Copper")
     local to, links, pins = 0, 0, 0
     NS.Waypoint.To = function() to = to + 1 return true end
     NS.TreeNav.LinkItem = function() links = links + 1 return true end
@@ -259,12 +275,12 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     NS.RecipeTree.PinRecipe = function(...) pins = pins + 1 return pin(...) end
     NS.ToggleTestMode()
     local view = NS.RecipeTree.View()
-    view:Select(view:Rows()[2].node.key)
+    view:Select(rowOf(view, 2770).node.key)
     assertTrue(NS.TreeCard.Head(view):IsShown(), "the header")
     local list = view.cardList
     local tabs = NS.TreeCardList.Tabs(list)
     assertEqual(tabs.sources.count:GetText(), "3")
-    assertEqual(tabs.usedIn.count:GetText(), "2")
+    assertEqual(tabs.usedIn.count:GetText(), "1")
     local rows = NS.TreeCardList.Rows(list)
     assertEqual(rows[1].text, L["Drops"], "the sample's first band")
     local function poke()
@@ -279,9 +295,228 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     end
     poke()
     tabs.usedIn:__fire("OnClick")
-    assertEqual(#NS.TreeCardList.Rows(list), 2, "the two sample recipes")
+    assertEqual(#NS.TreeCardList.Rows(list), 1, "Copper Ore's one sample recipe")
     poke()
     assertEqual(to + links + pins, 0, "nothing acted on")
     assertEqual(list.foot:GetText(), "", "no hint")
     NS.ToggleTestMode()
+end)
+
+test("test mode: each reagent row's card lists that reagent's own sample sources and recipes", function()
+    -- red under: one sample list set handed to every reagent row (TreeCard read ReagentLists() with no
+    -- item, so Tin Bar's card listed Copper Ore's Kobold Tunneler and two Copper Veins)
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    view:Select(rowOf(view, 3576).node.key)
+    local list = view.cardList
+    local text = {}
+    for _, r in ipairs(NS.TreeCardList.Rows(list)) do text[#text + 1] = r.text end
+    local all = table.concat(text, "\n")
+    assertTrue(all:find("Copper Vein", 1, true) == nil, "no Copper Vein on Tin Bar's card:\n" .. all)
+    assertTrue(all:find("Smelt Tin", 1, true) ~= nil, "Tin Bar is crafted by Smelt Tin:\n" .. all)
+    NS.TreeCardList.Tabs(list).usedIn:__fire("OnClick")
+    local used = NS.TreeCardList.Rows(list)
+    assertEqual(#used, 1, "one Used in row")
+    assertEqual(used[1].text, "Smelt Bronze", "Tin Bar goes into Smelt Bronze")
+    view:Select(rowOf(view, 2880).node.key)
+    NS.TreeCardList.Tabs(list).sources:__fire("OnClick")
+    local rows = NS.TreeCardList.Rows(list)
+    assertEqual(#rows, 1, "Weak Flux: no source row")
+    assertEqual(rows[1].text, NS.L["No source recorded"])
+    local none = NS.TestMode.ReagentLists(99999)
+    assertEqual(none.sources.count .. "/" .. none.usedIn.count, "0/0", "an item with no sample set: empty lists")
+    NS.ToggleTestMode()
+end)
+
+-- LibKa0s-Recipes-1.0's Forever table, read as text: recipeID -> { [reagentID] = count }.
+local function forever(ids)
+    local fh = assert(io.open("libs/LibKa0s/RecipesForever.lua", "rb"))
+    local src = fh:read("*a")
+    fh:close()
+    local out = {}
+    for id in pairs(ids) do
+        local rest = src:match("r%(" .. id .. ", [^\"]*\"[^\"]*\", ([^)]*)%)")
+        assert(rest, "recipe " .. id .. " is in RecipesForever.lua")
+        local fields = {}
+        for f in rest:gmatch("[^,%s]+") do fields[#fields + 1] = f end
+        local reagents = {}
+        for i = 2, #fields, 2 do reagents[tonumber(fields[i])] = tonumber(fields[i + 1]) end
+        out[id] = reagents
+    end
+    return out
+end
+
+test("test mode: every sample Used in recipe takes the item it is listed under", function()
+    -- red under: a Used in row whose recipe does not use the item (Rough Copper Bomb listed under
+    -- Copper Ore, where its reagents are Linen Cloth, Copper Bar, Rough Blasting Powder and Handful
+    -- of Copper Bolts), or a sample count that is not the recipe's
+    local NS = T.newAddon()
+    local lists, ids = {}, {}
+    for _, item in ipairs({ 2770, 2840, 2771, 3576, 2841, 2880 }) do
+        lists[item] = NS.TestMode.ReagentLists(item)
+        for _, r in ipairs(lists[item].usedIn.rows) do ids[r.recipeID] = true end
+    end
+    local recipes = forever(ids)
+    for item, l in pairs(lists) do
+        assertTrue(l.usedIn.count > 0, "item " .. item .. " goes into a sample recipe")
+        for _, r in ipairs(l.usedIn.rows) do
+            assertEqual(recipes[r.recipeID][item], r.uses, "recipe " .. r.recipeID .. " takes " .. r.uses .. " of item " .. item)
+        end
+    end
+end)
+
+test("test mode: the reagent sample's zones are the client's map names", function()
+    -- red under: English zone literals (Elwynn Forest, Dun Morogh) where the client can give its own
+    -- map name by uiMapID (localization-§4); the English stays the fallback until the map is read
+    local NS = T.newAddon()
+    local asked = {}
+    local mapName = NS.Compat.MapName
+    NS.Compat.MapName = function(id) asked[#asked + 1] = id return "Fixture Map " .. id end
+    local s = NS.TestMode.ReagentLists(2770)
+    local zones = {}
+    for _, b in ipairs(s.sources.bands) do
+        for _, r in ipairs(b.rows) do zones[#zones + 1] = r.zone end
+    end
+    assertEqual(table.concat(zones, ","), "Fixture Map 1429,Fixture Map 1429,Fixture Map 1426",
+        "Elwynn Forest, Elwynn Forest, Dun Morogh")
+    NS.Compat.MapName = function() return nil end
+    assertEqual(NS.TestMode.ReagentLists(2770).sources.bands[1].rows[1].zone, "Elwynn Forest", "English until read")
+    NS.Compat.MapName = mapName
+    assertTrue(#asked == 3, "each zone asked of the client")
+end)
+
+test("test mode: the bar sample follows bar.order", function()
+    -- red under: a sample fixed in the default order (MB.Model returned it before MB.Order was read), so
+    -- a player who moved a category saw the default order again in test mode
+    local NS = T.enableAddon()
+    local order = NS.MatsBar.Order()
+    local cloth
+    for i, key in ipairs(order) do if key == "Cloth" then cloth = i end end
+    assertTrue(NS.MatsBar.MoveCategoryTo(cloth, 1), "Cloth moved first")
+    assertEqual(NS.TestMode.BarModel()[1].key, "Cloth", "the sample's first category")
+    NS.ToggleTestMode()
+    assertEqual(NS.MatsBar.Model()[1].key, "Cloth", "and the bar's, in test mode")
+    assertEqual(NS.MatsBar.Model()[2].key, "Herb", "the rest keep their order")
+    NS.ToggleTestMode()
+end)
+
+test("test mode: the Herb flyout overflows into rows and shows a grayed mat at 0", function()
+    -- red under: a sample whose categories hold four mats at most (the flyout never passes
+    -- flyColumnMax into rows) with none at 0 (the Always show look never drawn)
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local herb = NS.MatsBar.Icons()[1]
+    assertEqual(NS.MatsBarSlot.Info(herb).cat.key, "Herb", "precondition: Herb first")
+    herb:__fire("OnEnter")
+    local slots = NS.MatsBarBar.FlyoutSlots()
+    assertEqual(#slots, 8, "eight Herb mats in the flyout")
+    assertTrue(NS.MatsBarBar.FlyoutLayout(#slots).cols > 1, "past flyColumnMax: rows, not one column")
+    local zero
+    for _, sl in ipairs(slots) do
+        local info = NS.MatsBarSlot.Info(sl)
+        if info.n == 0 then zero = info.itemID end
+    end
+    assertEqual(zero, 3820, "Stranglekelp at 0, drawn as an Always show mat none of is held")
+    local enchant = {}
+    for _, cat in ipairs(NS.MatsBar.Model()) do
+        if cat.key == "Enchant" then for _, it in ipairs(cat.items) do enchant[it.itemID] = true end end
+    end
+    assertTrue(enchant[10938] and enchant[10940], "Lesser Magic Essence (uncommon) beside Strange Dust (common)")
+    NS.ToggleTestMode()
+end)
+
+test("test mode: a four-digit category total reaches the button's count", function()
+    -- red under: a sample whose largest total is 40, so the count's fit was never seen in test mode
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local text
+    for _, b in ipairs(NS.MatsBar.Icons()) do
+        if NS.MatsBarSlot.Info(b).cat.key == "Cloth" then text = b.count:GetText() end
+    end
+    assertEqual(text, "1216", "Cloth: Linen 1208 and Wool 8")
+    NS.ToggleTestMode()
+end)
+
+test("test mode: the Ready to craft toast previews once with a test marker, and off removes it", function()
+    -- red under: a toast that shows only on a tracked recipe's edge into craftable (the library's
+    -- Toast:Preview never called), a preview line with no test marker, or a preview left up after
+    -- test mode ends
+    local NS, _, m = T.enableAddon()
+    local toast = NS.Tracker:ToastObject()
+    assertTrue(toast ~= nil, "the toast is built (LibKa0s-Toast loads headlessly)")
+    assertEqual(toast:Current(), nil, "no toast before")
+    NS.ToggleTestMode()
+    local payload, key = toast:Current()
+    assertTrue(payload ~= nil, "the preview shows")
+    assertEqual(key, m.LibStub("LibKa0s-Toast-1.0").PREVIEW, "as the library's preview")
+    assertEqual(payload.recipeID .. " x" .. payload.qty, "3938 x3", "the tracker sample's Bronze Tube x3")
+    local line = NS.Tracker.ToastText(payload)
+    assertTrue(line:find(NS.L["Test mode: sample data"], 1, true) == 1, "the line leads with the marker: " .. line)
+    NS.ToggleTestMode()
+    assertEqual(toast:Current(), nil, "off removes it")
+    -- with the toast row off, no preview
+    NS.SetByPath("tracker.toast", false)
+    NS.ToggleTestMode()
+    assertEqual(toast:Current(), nil, "no preview with tracker.toast off")
+    NS.ToggleTestMode()
+end)
+
+test("test mode: the gathered and crafted sample items' tooltip blocks carry their badge tokens", function()
+    -- red under: a tooltip sample for the vendor block alone (Mild Spices), so a player hovering the
+    -- bar's Ore and Bar slots never sees the gathered or crafted badge color in test mode
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local function block(id)
+        local lines = NS.Tooltip.Lines(id, {})
+        assertTrue(lines ~= nil, "item " .. id .. " gets a sample block")
+        assertEqual(lines[1].text, NS.L["Test mode: sample data"], "the marker first")
+        return lines
+    end
+    local ore, bar = block(2770), block(2840)
+    assertEqual(ore[2].token, "tc.badgeGathered", "Copper Ore: the gathered badge")
+    assertEqual(ore[2].kind, "gathered")
+    assertTrue(ore[2].text:find("Elwynn Forest", 1, true) ~= nil, "with its nearest zone: " .. ore[2].text)
+    assertEqual(bar[2].token, "tc.badgeCrafted", "Copper Bar: the crafted badge")
+    assertEqual(bar[2].text, "Crafted · Made by Smelt Copper")
+    assertEqual(#ore .. "," .. #bar, "3,3", "the marker and the two lines each")
+    NS.ToggleTestMode()
+end)
+
+test("test mode: the composed row declares default = false itself (OptionsComposeMaster 2)", function()
+    -- red under: LibKa0s-Options-1.0's OptionsComposeMaster minor 1, whose Test mode row carried no
+    -- default, so Reset all settings never reached it (options-ui-§15) and the host had to patch
+    -- row.default; or a host patch that diverges from the library's value
+    local NS = T.NS
+    local rows = NS.Helpers.MasterControls({
+        prefix = "", page = "general", addonName = "Fixture", testModePath = "state.testMode",
+        onResetAll = function() end,
+    })
+    local composed
+    for _, row in ipairs(rows) do if row.path == "state.testMode" then composed = row end end
+    assertTrue(composed ~= nil, "the composer emits the Test mode row")
+    assertTrue(composed.sessionOnly == true, "session-only")
+    assertEqual(composed.default, false, "the library declares default = false")
+    for _, row in ipairs(NS.Schema) do
+        if row.path == "state.testMode" then assertEqual(row.default, false, "and the registered row keeps it") end
+    end
+end)
+
+test("test mode: Reset all settings ends it", function()
+    -- red under: a reset that leaves test mode on, its samples drawn (preview-mode: the mode ends by its
+    -- switch, combat or Reset all settings). It pins behavior the code already has (testing-§13), so a
+    -- first green run is expected.
+    local NS = T.enableAddon()
+    NS.db.char = NS.db.char or {}   -- the kit's AceDB fake models no `char` table
+    NS.ToggleTestMode()
+    assertTrue(NS.IsTestMode(), "precondition: on")
+    -- the reset re-arms the first-run picker, whose preview is test mode: keep it from opening
+    local maybe = NS.MaybeShowSkinPicker
+    NS.MaybeShowSkinPicker = function() end
+    NS.Helpers.RestoreAllDefaults()
+    NS.MaybeShowSkinPicker = maybe
+    assertFalse(NS.IsTestMode(), "the reset ended test mode")
+    assertFalse(NS.RecipeTree.IsShown(), "the window it opened is down")
+    assertFalse(NS.Tracker.IsShown(), "the tracker's sample is gone")
+    assertFalse(NS.ShoppingWindow.IsShown(), "and the shopping window's")
 end)

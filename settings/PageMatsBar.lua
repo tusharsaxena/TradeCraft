@@ -1,20 +1,24 @@
 local addonName, NS = ...
 -- settings/PageMatsBar.lua — the Mats bar page's rows and its two host tabs (the window redo's R5,
--- spec 8), out of settings/Pages.lua, which builds the page. Four tabs, one per schema group:
+-- spec 8; laid out again by the settings rework, docs/settings-rework/2026-12-09/), out of
+-- settings/Pages.lua, which builds the page. Five tabs, one per schema group:
 --
---   Layout   the bar (its switch, layout, which way it grows and wraps, icon size, spacing, padding,
---            the grid's sort and the Master controls' Scale) and the flyout (how it opens, which way
---            its icons grow, its column and rows, sort, scale, gap and close delay)
+--   General  Show the mats bar (the page's switch, unheaded, options-ui-§7 and §14), then Visibility:
+--            when the bar shows (always, out of combat only, on hover), its combat and faded opacity,
+--            and the Master controls' Opacity
+--   Layout   the bar (layout, which way it grows and wraps, icon size, spacing, padding, the grid's
+--            sort and the Master controls' Scale) and the flyout (how it opens, which way its icons
+--            grow, its column and rows, sort, scale, gap and close delay); the wrap rows and the
+--            flyout are hidden under the grid, the grid's sort under the bar (options-ui-§22)
 --   Look     backdrop and border (each on or off, a color with its Use the skin's color companion,
---            the thickness, the fade and the Master controls' Opacity), the slots (edge, zoom, count,
---            labels), when to show the bar (always, out of combat only, on hover; the combat alpha)
---            and the accents
+--            the thickness) and the slots (edge, zoom, count, labels, the category accents)
 --
 -- The border block is written here, not composed by O.BorderGroup (options-ui-§16, anti-pattern #73):
 -- a documented deviation (docs/ARCHITECTURE.md), because the bar draws no border-style picker and no
 -- class color, and the composer's swatch tooltip names a class-color companion the bar has not got.
 -- Each color follows the skin through its `<color>FromSkin` bool (skinning-§6), as the composer's
--- would; every row but Show the mats bar is dimmed while the bar is off (offOr).
+-- would; every row but Show the mats bar is dimmed while the bar is off (offOr), and its tooltip
+-- says so (options-ui-§21, Dependent rows: needsBar below).
 --   Items    Bar shows, Always show, Never show, the category overrides and the player's own
 --            categories (the window redo's R6): settings/PageMatsBarItems.lua's rows and tab
 --   Order    the category order (bar.order, the player's own categories among the built-in ones), a
@@ -34,9 +38,9 @@ local P = NS.defaults.profile
 local M = NS.Settings.RowMakers
 local Items = NS.Settings.MatsBarItems
 
-local LAYOUT, LOOK, ITEMS, ORDER_TAB = L["Layout"], L["Look"], L["Items"], L["Order"]
-local BAR_SUB, FLYOUT_SUB = L["Bar"], L["Flyout"]
-local BORDER_SUB, SLOTS_SUB, SHOW_SUB, COLORS_SUB = L["Backdrop and border"], L["Slots"], L["When to show"], L["Colors"]
+local GENERAL, LAYOUT, LOOK, ITEMS, ORDER_TAB = L["General"], L["Layout"], L["Look"], L["Items"], L["Order"]
+local VISIBILITY_SUB, BAR_SUB, FLYOUT_SUB = L["Visibility"], L["Bar"], L["Flyout"]
+local BORDER_SUB, SLOTS_SUB = L["Backdrop and border"], L["Slots"]
 
 -- A mats bar change rebuilds the bar.
 local function barChanged() NS.MatsBar.ApplySettings() end
@@ -69,10 +73,15 @@ local function offOr(also)
     end
 end
 
-local function isGrid() return NS.GetSetting("bar.layout") == "grid" end
 local function settingIs(path, value) return function() return NS.GetSetting(path) == value end end
 local function settingNot(path, value) return function() return NS.GetSetting(path) ~= value end end
-local function either(a, b) return function() return a() or b() end end
+
+-- The rows one layout uses and the other does not: hidden, not dimmed, under the layout that leaves
+-- them unread (options-ui-§22: the bar's wrap and flyout under the grid, the grid's sort under the bar).
+-- The library drops a row whose `shownWhen` fails from the render and redraws the page once when
+-- bar.layout changes; the row stays in the schema, so the CLI, the resets and Defaults still reach it.
+local BAR_ONLY = { path = "bar.layout", equals = "bar" }
+local GRID_ONLY = { path = "bar.layout", equals = "grid" }
 
 local DIRECTIONS = M.choices{ "right", L["Right"], "left", L["Left"], "up", L["Up"], "down", L["Down"] }
 local ACROSS_ROW = M.choices{ "down", L["Down"], "up", L["Up"] }
@@ -100,33 +109,32 @@ end
 
 local function barLayoutRows(on)
     local sub = M.with(on, { subgroup = BAR_SUB, disabledIf = offOr() })
-    local wrap = M.with(sub, { disabledIf = offOr(isGrid) })
-    M.bool("bar.enabled", P.bar.enabled, L["Show the mats bar"],
-        L["Show a bar of the trade goods in your bags, one icon per category."], M.with(on, { subgroup = BAR_SUB }))
+    local wrap = M.with(sub, { shownWhen = BAR_ONLY })
     M.pick("bar.layout", P.bar.layout, M.choices{ "bar", L["Bar"], "grid", L["Grid"] }, L["Layout"],
         L["A row of categories with a flyout each, or a grid of every item."], sub)
     M.pick("bar.grow", P.bar.grow, DIRECTIONS, L["Bar grows"],
         L["Which way the bar adds buttons from its first category. The grid takes only whether this runs across or down: Up or Down lays its rows as columns."],
         M.with(sub, { onChange = growChanged }))
-    M.slider("bar.wrapAfter", P.bar.wrapAfter, 0, 24, 1, L["Buttons before wrap"],
+    M.slider("bar.wrapAfter", P.bar.wrapAfter, 0, 24, 1, L["Buttons before wrap (0 = never)"],
         L["How many buttons stand in a line before the bar starts another. 0 never wraps. The grid never wraps."],
         M.with(wrap, { validate = M.wholeIn(0, 24) }))
     M.pick("bar.wrapGrow", P.bar.wrapGrow, DIRECTIONS, L["Wrap grows"],
         L["Which way each new line of buttons goes, across the way the bar grows."],
         M.with(sub, { values = wrapChoices, validate = oneOfDirections,
-            disabledIf = offOr(either(isGrid, settingIs("bar.wrapAfter", 0))) }))
-    M.slider("bar.iconSize", P.bar.iconSize, 24, 64, 1, L["Icon size"], L["The size of each icon, in pixels."],
+            shownWhen = BAR_ONLY, disabledIf = offOr(settingIs("bar.wrapAfter", 0)) }))
+    M.slider("bar.iconSize", P.bar.iconSize, 24, 64, 1, L["Icon size (px)"], L["The size of each icon."],
         M.with(sub, { validate = M.wholeIn(24, 64) }))
-    M.slider("bar.spacing", P.bar.spacing, 0, 16, 1, L["Spacing"], L["The gap between icons, in pixels."],
+    M.slider("bar.spacing", P.bar.spacing, 0, 16, 1, L["Spacing (px)"], L["The gap between icons."],
         M.with(sub, { validate = M.wholeIn(0, 16) }))
-    M.slider("bar.padding", P.bar.padding, 0, 16, 1, L["Padding"],
-        L["The space between the bar's edge and its icons, in pixels."], M.with(sub, { validate = M.wholeIn(0, 16) }))
+    M.slider("bar.padding", P.bar.padding, 0, 16, 1, L["Padding (px)"],
+        L["The space between the bar's edge and its icons."], M.with(sub, { validate = M.wholeIn(0, 16) }))
     M.pick("bar.gridSort", P.bar.gridSort, M.choices{ "count", L["Most held first"], "name", L["By name"] },
-        L["Sort the grid"], L["How the grid orders the items in each category's row."], sub)
+        L["Sort the grid"], L["How the grid orders the items in each category's row."],
+        M.with(sub, { shownWhen = GRID_ONLY }))
 end
 
 local function flyoutRows(on)
-    local fly = M.with(on, { subgroup = FLYOUT_SUB, disabledIf = offOr(isGrid) })
+    local fly = M.with(on, { subgroup = FLYOUT_SUB, disabledIf = offOr(), shownWhen = BAR_ONLY })
     M.pick("bar.flyout", P.bar.flyout, M.choices{ "hover", L["On hover"], "click", L["On click"] },
         L["Opens on"], L["Whether a category's items open when you point at it or when you click it."], fly)
     M.pick("bar.flyGrow", P.bar.flyGrow,
@@ -141,12 +149,12 @@ local function flyoutRows(on)
     M.pick("bar.flySort", P.bar.flySort,
         M.choices{ "count", L["Biggest stack first"], "name", L["By name"], "quality", L["By quality"] },
         L["Sort"], L["How a category's items are ordered, the first nearest its button."], fly)
-    M.slider("bar.flyScale", P.bar.flyScale, 0.5, 2, 0.05, L["Flyout scale"],
-        L["The flyout's size against the bar's."], M.with(fly, { isPercent = true }))
-    M.slider("bar.flyGap", P.bar.flyGap, 0, 16, 1, L["Gap from the bar"],
-        L["The space between a category's button and its flyout, in pixels."], M.with(fly, { validate = M.wholeIn(0, 16) }))
-    M.slider("bar.flyCloseDelay", P.bar.flyCloseDelay, 0, 2, 0.1, L["Close after leaving"],
-        L["How long a flyout opened on hover stays up after the pointer leaves it, in seconds."], fly)
+    M.slider("bar.flyScale", P.bar.flyScale, 0.5, 2, 0.05, L["Flyout scale (%)"],
+        L["The flyout's size against the bar's."], M.with(fly, { isPercent = true, masterTail = "scale" }))
+    M.slider("bar.flyGap", P.bar.flyGap, 0, 16, 1, L["Gap from the bar (px)"],
+        L["The space between a category's button and its flyout."], M.with(fly, { validate = M.wholeIn(0, 16) }))
+    M.slider("bar.flyCloseDelay", P.bar.flyCloseDelay, 0, 2, 0.1, L["Close after leaving (seconds)"],
+        L["How long a flyout opened on hover stays up after the pointer leaves it."], fly)
 end
 
 -- Bar border under a skin whose real border style wins (thickness 0: the skin's border): the toggle
@@ -154,30 +162,34 @@ end
 local function skinStyleWins() return NS.MatsBarSlot.SkinBorderWins() end
 
 local function borderRows(on)
+    -- Each toggle is solo and each swatch opens its own line (startsLine), so a swatch sits beside its
+    -- own Use the skin's color (D-4 of the settings rework), and a later Use class color (options-ui-§17)
+    -- can take the cell right of the swatch with no other row moving: Use the skin's color then flows to
+    -- the next line.
     local edge = M.with(on, { subgroup = BORDER_SUB })
-    M.bool("bar.backdrop", P.bar.backdrop, L["Bar backdrop"], L["Fill the bar and its flyouts behind the icons."], edge)
+    M.bool("bar.backdrop", P.bar.backdrop, L["Bar backdrop"], L["Fill the bar and its flyouts behind the icons."],
+        M.with(edge, { solo = true }))
     M.color("bar.backdropColor", P.bar.backdropColor, L["Backdrop color"],
         L["The backdrop's color, drawn while Use the skin's color beside it is off."],
-        M.with(edge, { disabledIf = offOr(settingNot("bar.backdrop", true)) }))
+        M.with(edge, { startsLine = true, disabledIf = offOr(settingNot("bar.backdrop", true)) }))
     M.bool("bar.backdropColorFromSkin", P.bar.backdropColorFromSkin, L["Use the skin's color"],
         L["Draw the backdrop in the skin's color. The Backdrop color swatch is not read while this is on."],
         M.with(edge, { disabledIf = offOr(settingNot("bar.backdrop", true)) }))
     M.bool("bar.border", P.bar.border, L["Bar border"],
         L["Draw an edge around the bar and its flyouts. A skin with a border style of its own draws it while Border thickness is 0."],
-        M.with(edge, { disabledIf = offOr(skinStyleWins), skinValue = function() return skinStyleWins() or nil end }))
+        M.with(edge, { solo = true, disabledIf = offOr(skinStyleWins),
+            skinValue = function() return skinStyleWins() or nil end }))
     local bordered = M.with(edge, { disabledIf = offOr(function()
         return NS.GetSetting("bar.border") ~= true and not skinStyleWins()
     end) })
     M.color("bar.borderColor", P.bar.borderColor, L["Border color"],
-        L["The border's color, drawn while Use the skin's color beside it is off."], bordered)
+        L["The border's color, drawn while Use the skin's color beside it is off."],
+        M.with(bordered, { startsLine = true }))
     M.bool("bar.borderColorFromSkin", P.bar.borderColorFromSkin, L["Use the skin's color"],
         L["Draw the border in the skin's color. The Border color swatch is not read while this is on."], bordered)
-    M.slider("bar.borderSize", P.bar.borderSize, 0, 8, 1, L["Border thickness"],
-        L["The border's width in pixels. 0 keeps the skin's own border."],
+    M.slider("bar.borderSize", P.bar.borderSize, 0, 8, 1, L["Border thickness (px, 0 = the skin's)"],
+        L["The border's width. 0 keeps the skin's own border."],
         M.with(bordered, { validate = M.wholeIn(0, 8) }))
-    M.slider("bar.fadeAlpha", P.bar.fadeAlpha, 0, 1, 0.05, L["Fade when not hovered"],
-        L["How opaque the bar is while you are not pointing at it or its open flyout. 100% does not fade."],
-        M.with(edge, { isPercent = true }))
 end
 
 local function slotRows(on)
@@ -185,8 +197,8 @@ local function slotRows(on)
     M.pick("bar.slotBorder", P.bar.slotBorder,
         M.choices{ "skin", L["The skin's edge"], "quality", L["Item quality"], "category", L["Category"] },
         L["Slot border"], L["The color of each icon's edge: the skin's HUD edge, the item's quality, or its category's accent."], slot)
-    M.slider("bar.iconZoom", P.bar.iconZoom, 0, 25, 1, L["Icon zoom"],
-        L["How much of each icon's art is cut off each side, in percent, so its own dark rim does not read as a second edge."],
+    M.slider("bar.iconZoom", P.bar.iconZoom, 0, 25, 1, L["Icon zoom (%)"],
+        L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge."],
         M.with(slot, { validate = M.wholeIn(0, 25) }))
     M.bool("bar.counts", P.bar.counts, L["Show counts"], L["Write how many you hold on each icon."], slot)
     M.pick("bar.countPoint", P.bar.countPoint,
@@ -203,31 +215,63 @@ local function slotRows(on)
     M.slider("bar.labelSize", P.bar.labelSize, 6, 16, 1, L["Label size"],
         L["The size of the category names, before the skin's HUD text size scales it."],
         M.with(label, { validate = M.wholeIn(6, 16) }))
+    M.bool("bar.accents", P.bar.accents, L["Category accents"],
+        L["Write each category's name in its category's color."], slot)
 end
 
-local function showRows(on)
-    local show = M.with(on, { subgroup = SHOW_SUB })
+-- The General tab: the page's switch, unheaded, then when and how strongly the bar is seen.
+local function generalRows(on)
+    M.bool("bar.enabled", P.bar.enabled, L["Show the mats bar"],
+        L["Show a bar of the trade goods in your bags, one icon per category."], on)
+    local vis = M.with(on, { subgroup = VISIBILITY_SUB, disabledIf = offOr() })
     M.pick("bar.show", P.bar.show,
         M.choices{ "always", L["Always"], "nocombat", L["Out of combat only"], "hover", L["On hover"] },
-        L["Show the bar"],
-        L["When the bar is seen: always, only out of combat, or only while you point at it. The Master controls' visibility applies as well, so Out of combat only with its In combat never shows the bar."], show)
-    M.slider("bar.combatAlpha", P.bar.combatAlpha, 0, 1, 0.05, L["In combat"],
-        L["How opaque the bar is in combat. 100% does not change it."], M.with(show, { isPercent = true }))
-    M.bool("bar.accents", P.bar.accents, L["Category accents"],
-        L["Write each category's name in its category's color."], M.with(on, { subgroup = COLORS_SUB }))
+        L["When the bar shows"],
+        L["When the bar is seen: always, only out of combat, or only while you point at it. General visibility on the General page > Master controls applies as well, so Out of combat only with its Only in combat never shows the bar."], vis)
+    M.slider("bar.combatAlpha", P.bar.combatAlpha, 0, 1, 0.05, L["Combat opacity (%)"],
+        L["How opaque the bar is in combat. 100% does not change it."],
+        M.with(vis, { isPercent = true, masterTail = "alpha" }))
+    M.slider("bar.fadeAlpha", P.bar.fadeAlpha, 0, 1, 0.05, L["Faded opacity (%)"],
+        L["How opaque the bar is while you are not pointing at it or its open flyout. 100% does not fade."],
+        M.with(vis, { isPercent = true, masterTail = "alpha" }))
+end
+
+-- The tails a row's tooltip ends with (options-ui-§21): the switch it needs, named with its location
+-- off the General tab (Dependent rows), then the Master row that multiplies it, last (Rows a Master
+-- row multiplies). A function tooltip (LibKa0s#133), so the base sentence stays an enUS key.
+local NEEDS_HERE = L["Needs Show the mats bar."]
+local NEEDS_ELSEWHERE = L["Needs Show the mats bar (Mats bar > General)."]
+local MULTIPLIED = { scale = L["Multiplied by Master scale on the General page > Master controls."],
+                     alpha = L["Multiplied by Master opacity on the General page > Master controls."] }
+
+local function needsBar(row)
+    local base, tail = row.tooltip, row.group == GENERAL and NEEDS_HERE or NEEDS_ELSEWHERE
+    local multiplied = MULTIPLIED[row.masterTail]
+    row.masterTail = nil
+    row.tooltip = function(...)
+        local text = type(base) == "function" and base(...) or base
+        text = L["%s %s"]:format(text, tail)
+        return multiplied and L["%s %s"]:format(text, multiplied) or text
+    end
 end
 
 local function rows()
     local on = { page = "bar", onChange = barChanged }
-    barLayoutRows(M.with(on, { group = LAYOUT }))
-    flyoutRows(M.with(on, { group = LAYOUT }))
-    local look = M.with(on, { group = LOOK, disabledIf = offOr() })
-    borderRows(look)
-    slotRows(look)
-    showRows(look)
-    -- The Items tab's rows (settings/PageMatsBarItems.lua) and the category order: tables written
-    -- whole through the seam, drawn by the page's own tabs, never by the flow engine.
-    Items.Rows(M.with(on, { group = ITEMS, disabledIf = offOr() }))
+    local declared = M.Collect(function()
+        generalRows(M.with(on, { group = GENERAL }))
+        barLayoutRows(M.with(on, { group = LAYOUT }))
+        flyoutRows(M.with(on, { group = LAYOUT }))
+        local look = M.with(on, { group = LOOK, disabledIf = offOr() })
+        borderRows(look)
+        slotRows(look)
+        -- The Items tab's rows (settings/PageMatsBarItems.lua) and the category order: tables written
+        -- whole through the seam, drawn by the page's own tabs, never by the flow engine.
+        Items.Rows(M.with(on, { group = ITEMS, disabledIf = offOr() }))
+    end)
+    for _, row in ipairs(declared) do
+        if row.path ~= "bar.enabled" and row.type ~= "map" then needsBar(row) end
+        M.add(row)
+    end
     M.map("bar.order", P.bar.order, isOrder, L["Category order"],
         L["The order both layouts list the categories in."], M.with(on, { group = ORDER_TAB }))
 end
@@ -386,6 +430,7 @@ NS.Settings.MatsBarPage = {
     OrderRows = function() return drawn end,
     opts = {
         tabs = { { key = ITEMS, render = Items.Render }, { key = ORDER_TAB, render = orderTab } },
-        afterSubgroup = { [BAR_SUB] = mirror("scale", LAYOUT, BAR_SUB), [BORDER_SUB] = mirror("alpha", LOOK, BORDER_SUB) },
+        afterSubgroup = { [VISIBILITY_SUB] = mirror("alpha", GENERAL, VISIBILITY_SUB),
+                          [BAR_SUB] = mirror("scale", LAYOUT, BAR_SUB) },
     },
 }

@@ -155,7 +155,7 @@ end)
 
 test("known: a secret ready, linked or learned flag is false, with no error and no write", function()
     -- red under: a secret compared with == true before IsSecret (Compat's rule)
-    local restore = T.kit.installSecretValue()
+    local restore = T.installSecretValue()
     local c = Core.new(T)
     openProfession(c.m, { R1 })
     c.m.C_TradeSkillUI.GetRecipeInfo = function(id) return { recipeID = id, learned = T.secret(true) } end

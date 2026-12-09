@@ -33,7 +33,10 @@ local addonName, NS = ...
 -- TEST MODE (preview-mode, the plan's M8): the list shows test mode's sample (modules/TestMode.lua,
 -- the mockup's Bronze Tube x3) in place of the tracked recipes, under LibKa0s-Widgets' test strip
 -- docked on its top edge (`dock = "hud"`), and goes back to the real list when test mode ends. The
--- sample is never stored, never re-checked and never toasts.
+-- sample is never stored, never re-checked and never toasts on an edge. Instead, turning test mode on
+-- previews the toast once (Toast:Preview, with `tracker.toast` on: the test-sim re-look's TS-7) with the
+-- sample's recipe, its line led by the test marker (a toast is neither a window nor a HUD display, so
+-- the marker is a line prefix, as the tooltip block's is); ending test mode removes Toast.PREVIEW.
 --
 -- Nothing here is protected: the list and its toast are plain frames and work the same in combat.
 -- The stand-down hides the list and clears the toast; the stand-up paints it again.
@@ -84,6 +87,16 @@ end
 
 -- ── the toast ───────────────────────────────────────────────────────────────────────────────
 
+--- A toast's line for `payload`: "Ready to craft: <recipe> ×N", led by the test marker for test mode's
+--- preview.
+--- @param payload table { recipeID, qty, name (the English stand-in), test }
+--- @return string
+function TR.ToastText(payload)
+    local text = L["Ready to craft: %s ×%d"]:format(recipeName(payload.recipeID, payload.name), payload.qty)
+    if payload.test then text = L["%s · %s"]:format(L["Test mode: sample data"], text) end
+    return text
+end
+
 local function buildToast(f, payload)
     if not f.line then
         f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
@@ -91,7 +104,7 @@ local function buildToast(f, payload)
         f.line:SetPoint("RIGHT", f, "RIGHT", -28, 0)
         NS.Skin.Text(f.line, "body")
     end
-    f.line:SetText(L["Ready to craft: %s ×%d"]:format(recipeName(payload.recipeID), payload.qty))
+    f.line:SetText(TR.ToastText(payload))
     return nil, 40
 end
 
@@ -437,7 +450,16 @@ if target then
     target:RegisterMessage(NS.MSG.TRACK_ADD, function(_, recipeID, qty) TR:Add(recipeID, qty) end)
     target:RegisterMessage(NS.MSG.BAGS_CHANGED, recheck)
     target:RegisterMessage(NS.MSG.KNOWN_CHANGED, recheck)
-    target:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, function() TR.Refresh() end)
+    target:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, function(_, on)
+        TR.Refresh()
+        if not toast then return end
+        if on and NS.GetSetting("tracker.toast") == true then
+            local s = NS.TestMode.Tracked()[1]
+            toast:Preview({ recipeID = s.recipeID, qty = s.qty, name = s.name, test = true })
+        elseif not on then
+            toast:Remove(Toast.PREVIEW)
+        end
+    end)
 end
 
 -- An item the painted list waits on loaded: one repaint next frame (a failed load repaints nothing).

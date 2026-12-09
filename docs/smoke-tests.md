@@ -16,7 +16,7 @@ free number in its theme, and a retired number is never reused.
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..17 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17) |
-| BAR-1..28 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's four tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and when to show; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28) |
+| BAR-1..29 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..16 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16) |
@@ -25,7 +25,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip |
+| TEST-1..4 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4) |
 | DIAG-1..3 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -290,7 +290,7 @@ plan's M4, and CARD with its M5.
 - **BAR-5. Bag scan.** Carry herbs, ore, cloth and a weapon, two stacks of one herb among them → one
   button per category you hold, in Herb, Ore, Bar, Stone, Cloth, ... order, each with its most-held
   mat's icon, the category's total (both herb stacks summed) and its name under it; no button for the
-  weapon or for a category you hold nothing of. At the smallest Icon size each label stays on one line
+  weapon or for a category you hold nothing of. At the smallest Icon size (px) each label stays on one line
   and never runs into its neighbor's. Loot or sell a mat → the bar follows within a moment.
   Check whether the reagent bag's mats count (`/tc probe` → `Enum.BagIndex.ReagentBag`). Result:
 - **BAR-6. Flyout.** Point at a category → the flyout opens over it, with no header and no hint
@@ -360,46 +360,58 @@ plan's M4, and CARD with its M5.
 - **BAR-17. The drag strip's title.** `/tc unlock` → the bar's drag strip reads `TradeCraft - Mats
   bar` (no "Ka0s"), and pointing at the strip shows the same title over "Drag to move the mats bar.";
   `/tc lock` hides it. Result:
-- **BAR-18. The Mats bar page's four tabs** (the window redo's R5). Open Mats bar → the tabs read
-  Layout, Look, Items and Order. Layout shows a Bar block (Show the mats bar, Layout, Bar grows,
-  Buttons before wrap, Wrap grows, Icon size, Spacing, Padding, Sort the grid, Scale) and a Flyout
-  block (Opens on, Icons grow, Column holds up to, Then rows of, Sort, Flyout scale, Gap from the
-  bar, Close after leaving); Look shows Backdrop and border (each color with Use the skin's color,
-  Fade when not hovered beside Opacity), Slots, When to show and Colors. Moving Scale or Opacity here
-  moves General's Master controls slider too. Turn Show the mats bar off → every other row dims.
-  Layout Grid → Buttons before wrap, Wrap grows and the Flyout block dim. Result:
+- **BAR-18. The Mats bar page's five tabs** (the window redo's R5; rewritten by the settings rework,
+  2026-12-09). Open Mats bar → the tabs read General, Layout, Look, Items and Order. General shows
+  Show the mats bar alone at the top with no heading over it, then a Visibility block (When the bar
+  shows, Combat opacity (%), Faded opacity (%) beside it on the next line, then Opacity). Layout shows a
+  Bar block (Layout, Bar grows, Buttons before wrap (0 = never), Wrap grows, Icon size (px), Spacing
+  (px), Padding (px), Sort the grid, Scale) and a Flyout block (Opens on, Icons grow, Column holds up
+  to, Then rows of, Sort, Flyout scale (%), Gap from the bar (px), Close after leaving (seconds)); Look
+  shows Backdrop and border (Bar backdrop alone, Backdrop color beside its own Use the skin's color,
+  Bar border alone, Border color beside its own Use the skin's color, Border thickness (px, 0 = the
+  skin's)) and Slots, Category accents last. Moving Scale or Opacity here moves General's Master
+  controls slider too. Turn Show the mats bar off → every other row on every tab dims, and pointing at
+  one on Layout says Needs Show the mats bar (Mats bar > General). Point at Defaults → its first
+  sentence names Always show, Never show, the moved mats, My categories and the category order.
+  Layout Grid → Buttons before wrap, Wrap grows and the whole Flyout block (its heading too) are gone,
+  Sort the grid appears, and Scale is still drawn once, last on the tab; Layout Bar → they are back,
+  Sort the grid is gone, and Scale sits right after Padding (px). Result:
 - **BAR-19. Grow and wrap.** With five or more categories held: Bar grows Left → the first category
   is at the right end; Up and Down → one column, the first at the bottom or the top. Set Buttons
-  before wrap to 2 → the bar breaks into lines of two, the next line below (Wrap grows Down) or above
+  before wrap (0 = never) to 2 → the bar breaks into lines of two, the next line below (Wrap grows Down) or above
   (Up); with Bar grows Down, Wrap grows offers Right and Left only and shows one of them (never
-  blank). Padding 12 → the icons sit further
+  blank). Padding (px) 12 → the icons sit further
   in from the backdrop's edge. Reopen the page with a profile last saved by v0.2.0 with Orientation
   Vertical → Bar grows reads Down and Wrap grows Right, and the bar is still a column. Result:
 - **BAR-20. The flyout's settings.** Icons grow Left (and Up, Down, Right) → every flyout opens that
   way wherever the bar sits; Away from the screen edge → the v0.2.0 rule. Column holds up to 3, Then
   rows of 2 → four herbs open as two rows of two. Sort By name, then By quality → the first slot next
-  to the button follows. Flyout scale 150% → the flyout is larger than the bar; Gap from the bar 12 →
-  it stands off, the same distance at Flyout scale 50% and 200% (a downward flyout still clears
-  the category name); Close after leaving 1.5 → a hover flyout lingers that long. Result:
+  to the button follows. Flyout scale (%) 150% → the flyout is larger than the bar; Gap from the bar
+  (px) 12 → it stands off, the same distance at Flyout scale 50% and 200% (a downward flyout still
+  clears the category name); Close after leaving (seconds) 1.5 → a hover flyout lingers that long.
+  Result:
 - **BAR-21. Backdrop, border and slot colors, through a skin switch.** Both Use the skin's color
   boxes are ticked and the bar wears the skin's backdrop and border. Pick a red backdrop and a green
   border → nothing changes while the boxes are ticked; untick both → the bar and its flyout take red
   and green; switch skins → both stay red and green while the icons and labels follow the new skin;
   tick Use the skin's color again → that color is back on the skin, with the Never show list and the
   category order untouched. Open a swatch and cancel → nothing changes. Bar backdrop off → no fill,
-  the edge stays; under Ka0s Default Bar border off → no edge; Border thickness 3 → a thicker flat
+  the edge stays; under Ka0s Default Bar border off → no edge; Border thickness (px, 0 = the skin's) 3 → a thicker flat
   edge. Under WoW Default with thickness 0 → its tooltip border draws and Bar border reads ticked and
   dimmed. `/tc probe` lists `C_Item.GetItemQualityByID` and `C_Item.GetItemQualityColor`. Slot border Item quality → each slot edged in its
   item's quality color; Category → in its category's accent (herbs green, cloth tan), the same hue
-  under every skin (metal and parts stay apart); Icon zoom 0 → the icons' dark rims show, 20 → they crop tighter. Count position
+  under every skin (metal and parts stay apart); Icon zoom (%) 0 → the icons' dark rims show, 20 → they crop tighter. Count position
   Top left, Label position Above the slot, Label size 14, Label text Short name (Elem., Ench., Leath.)
   and Category accents each show at once. Result:
-- **BAR-22. When to show.** Fade when not hovered 40% → the bar dims until the pointer is over it, a
-  slot or the open flyout, and comes back on leaving; moving from a category into its flyout, and
-  through the close delay after leaving it, the bar does not flicker out. Show the bar On hover → it is unseen until
-  pointed at (still there to point at), and `/tc unlock` shows it in full to be placed. In combat 30%
-  → it dims as a fight starts and comes back after. Out of combat only → it hides the moment a fight
-  starts, with no taint or blocked-action message, and returns after. Result:
+- **BAR-22. Visibility** (rewritten by the settings rework, 2026-12-09: the rows moved to Mats bar >
+  General > Visibility). Faded opacity (%) 40% → the bar dims until the pointer is over it, a slot or
+  the open flyout, and comes back on leaving; moving from a category into its flyout, and through the
+  close delay after leaving it, the bar does not flicker out. When the bar shows On hover → it is
+  unseen until pointed at (still there to point at), and `/tc unlock` shows it in full to be placed.
+  Combat opacity (%) 30% → it dims as a fight starts and comes back after. Out of combat only → it
+  hides the moment a fight starts, with no taint or blocked-action message, and returns after. Point
+  at Faded opacity (%) → its tooltip ends Multiplied by Master opacity on the General page > Master
+  controls. Result:
 - **BAR-23. Always show and Bar shows** (the window redo's R6, spec 9). Mats bar → Items: the tab
   reads Which items (Bar shows), Always show, Never show, Category for an item and My categories.
   Type the name of a mat in your bags into Always show's box and press Enter → it is listed with its
@@ -409,7 +421,7 @@ plan's M4, and CARD with its M5.
   none of (by id) → it stands on the bar at 0, desaturated, in its category's flyout or grid row;
   loot one → it takes its color and its count. Bar shows Only my Always show list → only those mats
   remain; remove them all → the bar stays on screen with one line, `Always show is empty. Add mats
-  on the Mats bar settings' Items tab.`, nothing cut or overlapping. Back to Every mat I hold → the
+  on Mats bar > Items.`, nothing cut or overlapping. Back to Every mat I hold → the
   bar is as before. Turn Show the mats bar off → every editor on the Items tab is grayed out. Result:
 - **BAR-24. Never show with its add box.** Type a mat's name into Never show's box → it leaves the
   bar and, if it was on Always show, leaves that list. Hide an item that is not a mat (a sword) →
@@ -447,6 +459,13 @@ plan's M4, and CARD with its M5.
   bar page's Order tab → an 8 px gap, the same as under a settings row, separates the note (`Both
   layouts list the categories in this order. ...`) from the first drag row; the note no longer
   touches it. Result:
+- **BAR-29. The Mats bar page's Defaults asks first** (options-ui-§13, LibKa0s v1.130.0's
+  `O.RefuseInCombat`). Put a mat on Always show and move another to a different category, then press
+  the Mats bar page's Defaults → a Yes / No popup names the page and Always show, Never show, the moved
+  mats, My categories and the category order, and nothing has changed yet. No → both entries stay.
+  Defaults again, Yes → both are gone and every Mats bar setting is back to its default. Press Defaults,
+  leave the popup open, enter combat, press Yes → a gray line says it changes out of combat and nothing
+  resets. Every other page's Defaults still resets on the click. Result:
 
 ## Mats tree
 
@@ -819,20 +838,56 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 ## Test mode
 
 - **TEST-1. The samples.** On a character with nothing tracked, `/tc test` → the bar shows thirteen
-  categories (Herb 34 on Peacebloom, Cloth 40, ...) under its strip; the Recipe tree window opens on
+  categories (Herb 45 on Peacebloom, Cloth 1216, ...) under its strip; hover Herb → its flyout holds
+  eight mats in rows of four, the last, Stranglekelp, at 0 and grayed (TS-4); Cloth's 1216 stays
+  inside its button at the Mats bar page's smallest *Icon size (px)* (TS-9); with *Slot border* on
+  *Item quality*, Enchant's flyout draws Lesser Magic Essence's edge in the uncommon color beside
+  Strange Dust's (TS-10); move Cloth first on the Order tab, `/tc test` off and on → the sample bar
+  leads with Cloth (TS-3), then move it back; the Recipe tree window opens on
   Bronze Tube ×3 (Bronze Bar 2/6 with Copper Bar and Tin Bar under it, Weak Flux 0/3 at 2c), its
   Footer reading To gather: 1 · To buy: 3 (6c) left and the version right; the
   tracker appears with a Bronze Tube ×3 band (Tin Ore 1 / 2, Weak Flux 0 / 3, Copper Ore's bar full in the done color) under an amber
-  band on its top edge, and its close mark and `/tc track` leave it up and print nothing; point at
+  band on its top edge, and its close mark and `/tc track` leave it up and print nothing; with
+  *Say when a tracked craft is ready* on, one toast reads "Test mode: sample data · Ready to craft:
+  Bronze Tube ×3" and stays until closed (TS-7); point at
   Mild Spices in a bag → the tooltip's TradeCraft block reads "Test mode: sample data", then
   Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden, Goldshire, then Used in 7 of your recipes;
-  the bar's Spice slot shows the item tooltip with its need and hint lines and no block.
-  Click Tin Bar in the tree → its reagent card shows the header, the `Sources 3` and `Used in 2`
-  tabs and the sample lists (a Kobold Tunneler under Drops, two Copper Veins under Gathering nodes;
-  Smelt Copper and Rough Copper Bomb under Used in) with no hint line; clicking or Shift-clicking a
-  sample row does nothing (round 3 R3).
-  `/tc test` again → the tracker hides and the tooltip loses the sample lines and the marker.
+  the bar's Spice slot shows the item tooltip with its need and hint lines and no block. Point at
+  Copper Ore and Copper Bar (in a bag, or on an item link) → each block leads with the marker, then
+  Gathered · Mining node · Mining 1 · Elwynn Forest in the gathered badge color, and Crafted · Made
+  by Smelt Copper in the crafted badge color, each over a Used in line (TS-8).
+  Click Tin Bar in the tree → its reagent card shows the header, the `Sources 1` and `Used in 1`
+  tabs and Tin Bar's own sample lists (Smelt Tin under Crafted; Smelt Bronze under Used in) with no
+  hint line. Unfold Copper Bar and click Copper Ore → `Sources 3` and `Used in 1` (a Kobold Tunneler
+  under Drops, Copper Veins in Elwynn Forest and Dun Morogh under Gathering nodes; Smelt Copper under
+  Used in). Click Copper Bar → Used in lists Smelt Bronze and Rough Copper Bomb, not learned. Click
+  Weak Flux → its Sources tab reads No source recorded. Clicking or Shift-clicking a sample row does
+  nothing (round 3 R3; the test-sim re-look's TS-1).
+  `/tc test` again → the tracker hides, the toast goes, and the tooltip loses the sample lines and
+  the marker.
   Result:
+- **TEST-2. The shopping window** (the test-sim re-look's TS-5). With the shopping list closed and
+  nothing on it, `/tc test` → the TradeCraft - Shopping List window opens where you last dropped it
+  (the screen's center on a fresh install), under an amber band reading "Test mode: the shopping list
+  shows a sample list, not yours.", on one row: Weak Flux, 3, 6c, for Bronze Tube, ticked, the Footer
+  reading Total: 6c. At a vendor who sells Weak Flux it still opens there, not beside the vendor.
+  Click Buy, Later, and the row's − + × → nothing is bought, the window stays and the row is
+  unchanged. Drag the window by its title → it moves. `/tc test` again → the window closes and
+  `/tc shop` shows your own (empty) list. Open your own list first, then `/tc test` on and off → the
+  sample replaces it under the band, and your list comes back with no band. Result:
+- **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6). With the arrow row on (Recipe tree >
+  General > Sources), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
+  labeled Waypoint) with one amber band on its edge (the arrow's own since LibKa0s v1.130.0) reading
+  "Test mode: the waypoint arrow shows a sample target."; `/tc disable` → the arrow and its band go;
+  `/tc enable`, `/tc test` → the band is back, still only one; drag it → it moves, unless its menu's lock is on; its right-click menu's Share in chat and Show on
+  map are disabled, and Clear waypoint ends test mode (the bar's, tree's and tracker's samples go
+  too). `/tc test` again, click a creature on a mat card's Sources tab (a real target), then `/tc test`
+  → the sample covers it; `/tc test` off → the arrow points at the real target, with no band. With the
+  arrow row off, `/tc test` shows no arrow. Result:
+- **TEST-4. Reset all settings ends test mode** (the test-sim re-look's TS-11). `/tc test`, then
+  General > Reset all settings and confirm → the samples go, the Test mode box reads unticked, and the
+  windows test mode opened close; the first-run skin picker then opens, its own preview showing the
+  samples again, and closing it without applying leaves test mode off. Result:
 
 ## Diagnostics
 
@@ -861,9 +916,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **LOC-1. deDE / frFR client.** What a translation could break: the probe's fact names are API
   names, not text; the mat categories are looked up by their English key through `NS.L`. On a deDE
   or frFR client run TREE-1, BAR-2, PROBE-1 and DIAG-1 → no stray `%s` or `%d` and no error. Then
-  TEST-1's tooltip: the two recipe names (Herb Baked Egg, Goretusk Liver Pie) come from the client
-  in its language once cached; the vendor (Tharynn Bouden) and Goldshire stay English, by design (no
-  client name read for an NPC by name, and Goldshire is a subzone with no uiMapID).
+  TEST-1's tooltip: the block's three lines (the marker, the vendor line, Used in 7 of your recipes)
+  show with no stray `%s` or `%d`, their words from the locale table; the vendor (Tharynn Bouden) and
+  Goldshire stay English, by design (no client name read for an NPC by name, and Goldshire is a
+  subzone with no uiMapID). And TEST-1's reagent cards: Copper Ore's zones (Elwynn Forest, Dun Morogh,
+  uiMapIDs 1429 and 1426) and Tin Ore's (Redridge Mountains, 1433) read in the client's language; an
+  English name there means the map id did not resolve on WoW Forever (the test-sim re-look's TS-2,
+  TS-13).
   Result:
 
 ## Item tooltip
@@ -1013,7 +1072,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **WAY-2. Far and nowhere.** Click a source only on another continent → chat says it is not on this
   continent and the arrow shows no distance; click a container line → chat says no map position is
   recorded. `/tc disable` hides the arrow. Result:
-- **WAY-3. Arrow off.** Untick Shopping and tracker → Waypoints → Show the waypoint arrow → the arrow
+- **WAY-3. Arrow off.** Untick Recipe tree > General > Sources > Show the waypoint arrow → the arrow
   shown hides; click a vendor line → no arrow, one chat line "<npc>: <zone> (x, y)" whose numbers
   match the map's cursor coordinates at that npc. Tick it again → a click draws the arrow. Result:
 
@@ -1028,7 +1087,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | CARD-2..8 | the window redo (R2) | the card's sections, the four-band bar, the coin icons (`C_CurrencyInfo.GetCoinTextureString`) and the gathered lines' node skills and zones have only the headless suite behind them |
 | BAR-14..17, TREE-22 | v0.2.0 (the plan's M7) | the macro-bar look, the flyout's shape and the game item tooltip on the slots and the reagent rows have only the headless suite behind them; `GET_ITEM_INFO_RECEIVED` and `SetItemByID` on WoW Forever are unverified |
 | TRACK-1..6 | the window redo (R4) | the tracker's title band and marks, its folding bands and its bars (trough, fill, done color, centered count) and their skin repaint have only the headless suite behind them |
-| BAR-18..22 | the window redo (R5) | the Mats bar page's Layout and Look tabs, grow and wrap, the flyout's settings, the color rows through a skin switch, the quality and category edges, the fade and the combat rows, and the orientation migration have only the headless suite behind them; `C_Item.GetItemQualityByID` and `GetItemQualityColor` on WoW Forever are unverified |
+| BAR-18..22 | the window redo (R5) | the Mats bar page's General, Layout and Look tabs, grow and wrap, the flyout's settings, the color rows through a skin switch, the quality and category edges, the fade and the combat rows, and the orientation migration have only the headless suite behind them; `C_Item.GetItemQualityByID` and `GetItemQualityColor` on WoW Forever are unverified |
 | BAR-23..26, BAR-16 | the window redo (R6) | Always show at 0 grayed, the one-line hint, the add boxes' name, id and link resolution, the overrides, the player's own categories on the bar and the Order tab, and the slot and category right-click menus (in combat too) have only the headless suite behind them; `SetDesaturated` on the slot icon and the ContextMenu's submenu at the pointer on WoW Forever are unverified |
 | TOOLTIP-1..3, BAR-16, TREE-22 | the window redo (R3) | the two-line block elsewhere and no block on the slots and the tree rows (the owner check in the post call) have only the headless suite behind them; a `TOOLTIP_DATA_UPDATE` refresh of our own tooltip on WoW Forever is unverified |
 | TREE-14, TREE-17, TREE-22..25, NAV-1, CARD-2..8, TOOLTIP-1..3, BAR-7, BAR-9, BAR-10, BAR-15, BAR-16, BAR-18..26, TRACK-1..6, TEST-1 | the window redo round (R1 to R6, gathered at R7) | every check the round added or rewrote, in one list for the owner's pre-merge pass on WoW Forever: the Recipe tree's one width, bands, go column and shop mark, the card, the tooltips, the tracker HUD and the mats bar's settings, items and menus have only the headless suite behind them; the per-milestone rows above say what each leaves unverified |
@@ -1038,3 +1097,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TREE-13, TREE-26, TREE-31, TREE-32, ROWS-7..10, SHOP-11..13, TRACK-4, TRACK-7..9 | Recipe Tree round 5 (branch `feat/2026-12-06-recipe-tree-round5`) | the owner's in-game review of round 4: the side tab from `LargeSideTabButtonTemplate` (its `Icon`, `SetFillToInterior`, its checked art and ForeverCore stacking under a ProfessionsFrame child of ours), the row tooltip's re-hook (the probe counter is the evidence), the shopping list's drag, remembered point and open-on-add, the − + × controls, the tracker mark and its remembered close, the tree opening with every Professions window and the pip's difficulty color have only the headless suite behind them; round 5b's name color (a color call on the client's Label, and whether the client's own OnEnter / OnLeave reset it), the prefix cover (whether `SetMouseClickEnabled(false)` passes the click through), the tooltip's skill bar (its room in three blank lines at 0.75 scale), the tooltip's left side, the tracker over the tree and the − + × size likewise; all unverified on WoW Forever |
 | TREE-24, TREE-26, TREE-27, TREE-29..31, NAV-1, NAV-7, CARD-2, CARD-11, CARD-13..15, ROWS-7 | Recipe Tree round 4 (branch `feat/2026-12-06-recipe-tree-round4`) | the owner's feedback on round 3: the right pane on the window's fill, the rows' hover and selection, the ↗ gone (NAV-1, NAV-7 retired), the card's bands and stripes, its icon tooltip and slim pin, the Chance / Price column, the recipe row's reagent tooltip (a post-hook on the Blizzard row), the side button's slot among the side tabs (ForeverCore's, SkillUp's and whatever else is installed) and its tree icon, the border-width split to the footer, the stepper's removal and the root band's double-click have only the headless suite behind them; the side tabs' geometry reads and the row's `HookScript` are unverified on WoW Forever |
 | TREE-20, ROWS-16, BAR-28, DIAG-3 | the 2026-12-08 collection sweep (LibKa0s v1.129.0 re-vendor, branch `feat/2026-12-08-collection-sweep`) | the Footer's pixel stop at our window (a UI scale change still re-lays the hairline) the bank and alts row naming its source on hover, the Order tab note's gap and the dispatcher's perf-hold gate have only the headless suite behind them |
+| BAR-18, BAR-22, WAY-3 | the settings rework (2026-12-09, `docs/settings-rework/2026-12-09/`) | BAR-18 and BAR-22 were rewritten against the new layout (the Mats bar's General tab and its Visibility block, the unit labels, the dependent-row tails, the Defaults tooltip, and side finding S-1: each layout's own rows hidden under the other) and owe a new sign-off; WAY-3's path moved to Recipe tree > General > Sources |
+| TEST-1..4, LOC-1 | the test and sim mode re-look (2026-12-09, `docs/test-sim/2026-12-09/`) | TEST-2, TEST-3 and TEST-4 are new (the shopping window in test mode, TS-5; the waypoint arrow's sample under a host strip, TS-6; Reset all settings ending test mode, which it did not before TS-11's fix); TEST-1 was rewritten for each reagent row's own sample lists (TS-1) the bar's sample (the player's order, Herb's overflow and grayed mat, a four-digit count, two qualities: TS-3, TS-4, TS-9, TS-10) the *Ready to craft* toast's preview (TS-7) and the gathered and crafted tooltip samples (TS-8); LOC-1 for the tooltip sample's three lines (TS-2) and the reagent sample's zones read by uiMapID (TS-13), whose ids are unverified on WoW Forever; each owes a sign-off |
+| BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
+| TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |

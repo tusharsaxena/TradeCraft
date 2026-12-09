@@ -268,6 +268,21 @@ function RC.ForgetProfits()
     profits = {}
 end
 
+-- Drop the profit memo when a price input moved: the recipe facts' version or ForeverDB's load.
+local function syncProfits()
+    local factsVersion, loaded = NS.RecipeFacts:Version(), NS.ForeverDB.IsLoaded() == true
+    if factsVersion ~= profitsFacts or loaded ~= profitsLoaded then
+        profits, profitsFacts, profitsLoaded = {}, factsVersion, loaded
+    end
+end
+
+-- The best profit and its source: the auction house's when it has one, else the vendor's.
+local function bestProfit(auction, sell)
+    if auction ~= nil then return auction, "auction" end
+    if sell ~= nil then return sell, "vendor" end
+    return nil, nil
+end
+
 --- The profit per craft of `recipeID` (round 5b: the recipe list's row and its tooltip): { auction,
 --- sell, best, bestSource, partial }, `auction` net of the house's cut and `sell` at a vendor, each nil
 --- without its price or while a reagent is unpriced (`partial`); `best` the auction house's when it
@@ -275,10 +290,7 @@ end
 --- @param recipeID number
 --- @return table
 function RC.Profit(recipeID)
-    local factsVersion, loaded = NS.RecipeFacts:Version(), NS.ForeverDB.IsLoaded() == true
-    if factsVersion ~= profitsFacts or loaded ~= profitsLoaded then
-        profits, profitsFacts, profitsLoaded = {}, factsVersion, loaded
-    end
+    syncProfits()
     local hit = profits[recipeID]
     if hit then return hit end
     local facts = NS.RecipeFacts:Get(recipeID)
@@ -287,8 +299,7 @@ function RC.Profit(recipeID)
     local k = costs(card, facts)
     local auction = k.auction and k.auction.profit or nil
     local sell = k.sell and k.sell.profit or nil
-    local best, source = auction, auction and "auction" or nil
-    if best == nil and sell ~= nil then best, source = sell, "vendor" end
+    local best, source = bestProfit(auction, sell)
     local p = { auction = auction, sell = sell, best = best, bestSource = source, partial = k.partial }
     if #card.waiting == 0 then profits[recipeID] = p end
     return p

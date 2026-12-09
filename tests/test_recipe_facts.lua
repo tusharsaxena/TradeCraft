@@ -63,7 +63,7 @@ end)
 
 test("recipe facts: a live schematic with a secret count, or no Basic slot, falls back", function()
     -- red under: a secret compared, or an empty live answer winning over the library
-    local restore = T.kit.installSecretValue()
+    local restore = T.installSecretValue()
     local c = Core.new(T)
     liveSchematic(c.m, { slot(BASIC, I.herb, T.secret(3)) })
     c.NS.RecipeFacts:Invalidate()

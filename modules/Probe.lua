@@ -142,6 +142,13 @@ function PR.RecipeRows()
              ("  %s: %s"):format(L["Profession skill"], skill and tostring(skill) or L["unreadable"]) }
 end
 
+-- A NS.RecipeList counter by name (Rehooks, RehookCapped), 0 without the module or the counter.
+local function listCounter(name)
+    local list = NS.RecipeList
+    local read = list and list[name]
+    return read and read() or 0
+end
+
 --- The report's lines, in order (the suite reads them).
 --- @return table
 function PR.Lines()
@@ -154,10 +161,8 @@ function PR.Lines()
     local slot = slotFields and table.concat(slotFields, ", ") or L["no recipe selected yet"]
     out[#out + 1] = ("  %s: %s"):format(L["Reagent slot fields"], slot)
     for _, row in ipairs(PR.RecipeRows()) do out[#out + 1] = row end
-    local rehooks = NS.RecipeList and NS.RecipeList.Rehooks and NS.RecipeList.Rehooks() or 0
-    out[#out + 1] = ("  %s: %d"):format(L["Recipe row tooltip re-hooks"], rehooks)
-    local capped = NS.RecipeList and NS.RecipeList.RehookCapped and NS.RecipeList.RehookCapped() or 0
-    out[#out + 1] = ("  %s: %d"):format(L["Recipe rows at the re-hook cap"], capped)
+    out[#out + 1] = ("  %s: %d"):format(L["Recipe row tooltip re-hooks"], listCounter("Rehooks"))
+    out[#out + 1] = ("  %s: %d"):format(L["Recipe rows at the re-hook cap"], listCounter("RehookCapped"))
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

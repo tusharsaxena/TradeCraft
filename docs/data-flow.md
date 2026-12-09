@@ -269,10 +269,9 @@ and unregistered by the stand-down.
   switch (the pane is under `NS.SkinPaint`; a loss carries its color as an escape, the bar repaints
   under its own `NS.SkinPaint`). A made
   item whose sell price is uncached is requested once a session (`NS.TreeModel:Request`) and waited
-  on (a Select of another row or a rebuild drops the wait); a Use spell still loading is waited on
-  through `Compat.OnSpellLoad` once a session per spell, and its callback queues one repaint for the
-  next frame (`TV.QueueDetail`) only while that row is still selected, so a callback the client runs
-  at once (a cached spell) cannot re-enter the painter. The player's skill is nil in a linked or
+  on (a Select of another row or a rebuild drops the wait), and its `ITEM_DATA_LOAD_RESULT` queues one
+  repaint for the next frame (`TV.QueueDetail`), so a callback the client runs at once cannot re-enter
+  the painter. The card has had no Use section since round 5c, so no spell data is waited on. The player's skill is nil in a linked or
   guild view and for a skill of 0, and a LibKa0s-Recipes record with yellow or gray at 0 has no
   thresholds.
   Nothing is stored and nothing loads ForeverDB; the paint runs inside the `tree` bracket. Test mode's
@@ -499,13 +498,20 @@ every `NS.STAND_UP` step, then the window and the bar re-applied from current se
 Session-only (`NS.State.testMode`). On: the Recipe tree window opens (if it was closed) on its sample
 recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3, its Footer reading
 `NS.TestMode.TreeStatus()`) under its test strip, the mats bar
-shows `NS.TestMode.BarModel()` (the mockup's thirteen categories) under its own strip, the tracker
-shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper Ore) under a strip on its
-top edge whether or not anything is tracked, and the item tooltip block on Mild Spices reads
-`NS.TestMode.TooltipLines` (the test marker, then the vendor line with its Nearest spot, then used-in). Off, or combat: the window
-test mode opened closes, the bar goes back to its real model, the tracker to the tracked recipes (or
-hides), and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent on every edge; the tracker and
-the tooltip subscribe to it. Each sample goes through its surface's own render path.
+shows `NS.TestMode.BarModel()` (the mockup's thirteen categories, in `NS.MatsBar.Order()`) under its
+own strip, each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
+sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper
+Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
+previews once (`Toast:Preview`, its line led by the test marker); the shopping window opens (if it was
+closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
+waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`);
+and the item tooltip block on Mild Spices, Copper Ore and Copper Bar reads `NS.TestMode.TooltipLines`
+(the test marker, then the vendor, gathered or crafted line, then used-in). Off, combat or *Reset all
+settings*: the windows test mode opened close (a shopping window the player had open goes back to
+their list), the bar goes back to its real model, the tracker to the tracked recipes (or hides), the
+toast preview and the arrow's sample go, and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent
+on every edge; the tracker and the tooltip subscribe to it. Each sample goes through its surface's
+own render path.
 
 ## What the surfaces draw
 
@@ -537,7 +543,7 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   only when what they would set changed. The bar's alpha is
   `NS.MatsBar.Alpha()`: the Master controls' opacity, times `bar.combatAlpha` in combat and
   `bar.fadeAlpha` while the pointer is not over the bar and no flyout is open (re-read on the bar's, a
-  slot's and the flyout's enter and leave, and when the flyout closes), or 0 under Show the bar "on hover"; never faded unlocked or in
+  slot's and the flyout's enter and leave, and when the flyout closes), or 0 under When the bar shows "on hover"; never faded unlocked or in
   test mode. "Out of combat only" hides the bar at the combat-start edge, as the visibility ladder
   does. The bar's flyout (bar layout) opens on a hover
   out of combat or on a click (`bar.flyout`) over its button, in `bar.flyGrow`'s direction or, under
