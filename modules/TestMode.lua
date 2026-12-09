@@ -267,6 +267,21 @@ function TMODE.Tracked()
     return copy(TRACKER)
 end
 
+-- ── the shopping window ──────────────────────────────────────────────────────────────────────
+
+-- The shopping window's sample (the test-sim re-look's TS-5), in its own row shape (NS.ShoppingWindow's
+-- entries): the tree sample's vendor leaf, Weak Flux x3 at 2c each for Bronze Tube, sold and ticked.
+-- The price is the mockup's, INVENTED; the row carries no merchant slot, so nothing can be bought.
+local SHOP = {
+    { itemID = 2880, n = 3, need = 3, gross = 3, sold = true, checked = true, price = 2, ["for"] = { 3938 } },
+}
+
+--- The shopping window's sample rows (a fresh copy each call).
+--- @return table
+function TMODE.ShopRows()
+    return copy(SHOP)
+end
+
 -- ── the item tooltip ─────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Item tooltips board: Mild Spices, from a vendor at 9c with 85 sellers, the nearest in

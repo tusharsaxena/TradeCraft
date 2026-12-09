@@ -583,3 +583,43 @@ test("shopping window: the − + × art draws at one small size, the − cropped
     assertTrue(ul > 0, "− cropped to its ink box")
     c.done()
 end)
+
+test("test mode: the shopping window opens on its sample list under its strip, buys nothing, and off takes it down", function()
+    -- red under: a shopping window test mode never opens (preview-mode: a window the player places), a
+    -- sample that reaches char.shopping, a Buy, Later or row control that acts on the sample, or a
+    -- window test mode opened left up after it ends
+    local c = setup({ items = { { id = 2880, price = 2 } } })   -- a vendor that sells Weak Flux
+    local NS, SW = c.NS, c.NS.ShoppingWindow
+    c.M.open()
+    assertFalse(SW.IsShown(), "precondition: nothing listed, no window")
+    assertTrue(NS.ToggleTestMode(), "on")
+    assertTrue(SW.IsShown(), "the window opens")
+    local strip = SW.Frame().strip
+    assertTrue(strip ~= nil and strip:IsShown(), "under its test strip")
+    local rows = c.rows()
+    assertEqual(#rows, 1, "the sample's one row")
+    local info = SW.Info(rows[1])
+    assertEqual(info.itemID .. " x" .. info.n, "2880 x3", "Weak Flux x3, the tree sample's vendor leaf")
+    assertEqual(SW.Total(), 6, "at 2c each")
+    c.buy()
+    assertEqual(#c.M.buys, 0, "Buy buys nothing")
+    rows[1].plus:__fire("OnClick")
+    rows[1].remove:__fire("OnClick")
+    SW.LaterButton():__fire("OnClick", "LeftButton")
+    assertTrue(SW.IsShown(), "Later leaves the sample up")
+    assertEqual(#NS.Shopping:List(), 0, "the player's list is untouched")
+    assertEqual(#c.rows(), 1, "and the sample row still there")
+    assertFalse(NS.ToggleTestMode(), "off")
+    assertFalse(SW.IsShown(), "the window test mode opened is down")
+    -- a window the player had open shows the sample, then their own list again
+    NS.Shopping:Add(KIT, 1)
+    SW.Show(NS.Shopping:OnMerchantShow())
+    local before = #c.rows()
+    NS.ToggleTestMode()
+    assertEqual(SW.Info(c.rows()[1]).itemID, 2880, "the sample in the player's window")
+    NS.ToggleTestMode()
+    assertTrue(SW.IsShown(), "the player's window stays")
+    assertEqual(#c.rows(), before, "on their own list")
+    assertFalse(SW.Frame().strip:IsShown(), "with no strip")
+    c.done()
+end)

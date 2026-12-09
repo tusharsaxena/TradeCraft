@@ -25,7 +25,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip |
+| TEST-1..2 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2) |
 | DIAG-1..3 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -853,6 +853,15 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   nothing (round 3 R3; the test-sim re-look's TS-1).
   `/tc test` again → the tracker hides and the tooltip loses the sample lines and the marker.
   Result:
+- **TEST-2. The shopping window** (the test-sim re-look's TS-5). With the shopping list closed and
+  nothing on it, `/tc test` → the TradeCraft - Shopping List window opens where you last dropped it
+  (the screen's center on a fresh install), under an amber band reading "Test mode: the shopping list
+  shows a sample list, not yours.", on one row: Weak Flux, 3, 6c, for Bronze Tube, ticked, the Footer
+  reading Total: 6c. At a vendor who sells Weak Flux it still opens there, not beside the vendor.
+  Click Buy, Later, and the row's − + × → nothing is bought, the window stays and the row is
+  unchanged. Drag the window by its title → it moves. `/tc test` again → the window closes and
+  `/tc shop` shows your own (empty) list. Open your own list first, then `/tc test` on and off → the
+  sample replaces it under the band, and your list comes back with no band. Result:
 
 ## Diagnostics
 
@@ -1063,4 +1072,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TREE-24, TREE-26, TREE-27, TREE-29..31, NAV-1, NAV-7, CARD-2, CARD-11, CARD-13..15, ROWS-7 | Recipe Tree round 4 (branch `feat/2026-12-06-recipe-tree-round4`) | the owner's feedback on round 3: the right pane on the window's fill, the rows' hover and selection, the ↗ gone (NAV-1, NAV-7 retired), the card's bands and stripes, its icon tooltip and slim pin, the Chance / Price column, the recipe row's reagent tooltip (a post-hook on the Blizzard row), the side button's slot among the side tabs (ForeverCore's, SkillUp's and whatever else is installed) and its tree icon, the border-width split to the footer, the stepper's removal and the root band's double-click have only the headless suite behind them; the side tabs' geometry reads and the row's `HookScript` are unverified on WoW Forever |
 | TREE-20, ROWS-16, BAR-28, DIAG-3 | the 2026-12-08 collection sweep (LibKa0s v1.129.0 re-vendor, branch `feat/2026-12-08-collection-sweep`) | the Footer's pixel stop at our window (a UI scale change still re-lays the hairline) the bank and alts row naming its source on hover, the Order tab note's gap and the dispatcher's perf-hold gate have only the headless suite behind them |
 | BAR-18, BAR-22, WAY-3 | the settings rework (2026-12-09, `docs/settings-rework/2026-12-09/`) | BAR-18 and BAR-22 were rewritten against the new layout (the Mats bar's General tab and its Visibility block, the unit labels, the dependent-row tails, the Defaults tooltip, and side finding S-1: each layout's own rows hidden under the other) and owe a new sign-off; WAY-3's path moved to Recipe tree > General > Sources |
-| TEST-1, LOC-1 | the test and sim mode re-look (2026-12-09, `docs/test-sim/2026-12-09/`) | TEST-1 was rewritten for each reagent row's own sample lists (TS-1) and the bar's sample (the player's order, Herb's overflow and grayed mat, a four-digit count, two qualities: TS-3, TS-4, TS-9, TS-10); LOC-1 for the tooltip sample's three lines (TS-2) and the reagent sample's zones read by uiMapID (TS-13), whose ids are unverified on WoW Forever; both owe a new sign-off |
+| TEST-1, TEST-2, LOC-1 | the test and sim mode re-look (2026-12-09, `docs/test-sim/2026-12-09/`) | TEST-2 is new (the shopping window in test mode, TS-5); TEST-1 was rewritten for each reagent row's own sample lists (TS-1) and the bar's sample (the player's order, Herb's overflow and grayed mat, a four-digit count, two qualities: TS-3, TS-4, TS-9, TS-10); LOC-1 for the tooltip sample's three lines (TS-2) and the reagent sample's zones read by uiMapID (TS-13), whose ids are unverified on WoW Forever; both owe a new sign-off |

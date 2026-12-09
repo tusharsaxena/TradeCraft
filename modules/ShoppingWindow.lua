@@ -33,6 +33,10 @@ local addonName, NS = ...
 -- click until the list changes or BUY_SETTLE seconds pass, so a second click cannot buy the same
 -- row again before the first purchase lands.
 --
+-- TEST MODE (preview-mode; the test-sim re-look's TS-5): the window shows NS.TestMode.ShopRows() under
+-- its test strip, never char.shopping, at the player's point (never docked to a merchant); Buy, Later
+-- and the row controls do nothing, as the tree's moves do. core/TradeCraft.lua opens and closes it.
+--
 -- The window is ours: at a vendor anchored to MerchantFrame's right edge (an anchor, never a field written on
 -- it, never a hook on it), at the window tier (HIGH: opened on demand), closed by Escape
 -- (UISpecialFrames), and it takes nothing protected, so it shows and hides in combat.
@@ -224,7 +228,7 @@ end
 -- A row's − or +: the item's gross need (what every add summed) moved by one.
 local function bump(r, delta)
     local info = rowInfo[r]
-    if not info then return end
+    if not info or NS.IsTestMode() then return end
     NS.Shopping:SetNeed(info.itemID, (info.gross or info.need or 0) + delta)
 end
 
@@ -286,7 +290,7 @@ local function newRow()
         onPlus = function(row) bump(row, 1) end,
         onRemove = function(row)
             local info = rowInfo[row]
-            if info then NS.Shopping:Remove(info.itemID) end
+            if info and not NS.IsTestMode() then NS.Shopping:Remove(info.itemID) end
         end,
         onEnter = function() r.hover = true; wash(r); showControls(r, true) end,
         onLeave = function() if overRow(r) then enterRow(r) else leaveRow(r) end end,
@@ -296,8 +300,9 @@ end
 
 -- The list merged with the merchant's matches: one entry per item still to buy, the sold ones
 -- first (each part in list order) and ticked unless the player unticked them this visit, ROWS_MAX
--- at most, so a sold item is never cut off behind unsold ones.
+-- at most, so a sold item is never cut off behind unsold ones. Test mode's sample in test mode.
 local function entries(matches)
+    if NS.IsTestMode() then return NS.TestMode.ShopRows() end
     local byItem, sold, unsold = {}, {}, {}
     for _, m in ipairs(type(matches) == "table" and matches or {}) do byItem[m.itemID] = m end
     for _, e in ipairs(NS.Shopping:List()) do
@@ -363,7 +368,7 @@ local function settle()
 end
 
 local function buy()
-    if NS.IsStoodDown() or busy then return end
+    if NS.IsStoodDown() or busy or NS.IsTestMode() then return end
     if Compat.InCombatLockdown() then
         NS.Print(L["Buying waits until combat ends."])
         return
@@ -416,7 +421,7 @@ local function buildActions(f)
     local a = chrome.actionBar
     f.buy = actionButton(a, L["Buy %d items"]:format(0), WIN.BUY_W, buy)
     f.buy:SetPoint("RIGHT", a, "RIGHT", 0, 0)
-    f.later = actionButton(a, L["Later"], WIN.LATER_W, function() SW.Hide() end)
+    f.later = actionButton(a, L["Later"], WIN.LATER_W, function() if not NS.IsTestMode() then SW.Hide() end end)
     f.later:SetPoint("RIGHT", f.buy, "LEFT", -WIN.GAP, 0)
     f.hint = a:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.hint:SetPoint("LEFT", a, "LEFT", 0, 0)
@@ -457,6 +462,7 @@ local function build()
         -- The settings mark opens the Shopping and tracker page (C06: not a companion, below).
         settings = function() NS.OpenOptionsPanel("shop") end,
         columns = columns(), actions = true,
+        testText = L["Test mode: the shopping list shows a sample list, not yours."],
         onDragStart = function() f:StartMoving() end,
         onDragStop = function()
             f:StopMovingOrSizing()
@@ -479,10 +485,11 @@ local function build()
 end
 
 -- At a vendor, beside the merchant (the window's job); elsewhere where the player last dropped it
--- (char.shopPoint), else the screen's center. Clamped to the screen either way.
+-- (char.shopPoint), else the screen's center. Clamped to the screen either way. Test mode's sample is
+-- never docked to a merchant: the player is placing the window.
 local function place()
     frame:ClearAllPoints()
-    local mf = Compat.MerchantOpen() and MerchantFrame
+    local mf = not NS.IsTestMode() and Compat.MerchantOpen() and MerchantFrame
     local ch = charStore()
     local pt = ch and ch.shopPoint
     if mf then
@@ -507,6 +514,7 @@ local function lay(list)
         paintRow(r, info)
     end
     frame.empty:SetShown(#list == 0)
+    if chrome.strip then chrome.strip:SetShown(NS.IsTestMode()) end
     frame:SetHeight(height(#list))
     paintFooter()
 end

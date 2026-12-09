@@ -686,7 +686,7 @@ Total.
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (23)
+### test_shopping_window.lua (24)
 
 - shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both
 - shopping: the column header reads Item / Need / Price
@@ -711,6 +711,7 @@ Total.
 - shopping: SHOP_ADD that adds nothing opens no list
 - shopping window: a drop anchored to another frame saves a point against the screen
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
+- test mode: the shopping window opens on its sample list under its strip, buys nothing, and off takes it down
 
 ### test_tracker.lua (28)
 
@@ -1024,7 +1025,7 @@ Total.
 | test_waypoint.lua | 12 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 36 |
-| test_shopping_window.lua | 23 |
+| test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 19 |
@@ -1048,4 +1049,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **806** |
+| **Total** | **807** |

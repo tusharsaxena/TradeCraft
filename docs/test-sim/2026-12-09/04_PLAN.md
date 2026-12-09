@@ -59,11 +59,11 @@ TS-1, TS-2 (P1); TS-3, TS-4, TS-5, TS-6, TS-7 (P2); TS-8, TS-9, TS-10, TS-11, TS
 | TS-1 | Each reagent row's card lists that reagent's own sample lists | done: both new cases and the reworked reagent-card case were red with the fix reverted (Tin Bar's card listed Copper Veins; 3923 under 2770); the Used in case reads `RecipesForever.lua` itself; TEST-1 rewritten | 11fb29c |
 | TS-13 | The reagent sample's zones through `Compat.MapName` | done: the case stubs `Compat.MapName` (red under the English literals, which never asked it); LOC-1 reads the three map ids in game | 11fb29c |
 | TS-2 | Smoke LOC-1 rewritten to the tooltip sample's lines | done: LOC-1 checks the block's three lines; Results blank | 11fb29c |
-| TS-3 | The bar sample follows `bar.order` | done: the order case was red under the fixed default order; the default-order case keeps its assertion under a new title | this commit |
-| TS-4 | Herb overflows its flyout; a grayed Always show mat at 0 | done: the flyout case was red (four Herbs at most, none at 0); Herb 34 to 45 in the totals case and TEST-1 | this commit |
-| TS-9 | A four-digit Cloth total | done: the count case was red (largest total 40); Cloth 40 to 1216 | this commit |
-| TS-10 | An uncommon Enchant mat | done: folded into TS-4's case, as planned; the quality edge is read in game (TEST-1) | this commit |
-| TS-5 | The shopping window in test mode | pending | |
+| TS-3 | The bar sample follows `bar.order` | done: the order case was red under the fixed default order; the default-order case keeps its assertion under a new title | 5e6a171 |
+| TS-4 | Herb overflows its flyout; a grayed Always show mat at 0 | done: the flyout case was red (four Herbs at most, none at 0); Herb 34 to 45 in the totals case and TEST-1 | 5e6a171 |
+| TS-9 | A four-digit Cloth total | done: the count case was red (largest total 40); Cloth 40 to 1216 | 5e6a171 |
+| TS-10 | An uncommon Enchant mat | done: folded into TS-4's case, as planned; the quality edge is read in game (TEST-1) | 5e6a171 |
+| TS-5 | The shopping window in test mode | done: the case was red (the window never opened); TEST-2 added | this commit |
 | TS-6 | The waypoint arrow's sample under a strip | pending | |
 | TS-7 | The *Ready to craft* toast's preview | pending | |
 | TS-8 | Gathered and crafted tooltip samples | pending | |

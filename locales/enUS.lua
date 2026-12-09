@@ -433,6 +433,7 @@ L["Test mode cannot start in combat."] = true
 L["Test mode: sample data"] = true
 L["Test mode: the Recipe tree shows a sample recipe, not your mats."] = true
 L["Test mode: the bar shows sample mats."] = true
+L["Test mode: the shopping list shows a sample list, not yours."] = true
 L["Test mode: the tracker shows a sample recipe."] = true
 L["Texture"] = true
 L["The Ka0s skin this addon wears. Changes the mats bar, the Recipe tree window and the settings pages right away."] = true
