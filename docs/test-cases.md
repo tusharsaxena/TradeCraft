@@ -754,14 +754,14 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (16)
+### test_test_mode.lua (19)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
 - test mode: refused in combat, and combat ends it
 - test mode: the bar sample is real ids with invented counts, its totals and tops worked out
 - test mode: nothing is stored
-- test mode: the bar sample is the mockup's mats, in the default category order
+- test mode: the bar sample is the mockup's mats, in the default category order under the default setting
 - test mode: the tree sample is the mockup's Bronze Tube x3
 - test mode: the recipe card shows the sample card, with its bar
 - test mode: the tracker shows the mockup's sample under its strip, and off takes it down
@@ -772,6 +772,9 @@ Total.
 - test mode: each reagent row's card lists that reagent's own sample sources and recipes
 - test mode: every sample Used in recipe takes the item it is listed under
 - test mode: the reagent sample's zones are the client's map names
+- test mode: the bar sample follows bar.order
+- test mode: the Herb flyout overflows into rows and shows a grayed mat at 0
+- test mode: a four-digit category total reaches the button's count
 
 ### test_launcher.lua (5)
 
@@ -1024,7 +1027,7 @@ Total.
 | test_shopping_window.lua | 23 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 16 |
+| test_test_mode.lua | 19 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 11 |
@@ -1045,4 +1048,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **803** |
+| **Total** | **806** |

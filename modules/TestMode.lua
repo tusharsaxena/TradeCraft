@@ -23,15 +23,21 @@ local L = NS.L
 
 -- ── the mats bar ─────────────────────────────────────────────────────────────────────────────
 
--- The mats bar's sample, in MatsBar:Model()'s shape (the plan's M6): held categories in the default
--- order (core/Constants.lua C.CATEGORIES), each with its items; totals and tops are worked out.
+-- The mats bar's sample, in MatsBar:Model()'s shape (the plan's M6): held categories by key, each with
+-- its items; totals and tops are worked out, and BarModel lays them in the player's category order
+-- (the test-sim re-look's TS-3). Herb holds eight mats, so its flyout passes the default
+-- flyColumnMax of 6 into rows (TS-4), the last of them Stranglekelp at 0 and grayed, as an Always show
+-- mat none of is held draws; Linen Cloth's 1208 gives Cloth a four-digit count at the default icon
+-- size (TS-9); Lesser Magic Essence is uncommon beside the common Strange Dust, so Slot border:
+-- quality draws two colors (TS-10).
 local BAR = {
     { key = "Herb",      items = { { itemID = 2447, n = 14 }, { itemID = 765, n = 11 }, { itemID = 2449, n = 6 },
-                                   { itemID = 785, n = 3 } } },
+                                   { itemID = 2453, n = 5 }, { itemID = 2450, n = 4 }, { itemID = 785, n = 3 },
+                                   { itemID = 2452, n = 2 }, { itemID = 3820, n = 0, grayed = true } } },
     { key = "Ore",       items = { { itemID = 2770, n = 7 }, { itemID = 2771, n = 1 } } },
     { key = "Bar",       items = { { itemID = 2840, n = 5 }, { itemID = 2841, n = 2 } } },
     { key = "Stone",     items = { { itemID = 2835, n = 4 } } },
-    { key = "Cloth",     items = { { itemID = 2589, n = 32 }, { itemID = 2592, n = 8 } } },
+    { key = "Cloth",     items = { { itemID = 2589, n = 1208 }, { itemID = 2592, n = 8 } } },
     { key = "Leather",   items = { { itemID = 2318, n = 12 }, { itemID = 2934, n = 4 }, { itemID = 783, n = 2 } } },
     { key = "Meat",      items = { { itemID = 769, n = 4 }, { itemID = 2672, n = 3 }, { itemID = 3173, n = 2 },
                                    { itemID = 2674, n = 1 } } },
@@ -39,7 +45,7 @@ local BAR = {
     { key = "Egg",       items = { { itemID = 6889, n = 2 } } },
     { key = "Spice",     items = { { itemID = 2678, n = 4 } } },
     { key = "Elemental", items = { { itemID = 7067, n = 1 } } },
-    { key = "Enchant",   items = { { itemID = 10940, n = 3 } } },
+    { key = "Enchant",   items = { { itemID = 10940, n = 3 }, { itemID = 10938, n = 2 } } },
     { key = "Parts",     items = { { itemID = 4359, n = 5 } } },
 }
 
@@ -51,17 +57,23 @@ local function copy(t)
     return out
 end
 
---- The mats bar's sample model: each category's total and top item worked out from its items.
+--- The mats bar's sample model, in NS.MatsBar.Order()'s order (the keys it holds no sample for
+--- skipped): each category's total and top item worked out from its items.
 --- @return table
 function TMODE.BarModel()
+    local byKey = {}
+    for _, cat in ipairs(BAR) do byKey[cat.key] = cat end
     local out = {}
-    for i, cat in ipairs(BAR) do
-        local total, top = 0, nil
-        for _, item in ipairs(cat.items) do
-            total = total + item.n
-            if not top or item.n > top.n then top = item end
+    for _, key in ipairs(NS.MatsBar.Order()) do
+        local cat = byKey[key]
+        if cat then
+            local total, top = 0, nil
+            for _, item in ipairs(cat.items) do
+                total = total + item.n
+                if not top or item.n > top.n then top = item end
+            end
+            out[#out + 1] = { key = cat.key, total = total, top = copy(top), items = copy(cat.items) }
         end
-        out[i] = { key = cat.key, total = total, top = copy(top), items = copy(cat.items) }
     end
     return out
 end

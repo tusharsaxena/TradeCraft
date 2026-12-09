@@ -71,7 +71,7 @@ test("test mode: nothing is stored", function()
 end)
 
 -- The mockup (the design's boards: Mats bar, Docked mats tree, Extras), its sample values.
-test("test mode: the bar sample is the mockup's mats, in the default category order", function()
+test("test mode: the bar sample is the mockup's mats, in the default category order under the default setting", function()
     -- red under: the scaffold's six-category sample, or categories out of C.CATEGORIES' order
     local NS = T.newAddon()
     local model, keys, totals = NS.TestMode.BarModel(), {}, {}
@@ -81,8 +81,8 @@ test("test mode: the bar sample is the mockup's mats, in the default category or
     end
     assertEqual(table.concat(keys, ","),
         "Herb,Ore,Bar,Stone,Cloth,Leather,Meat,Fish,Egg,Spice,Elemental,Enchant,Parts")
-    assertEqual(totals.Herb, 34, "Peacebloom 14, Silverleaf 11, Earthroot 6, Mageroyal 3")
-    assertEqual(totals.Cloth, 40, "Linen 32, Wool 8")
+    assertEqual(totals.Herb, 45, "Peacebloom 14, Silverleaf 11, Earthroot 6, Bruiseweed 5, Briarthorn 4, Mageroyal 3, Swiftthistle 2, Stranglekelp 0")
+    assertEqual(totals.Cloth, 1216, "Linen 1208, Wool 8")
     assertEqual(totals.Meat, 10)
     assertEqual(model[1].top.itemID, 2447, "Peacebloom tops Herb")
     -- every sample item is a mat the seed files under the category it is shown in
@@ -384,4 +384,56 @@ test("test mode: the reagent sample's zones are the client's map names", functio
     assertEqual(NS.TestMode.ReagentLists(2770).sources.bands[1].rows[1].zone, "Elwynn Forest", "English until read")
     NS.Compat.MapName = mapName
     assertTrue(#asked == 3, "each zone asked of the client")
+end)
+
+test("test mode: the bar sample follows bar.order", function()
+    -- red under: a sample fixed in the default order (MB.Model returned it before MB.Order was read), so
+    -- a player who moved a category saw the default order again in test mode
+    local NS = T.enableAddon()
+    local order = NS.MatsBar.Order()
+    local cloth
+    for i, key in ipairs(order) do if key == "Cloth" then cloth = i end end
+    assertTrue(NS.MatsBar.MoveCategoryTo(cloth, 1), "Cloth moved first")
+    assertEqual(NS.TestMode.BarModel()[1].key, "Cloth", "the sample's first category")
+    NS.ToggleTestMode()
+    assertEqual(NS.MatsBar.Model()[1].key, "Cloth", "and the bar's, in test mode")
+    assertEqual(NS.MatsBar.Model()[2].key, "Herb", "the rest keep their order")
+    NS.ToggleTestMode()
+end)
+
+test("test mode: the Herb flyout overflows into rows and shows a grayed mat at 0", function()
+    -- red under: a sample whose categories hold four mats at most (the flyout never passes
+    -- flyColumnMax into rows) with none at 0 (the Always show look never drawn)
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local herb = NS.MatsBar.Icons()[1]
+    assertEqual(NS.MatsBarSlot.Info(herb).cat.key, "Herb", "precondition: Herb first")
+    herb:__fire("OnEnter")
+    local slots = NS.MatsBarBar.FlyoutSlots()
+    assertEqual(#slots, 8, "eight Herb mats in the flyout")
+    assertTrue(NS.MatsBarBar.FlyoutLayout(#slots).cols > 1, "past flyColumnMax: rows, not one column")
+    local zero
+    for _, sl in ipairs(slots) do
+        local info = NS.MatsBarSlot.Info(sl)
+        if info.n == 0 then zero = info.itemID end
+    end
+    assertEqual(zero, 3820, "Stranglekelp at 0, drawn as an Always show mat none of is held")
+    local enchant = {}
+    for _, cat in ipairs(NS.MatsBar.Model()) do
+        if cat.key == "Enchant" then for _, it in ipairs(cat.items) do enchant[it.itemID] = true end end
+    end
+    assertTrue(enchant[10938] and enchant[10940], "Lesser Magic Essence (uncommon) beside Strange Dust (common)")
+    NS.ToggleTestMode()
+end)
+
+test("test mode: a four-digit category total reaches the button's count", function()
+    -- red under: a sample whose largest total is 40, so the count's fit was never seen in test mode
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local text
+    for _, b in ipairs(NS.MatsBar.Icons()) do
+        if NS.MatsBarSlot.Info(b).cat.key == "Cloth" then text = b.count:GetText() end
+    end
+    assertEqual(text, "1216", "Cloth: Linen 1208 and Wool 8")
+    NS.ToggleTestMode()
 end)
