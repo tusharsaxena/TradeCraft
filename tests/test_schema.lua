@@ -130,6 +130,39 @@ test("schema: every feature page's first tab is General, and the one-tab pages d
     assertEqual(bar[1].subgroup, nil, "and leads the General tab unheaded (options-ui-§7)")
 end)
 
+-- The defaults tree's value at a schema path ("global." and "char." paths read their own trees).
+local function defaultsNode(path)
+    local parts, root, first = {}, NS.defaults.profile, 1
+    for seg in path:gmatch("[^%.]+") do parts[#parts + 1] = seg end
+    if parts[1] == "global" then root, first = NS.defaults.global, 2 end
+    if parts[1] == "char" then root, first = NS.defaults.char, 2 end
+    local node = root
+    for i = first, #parts do
+        if type(node) == "table" then node = node[parts[i]] else node = nil end
+    end
+    return node
+end
+
+-- Whether a function tooltip's answer opens on an enUS key (LibKa0s#133): the sentences it adds are
+-- L[...] literals, which test_locale's static scan holds to enUS keys.
+local function opensOnKey(L, answer)
+    for key in pairs(L) do
+        if type(key) == "string" and #key > 20 and answer:sub(1, #key) == key then return true end
+    end
+    return false
+end
+
+-- A drawn row's label and desc (or tooltip) are enUS keys; a function tooltip opens on one.
+local function assertLocaleKeys(L, row)
+    assertTrue(rawget(L, row.label) ~= nil, row.path .. ": label '" .. tostring(row.label) .. "' has an enUS key")
+    local desc = row.desc or row.tooltip
+    if type(desc) == "function" then
+        assertTrue(opensOnKey(L, desc(row)), row.path .. ": the function tooltip's answer opens on an enUS key")
+    else
+        assertTrue(rawget(L, desc) ~= nil, row.path .. ": desc has an enUS key")
+    end
+end
+
 test("schema: every schema row has defaults + enUS", function()
     -- red under: a stored row with no default in defaults/Profile.lua, a default that differs from
     -- the defaults tree, or a label or desc with no locales/enUS.lua key (the raw table, so the
@@ -142,31 +175,10 @@ test("schema: every schema row has defaults + enUS", function()
         local stored = type(row.get) ~= "function" and not row.sessionOnly and row.page ~= "profiles"
         if stored then
             assertTrue(row.default ~= nil, row.path .. " has a default")
-            local parts, root, first = {}, NS.defaults.profile, 1
-            for seg in row.path:gmatch("[^%.]+") do parts[#parts + 1] = seg end
-            if parts[1] == "global" then root, first = NS.defaults.global, 2 end
-            if parts[1] == "char" then root, first = NS.defaults.char, 2 end
-            local node = root
-            for i = first, #parts do
-                if type(node) == "table" then node = node[parts[i]] else node = nil end
-            end
-            assertTrue(NS.__schemaLib.SameValue(node, row.default), row.path .. ": the row's default is the defaults tree's")
+            assertTrue(NS.__schemaLib.SameValue(defaultsNode(row.path), row.default),
+                row.path .. ": the row's default is the defaults tree's")
         end
-        if not libraryRow[row] then
-            assertTrue(rawget(L, row.label) ~= nil, row.path .. ": label '" .. tostring(row.label) .. "' has an enUS key")
-            local desc = row.desc or row.tooltip
-            if type(desc) == "function" then
-                -- a function tooltip (LibKa0s#133): its answer opens on an enUS sentence (the sentences it
-                -- adds are L[...] literals, which test_locale's static scan holds to enUS keys)
-                local answer, keyed = desc(row), false
-                for key in pairs(L) do
-                    if type(key) == "string" and #key > 20 and answer:sub(1, #key) == key then keyed = true end
-                end
-                assertTrue(keyed, row.path .. ": the function tooltip's answer opens on an enUS key")
-            else
-                assertTrue(rawget(L, desc) ~= nil, row.path .. ": desc has an enUS key")
-            end
-        end
+        if not libraryRow[row] then assertLocaleKeys(L, row) end
     end
 end)
 
