@@ -482,3 +482,22 @@ test("test mode: the gathered and crafted sample items' tooltip blocks carry the
     assertEqual(#ore .. "," .. #bar, "3,3", "the marker and the two lines each")
     NS.ToggleTestMode()
 end)
+
+test("test mode: Reset all settings ends it", function()
+    -- red under: a reset that leaves test mode on, its samples drawn (preview-mode: the mode ends by its
+    -- switch, combat or Reset all settings). It pins behavior the code already has (testing-§13), so a
+    -- first green run is expected.
+    local NS = T.enableAddon()
+    NS.db.char = NS.db.char or {}   -- the kit's AceDB fake models no `char` table
+    NS.ToggleTestMode()
+    assertTrue(NS.IsTestMode(), "precondition: on")
+    -- the reset re-arms the first-run picker, whose preview is test mode: keep it from opening
+    local maybe = NS.MaybeShowSkinPicker
+    NS.MaybeShowSkinPicker = function() end
+    NS.Helpers.RestoreAllDefaults()
+    NS.MaybeShowSkinPicker = maybe
+    assertFalse(NS.IsTestMode(), "the reset ended test mode")
+    assertFalse(NS.RecipeTree.IsShown(), "the window it opened is down")
+    assertFalse(NS.Tracker.IsShown(), "the tracker's sample is gone")
+    assertFalse(NS.ShoppingWindow.IsShown(), "and the shopping window's")
+end)

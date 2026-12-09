@@ -102,7 +102,8 @@ TradeCraftDB
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
 ```
 
-Session-only rows (never stored): `state.testMode`, `state.debugConsole`. The Have mats filter's
+Session-only rows (never stored): `state.testMode` (its `default = false` declared by the host, so
+*Reset all settings* ends test mode: options-ui-§15), `state.debugConsole`. The Have mats filter's
 on/off (`NS.State.listFilter`, the chip on the Professions window) is session state too, and no row:
 a view toggle on Blizzard's list, off at every login and while stood down. Each tree's quantity (`View:SetQty`; round 4 took its stepper off the bar)
 and folds, and whether the Recipe tree follows the selection or is pinned on an item, are session
