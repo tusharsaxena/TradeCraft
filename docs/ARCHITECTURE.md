@@ -230,11 +230,12 @@ or a smoke row confirms them, and nothing has been run in the client yet. The fu
 |---|---|
 | `validate-seeds.md` | The seed-validation contract `/dev-copilot:validate-seeds` runs: the generated mat-category seed (`defaults/MatCategories_Forever.lua`, flavor `forever-matcats`), its tools, rulings, bundles and gate |
 
-Frozen and generated material is out of the map and named once per directory (documentation-§3):
-`docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
-`docs/revendor/<date>-v<tag>/`, `docs/settings-rework/<date>/`, `docs/test-sim/<date>/` (the test
-and sim mode re-looks, `/dev-copilot:wow-test-sim-mode-data`), `docs/superpowers/`,
-`docs/investigations/` and `docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/`,
+Frozen and generated material is out of the map and named once per directory, in documentation-§3's
+own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
+`docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`,
+`docs/test-sim/<date>/`, `docs/settings-rework/<date>/`, `docs/superpowers/` and
+`docs/investigations/`. The kit's US-English gate skips the same stores itself (kit revision 73), so
+this repo declares no prose waiver. `docs/automated-tests/<run>/`,
 `docs/settings-rework/2026-12-09/`, `docs/test-sim/2026-12-09/`, `docs/superpowers/` and
 `docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
