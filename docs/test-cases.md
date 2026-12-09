@@ -609,7 +609,7 @@ Total.
 - mats bar: Mats bar settings follows combat while its menu is open
 - mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
 
-### test_waypoint.lua (12)
+### test_waypoint.lua (13)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
@@ -623,6 +623,7 @@ Total.
 - waypoint: with waypoint.arrow off, To says where in one chat line and builds no arrow
 - waypoint: turning waypoint.arrow off clears an arrow already up
 - waypoint: a profile switch to one with waypoint.arrow off clears the arrow
+- test mode: the waypoint arrow shows its sample under a strip, and off hides it, a real target waiting under it
 
 ### test_tooltip.lua (20)
 
@@ -1022,7 +1023,7 @@ Total.
 | test_matsbar_layout.lua | 16 |
 | test_matsbar_look.lua | 13 |
 | test_matsbar_items.lua | 14 |
-| test_waypoint.lua | 12 |
+| test_waypoint.lua | 13 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
@@ -1049,4 +1050,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **807** |
+| **Total** | **808** |

@@ -70,7 +70,8 @@ end
 -- Test mode (preview-mode): session-only, on until turned off, ended by combat. Three surfaces,
 -- one handler: the `test` verb, the launcher's Test mode entry and the Master-controls checkbox.
 -- On, the mats bar shows its sample mats under its test strip and the Recipe tree window and the
--- shopping window open on their samples; off, each window goes back to how the player left it.
+-- shopping window open on their samples, and the waypoint arrow shows its sample; off, each goes back
+-- to how the player left it.
 -- Nothing is stored.
 -- ---------------------------------------------------------------------------------------------
 
@@ -99,6 +100,7 @@ local function endTestMode()
     else
         NS.ShoppingWindow.Refresh()   -- the player's own window goes back to their list
     end
+    NS.Waypoint:HideSample()
     announceTestMode(false)
 end
 
@@ -124,6 +126,7 @@ function NS.ToggleTestMode()
     if openedForTest then NS.RecipeTree.Show({ quiet = true }) end
     shopOpenedForTest = not NS.ShoppingWindow.IsShown()
     if shopOpenedForTest then NS.ShoppingWindow.Show() else NS.ShoppingWindow.Refresh() end
+    NS.Waypoint:ShowSample()   -- the arrow's sample under its strip, with the arrow row on (TS-6)
     announceTestMode(true)
     return true
 end

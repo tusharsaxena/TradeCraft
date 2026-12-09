@@ -435,6 +435,7 @@ L["Test mode: the Recipe tree shows a sample recipe, not your mats."] = true
 L["Test mode: the bar shows sample mats."] = true
 L["Test mode: the shopping list shows a sample list, not yours."] = true
 L["Test mode: the tracker shows a sample recipe."] = true
+L["Test mode: the waypoint arrow shows a sample target."] = true
 L["Texture"] = true
 L["The Ka0s skin this addon wears. Changes the mats bar, the Recipe tree window and the settings pages right away."] = true
 L["The LibKa0s library is missing from this installation of Ka0s TradeCraft (expected in libs/LibKa0s)"] = true

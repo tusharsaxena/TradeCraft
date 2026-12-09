@@ -201,3 +201,34 @@ test("waypoint: a profile switch to one with waypoint.arrow off clears the arrow
     db:SetProfile("Default")
     c.done()
 end)
+
+test("test mode: the waypoint arrow shows its sample under a strip, and off hides it, a real target waiting under it", function()
+    -- red under: an arrow test mode never shows (preview-mode: a HUD display the player drags; the
+    -- library's ShowSample was never called), a sample with no marker (the library's draws none, so
+    -- the host owes the strip: anti-pattern #97), or a sample left up after test mode ends
+    local c = setup()
+    local NS, W = c.NS, c.NS.Waypoint
+    assertTrue(NS.ToggleTestMode(), "on")
+    local a = W:Arrow()
+    assertTrue(a ~= nil and a:SampleShown(), "the arrow shows its sample")
+    local strip = W:Strip()
+    assertTrue(strip ~= nil and strip:IsShown(), "under its test strip")
+    assertTrue(W:To(GNOLL), "a real target can be set under the sample")
+    assertTrue(a:SampleShown(), "and waits under it")
+    assertFalse(NS.ToggleTestMode(), "off")
+    assertFalse(a:SampleShown(), "the sample is gone")
+    assertFalse(strip:IsShown(), "and its strip")
+    assertEqual(a:Target().label, "Fixture Gnoll", "the real target is pointed at again")
+    -- the arrow menu's Clear waypoint under the sample ends test mode
+    NS.ToggleTestMode()
+    for _, item in ipairs(a:MenuItems()) do if item.id == "clear" then item.onClick() end end
+    assertFalse(NS.IsTestMode(), "the sample's Clear ends test mode")
+    -- with the arrow row off, test mode builds no arrow and shows no sample
+    local c2 = setup()
+    c2.NS.SetByPath("waypoint.arrow", false)
+    c2.NS.ToggleTestMode()
+    assertEqual(c2.NS.Waypoint:Arrow(), nil, "no arrow built with the row off")
+    c2.NS.ToggleTestMode()
+    c2.done()
+    c.done()
+end)

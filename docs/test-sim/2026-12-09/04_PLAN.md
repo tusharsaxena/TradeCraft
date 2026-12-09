@@ -63,8 +63,8 @@ TS-1, TS-2 (P1); TS-3, TS-4, TS-5, TS-6, TS-7 (P2); TS-8, TS-9, TS-10, TS-11, TS
 | TS-4 | Herb overflows its flyout; a grayed Always show mat at 0 | done: the flyout case was red (four Herbs at most, none at 0); Herb 34 to 45 in the totals case and TEST-1 | 5e6a171 |
 | TS-9 | A four-digit Cloth total | done: the count case was red (largest total 40); Cloth 40 to 1216 | 5e6a171 |
 | TS-10 | An uncommon Enchant mat | done: folded into TS-4's case, as planned; the quality edge is read in game (TEST-1) | 5e6a171 |
-| TS-5 | The shopping window in test mode | done: the case was red (the window never opened); TEST-2 added | this commit |
-| TS-6 | The waypoint arrow's sample under a strip | pending | |
+| TS-5 | The shopping window in test mode | done: the case was red (the window never opened); TEST-2 added | 2a60c2b |
+| TS-6 | The waypoint arrow's sample under a strip | done: the case was red (`SampleShown()` false); the strip is the host's on `arrow:Frame()`, the library gap already in the run's gaps file; TEST-3 added | this commit |
 | TS-7 | The *Ready to craft* toast's preview | pending | |
 | TS-8 | Gathered and crafted tooltip samples | pending | |
 | TS-11 | A case for *Reset all settings* ending test mode | pending | |
