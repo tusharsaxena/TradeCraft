@@ -1,9 +1,10 @@
 local _, NS = ...
 -- modules/TestMode.lua — what test mode shows (preview-mode; the plan's M8): the design mockup's
 -- sample values (https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd, its Mats bar, docked tree and
--- Extras boards) for the mats bar, the Recipe tree window, the tracker and one item tooltip, so
--- every surface can be seen, placed and skinned on a character with no profession, no mats and no
--- ForeverDB.
+-- Extras boards) for the mats bar, the Recipe tree window, the tracker and three item tooltips, and
+-- (the test-sim re-look, docs/test-sim/2026-12-09/) each reagent card's own lists and the shopping
+-- window's list, so every surface can be seen, placed and skinned on a character with no profession,
+-- no mats and no ForeverDB. The waypoint arrow's sample is the library's (core/WaypointSetup.lua).
 --
 -- The items, recipes and the one vendor are real game content (ids and names), so the client draws
 -- their icons and links; every count, price and seller tally is the mockup's, INVENTED, never a
@@ -11,7 +12,8 @@ local _, NS = ...
 -- characters*): the vendor is game content, not a sample character. Nothing is stored, and nothing
 -- here is read while test mode is off. Each surface draws its sample through its own render path:
 -- the tree window through NS.TreeView (the plan's M5), the bar through the real bar (M6), the
--- tracker through its real lines (M7) and the tooltip through the real block writer (M7).
+-- tracker through its real lines (M7), the tooltip through the real block writer (M7) and the
+-- shopping window through its real rows.
 --
 -- Where the mockup and the seed disagree the seed wins: Rough Stone is a Stone mat in
 -- defaults/MatCategories_Forever.lua (the mockup's bar files it under Ore), and the mockup's Ruined
@@ -288,10 +290,28 @@ end
 -- Goldshire, used in seven recipes. The vendor and the subzone stay English literals: the client has
 -- no name read for an NPC by name, and Goldshire is a subzone with no uiMapID of its own
 -- (docs/smoke-tests.md LOC-1 records both). The block is the live one's two lines since the window
--- redo's R3 (no brand, no recipe names, no held line).
+-- redo's R3 (no brand, no recipe names, no held line). Copper Ore (gathered, from a Copper Vein in
+-- Elwynn Forest, the zone by uiMapID as the reagent lists read it) and Copper Bar (crafted by Smelt
+-- Copper) join it (the test-sim re-look's TS-8), both on the bar and in the tree sample, so each badge
+-- color can be seen. Every count is INVENTED.
 local TOOLTIP = {
-    [2678] = { price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7 },
+    [2678] = { kind = "vendor", price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7 },
+    [2770] = { kind = "gathered", skill = 1, map = ELWYNN, usedIn = 4 },
+    [2840] = { kind = "crafted", maker = "Smelt Copper", usedIn = 6 },
 }
+
+-- The block's first line for sample `s`, as NS.Tooltip writes it for its kind, and its token.
+local function firstLine(s)
+    if s.kind == "gathered" then
+        local where = L["%s · %s"]:format(L["Mining node"], L["%s %d"]:format(L["Mining"], s.skill))
+        where = L["%s · %s"]:format(where, NS.Compat.MapName(s.map[1]) or s.map[2])
+        return L["Gathered · %s"]:format(where), "tc.badgeGathered"
+    elseif s.kind == "crafted" then
+        return L["%s · %s"]:format(L["Crafted"], L["Made by %s"]:format(s.maker)), "tc.badgeCrafted"
+    end
+    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
+    return L["%s · %s"]:format(badge, L["Nearest: %s, %s"]:format(s.vendor, s.zone)), "tc.badgeVendor"
+end
 
 --- The tooltip block's sample lines for `itemID`, in NS.Tooltip.Lines' row shape ({ text, token,
 --- kind }), or nil for an item with no sample: the test marker (preview-mode: the block says it is
@@ -301,11 +321,10 @@ local TOOLTIP = {
 function TMODE.TooltipLines(itemID)
     local s = TOOLTIP[itemID]
     if not s then return nil end
-    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
+    local text, token = firstLine(s)
     return {
         { text = L["Test mode: sample data"], token = "gtip.muted" },
-        { text = L["%s · %s"]:format(badge, L["Nearest: %s, %s"]:format(s.vendor, s.zone)), token = "tc.badgeVendor",
-          kind = "vendor" },
+        { text = text, token = token, kind = s.kind },
         { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" },
     }
 end

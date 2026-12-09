@@ -461,3 +461,24 @@ test("test mode: the Ready to craft toast previews once with a test marker, and 
     assertEqual(toast:Current(), nil, "no preview with tracker.toast off")
     NS.ToggleTestMode()
 end)
+
+test("test mode: the gathered and crafted sample items' tooltip blocks carry their badge tokens", function()
+    -- red under: a tooltip sample for the vendor block alone (Mild Spices), so a player hovering the
+    -- bar's Ore and Bar slots never sees the gathered or crafted badge color in test mode
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local function block(id)
+        local lines = NS.Tooltip.Lines(id, {})
+        assertTrue(lines ~= nil, "item " .. id .. " gets a sample block")
+        assertEqual(lines[1].text, NS.L["Test mode: sample data"], "the marker first")
+        return lines
+    end
+    local ore, bar = block(2770), block(2840)
+    assertEqual(ore[2].token, "tc.badgeGathered", "Copper Ore: the gathered badge")
+    assertEqual(ore[2].kind, "gathered")
+    assertTrue(ore[2].text:find("Elwynn Forest", 1, true) ~= nil, "with its nearest zone: " .. ore[2].text)
+    assertEqual(bar[2].token, "tc.badgeCrafted", "Copper Bar: the crafted badge")
+    assertEqual(bar[2].text, "Crafted · Made by Smelt Copper")
+    assertEqual(#ore .. "," .. #bar, "3,3", "the marker and the two lines each")
+    NS.ToggleTestMode()
+end)
