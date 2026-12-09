@@ -909,11 +909,11 @@ Total.
 - eol: every tracked file carries the terminator .gitattributes declares for it
 - eol: .gitattributes is line-endings-§5's canonical body for this repo kind
 
-### test_prose.lua (18)
+### test_prose.lua (19)
 
 - prose: no authored file carries a British spelling from localization-§5's published list
 - prose: the gate carries localization-§5's two lists whole, and nothing of its own
-- prose: the exclusions this repository declared suppressed 4 of 166 tracked authored file(s), by: docs/test-sim/ [skipDirs in tests/prose_waivers.lua] (4): docs/test-sim/2026-12-09/01_INVENTORY.md, docs/test-sim/2026-12-09/02_COVERAGE.md, docs/test-sim/2026-12-09/03_FIX_LIST.md, docs/test-sim/2026-12-09/04_PLAN.md
+- prose: the exclusions this repository declared suppressed 0 of 156 tracked authored file(s), by: docs/test-sim/ [skipDirs in tests/prose_waivers.lua] (0): nothing
 - prose: no path this repository narrows the gate by is loaded by a TOC
 - prose: every path this repository narrows the gate by is one .pkgmeta keeps out of the zip
 - prose self-test: the carve-out suppresses the named generated folder, and only it
@@ -928,6 +928,7 @@ Total.
 - prose self-test: the scan and the refusals read the added exclusions through one reader
 - prose self-test: a narrowing is refused by what it suppresses, not by how it is written
 - prose self-test: the disclosure names what each entry suppressed, and says when it is bounded
+- prose self-test: the seed-research, test-sim and settings-rework bundles are skipped, docs/testing.md is not
 - prose self-test: a malformed waived is a failure, not a silence
 
 ### test_layout_cap.lua (13)
@@ -1045,7 +1046,7 @@ Total.
 | test_diagnostics.lua | 8 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
-| test_prose.lua | 18 |
+| test_prose.lua | 19 |
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
@@ -1053,4 +1054,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **811** |
+| **Total** | **812** |

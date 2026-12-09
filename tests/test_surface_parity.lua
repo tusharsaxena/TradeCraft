@@ -35,6 +35,8 @@ test("parity: the Options stub carries every helper the degraded build can reach
         "IconChooserIsStoodDown",
         -- Options 40 (LibKa0s v1.129.0): the skin notice's combat retry; TradeCraft asks no skin notice.
         "SkinNoticeArm",
+        -- Options 41 (LibKa0s v1.130.0): the combat refusal for a host-owned confirmation; no page file reaches it yet.
+        "RefuseInCombat",
     })
 end)
 
