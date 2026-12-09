@@ -354,6 +354,7 @@ L["Remove"] = true
 L["Remove this category. Its mats go back to their own categories."] = true
 L["Reset every Recipe tree setting to its default, Show the waypoint arrow among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] = true
 L["Reset one setting to its default \226\128\148 `/tc reset <path>`"] = true
+L["Reset the Mats bar page to its defaults? Your Always show and Never show lists, the mats moved to another category, My categories and the category order are discarded with every other Mats bar setting."] = true
 L["Reset the Recipe list page's settings to their defaults: Show mats pips, Have mats filter and Count the bank and alts."] = true
 L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, and whether the tracker shows for this character."] = true
 L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] = true

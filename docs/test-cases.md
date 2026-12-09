@@ -592,7 +592,7 @@ Total.
 - mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
 - mats bar: an open flyout holds the bar's fade until it closes
 
-### test_matsbar_items.lua (14)
+### test_matsbar_items.lua (15)
 
 - mats bar items: an override moves an item to another category, built-in or custom
 - mats bar items: always-show items stay at count 0, grayed
@@ -608,6 +608,7 @@ Total.
 - mats bar items: the Items tab dims while the bar is off, and My categories refuses in combat
 - mats bar: Mats bar settings follows combat while its menu is open
 - mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
+- mats bar page: Defaults confirms first, names the curated lists, and refuses in combat (options-ui-§13)
 
 ### test_waypoint.lua (13)
 
@@ -1026,7 +1027,7 @@ Total.
 | test_matsbar.lua | 38 |
 | test_matsbar_layout.lua | 16 |
 | test_matsbar_look.lua | 13 |
-| test_matsbar_items.lua | 14 |
+| test_matsbar_items.lua | 15 |
 | test_waypoint.lua | 13 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 36 |
@@ -1054,4 +1055,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **812** |
+| **Total** | **813** |

@@ -164,7 +164,11 @@ the same tail.
 The page's Defaults button resets every tab, the player's own lists included: LibKa0s's page reset
 has no per-row veto. So its tooltip leads with them: Always show, Never show, the mats moved to another
 category, My categories and the category order. It then says the Scale and Opacity drawn here belong to
-the General page > Master controls and are not reset here.
+the General page > Master controls and are not reset here. Because it reaches those lists, the button
+confirms first (options-ui-§13): it parks the `TRADECRAFT_RESET_MATSBAR_PAGE` popup (Yes / No, naming the
+page and the lists in the tooltip's words) as the page's `defaultsOnClick`, and the press and the accept
+both refuse in combat through LibKa0s's `O.RefuseInCombat` (options-ui-§2). The other pages reset on the
+click; none of them holds a curated list.
 
 ## Tooltips
 

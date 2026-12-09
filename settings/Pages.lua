@@ -152,14 +152,32 @@ local PAGES = {
     { key = "tree", title = L["Recipe tree"],
       tip = L["Reset every Recipe tree setting to its default, Show the waypoint arrow among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
     -- The lists lead (amendment 4 of the settings rework's approval): a page reset has no per-row
-    -- veto (LibKa0s Options' RestoreDefaults), so this Defaults wipes the player's own lists too.
+    -- veto (LibKa0s Options' RestoreDefaults), so this Defaults wipes the player's own lists too and confirms first
+    -- (`confirm`, options-ui-§13).
     { key = "bar", title = L["Mats bar"],
       tip = L["Reset your Always show and Never show lists, the mats moved to another category, My categories and the category order, with every other Mats bar setting. That is every tab: General, Layout, Look, Items and Order. The Scale and Opacity drawn here belong to the General page > Master controls and are not reset here."],
-      opts = BAR_PAGE.opts, park = BAR_PAGE.Park },
+      opts = BAR_PAGE.opts, park = BAR_PAGE.Park, confirm = "TRADECRAFT_RESET_MATSBAR_PAGE" },
     { key = "tooltip", title = L["Tooltips"],
       tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] },
     { key = "shop", title = L["Shopping and tracker"],
       tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, and whether the tracker shows for this character."] },
+}
+
+-- The Mats bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,
+-- v2.129.0): the house pair of options-ui-§12, the page and the lists named in the tooltip's words.
+-- The library refuses the click in combat; the press and the accept refuse again through
+-- O.RefuseInCombat, because a popup can stay open into a pull (options-ui-§2). `data` is the page's ctx.
+StaticPopupDialogs.TRADECRAFT_RESET_MATSBAR_PAGE = {
+    text         = L["Reset the Mats bar page to its defaults? Your Always show and Never show lists, the mats moved to another category, My categories and the category order are discarded with every other Mats bar setting."],
+    button1      = YES,
+    button2      = NO,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+    OnAccept     = function(_, ctx)
+        if H.RefuseInCombat("defaults", L["Mats bar"]) then return end
+        H.RestoreDefaults("bar", ctx)
+    end,
 }
 
 -- ── the builder ─────────────────────────────────────────────────────────────────────────────
@@ -169,7 +187,11 @@ local function builder(page)
         local ctx = H.CreatePanel(addonName .. page.key .. "Panel", page.title, {
             pageKey = page.key, defaultsButton = true, defaultsTooltip = page.tip,
         })
-        ctx.panel.defaultsOnClick = function() H.RestoreDefaults(page.key, ctx) end
+        ctx.panel.defaultsOnClick = function()
+            if not page.confirm then return H.RestoreDefaults(page.key, ctx) end
+            if H.RefuseInCombat("defaults", page.title) then return end
+            StaticPopup_Show(page.confirm, nil, nil, ctx)
+        end
         H.SetRenderer(ctx, function(c)
             if page.park then page.park(c) end   -- the category order's controller, canceled before anything clears
             H.ClearScroll(c)

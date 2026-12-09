@@ -85,6 +85,7 @@ if not lib then
     }) do
         H[name] = function() end
     end
+    H.RefuseInCombat     = function() return false end   -- no library, no combat lock to answer
     H.ResolveId          = function() return nil end
     H.UnnamedCandidates  = function() return nil end
     H.ID_NAME_HINT       = {}
