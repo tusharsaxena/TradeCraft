@@ -13,7 +13,9 @@ local _, NS = ...
 -- The three id lists are the library's O.IdList (the add box resolves a name, an id or a link through
 -- O.ResolveId and refuses an unknown name on its status line; it refuses a change in combat), in this
 -- addon's words (`strings`, from the locale). My categories is drawn here: a name is not an id. While
--- the bar is off every editor here is drawn dimmed, as the page's other rows are. Every write goes through NS.MatsBarItems, so through
+-- the bar is off every editor here is drawn dimmed, as the page's other rows are, and its tooltip ends
+-- with the switch it needs and where that is (options-ui-§21, Dependent rows; Bar shows takes the same
+-- tail from settings/PageMatsBar.lua). Every write goes through NS.MatsBarItems, so through
 -- the one seam. The tables are map rows (skipRender), drawn by this tab and never by the flow engine.
 --
 -- LOAD-BEARING: after settings/RowMakers.lua (NS.Settings.RowMakers) and before
@@ -89,8 +91,9 @@ end
 
 local MI = function() return NS.MatsBarItems end
 
--- Every editor on this tab is dimmed while the bar is off (the page's offOr rule).
+-- Every editor on this tab is dimmed while the bar is off (the page's offOr rule), and says so.
 local function barOff() return NS.GetSetting("bar.enabled") ~= true end
+local function needsBar(tip) return L["%s %s"]:format(tip, L["Needs Show the mats bar (Mats bar > General)."]) end
 
 -- O.IdList's words in this addon's locale (its `{name}` tokens are the library's).
 local function idWords()
@@ -130,7 +133,7 @@ end
 local function alwaysList(ctx)
     H.IdList(ctx, {
         kind = "item", heading = L["Always show"], label = L["Show a mat"],
-        tooltip = L["An item id, a link or the name of an item in your bags. It stays on the bar, grayed at 0."],
+        tooltip = needsBar(L["An item id, a link or the name of an item in your bags. It stays on the bar, grayed at 0."]),
         emptyText = L["No mats are on Always show."],
         entries = setEntries("bar.always"), candidates = heldItems,
         strings = idWords(), disabled = barOff(),
@@ -144,7 +147,7 @@ end
 local function neverList(ctx)
     H.IdList(ctx, {
         kind = "item", heading = L["Never show"], label = L["Hide a mat"],
-        tooltip = L["An item id, a link or the name of a mat in your bags."],
+        tooltip = needsBar(L["An item id, a link or the name of a mat in your bags."]),
         emptyText = L["No mats are hidden. Alt+click a mat on the bar to hide it."],
         entries = setEntries("bar.hidden"), candidates = heldItems,
         strings = idWords(), disabled = barOff(),
@@ -195,7 +198,7 @@ local function categoryBlock(ctx)
     H.Section(ctx, L["Category for an item"])
     H.RenderGrid(ctx, { {
         type = "string", label = L["Move it to"],
-        tooltip = L["The category the next item you add here is filed under."],
+        tooltip = needsBar(L["The category the next item you add here is filed under."]),
         disabledIf = barOff,
         values = categoryChoices,
         get = function() return pickedCategory() end,
@@ -203,7 +206,7 @@ local function categoryBlock(ctx)
     } })
     H.IdList(ctx, {
         kind = "item", label = L["Move a mat"],
-        tooltip = L["An item id, a link or the name of an item in your bags. Remove puts it back in its own category."],
+        tooltip = needsBar(L["An item id, a link or the name of an item in your bags. Remove puts it back in its own category."]),
         emptyText = L["No mats are moved to another category."],
         entries = overrideEntries, candidates = heldItems,
         strings = idWords(), disabled = barOff(),
@@ -253,7 +256,8 @@ local function nameBox(ctx, scroll)
     add:SetText(L["Add"])
     add:SetRelativeWidth(0.2)
     add:SetCallback("OnClick", function() addCategory(ctx, eb:GetText()) end)
-    H.AttachTooltip(eb, L["New category name"], L["A name for a category of your own, up to %d letters."]:format(BAR.NAME_MAX))
+    H.AttachTooltip(eb, L["New category name"],
+        needsBar(L["A name for a category of your own, up to %d letters."]:format(BAR.NAME_MAX)))
     if barOff() then
         eb:SetDisabled(true)
         add:SetDisabled(true)

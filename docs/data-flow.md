@@ -537,7 +537,7 @@ the tooltip subscribe to it. Each sample goes through its surface's own render p
   only when what they would set changed. The bar's alpha is
   `NS.MatsBar.Alpha()`: the Master controls' opacity, times `bar.combatAlpha` in combat and
   `bar.fadeAlpha` while the pointer is not over the bar and no flyout is open (re-read on the bar's, a
-  slot's and the flyout's enter and leave, and when the flyout closes), or 0 under Show the bar "on hover"; never faded unlocked or in
+  slot's and the flyout's enter and leave, and when the flyout closes), or 0 under When the bar shows "on hover"; never faded unlocked or in
   test mode. "Out of combat only" hides the bar at the combat-start edge, as the visibility ladder
   does. The bar's flyout (bar layout) opens on a hover
   out of combat or on a click (`bar.flyout`) over its button, in `bar.flyGrow`'s direction or, under

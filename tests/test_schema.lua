@@ -57,19 +57,21 @@ test("schema: the reset-all veto keeps the minimap row and every profile row out
 end)
 
 -- The plan's M8 page list, page by page, in order (the plan's "Settings pages, in order"; the
--- waypoint row joins Shopping and tracker at M8, the tracker's lock at the M7 review).
+-- waypoint row joined Shopping and tracker at M8 and moved to Recipe tree > Sources in the settings
+-- rework, docs/settings-rework/2026-12-09/; the tracker's lock joined at the M7 review).
 local PLAN_PAGES = {
     { "general", { "enabled", "visibility", "scale", "alpha", "locked", "state.testMode", "skin.source", "skin.skin" } },
     { "list",    { "list.pips", "list.filterMode" } },
-    { "tree",    { "tree.dock", "tree.depth", "tree.fullDB", "tree.showPredicted", "tree.altClick" } },
+    { "tree",    { "tree.dock", "tree.depth", "tree.fullDB", "tree.showPredicted", "tree.altClick", "waypoint.arrow" } },
     { "bar",     { "bar.enabled", "bar.layout", "bar.grow", "bar.iconSize", "bar.spacing", "bar.labels",
                    "bar.counts", "bar.flyout", "bar.order", "bar.hidden" } },
     { "tooltip", { "tooltip.enabled", "tooltip.shiftDetail" } },
-    { "shop",    { "shop.autoOpen", "tracker.toast", "tracker.locked", "waypoint.arrow" } },
+    { "shop",    { "shop.autoOpen", "tracker.toast", "tracker.locked" } },
 }
 
 test("schema: every page the plan lists carries its rows, the pages in the plan's order", function()
-    -- red under: a plan row missing from its page (M8 added `waypoint.arrow`), or a page out of order
+    -- red under: a plan row missing from its page (M8 added `waypoint.arrow`; the settings rework moved
+    -- it to tree), or a page out of order
     local pageOf, order, seen = {}, {}, {}
     for _, row in ipairs(NS.Schema) do
         pageOf[row.path] = row.page
@@ -86,6 +88,46 @@ test("schema: every page the plan lists carries its rows, the pages in the plan'
         end
     end
     assertEqual(table.concat(order, ","), table.concat(want, ","), "the pages in the plan's order")
+end)
+
+-- Each feature page's strip and its drawn subsections, in declaration order: a tab reads its group,
+-- a subsection "> <subgroup>" the first time it opens. skipRender rows draw nothing and are left out.
+local function strip(page)
+    local out, lastGroup, lastSub = {}, nil, nil
+    for _, row in ipairs(NS.SchemaForPage(page)) do
+        if row.group ~= lastGroup then
+            out[#out + 1] = row.group
+            lastGroup, lastSub = row.group, nil
+        end
+        if not row.skipRender and row.subgroup and row.subgroup ~= lastSub then
+            out[#out + 1] = "> " .. row.subgroup
+            lastSub = row.subgroup
+        end
+    end
+    return table.concat(out, " | ")
+end
+
+test("schema: every feature page's first tab is General, and the one-tab pages draw their subsections once each", function()
+    -- red under: a one-tab page still named for itself (Recipe list, Recipe tree, Item tooltip:
+    -- options-ui-§13, amendment 1 of the settings rework's approval), Shopping and tracker's three thin
+    -- tabs, the Recipe tree's seven rows with no subsection (options-ui-§7), the waypoint arrow left on
+    -- Shopping and tracker, or a per-character skipRender row carrying a subgroup (a heading drawn twice)
+    local L = NS.L
+    local G = L["General"]
+    assertEqual(strip("list"), G, "Recipe list: one General tab, no subsection")
+    assertEqual(strip("tree"), table.concat({ G, "> " .. L["Window"], "> " .. L["What it shows"], "> " .. L["Sources"] }, " | "),
+        "Recipe tree: General with Window, What it shows and Sources")
+    assertEqual(strip("tooltip"), G, "Tooltips: one General tab")
+    assertEqual(strip("shop"), table.concat({ G, "> " .. L["Shopping list"], "> " .. L["Tracker"] }, " | "),
+        "Shopping and tracker: General with two headings")
+    assertEqual(NS.FindSchemaRow("waypoint.arrow").subgroup, L["Sources"], "the arrow sits under Sources")
+    for _, path in ipairs({ "char.treeFolded", "char.treeOpen", "char.trackerOpen" }) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(row.skipRender == true and row.subgroup == nil, path .. ": drawn by no control, no subgroup")
+    end
+    local bar = NS.SchemaForPage("bar")
+    assertEqual(bar[1].path, "bar.enabled", "the Mats bar's switch is its first row")
+    assertEqual(bar[1].subgroup, nil, "and leads the General tab unheaded (options-ui-§7)")
 end)
 
 test("schema: every schema row has defaults + enUS", function()

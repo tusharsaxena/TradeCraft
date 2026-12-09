@@ -97,7 +97,8 @@ Every surface the two designs name ships, in five layers:
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`), deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
-  window redo's R6), laid out and painted by the Mats bar page's Layout and Look tabs (R5), and draws one button per category with a flyout
+  window redo's R6), laid out and painted by the Mats bar page's General, Layout and Look tabs (R5; the General tab
+  since the settings rework, `docs/settings-rework/2026-12-09/`), and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`), every slot in ConsumableMaster's
   macro-bar look from the skin's HUD tokens (`NS.MatsBarSlot`, v0.2.0's M7) and its tooltip the
   game's own item tooltip with the slot's two extra lines and no TradeCraft block (owner ruling 8,
@@ -135,7 +136,8 @@ shopping list and its window, the tracker, the probe and the diagnostics section
 The SavedVariables shape, every default and the migration path: [schema.md](schema.md). One write
 seam, `NS.SetByPath` (architecture-§5), over LibKa0s-Schema-1.0; the panel, the CLI and the resets
 read the same rows. Pages: General, Recipe list, Recipe tree, Mats bar, Tooltips, Shopping and tracker,
-Profiles ([settings-panel.md](settings-panel.md)).
+Profiles ([settings-panel.md](settings-panel.md)). Every feature page's first tab is General; the
+layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`).
 
 ## Message Bus
 
@@ -230,8 +232,9 @@ or a smoke row confirms them, and nothing has been run in the client yet. The fu
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
-`docs/revendor/<date>-v<tag>/`, `docs/superpowers/`, `docs/investigations/` and
-`docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/`, `docs/superpowers/` and
+`docs/revendor/<date>-v<tag>/`, `docs/settings-rework/<date>/`, `docs/superpowers/`,
+`docs/investigations/` and `docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/`,
+`docs/settings-rework/2026-12-09/`, `docs/superpowers/` and
 `docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
 ## Documented deviations

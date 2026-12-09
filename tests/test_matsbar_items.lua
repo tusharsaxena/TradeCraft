@@ -125,7 +125,7 @@ test("mats bar items: mode always shows only the whitelist; an empty whitelist s
     assertEqual(#B.model(), 0, "nothing is on the list yet")
     local f = NS.MatsBar.Frame()
     assertTrue(NS.MatsBar.IsShown(), "the locked bar stays on screen")
-    assertEqual(MI.Hint(), L["Always show is empty. Add mats on the Mats bar settings' Items tab."])
+    assertEqual(MI.Hint(), L["Always show is empty. Add mats on Mats bar > Items."])
     assertTrue(f.hint:IsShown(), "it shows the hint")
     assertEqual(f.hint:GetText(), MI.Hint())
     assertTrue(f.hint:CanWordWrap() == false, "on one line")
@@ -471,7 +471,7 @@ test("mats bar page: no note sits flush on the control under it, on any tab (Lib
         [L["No mats are hidden. Alt+click a mat on the bar to hide it."]] = true,
         [L["No mats are moved to another category."]] = true,
     }
-    for _, tab in ipairs({ L["Layout"], L["Look"], L["Items"], L["Order"] }) do
+    for _, tab in ipairs({ L["General"], L["Layout"], L["Look"], L["Items"], L["Order"] }) do
         E.renderTab(B, tab)
         local scroll = NS.Helpers.__panelFor("bar").scroll
         assertTrue(scroll ~= nil, tab .. ": the page's scroll")

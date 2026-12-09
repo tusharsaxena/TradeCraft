@@ -441,10 +441,25 @@ test("mats bar: stand-down hides the bar and its flyout", function()
 end)
 
 
--- ── the settings page: the Layout, Look, Items and Order tabs ────────────────────────────────
+-- ── the settings page: the General, Layout, Look, Items and Order tabs ─────────────────────────
 
 -- Render the Mats bar page on its tab `tab` (default Order): tests/matsbar_env.lua's.
 local renderListsTab = E.renderTab
+
+-- A rendered tab's labels and subsection headings in the order they were made: a heading reads
+-- "# <text>", a labeled control its label.
+local function drawnOrder(view)
+    local out = {}
+    for _, w in ipairs(view.made) do
+        if w.type == "Heading" and type(w.text) == "string" and w.text ~= "" then out[#out + 1] = "# " .. w.text
+        elseif type(w.labelText) == "string" and w.labelText ~= "" then out[#out + 1] = w.labelText end
+    end
+    return out
+end
+
+local function indexOf(list, value)
+    for i, v in ipairs(list) do if v == value then return i end end
+end
 
 -- Every row the window redo's R5 adds to the Mats bar page (the plan's bar schema paths).
 local R5_ROWS = {
@@ -458,10 +473,11 @@ local R5_ROWS = {
     "bar.accents",
 }
 
-test("mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default", function()
-    -- red under: v0.2.0's one-group page (Mats bar, Look, Order and hidden mats), a new setting with
-    -- no row or no default, bar.orientation kept beside bar.grow, or Scale and Opacity missing from
-    -- the tabs the spec puts them on
+test("mats bar settings: the page has General, Layout, Look, Items and Order tabs, and every new row is a schema row with a default", function()
+    -- red under: v0.2.0's one-group page (Mats bar, Look, Order and hidden mats), the window redo's
+    -- four tabs with the page's switch on Layout (settings rework D-3), a new setting with no row or no
+    -- default, bar.orientation kept beside bar.grow, or Scale and Opacity missing from the tabs they
+    -- are drawn on
     local B = bags(HELD)
     local NS, L = B.NS, B.NS.L
     local groups, seen = {}, {}
@@ -471,8 +487,9 @@ test("mats bar settings: the page has Layout, Look, Items and Order tabs, and ev
             groups[#groups + 1] = row.group
         end
     end
-    assertEqual(table.concat(groups, ","), table.concat({ L["Layout"], L["Look"], L["Items"], L["Order"] }, ","),
-        "four tabs, in the spec's order")
+    assertEqual(table.concat(groups, ","),
+        table.concat({ L["General"], L["Layout"], L["Look"], L["Items"], L["Order"] }, ","),
+        "five tabs, General first (options-ui-§13, §14)")
     for _, path in ipairs(R5_ROWS) do
         local row = NS.FindSchemaRow(path)
         assertTrue(row ~= nil and row.page == "bar", path .. " is a Mats bar row")
@@ -480,11 +497,18 @@ test("mats bar settings: the page has Layout, Look, Items and Order tabs, and ev
         assertTrue(NS.__schemaLib.SameValue(NS.GetSetting(path), row.default), path .. " reads its default")
     end
     assertEqual(NS.FindSchemaRow("bar.orientation"), nil, "orientation is folded into bar.grow")
+    local general = renderListsTab(B, L["General"])
+    for _, label in ipairs({ L["Show the mats bar"], L["When the bar shows"], L["Combat opacity (%)"],
+        L["Faded opacity (%)"] }) do
+        assertTrue(general.labeled(label) ~= nil, "General draws " .. label)
+    end
+    assertTrue(general.labeled(NS.FindSchemaRow("alpha").label) ~= nil, "General draws the Master controls' Opacity")
     local layout = renderListsTab(B, L["Layout"])
-    for _, label in ipairs({ L["Bar grows"], L["Buttons before wrap"], L["Wrap grows"], L["Padding"],
-        L["Icons grow"], L["Column holds up to"], L["Then rows of"], L["Close after leaving"] }) do
+    for _, label in ipairs({ L["Bar grows"], L["Buttons before wrap (0 = never)"], L["Wrap grows"], L["Padding (px)"],
+        L["Icons grow"], L["Column holds up to"], L["Then rows of"], L["Close after leaving (seconds)"] }) do
         assertTrue(layout.has(label), "Layout draws " .. label)
     end
+    assertEqual(layout.labeled(L["Show the mats bar"]), nil, "the page's switch left Layout")
     local scale = layout.labeled(NS.FindSchemaRow("scale").label)
     assertTrue(scale ~= nil, "Layout draws the Master controls' Scale")
     scale:__fire("OnValueChanged", 1.25)
@@ -492,12 +516,14 @@ test("mats bar settings: the page has Layout, Look, Items and Order tabs, and ev
     assertEqual(NS.GetSetting("scale"), 1.25, "and it writes the Master controls' path")
     local look = renderListsTab(B, L["Look"])
     for _, label in ipairs({ L["Bar backdrop"], L["Backdrop color"], L["Bar border"], L["Border color"],
-        L["Border thickness"], L["Slot border"], L["Icon zoom"], L["Count position"], L["Label text"],
-        L["Label position"], L["Label size"], L["Show the bar"], L["In combat"], L["Fade when not hovered"],
-        L["Category accents"] }) do
+        L["Border thickness (px, 0 = the skin's)"], L["Slot border"], L["Icon zoom (%)"], L["Count position"],
+        L["Label text"], L["Label position"], L["Label size"], L["Category accents"] }) do
         assertTrue(look.has(label), "Look draws " .. label)
     end
-    assertTrue(look.labeled(NS.FindSchemaRow("alpha").label) ~= nil, "Look draws the Master controls' Opacity")
+    for _, label in ipairs({ L["When the bar shows"], L["Combat opacity (%)"], L["Faded opacity (%)"],
+        NS.FindSchemaRow("alpha").label }) do
+        assertEqual(look.labeled(label), nil, "Look no longer draws " .. label)
+    end
     local wrap = NS.FindSchemaRow("bar.wrapGrow")
     local function wraps()
         local out = {}
@@ -535,6 +561,68 @@ test("mats bar settings: every row but Show the mats bar is dimmed while the bar
         assertTrue(dimmed(path), path .. " is dimmed under the grid")
     end
     assertFalse(dimmed("bar.gridSort"), "the grid's own sort is live")
+end)
+
+test("mats bar settings: General leads with the unheaded switch, then Visibility; Look and Layout keep their subsections", function()
+    -- red under: Show the mats bar under a heading or off the General tab (options-ui-§7, §14), the
+    -- Opacity mirror still hooked to Backdrop and border, a Colors or When to show subsection left on
+    -- Look, or Category accents split from the Slots rows it colors (settings rework D-1, D-2, D-5)
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    local alpha = NS.FindSchemaRow("alpha").label
+    local general = drawnOrder(renderListsTab(B, L["General"]))
+    assertEqual(table.concat(general, " | "), table.concat({ L["Show the mats bar"], "# " .. L["Visibility"],
+        L["When the bar shows"], L["Combat opacity (%)"], L["Faded opacity (%)"], alpha }, " | "),
+        "the switch first, unheaded, then Visibility with the Opacity mirror last")
+    local look = drawnOrder(renderListsTab(B, L["Look"]))
+    local headings = {}
+    for _, v in ipairs(look) do if v:sub(1, 2) == "# " then headings[#headings + 1] = v:sub(3) end end
+    assertEqual(table.concat(headings, ","), table.concat({ L["Backdrop and border"], L["Slots"] }, ","),
+        "Look holds two subsections")
+    assertTrue(indexOf(look, L["Category accents"]) > indexOf(look, L["Label size"]), "the accents follow the name rows")
+    assertTrue(indexOf(look, L["Backdrop color"]) == indexOf(look, L["Bar backdrop"]) + 1, "the backdrop's swatch follows its toggle")
+    local layout = drawnOrder(renderListsTab(B, L["Layout"]))
+    assertEqual(layout[1], "# " .. L["Bar"], "Layout opens on its Bar subsection")
+end)
+
+test("mats bar settings: every row the bar's switch dims names it, with its location off the General tab", function()
+    -- red under: a dimmed row whose tooltip says nothing of Show the mats bar (options-ui-§21,
+    -- Dependent rows; settings rework D-3), the location tail on a General-tab row, or the Master
+    -- tail missing or not last on the rows Master scale and Master opacity multiply
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    local function tip(path)
+        local row = NS.FindSchemaRow(path)
+        return type(row.tooltip) == "function" and row.tooltip(row) or row.tooltip
+    end
+    local here, there = L["Needs Show the mats bar."], L["Needs Show the mats bar (Mats bar > General)."]
+    for _, row in ipairs(NS.SchemaForPage("bar")) do
+        if row.path ~= "bar.enabled" and row.type ~= "map" then
+            local want = row.group == L["General"] and here or there
+            assertTrue(tip(row.path):find(want, 1, true) ~= nil, row.path .. " names the switch it needs")
+        end
+    end
+    assertTrue(tip("bar.enabled"):find("Needs", 1, true) == nil, "the switch needs nothing")
+    local opacity = L["Multiplied by Master opacity on the General page > Master controls."]
+    local scale = L["Multiplied by Master scale on the General page > Master controls."]
+    for path, tail in pairs({ ["bar.combatAlpha"] = opacity, ["bar.fadeAlpha"] = opacity, ["bar.flyScale"] = scale }) do
+        local text = tip(path)
+        assertEqual(text:sub(-#tail), tail, path .. " ends with the Master row that multiplies it")
+    end
+end)
+
+test("mats bar settings: the page's Defaults tooltip leads with the player's lists it resets", function()
+    -- red under: a Defaults tooltip that hides the lists in a trailing clause or leaves one out
+    -- (options-ui-§13; amendment 4 of the settings rework's approval: a page reset has no per-row veto,
+    -- so the Mats bar's Defaults wipes Always show, Never show, the moves, My categories and the order)
+    local B = bags(HELD)
+    local tip = B.NS.Helpers.__panelFor("bar").panel.defaultsTooltip
+    local first = tip:match("^[^.]*%.")
+    assertTrue(first ~= nil, "a first sentence")
+    for _, needle in ipairs({ "Always show", "Never show", "moved to another category", "My categories", "category order" }) do
+        assertTrue(first:find(needle, 1, true) ~= nil, "the first sentence names " .. needle)
+    end
+    assertTrue(tip:find("General page > Master controls", 1, true) ~= nil, "and says Scale and Opacity are not this page's")
 end)
 
 test("mats bar: MoveCategoryTo moves one category to a new place and writes the whole order", function()

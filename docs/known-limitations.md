@@ -23,9 +23,10 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The mats bar's own categories (the window redo's R6) take the Other family's accent and keep their
   full name under Label text Short name; at most 12, each up to 24 letters. An Always show item's
   count is the bags' alone, so a mat in the bank still reads 0, grayed.
-- The Mats bar page's Show the bar (`bar.show`) and the Master controls' visibility both apply: a
-  bar set to out of combat only or on hover still follows the Master row, and Out of combat only
-  under a Master In combat never shows the bar. Folding one into the other is a schema reshape that
+- The Mats bar page's When the bar shows (`bar.show`, Mats bar > General > Visibility) and General
+  visibility on the General page > Master controls both apply: a bar set to out of combat only or on
+  hover still follows the Master row, and Out of combat only under a Master Only in combat never shows
+  the bar. Folding one into the other is a schema reshape that
   waits on the owner's ruling (the window redo's R5).
 - The Recipe tree's root band selects on a plain click (the recipe card comes back) and folds only
   on its chevron; a crafted reagent's band folds on a plain click. That narrows the design's "a click

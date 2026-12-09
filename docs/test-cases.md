@@ -20,7 +20,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
 
-### test_schema.lua (9)
+### test_schema.lua (10)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -29,6 +29,7 @@ Total.
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: every page the plan lists carries its rows, the pages in the plan's order
+- schema: every feature page's first tab is General, and the one-tab pages draw their subsections once each
 - schema: every schema row has defaults + enUS
 - schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
 
@@ -515,7 +516,7 @@ Total.
 - prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only while ForeverDB is loaded, and TreeModel uses the same function
 - prices: the sell price is nil for an uncached item or a raising read
 
-### test_matsbar.lua (34)
+### test_matsbar.lua (37)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -545,8 +546,11 @@ Total.
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
-- mats bar settings: the page has Layout, Look, Items and Order tabs, and every new row is a schema row with a default
+- mats bar settings: the page has General, Layout, Look, Items and Order tabs, and every new row is a schema row with a default
 - mats bar settings: every row but Show the mats bar is dimmed while the bar is off; the grid dims the wrap and the flyout
+- mats bar settings: General leads with the unheaded switch, then Visibility; Look and Layout keep their subsections
+- mats bar settings: every row the bar's switch dims names it, with its location off the General tab
+- mats bar settings: the page's Defaults tooltip leads with the player's lists it resets
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
 - mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
 - mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
@@ -977,7 +981,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 9 |
-| test_schema.lua | 9 |
+| test_schema.lua | 10 |
 | test_locale.lua | 9 |
 | test_database.lua | 7 |
 | test_bus.lua | 5 |
@@ -1003,7 +1007,7 @@ Total.
 | test_recipe_card_layout.lua | 23 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 5 |
-| test_matsbar.lua | 34 |
+| test_matsbar.lua | 37 |
 | test_matsbar_layout.lua | 16 |
 | test_matsbar_look.lua | 13 |
 | test_matsbar_items.lua | 14 |
@@ -1034,4 +1038,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **792** |
+| **Total** | **796** |

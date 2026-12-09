@@ -131,7 +131,7 @@ function MI.AlwaysIds() return list("bar.always") end
 --- @return string|nil
 function MI.Hint()
     if NS.GetSetting("bar.mode") ~= "always" or next(MI.AlwaysIds()) ~= nil then return nil end
-    return L["Always show is empty. Add mats on the Mats bar settings' Items tab."]
+    return L["Always show is empty. Add mats on Mats bar > Items."]
 end
 
 -- ── the writes ──────────────────────────────────────────────────────────────────────────────

@@ -250,9 +250,10 @@ test("docs: the README tells where the shopping list opens and how to keep, hide
     local readme = read("README.md")
     local faq = section(readme, "FAQ")
     -- red under: the window redo's ways in (the shop mark, the slot menu) and its Items tab left out
-    -- and the mats bar's empty-bar answer naming the round's Items and Look causes
+    -- and the mats bar's empty-bar answer naming the Items and Visibility causes (Visibility on the
+    -- General tab since the settings rework, docs/settings-rework/2026-12-09/)
     for _, needle in ipairs({ "shop mark", "Open the shopping list", "`/tc shop`", "Always show",
-        "Never show", "Move to category", "Bar shows", "When to show" }) do
+        "Never show", "Move to category", "Bar shows", "When the bar shows" }) do
         assertTrue(faq:find(needle, 1, true) ~= nil, "the FAQ names " .. needle)
     end
     local usage = section(readme, "Usage")
