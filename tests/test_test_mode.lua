@@ -437,3 +437,27 @@ test("test mode: a four-digit category total reaches the button's count", functi
     assertEqual(text, "1216", "Cloth: Linen 1208 and Wool 8")
     NS.ToggleTestMode()
 end)
+
+test("test mode: the Ready to craft toast previews once with a test marker, and off removes it", function()
+    -- red under: a toast that shows only on a tracked recipe's edge into craftable (the library's
+    -- Toast:Preview never called), a preview line with no test marker, or a preview left up after
+    -- test mode ends
+    local NS, _, m = T.enableAddon()
+    local toast = NS.Tracker:ToastObject()
+    assertTrue(toast ~= nil, "the toast is built (LibKa0s-Toast loads headlessly)")
+    assertEqual(toast:Current(), nil, "no toast before")
+    NS.ToggleTestMode()
+    local payload, key = toast:Current()
+    assertTrue(payload ~= nil, "the preview shows")
+    assertEqual(key, m.LibStub("LibKa0s-Toast-1.0").PREVIEW, "as the library's preview")
+    assertEqual(payload.recipeID .. " x" .. payload.qty, "3938 x3", "the tracker sample's Bronze Tube x3")
+    local line = NS.Tracker.ToastText(payload)
+    assertTrue(line:find(NS.L["Test mode: sample data"], 1, true) == 1, "the line leads with the marker: " .. line)
+    NS.ToggleTestMode()
+    assertEqual(toast:Current(), nil, "off removes it")
+    -- with the toast row off, no preview
+    NS.SetByPath("tracker.toast", false)
+    NS.ToggleTestMode()
+    assertEqual(toast:Current(), nil, "no preview with tracker.toast off")
+    NS.ToggleTestMode()
+end)
