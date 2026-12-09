@@ -499,13 +499,20 @@ every `NS.STAND_UP` step, then the window and the bar re-applied from current se
 Session-only (`NS.State.testMode`). On: the Recipe tree window opens (if it was closed) on its sample
 recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3, its Footer reading
 `NS.TestMode.TreeStatus()`) under its test strip, the mats bar
-shows `NS.TestMode.BarModel()` (the mockup's thirteen categories) under its own strip, the tracker
-shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper Ore) under a strip on its
-top edge whether or not anything is tracked, and the item tooltip block on Mild Spices reads
-`NS.TestMode.TooltipLines` (the test marker, then the vendor line with its Nearest spot, then used-in). Off, or combat: the window
-test mode opened closes, the bar goes back to its real model, the tracker to the tracked recipes (or
-hides), and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent on every edge; the tracker and
-the tooltip subscribe to it. Each sample goes through its surface's own render path.
+shows `NS.TestMode.BarModel()` (the mockup's thirteen categories, in `NS.MatsBar.Order()`) under its
+own strip, each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
+sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper
+Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
+previews once (`Toast:Preview`, its line led by the test marker); the shopping window opens (if it was
+closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
+waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under a host strip on its frame;
+and the item tooltip block on Mild Spices, Copper Ore and Copper Bar reads `NS.TestMode.TooltipLines`
+(the test marker, then the vendor, gathered or crafted line, then used-in). Off, combat or *Reset all
+settings*: the windows test mode opened close (a shopping window the player had open goes back to
+their list), the bar goes back to its real model, the tracker to the tracked recipes (or hides), the
+toast preview and the arrow's sample go, and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent
+on every edge; the tracker and the tooltip subscribe to it. Each sample goes through its surface's
+own render path.
 
 ## What the surfaces draw
 

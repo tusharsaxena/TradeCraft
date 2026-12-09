@@ -232,9 +232,10 @@ or a smoke row confirms them, and nothing has been run in the client yet. The fu
 
 Frozen and generated material is out of the map and named once per directory (documentation-§3):
 `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`, `docs/perf-analysis/<run>/`,
-`docs/revendor/<date>-v<tag>/`, `docs/settings-rework/<date>/`, `docs/superpowers/`,
+`docs/revendor/<date>-v<tag>/`, `docs/settings-rework/<date>/`, `docs/test-sim/<date>/` (the test
+and sim mode re-looks, `/dev-copilot:wow-test-sim-mode-data`), `docs/superpowers/`,
 `docs/investigations/` and `docs/seed-research/<date>-<flavor>/`. `docs/automated-tests/<run>/`,
-`docs/settings-rework/2026-12-09/`, `docs/superpowers/` and
+`docs/settings-rework/2026-12-09/`, `docs/test-sim/2026-12-09/`, `docs/superpowers/` and
 `docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
 ## Documented deviations
