@@ -483,6 +483,25 @@ test("test mode: the gathered and crafted sample items' tooltip blocks carry the
     NS.ToggleTestMode()
 end)
 
+test("test mode: the composed row declares default = false itself (OptionsComposeMaster 2)", function()
+    -- red under: LibKa0s-Options-1.0's OptionsComposeMaster minor 1, whose Test mode row carried no
+    -- default, so Reset all settings never reached it (options-ui-§15) and the host had to patch
+    -- row.default; or a host patch that diverges from the library's value
+    local NS = T.NS
+    local rows = NS.Helpers.MasterControls({
+        prefix = "", page = "general", addonName = "Fixture", testModePath = "state.testMode",
+        onResetAll = function() end,
+    })
+    local composed
+    for _, row in ipairs(rows) do if row.path == "state.testMode" then composed = row end end
+    assertTrue(composed ~= nil, "the composer emits the Test mode row")
+    assertTrue(composed.sessionOnly == true, "session-only")
+    assertEqual(composed.default, false, "the library declares default = false")
+    for _, row in ipairs(NS.Schema) do
+        if row.path == "state.testMode" then assertEqual(row.default, false, "and the registered row keeps it") end
+    end
+end)
+
 test("test mode: Reset all settings ends it", function()
     -- red under: a reset that leaves test mode on, its samples drawn (preview-mode: the mode ends by its
     -- switch, combat or Reset all settings). It pins behavior the code already has (testing-§13), so a

@@ -96,10 +96,8 @@ for _, row in ipairs(masterRows) do
     row.onChange = NS.MasterReactions[row.path]
     local storage = rowStorage[row.path]
     if storage then row.get, row.set = storage.get, storage.set end
-    -- Reset all settings ends test mode (options-ui-§15: the row declares `default = false`;
-    -- preview-mode). The composer emits the row with no default, which LibKa0s-Schema-1.0 reads as
-    -- no restore, so the reset never reached it (the test-sim re-look's TS-11).
-    if row.path == TEST_MODE_PATH and row.default == nil then row.default = false end
+    -- Reset all settings ends test mode: the composed row declares `default = false` itself
+    -- (OptionsComposeMaster 2, LibKa0s v1.130.0; options-ui-§15), and the bound set takes a value.
 end
 NS.RegisterSchemaRows(masterRows)
 
