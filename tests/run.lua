@@ -71,14 +71,12 @@ end
 
 _G.TC_TEST = Kit.expose{
     NS = NS, mocks = mocks, Loader = Loader,
-    kit = Kit,
     loadedAddonFiles = ADDON_FILES,
     loadedLibFiles   = LIB_FILES,
     newAddon = newAddon, bootAddon = bootAddon, enableAddon = enableAddon, loadAddon = loadAddon,
     -- TradeCraft runs on WoW Forever alone (clients-§9): every case is a Forever case.
     forever = true,
     root = ".",
-    secret = Kit.secret, isSecret = Kit.isSecret,
 }
 
 -- The diagnostics contract's facts (tests/_kit/test_diagnostics_contract.lua).

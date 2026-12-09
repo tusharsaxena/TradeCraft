@@ -28,7 +28,7 @@ end)
 
 test("counts: secret value → 0", function()
     -- red under: a count compared or returned without the IsSecret guard (the kit's secret raises)
-    local restore = T.kit.installSecretValue()
+    local restore = T.installSecretValue()
     local c = Core.new(T)
     c.bags[ORE] = T.secret(5)
     local ok, n = pcall(function() return c.NS.Counts:Have(ORE) end)
