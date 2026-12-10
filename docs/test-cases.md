@@ -803,12 +803,13 @@ Total.
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 
-### test_skinsetup.lua (11)
+### test_skinsetup.lua (12)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
 - skin: the picker's preview is the test mode (skinning-§10)
 - skin: /tc skin opens the library's picker
+- skin: a new profile's picker closed with no choice leaves WoW Forever worn (PF-RV-TC)
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 - skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none
 - skin setup: the orange skill band draws the game's difficulty orange under every Ka0s skin
@@ -1039,7 +1040,7 @@ Total.
 | test_test_mode.lua | 23 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 11 |
+| test_skinsetup.lua | 12 |
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
@@ -1057,4 +1058,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **815** |
+| **Total** | **816** |
