@@ -1,0 +1,35 @@
+Ka0s TradeCraft — offline perf  (v0.2.0, label 'offline')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+treeRefreshOff             1000      0.87432        108.0      11408.4
+treeRefreshOn              1000      0.75461        110.0      11345.2
+barRefreshOff              1000      0.41305          8.0      16980.3
+barRefreshOn               1000      0.39642         10.0      17005.5
+settingsRead              10000      0.00105          0.0          0.0
+bagStormOff                 200      2.38716        214.0      40163.5
+bagStormOn                  200      2.06943        224.0      39074.5
+treeBuild4Off               500      0.87024         90.0       3794.9
+treeBuild4On                500      0.86602         92.0       3792.4
+barRefresh200Off            200      2.06373        208.0     108738.5
+barRefresh200On             200      2.01806        216.0     108739.2
+barRelayout200Off           200      3.77021        150.0      16594.8
+barRelayout200On            200      4.62167        152.0      15505.9
+tooltipRefillOff           2000      0.13650         40.0       1040.3
+tooltipRefillOn            2000      0.14170         50.0       1040.3
+haveMatsPassOff              50      0.40848        440.0      33036.8
+haveMatsPassOn               50      0.46848        446.0      33036.8
+rowsOff                      50     13.08896       3800.0     379735.8
+rowsOn                       50     14.17602       3800.0     377326.6
+rowsHoldingsOff              50     22.89960       4200.0     489376.0
+rowsHoldingsOn               50     19.75626       4200.0     492629.5
+rowsHoldingsMissOff          20     38.25700       4207.0     299840.2
+rowsHoldingsMissOn           20     40.76695       4211.0     295088.5
+rowsFdbOff                   50     12.49082       4400.0      26614.6
+rowsFdbOn                    50     11.38572       4400.0      29187.7
+rowsFdbMissOff               20     40.10860       6390.0     242610.0
+rowsFdbMissOn                20     33.69640       6390.0     246184.3
+recipeIndexBuild              5     14.88060          0.0    1137797.4
+bracketOff               100000      0.00009          0.0          0.0
+bracketAbsent            100000      0.00002          0.0          0.0
+
+timings are for orientation only — compare scenarios within a run, never across machines
