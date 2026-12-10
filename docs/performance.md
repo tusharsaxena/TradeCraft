@@ -77,6 +77,7 @@ the first bag scan), and the order alternates scenario by scenario:
 | `bagStorm` | 20 `BAG_UPDATE_DELAYED`, then the one debounced bump and every `BAGS_CHANGED` subscriber (the bar over 200 held mats, a tracked recipe, the shopping list) |
 | `treeBuild4` | one rebuild of a Recipe tree four sub-recipe levels deep (the depth cap) |
 | `barRefresh200` | one bag bump under the mats bar's grid over 200 held items in fourteen categories; the bags do not change between bumps, so since PF-TC-01 it measures the rescan with the relayout skipped |
+| `barRelayout200` | one full rebuild of that same grid (`NS.MatsBar.Refresh`: every slot laid and painted), the relayout `barRefresh200` no longer reaches, so a regression in the grid's layout or paint at scale still shows offline |
 | `tooltipRefill` | five refills of one item tooltip: the memo hit, the mark and the rows |
 | `haveMatsPass` | one Have mats full pass over 200 learned recipes, run to its end |
 | `rows`, `rowsHoldings` | one repaint of 200 recipe-list rows through the ScrollBox's initializer, `list.pips` on: `rows` with no data addon, `rowsHoldings` with a Loot History fake whose bank and alt hold every reagent, so each row's owned-crafts hint (`RL.Owned`, `Craft:Owned`, `Holdings.Where`) runs on a warm memo |
