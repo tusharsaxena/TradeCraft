@@ -21,7 +21,7 @@ return function()
     M.StaticPopup_Show = function(name) M.__popups[#M.__popups + 1] = name end
     -- The TOC fields the addon reads through NS.Meta.
     M.__metadata = {
-        Version = "0.2.0",
+        Version = "2.0.0",
         Notes   = "Recipe mats, sources and a mats bar for WoW Forever's Professions window",
     }
     M.C_AddOns = M.C_AddOns or {}

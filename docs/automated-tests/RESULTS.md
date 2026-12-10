@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261210-234344`](20261210-234344/) | `cb806d4` | clean | 0.2.0 → 2.0.0 | 0/0 | 127 | 816/1/817 | pass | 28989 | 3727 | 7.3 | 2.6 | 15 | 0 | **green** |
 | [`20261209-220036`](20261209-220036/) | `fca9994` | clean | 0.2.0 | 0/0 | 127 | 812/1/813 | pass | 28834 | 3703 | 7.3 | 2.6 | 15 | 0 | **green** |
 | [`20261209-192220`](20261209-192220/) | `881fdbd` | clean | 0.2.0 | 0/0 | 127 | 812/1/813 | pass | 28817 | 3697 | 7.3 | 2.6 | 19 | 3 | **green** |
 | [`20261207-095823`](20261207-095823/) | `fa17fed` | clean | 0.2.0 | 0/0 | 126 | 770/1/771 | pass | 27564 | 3568 | 7.2 | 2.5 | 15 | 0 | **green** |
@@ -45,11 +46,11 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 ## Test suite
 
-**813 cases** — 812 passed, 0 failed, 1 skipped. The generated inventory
-[`20261209-220036/test-cases.md`](20261209-220036/test-cases.md) is the authority on which cases existed at this run;
+**817 cases** — 816 passed, 0 failed, 1 skipped. The generated inventory
+[`20261210-234344/test-cases.md`](20261210-234344/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Unchanged from the previous run at 813 cases.
+Moved **813 → 817** since the previous run.
 
 **1 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
@@ -65,46 +66,48 @@ to whoever thinks to open `.luacheckrc`.
 
 ## Perf
 
-**28 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261209-220036/perf.json`](20261209-220036/perf.json).
+**30 scenarios** from `tests/perf.lua`; the measurements are in
+[`20261210-234344/perf.json`](20261210-234344/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `api/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `treeRefreshOff` | 1000 | 0.51118 | 108.0 | 11419.5 |
-| `treeRefreshOn` | 1000 | 0.50021 | 110.0 | 11433.2 |
-| `barRefreshOff` | 1000 | 0.23812 | 8.0 | 14582.6 |
-| `barRefreshOn` | 1000 | 0.23122 | 10.0 | 14575.1 |
-| `settingsRead` | 10000 | 0.00053 | 0.0 | 0.0 |
-| `bagStormOff` | 200 | 1.53015 | 223.0 | 61311.4 |
-| `bagStormOn` | 200 | 1.58163 | 233.0 | 58502.7 |
-| `treeBuild4Off` | 500 | 0.52123 | 90.0 | 3906.2 |
-| `treeBuild4On` | 500 | 0.55661 | 92.0 | 3906.3 |
-| `barRefresh200Off` | 200 | 3.96801 | 357.0 | 93669.5 |
-| `barRefresh200On` | 200 | 4.55307 | 365.0 | 94788.2 |
-| `tooltipRefillOff` | 2000 | 0.11516 | 40.0 | 1040.3 |
-| `tooltipRefillOn` | 2000 | 0.11444 | 50.0 | 1040.3 |
-| `haveMatsPassOff` | 50 | 0.68844 | 440.0 | 33036.8 |
-| `haveMatsPassOn` | 50 | 0.55492 | 446.0 | 33036.8 |
-| `rowsOff` | 50 | 9.01734 | 3800.0 | 377681.1 |
-| `rowsOn` | 50 | 10.13128 | 3800.0 | 380062.7 |
-| `rowsHoldingsOff` | 50 | 15.89342 | 4200.0 | 492931.6 |
-| `rowsHoldingsOn` | 50 | 15.26562 | 4200.0 | 489699.8 |
-| `rowsHoldingsMissOff` | 20 | 27.29200 | 4207.0 | 296061.7 |
-| `rowsHoldingsMissOn` | 20 | 28.05340 | 4211.0 | 300963.4 |
-| `rowsFdbOff` | 50 | 8.20462 | 4400.0 | 29501.0 |
-| `rowsFdbOn` | 50 | 8.76500 | 4400.0 | 26927.8 |
-| `rowsFdbMissOff` | 20 | 24.77570 | 6390.0 | 248250.7 |
-| `rowsFdbMissOn` | 20 | 26.87725 | 6390.0 | 252964.4 |
-| `recipeIndexBuild` | 5 | 8.61340 | 0.0 | 1137797.4 |
-| `bracketOff` | 100000 | 0.00006 | 0.0 | 0.0 |
-| `bracketAbsent` | 100000 | 0.00003 | 0.0 | 0.0 |
+| `treeRefreshOff` | 1000 | 0.87432 | 108.0 | 11408.4 |
+| `treeRefreshOn` | 1000 | 0.75461 | 110.0 | 11345.2 |
+| `barRefreshOff` | 1000 | 0.41305 | 8.0 | 16980.3 |
+| `barRefreshOn` | 1000 | 0.39642 | 10.0 | 17005.5 |
+| `settingsRead` | 10000 | 0.00105 | 0.0 | 0.0 |
+| `bagStormOff` | 200 | 2.38716 | 214.0 | 40163.5 |
+| `bagStormOn` | 200 | 2.06943 | 224.0 | 39074.5 |
+| `treeBuild4Off` | 500 | 0.87024 | 90.0 | 3794.9 |
+| `treeBuild4On` | 500 | 0.86602 | 92.0 | 3792.4 |
+| `barRefresh200Off` | 200 | 2.06373 | 208.0 | 108738.5 |
+| `barRefresh200On` | 200 | 2.01806 | 216.0 | 108739.2 |
+| `barRelayout200Off` | 200 | 3.77021 | 150.0 | 16594.8 |
+| `barRelayout200On` | 200 | 4.62167 | 152.0 | 15505.9 |
+| `tooltipRefillOff` | 2000 | 0.13650 | 40.0 | 1040.3 |
+| `tooltipRefillOn` | 2000 | 0.14170 | 50.0 | 1040.3 |
+| `haveMatsPassOff` | 50 | 0.40848 | 440.0 | 33036.8 |
+| `haveMatsPassOn` | 50 | 0.46848 | 446.0 | 33036.8 |
+| `rowsOff` | 50 | 13.08896 | 3800.0 | 379735.8 |
+| `rowsOn` | 50 | 14.17602 | 3800.0 | 377326.6 |
+| `rowsHoldingsOff` | 50 | 22.89960 | 4200.0 | 489376.0 |
+| `rowsHoldingsOn` | 50 | 19.75626 | 4200.0 | 492629.5 |
+| `rowsHoldingsMissOff` | 20 | 38.25700 | 4207.0 | 299840.2 |
+| `rowsHoldingsMissOn` | 20 | 40.76695 | 4211.0 | 295088.5 |
+| `rowsFdbOff` | 50 | 12.49082 | 4400.0 | 26614.6 |
+| `rowsFdbOn` | 50 | 11.38572 | 4400.0 | 29187.7 |
+| `rowsFdbMissOff` | 20 | 40.10860 | 6390.0 | 242610.0 |
+| `rowsFdbMissOn` | 20 | 33.69640 | 6390.0 | 246184.3 |
+| `recipeIndexBuild` | 5 | 14.88060 | 0.0 | 1137797.4 |
+| `bracketOff` | 100000 | 0.00009 | 0.0 | 0.0 |
+| `bracketAbsent` | 100000 | 0.00002 | 0.0 | 0.0 |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261209-220036`](20261209-220036/) — **this run's measurement, not its diff.** Max CCN **15** across 3703
+Current as of [`20261210-234344`](20261210-234344/) — **this run's measurement, not its diff.** Max CCN **15** across 3727
 functions, **0** of them warned on; 1 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
@@ -124,7 +127,7 @@ None.
 
 | Band | File | LOC | Disposition |
 |---|---|---|---|
-| 1000–1500 (on notice) | `modules/RecipeList.lua` | 1072 | **Peel next** (newly crossed): split the row tooltip (THE ROW'S TOOLTIP: `tipTarget` to `rowLeave`, its bar, width and holdings helpers) into its own module. The file was at 1024 after the C05 `rowEnter` extraction (review 2026-12-07, plan G4) and has grown to 1072 since (TC-34 re-hook guard, the settings rework); still under the cap, the peel is still owed |
+| 1000–1500 (on notice) | `modules/RecipeList.lua` | 1072 | **Peel next** (carried from review 2026-12-07, plan G4; 1072 LOC, unchanged since the previous run): split the row tooltip (THE ROW'S TOOLTIP: `tipTarget` to `rowLeave`, its bar, width and holdings helpers) into its own module. The file was at 1024 after the C05 `rowEnter` extraction (review 2026-12-07, plan G4) and has grown to 1072 since (TC-34 re-hook guard, the settings rework); still under the cap, the peel is still owed |
 
 `lizard` counts every `and`/`or` short-circuit as a decision, so in Lua a run of
 `t.k = rec.k or D.k` defaulting lines scores high with no visible branching at all: a large CCN

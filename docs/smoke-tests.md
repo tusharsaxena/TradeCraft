@@ -173,7 +173,7 @@ plan's M4, and CARD with its M5.
   A long name (Elixir of Greater Agility) docked, at depth 3 → it ends in an ellipsis before the
   Source column, never under it; the Reagent label sits over the names, not the icons. Result:
 - **TREE-20. The Footer.** Docked and floating, along the window's bottom: a one-pixel hairline, the
-  roll-up on the left, `v<version>` on the right (`v0.2.0` in this release), no fill under it; the
+  roll-up on the left, `v<version>` on the right (`v2.0.0` in this release), no fill under it; the
   action bar sits above it and the rows end above the action bar. Docked, `/tc diagnostics` and
   `/fstack` show nothing of ours on ProfessionsFrame (TC-07 retired: the Footer's pixel watch
   stops at our window, LibKa0s#132). After `/console uiscale` to another value and back, the hairline
