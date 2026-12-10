@@ -46,7 +46,7 @@ test("toc: the Forever-only shape (clients-§9): one 16001 number and both gatin
     assertTrue(toc:find("## SavedVariables: TradeCraftDB, TradeCraftPerfDB\n", 1, true) ~= nil, "SavedVariables")
     assertTrue(toc:find("## IconTexture: Interface\\AddOns\\TradeCraft\\media\\logos\\tradecraft.logo.128.tga\n",
         1, true) ~= nil, "IconTexture is the addon's own 128 px logo")
-    assertTrue(toc:find("\n## X%-Curse%-Project%-ID") == nil, "no CurseForge id until the project exists (toc-file-§1)")
+    assertTrue(toc:find("\n## X-Curse-Project-ID: 1864888\n", 1, true) ~= nil, "the CurseForge project's id (toc-file-§1)")
 end)
 
 test("toc: one version everywhere: the TOC, NS.version, the suite's metadata and the README's newest Version History row", function()
