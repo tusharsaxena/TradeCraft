@@ -1,12 +1,10 @@
-# Ka0s TradeCraft
+# TradeCraft (Forever)
 
 ![WoW](https://img.shields.io/badge/WoW-Forever_1.60.1-purple)
+![CurseForge Version](https://img.shields.io/curseforge/v/1864888)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
 ![Tests](https://img.shields.io/badge/Tests-812%2F812_passing-green)
-
-WoW Forever only. TradeCraft works on WoW Forever's Professions window, and the recipe and source
-data it reads only exists on WoW Forever.
 
 TradeCraft tells you what a recipe needs, where to get it, and how much of it you already carry.
 On the Professions window each recipe gets a mark for how many times you can craft it, each reagent
@@ -18,22 +16,28 @@ on item tooltips, a shopping list that opens at the right vendor, and a tracker 
 are saving up for. TradeCraft never crafts or buys anything on its own. Settings live under the
 game's Settings → AddOns → Ka0s TradeCraft, and `/tc` (or `/tradecraft`) opens them.
 
+WoW Forever only. TradeCraft works on WoW Forever's Professions window, and the recipe and source
+data it reads only exists on WoW Forever.
+
 ## Screenshots
 
 Screenshots will be added here before the first CurseForge release.
 
 ## Usage
 
-Open a profession and each recipe in the list gets a small mark left of its name. A green `×3`
-means you can craft it three times from your bags, a yellow `1/2` means you hold enough of one of
-its two mats, `0/2` means none, and a blue `+2` means you could craft it twice more by first making
-a missing mat with another recipe you know. The recipe's name takes its difficulty color. Point at a
-recipe and a tooltip lists its mats, each with a check or a cross and how many you hold, then a
-small skill bar. The **Have mats** button above Filter dims the recipes you hold no mats for and
-counts the rest; click it again to clear it. With **Ka0s Loot History** (recommended) or Syndicator
-installed, TradeCraft also counts your bank and your other characters: a pale blue `×N` after the
-name shows how many you could make from everything you own, with a bank or alts icon saying where
-the rest sits.
+Open a profession and each recipe in the list gets a small mark left of its name. The mark's
+background says how close you are: green `×3` means you can craft it three times from your bags,
+yellow `1/2` means you hold enough of one of its two mats (`0/2`, none of them), and blue `+2` means
+you could craft it twice more by first making a missing mat with another recipe you know. The number
+itself, like the recipe's name, is in the recipe's difficulty color. If every mat has a price and the
+result sells, the profit per craft shows at the right end of the row, red for a loss. Point at a
+recipe for a tooltip with its mats (a check or a cross and how many you hold), a small skill bar and
+the profit.
+
+The **Have mats** button above Filter dims the recipes you hold no mats for and counts the rest;
+click it again to clear it. With **Ka0s Loot History** (recommended) or Syndicator installed,
+TradeCraft also counts your bank and your other characters. A pale blue `×N` after the name shows how
+many you could make from everything you own, with a bank or alts icon saying where the rest sits.
 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb` (or Mining,
 Skinning and so on), `Vendor · 60c` with the cheapest price, or `Crafted` when one of your
@@ -44,8 +48,10 @@ those two windows.
 The Recipe tree docks on the right edge of the Professions window and follows the recipe you select.
 It opens with the window every time until you close it, and then stays closed until you open it
 again with **Recipe tree ›**, its side tab (the wrench in the column of tabs on the window's right
-edge) or `/tc show`. The recipe and each crafted mat with mats of its own are header bands; click a
-band, or the arrow on any row, to fold it. The card on the right changes with the row you click:
+edge) or `/tc show`. The recipe and each crafted mat with mats of its own are header bands. Click a
+band, or the arrow at its left, to fold it; the recipe's own band only folds from its arrow or a
+double-click, since a plain click on it brings back the recipe card. The card on the right changes
+with the row you click:
 
 - The recipe's own row shows the recipe card: how many you can craft, a skill bar with your chance
   of a skill-up, where each gathered mat comes from, what the mats cost, and a Profit / Loss section
@@ -53,14 +59,13 @@ band, or the arrow on any row, to fold it. The card on the right changes with th
 - Any other row shows that mat's card, with how many you hold and need and two tabs. Sources lists
   the drops, vendors, nodes and recipes it comes from (click one for a waypoint arrow), and Used in
   lists the recipes that take it (click one to open its tree).
-- Ctrl+click a row, or its arrow mark, to jump straight to Used in. Shift+click links it in chat,
-  and right-click offers Show where it's used, Show in Professions, Link to chat, + Shopping list
-  and Track.
+- Ctrl+click a row to jump straight to Used in. Shift+click links it in chat, and right-click
+  offers Show where it's used, Show in Professions, Link to chat, + Shopping list and Track.
 
 The marks on the tree's title bar do the rest: the shop mark opens the shopping list, the tracker
 mark the tracker, and the fold mark hides the card so only the tree shows. Drag the title bar to
-float the tree as its own window; the dock mark puts it back and the lock mark holds it still.
-`/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it, and
+float the tree as its own window. The dock mark floats it or puts it back, and the lock mark holds
+it still. `/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it, and
 `/tc tree 2771`, or Alt+click on an item in your bags or in chat, opens it on that item.
 
 The mats bar puts one button on screen per category of trade goods you carry (Herb, Ore, Cloth and
@@ -77,24 +82,31 @@ tick what you want and click Buy. `/tc shop` opens it any time. **Track** on the
 recipe to the tracker, a small window with a bar per mat, and a toast tells you once when you can
 craft it. `/tc track` shows or hides the tracker.
 
-To see everything before you have anything to show, type `/tc test` (or use the Test mode box on the
+To see everything before you have anything to show, type `/tc test` (or tick Test mode on the
 General page). Sample mats, a sample recipe, a sample shopping list and a sample waypoint appear,
-each under an amber band so they never pass for your own; type it again, or enter combat, to end it.
-`/tc skin` opens the skin picker: the addon shows in test mode while it is up so you can judge each
-skin, Apply keeps your choice, and closing without applying puts everything back. `/tc disable`
-switches the whole addon off until `/tc enable`. Everything else is on the addon's page under
-Settings → AddOns, and `/tc help` (or `/tradecraft help`) lists every command.
+each under an amber band so they never pass for your own. Type it again, or enter combat, to end it.
+
+A skin picker opens the first time you log in, and `/tc skin` brings it back. Hover or select a skin
+to preview it; the addon switches to test mode while the picker is up so there is something to look
+at, and the eye turns that off and on. Apply keeps your choice, and closing without it puts your old
+skin back. The minimap button opens the settings on a left-click, and its right-click menu turns the
+addon, the mats bar, test mode and the Recipe tree on and off. `/tc disable` switches the whole addon
+off until `/tc enable`.
+
+Everything else is on the addon's page under Settings → AddOns, and `/tc help` (or
+`/tradecraft help`) lists every command.
 
 ## How the mats and sources work
 
-- Your bags are counted a fifth of a second after they stop changing, so looting a pile of items
-  counts once.
+- Your bags are re-counted at most once every fifth of a second, so looting a pile of items costs
+  one count, not one per item.
 - A recipe's mark compares its mats with what you carry. The blue `+N` also tries the recipes you
   know for any missing mat, up to four sub-recipes deep, using each item in your bags only once.
 - What is crafted, and from what, comes from recipe data that ships with the addon. Vendors, drops,
   nodes and containers come from the ForeverDB addon if you have it.
 - A reagent's tag picks one source: Crafted if a recipe makes it, else Gathered if a profession
   gathers it, else Vendor if someone sells it without a stock limit, else a drop or a container.
+  A vendor with limited stock only wins when nothing else has the item.
 - ForeverDB never loads at login or from a tooltip. The first recipe you select loads it, out of
   combat. ForeverDB (Full), which adds drop rates and map spots, waits until the Recipe tree first
   opens, and the Recipe tree page can tell it never to load.
@@ -114,7 +126,7 @@ Settings → AddOns, and `/tc help` (or `/tradecraft help`) lists every command.
 | Where is the shopping list? | It opens on its own beside a vendor who sells something on it. Any other time, type `/tc shop`, click the shop mark on the Recipe tree's title bar, or right-click a mats bar slot and pick Open the shopping list. Open at a vendor on the Shopping and tracker page stops the automatic opening. |
 | Why is the mats bar empty? | It only shows trade goods in your bags. On the Mats bar page, check the Never show list and Bar shows on the Items tab (Only my Always show list shows just that list), and When the bar shows on the General tab (On hover keeps it hidden until you point at it). |
 | How do I keep a mat on the bar, hide one, or put it in another category? | Right-click its slot: Always show keeps it on the bar even at 0, Never show hides it, and Move to category files it elsewhere, one of your own categories included. The same lists are on the Mats bar page's Items tab. |
-| Where did the Mats tree go? | It is part of the Recipe tree now. Click a mat on the mats bar and the Recipe tree opens on that mat's Used in tab. In the tree, Ctrl+click, a row's arrow mark or Show where it's used in the right-click menu does the same. |
+| Where did the Mats tree go? | It is part of the Recipe tree now. Click a mat on the mats bar and the Recipe tree opens on that mat's Used in tab. In the tree, Ctrl+click a row, or pick Show where it's used from its right-click menu, to do the same. |
 | Why does Have mats dim recipes instead of hiding them? | Hiding rows means changing Blizzard's recipe list, which is not yet known to be safe on WoW Forever. Until it is, both choices dim. |
 | Where do the prices come from? | A mat's price is the cheapest vendor's from ForeverDB, else its auction price from Auctionator once you have scanned the auction house. The auction profit is what a sale nets after the auction house's 5% cut. Without Auctionator the card says "No auction data", and a mat with no price at all leaves the profit out. |
 | Why is the skill bar missing? | It needs the recipe's skill levels and your skill in that profession. Recipes the bundled data does not know have no levels, and a guild or linked profession never shows a bar. |
@@ -158,6 +170,6 @@ Please file reports there rather than in comments, so nothing gets lost.
 
 ## Credits
 
-The title-bar and menu icons are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by
-Waybury (MIT). Only the icons the addon draws are shipped, with their license text and credits
+The icons on the windows' title bars, buttons and menus, and the debug console's close, copy and
+clear buttons, are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT). Only the icons the addon draws are shipped, with their license text and credits
 beside them.

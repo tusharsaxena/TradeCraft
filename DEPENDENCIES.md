@@ -45,8 +45,8 @@ All six (EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, LootHistory, Syndi
 `## OptionalDeps:` names (load order only); none is a `## Dependencies` line, and each is read only
 behind a presence check. The recipe data itself is LibKa0s-Recipes-1.0's, vendored.
 
-The addon is not published on CurseForge yet: the TOC carries no `X-Curse-Project-ID` (a commented
-line says so, toc-file-§1), and the README carries no published-version badge.
+The addon's CurseForge project is 1864888: the TOC carries it as `X-Curse-Project-ID` (toc-file-§1), and
+the README's published-version badge reads it.
 
 ## Development — the contributor toolchain
 
