@@ -14,7 +14,7 @@ marked as such rather than listed as a requirement.
   so Retail does not list the addon (toc-file-§3, clients-§9).
 - **Nothing else.** Every library is vendored under `libs/` and committed (library-stack), so the
   player installs no separate library addon. `## OptionalDeps:` names the vendored libs for load
-  ordering, not as things to download. LibKa0s is vendored from its v1.130.0 tag (the root
+  ordering, not as things to download. LibKa0s is vendored from its v1.130.1 tag (the root
   `CLAUDE.md` provenance line).
 - **Optional: EllesmereUI.** A third-party addon, not required and not vendored. `## OptionalDeps:`
   also names it so it loads first when installed; with it present, the General page's Skin source

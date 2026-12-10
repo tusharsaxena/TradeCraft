@@ -292,7 +292,7 @@ plan's M4, and CARD with its M5.
   mat's icon, the category's total (both herb stacks summed) and its name under it; no button for the
   weapon or for a category you hold nothing of. At the smallest Icon size (px) each label stays on one line
   and never runs into its neighbor's. Loot or sell a mat → the bar follows within a moment.
-  Check whether the reagent bag's mats count (`/tc probe` → `Enum.BagIndex.ReagentBag`). Result:
+  Check whether the reagent bag's mats count (`/tc probe` → `Enum.BagIndex.ReagentBag`). Result: pass (owner-marked 2026-12-10)
 - **BAR-6. Flyout.** Point at a category → the flyout opens over it, with no header and no hint
   line: every herb you hold in one column (rows of four past six, BAR-15), the biggest stack next to
   the button; it opens upward with the bar low on the screen and downward with the bar dragged to
@@ -375,21 +375,21 @@ plan's M4, and CARD with its M5.
   sentence names Always show, Never show, the moved mats, My categories and the category order.
   Layout Grid → Buttons before wrap, Wrap grows and the whole Flyout block (its heading too) are gone,
   Sort the grid appears, and Scale is still drawn once, last on the tab; Layout Bar → they are back,
-  Sort the grid is gone, and Scale sits right after Padding (px). Result:
+  Sort the grid is gone, and Scale sits right after Padding (px). Result: pass (owner-marked 2026-12-10)
 - **BAR-19. Grow and wrap.** With five or more categories held: Bar grows Left → the first category
   is at the right end; Up and Down → one column, the first at the bottom or the top. Set Buttons
   before wrap (0 = never) to 2 → the bar breaks into lines of two, the next line below (Wrap grows Down) or above
   (Up); with Bar grows Down, Wrap grows offers Right and Left only and shows one of them (never
   blank). Padding (px) 12 → the icons sit further
   in from the backdrop's edge. Reopen the page with a profile last saved by v0.2.0 with Orientation
-  Vertical → Bar grows reads Down and Wrap grows Right, and the bar is still a column. Result:
+  Vertical → Bar grows reads Down and Wrap grows Right, and the bar is still a column. Result: pass (owner-marked 2026-12-10)
 - **BAR-20. The flyout's settings.** Icons grow Left (and Up, Down, Right) → every flyout opens that
   way wherever the bar sits; Away from the screen edge → the v0.2.0 rule. Column holds up to 3, Then
   rows of 2 → four herbs open as two rows of two. Sort By name, then By quality → the first slot next
   to the button follows. Flyout scale (%) 150% → the flyout is larger than the bar; Gap from the bar
   (px) 12 → it stands off, the same distance at Flyout scale 50% and 200% (a downward flyout still
   clears the category name); Close after leaving (seconds) 1.5 → a hover flyout lingers that long.
-  Result:
+  Result: pass (owner-marked 2026-12-10)
 - **BAR-21. Backdrop, border and slot colors, through a skin switch.** Both Use the skin's color
   boxes are ticked and the bar wears the skin's backdrop and border. Pick a red backdrop and a green
   border → nothing changes while the boxes are ticked; untick both → the bar and its flyout take red
@@ -402,7 +402,7 @@ plan's M4, and CARD with its M5.
   item's quality color; Category → in its category's accent (herbs green, cloth tan), the same hue
   under every skin (metal and parts stay apart); Icon zoom (%) 0 → the icons' dark rims show, 20 → they crop tighter. Count position
   Top left, Label position Above the slot, Label size 14, Label text Short name (Elem., Ench., Leath.)
-  and Category accents each show at once. Result:
+  and Category accents each show at once. Result: pass (owner-marked 2026-12-10)
 - **BAR-22. Visibility** (rewritten by the settings rework, 2026-12-09: the rows moved to Mats bar >
   General > Visibility). Faded opacity (%) 40% → the bar dims until the pointer is over it, a slot or
   the open flyout, and comes back on leaving; moving from a category into its flyout, and through the
@@ -411,7 +411,7 @@ plan's M4, and CARD with its M5.
   Combat opacity (%) 30% → it dims as a fight starts and comes back after. Out of combat only → it
   hides the moment a fight starts, with no taint or blocked-action message, and returns after. Point
   at Faded opacity (%) → its tooltip ends Multiplied by Master opacity on the General page > Master
-  controls. Result:
+  controls. Result: pass (owner-marked 2026-12-10)
 - **BAR-23. Always show and Bar shows** (the window redo's R6, spec 9). Mats bar → Items: the tab
   reads Which items (Bar shows), Always show, Never show, Category for an item and My categories.
   Type the name of a mat in your bags into Always show's box and press Enter → it is listed with its
@@ -422,7 +422,7 @@ plan's M4, and CARD with its M5.
   loot one → it takes its color and its count. Bar shows Only my Always show list → only those mats
   remain; remove them all → the bar stays on screen with one line, `Always show is empty. Add mats
   on Mats bar > Items.`, nothing cut or overlapping. Back to Every mat I hold → the
-  bar is as before. Turn Show the mats bar off → every editor on the Items tab is grayed out. Result:
+  bar is as before. Turn Show the mats bar off → every editor on the Items tab is grayed out. Result: pass (owner-marked 2026-12-10)
 - **BAR-24. Never show with its add box.** Type a mat's name into Never show's box → it leaves the
   bar and, if it was on Always show, leaves that list. Hide an item that is not a mat (a sword) →
   listed with `Other` beside it. Alt+click a mat on Always show → it moves to
@@ -465,7 +465,7 @@ plan's M4, and CARD with its M5.
   mats, My categories and the category order, and nothing has changed yet. No → both entries stay.
   Defaults again, Yes → both are gone and every Mats bar setting is back to its default. Press Defaults,
   leave the popup open, enter combat, press Yes → a gray line says it changes out of combat and nothing
-  resets. Every other page's Defaults still resets on the click. Result:
+  resets. Every other page's Defaults still resets on the click. Result: pass (owner-marked 2026-12-10)
 
 ## Mats tree
 
@@ -865,7 +865,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   nothing (round 3 R3; the test-sim re-look's TS-1).
   `/tc test` again → the tracker hides, the toast goes, and the tooltip loses the sample lines and
   the marker.
-  Result:
+  Result: pass (owner-marked 2026-12-10)
 - **TEST-2. The shopping window** (the test-sim re-look's TS-5). With the shopping list closed and
   nothing on it, `/tc test` → the TradeCraft - Shopping List window opens where you last dropped it
   (the screen's center on a fresh install), under an amber band reading "Test mode: the shopping list
@@ -874,7 +874,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Click Buy, Later, and the row's − + × → nothing is bought, the window stays and the row is
   unchanged. Drag the window by its title → it moves. `/tc test` again → the window closes and
   `/tc shop` shows your own (empty) list. Open your own list first, then `/tc test` on and off → the
-  sample replaces it under the band, and your list comes back with no band. Result:
+  sample replaces it under the band, and your list comes back with no band. Result: pass (owner-marked 2026-12-10)
 - **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6). With the arrow row on (Recipe tree >
   General > Sources), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
   labeled Waypoint) with one amber band on its edge (the arrow's own since LibKa0s v1.130.0) reading
@@ -883,11 +883,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   map are disabled, and Clear waypoint ends test mode (the bar's, tree's and tracker's samples go
   too). `/tc test` again, click a creature on a mat card's Sources tab (a real target), then `/tc test`
   → the sample covers it; `/tc test` off → the arrow points at the real target, with no band. With the
-  arrow row off, `/tc test` shows no arrow. Result:
+  arrow row off, `/tc test` shows no arrow. Result: pass (owner-marked 2026-12-10)
 - **TEST-4. Reset all settings ends test mode** (the test-sim re-look's TS-11). `/tc test`, then
   General > Reset all settings and confirm → the samples go, the Test mode box reads unticked, and the
   windows test mode opened close; the first-run skin picker then opens, its own preview showing the
-  samples again, and closing it without applying leaves test mode off. Result:
+  samples again, and closing it without applying leaves test mode off. Result: pass (owner-marked 2026-12-10)
 
 ## Diagnostics
 
@@ -923,7 +923,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   uiMapIDs 1429 and 1426) and Tin Ore's (Redridge Mountains, 1433) read in the client's language; an
   English name there means the map id did not resolve on WoW Forever (the test-sim re-look's TS-2,
   TS-13).
-  Result:
+  Result: pass (owner-marked 2026-12-10)
 
 ## Item tooltip
 
@@ -1074,7 +1074,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   recorded. `/tc disable` hides the arrow. Result:
 - **WAY-3. Arrow off.** Untick Recipe tree > General > Sources > Show the waypoint arrow → the arrow
   shown hides; click a vendor line → no arrow, one chat line "<npc>: <zone> (x, y)" whose numbers
-  match the map's cursor coordinates at that npc. Tick it again → a click draws the arrow. Result:
+  match the map's cursor coordinates at that npc. Tick it again → a click draws the arrow. Result: pass (owner-marked 2026-12-10)
 
 ## Pending sign-off
 
