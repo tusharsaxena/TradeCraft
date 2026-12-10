@@ -499,6 +499,15 @@ function SL.Paint(b, itemID, n, look, slot)
     paintSlot(b)
 end
 
+--- Write a new count `n` into slot `b` as last painted (PF-TC-01: a bag change that leaves the bar's
+--- shape alone): the count while look.counts, the icon grayed at 0, and what a click acts on
+--- (`slot`). The icon, the size, the strings' places and the edge stay as SL.Paint left them.
+function SL.Recount(b, n, look, slot)
+    b.count:SetText(look.counts and tostring(n) or "")
+    b.icon:SetDesaturated((tonumber(n) or 0) <= 0)
+    info[b] = slot
+end
+
 --- What a slot shows and acts on ({ kind, itemID, n, cat }), nil for a button never painted.
 --- @return table|nil
 function SL.Info(b) return info[b] end

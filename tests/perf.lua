@@ -10,7 +10,8 @@
 --   bagStorm                  20 BAG_UPDATE_DELAYED, then the one debounced bump and every BAGS_CHANGED
 --                             subscriber (the bar, the recipe list, the tracker, the shopping list)
 --   treeBuild4                one rebuild of a Recipe tree four sub-recipe levels deep (the depth cap)
---   barRefresh200             one rebuild of the mats bar's grid over 200 held items in 14 categories
+--   barRefresh200             one bag bump under the mats bar's grid over 200 held items in 14 categories
+--                             (unchanged bags: the rescan, the relayout skipped since PF-TC-01)
 --   tooltipRefill             five refills of one item tooltip (the client refills a hovered tooltip about
 --                             five times a second): the block's memo, its mark and its rows
 --   haveMatsPass              one Have mats full pass over 200 learned recipes (the filter's time-sliced

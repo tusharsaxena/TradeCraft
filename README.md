@@ -4,7 +4,7 @@
 ![CurseForge Version](https://img.shields.io/curseforge/v/1864888)
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-812%2F812_passing-green)
+![Tests](https://img.shields.io/badge/Tests-815%2F815_passing-green)
 
 TradeCraft tells you what a recipe needs, where to get it, and how much of it you already carry.
 On the Professions window each recipe gets a mark for how many times you can craft it, each reagent

@@ -450,3 +450,75 @@ test("mats bar: the flyout grows auto (away from the edge) or in the chosen dire
     rawset(B.m.UIParent, "GetHeight", nil)
     rawset(B.m.UIParent, "GetWidth", nil)
 end)
+
+-- ── a bag change that keeps the bar's shape (2026-12-10 perf capture, PF-TC-01) ─────────────
+
+-- A fresh copy of HELD: these cases change stacks in place, and HELD is shared by every case.
+local function held()
+    local out = {}
+    for i, s in ipairs(HELD) do out[i] = { s[1], s[2] } end
+    return out
+end
+
+-- Count the lays of one layout module across `fn`.
+local function lays(NS, module, fn)
+    local real, n = NS[module].Lay, 0
+    NS[module].Lay = function(...)
+        n = n + 1
+        return real(...)
+    end
+    fn()
+    NS[module].Lay = real
+    return n
+end
+
+test("mats bar: a bag change that keeps the bar's shape does not lay it again, and new counts land in place", function()
+    -- red under: every BAGS_CHANGED releasing every pool and laying the bar out again
+    local B = bags(held())
+    local NS, MB = B.NS, B.NS.MatsBar
+    MB.Refresh()
+    local herb = MB.Icons()[1]
+    assertEqual(lays(NS, "MatsBarBar", function() B.bump() end), 0, "the same bags: no lay")
+    assertEqual(herb.count:GetText(), "45")
+    B.slots[1][2] = 12   -- the first Bitterleaf stack, 10 to 12: the top item stays Amberweed
+    assertEqual(lays(NS, "MatsBarBar", function() B.bump() end), 0, "new counts, same shape: no lay")
+    assertTrue(MB.Icons()[1] == herb, "the same button stays on screen")
+    assertEqual(herb.count:GetText(), "47", "the button takes the category's new total")
+    local info = NS.MatsBarSlot.Info(herb)
+    assertEqual(info.n, 47, "a click acts on the new total")
+    assertEqual(info.cat.total, 47, "and its flyout opens on the new model")
+    B.slots[1][2] = 40   -- Bitterleaf now outnumbers Amberweed: the button's icon changes
+    assertEqual(lays(NS, "MatsBarBar", function() B.bump() end), 1, "a new top item lays the bar again")
+    assertEqual(MB.Icons()[1].icon:GetTexture(), 5000 + (HERB_A % 1000))
+    B.slots[#B.slots + 1] = { STONE, 2 }
+    assertEqual(lays(NS, "MatsBarBar", function() B.bump() end), 1, "a new category lays the bar again")
+    assertEqual(#MB.Icons(), 3)
+end)
+
+test("mats bar: an open flyout takes a bag change's new stacks without the bar being laid again", function()
+    local B = bags(held())
+    local NS, MB = B.NS, B.NS.MatsBar
+    MB.Refresh()
+    local herb = MB.Icons()[1]
+    herb:__fire("OnEnter")
+    assertEqual(B.slotFor(HERB_A).count:GetText(), "15")
+    B.slots[1][2] = 11
+    assertEqual(lays(NS, "MatsBarBar", function() B.bump() end), 0)
+    assertEqual(NS.MatsBarBar.OpenKey(), "Herb", "the flyout stays open")
+    assertEqual(B.slotFor(HERB_A).count:GetText(), "16", "and shows the new stack")
+end)
+
+test("mats bar: the grid keeps its slots through a bag change of counts alone", function()
+    local B = bags(held())
+    local NS, MB = B.NS, B.NS.MatsBar
+    MB.SetLayout("grid")
+    local cloth = B.slotFor(CLOTH)
+    B.slots[3][2] = 9
+    assertEqual(lays(NS, "MatsBarGrid", function() B.bump() end), 0, "new counts, same rows: no lay")
+    assertTrue(B.slotFor(CLOTH) == cloth, "the same slot")
+    assertEqual(cloth.count:GetText(), "9")
+    assertEqual(NS.MatsBarSlot.Info(cloth).n, 9)
+    B.slots[3][2] = 0   -- the cloth is gone: its row goes
+    assertEqual(lays(NS, "MatsBarGrid", function() B.bump() end), 1, "a row gone lays the grid again")
+    assertEqual(B.slotFor(CLOTH), nil)
+end)

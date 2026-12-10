@@ -14,7 +14,10 @@ local addonName, NS = ...
 -- empty categories dropped. Under "only my Always show list" with that list empty the bar shows one
 -- hint line instead (Review Focus 3). It is scanned once per bag generation (NS.Counts bumps it on
 -- a debounced BAG_UPDATE_DELAYED and sends BAGS_CHANGED, which refreshes the bar) and again after a
--- setting changes. Test mode's sample replaces it while test mode is on.
+-- setting changes. Test mode's sample replaces it while test mode is on. A bag change that leaves the
+-- bar's shape as last laid (the same categories, the same icons, the grid's items in the same order)
+-- does not lay the bar again: it rewrites the counts in place, or does nothing when they are the same
+-- too (2026-12-10 perf capture, PF-TC-01). Every other refresh lays the bar from scratch.
 --
 -- THE LAYOUTS: bar.layout "bar" is modules/MatsBarBar.lua (one button per category and its flyout),
 -- "grid" modules/MatsBarGrid.lua (one row per category). Both draw from three LibKa0s-Pool-1.0
@@ -55,6 +58,7 @@ local queued = false                                  -- a repaint waits for the
 local combatEdge                                      -- the last combat edge seen (nil before any)
 local pad = BAR.PAD                                   -- bar.padding, as last laid
 local placed = setmetatable({}, { __mode = "k" })     -- object -> { x, y } inside the padding, as last laid
+local laid = {}                                       -- the last lay's shape and counts (PF-TC-01)
 
 -- ── state ───────────────────────────────────────────────────────────────────────────────────
 
@@ -509,10 +513,45 @@ local function lay(model)
     return layHint(model)
 end
 
+-- The model's shape as bar.layout draws it: the layout, then each category's key and, in the bar
+-- layout, its top item (the button's icon); in the grid, its items in the grid's sort. Two models of
+-- one shape lay out the same, so only their counts can differ.
+local function shapeOf(model, layout)
+    local parts = { layout }
+    local sort = layout == "grid" and NS.GetSetting("bar.gridSort") or nil
+    for _, cat in ipairs(model) do
+        parts[#parts + 1] = cat.key
+        if layout == "grid" then
+            for _, it in ipairs(MB.SortItems(cat.items, sort)) do parts[#parts + 1] = it.itemID end
+        else
+            parts[#parts + 1] = cat.top.itemID
+        end
+    end
+    return table.concat(parts, ",")
+end
+
+-- Every count the model holds: each category's total and each item's stack, in model order.
+local function countsOf(model)
+    local parts = {}
+    for _, cat in ipairs(model) do
+        parts[#parts + 1] = cat.total
+        for _, it in ipairs(cat.items) do parts[#parts + 1] = it.itemID .. ":" .. it.n end
+    end
+    return table.concat(parts, ",")
+end
+
+local function layoutNow() return NS.GetSetting("bar.layout") == "grid" and "grid" or "bar" end
+
+local function remember(model)
+    local layout = layoutNow()
+    laid.layout, laid.shape, laid.counts = layout, shapeOf(model, layout), countsOf(model)
+end
+
 local function paint()
     pending = {}
     local model = MB.Model()
     local hinted = lay(model)
+    remember(model)
     local unlocked = not locked()
     frame:SetScale(NS.GetSetting("scale"))
     NS.MatsBarSlot.Backdrop(frame)   -- the backdrop and border rows
@@ -533,6 +572,31 @@ function MB.Refresh()
     end
     ensureFrame()
     bracket("bar", paint)
+end
+
+-- A bag change (BAGS_CHANGED, inside the `bags` bump): the model is scanned again, then a model of
+-- the shape last laid keeps its layout. New counts are written into the slots already on screen
+-- (the open flyout laid again with them); the same counts change nothing. Any other model lays the
+-- bar from scratch. Built once at load (the bracket's body allocates nothing at the call).
+local function bagsBody()
+    local model = MB.Model()
+    local layout = layoutNow()
+    if laid.shape == nil or laid.layout ~= layout or shapeOf(model, layout) ~= laid.shape then
+        return paint()
+    end
+    local counts = countsOf(model)
+    if counts == laid.counts then return end
+    laid.counts = counts
+    local look = MB.Look()
+    if layout == "grid" then NS.MatsBarGrid.Recount(model, look) else NS.MatsBarBar.Recount(model, look) end
+    NS.MatsBarSlot.Refill()   -- the hovered slot's tooltip reads the new count
+end
+
+--- The bags changed: a bar on screen keeps its layout when the model's shape did not move
+--- (bagsBody); a bar not on screen, or not wanted, refreshes as MB.Refresh does. One `bar` bracket.
+function MB.OnBagsChanged()
+    if not (frame and frame:IsShown() and MB.Wanted()) then return MB.Refresh() end
+    bracket("bar", bagsBody)
 end
 
 -- ── the surface the verbs, the launcher, the settings and the suites call ───────────────────
@@ -637,7 +701,7 @@ end
 
 -- The bags changed (NS.Counts' debounced bump): a new generation, so the model scans again.
 local target = NS.NewBusTarget()
-if target then target:RegisterMessage(NS.MSG.BAGS_CHANGED, function() MB.Refresh() end) end
+if target then target:RegisterMessage(NS.MSG.BAGS_CHANGED, function() MB.OnBagsChanged() end) end
 
 -- The stand-down cancels every timer (core/TradeCraft.lua): forget the queued repaint and the
 -- session's item requests with it.
@@ -647,4 +711,5 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     combatEdge = nil
     requested, pending = {}, {}
     memo.model = nil
+    laid = {}
 end

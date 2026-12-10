@@ -83,6 +83,21 @@ function BL.Lay(model, look)
     return cols * stepX - gap + 2 * look.pad, rows * stepY - gap + 2 * look.pad
 end
 
+--- New counts for the buttons as last laid (PF-TC-01): `model` has the laid model's shape (the
+--- same categories, each with the same top item), so each button keeps its place and takes its
+--- category's new total; the open flyout is laid again with the new stacks (BL.Reconcile).
+function BL.Recount(model, look)
+    for _, cat in ipairs(model) do
+        local e = laid[cat.key]
+        if e then
+            e.cat = cat
+            NS.MatsBarSlot.Recount(e.button, cat.total, look,
+                { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
+        end
+    end
+    BL.Reconcile()
+end
+
 -- ── the flyout ──────────────────────────────────────────────────────────────────────────────
 
 local function cancelClose()
