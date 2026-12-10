@@ -10,7 +10,10 @@
 --   bagStorm                  20 BAG_UPDATE_DELAYED, then the one debounced bump and every BAGS_CHANGED
 --                             subscriber (the bar, the recipe list, the tracker, the shopping list)
 --   treeBuild4                one rebuild of a Recipe tree four sub-recipe levels deep (the depth cap)
---   barRefresh200             one rebuild of the mats bar's grid over 200 held items in 14 categories
+--   barRefresh200             one bag bump under the mats bar's grid over 200 held items in 14 categories
+--                             (unchanged bags: the rescan, the relayout skipped since PF-TC-01)
+--   barRelayout200            one full rebuild of that same grid (NS.MatsBar.Refresh: every slot laid and
+--                             painted), the relayout barRefresh200 no longer reaches
 --   tooltipRefill             five refills of one item tooltip (the client refills a hovered tooltip about
 --                             five times a second): the block's memo, its mark and its rows
 --   haveMatsPass              one Have mats full pass over 200 learned recipes (the filter's time-sliced
@@ -231,7 +234,7 @@ do
     c.fake.restore()
 end
 
--- The mats bar's grid over 200 held items: one rebuild per bag generation.
+-- The mats bar's grid over 200 held items: a bag bump with the relayout skipped, and a full rebuild.
 do
     local slots = heldSlots()
     local NS, _, m = enableAddon({ mock = function(mm) bagFake(mm, slots) end })
@@ -242,6 +245,7 @@ do
         m.__fireEvent("BAG_UPDATE_DELAYED")
         m.__fireTimers()
     end)
+    both(NS, "barRelayout200", 200, function() NS.MatsBar.Refresh() end)
 end
 
 -- One item tooltip refilled five times: the post call through LibKa0s-TooltipBlock-1.0.

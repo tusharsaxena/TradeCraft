@@ -15,7 +15,7 @@ local G = NS.MatsBarGrid
 local C = NS.Constants
 local BAR = C.MATS_BAR
 
-local rows = {}   -- as last laid: { { key, label, items = { itemID... } } }
+local rows = {}   -- as last laid: { { key, label, items = { itemID... }, slots = { slot... } } }
 
 -- Row `i`'s name label: left of a horizontal row, above a vertical column.
 local function placeLabel(label, key, i, look, labelW)
@@ -40,7 +40,7 @@ local function layRow(i, cat, look, labelW, labelH)
     local step = look.size + look.gap
     local label = MB.Acquire("label")
     placeLabel(label, cat.key, i, look, labelW)
-    local row = { key = cat.key, label = label, items = {} }
+    local row = { key = cat.key, label = label, items = {}, slots = {} }
     for j, it in ipairs(NS.MatsBar.SortItems(cat.items, look.sort)) do
         local s = MB.Acquire("slot")
         NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
@@ -49,7 +49,7 @@ local function layRow(i, cat, look, labelW, labelH)
         else
             MB.Place(s, labelW + (j - 1) * step, (i - 1) * step)
         end
-        row.items[j] = it.itemID
+        row.items[j], row.slots[j] = it.itemID, s
     end
     return row
 end
@@ -71,6 +71,21 @@ function G.Lay(model, look)
     local w, h = labelW + along, across
     if look.vertical then w, h = across, labelH + along end
     return w + 2 * look.pad, h + 2 * look.pad
+end
+
+--- New counts for the slots as last laid (PF-TC-01): `model` has the laid model's shape (the same
+--- rows, each with the same items in the same sort), so each slot keeps its place and takes its
+--- item's new stack.
+function G.Recount(model, look)
+    for i, cat in ipairs(model) do
+        local row = rows[i]
+        for j, it in ipairs(NS.MatsBar.SortItems(cat.items, look.sort)) do
+            local s = row and row.slots[j]
+            if s then
+                NS.MatsBarSlot.Recount(s, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
+            end
+        end
+    end
 end
 
 --- The rows as last laid (the suites and diagnostics read them).

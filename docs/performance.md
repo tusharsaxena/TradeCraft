@@ -10,7 +10,7 @@ descriptor's `L.PANEL_TITLE_SUFFIX`).
 | Bucket | Bracketed in | `within` | Measures |
 |---|---|---|---|
 | `tree` | `modules/TreeView.lua` `View:Refresh` (and `ShowNode`, test mode's sample), for the Recipe tree in either placement, docked or floating (`modules/RecipeTree.lua`; the mat view included, and v0.2.0's used-in window until round 3 R4 retired it) | — | one rebuild of a tree's model and roll-up and its repaint, the recipe card's paint included (v0.2.0's M5: `NS.TreeCard.Paint` runs inside the Recipe tree's refresh, no key of its own) |
-| `bar` | `modules/MatsBar.lua` `MB.Refresh` | — | one rebuild of the mats bar |
+| `bar` | `modules/MatsBar.lua` `MB.Refresh` and `MB.OnBagsChanged` | — | one rebuild of the mats bar, or on a bag change one rescan whose model kept the bar's shape, so only the counts are rewritten (or nothing, when they did not move either) |
 | `bags` | `modules/Counts.lua`, the debounce timer's callback | — | one bag-generation bump: the cache cleared and `BAGS_CHANGED` sent, so every subscriber's recompute is inside it |
 | `known` | `modules/Known.lua`, the debounce timer's callback | — | one known-recipe refresh: the open profession's learned list read and compared, and `KNOWN_CHANGED` sent when it changed |
 | `rows` | `modules/RecipeList.lua` `RL:Repaint` | — | one pass over the recipe rows on screen (`ScrollBox:ForEachFrame`): each row's pip evaluated (memoized) and painted |
@@ -76,7 +76,8 @@ the first bag scan), and the order alternates scenario by scenario:
 | `treeRefresh`, `barRefresh` | one repaint of the Recipe tree window (`NS.RecipeTree.Refresh`) and of the mats bar, on test mode's sample |
 | `bagStorm` | 20 `BAG_UPDATE_DELAYED`, then the one debounced bump and every `BAGS_CHANGED` subscriber (the bar over 200 held mats, a tracked recipe, the shopping list) |
 | `treeBuild4` | one rebuild of a Recipe tree four sub-recipe levels deep (the depth cap) |
-| `barRefresh200` | one rebuild of the mats bar's grid over 200 held items in fourteen categories |
+| `barRefresh200` | one bag bump under the mats bar's grid over 200 held items in fourteen categories; the bags do not change between bumps, so since PF-TC-01 it measures the rescan with the relayout skipped |
+| `barRelayout200` | one full rebuild of that same grid (`NS.MatsBar.Refresh`: every slot laid and painted), the relayout `barRefresh200` no longer reaches, so a regression in the grid's layout or paint at scale still shows offline |
 | `tooltipRefill` | five refills of one item tooltip: the memo hit, the mark and the rows |
 | `haveMatsPass` | one Have mats full pass over 200 learned recipes, run to its end |
 | `rows`, `rowsHoldings` | one repaint of 200 recipe-list rows through the ScrollBox's initializer, `list.pips` on: `rows` with no data addon, `rowsHoldings` with a Loot History fake whose bank and alt hold every reagent, so each row's owned-crafts hint (`RL.Owned`, `Craft:Owned`, `Holdings.Where`) runs on a warm memo |

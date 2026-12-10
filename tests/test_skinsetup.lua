@@ -35,6 +35,31 @@ test("skin: /tc skin opens the library's picker", function()
     assertTrue(seen ~= nil and seen.owner == "TradeCraft", "the verb handed the library this owner's spec")
 end)
 
+-- The owner's first-run ruling of 2026-12-10 (PF-LK-04, taken at the LibKa0s v1.131.0 re-vendor): a new
+-- profile whose picker is just closed still wears the client's default skin. This addon is Forever-only
+-- (tests/client_pin.lua), so that is WoW Forever. Its get answers NS.DEFAULT_SKIN (DefaultSkin()) when
+-- nothing is stored, so the library's settle leaves the store alone and the close keeps the default.
+test("skin: a new profile's picker closed with no choice leaves WoW Forever worn (PF-RV-TC)", function()
+    -- red under: a default that is not the client's (Ka0s Default on Forever), or a close that leaves
+    -- another skin worn or the picker unmarked
+    local lib = M.LibStub("LibKa0s-Skin-1.0")
+    local skinDb = NS.db.profile.skin
+    local savedSkin, savedSeen = skinDb.skin, skinDb.pickerSeen
+    assertEqual(lib:DefaultSkin(), "forever", "the Forever client's default")
+    assertEqual(NS.DEFAULT_SKIN, "forever", "the owner's default reads it")
+    skinDb.skin, skinDb.pickerSeen = nil, false
+    local f = NS.MaybeShowSkinPicker()
+    assertTrue(f ~= nil and f.close ~= nil, "a new profile shows the picker")
+    f.close:__fire("OnClick")
+    local _, worn = lib:GetChoice("TradeCraft")
+    local _, stored = NS.SkinChoice()
+    assertEqual(worn, "forever", "the default is worn after the close")
+    assertEqual(stored, "forever", "and the choice reads it")
+    assertEqual(skinDb.pickerSeen, true, "the close marks the picker seen")
+    skinDb.skin, skinDb.pickerSeen = savedSkin, savedSeen
+    NS.HideSkinPicker()
+end)
+
 -- skinning-§3 (owner ruling of 2026-10-30): the Scope's *Ignore settings panel* defaults to on in
 -- every profile, so the settings panel keeps the client's look until the player clears it.
 test("skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)", function()

@@ -110,7 +110,8 @@ test("perf: tests/perf.lua runs the plan's scenarios", function()
     os.remove(out)
     assertTrue(ok == true or ok == 0, "tests/perf.lua failed:\n" .. text)
     for _, name in ipairs({ "bagStormOff", "bagStormOn", "treeBuild4Off", "treeBuild4On", "barRefresh200Off",
-                            "barRefresh200On", "tooltipRefillOff", "tooltipRefillOn", "haveMatsPassOff",
+                            "barRefresh200On", "barRelayout200Off", "barRelayout200On", "tooltipRefillOff",
+                            "tooltipRefillOn", "haveMatsPassOff",
                             "haveMatsPassOn", "bracketOff", "bracketAbsent" }) do
         assertTrue(json:find('"scenario":"' .. name .. '"', 1, true) ~= nil, "scenario " .. name .. " in:\n" .. text)
     end

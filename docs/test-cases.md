@@ -557,7 +557,7 @@ Total.
 - mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
 - layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
 
-### test_matsbar_layout.lua (16)
+### test_matsbar_layout.lua (19)
 
 - mats bar: bar layout, one button per held category with its top icon, total and label
 - mats bar: layout switch rebuilds without leaking frames (Pool)
@@ -575,6 +575,9 @@ Total.
 - mats bar: a category label is one step wide and one line
 - mats bar: bar grows right, left, up or down and wraps after N in the wrap direction
 - mats bar: the flyout grows auto (away from the edge) or in the chosen direction; column max and rows-of follow the settings; sort by count, name or quality
+- mats bar: a bag change that keeps the bar's shape does not lay it again, and new counts land in place
+- mats bar: an open flyout takes a bag change's new stacks without the bar being laid again
+- mats bar: the grid keeps its slots through a bag change of counts alone
 
 ### test_matsbar_look.lua (13)
 
@@ -800,12 +803,13 @@ Total.
 - keybinds: a press while stood down refuses on the toggle verb's line
 - keybinds: the General page ends with the Keybindings tab over NS.BINDINGS (options-ui-§20)
 
-### test_skinsetup.lua (11)
+### test_skinsetup.lua (12)
 
 - skin: this addon is a registered owner wearing its stored choice
 - skin: writing the skin row applies it through the owner
 - skin: the picker's preview is the test mode (skinning-§10)
 - skin: /tc skin opens the library's picker
+- skin: a new profile's picker closed with no choice leaves WoW Forever worn (PF-RV-TC)
 - skin: Ignore settings panel defaults to on, Ignore fonts to off (skinning-§3)
 - skin setup: the round 3 tokens follow their library tokens, and the gloss tokens follow none
 - skin setup: the orange skill band draws the game's difficulty orange under every Ka0s skin
@@ -1024,7 +1028,7 @@ Total.
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 38 |
-| test_matsbar_layout.lua | 16 |
+| test_matsbar_layout.lua | 19 |
 | test_matsbar_look.lua | 13 |
 | test_matsbar_items.lua | 15 |
 | test_waypoint.lua | 14 |
@@ -1036,7 +1040,7 @@ Total.
 | test_test_mode.lua | 23 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
-| test_skinsetup.lua | 11 |
+| test_skinsetup.lua | 12 |
 | test_perf.lua | 7 |
 | test_surface_parity.lua | 14 |
 | test_vendor_sync.lua | 3 |
@@ -1054,4 +1058,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **812** |
+| **Total** | **816** |

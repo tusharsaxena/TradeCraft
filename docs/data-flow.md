@@ -528,7 +528,12 @@ own render path.
   categories are dropped. An item at count 0 is drawn desaturated (grayed). Under "only my Always
   show list" with that list empty the bar draws one hint line (`NS.MatsBarItems.Hint()`) instead of
   hiding, sized to it. Test mode's sample replaces it.
-  `BAGS_CHANGED` refreshes the bar. A refresh is one `bar` bracket: every pool (category buttons,
+  `BAGS_CHANGED` scans the bags again (`MB.OnBagsChanged`, one `bar` bracket). A model of the shape
+  last laid (the same layout and categories, each button's top item the same, the grid's items in the
+  same order) keeps its layout: new counts are written into the slots on screen
+  (`NS.MatsBarSlot.Recount`, the open flyout laid again), the same counts change nothing (the
+  2026-12-10 perf capture, PF-TC-01). Any other model, a bar not on screen, and every other trigger
+  (a setting, a combat edge, an item's data) refresh it whole. A refresh is one `bar` bracket: every pool (category buttons,
   grid slots, grid labels) is released and `bar.layout` lays the model, `NS.MatsBarBar` (one button
   per category, its top item's icon, its total and its name, in cells `NS.MatsBarBar.Cell` places
   from `bar.grow`, `bar.wrapAfter` and `bar.wrapGrow`, inside `bar.padding`) or `NS.MatsBarGrid` (one

@@ -79,5 +79,5 @@ position says so beside its TOC line (toc-file-§5).
 `tools/seeds/matcats.py`, its rulings `tools/seeds/matcats_rulings.json` and its gate
 `tools/seeds/test_matcats.py` generate the category seed ([validate-seeds.md](validate-seeds.md)); they
 are never TOC lines.
-`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.130.1 and
+`libs/LibKa0s/` and `tests/_kit/` are vendored from LibKa0s v1.131.0 and
 never edited.
