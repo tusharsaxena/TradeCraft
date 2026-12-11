@@ -26,17 +26,14 @@ Screenshots will be added here before the first CurseForge release.
 
 ## Usage
 
-Open a profession and each recipe in the list gets a small mark left of its name. The mark's
-background says how close you are: green `×3` means you can craft it three times from your bags,
+Open a profession and each recipe gets a small mark left of its name, its background saying how close you are: green `×3` means you can craft it three times from your bags,
 yellow `1/2` means you hold enough of one of its two mats (`0/2`, none of them), and blue `+2` means
-you could craft it twice more by first making a missing mat with another recipe you know. The number
-itself, like the recipe's name, is in the recipe's difficulty color. If every mat has a price and the
+you could craft it twice more by first making a missing mat with another recipe you know. The number is in the recipe's difficulty color. If every mat has a price and the
 result sells, the profit per craft shows at the right end of the row, red for a loss. Point at a
 recipe for a tooltip with its mats (a check or a cross and how many you hold), a small skill bar and
 the profit.
 
-The **Have mats** button above Filter dims the recipes you hold no mats for and counts the rest;
-click it again to clear it. With **Ka0s Loot History** (recommended) or Syndicator installed,
+The **Have mats** button above Filter dims the recipes you hold no mats for and counts the rest; click again to clear it. With **Ka0s Loot History** (recommended) or Syndicator installed,
 TradeCraft also counts your bank and your other characters. A pale blue `×N` after the name shows how
 many you could make from everything you own, with a bank or alts icon saying where the rest sits.
 
@@ -46,13 +43,8 @@ professions makes it. Hover the tag for the nearest vendor, the creature that dr
 node or the recipe. Under the reagents, **Recipe tree ›** and **+ Shopping list** send the recipe to
 those two windows.
 
-The Recipe tree docks on the right edge of the Professions window and follows the recipe you select.
-It opens with the window every time until you close it, and then stays closed until you open it
-again with **Recipe tree ›**, its side tab (the wrench in the column of tabs on the window's right
-edge) or `/tc show`. The recipe and each crafted mat with mats of its own are header bands. Click a
-band, or the arrow at its left, to fold it; the recipe's own band only folds from its arrow or a
-double-click, since a plain click on it brings back the recipe card. The card on the right changes
-with the row you click:
+The Recipe tree docks on the right of the Professions window and follows the recipe you select. It opens with the window until you close it, then stays closed until you reopen it with **Recipe tree ›**, its side tab (the wrench in the column of tabs on the window's right
+edge) or `/tc show`. The recipe and each crafted mat with mats of its own are header bands; click one, or its arrow, to fold it (the recipe's own band folds only from its arrow or a double-click, since a click brings back the recipe card). The card on the right follows the row you click:
 
 - The recipe's own row shows the recipe card: how many you can craft, a skill bar with your chance
   of a skill-up, where each gathered mat comes from, what the mats cost, and a Profit / Loss section
@@ -63,14 +55,10 @@ with the row you click:
 - Ctrl+click a row to jump straight to Used in. Shift+click links it in chat, and right-click
   offers Show where it's used, Show in Professions, Link to chat, + Shopping list and Track.
 
-The marks on the tree's title bar do the rest: the shop mark opens the shopping list, the tracker
-mark the tracker, and the fold mark hides the card so only the tree shows. Drag the title bar to
-float the tree as its own window. The dock mark floats it or puts it back, and the lock mark holds
-it still. `/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it, and
+On the tree's title bar, the shop mark opens the shopping list, the tracker mark the tracker, and the fold mark hides the card. Drag the title bar, or click the dock mark, to float the tree as its own window (the dock mark puts it back), and the lock mark holds it still. `/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it, and
 `/tc tree 2771`, or Alt+click on an item in your bags or in chat, opens it on that item.
 
-The mats bar puts one button on screen per category of trade goods you carry (Herb, Ore, Cloth and
-so on), with the category's total. Point at a button and a flyout lists each mat in it. Click a mat
+The mats bar puts one button on screen per category of trade goods you carry (Herb, Ore, Cloth and so on), with its total; point at one and a flyout lists its mats. Click a mat
 to open the Recipe tree on its Used in tab, Shift+click to link it, or Alt+click to hide it from the
 bar. Right-click a mat for Move to category, Always show, Never show and Open the shopping list. To
 move the bar, type `/tc unlock`, drag the handle, then `/tc lock`, and `/tc bar` turns it off and on.
@@ -83,13 +71,9 @@ tick what you want and click Buy. `/tc shop` opens it any time. **Track** on the
 recipe to the tracker, a small window with a bar per mat, and a toast tells you once when you can
 craft it. `/tc track` shows or hides the tracker.
 
-To see everything before you have anything to show, type `/tc test` (or tick Test mode on the
-General page). Sample mats, a sample recipe, a sample shopping list and a sample waypoint appear,
-each under an amber band so they never pass for your own. Type it again, or enter combat, to end it.
+To see everything before you have anything to show, type `/tc test` (or tick Test mode on the General page). Sample mats, a recipe, a shopping list and a waypoint appear, each under an amber band so they never pass for your own. Type it again, or enter combat, to end it.
 
-A skin picker opens the first time you log in, and `/tc skin` brings it back. Hover or select a skin
-to preview it; the addon switches to test mode while the picker is up so there is something to look
-at, and the eye turns that off and on. Apply keeps your choice, and closing without it puts your old
+A skin picker opens the first time you log in, and `/tc skin` brings it back. Hover or select a skin to preview it; test mode runs while the picker is up so there is something to look at, and the eye turns it off and on. Apply keeps your choice, and closing without it puts your old
 skin back. The minimap button opens the settings on a left-click, and its right-click menu turns the
 addon, the mats bar, test mode and the Recipe tree on and off. `/tc disable` switches the whole addon
 off until `/tc enable`.
@@ -141,7 +125,7 @@ Everything else is on the addon's page under Settings → AddOns, and `/tc help`
 | No marks on the recipe list | Turn on Show mats pips on the Recipe list page. Another player's linked profession never gets marks. |
 | The Recipe tree no longer opens with the Professions window | You closed it, and it stays closed until you open it again. Click its side tab or **Recipe tree ›**, or type `/tc show`. Also check Open the Recipe tree with the Professions window on the Recipe tree page. |
 | A tooltip says "Sources: open the Recipe tree" | ForeverDB has not loaded yet. Select a recipe or open the Recipe tree once. |
-| A mat is missing from the bar | You hid it with Alt+click. Remove it from Never show on the Mats bar page's Items tab. |
+| A mat is missing from the bar | You hid it with Alt+click or Never show. Remove it from Never show on the Mats bar page's Items tab. |
 | I only see sample items and amber bands | Test mode is on. Type `/tc test` to end it. |
 | Every command says the addon is disabled | Type `/tc enable`. |
 | The minimap button is gone | Tick Minimap button on the General page. |
