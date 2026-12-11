@@ -256,7 +256,7 @@ local function paintSlot(slot, itemID)
     d.item, d.kind, d.sub = itemID, kind, sub
     d.text:SetText(badgeText(kind, sub, itemID))
     color(d)
-    d.holder:SetWidth((tonumber(d.text:GetStringWidth()) or 0) + 2 * B.PAD)
+    d.holder:SetWidth((Compat.TextWidth(d.text, true) or 0) + 2 * B.PAD)
     d.holder:Show()
 end
 

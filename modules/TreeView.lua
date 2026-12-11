@@ -319,8 +319,7 @@ end
 
 -- A string's natural width (the client's measure; 0 while it has none).
 local function naturalW(fs)
-    local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
-    return tonumber(w) or 0
+    return Compat.TextWidth(fs) or 0
 end
 
 -- Size the right-hand or note string `fs` to its text, cut to `room` px when wider (at least 1: a

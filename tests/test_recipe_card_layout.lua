@@ -395,6 +395,32 @@ test("recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315)
     c.done()
 end)
 
+test("recipe card: a tick number measured secret (the bar on a recipe tip, inside a tooltip) lays out by its character count, with no error", function()
+    -- red under: TreeCardBar's textW compared the client's width with <= 0, and a string drawn inside
+    -- a tooltip measures secret while execution is tainted ("attempt to compare local 'w' (a secret
+    -- number value)", TreeCardBar.lua:170, 2026-12-11)
+    local c = setup()
+    local restore = T.installSecretValue(c.m)
+    local NS = c.NS
+    local t = { orange = 40, yellow = 70, green = 90, gray = 110 }
+    stubSkill(NS, t, 66)
+    NS.RecipeTree.ShowRecipe(PRICED)
+    local bar = NS.TreeCard.Bar(NS.RecipeTree.View())
+    for _, fs in ipairs(bar.ticks) do
+        rawset(fs, "GetUnboundedStringWidth", function() return T.secret(21) end)
+        rawset(fs, "GetStringWidth", function() return T.secret(21) end)
+    end
+    bar:__setGeom(360, NS.Constants.CARD.BAR_H)
+    local ok, err = pcall(NS.TreeCardBar.Layout, bar)
+    restore()
+    assertTrue(ok, "no error on a secret width: " .. tostring(err))
+    local shown = 0
+    for _, fs in ipairs(bar.ticks) do if fs:IsShown() then shown = shown + 1 end end
+    assertEqual(shown, 4, "all four numbers placed by their character count")
+    assertEqual(NS.Compat.TextWidth(bar.ticks[1]), nil, "a secret width reads as no measure")
+    c.done()
+end)
+
 test("recipe card: thresholds out of order draw no bar and the bar's scale is never empty", function()
     -- red under: the client's thresholds trusted as given, so gray below orange makes the scale's
     -- span 0 and the layout divides by it (NaN offsets to SetPoint)

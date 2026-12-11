@@ -233,8 +233,7 @@ end
 local function num(frame, method)
     local f = frame and frame[method]
     if type(f) ~= "function" then return nil end
-    local v = f(frame)
-    return type(v) == "number" and v or nil
+    return NS.Compat.PlainNumber(f(frame))   -- a tooltip's measures can be secret
 end
 
 -- Lay the bar on the tooltip's line `line`, the first of the TIP_BAR_LINES blank lines that reserve
@@ -291,7 +290,7 @@ local function measurer(sample, fallback)
     end
     return function(s)
         measureFs:SetText(s)
-        return tonumber(measureFs:GetStringWidth()) or 0
+        return NS.Compat.TextWidth(measureFs, true) or 0
     end
 end
 
@@ -696,7 +695,7 @@ local function showPip(d, e)
     d.text:SetText(pipText(e))
     tintText(d.text, RL.PipToken(d.recipeID, e))
     tintFill(d.bg, tokens.bg)
-    local w = tonumber(d.text:GetStringWidth()) or 0
+    local w = NS.Compat.TextWidth(d.text, true) or 0
     d.pip:SetWidth(math.max(LIST.PIP_MIN_W, w + 2 * LIST.PIP_PAD))
     d.pip:Show()
 end
@@ -728,8 +727,8 @@ local function showHint(d)
     -- One space past the name's text: its drawn width, capped at the label's own (a cut name).
     local label = d.label
     if label then
-        local textW = tonumber(label:GetStringWidth()) or 0
-        local boxW = tonumber(label:GetWidth()) or textW
+        local textW = NS.Compat.TextWidth(label, true) or 0
+        local boxW = NS.Compat.PlainNumber(label:GetWidth()) or textW
         if boxW > 0 then textW = math.min(textW, boxW) end
         d.hint:ClearAllPoints()
         d.hint:SetPoint("LEFT", label, "LEFT", textW + LIST.HINT_GAP, 0)

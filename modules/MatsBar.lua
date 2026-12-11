@@ -490,7 +490,7 @@ local function layHint(model)
     frame.hint:SetText(hint)
     local fs = frame.hint
     NS.MatsBarSlot.LabelLook(fs)   -- the label size may have changed since the build (SkinPaint keys by target)
-    local w = tonumber(fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()) or 0
+    local w = Compat.TextWidth(fs) or 0
     frame:SetSize(math.max(BAR.MIN_WIDTH, w + 2 * BAR.HINT_INSET), BAR.HINT_H + 2 * pad)
     return true
 end
