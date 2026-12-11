@@ -227,8 +227,7 @@ end
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
 
 local function textWidth(fs)
-    local fn = fs.GetUnboundedStringWidth or fs.GetStringWidth
-    return tonumber(fn and fn(fs)) or 0
+    return NS.Compat.TextWidth(fs) or 0
 end
 
 local function click(view, row, button)

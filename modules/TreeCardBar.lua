@@ -163,11 +163,11 @@ end
 local function overhang() return (C.CARD.NEEDLE_H - C.CARD.BAR_H) / 2 end
 local function labelTop() return -(overhang() + 1) end
 
--- A label's width: the client's measure, else C.CARD.CHAR_W a character (a string not measured yet).
-local function textW(fs)
-    local w = fs.GetUnboundedStringWidth and fs:GetUnboundedStringWidth() or fs:GetStringWidth()
-    w = tonumber(w) or 0
-    if w <= 0 then w = #(fs:GetText() or "") * C.CARD.CHAR_W end
+-- A label's width: the client's measure, else C.CARD.CHAR_W a character of `text` (a string not
+-- measured yet, or one measured secret: the bar on a recipe tip sits inside a tooltip).
+local function textW(fs, text)
+    local w = NS.Compat.TextWidth(fs) or 0
+    if w <= 0 then w = #text * C.CARD.CHAR_W end
     return w
 end
 
@@ -194,8 +194,9 @@ local function layoutTicks(bar, m, w)
     local taken = {}
     for _, i in ipairs(TICK_ORDER) do
         local fs = bar.ticks[i]
-        fs:SetText(tickText(m, i))
-        local fw = textW(fs)
+        local text = tickText(m, i)
+        fs:SetText(text)
+        local fw = textW(fs, text)
         local x0 = 0   -- the first number from the bar's left edge, the others centered on their threshold
         if i > 1 then x0 = math.max(0, math.min(w - fw, xOf(m, m.ticks[i], w) - fw / 2)) end
         fs:ClearAllPoints()

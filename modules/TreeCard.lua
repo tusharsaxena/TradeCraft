@@ -345,7 +345,7 @@ end
 
 -- A header string's height: the client's measure, else `fallback` (a string not measured yet).
 local function heightOf(fs, fallback)
-    local h = tonumber(fs:GetStringHeight()) or 0
+    local h = NS.Compat.TextHeight(fs) or 0
     return h > 0 and h or fallback
 end
 

@@ -88,6 +88,33 @@ local function plainBool(v)
 end
 Compat.PlainBool = plainBool
 
+--- A font string's drawn width as a plain number: GetUnboundedStringWidth where the client has it
+--- (GetStringWidth with `bounded`, the width cut to the string's box), nil when it has no measure or
+--- answers a secret. A string drawn inside a tooltip measures secret while execution is tainted, and
+--- a secret width met by a comparison is an error (TradeCraft's recipe-tip skill bar, 2026-12-11).
+--- @param fs table|nil
+--- @param bounded boolean|nil
+--- @return number|nil
+function Compat.TextWidth(fs, bounded)
+    if not fs then return nil end
+    local fn = (not bounded and fs.GetUnboundedStringWidth) or fs.GetStringWidth
+    if type(fn) ~= "function" then return nil end
+    local ok, w = pcall(fn, fs)
+    if not ok then return nil end
+    return plainNumber(w)
+end
+
+--- A font string's height as a plain number, nil when the client has none or answers a secret.
+--- @param fs table|nil
+--- @return number|nil
+function Compat.TextHeight(fs)
+    local fn = fs and fs.GetStringHeight
+    if type(fn) ~= "function" then return nil end
+    local ok, h = pcall(fn, fs)
+    if not ok then return nil end
+    return plainNumber(h)
+end
+
 --- How many of `itemID` the bags hold (C_Item.GetItemCount(item, false): the bank is not counted).
 --- 0 for a nil id, a missing API, a secret or a non-number answer.
 --- @param itemID number
