@@ -1,0 +1,212 @@
+{
+  "schemaVersion": 1,
+  "addon": {
+    "name": "TradeCraft",
+    "tagline": "What a recipe needs, where to get it, and how much you carry",
+    "accent": "#2f86d8"
+  },
+  "shots": [
+    {
+      "id": "01-professions",
+      "file": "01-professions.png",
+      "skin": "ka0s",
+      "setup": [
+        "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
+        "Out of combat (combat ends test mode), chat frame hidden or empty",
+        "Open a profession you know whose recipes need mats you carry",
+        "Select a recipe with three or more reagents, so each reagent shows its source tag",
+        "/tc test (the Recipe tree docks on the window's right, on the sample Bronze Tube, with its recipe card)",
+        "Move the mouse off the window so no tooltip shows"
+      ],
+      "shows": "The Professions window with its craft marks on the recipe list, the Have mats button above Filter, the selected recipe's reagents with their source tags and the Recipe tree › and + Shopping list buttons, and the Recipe tree docked on the right showing its header bands and the recipe card with the skill bar, mat costs and Profit / Loss"
+    },
+    {
+      "id": "02-mat-sources",
+      "file": "02-mat-sources.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 01, but close the Professions window first, so test mode opens the Recipe tree as its own window",
+        "/tc test",
+        "Click the Tin Ore row in the tree",
+        "Sources tab on the card"
+      ],
+      "shows": "The Recipe tree window on Bronze Tube with the Tin Ore row selected and its mat card on the Sources tab: how many you hold and need, and the drops, vendors, nodes and recipes it comes from"
+    },
+    {
+      "id": "03-mats-bar",
+      "file": "03-mats-bar.png",
+      "skin": "ka0s",
+      "setup": [
+        "As 01, Professions window closed",
+        "/tc test (the mats bar shows its sample categories)",
+        "Close the Recipe tree and the shopping list test mode opened, so the bar stands alone",
+        "Hover the Herb button so its flyout opens"
+      ],
+      "shows": "The mats bar with one button per category and its total, and the Herb flyout open listing its eight herbs with their counts"
+    }
+  ],
+  "slides": [
+    {
+      "id": "01-hero",
+      "layout": "title",
+      "shot": "01-professions",
+      "crop": "auto",
+      "kicker": "PROFESSIONS",
+      "headline": [
+        "Every mat,",
+        "every source"
+      ],
+      "body": "Marks on every recipe, a source tag on every reagent\nand a Recipe tree that breaks a craft into its mats."
+    },
+    {
+      "id": "02-recipe-list",
+      "layout": "callouts",
+      "shot": "01-professions",
+      "crop": "auto",
+      "kicker": "RECIPE LIST",
+      "headline": [
+        "See what you",
+        "can craft"
+      ],
+      "body": "Each recipe shows how many times your bags can make it,\nand each reagent says where it comes from.",
+      "callouts": [
+        {
+          "title": "Craft marks",
+          "text": "x3 ready, 1/2 partly there, +2 via a sub-recipe",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Have mats",
+          "text": "Dims the recipes you hold no mats for",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Source tags",
+          "text": "Gathered, Vendor with its price, or Crafted",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Tree and shopping list",
+          "text": "Send the recipe to either window",
+          "target": [0.5, 0.5]
+        }
+      ]
+    },
+    {
+      "id": "03-recipe-tree",
+      "layout": "callouts",
+      "shot": "01-professions",
+      "crop": "auto",
+      "kicker": "RECIPE TREE",
+      "headline": [
+        "The whole craft,",
+        "mat by mat"
+      ],
+      "body": "Docked beside the Professions window, the tree follows the recipe\nyou select: its mats, sub-recipes, costs and profit.",
+      "callouts": [
+        {
+          "title": "Header bands",
+          "text": "The recipe and each crafted mat, folding",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Skill bar",
+          "text": "Your skill and the chance of a skill-up",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Mat costs",
+          "text": "Cheapest vendor, else Auctionator's price",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Profit / Loss",
+          "text": "Selling to a vendor or on the auction house",
+          "target": [0.5, 0.5]
+        }
+      ]
+    },
+    {
+      "id": "04-mat-sources",
+      "layout": "callouts",
+      "shot": "02-mat-sources",
+      "crop": "auto",
+      "kicker": "SOURCES",
+      "headline": [
+        "Where to get",
+        "each mat"
+      ],
+      "body": "Click any mat for its card: how many you hold and need,\nwhere it drops, who sells it, and the recipes that use it.",
+      "callouts": [
+        {
+          "title": "Mat row",
+          "text": "Held and needed, at a glance",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Sources and Used in",
+          "text": "Two tabs on every mat's card",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Sources list",
+          "text": "Drops, vendors, nodes; click one for a waypoint",
+          "target": [0.5, 0.5]
+        }
+      ]
+    },
+    {
+      "id": "05-mats-bar",
+      "layout": "callouts",
+      "shot": "03-mats-bar",
+      "crop": "auto",
+      "kicker": "MATS BAR",
+      "headline": [
+        "Your trade goods,",
+        "on one bar"
+      ],
+      "body": "One button per category of trade goods in your bags.\nPoint at one for its mats; click a mat for the recipes that use it.",
+      "callouts": [
+        {
+          "title": "Category buttons",
+          "text": "Herb, Ore, Cloth and more, each with its total",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Flyout",
+          "text": "Every mat in the category with its count",
+          "target": [0.5, 0.5]
+        },
+        {
+          "title": "Always show",
+          "text": "A mat you keep on the bar, even at 0",
+          "target": [0.5, 0.5]
+        }
+      ]
+    },
+    {
+      "id": "06-skins",
+      "layout": "skins",
+      "kicker": "SKINS",
+      "headline": [
+        "Nine skins,",
+        "one click"
+      ],
+      "body": "The Recipe tree, the mats bar, the shopping list and the tracker follow your skin.\nPreview each one live with /tc skin before you apply it."
+    }
+  ],
+  "skins": {
+    "surface": "the Recipe tree window in test mode (/tc skin runs test mode while the picker is up), Professions window closed so the tree stands as its own window; pick each skin in /tc skin, Apply, then capture full-screen",
+    "shots": {
+      "ka0s": "skin-ka0s.png",
+      "obsidian": "skin-obsidian.png",
+      "azeroth": "skin-azeroth.png",
+      "glass": "skin-glass.png",
+      "contrast": "skin-contrast.png",
+      "ember": "skin-ember.png",
+      "wow": "skin-wow.png",
+      "midnight": "skin-midnight.png",
+      "forever": "skin-forever.png"
+    }
+  }
+}
