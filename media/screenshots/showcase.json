@@ -447,5 +447,67 @@
   "capture": {
     "commit": "db04825c6ad8675aec4bac7b9cb3758bc43061f5",
     "date": "2026-12-13"
+  },
+  "published": {
+    "curseforge": {
+      "projectId": 1864888,
+      "date": "2026-12-13",
+      "images": [
+        {
+          "id": 354,
+          "file": "showcase.gif",
+          "title": "TradeCraft: What a recipe needs, where to get it, and how much you carry",
+          "url": "https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif"
+        },
+        {
+          "id": 355,
+          "file": "01-hero.jpg",
+          "title": "Every mat, every source",
+          "url": "https://media.forgecdn.net/attachments/2388/355/tradecraft-showcase-01-jpg.jpg"
+        },
+        {
+          "id": 356,
+          "file": "02-recipe-list.jpg",
+          "title": "See what you can craft",
+          "url": "https://media.forgecdn.net/attachments/2388/356/tradecraft-showcase-02-jpg.jpg"
+        },
+        {
+          "id": 357,
+          "file": "03-recipe-tooltip.jpg",
+          "title": "Hover a recipe, see its mats",
+          "url": "https://media.forgecdn.net/attachments/2388/357/tradecraft-showcase-03-jpg.jpg"
+        },
+        {
+          "id": 358,
+          "file": "04-recipe-tree.jpg",
+          "title": "The whole craft, mat by mat",
+          "url": "https://media.forgecdn.net/attachments/2388/358/tradecraft-showcase-04-jpg.jpg"
+        },
+        {
+          "id": 359,
+          "file": "05-shopping-list.jpg",
+          "title": "Buy what you're missing",
+          "url": "https://media.forgecdn.net/attachments/2388/359/tradecraft-showcase-05-jpg.jpg"
+        },
+        {
+          "id": 360,
+          "file": "06-tracker.jpg",
+          "title": "Save up for a craft",
+          "url": "https://media.forgecdn.net/attachments/2388/360/tradecraft-showcase-06-jpg.jpg"
+        },
+        {
+          "id": 361,
+          "file": "07-mats-bar.jpg",
+          "title": "Your mats, on one bar",
+          "url": "https://media.forgecdn.net/attachments/2388/361/tradecraft-showcase-07-jpg.jpg"
+        },
+        {
+          "id": 362,
+          "file": "08-skins.jpg",
+          "title": "Nine skins, one click",
+          "url": "https://media.forgecdn.net/attachments/2388/362/tradecraft-showcase-08-jpg.jpg"
+        }
+      ]
+    }
   }
 }

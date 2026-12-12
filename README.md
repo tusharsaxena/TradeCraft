@@ -7,6 +7,8 @@
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
 ![Tests](https://img.shields.io/badge/Tests-816%2F816_passing-green)
 
+![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
+
 TradeCraft tells you what a recipe needs, where to get it, and how much of it you already carry.
 On the Professions window each recipe gets a mark for how many times you can craft it, each reagent
 gets a tag saying where it comes from, and the Recipe tree beside the window breaks a recipe down
@@ -22,7 +24,37 @@ data it reads only exists on WoW Forever.
 
 ## Screenshots
 
-Screenshots will be added here before the first CurseForge release.
+**_Every mat, every source_**
+
+![Every mat, every source](https://media.forgecdn.net/attachments/2388/355/tradecraft-showcase-01-jpg.jpg)
+
+**_See what you can craft_**
+
+![See what you can craft](https://media.forgecdn.net/attachments/2388/356/tradecraft-showcase-02-jpg.jpg)
+
+**_Hover a recipe, see its mats_**
+
+![Hover a recipe, see its mats](https://media.forgecdn.net/attachments/2388/357/tradecraft-showcase-03-jpg.jpg)
+
+**_The whole craft, mat by mat_**
+
+![The whole craft, mat by mat](https://media.forgecdn.net/attachments/2388/358/tradecraft-showcase-04-jpg.jpg)
+
+**_Buy what you're missing_**
+
+![Buy what you're missing](https://media.forgecdn.net/attachments/2388/359/tradecraft-showcase-05-jpg.jpg)
+
+**_Save up for a craft_**
+
+![Save up for a craft](https://media.forgecdn.net/attachments/2388/360/tradecraft-showcase-06-jpg.jpg)
+
+**_Your mats, on one bar_**
+
+![Your mats, on one bar](https://media.forgecdn.net/attachments/2388/361/tradecraft-showcase-07-jpg.jpg)
+
+**_Nine skins, one click_**
+
+![Nine skins, one click](https://media.forgecdn.net/attachments/2388/362/tradecraft-showcase-08-jpg.jpg)
 
 ## Usage
 
