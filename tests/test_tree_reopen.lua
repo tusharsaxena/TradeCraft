@@ -253,6 +253,24 @@ test("tree reopen: it takes the first gap in the column that holds it, and never
     c.done()
 end)
 
+test("tree reopen: a UIParent frame on the edge's line but above or below the window is not a column tab", function()
+    -- red under: the owner's 2026-12-13 report, the button "floating way above the window": another
+    -- addon's small UIParent frame high on the screen in line with the window's right edge was read
+    -- as the column's top tab, and the button took the big gap between it and the real tabs
+    local c, P = setup()
+    local NS = c.NS
+    P.tab(40, -400, 40, c.m.UIParent)   -- far above the window's top
+    P.tab(40, 20)
+    P.tab(40, 70)
+    P.tab(40, 900, 40, c.m.UIParent)    -- below the window's bottom (600 high)
+    openHost(c, P)
+    NS.RecipeTree.Hide()
+    local x, y = laid(P, NS)
+    assertEqual(x, 0, "in the column")
+    assertEqual(y, 120, "under the window's own last tab, not above the window")
+    c.done()
+end)
+
 test("tree reopen: with no room left in the column it stands where the docked tree starts", function()
     -- red under: a button laid past the window's bottom, or over the column's last tab
     local c, P = setup()
