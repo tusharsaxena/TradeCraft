@@ -504,9 +504,11 @@ local function shownKids(parent)
     return ok and kids or {}
 end
 
--- `kid`'s box as a column entry relative to the edge (`right`, `top`), or nil when it is not a
--- side tab: forbidden, hidden, wider or taller than `maxSize`, or not starting on the edge.
-local function columnEntry(kid, right, top, maxSize)
+-- `kid`'s box as a column entry relative to the edge (`right`, `top`, `bottom`), or nil when it is
+-- not a side tab: forbidden, hidden, wider or taller than `maxSize`, not starting on the edge, or not
+-- hanging within the window's height (2026-12-13: another addon's frame high on the screen in line
+-- with the edge was read as the column's top tab, and the side button floated far above the window).
+local function columnEntry(kid, right, top, bottom, maxSize)
     if Compat.Forbidden(kid) or not Compat.Shown(kid) then return nil end
     local l, r = plainNumber(Compat.Call(kid, "GetLeft")), plainNumber(Compat.Call(kid, "GetRight"))
     local t, b = plainNumber(Compat.Call(kid, "GetTop")), plainNumber(Compat.Call(kid, "GetBottom"))
@@ -514,12 +516,14 @@ local function columnEntry(kid, right, top, maxSize)
     local w, h = r - l, t - b
     if w <= 0 or h <= 0 or w > maxSize or h > maxSize then return nil end
     if l < right - EDGE_SLACK or l > right + COLUMN_REACH or r <= right then return nil end
+    if t > top + EDGE_SLACK or b < bottom - EDGE_SLACK then return nil end
     return { x = l - right, y = top - t, w = w, h = h }
 end
 
 --- The side tabs hanging off `pf`'s right edge, whoever made them (round 4: the Recipe tree's side
 --- button finds its slot among them): every shown child of `pf` or of UIParent at most `maxSize` px
---- each way that starts within EDGE_SLACK px inside the edge and at most COLUMN_REACH px past it, as
+--- each way that starts within EDGE_SLACK px inside the edge and at most COLUMN_REACH px past it and
+--- hangs within the window's height (EDGE_SLACK px either way), as
 --- { x, y, w, h } (x px past the edge, y px down from `pf`'s top), top first. `skip` names our own
 --- frames. Every read is pcall-guarded and secret-guarded; none with no readable edge.
 --- @param pf table
@@ -528,13 +532,14 @@ end
 --- @return table
 function Compat.EdgeColumn(pf, skip, maxSize)
     local right, top = plainNumber(Compat.Call(pf, "GetRight")), plainNumber(Compat.Call(pf, "GetTop"))
-    if not (right and top) then return {} end
+    local bottom = plainNumber(Compat.Call(pf, "GetBottom"))
+    if not (right and top and bottom) then return {} end
     local out, seen = {}, {}
     for _, parent in ipairs({ pf, UIParent }) do
         for _, kid in ipairs(parent and shownKids(parent) or {}) do
             if kid ~= pf and not seen[kid] and not (skip and skip[kid]) then
                 seen[kid] = true
-                out[#out + 1] = columnEntry(kid, right, top, maxSize)
+                out[#out + 1] = columnEntry(kid, right, top, bottom, maxSize)
             end
         end
     end
