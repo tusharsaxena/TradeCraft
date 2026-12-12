@@ -153,8 +153,8 @@
       "layout": "callouts",
       "shot": "06-recipe-tooltip",
       "crop": [
-        868,
-        709,
+        587,
+        712,
         288,
         198
       ],
@@ -445,7 +445,7 @@
     }
   },
   "capture": {
-    "commit": "00d0d852ff6a344a889824c27e0726c7b043f8a5",
+    "commit": "db04825c6ad8675aec4bac7b9cb3758bc43061f5",
     "date": "2026-12-13"
   }
 }
