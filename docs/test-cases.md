@@ -351,7 +351,7 @@ Total.
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 - recipe tree: a drop anchored to another frame saves a point against the screen
 
-### test_tree_reopen.lua (24)
+### test_tree_reopen.lua (25)
 
 - tree reopen: built from LargeSideTabButtonTemplate as the Professions window's child, Ability_Repair filling it
 - tree reopen: stays while the tree is open, checked; a click toggles the tree
@@ -366,6 +366,7 @@ Total.
 - tree reopen: with no side-tab column it stands where the docked tree starts, near the top, SIDE_DEFAULT square
 - tree reopen: in the side-tab column it takes the column's size and spacing, under the last tab
 - tree reopen: it takes the first gap in the column that holds it, and never overlaps another addon's tab on UIParent
+- tree reopen: a UIParent frame on the edge's line but above or below the window is not a column tab
 - tree reopen: with no room left in the column it stands where the docked tree starts
 - tree reopen: the tooltip `Open the Recipe Tree`
 - tree reopen: the Ka0s fallback's hover shows a wash in the skin's hover color, a skin switch repaints it
@@ -462,7 +463,7 @@ Total.
 - tree rows: the recipe's band shows no count since the stepper went
 - recipe card: the total reads Total, no Use section, no profit caption or cut note, the profit per craft
 
-### test_recipe_card_layout.lua (23)
+### test_recipe_card_layout.lua (24)
 
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are header bands in the heading token, 8 px apart
 - recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar takes none
@@ -473,6 +474,7 @@ Total.
 - recipe card: the cost table right-aligns prices with coins, the source small and muted, and Total and the profits in gold, a loss in sem.danger
 - reagent card: the icon header, then the Sources and Used in tabs, with no line sections
 - recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1
+- recipe card: a tick number measured secret (the bar on a recipe tip, inside a tooltip) lays out by its character count, with no error
 - recipe card: thresholds out of order draw no bar and the bar's scale is never empty
 - recipe card: the bar's edge keeps its token's alpha
 - recipe card: a long right-hand value is cut before the name is lost, and a gathered line's where is small and muted
@@ -1019,12 +1021,12 @@ Total.
 | test_tree_view.lua | 17 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
-| test_tree_reopen.lua | 24 |
+| test_tree_reopen.lua | 25 |
 | test_tree_chrome.lua | 18 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
 | test_recipe_card.lua | 26 |
-| test_recipe_card_layout.lua | 23 |
+| test_recipe_card_layout.lua | 24 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 5 |
 | test_matsbar.lua | 38 |
@@ -1058,4 +1060,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **816** |
+| **Total** | **818** |
