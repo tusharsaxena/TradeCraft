@@ -477,6 +477,27 @@ local function rowEnter(row)
     if model then showTipBar(tip, model, barLine) end
 end
 
+-- The row's name in the recipe's difficulty color (round 5b, the owner: "make the entire recipe name
+-- colored by difficulty"), a color call on the client's Label as a skin primitive's (skinning-§7: no
+-- field written to the row). The client's own color is read before ours goes on and kept in `d`, the
+-- side table, and given back with no band, with the row bare, and on the stand-down.
+local function labelColor(label)
+    if not (label and type(label.GetTextColor) == "function") then return nil end
+    local r, g, b, a = label:GetTextColor()
+    return r and { r, g, b, a or 1 } or nil
+end
+
+-- Two colors are the same within LIST.COLOR_EPS a channel: a client may hand GetTextColor back at its
+-- own precision (8 bits a channel is 1/255 apart), and a tighter compare would take our own color,
+-- read back, for one the client painted.
+local function same(c1, c2)
+    if not (c1 and c2) then return false end
+    for i = 1, 3 do
+        if math.abs((c1[i] or 0) - (c2[i] or 0)) > LIST.COLOR_EPS then return false end
+    end
+    return true
+end
+
 local paintName   -- defined with the row decoration
 
 local function rowLeave(row)
@@ -496,6 +517,7 @@ local hovered           -- the decorated row under the pointer as the last tick 
 local hoveredID
 local leftRow           -- the row the pointer just left: its name painted again on the next tick
 local since = 0         -- seconds since the last tick
+local sinceNames = 0    -- seconds since the last name recheck (recheckNames)
 
 -- Whether the pointer is on `row`: shown with every parent, under the pointer (a rect read), and the
 -- mouse focus the row or one of its children (TC-37 review: a rect read alone answers true under the
@@ -559,12 +581,34 @@ local function disarm()
     dropHover()
 end
 
+-- 2026-12-14 TC-39 (the owner: Barbaric Harness, a green recipe, drew its name white until the pointer
+-- crossed it, while its pip drew green): the client sets a shown row's name color again after our
+-- init callback painted it, by a path that runs no init callback, and only a row's leave painted it
+-- back. Every LIST.NAME_RECHECK seconds the poll reads the name color of each decorated, visible row
+-- and paints it again where it is no longer ours. The hovered row is left to the client's own hover
+-- color; its leave paints it (rowLeave, and the poll's next tick).
+local function recheckNames()
+    for row, d in pairs(deco) do
+        if d.ours and row ~= hovered and d.holder:IsShown()
+            and type(row.IsVisible) == "function" and row:IsVisible() == true
+            and not same(labelColor(row.Label), d.ours) then
+            paintName(row, d)
+        end
+    end
+end
+
 local function onWatch(_, elapsed)
-    since = since + (tonumber(elapsed) or 0)
+    local dt = tonumber(elapsed) or 0
+    since = since + dt
+    sinceNames = sinceNames + dt
     if since < LIST.HOVER_POLL then return end
     since = 0
     if not (running() and listShown()) then return disarm() end
     pollHover()
+    if sinceNames >= LIST.NAME_RECHECK then
+        sinceNames = 0
+        recheckNames()
+    end
 end
 
 -- Start the poll: the list shows, or the addon stands up. A no-op while stood down or unattached.
@@ -628,24 +672,6 @@ local function decorate(row)
                 hint = hint, label = label }
     deco[row] = d
     return d
-end
-
--- The row's name in the recipe's difficulty color (round 5b, the owner: "make the entire recipe name
--- colored by difficulty"), a color call on the client's Label as a skin primitive's (skinning-§7: no
--- field written to the row). The client's own color is read before ours goes on and kept in `d`, the
--- side table, and given back with no band, with the row bare, and on the stand-down.
-local function labelColor(label)
-    if not (label and type(label.GetTextColor) == "function") then return nil end
-    local r, g, b, a = label:GetTextColor()
-    return r and { r, g, b, a or 1 } or nil
-end
-
-local function same(c1, c2)
-    if not (c1 and c2) then return false end
-    for i = 1, 3 do
-        if math.abs((c1[i] or 0) - (c2[i] or 0)) > 0.001 then return false end
-    end
-    return true
 end
 
 -- The client's `[N]` craftable count right of the name (the row's `Count`, Blizzard_ProfessionsRecipeList
