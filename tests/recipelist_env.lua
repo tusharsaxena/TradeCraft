@@ -12,6 +12,12 @@
 -- (wow-ui-source@7e99107 Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:26-28); `P.legacy` calls it
 -- the older way, (frame, elementData). `opts.noList` starts with no RecipeList built yet.
 --
+-- The pointer (TC-37): every row answers IsMouseOver from `P.pointer` (the row under it, nil for
+-- none), and `P.tick()` runs one tick of the row tooltip's hover poll, the OnUpdate on whichever of
+-- our frames on the list carries it (none while the poll is stopped). `E.hover(c, row, "OnEnter")`
+-- moves the pointer off and back onto `row`, a tick each, so every call is a fresh enter;
+-- `E.hover(c, row, "OnLeave")` moves it off.
+--
 --   local E = dofile("tests/recipelist_env.lua")
 --   local c, P = E.setup()   -- E.pip, E.dimmed, E.keys, E.difficulty, E.BANDS, E.prices, E.holdings
 local T = _G.TC_TEST
@@ -34,11 +40,19 @@ end
 
 local function professions(m, opts)
     recordPoints(m)
-    local P = { inits = {}, waiting = {}, rows = {}, ids = {}, linked = false, ready = true, unlearned = {} }
+    local P = { inits = {}, waiting = {}, rows = {}, ids = {}, linked = false, ready = true, unlearned = {},
+                ours = {} }
     local list = m.CreateFrame("Frame")
     local box = m.CreateFrame("Frame", nil, list)
     list.ScrollBox = box
     list.FilterDropdown = m.CreateFrame("Frame", nil, list)
+    -- every frame made on the list from here on is the addon's: the chip, the poll's watcher
+    local create = m.CreateFrame
+    m.CreateFrame = function(kind, name, parent, ...)
+        local f = create(kind, name, parent, ...)
+        if parent == list then P.ours[#P.ours + 1] = f end
+        return f
+    end
     function box.ForEachFrame(_, fn)
         for _, r in ipairs(P.rows) do
             if fn(r.frame, r.data) then return end
@@ -79,6 +93,7 @@ local function professions(m, opts)
     -- handed the frame and its node.
     function P.make(recipeID)
         local frame = m.CreateFrame("Button", nil, box)
+        rawset(frame, "IsMouseOver", function(self) return P.pointer == self end)
         frame.Label = frame:CreateFontString(nil, "OVERLAY")
         local payload = recipeID and { recipeInfo = { recipeID = recipeID } } or { categoryInfo = { name = "Axes" } }
         local data = { GetData = function() return payload end }
@@ -92,6 +107,17 @@ local function professions(m, opts)
         return frame
     end
     function P.row(recipeID) return P.init(P.make(recipeID)) end
+    -- One tick of the hover poll (`P.elapsed` seconds since the last); false when nothing of ours polls.
+    function P.tick()
+        for _, f in ipairs(P.ours) do
+            local fn = f:GetScript("OnUpdate")
+            if fn then
+                fn(f, P.elapsed or 1)   -- a second by default: past any throttle
+                return true
+            end
+        end
+        return false
+    end
     return P
 end
 
@@ -102,6 +128,17 @@ local function setup(opts)
     c.P = P
     P.load()
     return c, P
+end
+
+-- The pointer onto `row` ("OnEnter": off, a tick, on, a tick, so each call enters afresh) or off it.
+local function hover(c, row, script)
+    local P = c.P
+    P.pointer = nil
+    P.tick()
+    if script == "OnEnter" then
+        P.pointer = row
+        P.tick()
+    end
 end
 
 local function pip(c, row)
@@ -164,7 +201,7 @@ local function holdings(c, byItem)
     return function() c.m.LootHistory = nil end
 end
 
-E.setup, E.pip, E.dimmed, E.keys = setup, pip, dimmed, keys
+E.setup, E.pip, E.dimmed, E.keys, E.hover = setup, pip, dimmed, keys, hover
 E.difficulty, E.BANDS, E.prices, E.holdings = difficulty, BANDS, prices, holdings
 
 return E

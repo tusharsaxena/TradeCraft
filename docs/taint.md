@@ -13,11 +13,14 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   slash-commands-§7, and the stand-up registers it again; a registry that refuses keeps it, and it
   returns at once while stood down) and a `HookScript("OnShow")` on the list, which has no undo and
   stays, gated. The recipe row's tooltip hooks nothing on the row (2026-12-13 TC-35, which retired
-  round 4's per-row `HookScript` on OnEnter and OnLeave and TC-34's re-hook cap): our own `cover`
-  frame over the row takes the pointer, passes the motion on to the row (`SetPropagateMouseMotion`)
-  and the clicks through (`SetMouseClickEnabled(false)`), so the row's scripts run untouched, nothing
-  is written to the row, and the cover's scripts only call LibKa0s-Tooltip-1.0 (they do nothing while
-  stood down). Round 5b: the one call
+  round 4's per-row `HookScript` on OnEnter and OnLeave and TC-34's re-hook cap), and no frame of
+  ours takes the mouse over any part of it (2026-12-13 TC-37: TC-35's `cover`, a mouse-motion frame
+  over the row with its clicks off and the motion passed on, held the mouse focus on WoW Forever and
+  the row's clicks were lost). The hover is found by a throttled poll: one OnUpdate on `watcher`, our
+  mouse-less frame on the list, every `C.RECIPE_LIST.HOVER_POLL` (0.05 s) while the list shows and
+  the addon stands up, reading `row:IsMouseOver()` on the decorated rows (a read, nothing written).
+  The row's scripts, clicks and highlight are the client's alone, and the poll only calls
+  LibKa0s-Tooltip-1.0 (it is stopped while stood down and while the list is hidden). Round 5b: the one call
   on the client's row is its Label's text color (the recipe's difficulty color), a color call as a
   skin primitive makes (skinning-§7): the client's own color is read first and kept in the side
   table, never on the row, and given back with no band, with the row bare and on the stand-down.

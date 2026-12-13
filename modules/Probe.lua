@@ -142,13 +142,12 @@ function PR.RecipeRows()
              ("  %s: %s"):format(L["Profession skill"], skill and tostring(skill) or L["unreadable"]) }
 end
 
--- Whether this client's frames pass mouse motion on (Frame:SetPropagateMouseMotion), which the recipe
--- row's cover leans on for the client's own row highlight (TC-35): read on a throwaway frame, as
--- Compat.PathType reads a path ("function", else "missing").
-local function propagates()
-    local ok, f = pcall(CreateFrame, "Frame")
-    local fn = ok and type(f) == "table" and f.SetPropagateMouseMotion or nil
-    return fn ~= nil and type(fn) or "missing"
+-- The recipe row's hover poll (TC-37): whether its OnUpdate is armed, and the recipe under the pointer.
+local function hoverPoll()
+    local RL = NS.RecipeList
+    if not (RL and type(RL.HoverState) == "function") then return "missing" end
+    local armed, id = RL.HoverState()
+    return L["%s, hovered recipe %s"]:format(armed and L["armed"] or L["stopped"], id and tostring(id) or L["none"])
 end
 
 --- The report's lines, in order (the suite reads them).
@@ -163,7 +162,7 @@ function PR.Lines()
     local slot = slotFields and table.concat(slotFields, ", ") or L["no recipe selected yet"]
     out[#out + 1] = ("  %s: %s"):format(L["Reagent slot fields"], slot)
     for _, row in ipairs(PR.RecipeRows()) do out[#out + 1] = row end
-    out[#out + 1] = ("  %s: %s"):format(L["Frame.SetPropagateMouseMotion"], propagates())
+    out[#out + 1] = ("  %s: %s"):format(L["Recipe row hover poll"], hoverPoll())
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

@@ -19,7 +19,7 @@ free number in its theme, and a retired number is never reused.
 | BAR-1..29 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
-| ROWS-1..16 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16) |
+| ROWS-1..17 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17) |
 | BADGES-1..6 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock |
 | PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
@@ -716,7 +716,8 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   since opening the window → the tooltip opens on every one, once, laid out once; the row under the
   pointer still shows the client's highlight, and its name keeps its difficulty color after the
   pointer leaves. A long name the client cuts short shows the TradeCraft tooltip, not the client's
-  name tooltip. `/tc probe` shows `Frame.SetPropagateMouseMotion: function`. Result:
+  name tooltip. 2026-12-13 TC-37: `/tc probe` with the window open shows `Recipe row hover poll: armed`
+  (ROWS-17 checks the click). Result:
 - **ROWS-8. The pip's difficulty color** (round 5). On a profession with recipes across the skill
   bands, the pip's number reads in the recipe's band color at your skill (Mageweave Bandage yellow
   when it is yellow in the list): orange, yellow, green, gray, the same colors as the card's skill
@@ -776,6 +777,17 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   before it finishes its first scan, then again after → the second hover names Syndicator with no
   `/reload`. With neither the row is grayed and shows no tooltip (a disabled check box runs no
   hover). Result:
+- **ROWS-17. Click selects the recipe; tooltip on every row incl. the prefix; highlight shows**
+  (2026-12-13 TC-37, the owner: after TC-35 a click on a recipe row no longer selected it). Open a
+  profession and click several recipe rows, on the name, on the pip / prefix and on the empty space
+  right of the name → each click selects that recipe (the schematic on the right changes to it), as
+  with TradeCraft disabled; click a category header → it folds and unfolds. Point at every recipe
+  row, on the prefix too → the TradeCraft tooltip opens within a moment on each one (the client's
+  SkillUps tooltip over the prefix gives way to ours), the row's own highlight shows under the
+  pointer, and moving from row to row switches the tooltip; off the list it closes. The name keeps
+  its difficulty color after the pointer leaves. Close the Professions window → `/tc probe` shows
+  `Recipe row hover poll: stopped`. `/tc disable` with the window open → no tooltip, clicks still
+  select. Result:
 
 ## Reagent badges
 
@@ -1105,4 +1117,5 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
 | TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
 | ROWS-7 | the row tooltip on every row (2026-12-13 TC-35, branch `fix/2026-12-13-row-tooltip`) | the row hooks are gone: the cover over the whole row, the motion it passes on to the row for the client's highlight (`SetPropagateMouseMotion`, present on WoW Forever by the owner's `/run` read), its click-through over the name, and the next-frame check against the client's own row scripts have only the headless suite behind them |
+| ROWS-7, ROWS-17 | recipe rows select on click again (2026-12-13 TC-37, branch `fix/2026-12-13-row-click`) | TC-35's cover is gone: no frame of ours takes the mouse over the row, and the hover is a 0.05 s poll (`row:IsMouseOver()`) armed only while the list shows. The click reaching the client's row, the poll's feel (up to one tick's delay), the tooltip taken back from the client's SkillUps mark and the name repainted after the client's OnLeave have only the headless suite behind them; owes a sign-off |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
