@@ -230,6 +230,7 @@ or a smoke row confirms them, and only 25 smoke checks have passed in the client
 | Doc | Covers |
 |---|---|
 | `validate-seeds.md` | The seed-validation contract `/dev-copilot:validate-seeds` runs: the generated mat-category seed (`defaults/MatCategories_Forever.lua`, flavor `forever-matcats`), its tools, rulings, bundles and gate |
+| `curseforge.json` | The CurseForge-only project settings (categories, flags, relations, logo hash) that `/dev-copilot:wow-update-curseforge-project` manages; absent keys are unmanaged |
 
 Frozen and generated material is out of the map and named once per directory, in documentation-§3's
 own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,

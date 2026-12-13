@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "categories": {
+    "main": "Professions",
+    "additional": [
+      "Tooltip",
+      "Auction & Economy"
+    ]
+  },
+  "flags": {
+    "allowComments": true,
+    "unlisted": false,
+    "projectPages": true,
+    "thirdPartyDistribution": true,
+    "automaticPackaging": true
+  },
+  "wiki": "",
+  "donation": null,
+  "socials": [],
+  "relations": [
+    {
+      "project": "EllesmereUI",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "ForeverDB",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "Auctionator",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "Ka0s Loot History",
+      "type": "Optional Dependency"
+    },
+    {
+      "project": "Syndicator",
+      "type": "Optional Dependency"
+    }
+  ],
+  "logo": {
+    "sha256": "b3c5da8d9e0437f768161a9d8410cc7d82caa8741a4cdb02e066a5a6e9d7751a",
+    "date": "2026-12-13"
+  }
+}
