@@ -45,17 +45,18 @@ local addonName, NS = ...
 -- then one line per reagent (RL.ReagentLines): a check (the client's ready-check mark) or a cross,
 -- the reagent's name and, at the right, held/needed in the tree's Have colors (`tc.pipFull` held in
 -- full, `tc.pipPartial` short), as the Recipe tree's Have column reads. It opens beside the
--- Professions window (the body placement). The row's own OnEnter and OnLeave are post-hooked
--- (HookScript, as the list's OnShow is: the row's scripts run first and untouched, nothing is written
--- to the row, and the hooks do nothing while stood down or with no pip shown). Round 5: the client's
--- initializer may set a reused row's scripts again, which drops a hook, so each init hooks the row
--- again only when its OnEnter is no longer the one we hooked (RL.Rehooks counts those, `/tc probe`
--- reports them). 2026-12-08 TC-34: another addon hooking the row after us changes that answer too, so
--- each hook pair is generation-guarded (only the newest acts) and a row re-hooks at most
--- C.RECIPE_LIST.REHOOK_CAP times between hovers that find no stale hook (RL.RehookCapped, in the probe). Round 5b, the owner: the tooltip shows on EVERY decorated recipe row (the name alone
--- as its title with no pip), and over the prefix too, where the client's SkillUps mark showed its own
--- tooltip: `cover`, our frame from the row's left edge to the Label, takes the pointer's motion (its
--- clicks pass through to the row). Under the reagents, the recipe card's skill bar (NS.TreeCardBar)
+-- Professions window (the body placement). 2026-12-13 TC-35 (the owner: the tooltip showed on some
+-- rows and not others): nothing hooks the row any more. The client sets a reused row's scripts again on
+-- every init (`/tc probe` counted 144 re-hooks in 14 list updates), and the per-row re-hook cap TC-34
+-- added left a row that went nine inits unhovered with no hook for the session. `cover`, our own frame
+-- over the whole row (round 5b's prefix cover, widened), takes the pointer: its OnEnter and OnLeave
+-- build and hide the tooltip, SetPropagateMouseMotion passes the motion on to the row so the client's
+-- own highlight still shows, and its clicks pass through to the row. Which of the two runs first is
+-- the client's, so the next frame checks again: the tooltip shown again if the client's OnEnter took
+-- GameTooltip, and the name painted again after the client's OnLeave reset its color. The tooltip shows
+-- on EVERY decorated recipe row (round 5b, the owner: the name alone as its title with no pip), over
+-- the prefix too, where the client's SkillUps mark showed its own tooltip (the cover holds the pointer
+-- there; clicks pass through to the row). Under the reagents, the recipe card's skill bar (NS.TreeCardBar)
 -- at C.RECIPE_LIST.TIP_BAR_SCALE in room TIP_BAR_LINES blank lines reserve: our frame, GameTooltip's
 -- child, hidden on the row's leave and by a one-time HookScript post-hook on GameTooltip's OnHide.
 -- It opens LEFT of the Professions window first (`place.prefer`, the owner's ruling: an accepted
@@ -467,6 +468,7 @@ local function rowEnter(row)
 end
 
 local paintName   -- defined with the row decoration
+local coverEnter, coverLeave   -- the cover's scripts, defined after rowLeave
 
 local function rowLeave(row)
     local d = deco[row]
@@ -476,6 +478,32 @@ local function rowLeave(row)
     d.tipOn = false
     hideTipBar()
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, row) end
+end
+
+-- The client's own row scripts run beside the cover's, in an order that is the client's (see the
+-- header): the next frame shows the tooltip again when the client's OnEnter took GameTooltip from the
+-- row while the pointer is still on it, and paints the name again after the client's OnLeave.
+local function nextFrame(fn)
+    if NS.addon and type(NS.addon.ScheduleTimer) == "function" then NS.addon:ScheduleTimer(fn, 0) end
+end
+
+coverEnter = function(row)
+    rowEnter(row)
+    nextFrame(function()
+        local d = deco[row]
+        if not (d and d.tipOn and d.cover:IsShown()) then return end
+        local tip = GameTooltip
+        local owner = tip and type(tip.GetOwner) == "function" and tip:GetOwner() or nil
+        if owner ~= row then rowEnter(row) end
+    end)
+end
+
+coverLeave = function(row)
+    rowLeave(row)
+    nextFrame(function()
+        local d = deco[row]
+        if d and not d.tipOn then paintName(row, d) end
+    end)
 end
 
 local function tintText(fs, token)
@@ -511,16 +539,15 @@ local function decorate(row)
     bg:SetAllPoints(pip)
     local text = pip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetPoint("CENTER", pip, "CENTER", 0, 0)
-    -- The prefix area, the row's left edge to the label (the pip and the client's SkillUps mark): ours
-    -- under the pointer, so the row's tooltip shows there too; clicks pass through to the row.
+    -- The whole row under the pointer is ours (TC-35, see the header): the row's tooltip shows from
+    -- any point on it, the motion passes on to the row for the client's highlight, clicks pass through.
     local cover = CreateFrame("Frame", nil, holder)
-    cover:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0)
-    cover:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0)
-    cover:SetPoint("RIGHT", label or pip, "LEFT", 0, 0)
+    cover:SetAllPoints(row)
     if type(cover.SetMouseMotionEnabled) == "function" then cover:SetMouseMotionEnabled(true) else cover:EnableMouse(true) end
     if type(cover.SetMouseClickEnabled) == "function" then cover:SetMouseClickEnabled(false) end
-    cover:SetScript("OnEnter", function() rowEnter(row) end)
-    cover:SetScript("OnLeave", function() rowLeave(row) end)
+    if type(cover.SetPropagateMouseMotion) == "function" then cover:SetPropagateMouseMotion(true) end
+    cover:SetScript("OnEnter", function() coverEnter(row) end)
+    cover:SetScript("OnLeave", function() coverLeave(row) end)
     -- The recipe's profit per craft at the row's right (round 5b, the owner): right-aligned.
     local profit = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     profit:SetPoint("RIGHT", row, "RIGHT", -LIST.PROFIT_PAD, 0)
@@ -600,63 +627,6 @@ function RL.RestoreNames()
         restoreName(row, d)
         showCount(row, d, true)
     end
-end
-
-local rehooks = 0   -- re-hooks this session, after the client re-set a row's OnEnter (`/tc probe`)
-
--- The row's hook pair for generation `myGen`: only the newest generation acts, so a hook left in the chain
--- by an earlier generation never builds the tooltip again (2026-12-08 TC-34). Older closures fire first
--- (HookScript runs the earlier script before the later one); one that does marks the hover, and the live
--- one gives the row its re-hook budget back only on a hover with no stale hook in the chain (the client's
--- SetScript drops every hook, so a clean chain says the re-hooks were resets, not another addon's hook).
-local function hookPair(d, myGen)
-    local function enter(row)
-        if d.gen ~= myGen then d.staleHit = true return end
-        if d.staleHit then d.staleHit = false else d.rehooks = 0 end
-        rowEnter(row)
-    end
-    local function leave(row)
-        if d.gen == myGen then rowLeave(row) end
-    end
-    return enter, leave
-end
-
--- Hook the row's own OnEnter / OnLeave when its OnEnter is not the one we hooked last (see the header):
--- the first init, and any reuse after the client's initializer set the row's scripts again. `d.hooked`
--- is the row's OnEnter as it read right after our hook, kept in the side table, never on the row.
--- GetScript identity cannot tell a client reset from another addon hooking the row after us, so a row
--- re-hooks at most LIST.REHOOK_CAP times between clean hovers (hookPair), and the generation guard keeps
--- a stacked hook from acting twice; `/tc probe` reports the rows at the cap (RL.RehookCapped).
-local function hookRow(row, d)
-    if type(row.HookScript) ~= "function" or type(row.GetScript) ~= "function" then return end
-    local ok, now = pcall(row.GetScript, row, "OnEnter")
-    if not ok or (d.hooked ~= nil and now == d.hooked) then return end
-    if d.hooked ~= nil then
-        if (d.rehooks or 0) >= LIST.REHOOK_CAP then return end
-        d.rehooks = (d.rehooks or 0) + 1
-        rehooks = rehooks + 1
-    end
-    d.gen = (d.gen or 0) + 1
-    d.staleHit = false
-    local enter, leave = hookPair(d, d.gen)
-    pcall(row.HookScript, row, "OnEnter", enter)
-    pcall(row.HookScript, row, "OnLeave", leave)
-    local ok2, after = pcall(row.GetScript, row, "OnEnter")
-    d.hooked = ok2 and after or false
-end
-
---- How many times a row was hooked again this session, after the client re-set its OnEnter.
---- @return integer
-function RL.Rehooks() return rehooks end
-
---- How many decorated rows stopped re-hooking at LIST.REHOOK_CAP (another addon hooking them after us).
---- @return integer
-function RL.RehookCapped()
-    local n = 0
-    for _, d in pairs(deco) do
-        if (d.rehooks or 0) >= LIST.REHOOK_CAP then n = n + 1 end
-    end
-    return n
 end
 
 --- The pip's text token (round 5, the owner: color the number by difficulty): the recipe's band at the
@@ -756,7 +726,6 @@ local function paintRow(row, data)
         return
     end
     d = d or decorate(row)
-    hookRow(row, d)
     d.recipeID = id
     local e = NS.Craft:Evaluate(id)
     local craftable = NS.Compat.RecipeLearned(id) and PIP[e.state] ~= nil   -- what the filter counts

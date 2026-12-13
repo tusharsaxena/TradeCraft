@@ -253,6 +253,24 @@ test("tree reopen: it takes the first gap in the column that holds it, and never
     c.done()
 end)
 
+test("tree reopen: one frame starting inside the window's edge does not pull the button under the window", function()
+    -- red under: the column's leftmost x (2026-12-13 TC-36, the owner: the side button stood a little
+    -- inside the frame): a small frame starting a few px inside the edge set the button's x
+    local c, P = setup()
+    local NS = c.NS
+    P.tab(40, 20)
+    P.tab(40, 70)
+    local inside = P.tab(40, 120)
+    rawset(inside, "GetLeft", function() return 1034 end)   -- 6 px inside the window's right edge
+    rawset(inside, "GetRight", function() return 1074 end)
+    openHost(c, P)
+    NS.RecipeTree.Hide()
+    local x, y = laid(P, NS)
+    assertEqual(x, 0, "flush on the edge with the column's tabs")
+    assertEqual(y, 170, "under the last tab")
+    c.done()
+end)
+
 test("tree reopen: a UIParent frame on the edge's line but above or below the window is not a column tab", function()
     -- red under: the owner's 2026-12-13 report, the button "floating way above the window": another
     -- addon's small UIParent frame high on the screen in line with the window's right edge was read

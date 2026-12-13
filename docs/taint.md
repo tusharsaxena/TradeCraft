@@ -12,11 +12,12 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   (keyed to `NS.RecipeList` as its owner: the stand-down unregisters it, `Compat.RemoveRowInitializer`,
   slash-commands-§7, and the stand-up registers it again; a registry that refuses keeps it, and it
   returns at once while stood down) and a `HookScript("OnShow")` on the list, which has no undo and
-  stays, gated. Round 4's row tooltip
-  post-hooks each pooled recipe row's own OnEnter and OnLeave (`HookScript`, once per row, when its
-  decoration is made; again when the client re-sets them, generation-guarded and capped per row so
-  another addon's later hook never stacks ours, TC-34): the row's scripts run first and untouched, nothing is written to the row, and
-  the hooks only call LibKa0s-Tooltip-1.0 (they do nothing while stood down). Round 5b: the one call
+  stays, gated. The recipe row's tooltip hooks nothing on the row (2026-12-13 TC-35, which retired
+  round 4's per-row `HookScript` on OnEnter and OnLeave and TC-34's re-hook cap): our own `cover`
+  frame over the row takes the pointer, passes the motion on to the row (`SetPropagateMouseMotion`)
+  and the clicks through (`SetMouseClickEnabled(false)`), so the row's scripts run untouched, nothing
+  is written to the row, and the cover's scripts only call LibKa0s-Tooltip-1.0 (they do nothing while
+  stood down). Round 5b: the one call
   on the client's row is its Label's text color (the recipe's difficulty color), a color call as a
   skin primitive makes (skinning-§7): the client's own color is read first and kept in the side
   table, never on the row, and given back with no band, with the row bare and on the stand-down.
