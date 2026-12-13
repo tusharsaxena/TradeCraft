@@ -27,8 +27,13 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `ItemIcon(itemID)` | `C_Item.GetItemIconByID` (no item cache needed), secret-guarded | `nil` |
 | `PathType(path)` | a dotted global path, by type, for `/tc probe` and the diagnostics; calls nothing | `"missing"` |
 | `PlainNumber(v)` | `v` itself when it is a plain number (not secret) | `nil` |
+| `PlainBool(v)` | `v` itself when it is a plain `true`; a secret is never compared | `false` |
+| `TextWidth(fs, bounded)` | `fs:GetUnboundedStringWidth()` (`GetStringWidth` with `bounded`) under pcall, a plain number only: a string drawn in a tooltip measures secret while execution is tainted (the recipe tip's skill bar, 2026-12-11); every text measurement goes through it | `nil` |
+| `TextHeight(fs)` | `fs:GetStringHeight()` under pcall, a plain number only | `nil` |
 | `ItemCount(itemID)` | `C_Item.GetItemCount(item, false)`: the bags, not the bank; secret-guarded | `0` |
 | `ItemClass(itemID)` | `C_Item.GetItemInfoInstant`'s classID and subclassID (no item cache needed); secret-guarded | `nil, nil` |
+| `ItemQuality(itemID)` | `C_Item.GetItemQualityByID`, else `C_Item.GetItemInfo`'s third answer, secret-guarded (the mats bar's flyout sort and slot border) | `nil` (uncached too) |
+| `QualityColor(q)` | `C_Item.GetItemQualityColor(q)`, else the client's `ITEM_QUALITY_COLORS[q]`, as r, g, b | `nil` |
 | `TradeSkillReady()` | `C_TradeSkillUI.IsTradeSkillReady` | `false` |
 | `TradeSkillForeign()` | `C_TradeSkillUI.IsTradeSkillLinked` or `IsTradeSkillGuild` | `false` |
 | `OpenProfessionParent()` | `C_TradeSkillUI.GetChildProfessionInfo().parentProfessionID`, else `GetBaseProfessionInfo().professionID`; secret-guarded | `nil` |
@@ -57,6 +62,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `RegisterCallback(event, fn, owner)` / `UnregisterCallback(event, owner)` | `EventRegistry:RegisterCallback` / `UnregisterCallback`, pcall-guarded (the docked tree's `OnRecipeSelected`) | `false` / no-op |
 | `ProfessionsFrame()` | `ProfessionsFrame`; nil while forbidden | `nil` |
 | `RightEdgeTabs(pf, skip)` | how far past ProfessionsFrame's right edge other addons' shown side tabs reach (children starting within 8 px of the edge), every read pcall- and secret-guarded | `0` |
+| `EdgeColumn(pf, skip, maxSize)` | the side tabs on ProfessionsFrame's right edge (round 4, the side button's slot): every shown child of the window or of UIParent at most `maxSize` px each way that starts on the edge and hangs within the window's height (`EDGE_SLACK` px either way, 2026-12-13), as `{ x, y, w, h }`, top first; pcall- and secret-guarded | `{}` |
 | `MerchantOpen()` | `MerchantFrame` shown and not forbidden | `false` |
 | `PlayerMap()` | `C_Map.GetBestMapForUnit("player")`, secret-guarded | `nil` |
 | `PlayerMapPosition(uiMapID)` | `C_Map.GetPlayerMapPosition(id, "player"):GetXY()`, pcall- and secret-guarded | `nil` |
@@ -82,15 +88,22 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `ItemUseText(itemID)` | `C_Item.GetItemSpell(id)`'s spell id, then `C_Spell.GetSpellDescription(spellID)`, both under pcall: a non-empty plain string, then the spell id (so a caller can wait on a description still loading; no module calls it since round 5c dropped the card's Use section) | `nil` (and the spell id when only the text is missing; nothing without `GetSpellDescription`) |
 | `OnSpellLoad(spellID, fn)` | `Spell:CreateFromSpellID(id):ContinueOnSpellLoad(fn)` under pcall (a colon call: `Spell` is its self); the client may run `fn` at once; no module calls it since round 5c | a no-op |
 | `ItemSellPrice(itemID)` | `C_Item.GetItemInfo(id)`'s 11th answer under pcall (copper; 0 for an item no vendor buys), secret-guarded | `nil` (uncached too) |
+| `LootHistoryAPI()` | Ka0s Loot History's public API v1 (`LootHistory.API.v1`, with `ItemCount`) while its `IsAvailable()` answers true (`NS.Holdings`, issues #1 and #3) | `nil` |
+| `SyndicatorAPI()` | `Syndicator.API` (with `GetInventoryInfoByItemID`) while its `IsReady()` answers true, and `Syndicator.CallbackRegistry` | `nil` |
 | `AuctionatorLoaded()` | whether `Auctionator.API.v1.GetAuctionPriceByItemID` is a function (Item Search's `core/CompatSearch.lua` shape) | `false` |
 | `AuctionPrice(itemID)` | `Auctionator.API.v1.GetAuctionPriceByItemID(C.PRICES.AUCTION_CALLER, id)` under pcall, a positive plain number only; read, never stored | `nil` |
+| `SetGradient(tex, orientation, top, bottom)` | `tex:SetGradient` with two `CreateColor` colors, else `SetGradientAlpha` with the eight numbers, under pcall (the skill bar's gloss, round 3 R1); answers whether one drew | `false` |
+| `Triangle(tex, dir)` | `tex:SetVertexOffset` on two corners, cutting the texture into a triangle pointing `"UP"` or `"DOWN"`, under pcall; else the declared `chevron-up` / `chevron-down` art, square | `false` (the art drawn) |
+| `SpellIcon(spellID)` | `C_Spell.GetSpellTexture` under pcall, secret-guarded (the recipe card's header for an enchant, which makes no item) | `nil` |
 
 The table runs in the order the reads arrived: the data core's (the plan's M2) from `PlainNumber`
 to `BasicReagentType`, the recipe list's (M3), the reagent badges' and their pcall-guarded field
 reads (M4), the Recipe tree's (M5, from `ItemName` to `MerchantOpen`), the map reads, the mats bar's
 (M6, `BagItems` to `InsertLink`), the extras' (M7: world positions, the merchant, the money) and
 v0.2.0's (the Recipe tree's frame time and strata, M2; Show in Professions, M4; the recipe card's
-thresholds, skill, Use text, sell price and Auctionator price, M5).
+thresholds, skill, Use text, sell price and Auctionator price, M5), then the bank and alt counts'
+two data addons and round 3's paint reads (the gradient, the triangle, the spell icon). `PlainBool`,
+the text measures, the quality reads and `EdgeColumn` sit beside their kin.
 `MapWorldPos` and `PlayerWorldPos` repeat LibKa0s-WaypointArrow-1.0's own reads so the waypoint stub
 (library absent) still picks a spot. The trade-skill and merchant reads are Retail's shapes, assumed
 on WoW Forever until `/tc probe` reads them ([forever-quirks.md](forever-quirks.md)); each answers its
