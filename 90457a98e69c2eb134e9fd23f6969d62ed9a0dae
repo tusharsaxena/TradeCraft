@@ -1,0 +1,10 @@
+TC-REV independent review of feat/2026-12-13-issue-batch (RV-TC x4, TC-5): APPROVED after fixes.
+Payload: libs/LibKa0s and tests/_kit match LibKa0s archive v1.132.0 (0c70eaf4, includes LK-REV af5e44a2) apart from the declared icon prune (21 icons = CLAUDE.md declaration) and no sound packs (no sounds line); provenance line v1.132.0; DEPENDENCIES v1.132.0.
+Findings:
+1. CONFIRMED+FIXED (90457a9): docs/test-cases.md not regenerated after TC-5 (26->29 badge cases, Total 826->829) and README badge 826/826 -> 829/829.
+2. CONFIRMED+FIXED (90457a9): docs/testing.md:15 and docs/module-map.md:82 still said vendored from v1.131.1.
+3. DISMISSED: spec asked coins in a TestMode badge preview; none exists (TestMode 120-121/308-312 mirror TreeModel/Tooltip, left plain by spec; follow-up noted in TC-5 commit).
+4. DISMISSED: smoke-tests.md pending row for BAR-18/BAR-22/WAY-3 (settings rework) says Recipe tree > General > Sources; historical record, superseded by the new PANEL-3/WAY-3/TEST-3 row.
+5. RISK (owner smoke BADGES-7/BADGES-1): a gathered tag with Mob drop plus a three-coin AH price may overflow the 180 px slot; no clamp, sized after SetText as before.
+Checked, no defect: S-2 rowColor via lib.FollowColor (class > skin > stored, stored alpha kept, swatch never disabledIf), defaults false (AceDB, no migration), G-31 tab renames + PANEL-3, SD-1 deletions have no callers, #138 real-name guard test, Format.Coins load order (core before TreeCard), Compat.AuctionPrice pcall+plainNumber, no new events/OnUpdate, Forever-only so no Retail secret path.
+Gate: KA0S_KIT_CLIENT=forever lua tests/run.lua 829 passed, 0 failed, 1 skipped, 830 total; ka0s-bounded luacheck 0/0 in 127 files; test_matcats OK (11); largest file modules/RecipeList.lua 1168 lines (<1500).
