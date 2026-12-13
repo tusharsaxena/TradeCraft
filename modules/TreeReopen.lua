@@ -201,14 +201,18 @@ local function columnShape(tabs)
 end
 
 --- Where the button goes in the column of side tabs on `pf`'s right edge (see the header): x px past
---- the edge, y px down from its top, and its size; nil with no column or no room in it.
+--- the edge, y px down from its top, and its size; nil with no column or no room in it. The x is the
+--- column's median (2026-12-13 TC-36, the owner: the button stood partly inside the window): the
+--- edge read takes a frame starting up to EDGE_SLACK px inside the edge, and the leftmost one of those
+--- pulled the button under the window, where the column's own tabs stand flush on the edge.
 --- @return number|nil, number|nil, number|nil
 function TR.Slot(pf)
     local tabs = Compat.EdgeColumn(pf, { [tab or false] = true }, WIN.SIDE_MAX)
     if #tabs == 0 then return nil end
     local size, gap = columnShape(tabs)
-    local x = tabs[1].x
-    for _, t in ipairs(tabs) do x = math.min(x, t.x) end
+    local xs = {}
+    for _, t in ipairs(tabs) do xs[#xs + 1] = t.x end
+    local x = median(xs)
     local y = tabs[1].y
     for _, t in ipairs(tabs) do
         if t.y >= y + size + gap then return x, y, size end

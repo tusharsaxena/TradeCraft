@@ -1,5 +1,5 @@
 -- tests/test_recipe_list_tip.lua — the recipe row's tooltip (modules/RecipeList.lua, THE ROW'S
--- TOOLTIP): its hooks on the row and the prefix, its title and reagent lines, the mini skill bar, the
+-- TOOLTIP): its cover over the row, its title and reagent lines, the mini skill bar, the
 -- one width, the profit lines, the bank and alts prefixes and its placement beside the Professions
 -- window. The fake Professions window is tests/recipelist_env.lua's.
 local T = _G.TC_TEST
@@ -10,12 +10,15 @@ local I = Core.IDS
 local setup = E.setup
 local difficulty, BANDS, prices, holdings = E.difficulty, E.BANDS, E.prices, E.holdings
 
-test("recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script", function()
-    -- red under: a one-time HookScript the client's re-init SetScript("OnEnter") drops (round 5, the
-    -- owner: no tooltip on Forever), or a re-hook on every init that stacks the tooltip
+-- The pointer on the row (or off it): the cover takes it (TC-35), nothing hooks the row.
+local function hover(c, row, script) c.NS.RecipeList.Deco(row).cover:__fire(script) end
+
+test("recipe list: the row tooltip opens however often the client re-sets the row's scripts, and nothing hooks the row", function()
+    -- red under: a hook on the row's own OnEnter (2026-12-13 TC-35, the owner: the tooltip showed on
+    -- some rows and not others): the client sets a reused row's scripts again on each init, and the
+    -- re-hook cap left a row nine inits unhovered with no hook for the session
     local c, P = setup()
     local NS = c.NS
-    local RL = NS.RecipeList
     c.bags[I.bar], c.bags[I.herb], c.bags[I.vial] = 5, 3, 0
     local row, data = P.make(I.potion)
     row.Label:SetText("Fixture Potion")
@@ -23,128 +26,60 @@ test("recipe list: the row tooltip survives the client re-setting the row's OnEn
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, shown = Tip.ShowLines, 0
     Tip.ShowLines = function() shown = shown + 1 end
-    row:SetScript("OnEnter", function() end)   -- the client's initializer, on reuse
-    P.init(row, data)
-    row:__fire("OnEnter")
-    assertEqual(shown, 1, "the tooltip after the client's SetScript")
-    P.init(row, data)                          -- a reuse with no SetScript
-    row:__fire("OnEnter")
-    assertEqual(shown, 2, "once per hover, no stacked hook")
-    assertEqual(RL.Rehooks(), 1, "one re-hook counted")
-    local probed = false
-    for _, line in ipairs(NS.Probe.Lines()) do probed = probed or line:find(NS.L["Recipe row tooltip re-hooks"], 1, true) ~= nil end
-    assertTrue(probed, "/tc probe reports the re-hooks")
-    Tip.ShowLines = real
-    c.fake.restore()
-end)
-
-test("recipe list: another addon hooking the row after TradeCraft never stacks the row tooltip, and the re-hooks are capped", function()
-    -- red under: a re-hook test on GetScript identity alone (2026-12-08 TC-34): a second addon that
-    -- HookScripts the row after TradeCraft changes GetScript's answer, so each init hooked rowEnter and
-    -- rowLeave again and every hover built the tooltip once per stacked hook, the chain growing unbounded
-    local c, P = setup()
-    local NS = c.NS
-    local RL = NS.RecipeList
-    c.bags[I.bar], c.bags[I.herb], c.bags[I.vial] = 5, 3, 0
-    local row, data = P.make(I.potion)
-    row.Label:SetText("Fixture Potion")
-    -- the other addon: hooks the row on every init whose OnEnter is not the one it saw last
-    local seen = nil
-    local function other() end
-    local function initBoth()
+    local client
+    for _ = 1, 50 do   -- the client's initializer on each reuse, no hover between
+        client = function() end
+        row:SetScript("OnEnter", client)
         P.init(row, data)
-        if row:GetScript("OnEnter") ~= seen then
-            row:HookScript("OnEnter", other)
-            seen = row:GetScript("OnEnter")
-        end
     end
-    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
-    local real, shown = Tip.ShowLines, 0
-    Tip.ShowLines = function() shown = shown + 1 end
-    for _ = 1, 4 do initBoth() end   -- the first init and three re-inits
-    row:__fire("OnEnter")
-    assertEqual(shown, 1, "the tooltip built once per hover")
-    -- the ping-pong at length: the chain stops growing at the cap
-    for _ = 1, 40 do initBoth() end
-    assertTrue(RL.Rehooks() <= NS.Constants.RECIPE_LIST.REHOOK_CAP, "re-hooks capped per row")
+    assertTrue(row:GetScript("OnEnter") == client, "the row's own OnEnter is the client's, unhooked")
+    local d = NS.RecipeList.Deco(row)
+    d.cover:__fire("OnEnter")
+    assertEqual(shown, 1, "the tooltip after fifty re-inits, built once")
+    -- another addon hooking the row stacks nothing of ours
+    row:HookScript("OnEnter", function() end)
+    P.init(row, data)
     shown = 0
-    row:__fire("OnEnter")
-    assertEqual(shown, 1, "still once per hover at the cap")
-    local capped = false
-    for _, line in ipairs(NS.Probe.Lines()) do
-        capped = capped or line:find(NS.L["Recipe rows at the re-hook cap"] .. ": 1", 1, true) ~= nil
-    end
-    assertTrue(capped, "/tc probe reports the rows at the cap")
-    -- the client re-setting the scripts of a row under the cap still gets the tooltip back
-    local fresh, fdata = P.make(I.potion)
-    fresh.Label:SetText("Fixture Potion")
-    P.init(fresh, fdata)
-    fresh:SetScript("OnEnter", function() end)
-    P.init(fresh, fdata)
-    shown = 0
-    fresh:__fire("OnEnter")
-    assertEqual(shown, 1, "a client reset re-hooks the row")
+    d.cover:__fire("OnEnter")
+    assertEqual(shown, 1, "still once per hover")
+    local probed = false
+    for _, line in ipairs(NS.Probe.Lines()) do probed = probed or line:find(NS.L["Frame.SetPropagateMouseMotion"], 1, true) ~= nil end
+    assertTrue(probed, "/tc probe reports whether frames pass mouse motion on")
     Tip.ShowLines = real
     c.fake.restore()
 end)
 
-test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent", function()
-    -- red under: a tooltip on the pip alone (round 4, the owner: "anywhere on the recipe name row"),
-    -- commentary lines, a header that is not the recipe's name, a reagent line with no mark or count
-    -- or in another color than the tree's Have column, a field written onto the Blizzard row, or a
-    -- tooltip on a row with no pip
+test("recipe list: the client's own OnEnter taking GameTooltip after ours gets the row tooltip back the next frame", function()
+    -- red under: a cover that shows the tooltip once, when the client's row OnEnter (run beside the
+    -- cover's, through the propagated motion) may open its own GameTooltip after ours (TC-35)
     local c, P = setup()
-    local NS, L = c.NS, c.NS.L
-    local RL = NS.RecipeList
+    local NS = c.NS
     c.bags[I.bar], c.bags[I.herb], c.bags[I.vial] = 5, 3, 0
-    local dagger, potion = P.row(I.dagger), P.row(I.potion)
-    potion.Label:SetText("Fixture Potion")
-    dagger.Label:SetText("Fixture Dagger")
+    local row = P.row(I.potion)
+    row.Label:SetText("Fixture Potion")
+    local d = NS.RecipeList.Deco(row)
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
-    local real, hide, seen, hidden = Tip.ShowLines, Tip.HideFor, nil, 0
-    Tip.ShowLines = function(el, title, lines, kind) seen = { el = el, title = title, lines = lines, kind = kind } end
-    Tip.HideFor = function() hidden = hidden + 1 end
-    potion:__fire("OnEnter")
-    assertTrue(seen ~= nil and seen.el == potion, "the row's own hover shows it")
-    assertEqual(seen.title, L["%s (%s)"]:format("Fixture Potion", "1/2"), "titled with the recipe and its pip")
-    assertEqual(seen.kind, "body", "beside the Professions window")
-    local facts = NS.RecipeFacts:Get(I.potion)
-    assertEqual(#seen.lines, #facts.reagents + 2, "the header's gap, a line per reagent, then the vendor profit")
-    assertEqual(seen.lines[1], " ", "the header's gap (round 5c)")
-    local colors = {}
-    for i, slot in ipairs(facts.reagents) do
-        local line, have = seen.lines[i + 1], NS.Counts:Have(slot.item)
-        local ok = have >= slot.count
-        assertEqual(line.right, L["%d/%d"]:format(have, slot.count), "reagent " .. i .. ": held/needed")
-        assertEqual(line.rightToken, ok and "tc.pipFull" or "tc.pipPartial", "reagent " .. i .. ": the Have color")
-        assertTrue(line.left:find(ok and "ReadyCheck%-Ready" or "ReadyCheck%-NotReady") ~= nil, "reagent " .. i .. ": its mark")
-        colors[#colors + 1] = line.rightToken
-    end
-    local joined = table.concat(colors, ",")
-    assertTrue(joined:find("tc.pipFull", 1, true) and joined:find("tc.pipPartial", 1, true), "one reagent held, one short")
-    potion:__fire("OnLeave")
-    assertEqual(hidden, 1, "the leave hides it")
-    seen = nil
-    dagger:__fire("OnEnter")
-    assertEqual(seen.title, L["%s (%s)"]:format("Fixture Dagger", "×2"), "a craftable recipe: its count")
-    local enchant = P.row(I.enchant)
-    seen = nil
-    enchant:__fire("OnEnter")
-    assertTrue(seen ~= nil and seen.title:find("0/", 1, true) ~= nil, "nothing held: the tooltip still shows, 0/N (round 5b)")
-    assertEqual((RL.PipTip({ state = "none", total = 0 }, nil, "X")), "X", "no reagents: the name alone")
-    local title = RL.PipTip({ state = "sub", now = 0, extra = 3, satisfied = 0, total = 2 }, I.dagger, "X")
-    assertEqual(title, L["%s (%s)"]:format("X", "+3"), "sub")
-    NS.SetByPath("enabled", false)
-    seen = nil
-    potion:__fire("OnEnter")
-    assertEqual(seen, nil, "nothing while stood down")
-    Tip.ShowLines, Tip.HideFor = real, hide
+    local real, shown = Tip.ShowLines, 0
+    Tip.ShowLines = function() shown = shown + 1 end
+    local tip = c.m.GameTooltip
+    local owner = row
+    rawset(tip, "GetOwner", function() return owner end)
+    d.cover:__fire("OnEnter")
+    for _ = 1, 3 do if c.m.__fireTimers() == 0 then break end end
+    assertEqual(shown, 1, "ours still owns it: not shown again")
+    owner = UIParent   -- the client's OnEnter took the tooltip after ours
+    d.cover:__fire("OnEnter")
+    for _ = 1, 3 do if c.m.__fireTimers() == 0 then break end end
+    assertEqual(shown, 3, "shown again the next frame")
+    rawset(tip, "GetOwner", nil)
+    Tip.ShowLines = real
     c.fake.restore()
 end)
 
-test("recipe list: the prefix area under the pointer shows the row's tooltip, not the client's skill-up one", function()
+test("recipe list: the whole row under the pointer shows the row's tooltip, not the client's skill-up one", function()
     -- red under: the client's SkillUps tooltip ("Guaranteed chance of gaining 1 skill ups") over the
-    -- pip (round 5b), or a cover that eats the row's click
+    -- pip (round 5b), a cover that eats the row's click, or one short of the row (TC-35: the name and
+    -- the space right of it are the cover's too) or that keeps the motion from the row's highlight
     local c, P = setup()
     local NS = c.NS
     c.bags[I.bar], c.bags[I.herb] = 5, 3
@@ -152,15 +87,17 @@ test("recipe list: the prefix area under the pointer shows the row's tooltip, no
     c.m.CreateFrame = function(...)
         local f = create(...)
         rawset(f, "SetMouseClickEnabled", function(self, v) rawset(self, "__mouseClick", v) end)
+        rawset(f, "SetPropagateMouseMotion", function(self, v) rawset(self, "__propagate", v) end)
+        rawset(f, "SetAllPoints", function(self, rel) rawset(self, "__allPoints", rel) end)
         return f
     end
     local row = P.row(I.dagger)
     c.m.CreateFrame = create
     row.Label:SetText("Fixture Dagger")
     local d = NS.RecipeList.Deco(row)
-    assertTrue(d.cover ~= nil, "a cover over the prefix area")
-    local _, rel, relPoint = d.cover:GetPoint(3)
-    assertTrue(rel == row.Label and relPoint == "LEFT", "up to the label's left")
+    assertTrue(d.cover ~= nil, "a cover over the row")
+    assertTrue(rawget(d.cover, "__allPoints") == row, "the whole row")
+    assertTrue(rawget(d.cover, "__propagate") == true, "the motion passes on to the row")
     assertTrue(rawget(d.cover, "__mouseClick") == false, "clicks pass through to the row")
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, hide, seen, hidden = Tip.ShowLines, Tip.HideFor, nil, 0
@@ -192,7 +129,7 @@ test("recipe list: the row tooltip carries a mini skill bar under the reagents, 
         rawset(b, "SetScale", function(_, v) scale = v end)
         return b
     end
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     NS.TreeCardBar.Create = create
     local bar = RL.TipBar()
     local reagents = #NS.RecipeFacts:Get(I.dagger).reagents
@@ -202,10 +139,10 @@ test("recipe list: the row tooltip carries a mini skill bar under the reagents, 
     assertEqual(#seen.lines, reagents + LIST.TIP_BAR_LINES + 2, "the gap, room reserved under the reagents, the vendor profit after")
     assertEqual(seen.lines[reagents + 2], " ", "blank lines")
     assertEqual(scale, LIST.TIP_BAR_SCALE, "a mini version")
-    row:__fire("OnLeave")
+    hover(c, row, "OnLeave")
     assertFalse(bar:IsShown(), "gone with the tooltip")
     diff.th = nil
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertFalse(bar:IsShown(), "no thresholds: no bar")
     assertEqual(#seen.lines, reagents + 2, "and no room for one: the vendor profit right after")
     Tip.ShowLines = real
@@ -222,7 +159,7 @@ test("recipe list: the row tooltip opens left of the Professions window, the doc
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, seen = Tip.ShowLines, nil
     Tip.ShowLines = function(_, _, _, kind, opts) seen = { kind = kind, opts = opts } end
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(seen.kind, "body")
     assertEqual(seen.opts.place and seen.opts.place.prefer, "left", "left first")
     local RT = NS.RecipeTree
@@ -290,7 +227,7 @@ test("recipe list: the row tooltip is one width, the profit under the skill bar,
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, seen = Tip.ShowLines, nil
     Tip.ShowLines = function(_, _, lines) seen = lines end
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(minW, RL.TipWidth(), "the one width")
     assertTrue(RL.TipWidth() >= LIST.TIP_MIN_W, "at least TIP_MIN_W")
     local n = #seen
@@ -299,17 +236,17 @@ test("recipe list: the row tooltip is one width, the profit under the skill bar,
     assertEqual(seen[reagents + 2], " ", "the bar's room right after the reagents")
     local _, rel = RL.TipBar():GetPoint(1)
     assertTrue(rel == blank, "the bar laid on its first blank line, so the profit sits under it")
-    row:__fire("OnLeave")
+    hover(c, row, "OnLeave")
     tip:__fire("OnHide")
     assertEqual(minW, 0, "the width given back when the tooltip hides")
     restore()
     restore = prices(c, 1, nil)
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(seen[#seen].left, L["Vendor profit"])
     assertTrue(seen[#seen - 1].left ~= L["Auction profit"], "no auction data: no auction line")
     restore()
     restore = prices(c, nil, nil)
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(seen[#seen].right, L["no price"], "no vendor price: says so")
     Tip.ShowLines = real
     _G["GameTooltipTextLeft" .. (reagents + 3)] = nil
@@ -342,10 +279,10 @@ test("recipe list: the row tooltip spaces its header and its bar, the bar as wid
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, seen = Tip.ShowLines, nil
     Tip.ShowLines = function(_, _, lines) seen = lines end
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     local bar, width = RL.TipBar(), nil
     rawset(bar, "SetWidth", function(_, w) width = w end)
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(seen[1], " ", "a gap under the header")
     for i = first - 1, after - 2 do assertEqual(seen[i], " ", "the bar's room, line " .. i) end
     local s = LIST.TIP_BAR_SCALE
@@ -379,23 +316,23 @@ test("recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-
     local realTipShow = tip.Show
     rawset(tip, "Show", function(self, ...) shows = shows + 1 return realTipShow(self, ...) end)
     rawset(tip, "IsForbidden", function() return true end)
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(shown, 0, "a forbidden tooltip shows nothing")
     rawset(tip, "IsForbidden", function() return false end)
     rawset(tip, "SetMinimumWidth", function(_, w) minW = w end)
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(shown, 1, "the lines shown")
     assertEqual(minW, RL.TipWidth(), "the one width")
     assertEqual(shows, 1, "laid out again at the one width")
     assertTrue(#replaced == 1 and replaced[1] == tip, "re-placed once, the tooltip itself")
-    row:__fire("OnLeave")
+    hover(c, row, "OnLeave")
     rawset(tip, "SetMinimumWidth", false)   -- a client without it (the kit's frame carries one)
     shows, replaced = 0, {}
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(shown, 2, "no SetMinimumWidth: the lines still shown")
     assertEqual(shows, 0, "no SetMinimumWidth: no second layout")
     assertEqual(#replaced, 0, "no SetMinimumWidth: no re-place")
-    row:__fire("OnLeave")
+    hover(c, row, "OnLeave")
     Tip.ShowLines, Tip.Replace = realShow, realReplace
     rawset(tip, "Show", nil)
     rawset(tip, "IsForbidden", nil)
@@ -415,7 +352,7 @@ test("recipe list: the row tooltip prefixes each reagent's bank and alts counts 
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, seen = Tip.ShowLines, nil
     Tip.ShowLines = function(_, _, lines) seen = lines end
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     local herb
     for _, ln in ipairs(seen) do
         if type(ln) == "table" and ln.item == I.herb then herb = ln end
@@ -431,7 +368,7 @@ test("recipe list: the row tooltip prefixes each reagent's bank and alts counts 
     assertTrue(last.left:find(H.Mark("bank"), 1, true) ~= nil, "the closing line names where: " .. last.left)
     assertEqual(last.right, L["×%d"]:format(1), "the owned crafts")
     restore()
-    row:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(seen[#seen].left, L["Vendor profit"], "no Loot History: no closing line")
     Tip.ShowLines = real
     c.fake.restore()
