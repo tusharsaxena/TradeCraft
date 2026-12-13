@@ -27,15 +27,11 @@
       "type": "Optional Dependency"
     },
     {
-      "project": "ForeverDB_Full",
-      "type": "Optional Dependency"
-    },
-    {
       "project": "Auctionator",
       "type": "Optional Dependency"
     },
     {
-      "project": "LootHistory",
+      "project": "Ka0s Loot History",
       "type": "Optional Dependency"
     },
     {
