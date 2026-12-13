@@ -19,7 +19,7 @@ free number in its theme, and a retired number is never reused.
 | BAR-1..29 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
-| ROWS-1..18 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18) |
+| ROWS-1..19 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19) |
 | BADGES-1..6 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock |
 | PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
@@ -796,6 +796,14 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   gaining skill" tooltip; the mark still draws. Click the prefix → the recipe is selected (the
   schematic on the right changes to it). `/tc disable` with the window open (the stand-down), then
   hover the prefix → the client's own skill-up tooltip is back; `/tc enable` → ours again. Result: passed (owner, 2026-12-13)
+- **ROWS-19. Every name in its color without a hover** (2026-12-14 TC-39, the owner: Barbaric Harness,
+  a green recipe, drew its name white until the pointer crossed it). Open Leatherworking (or any
+  profession with green recipes) and keep the pointer off the list → within a moment of the list
+  drawing, every recipe name is in its difficulty color (green names green, orange orange), the same
+  color as its pip, with no hover needed. Scroll the list, switch the profession, and craft or loot a
+  reagent so the list updates → the names stay in their colors. Hover a row → the client's hover color
+  shows as before; move off → its color comes back. `/tc disable` → every name in the client's own
+  color again. Result: passed (owner, 2026-12-14)
 
 ## Reagent badges
 

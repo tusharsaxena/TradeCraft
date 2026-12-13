@@ -502,6 +502,44 @@ test("recipe list: the whole recipe name takes its difficulty color, the client'
     c.fake.restore()
 end)
 
+test("recipe list: a name the client recolors with no init is painted again by the poll (TC-39)", function()
+    -- red under: the name left in the client's color until the pointer crosses the row (2026-12-14,
+    -- the owner: Barbaric Harness drew white with its pip green, and turned green only on a hover)
+    local c, P = setup()
+    local NS = c.NS
+    local diff = difficulty(c, BANDS, 233)
+    local row, data = P.make(I.dagger)
+    row.Label:SetTextColor(0.9, 0.9, 0.9)                 -- the client's own color
+    P.init(row, data)
+    local yr = NS.SkinColor("tc.diffYellow")
+    assertEqual(select(1, row.Label:GetTextColor()), yr, "painted on init")
+    row.Label:SetTextColor(0.9, 0.9, 0.9)                 -- the client again, no init callback
+    P.tick()                                              -- a second: past NAME_RECHECK
+    assertEqual(select(1, row.Label:GetTextColor()), yr, "the poll painted it again, no hover")
+    NS.SetByPath("enabled", false)
+    assertEqual(select(1, row.Label:GetTextColor()), 0.9, "the stand-down still gives the client's color back")
+    diff.restore()
+    c.fake.restore()
+end)
+
+test("recipe list: our own color read back a channel step off is still ours (TC-39)", function()
+    -- red under: a client reading GetTextColor back at 8 bits a channel, taken for the client's own
+    -- color, so the stand-down kept ours
+    local c, P = setup()
+    local NS = c.NS
+    local diff = difficulty(c, BANDS, 233)
+    local row, data = P.make(I.dagger)
+    row.Label:SetTextColor(0.9, 0.9, 0.9)
+    P.init(row, data)
+    local r, g, b = row.Label:GetTextColor()
+    row.Label:SetTextColor(r + 1 / 255, g - 1 / 255, b)   -- ours, at the client's precision
+    P.init(row, data)                                     -- a reused row's init reads it back
+    NS.SetByPath("enabled", false)
+    assertEqual(select(1, row.Label:GetTextColor()), 0.9, "the client's own color, not ours, comes back")
+    diff.restore()
+    c.fake.restore()
+end)
+
 test("recipe list: every recipe row with reagents carries a pip, `0/N` when the bags hold none", function()
     -- red under: a pip only where some mat is held (round 5b, the owner: "show the prefix for all
     -- recipe rows")
