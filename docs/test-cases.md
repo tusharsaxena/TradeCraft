@@ -768,7 +768,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (23)
+### test_test_mode.lua (24)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -793,6 +793,7 @@ Total.
 - test mode: the gathered and crafted sample items' tooltip blocks carry their badge tokens
 - test mode: the composed row declares default = false itself (OptionsComposeMaster 2)
 - test mode: Reset all settings ends it
+- test mode: never draws the player's real name or realm (LibKa0s#138)
 
 ### test_launcher.lua (5)
 
@@ -1044,7 +1045,7 @@ Total.
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 23 |
+| test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 12 |
@@ -1065,4 +1066,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **823** |
+| **Total** | **824** |

@@ -25,8 +25,8 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..4 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4) |
-| DIAG-1..3 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture |
+| TEST-1..5 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5) |
+| DIAG-1..4 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
@@ -911,6 +911,12 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   General > Reset all settings and confirm → the samples go, the Test mode box reads unticked, and the
   windows test mode opened close; the first-run skin picker then opens, its own preview showing the
   samples again, and closing it without applying leaves test mode off. Result: pass (owner-marked 2026-12-10)
+- **TEST-5. Nothing in test mode names you** (LibKa0s#138, the v1.132.0 re-vendor). `/tc test`, then
+  look over every surface it shows: the Recipe tree window and its Footer, a reagent card's Sources and
+  Used in tabs, the mats bar and a flyout, the tracker, the shopping window, the *Ready to craft* toast,
+  the waypoint arrow, and the TradeCraft block on Mild Spices', Copper Ore's and Copper Bar's tooltips
+  → none of them shows your character's name or realm anywhere (a screenshot of test mode is safe to
+  share). `/tc test` again. Result:
 
 ## Diagnostics
 
@@ -927,6 +933,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   `/tc perf`'s panel (Start perf run), then `/tc unlock`, `/tc lock`, `/tc shop` and `/tc probe` → each prints one line, `Not available during a
   performance capture.`, and nothing moves, opens or unlocks; `/tc perf` and `/tc help` still answer.
   Finish perf run, then `/tc unlock` works again. Result:
+- **DIAG-4. A capture names its client** (LibKa0s-Perf-1.0 19, the v1.132.0 re-vendor). Run a short
+  capture from `/tc perf`'s panel and finish it → the report leads with a `client:` line reading WoW
+  Forever and the interface number (16001), and its `who:` line names your full name with your
+  surname and the realm's ruleset in brackets (for example `who: Name Surname (PvP), level 48 ...`),
+  not `Name-` with an empty realm. Result:
 
 ## Degraded
 
@@ -1125,4 +1136,5 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
 | TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
 | ROWS-7 | the row tooltip on every row (2026-12-13 TC-35, branch `fix/2026-12-13-row-tooltip`) | the row hooks are gone: the cover over the whole row, the motion it passes on to the row for the client's highlight (`SetPropagateMouseMotion`, present on WoW Forever by the owner's `/run` read), its click-through over the name, and the next-frame check against the client's own row scripts have only the headless suite behind them |
+| TEST-5, DIAG-4 | the LibKa0s v1.132.0 re-vendor (2026-12-13, `docs/revendor/2026-12-13-v1.132.0/`, RV-TC) | the real-name guard over test mode (LibKa0s#138) and Perf 19's `client:` and Forever `who:` lines have only the headless suite behind them; each owes a sign-off |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
