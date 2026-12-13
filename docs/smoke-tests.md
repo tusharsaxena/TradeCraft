@@ -803,7 +803,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   color as its pip, with no hover needed. Scroll the list, switch the profession, and craft or loot a
   reagent so the list updates → the names stay in their colors. Hover a row → the client's hover color
   shows as before; move off → its color comes back. `/tc disable` → every name in the client's own
-  color again. Result:
+  color again. Result: passed (owner, 2026-12-14)
 
 ## Reagent badges
 
@@ -1134,4 +1134,3 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
 | ROWS-7 | the row tooltip on every row (2026-12-13 TC-35, branch `fix/2026-12-13-row-tooltip`) | the row hooks are gone: the cover over the whole row, the motion it passes on to the row for the client's highlight (`SetPropagateMouseMotion`, present on WoW Forever by the owner's `/run` read), its click-through over the name, and the next-frame check against the client's own row scripts have only the headless suite behind them |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
-| ROWS-19 | the name color recheck (2026-12-14 TC-39, owner report, branch `feat/2026-12-13-issue-batch`) | the poll's recheck of each shown row's name color has only the headless suite behind it; which client path recolors the name with no init callback is unknown (the recheck covers any) |
