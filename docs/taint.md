@@ -13,19 +13,33 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   slash-commands-§7, and the stand-up registers it again; a registry that refuses keeps it, and it
   returns at once while stood down) and a `HookScript("OnShow")` on the list, which has no undo and
   stays, gated. The recipe row's tooltip hooks nothing on the row (2026-12-13 TC-35, which retired
-  round 4's per-row `HookScript` on OnEnter and OnLeave and TC-34's re-hook cap): our own `cover`
-  frame over the row takes the pointer, passes the motion on to the row (`SetPropagateMouseMotion`)
-  and the clicks through (`SetMouseClickEnabled(false)`), so the row's scripts run untouched, nothing
-  is written to the row, and the cover's scripts only call LibKa0s-Tooltip-1.0 (they do nothing while
-  stood down). Round 5b: the one call
+  round 4's per-row `HookScript` on OnEnter and OnLeave and TC-34's re-hook cap), and no frame of
+  ours takes the mouse over any part of it (2026-12-13 TC-37: TC-35's `cover`, a mouse-motion frame
+  over the row with its clicks off and the motion passed on, held the mouse focus on WoW Forever and
+  the row's clicks were lost). The hover is found by a throttled poll: one OnUpdate on `watcher`, our
+  mouse-less frame on the list, every `C.RECIPE_LIST.HOVER_POLL` (0.05 s) while the list shows and
+  the addon stands up, reading `row:IsMouseOver()` on the decorated rows and `GetMouseFoci()` for
+  the one under the pointer (`Compat.MouseFocusWithin`: the focus must be the row or its child, so a
+  menu or window over the row keeps the pointer and its tooltip; reads, nothing written).
+  The row's scripts, clicks and highlight are the client's alone, and the poll only calls
+  LibKa0s-Tooltip-1.0 (it is stopped while stood down and while the list is hidden). Round 5b: the one call
   on the client's row is its Label's text color (the recipe's difficulty color), a color call as a
   skin primitive makes (skinning-§7): the client's own color is read first and kept in the side
   table, never on the row, and given back with no band, with the row bare and on the stand-down.
   Round 5d adds one more of the same kind: the alpha of the row's `Count` (the client's `[N]` after
   the name), 0 while our pip shows, the client's alpha kept in the side table and given back with
-  pips off, the row bare and on the stand-down; its text is never touched. A
-  frame of ours over the row's prefix (parented to our holder) takes the pointer's motion, clicks
-  passing through. The tooltip's mini skill bar is a frame of ours parented to GameTooltip (creating
+  pips off, the row bare and on the stand-down; its text is never touched. 2026-12-13 TC-38 adds
+  the last of the kind: the mouse flag of the row's `SkillUps` button (the client's skill-up mark,
+  the X/Y prefix at the row's left), off while the row is decorated (`SetMouseMotionEnabled(false)`
+  and `SetMouseClickEnabled(false)`, else `EnableMouse(false)`), so the pointer falls through to the
+  row: the client's "chance of gaining skill" tooltip never opens there, the poll shows ours, and a
+  click on the prefix selects the recipe. It is applied again on each row init, and the client's own
+  state (read first, kept in the side table, never on the row) is given back with the row bare and
+  on the stand-down. Why it does not taint: the mark is an insecure, unprotected client frame, a
+  mouse flag is frame state the client's Lua never reads back as a value, and no script is set or
+  hooked and no field is written, so nothing of ours runs in the client's execution path; the
+  setters work in combat on an unprotected frame. The poll's take-back of GameTooltip from the mark
+  stays as a safety net. No frame of ours covers the prefix. The tooltip's mini skill bar is a frame of ours parented to GameTooltip (creating
   a child writes no field on it), hidden on the row's leave and by one `HookScript("OnHide")`
   post-hook on GameTooltip, made once. The Recipe tree
   (v0.2.0's M2) is one window of ours, always parented to UIParent; docked, it is only anchored to

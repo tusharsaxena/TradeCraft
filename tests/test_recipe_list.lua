@@ -486,9 +486,10 @@ test("recipe list: the whole recipe name takes its difficulty color, the client'
     P.init(row, data)
     local yr = NS.SkinColor("tc.diffYellow")
     assertEqual(select(1, row.Label:GetTextColor()), yr, "233 in 210..240: the name is yellow")
-    NS.RecipeList.Deco(row).cover:__fire("OnLeave")       -- the pointer leaves (TC-35: the cover's)
+    E.hover(c, row, "OnEnter")
+    E.hover(c, row, "OnLeave")                            -- the pointer leaves: the poll's leave (TC-37)
     row:__fire("OnLeave")                                 -- the client resets it, after ours
-    for _ = 1, 3 do if c.m.__fireTimers() == 0 then break end end   -- our next-frame repaint
+    P.tick()                                              -- the next tick paints it again
     assertEqual(select(1, row.Label:GetTextColor()), yr, "still yellow after the row's own OnLeave")
     diff.th = nil
     P.init(row, data)

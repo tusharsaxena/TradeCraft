@@ -1,5 +1,5 @@
 -- tests/test_recipe_list_tip.lua — the recipe row's tooltip (modules/RecipeList.lua, THE ROW'S
--- TOOLTIP): its cover over the row, its title and reagent lines, the mini skill bar, the
+-- TOOLTIP): its hover poll (no frame of ours takes the row's mouse), its title and reagent lines, the mini skill bar, the
 -- one width, the profit lines, the bank and alts prefixes and its placement beside the Professions
 -- window. The fake Professions window is tests/recipelist_env.lua's.
 local T = _G.TC_TEST
@@ -10,8 +10,8 @@ local I = Core.IDS
 local setup = E.setup
 local difficulty, BANDS, prices, holdings = E.difficulty, E.BANDS, E.prices, E.holdings
 
--- The pointer on the row (or off it): the cover takes it (TC-35), nothing hooks the row.
-local function hover(c, row, script) c.NS.RecipeList.Deco(row).cover:__fire(script) end
+-- The pointer on the row (or off it), one poll tick each step (TC-37): nothing hooks the row.
+local hover = E.hover
 
 test("recipe list: the row tooltip opens however often the client re-sets the row's scripts, and nothing hooks the row", function()
     -- red under: a hook on the row's own OnEnter (2026-12-13 TC-35, the owner: the tooltip showed on
@@ -26,6 +26,7 @@ test("recipe list: the row tooltip opens however often the client re-sets the ro
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, shown = Tip.ShowLines, 0
     Tip.ShowLines = function() shown = shown + 1 end
+    rawset(c.m.GameTooltip, "GetOwner", function() return row end)   -- ours, as ShowLines leaves it
     local client
     for _ = 1, 50 do   -- the client's initializer on each reuse, no hover between
         client = function() end
@@ -33,46 +34,90 @@ test("recipe list: the row tooltip opens however often the client re-sets the ro
         P.init(row, data)
     end
     assertTrue(row:GetScript("OnEnter") == client, "the row's own OnEnter is the client's, unhooked")
-    local d = NS.RecipeList.Deco(row)
-    d.cover:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(shown, 1, "the tooltip after fifty re-inits, built once")
+    P.tick()
+    assertEqual(shown, 1, "the pointer resting: not built again")
     -- another addon hooking the row stacks nothing of ours
     row:HookScript("OnEnter", function() end)
     P.init(row, data)
     shown = 0
-    d.cover:__fire("OnEnter")
+    hover(c, row, "OnEnter")
     assertEqual(shown, 1, "still once per hover")
     local probed = false
-    for _, line in ipairs(NS.Probe.Lines()) do probed = probed or line:find(NS.L["Frame.SetPropagateMouseMotion"], 1, true) ~= nil end
-    assertTrue(probed, "/tc probe reports whether frames pass mouse motion on")
+    for _, line in ipairs(NS.Probe.Lines()) do probed = probed or line:find(NS.L["Recipe row hover poll"], 1, true) ~= nil end
+    assertTrue(probed, "/tc probe reports the hover poll")
+    rawset(c.m.GameTooltip, "GetOwner", nil)
     Tip.ShowLines = real
     c.fake.restore()
 end)
 
-test("recipe list: the client's own OnEnter taking GameTooltip after ours gets the row tooltip back the next frame", function()
-    -- red under: a cover that shows the tooltip once, when the client's row OnEnter (run beside the
-    -- cover's, through the propagated motion) may open its own GameTooltip after ours (TC-35)
+test("recipe list: the client's own OnEnter taking GameTooltip from the row gets the row tooltip back on the next tick", function()
+    -- red under: a poll that shows the tooltip once, when the client's row OnEnter or its SkillUps
+    -- mark opens its own GameTooltip after ours (TC-37, as TC-35's next-frame check did)
     local c, P = setup()
     local NS = c.NS
     c.bags[I.bar], c.bags[I.herb], c.bags[I.vial] = 5, 3, 0
     local row = P.row(I.potion)
     row.Label:SetText("Fixture Potion")
-    local d = NS.RecipeList.Deco(row)
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, shown = Tip.ShowLines, 0
     Tip.ShowLines = function() shown = shown + 1 end
     local tip = c.m.GameTooltip
     local owner = row
     rawset(tip, "GetOwner", function() return owner end)
-    d.cover:__fire("OnEnter")
-    for _ = 1, 3 do if c.m.__fireTimers() == 0 then break end end
+    hover(c, row, "OnEnter")
+    P.tick()
+    P.tick()
     assertEqual(shown, 1, "ours still owns it: not shown again")
     owner = UIParent   -- the client's OnEnter took the tooltip after ours
-    d.cover:__fire("OnEnter")
-    for _ = 1, 3 do if c.m.__fireTimers() == 0 then break end end
-    assertEqual(shown, 3, "shown again the next frame")
+    P.tick()
+    assertEqual(shown, 2, "shown again on the next tick")
+    owner = row
+    P.tick()
+    assertEqual(shown, 2, "ours again: left alone")
+    assertEqual(select(2, NS.RecipeList.HoverState()), I.potion, "the poll knows the hovered recipe")
     rawset(tip, "GetOwner", nil)
     Tip.ShowLines = real
+    c.fake.restore()
+end)
+
+test("recipe list: a menu or window over the row holds the mouse focus: no row tooltip, nothing taken from it", function()
+    -- red under: a poll on the rect alone (TC-37 review): row:IsMouseOver() answers true under the
+    -- filter menu or a window laid over the list, and every tick took GameTooltip from that frame
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    local mark = c.m.CreateFrame("Frame", nil, row)   -- the client's SkillUps mark, a child of the row
+    local menu = c.m.CreateFrame("Frame")              -- a menu over the list, not the row's
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, hide, shown, hidden = Tip.ShowLines, Tip.HideFor, 0, 0
+    Tip.ShowLines = function() shown = shown + 1 end
+    Tip.HideFor = function() hidden = hidden + 1 end
+    rawset(c.m.GameTooltip, "GetOwner", function() return row end)   -- ours, as ShowLines leaves it
+    local realFoci, focus = rawget(_G, "GetMouseFoci"), menu
+    rawset(_G, "GetMouseFoci", function() return { focus } end)
+    P.pointer = row
+    P.tick()
+    P.tick()
+    assertEqual(shown, 0, "the menu holds the focus: no row tooltip")
+    assertEqual(select(2, NS.RecipeList.HoverState()), nil, "nothing hovered")
+    focus = mark
+    P.tick()
+    assertEqual(shown, 1, "the row's own child holds it: the row's tooltip")
+    focus = row
+    P.tick()
+    assertEqual(shown, 1, "the row itself: the same hover, not built again")
+    focus = menu
+    P.tick()
+    assertEqual(hidden, 1, "a menu opening over the row: the row left")
+    rawset(_G, "GetMouseFoci", function() error("no focus read") end)
+    P.tick()
+    assertEqual(shown, 2, "no focus read: the rect alone")
+    rawset(_G, "GetMouseFoci", realFoci)
+    rawset(c.m.GameTooltip, "GetOwner", nil)
+    Tip.ShowLines, Tip.HideFor = real, hide
     c.fake.restore()
 end)
 
@@ -130,37 +175,197 @@ test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` an
     c.fake.restore()
 end)
 
-test("recipe list: the whole row under the pointer shows the row's tooltip, not the client's skill-up one", function()
-    -- red under: the client's SkillUps tooltip ("Guaranteed chance of gaining 1 skill ups") over the
-    -- pip (round 5b), a cover that eats the row's click, or one short of the row (TC-35: the name and
-    -- the space right of it are the cover's too) or that keeps the motion from the row's highlight
+test("recipe list: clicks reach the row: no frame of ours over the row takes the mouse, and no row script is ours", function()
+    -- red under: TC-35's cover (2026-12-13 TC-37, the owner: a click on a recipe row no longer
+    -- selected it): a frame of ours over the row with its mouse on, even with clicks turned off and
+    -- the motion passed on, held the mouse focus on WoW Forever and the click was lost
     local c, P = setup()
     local NS = c.NS
     c.bags[I.bar], c.bags[I.herb] = 5, 3
-    local create = c.m.CreateFrame
+    local row, data = P.make(I.dagger)
+    local client = function() end
+    row:SetScript("OnEnter", client)
+    row:SetScript("OnClick", client)
+    local create, made = c.m.CreateFrame, {}   -- the frames the decoration makes
     c.m.CreateFrame = function(...)
         local f = create(...)
-        rawset(f, "SetMouseClickEnabled", function(self, v) rawset(self, "__mouseClick", v) end)
+        made[#made + 1] = f
+        rawset(f, "EnableMouse", function(self, v) rawset(self, "__mouse", v) end)
+        rawset(f, "SetMouseMotionEnabled", function(self, v) rawset(self, "__motion", v) end)
+        rawset(f, "SetMouseClickEnabled", function(self, v) rawset(self, "__click", v) end)
         rawset(f, "SetPropagateMouseMotion", function(self, v) rawset(self, "__propagate", v) end)
-        rawset(f, "SetAllPoints", function(self, rel) rawset(self, "__allPoints", rel) end)
         return f
     end
-    local row = P.row(I.dagger)
+    P.init(row, data)
     c.m.CreateFrame = create
-    row.Label:SetText("Fixture Dagger")
     local d = NS.RecipeList.Deco(row)
-    assertTrue(d.cover ~= nil, "a cover over the row")
-    assertTrue(rawget(d.cover, "__allPoints") == row, "the whole row")
-    assertTrue(rawget(d.cover, "__propagate") == true, "the motion passes on to the row")
-    assertTrue(rawget(d.cover, "__mouseClick") == false, "clicks pass through to the row")
+    assertTrue(d ~= nil and d.holder:IsShown(), "the row is decorated")
+    assertTrue(#made > 0, "the decoration made frames of ours")
+    assertEqual(d.cover, nil, "no cover")
+    for i, f in ipairs(made) do
+        assertTrue(rawget(f, "__mouse") ~= true, "frame " .. i .. " of ours over the row: no mouse")
+        assertTrue(rawget(f, "__motion") ~= true, "frame " .. i .. " of ours over the row: no mouse motion")
+        assertEqual(rawget(f, "__propagate"), nil, "frame " .. i .. " of ours over the row: no motion passed on")
+        assertEqual(f:GetScript("OnEnter"), nil, "frame " .. i .. " of ours over the row: no OnEnter")
+        assertEqual(f:GetScript("OnMouseDown"), nil, "frame " .. i .. " of ours over the row: no OnMouseDown")
+    end
+    assertTrue(row:GetScript("OnClick") == client and row:GetScript("OnEnter") == client, "the row's scripts are the client's")
     local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
     local real, hide, seen, hidden = Tip.ShowLines, Tip.HideFor, nil, 0
     Tip.ShowLines = function(el, title) seen = { el = el, title = title } end
     Tip.HideFor = function() hidden = hidden + 1 end
-    d.cover:__fire("OnEnter")
-    assertTrue(seen ~= nil and seen.el == row, "the row's tooltip, for the row")
-    d.cover:__fire("OnLeave")
+    hover(c, row, "OnEnter")
+    assertTrue(seen ~= nil and seen.el == row, "the row's tooltip, for the row, from any point on it")
+    hover(c, row, "OnLeave")
     assertEqual(hidden, 1, "hidden on leave")
+    Tip.ShowLines, Tip.HideFor = real, hide
+    c.fake.restore()
+end)
+
+-- The client's SkillUps mark on a row (Blizzard_ProfessionsRecipeList.xml:140): a Button child that
+-- records its mouse flags; `split` false gives it EnableMouse alone (an older client).
+local function skillUps(c, row, split)
+    local su = c.m.CreateFrame("Button", nil, row)
+    local st = { motion = true, click = true, calls = 0 }
+    rawset(su, "EnableMouse", function(_, v) st.motion, st.click, st.calls = v, v, st.calls + 1 end)
+    rawset(su, "IsMouseEnabled", function() return st.motion or st.click end)
+    if split ~= false then
+        rawset(su, "SetMouseMotionEnabled", function(_, v) st.motion, st.calls = v, st.calls + 1 end)
+        rawset(su, "SetMouseClickEnabled", function(_, v) st.click = v end)
+        rawset(su, "IsMouseMotionEnabled", function() return st.motion end)
+        rawset(su, "IsMouseClickEnabled", function() return st.click end)
+    else
+        rawset(su, "SetMouseMotionEnabled", false)   -- hides the kit frame's own method
+        rawset(su, "SetMouseClickEnabled", false)   -- hides the kit frame's own method
+    end
+    row.SkillUps = su
+    return su, st
+end
+
+test("recipe list: the client's SkillUps mark takes no mouse on a decorated row, again on each re-init, and gets it back bare and on the stand-down", function()
+    -- red under: the mark keeping its mouse (2026-12-13 TC-38, the owner: hovering the X/Y prefix
+    -- showed the client's "High chance of gaining skill" tooltip, not TradeCraft's, and the click
+    -- there went to the mark, not the row)
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row, data = P.make(I.dagger)
+    local su, st = skillUps(c, row)
+    P.init(row, data)
+    assertTrue(st.motion == false and st.click == false, "decorated: the mark's motion and clicks off")
+    assertTrue(su:GetScript("OnEnter") == nil and rawget(row, "__tc") == nil, "a flag only: no script, no field")
+    st.motion, st.click = true, true   -- the client's own init on a reused row turning it on again
+    P.init(row, data)
+    assertTrue(st.motion == false and st.click == false, "re-init: off again")
+    -- the prefix hover: the pointer falls through to the row, which holds the focus
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, hide, seen = Tip.ShowLines, Tip.HideFor, nil
+    Tip.ShowLines = function(el) seen = el end
+    Tip.HideFor = function() end
+    local realFoci = rawget(_G, "GetMouseFoci")
+    rawset(_G, "GetMouseFoci", function() return { row } end)
+    hover(c, row, "OnEnter")
+    assertTrue(seen == row, "the prefix: the row's tooltip, TradeCraft's")
+    rawset(_G, "GetMouseFoci", realFoci)
+    hover(c, row, "OnLeave")
+    -- the row going bare (pips and the filter off): the client's mouse back
+    NS.SetByPath("list.pips", false)
+    NS.RecipeList:Repaint()
+    assertTrue(st.motion == true and st.click == true, "bare: the mark's own mouse back")
+    NS.SetByPath("list.pips", true)
+    NS.RecipeList:Repaint()
+    assertTrue(st.motion == false and st.click == false, "decorated again: off")
+    -- the stand-down gives it back, the stand-up takes it again
+    NS.SetByPath("enabled", false)
+    assertTrue(st.motion == true and st.click == true, "stood down: the mark's own mouse back")
+    st.calls = 0
+    P.init(row, data)
+    assertEqual(st.calls, 0, "stood down: a re-init leaves the mark alone")
+    NS.SetByPath("enabled", true)
+    P.init(row, data)
+    assertTrue(st.motion == false and st.click == false, "stood up: off again")
+    -- RestoreNames gives it back too
+    NS.RecipeList.RestoreNames()
+    assertTrue(st.motion == true and st.click == true, "RestoreNames: back")
+    Tip.ShowLines, Tip.HideFor = real, hide
+    c.fake.restore()
+end)
+
+test("recipe list: a mark with EnableMouse alone, a mark whose mouse was off, and a row with no mark", function()
+    -- red under: a call the client lacks, a mark the client left mouse-less turned on by the
+    -- give-back, or an error on a row with no SkillUps child (TC-38)
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row, data = P.make(I.dagger)
+    local _, st = skillUps(c, row, false)
+    P.init(row, data)
+    assertTrue(st.motion == false and st.click == false, "EnableMouse alone: off")
+    local off, offData = P.make(I.potion)
+    local _, st2 = skillUps(c, off)
+    st2.motion, st2.click = false, false   -- the client left it without mouse
+    P.init(off, offData)
+    local bare, bareData = P.make(I.enchant)
+    P.init(bare, bareData)
+    assertTrue(NS.RecipeList.Deco(bare).holder:IsShown(), "no mark: decorated all the same")
+    NS.SetByPath("enabled", false)
+    assertTrue(st.motion == true and st.click == true, "EnableMouse alone: back on the stand-down")
+    assertTrue(st2.motion == false and st2.click == false, "a mark the client left off stays off")
+    c.fake.restore()
+end)
+
+test("recipe list: the hover poll follows the pointer from row to row and runs only while the list shows and the addon stands up", function()
+    -- red under: a poll that keeps the old row's tooltip on a new row, misses the leave, runs while
+    -- the Professions list is hidden or the addon stood down (a per-frame cost nobody sees), or
+    -- shows a tooltip for a header row (TC-37)
+    local c, P = setup()
+    local NS = c.NS
+    local RL = NS.RecipeList
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local dagger, potion = P.row(I.dagger), P.row(I.potion)
+    local header = P.row(nil)
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, hide, seen, hidden = Tip.ShowLines, Tip.HideFor, {}, 0
+    Tip.ShowLines = function(el) seen[#seen + 1] = el end
+    Tip.HideFor = function() hidden = hidden + 1 end
+    assertTrue((RL.HoverState()), "armed while the list shows")
+    P.elapsed = NS.Constants.RECIPE_LIST.HOVER_POLL / 2
+    P.pointer = dagger
+    P.tick()
+    assertEqual(#seen, 0, "throttled: half a step does nothing")
+    P.tick()
+    assertTrue(#seen == 1 and seen[1] == dagger, "a full step: the dagger's tooltip")
+    P.elapsed = nil
+    P.pointer = potion
+    P.tick()
+    assertTrue(#seen == 2 and seen[2] == potion, "onto the potion: its tooltip")
+    assertEqual(hidden, 1, "the dagger's left")
+    P.pointer = header
+    P.tick()
+    assertEqual(#seen, 2, "a header row: nothing of ours")
+    assertEqual(hidden, 2, "the potion's left")
+    assertEqual(select(2, RL.HoverState()), nil, "nothing hovered")
+    -- the list hides: the poll stops, with the hovered row let go
+    P.pointer = dagger
+    P.tick()
+    assertEqual(#seen, 3)
+    P.list:Hide()
+    P.tick()
+    assertFalse((RL.HoverState()), "the list hid: the poll stopped")
+    assertEqual(hidden, 3, "the hovered row let go")
+    assertFalse(P.tick(), "nothing of ours polls while the list is hidden")
+    P.list:Show()
+    P.list:__fire("OnShow")
+    assertTrue((RL.HoverState()), "the list shows again: armed")
+    -- the stand-down stops it, the stand-up arms it again
+    NS.SetByPath("enabled", false)
+    assertFalse((RL.HoverState()), "stood down: stopped")
+    assertFalse(P.tick(), "nothing of ours polls while stood down")
+    assertEqual(#seen, 3, "no tooltip while stood down")
+    P.list:__fire("OnShow")
+    assertFalse((RL.HoverState()), "the list showing while stood down arms nothing")
+    NS.SetByPath("enabled", true)
+    assertTrue((RL.HoverState()), "stood up: armed")
     Tip.ShowLines, Tip.HideFor = real, hide
     c.fake.restore()
 end)

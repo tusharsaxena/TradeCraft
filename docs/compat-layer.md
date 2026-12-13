@@ -79,6 +79,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `CoinText(copper)` | `C_CurrencyInfo.GetCoinTextureString`, else the global `GetCoinTextureString`, under pcall: a non-empty plain string with the coin icons (the recipe card's prices, the window redo's R2) | `nil` (the card writes `NS.Format.Money`) |
 | `BuyMerchantItem(index, qty)` | `BuyMerchantItem`; the shopping window's Buy click is its one caller | `false` |
 | `FrameTime()` | `GetTime`, pcall- and secret-guarded (the Recipe tree's Escape rule, v0.2.0's M2) | `nil` |
+| `MouseFocusWithin(frame)` | `GetMouseFoci` (both clients), pcall-guarded, its topmost frame walked up its parents: is the focus `frame` or its child (the recipe row's hover poll, the TC-37 review) | `nil` (the caller falls back on its rect read) |
 | `FrameStrata(frame)` | `frame:GetFrameStrata()` through `Call`, secret-guarded, one of the eight names (the docked Recipe tree takes ProfessionsFrame's, v0.2.0's M2) | `"MEDIUM"` |
 | `CanOpenRecipe()` | whether `C_TradeSkillUI.OpenRecipe` is a function (the row menu's Show in Professions, v0.2.0's M4) | `false` |
 | `OpenRecipe(recipeID)` | `C_TradeSkillUI.OpenRecipe(id)` under pcall, never in combat; the row menu's Show in Professions is its one caller | `false` |

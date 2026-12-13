@@ -19,12 +19,12 @@ local addonName, NS = ...
 --   Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:23,41  node:GetData().recipeInfo
 --   Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml:32  FilterDropdown, TOPRIGHT
 --     (-8, -9) of the list; :53-59 SearchBox, its RIGHT on the dropdown's LEFT; :140 the row's
---     SkillUps button at the row's LEFT; :178 Label, LEFT on SkillUps' RIGHT + 4; :184 Count.
+--     SkillUps button at the row's LEFT (its mouse off while the row is ours, TC-38); :178 Label, LEFT on SkillUps' RIGHT + 4; :184 Count.
 --   Blizzard_Professions/Blizzard_ProfessionsCrafting.xml:135-148  RecipeList 274 wide, the
 --     SchematicForm 2 px to its right (so nothing of ours may hang off the list's right edge).
 --
 -- NOTHING IS WRITTEN TO A BLIZZARD FRAME. Each decorated row's state lives in `deco`, a weak-keyed
--- side table: { holder, pip, bg, text, dim, cover }, every one our own frame or region, parented to
+-- side table: { holder, pip, bg, text, dim, profit, hint }, every one our own frame or region, parented to
 -- the row. The one call on the client's row is the Label's color (round 5b, the owner: the whole name
 -- in its difficulty color): a color call as a skin primitive makes (skinning-§7), the client's own
 -- color read first and kept in the side table, and given back with no band, with the row bare and on
@@ -45,19 +45,29 @@ local addonName, NS = ...
 -- then one line per reagent (RL.ReagentLines): a check (the client's ready-check mark) or a cross,
 -- the reagent's name and, at the right, held/needed in the tree's Have colors (`tc.pipFull` held in
 -- full, `tc.pipPartial` short), as the Recipe tree's Have column reads. It opens beside the
--- Professions window (the body placement). 2026-12-13 TC-35 (the owner: the tooltip showed on some
--- rows and not others): nothing hooks the row any more. The client sets a reused row's scripts again on
--- every init (`/tc probe` counted 144 re-hooks in 14 list updates), and the per-row re-hook cap TC-34
--- added left a row that went nine inits unhovered with no hook for the session. `cover`, our own frame
--- over the whole row (round 5b's prefix cover, widened), takes the pointer: its OnEnter and OnLeave
--- build and hide the tooltip, SetPropagateMouseMotion passes the motion on to the row so the client's
--- own highlight still shows, and its clicks pass through to the row. Which of the two runs first is
--- the client's, so the next frame checks again: the tooltip shown again if the client's OnEnter took
--- GameTooltip, and the name painted again after the client's OnLeave reset its color. The tooltip shows
--- on EVERY decorated recipe row (round 5b, the owner: the name alone as its title with no pip), over
--- the prefix too, where the client's SkillUps mark showed its own tooltip (the cover holds the pointer
--- there; clicks pass through to the row). Under the reagents, the recipe card's skill bar (NS.TreeCardBar)
--- at C.RECIPE_LIST.TIP_BAR_SCALE in room TIP_BAR_LINES blank lines reserve: our frame, GameTooltip's
+-- Professions window (the body placement). Nothing hooks the row (2026-12-13 TC-35, the owner: the
+-- tooltip showed on some rows and not others): the client sets a reused row's scripts again on every
+-- init (`/tc probe` counted 144 re-hooks in 14 list updates), so a hook on it does not last.
+-- 2026-12-13 TC-37 (the owner: after TC-35 a click on a recipe row no longer selected it): TC-35's
+-- `cover`, our frame over the whole row taking the pointer with its clicks turned off and the motion
+-- passed on, held the mouse focus on WoW Forever, and the click went to no one. No frame of ours takes
+-- the mouse over any part of the row now. The hover is found by a throttled poll instead: one OnUpdate
+-- on `watcher`, our mouse-less frame on the list, armed only while the list shows and the addon stands
+-- up (the list's OnShow and the stand-up arm it; the list's hide, the stand-down and a tick that finds
+-- the list gone stop it, so a closed window costs nothing). Every C.RECIPE_LIST.HOVER_POLL seconds it
+-- finds the decorated, shown row under the pointer (row:IsMouseOver(), and the mouse focus the row or
+-- its child, NS.Compat.MouseFocusWithin, so a menu or window over the row keeps its own tooltip;
+-- the TC-37 review): a new row gets the tooltip and
+-- the old one its leave; while the pointer stays, the tooltip is shown again when GameTooltip's owner
+-- is no longer the row (the client's own OnEnter, or its SkillUps mark, took it), and the row just left
+-- has its name painted again on the next tick, after the client's own OnLeave reset its color. The
+-- row's clicks, highlight and scripts are the client's alone. The tooltip shows on EVERY decorated
+-- recipe row (round 5b, the owner: the name alone as its title with no pip), over the prefix too:
+-- 2026-12-13 TC-38 (the owner: the X/Y prefix still showed the client's "High chance of gaining skill"
+-- tooltip) turns the mouse off on the client's SkillUps button of every decorated row (skillUpsMouse:
+-- a mouse flag, its own state kept in `d` and given back with the row bare and on the stand-down), so
+-- the pointer falls through to the row: our tooltip there, and a click on the prefix selects. Under the reagents, the recipe card's
+-- skill bar (NS.TreeCardBar) at C.RECIPE_LIST.TIP_BAR_SCALE in room TIP_BAR_LINES blank lines reserve: our frame, GameTooltip's
 -- child, hidden on the row's leave and by a one-time HookScript post-hook on GameTooltip's OnHide.
 -- It opens LEFT of the Professions window first (`place.prefer`, the owner's ruling: an accepted
 -- deviation from standalone-windows' Tooltip placement), its group the window and, docked, the tree,
@@ -468,7 +478,6 @@ local function rowEnter(row)
 end
 
 local paintName   -- defined with the row decoration
-local coverEnter, coverLeave   -- the cover's scripts, defined after rowLeave
 
 local function rowLeave(row)
     local d = deco[row]
@@ -480,30 +489,97 @@ local function rowLeave(row)
     if Tip and type(Tip.HideFor) == "function" then Tip.HideFor(nil, row) end
 end
 
--- The client's own row scripts run beside the cover's, in an order that is the client's (see the
--- header): the next frame shows the tooltip again when the client's OnEnter took GameTooltip from the
--- row while the pointer is still on it, and paints the name again after the client's OnLeave.
-local function nextFrame(fn)
-    if NS.addon and type(NS.addon.ScheduleTimer) == "function" then NS.addon:ScheduleTimer(fn, 0) end
+-- ── the hover poll (TC-37, see the header) ──────────────────────────────────────────────────
+
+local watcher           -- our mouse-less frame on the list, carrying the poll's OnUpdate
+local hovered           -- the decorated row under the pointer as the last tick saw it, and its recipe
+local hoveredID
+local leftRow           -- the row the pointer just left: its name painted again on the next tick
+local since = 0         -- seconds since the last tick
+
+-- Whether the pointer is on `row`: shown with every parent, under the pointer (a rect read), and the
+-- mouse focus the row or one of its children (TC-37 review: a rect read alone answers true under the
+-- filter menu or a window laid over the list, and the poll would take GameTooltip from it every
+-- tick). With no focus read (NS.Compat.MouseFocusWithin answers nil), the rect alone.
+local function underPointer(row)
+    if type(row.IsVisible) ~= "function" or type(row.IsMouseOver) ~= "function" then return false end
+    if row:IsVisible() ~= true then return false end
+    local ok, over = pcall(row.IsMouseOver, row)
+    if not (ok and over == true) then return false end
+    return NS.Compat.MouseFocusWithin(row) ~= false
 end
 
-coverEnter = function(row)
-    rowEnter(row)
-    nextFrame(function()
-        local d = deco[row]
-        if not (d and d.tipOn and d.cover:IsShown()) then return end
-        local tip = GameTooltip
-        local owner = tip and type(tip.GetOwner) == "function" and tip:GetOwner() or nil
-        if owner ~= row then rowEnter(row) end
-    end)
+-- The decorated recipe row under the pointer, or nil (a header, a bare row, or off the list).
+local function hoveredRow()
+    for row, d in pairs(deco) do
+        if d.holder:IsShown() and d.recipeID and underPointer(row) then return row end
+    end
+    return nil
 end
 
-coverLeave = function(row)
-    rowLeave(row)
-    nextFrame(function()
-        local d = deco[row]
-        if d and not d.tipOn then paintName(row, d) end
-    end)
+local function tipOwner()
+    local tip = GameTooltip
+    if not (tip and type(tip.GetOwner) == "function") then return nil end
+    return tip:GetOwner()
+end
+
+-- Let go of the hovered row: its tooltip hidden and its name painted (the list hid, the stand-down).
+local function dropHover()
+    local prev = hovered
+    hovered, hoveredID, leftRow = nil, nil, nil
+    if prev then rowLeave(prev) end
+end
+
+-- One tick: the row under the pointer gets the tooltip, the one it left its leave; while it stays,
+-- the tooltip is taken back from the client, and the row left last tick has its name painted again.
+local function pollHover()
+    local row = hoveredRow()
+    local left = leftRow
+    leftRow = nil
+    if left and left ~= row then
+        local d = deco[left]
+        if d and not d.tipOn then paintName(left, d) end
+    end
+    local d = row and deco[row]
+    if row ~= hovered or (d and d.recipeID ~= hoveredID) then
+        local prev = hovered
+        hovered, hoveredID = row, d and d.recipeID
+        if prev and prev ~= row then
+            rowLeave(prev)
+            leftRow = prev
+        end
+        if row then rowEnter(row) end
+        return
+    end
+    if d and d.tipOn and tipOwner() ~= row then rowEnter(row) end
+end
+
+local function disarm()
+    if watcher then watcher:SetScript("OnUpdate", nil) end
+    dropHover()
+end
+
+local function onWatch(_, elapsed)
+    since = since + (tonumber(elapsed) or 0)
+    if since < LIST.HOVER_POLL then return end
+    since = 0
+    if not (running() and listShown()) then return disarm() end
+    pollHover()
+end
+
+-- Start the poll: the list shows, or the addon stands up. A no-op while stood down or unattached.
+local function arm()
+    if not watcher or not running() then return end
+    since = 0
+    watcher:SetScript("OnUpdate", onWatch)
+end
+
+-- The watcher, once, on the hooked list: no mouse, so it never takes the pointer from a row. Its
+-- OnHide (the list hid) stops the poll.
+local function buildWatcher(l)
+    watcher = CreateFrame("Frame", nil, l)
+    if type(watcher.EnableMouse) == "function" then watcher:EnableMouse(false) end
+    watcher:SetScript("OnHide", disarm)
 end
 
 local function tintText(fs, token)
@@ -539,15 +615,6 @@ local function decorate(row)
     bg:SetAllPoints(pip)
     local text = pip:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     text:SetPoint("CENTER", pip, "CENTER", 0, 0)
-    -- The whole row under the pointer is ours (TC-35, see the header): the row's tooltip shows from
-    -- any point on it, the motion passes on to the row for the client's highlight, clicks pass through.
-    local cover = CreateFrame("Frame", nil, holder)
-    cover:SetAllPoints(row)
-    if type(cover.SetMouseMotionEnabled) == "function" then cover:SetMouseMotionEnabled(true) else cover:EnableMouse(true) end
-    if type(cover.SetMouseClickEnabled) == "function" then cover:SetMouseClickEnabled(false) end
-    if type(cover.SetPropagateMouseMotion) == "function" then cover:SetPropagateMouseMotion(true) end
-    cover:SetScript("OnEnter", function() coverEnter(row) end)
-    cover:SetScript("OnLeave", function() coverLeave(row) end)
     -- The recipe's profit per craft at the row's right (round 5b, the owner): right-aligned.
     local profit = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     profit:SetPoint("RIGHT", row, "RIGHT", -LIST.PROFIT_PAD, 0)
@@ -557,7 +624,7 @@ local function decorate(row)
     local hint = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     hint:SetJustifyH("LEFT")
     hint:Hide()
-    local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, cover = cover, profit = profit,
+    local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, profit = profit,
                 hint = hint, label = label }
     deco[row] = d
     return d
@@ -598,6 +665,50 @@ local function showCount(row, d, show)
     end
 end
 
+-- The client's skill-up mark (the row's `SkillUps` button, Blizzard_ProfessionsRecipeList.xml:140, the
+-- X/Y prefix at the row's left) takes no mouse while the row is ours (2026-12-13 TC-38, the owner: the
+-- prefix showed the client's "High chance of gaining skill" tooltip, not the row's): the pointer falls
+-- through to the row, so the poll shows our tooltip there and a click on the prefix selects the
+-- recipe. The mark still draws. A mouse flag on an insecure client frame, no script and no field
+-- (docs/taint.md): its own state is read once and kept in `d`, and given back with the row bare, on
+-- RL.RestoreNames and on the stand-down. Applied again on every paint (each row init), as the client
+-- may set it again on a reused row.
+local function mouseState(f)
+    if type(f.IsMouseMotionEnabled) == "function" and type(f.IsMouseClickEnabled) == "function" then
+        return f:IsMouseMotionEnabled() ~= false, f:IsMouseClickEnabled() ~= false
+    end
+    if type(f.IsMouseEnabled) == "function" then
+        local on = f:IsMouseEnabled() ~= false
+        return on, on
+    end
+    return true, true
+end
+
+local function setMouse(f, motion, click)
+    if type(f.SetMouseMotionEnabled) == "function" and type(f.SetMouseClickEnabled) == "function" then
+        f:SetMouseMotionEnabled(motion)
+        f:SetMouseClickEnabled(click)
+        return true
+    end
+    if type(f.EnableMouse) == "function" then
+        f:EnableMouse(motion or click)
+        return true
+    end
+    return false
+end
+
+local function skillUpsMouse(row, d, on)
+    local su = rawget(row, "SkillUps") or row.SkillUps
+    if type(su) ~= "table" then return end
+    if on then
+        if d.suMouse then setMouse(su, d.suMouse[1], d.suMouse[2]) end
+        d.suMouse = nil
+        return
+    end
+    local kept = d.suMouse or { mouseState(su) }   -- the client's own, read before ours goes on
+    if setMouse(su, false, false) then d.suMouse = kept end
+end
+
 local function restoreName(row, d)
     local label = row.Label
     if d.ours and d.host and label then
@@ -626,6 +737,7 @@ function RL.RestoreNames()
     for row, d in pairs(deco) do
         restoreName(row, d)
         showCount(row, d, true)
+        skillUpsMouse(row, d, true)
     end
 end
 
@@ -722,6 +834,7 @@ local function paintRow(row, data)
             d.holder:Hide()
             restoreName(row, d)
             showCount(row, d, true)
+            skillUpsMouse(row, d, true)
         end
         return
     end
@@ -735,6 +848,7 @@ local function paintRow(row, data)
     tintFill(d.dim, "tc.dim")
     d.dim:SetShown(NS.State.listFilter == true and not craftable)
     d.holder:Show()
+    skillUpsMouse(row, d, false)
     paintName(row, d)
 end
 
@@ -895,6 +1009,7 @@ end
 local function onListShow()
     RL:Repaint()
     restartPass()
+    arm()
 end
 
 --- Hang on the open recipe list: the row initializer, the chip, the list's OnShow. Once; true when
@@ -911,6 +1026,8 @@ function RL:Hook()
     box, list = sb, l
     rowInitHooked = true
     buildChip()
+    buildWatcher(l)
+    arm()
     if type(l.HookScript) == "function" then l:HookScript("OnShow", onListShow) end
     NS.Debug("List", "recipe list attached")
     return true
@@ -988,6 +1105,13 @@ function RL.Chip() return chip end
 --- A row's decoration (our side table's entry), nil for a row never decorated. Read-only.
 function RL.Deco(row) return deco[row] end
 
+--- The hover poll's state (`/tc probe`, the suite): whether its OnUpdate is armed, and the recipe
+--- of the row under the pointer as the last tick saw it (nil for none).
+--- @return boolean, number|nil
+function RL.HoverState()
+    return watcher ~= nil and watcher:GetScript("OnUpdate") ~= nil, hoveredID
+end
+
 -- ── wiring ──────────────────────────────────────────────────────────────────────────────────
 
 local target = NS.NewBusTarget()
@@ -1016,8 +1140,9 @@ end
 
 -- The stand-down: the filter off, the pass canceled, every decoration and the chip hidden, the row
 -- initializer unregistered (Compat.RemoveRowInitializer, slash-commands-§7; a registry that refuses
--- keeps it, gated). The stand-up: attach if not yet, the initializer registered again, repaint, chip
--- back. The list's OnShow HookScript has no undo and stays, its steps gated by running().
+-- keeps it, gated), the hover poll stopped. The stand-up: attach if not yet, the initializer
+-- registered again, repaint, chip back, the poll armed. The list's OnShow HookScript has no undo and
+-- stays, its steps gated by running().
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     if box and rowInitHooked and NS.Compat.RemoveRowInitializer(box, RL) then rowInitHooked = false end
@@ -1028,7 +1153,9 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
         d.holder:Hide()
         restoreName(row, d)
         showCount(row, d, true)
+        skillUpsMouse(row, d, true)
     end
+    disarm()
     hideTipBar()
     if chip then chip:Hide() end
 end
@@ -1037,4 +1164,5 @@ NS.STAND_UP[#NS.STAND_UP + 1] = function()
     RL:Attach()
     if box and not rowInitHooked then rowInitHooked = NS.Compat.AddRowInitializer(box, onRowInit, RL) end
     RL:Repaint()
+    arm()
 end

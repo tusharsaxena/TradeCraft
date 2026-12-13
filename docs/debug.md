@@ -63,8 +63,10 @@ pieces (`ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoad
 event, counted once by the event dispatcher, `OnFeatureEvent` in `core/TradeCraft.lua`), plus the
 tooltip's post call (`TooltipDataProcessor.AddTooltipPostCall`, `Enum.TooltipDataType.Item`), the
 merchant window and the addon-loaded read the diagnostics report uses. It reads presence only, and
-one frame method: `Frame.SetPropagateMouseMotion`, which the recipe row's cover uses to pass the
-pointer on to the row for the client's own highlight (TC-35; read on a throwaway frame).
+one state of ours: `Recipe row hover poll`, whether the recipe row tooltip's hover poll is armed and
+the recipe under the pointer as its last tick saw it (`armed, hovered recipe 2330`; `stopped` while
+the Professions list is closed or the addon stood down; 2026-12-13 TC-37, which replaced TC-35's
+`Frame.SetPropagateMouseMotion` read when the row's cover went).
 
 The report goes through `NS.DebugLog:Report` (debug-logging-§15): it lands under a `/tc probe`
 header whether or not logging is on, the console opens if it is hidden, chat gets exactly one

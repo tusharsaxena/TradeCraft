@@ -45,6 +45,8 @@ read_globals = {
   "LootHistory", "Syndicator",
   -- the reagent card list's scroll bar drag (round 5d, modules/TreeCardList.lua)
   "GetCursorPosition",
+  -- the recipe row's hover poll: the mouse focus (core/Compat.lua Compat.MouseFocusWithin, TC-37 review)
+  "GetMouseFoci",
   -- the recipe card's coins (the window redo's R2, core/Compat.lua Compat.CoinText)
   "C_CurrencyInfo", "GetCoinTextureString",
   -- the mats bar's quality sort and slot border (the window redo's R5, core/Compat.lua Compat.QualityColor)

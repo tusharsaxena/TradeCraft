@@ -112,7 +112,11 @@ during a performance capture." until it ends.
 
 ## Budget
 
-Nothing polls per frame. Every recompute hangs off an edge: the bag generation (one debounced
+Nothing polls per frame but one throttled read: the recipe row tooltip's hover poll (2026-12-13
+TC-37), an OnUpdate that does its work only every `C.RECIPE_LIST.HOVER_POLL` (0.05 s), reading
+`IsMouseOver` on the list's decorated rows (a few dozen) and `GetMouseFoci` once for a row the
+pointer is over, armed only while the Professions recipe
+list shows and the addon stands up, so a closed window costs nothing. Every recompute hangs off an edge: the bag generation (one debounced
 `BAGS_CHANGED` per burst of `BAG_UPDATE_DELAYED`), a learned-recipe change, a setting, a test-mode or
 combat edge, a selected recipe, a merchant visit or a tooltip fill (memoized). A tree draws only while
 it is open, the recipe list's rows and Have mats pass run only while the list is shown, and the
