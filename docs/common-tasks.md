@@ -71,5 +71,4 @@
 
 - `/dev-copilot:wow-revendor-libka0s`: copy `LibKa0s/` and `testkit/` whole from the tag, move the
   `Bundles` line in `CLAUDE.md` in the same commit, prune the icons with the tag's
-  `tools/prune-icons.lua`, and write the `docs/revendor/<date>-v<tag>/` bundle. At the first tagged
-  re-vendor, return `tests/test_vendor_sync.lua` to the kit's default pattern.
+  `tools/prune-icons.lua`, and write the `docs/revendor/<date>-v<tag>/` bundle.

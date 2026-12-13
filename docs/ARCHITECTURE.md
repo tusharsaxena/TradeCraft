@@ -181,7 +181,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 ## Known Limitations
 
 The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
-or a smoke row confirms them, and only 11 smoke checks have been run in the client (2026-12-07). The full list is in
+or a smoke row confirms them, and only 25 smoke checks have passed in the client (2026-12-07 and 2026-12-10). The full list is in
 [known-limitations.md](known-limitations.md).
 
 ## Documentation map
@@ -237,8 +237,9 @@ own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run
 `docs/test-sim/<date>/`, `docs/settings-rework/<date>/`, `docs/superpowers/` and
 `docs/investigations/`. The kit's US-English gate skips the same stores itself (kit revision 73), so
 this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
-`docs/revendor/<date>-v<tag>/`, `docs/settings-rework/2026-12-09/`, `docs/test-sim/2026-12-09/`,
-`docs/superpowers/` and `docs/seed-research/2026-12-04-forever-matcats/` exist today.
+`docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/settings-rework/2026-12-09/`,
+`docs/test-sim/2026-12-09/`, `docs/superpowers/` and `docs/seed-research/2026-12-04-forever-matcats/`
+exist today.
 
 ## Documented deviations
 

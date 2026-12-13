@@ -329,8 +329,9 @@ and unregistered by the stand-down.
   (round 5). It is a ProfessionsFrame child made from `LargeSideTabButtonTemplate`
   (`Ability_Repair` through `SetFillToInterior`; round 4's Ka0s look without the template). Each Update
   reads its slot (`TR.Slot`): `Compat.EdgeColumn` lists the shown frames, the window's children or
-  UIParent's, at most `SIDE_MAX` px each way, that start on the window's right edge (the side-tab
-  column: ForeverCore's, SkillUp's, ...), and the button takes the column's size and spacing in the
+  UIParent's, at most `SIDE_MAX` px each way, that start on the window's right edge and hang within
+  its height (the side-tab column: ForeverCore's, SkillUp's, ...; 2026-12-13, so a frame high on the
+  screen in line with the edge is not read as a tab), and the button takes the column's size and spacing in the
   first gap that holds it, else under the last tab while the window's height allows; with no column
   or no room it stands at `RT.DockX(button)` (past the other tabs; the docked tree then stands past
   it), level with the docked title bar. One AceTimer rechecks the
