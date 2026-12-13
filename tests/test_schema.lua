@@ -107,19 +107,21 @@ local function strip(page)
     return table.concat(out, " | ")
 end
 
-test("schema: every feature page's first tab is General, and the one-tab pages draw their subsections once each", function()
-    -- red under: a one-tab page still named for itself (Recipe list, Recipe tree, Item tooltip:
-    -- options-ui-§13, amendment 1 of the settings rework's approval), Shopping and tracker's three thin
-    -- tabs, the Recipe tree's seven rows with no subsection (options-ui-§7), the waypoint arrow left on
-    -- Shopping and tracker, or a per-character skipRender row carrying a subgroup (a heading drawn twice)
+test("schema: a first tab is General only where it holds the page's switch, and the one-tab pages draw their subsections once each", function()
+    -- red under: a one-tab page with no switch, identity or acts still named General (options-ui-§13 as
+    -- of v2.129.0, G-31; LibKa0s#135's G-31-follow-up undid the settings rework's amendment 1), a
+    -- switch-led page not named General, Shopping and tracker's three thin tabs, the Recipe tree's
+    -- seven rows with no subsection (options-ui-§7), the waypoint arrow left on Shopping and tracker,
+    -- or a per-character skipRender row carrying a subgroup (a heading drawn twice)
     local L = NS.L
     local G = L["General"]
-    assertEqual(strip("list"), G, "Recipe list: one General tab, no subsection")
-    assertEqual(strip("tree"), table.concat({ G, "> " .. L["Window"], "> " .. L["What it shows"], "> " .. L["Sources"] }, " | "),
-        "Recipe tree: General with Window, What it shows and Sources")
-    assertEqual(strip("tooltip"), G, "Tooltips: one General tab")
-    assertEqual(strip("shop"), table.concat({ G, "> " .. L["Shopping list"], "> " .. L["Tracker"] }, " | "),
-        "Shopping and tracker: General with two headings")
+    assertEqual(strip("list"), L["Recipe list"], "Recipe list: one tab named for what it holds, no subsection")
+    assertEqual(strip("tree"), table.concat({ L["Recipe tree"], "> " .. L["Window"], "> " .. L["What it shows"],
+        "> " .. L["Sources"] }, " | "), "Recipe tree: one Recipe tree tab with Window, What it shows and Sources")
+    assertEqual(strip("tooltip"), G, "Tooltips: one General tab, led by the page's switch")
+    assertEqual(NS.SchemaForPage("tooltip")[1].path, "tooltip.enabled", "which is its first row")
+    assertEqual(strip("shop"), table.concat({ L["Shopping and tracker"], "> " .. L["Shopping list"], "> " .. L["Tracker"] }, " | "),
+        "Shopping and tracker: one tab named for what it holds, with two headings")
     assertEqual(NS.FindSchemaRow("waypoint.arrow").subgroup, L["Sources"], "the arrow sits under Sources")
     for _, path in ipairs({ "char.treeFolded", "char.treeOpen", "char.trackerOpen" }) do
         local row = NS.FindSchemaRow(path)

@@ -7,18 +7,20 @@ login; each page body builds on its first show.
 |---|---|
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
-| Recipe list | General: the mats pips, the Have mats filter and the bank and alt counts |
-| Recipe tree | General: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, the waypoint arrow) |
+| Recipe list | Recipe list: the mats pips, the Have mats filter and the bank and alt counts |
+| Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, the waypoint arrow) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, slots), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
-| Shopping and tracker | General: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
+| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows, and its tooltip names
 them; the global reset is General's. The feature pages are registered by `settings/Pages.lua`. A tab is
-a row's `group`, a subsection heading its `subgroup`. Every feature page's first tab is *General*
-(options-ui-§13; the settings rework, `docs/settings-rework/2026-12-09/`), so a one-tab page draws a
-one-tab strip named General.
+a row's `group`, a subsection heading its `subgroup`. A feature page's first tab is *General* where it
+holds the page's switch, identity or acts (Mats bar, Tooltips), and is otherwise named for what it
+holds (Recipe list, Recipe tree, Shopping and tracker): options-ui-§13 as of the standard's v2.129.0
+(G-31). The settings rework (`docs/settings-rework/2026-12-09/`) had named every first tab *General*;
+LibKa0s#135's G-31-follow-up renamed the three. A one-tab page draws a one-tab strip.
 
 ## Landing
 
@@ -37,7 +39,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Recipe list
 
-- **General** (tab, the page's only one): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
+- **Recipe list** (tab, the page's only one): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
   Hide; Hide dims too until a safe hiding path is measured), Count the bank and alts
   (`list.elsewhere`, on; grayed without Ka0s Loot History or Syndicator, issues #1 and #3; its
   tooltip names the surfaces the counts reach, the recipe list's pips, the Recipe tree's Have column
@@ -49,7 +51,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Recipe tree
 
-- **General** (tab, the page's only one), in three subsections:
+- **Recipe tree** (tab, the page's only one), in three subsections:
   - *Window*: Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn), Dock
     beside the Professions window (`tree.dock`; the dock mark and dragging the docked title bar also
     set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets it), Alt+click opens the
@@ -181,14 +183,14 @@ click; none of them holds a curated list.
 
 ## Shopping and tracker
 
-- **General** (tab, the page's only one):
+- **Shopping and tracker** (tab, the page's only one):
   - *Shopping list*: Open at a vendor (`shop.autoOpen`).
   - *Tracker*: Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
     (`tracker.locked`).
   - `char.trackerOpen` (round 5: whether the tracker shows) is a char-scope row drawn by no control
     (`skipRender`), declared last with no subsection: the tracker's close mark, the Recipe tree's
     tracker mark and `/tc track` write it, for this character, and the page's Defaults resets it.
-- The waypoint arrow moved to Recipe tree > General > Sources in the settings rework.
+- The waypoint arrow moved to Recipe tree > Sources in the settings rework (its tab named General until LibKa0s#135's G-31-follow-up).
 
 ## Profiles
 

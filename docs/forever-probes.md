@@ -122,10 +122,9 @@ The others name the smoke row whose steps answer them.
   `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel` where present (Retail's), else
   `GetChildProfessionInfo().skillLevel` (then the base's) only for a recipe of the open profession; a
   `skillLevel` of 0 reads as no skill. The Use text (drawn by no card since round 5c: `Compat.ItemUseText`
-and `Compat.OnSpellLoad` have no caller) is `C_Item.GetItemSpell` then
-  `C_Spell.GetSpellDescription`, waiting on `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` when the
-  description is empty (a colon method, called with `Spell` as its self; the client runs the
-  callback at once for a spell already cached). The sell price is `C_Item.GetItemInfo`'s 11th answer,
+has no caller, and its spell-load wait, `Compat.OnSpellLoad`, was deleted by LibKa0s#135's SD-1) is
+  `C_Item.GetItemSpell` then `C_Spell.GetSpellDescription`; the probe still reports
+  `Spell:CreateFromSpellID(id):ContinueOnSpellLoad` for a future caller. The sell price is `C_Item.GetItemInfo`'s 11th answer,
   nil while the item is uncached. All are Retail's and unverified on WoW Forever.
 - **Safe default:** `C.SKILL_THRESHOLD_FIELDS` ships empty, so the thresholds come from
   LibKa0s-Recipes-1.0 (`min`, `yellow`, `gray`; green their midpoint); naming the four fields there

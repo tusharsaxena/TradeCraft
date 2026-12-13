@@ -169,7 +169,7 @@ sets it), written through `NS.SetByPath` by the tracker's lock mark (`NS.Tracker
 its settings row, profile-scoped like the mats bar's `locked`. The tooltip, shopping and tracker rows
 (`tooltip.*`, `shop.autoOpen`, `tracker.toast`) were declared by the scaffold and are read from the
 plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived with the plan's M8
-(Shopping and tracker page, Waypoints tab; on Recipe tree > General > Sources since the settings
+(Shopping and tracker page, Waypoints tab; on Recipe tree > Recipe tree > Sources since the settings
 rework, its path unchanged): off, `NS.Waypoint:To` builds no arrow and names the spot
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
 reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). `tree.open` (v0.2.0's M2) is a

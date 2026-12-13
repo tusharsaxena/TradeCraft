@@ -6,7 +6,8 @@
 - Add one row to the page file that owns it (`settings/General.lua` for General, `settings/Pages.lua`
   for the feature pages, through `NS.Settings.RowMakers`) with `path`, `page`, `group`, `type`,
   `label`, a tooltip, `default` (read from `NS.defaults`) and `onChange`. Its `group` is its tab
-  (`L["General"]` for every feature page's first tab, options-ui-§13) and its `subgroup` the heading
+  (`L["General"]` for a feature page's first tab when it holds the page's switch, identity or acts,
+  otherwise a name for what it holds, options-ui-§13) and its `subgroup` the heading
   it sits under; keep a subgroup's rows together, or its heading draws twice. A row that does nothing
   unless another is on ends its tooltip *Needs <label>.*, with ` (<Page> > <Tab>)` when the parent is
   on another tab (options-ui-§21); a function tooltip keeps the base sentence an enUS key. A new row on

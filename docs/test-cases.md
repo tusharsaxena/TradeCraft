@@ -29,7 +29,7 @@ Total.
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: every page the plan lists carries its rows, the pages in the plan's order
-- schema: every feature page's first tab is General, and the one-tab pages draw their subsections once each
+- schema: a first tab is General only where it holds the page's switch, and the one-tab pages draw their subsections once each
 - schema: every schema row has defaults + enUS
 - schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
 

@@ -137,8 +137,9 @@ shopping list and its window, the tracker, the probe and the diagnostics section
 The SavedVariables shape, every default and the migration path: [schema.md](schema.md). One write
 seam, `NS.SetByPath` (architecture-§5), over LibKa0s-Schema-1.0; the panel, the CLI and the resets
 read the same rows. Pages: General, Recipe list, Recipe tree, Mats bar, Tooltips, Shopping and tracker,
-Profiles ([settings-panel.md](settings-panel.md)). Every feature page's first tab is General; the
-layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`).
+Profiles ([settings-panel.md](settings-panel.md)). A feature page's first tab is General where it holds
+the page's switch (Mats bar, Tooltips) and is otherwise named for what it holds (options-ui-§13, G-31);
+the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`).
 
 ## Message Bus
 

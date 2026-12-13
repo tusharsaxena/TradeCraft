@@ -172,16 +172,6 @@ function TC.ScreenPoint(frame)
     return { "TOPLEFT", "BOTTOMLEFT", left, top }
 end
 
---- A header mark on or off: off is disabled and rests in `icon.dim`, on takes the tint off (the
---- back, forward and swap marks). Nil-safe (no library, no marks).
---- @param btn table|nil
---- @param on boolean
-function TC.SetMarkEnabled(btn, on)
-    if not btn then return end
-    btn:SetEnabled(on == true)
-    if type(btn.SetTint) == "function" then btn:SetTint((not on) and "icon.dim" or nil) end
-end
-
 -- ── the title bar ───────────────────────────────────────────────────────────────────────────
 
 local function placeTop(chrome, top)
@@ -392,14 +382,6 @@ local function buildBottom(chrome, f, spec)
     end
     chrome.body = CreateFrame("Frame", nil, f)
     placeBody(chrome)
-end
-
---- Show or hide the action bar; the body takes its height back while it is hidden.
---- @param shown boolean
-function Chrome:SetActionsShown(shown)
-    if not self.actionBar then return end
-    self.actionBar:SetShown(shown == true)
-    placeBody(self)
 end
 
 --- The window height that leaves the body `bodyH` pixels, read from the chrome's own layout: the title

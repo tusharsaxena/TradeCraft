@@ -21,7 +21,7 @@ free number in its theme, and a retired number is never reused.
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..18 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18) |
 | BADGES-1..6 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock |
-| PANEL-1..2 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row |
+| PANEL-1..3 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row; each feature page's tab name (PANEL-3) |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
@@ -850,6 +850,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   General's tabs end Skin, Keybindings. Result:
 - **PANEL-2. Minimap button row.** Untick Minimap button → the button goes; Reset all settings → it
   stays gone; tick it → it comes back. Result:
+- **PANEL-3. Each feature page's tab** (LibKa0s#135 G-31-follow-up, options-ui-§13). Open each
+  feature page → Recipe list's one tab reads Recipe list, Recipe tree's reads Recipe tree (with Window,
+  What it shows and Sources under it), Shopping and tracker's reads Shopping and tracker (Shopping list,
+  Tracker), and Mats bar's and Tooltips' first tabs read General, each led by the page's switch. Every
+  row is where it was. Result:
 
 ## Profile
 
@@ -908,7 +913,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   `/tc shop` shows your own (empty) list. Open your own list first, then `/tc test` on and off → the
   sample replaces it under the band, and your list comes back with no band. Result: pass (owner-marked 2026-12-10)
 - **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6). With the arrow row on (Recipe tree >
-  General > Sources), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
+  Recipe tree > Sources), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
   labeled Waypoint) with one amber band on its edge (the arrow's own since LibKa0s v1.130.0) reading
   "Test mode: the waypoint arrow shows a sample target."; `/tc disable` → the arrow and its band go;
   `/tc enable`, `/tc test` → the band is back, still only one; drag it → it moves, unless its menu's lock is on; its right-click menu's Share in chat and Show on
@@ -1115,7 +1120,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **WAY-2. Far and nowhere.** Click a source only on another continent → chat says it is not on this
   continent and the arrow shows no distance; click a container line → chat says no map position is
   recorded. `/tc disable` hides the arrow. Result:
-- **WAY-3. Arrow off.** Untick Recipe tree > General > Sources > Show the waypoint arrow → the arrow
+- **WAY-3. Arrow off.** Untick Recipe tree > Recipe tree > Sources > Show the waypoint arrow → the arrow
   shown hides; click a vendor line → no arrow, one chat line "<npc>: <zone> (x, y)" whose numbers
   match the map's cursor coordinates at that npc. Tick it again → a click draws the arrow. Result: pass (owner-marked 2026-12-10)
 
@@ -1145,6 +1150,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
 | TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
 | ROWS-7 | the row tooltip on every row (2026-12-13 TC-35, branch `fix/2026-12-13-row-tooltip`) | the row hooks are gone: the cover over the whole row, the motion it passes on to the row for the client's highlight (`SetPropagateMouseMotion`, present on WoW Forever by the owner's `/run` read), its click-through over the name, and the next-frame check against the client's own row scripts have only the headless suite behind them |
+| PANEL-3, WAY-3, TEST-3 | LibKa0s#135 G-31-follow-up (2026-12-13, RV-TC) | the three one-tab pages' tab renamed from General; WAY-3's and TEST-3's paths name the Recipe tree tab; owes a sign-off |
 | BAR-30, BAR-18 | LibKa0s#135 S-2 (2026-12-13, RV-TC) | the class-color companions on the backdrop and border are new, and BAR-18's Look layout moved to place them; the class color's draw, its precedence over the skin and the swatch's kept opacity have only the headless suite behind them; each owes a sign-off |
 | TEST-5, DIAG-4 | the LibKa0s v1.132.0 re-vendor (2026-12-13, `docs/revendor/2026-12-13-v1.132.0/`, RV-TC) | the real-name guard over test mode (LibKa0s#138) and Perf 19's `client:` and Forever `who:` lines have only the headless suite behind them; each owes a sign-off |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
