@@ -232,6 +232,10 @@ C.RECIPE_LIST = {
     PROFIT_PAD = 6, HINT_GAP = 4,   -- HINT_GAP: one space between the recipe's name and the owned-crafts hint (#1, #3)
     -- TC-37: the row tooltip's hover poll, in seconds between ticks (20 a second while the list shows).
     HOVER_POLL = 0.05,
+    -- 2026-12-14 TC-39: the poll reads each shown row's name color every NAME_RECHECK seconds and paints
+    -- it again where the client changed it; COLOR_EPS is how far apart two channels may read and still
+    -- be one color (GetTextColor at 8 bits a channel is 1/255 apart).
+    NAME_RECHECK = 0.25, COLOR_EPS = 0.01,
 }
 
 -- The reagent source badges (modules/ReagentBadges.lua): the badge's height and its drop below the
