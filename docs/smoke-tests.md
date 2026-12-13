@@ -788,14 +788,14 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   its difficulty color after the pointer leaves. Close the Professions window → `/tc probe` shows
   `Recipe row hover poll: stopped`. `/tc disable` with the window open → no tooltip, clicks still
   select. Open the list's Filter menu so it hangs over the rows and point at its entries → no
-  TradeCraft row tooltip under the menu, and an entry's own tooltip (if any) stays put. Result:
+  TradeCraft row tooltip under the menu, and an entry's own tooltip (if any) stays put. Result: passed (owner, 2026-12-13)
 - **ROWS-18. The X/Y prefix shows TradeCraft's tooltip and selects on click** (2026-12-13 TC-38, the
   owner: the prefix still showed the client's "High chance of gaining skill" tooltip). Open a
   profession and hover the X/Y prefix at a recipe row's left (the client's skill-up mark) → the
   TradeCraft row tooltip opens, the same as on the rest of the row, never the client's "chance of
   gaining skill" tooltip; the mark still draws. Click the prefix → the recipe is selected (the
   schematic on the right changes to it). `/tc disable` with the window open (the stand-down), then
-  hover the prefix → the client's own skill-up tooltip is back; `/tc enable` → ours again. Result:
+  hover the prefix → the client's own skill-up tooltip is back; `/tc enable` → ours again. Result: passed (owner, 2026-12-13)
 
 ## Reagent badges
 
@@ -1125,6 +1125,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
 | TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
 | ROWS-7 | the row tooltip on every row (2026-12-13 TC-35, branch `fix/2026-12-13-row-tooltip`) | the row hooks are gone: the cover over the whole row, the motion it passes on to the row for the client's highlight (`SetPropagateMouseMotion`, present on WoW Forever by the owner's `/run` read), its click-through over the name, and the next-frame check against the client's own row scripts have only the headless suite behind them |
-| ROWS-7, ROWS-17 | recipe rows select on click again (2026-12-13 TC-37, branch `fix/2026-12-13-row-click`) | TC-35's cover is gone: no frame of ours takes the mouse over the row, and the hover is a 0.05 s poll (`row:IsMouseOver()`) armed only while the list shows. The click reaching the client's row, the poll's feel (up to one tick's delay), the tooltip taken back from the client's SkillUps mark and the name repainted after the client's OnLeave have only the headless suite behind them; owes a sign-off |
-| ROWS-18 | the X/Y prefix takes the row's tooltip (2026-12-13 TC-38, branch `fix/2026-12-13-row-click`) | the client's `SkillUps` mark with its mouse off: the pointer and the click falling through to the row on WoW Forever, the mark still drawing, the flag surviving the client's row re-inits and the client's tooltip back after the stand-down have only the headless suite behind them; owes a sign-off |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
