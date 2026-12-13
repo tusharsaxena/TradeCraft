@@ -1,0 +1,8 @@
+TC-38 independent review (2026-12-13): PASS, no confirmed defects, no fix commit.
+- Re-apply on re-init: skillUpsMouse(row,d,false) runs on every decorated paintRow (each row init and Repaint); test re-enables the flags and re-inits -> off again. OK.
+- Restore: given back on the row going bare (pips+filter off, linked view, no recipe), RL.RestoreNames and the STAND_DOWN loop over every deco; stood-down re-init is a no-op (onRowInit latch + paintRow running() gate, tested calls==0). The client's own state is snapshotted once (d.suMouse) and cleared on restore, so a mouse-less mark stays mouse-less. OK.
+- Taint: only SetMouseMotionEnabled/SetMouseClickEnabled (fallback EnableMouse) on the insecure Professions row's SkillUps button; no SetScript/HookScript, no field written on client frames (rawget read only). OK.
+- No SkillUps: type guard returns; tested. OK.
+- Tests real: both new tests fail if skillUpsMouse is removed or the restore calls are dropped.
+- PLAUSIBLE, not confirmed (no Blizzard source to check): if the client ever changes the mark's mouse flags itself between decorate and restore, the restore writes the first snapshot back; the client sets nothing on the mark's mouse in the cited init as far as the commit documents. Smoke ROWS-18 owed.
+Gate: KA0S_KIT_CLIENT=forever lua tests/run.lua 823 passed/0 failed/1 skipped; lua tests/run.lua same; ka0s-bounded luacheck . 0 warnings / 0 errors in 127 files.
