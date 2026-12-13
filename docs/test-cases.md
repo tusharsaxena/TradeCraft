@@ -351,7 +351,7 @@ Total.
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 - recipe tree: a drop anchored to another frame saves a point against the screen
 
-### test_tree_reopen.lua (25)
+### test_tree_reopen.lua (26)
 
 - tree reopen: built from LargeSideTabButtonTemplate as the Professions window's child, Ability_Repair filling it
 - tree reopen: stays while the tree is open, checked; a click toggles the tree
@@ -366,6 +366,7 @@ Total.
 - tree reopen: with no side-tab column it stands where the docked tree starts, near the top, SIDE_DEFAULT square
 - tree reopen: in the side-tab column it takes the column's size and spacing, under the last tab
 - tree reopen: it takes the first gap in the column that holds it, and never overlaps another addon's tab on UIParent
+- tree reopen: one frame starting inside the window's edge does not pull the button under the window
 - tree reopen: a UIParent frame on the edge's line but above or below the window is not a column tab
 - tree reopen: with no room left in the column it stands where the docked tree starts
 - tree reopen: the tooltip `Open the Recipe Tree`
@@ -1021,7 +1022,7 @@ Total.
 | test_tree_view.lua | 17 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
-| test_tree_reopen.lua | 25 |
+| test_tree_reopen.lua | 26 |
 | test_tree_chrome.lua | 18 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 19 |
@@ -1060,4 +1061,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **818** |
+| **Total** | **819** |

@@ -224,7 +224,9 @@ plan's M4, and CARD with its M5.
   SkillUpForever installed, SkillUp's button), drawn exactly like them (same frame, same size, the
   icon filling it) and lit (checked) while the tree is open, in the first free slot under them: it
   overlaps none of them, nor any other addon's frame on that edge, and ForeverCore's tabs stack under
-  it. Note which addons were installed (EllesmereUI included) and where the tab stood. Hover it with the tree
+  it. Its left edge sits flush on the window's edge, level with the other tabs' left edges, never a
+  few pixels inside the window (2026-12-13 TC-36). Note which addons were installed (EllesmereUI
+  included) and where the tab stood. Hover it with the tree
   open → its tooltip reads Close the Recipe Tree; with the tree closed → Open the Recipe Tree. Click it → the tree closes, the tab stays, unlit; click again →
   the tree docks on the selected recipe, lit. Close the tree with Escape (the tree alone) and with
   `/tc hide` → the tab stays, unlit. Close the Professions window → the tab goes with it; open it
@@ -1103,3 +1105,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
 | TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
 | ROWS-7 | the row tooltip on every row (2026-12-13 TC-35, branch `fix/2026-12-13-row-tooltip`) | the row hooks are gone: the cover over the whole row, the motion it passes on to the row for the client's highlight (`SetPropagateMouseMotion`, present on WoW Forever by the owner's `/run` read), its click-through over the name, and the next-frame check against the client's own row scripts have only the headless suite behind them |
+| TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
