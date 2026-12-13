@@ -16,7 +16,7 @@ free number in its theme, and a retired number is never reused.
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..17 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17) |
-| BAR-1..29 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29) |
+| BAR-1..30 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..18 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18) |
@@ -369,9 +369,9 @@ plan's M4, and CARD with its M5.
   Bar block (Layout, Bar grows, Buttons before wrap (0 = never), Wrap grows, Icon size (px), Spacing
   (px), Padding (px), Sort the grid, Scale) and a Flyout block (Opens on, Icons grow, Column holds up
   to, Then rows of, Sort, Flyout scale (%), Gap from the bar (px), Close after leaving (seconds)); Look
-  shows Backdrop and border (Bar backdrop alone, Backdrop color beside its own Use the skin's color,
-  Bar border alone, Border color beside its own Use the skin's color, Border thickness (px, 0 = the
-  skin's)) and Slots, Category accents last. Moving Scale or Opacity here moves General's Master
+  shows Backdrop and border (Bar backdrop alone, Backdrop color beside its own Use class color with its
+  Use the skin's color on the next line, Bar border alone, Border color beside its own Use class color
+  with its Use the skin's color on the next line, Border thickness (px, 0 = the skin's)) and Slots, Category accents last. Moving Scale or Opacity here moves General's Master
   controls slider too. Turn Show the mats bar off → every other row on every tab dims, and pointing at
   one on Layout says Needs Show the mats bar (Mats bar > General). Point at Defaults → its first
   sentence names Always show, Never show, the moved mats, My categories and the category order.
@@ -468,6 +468,15 @@ plan's M4, and CARD with its M5.
   Defaults again, Yes → both are gone and every Mats bar setting is back to its default. Press Defaults,
   leave the popup open, enter combat, press Yes → a gray line says it changes out of combat and nothing
   resets. Every other page's Defaults still resets on the click. Result: pass (owner-marked 2026-12-10)
+- **BAR-30. Use class color on the backdrop and border** (LibKa0s#135 S-2). Mats bar > Look >
+  Backdrop and border: Use class color sits right of Backdrop color and of Border color, both unticked;
+  Use the skin's color sits on the line below each. Pick a half-transparent red backdrop and tick its
+  Use class color → the bar and its flyouts fill in your class's color at the red swatch's opacity,
+  with Use the skin's color still ticked; untick Use the skin's color → still the class color. Tick the
+  border's Use class color → the edge draws in your class's color. Point at Backdrop color → its tooltip
+  says it is not read while Use class color is on, except for its opacity; the swatch is never grayed
+  by it. Switch skins → the class colors stay. Untick both → the colors go back to what the skin's
+  boxes and the swatches say. Result:
 
 ## Mats tree
 
@@ -1136,5 +1145,6 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
 | TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
 | ROWS-7 | the row tooltip on every row (2026-12-13 TC-35, branch `fix/2026-12-13-row-tooltip`) | the row hooks are gone: the cover over the whole row, the motion it passes on to the row for the client's highlight (`SetPropagateMouseMotion`, present on WoW Forever by the owner's `/run` read), its click-through over the name, and the next-frame check against the client's own row scripts have only the headless suite behind them |
+| BAR-30, BAR-18 | LibKa0s#135 S-2 (2026-12-13, RV-TC) | the class-color companions on the backdrop and border are new, and BAR-18's Look layout moved to place them; the class color's draw, its precedence over the skin and the swatch's kept opacity have only the headless suite behind them; each owes a sign-off |
 | TEST-5, DIAG-4 | the LibKa0s v1.132.0 re-vendor (2026-12-13, `docs/revendor/2026-12-13-v1.132.0/`, RV-TC) | the real-name guard over test mode (LibKa0s#138) and Perf 19's `client:` and Forever `who:` lines have only the headless suite behind them; each owes a sign-off |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |

@@ -624,6 +624,13 @@ test("mats bar settings: General leads with the unheaded switch, then Visibility
         "Look holds two subsections")
     assertTrue(indexOf(look, L["Category accents"]) > indexOf(look, L["Label size"]), "the accents follow the name rows")
     assertTrue(indexOf(look, L["Backdrop color"]) == indexOf(look, L["Bar backdrop"]) + 1, "the backdrop's swatch follows its toggle")
+    -- LibKa0s#135 S-2 (options-ui-§17): Use class color sits immediately right of each swatch, and Use
+    -- the skin's color follows it onto the next line
+    for _, sw in ipairs({ L["Backdrop color"], L["Border color"] }) do
+        local at = indexOf(look, sw)
+        assertEqual(look[at + 1], L["Use class color"], sw .. ": Use class color beside it")
+        assertEqual(look[at + 2], L["Use the skin's color"], sw .. ": then Use the skin's color")
+    end
     local layout = drawnOrder(renderListsTab(B, L["Layout"]))
     assertEqual(layout[1], "# " .. L["Bar"], "Layout opens on its Bar subsection")
 end)

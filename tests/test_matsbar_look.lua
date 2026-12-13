@@ -197,6 +197,52 @@ test("mats bar: backdrop and border on or off, their colors follow the skin thro
     NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
 end)
 
+test("mats bar: Use class color draws the backdrop and border in the player's class, ahead of the skin, the stored alpha kept (LibKa0s#135 S-2)", function()
+    -- red under: no class companion beside the swatches (options-ui-§17), the skin's color ahead of a
+    -- resolved class, a class color that drops the swatch's opacity, or an unresolved class that skips
+    -- the skin for the swatch (the precedence bullet, v2.119.0)
+    local B = bags(HELD)
+    local NS, m = B.NS, B.m
+    m.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+    local f = NS.MatsBar.Frame()
+    local function skin(token) return rgba(NS.Skin.Color(token)) end
+    local function bg() return rgba(f:GetBackdropColor()) end
+    local function edge() return rgba(f:GetBackdropBorderColor()) end
+    for _, path in ipairs({ "bar.backdropColorClassColor", "bar.borderColorClassColor" }) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(row ~= nil and row.type == "bool" and row.default == false, path .. ": a bool row, off by default")
+        assertEqual(row.classColorSource, "player", path .. ": the bar is no unit's, so the player's class")
+        assertEqual(NS.GetSetting(path), false, path .. " reads its default")
+    end
+    assertEqual(NS.FindSchemaRow("bar.backdropColor").classColorSource, "player", "the swatch declares it too")
+    assertEqual(bg(), skin("bar.bg"), "off: the skin's color, as before")
+    NS.SetByPath("bar.backdropColor", { 1, 0, 0, 0.8 })
+    NS.SetByPath("bar.borderColor", { 0, 1, 0, 0.6 })
+    assertTrue(NS.SetByPath("bar.backdropColorClassColor", true), "the backdrop's class companion")
+    assertTrue(NS.SetByPath("bar.borderColorClassColor", true), "the border's")
+    assertEqual(bg(), "0.25,0.78,0.92,0.8", "the class color comes ahead of the skin, with the swatch's opacity")
+    assertEqual(edge(), "0.25,0.78,0.92,0.6", "so does the border's")
+    NS.SetByPath("bar.backdropColorFromSkin", false)
+    assertEqual(bg(), "0.25,0.78,0.92,0.8", "and ahead of the swatch")
+    NS.SetByPath("bar.backdropColorClassColor", false)
+    assertEqual(bg(), "1,0,0,0.8", "off again: the swatch")
+    assertTrue(not NS.FindSchemaRow("bar.borderColor").disabledIf(NS.FindSchemaRow("bar.borderColor")),
+        "the swatch stays live while Use class color is on (anti-pattern #74)")
+end)
+
+test("mats bar: Use class color with a class that does not resolve falls through to the skin, then the swatch", function()
+    -- red under: an unresolved class drawing white or the swatch while Use the skin's color is on
+    local B = bags(HELD)
+    local NS, m = B.NS, B.m
+    m.RAID_CLASS_COLORS = {}
+    local f = NS.MatsBar.Frame()
+    NS.SetByPath("bar.borderColor", { 0, 1, 0, 0.6 })
+    NS.SetByPath("bar.borderColorClassColor", true)
+    assertEqual(rgba(f:GetBackdropBorderColor()), rgba(NS.Skin.Color("bar.border")), "the skin's color")
+    NS.SetByPath("bar.borderColorFromSkin", false)
+    assertEqual(rgba(f:GetBackdropBorderColor()), "0,1,0,0.6", "then the stored swatch")
+end)
+
 test("mats bar: a skin's real border style wins over Bar border, read through S.BarBorder", function()
     -- red under: the stored toggle checked ahead of S.BarBorder (skinning-§6), so a real style is
     -- lost while Bar border is off

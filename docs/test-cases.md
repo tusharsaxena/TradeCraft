@@ -586,7 +586,7 @@ Total.
 - mats bar: an open flyout takes a bag change's new stacks without the bar being laid again
 - mats bar: the grid keeps its slots through a bag change of counts alone
 
-### test_matsbar_look.lua (13)
+### test_matsbar_look.lua (15)
 
 - mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
 - mats bar: the bar's backdrop paints bar.bg and bar.border
@@ -594,6 +594,8 @@ Total.
 - mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
 - mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
 - mats bar: backdrop and border on or off, their colors follow the skin through a companion, a custom color survives a skin switch, the companion returns to skin
+- mats bar: Use class color draws the backdrop and border in the player's class, ahead of the skin, the stored alpha kept (LibKa0s#135 S-2)
+- mats bar: Use class color with a class that does not resolve falls through to the skin, then the swatch
 - mats bar: a skin's real border style wins over Bar border, read through S.BarBorder
 - mats bar: the category accents keep their hue under every skin (skinning-§9 meaning colors)
 - mats bar: an item's quality falls back to GetItemInfo's third answer
@@ -1037,7 +1039,7 @@ Total.
 | test_prices.lua | 5 |
 | test_matsbar.lua | 38 |
 | test_matsbar_layout.lua | 19 |
-| test_matsbar_look.lua | 13 |
+| test_matsbar_look.lua | 15 |
 | test_matsbar_items.lua | 15 |
 | test_waypoint.lua | 14 |
 | test_tooltip.lua | 20 |
@@ -1066,4 +1068,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **824** |
+| **Total** | **826** |

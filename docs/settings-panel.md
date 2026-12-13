@@ -105,12 +105,15 @@ the same tail.
     (seconds) (`bar.flyCloseDelay`, 0 to 2).
 - **Look** (tab).
   - *Backdrop and border*: Bar backdrop (`bar.backdrop`, alone on its line), Backdrop color
-    (`bar.backdropColor`) beside its Use the skin's color (`bar.backdropColorFromSkin`), Bar border
-    (`bar.border`, alone on its line), Border color (`bar.borderColor`) beside its Use the skin's color
-    (`bar.borderColorFromSkin`), Border thickness (px, 0 = the skin's) (`bar.borderSize`, 0 to 8; 0
-    follows the skin's bar border). Each swatch opens its own line (`startsLine`), so a later Use class
-    color companion (options-ui-§17, an open side finding) can take the cell right of the swatch.
-    Each companion starts on (the skin's `bar.bg` or
+    (`bar.backdropColor`) beside its Use class color (`bar.backdropColorClassColor`), its Use the skin's
+    color (`bar.backdropColorFromSkin`) on the next line, Bar border (`bar.border`, alone on its line),
+    Border color (`bar.borderColor`) beside its Use class color (`bar.borderColorClassColor`), its Use
+    the skin's color (`bar.borderColorFromSkin`) on the next line, Border thickness (px, 0 = the skin's)
+    (`bar.borderSize`, 0 to 8; 0 follows the skin's bar border). Each swatch opens its own line
+    (`startsLine`), its Use class color immediately to its right (options-ui-§17, LibKa0s#135 S-2):
+    off by default, the player's class (the bar is no unit's), first ahead of the skin's color, the
+    swatch's opacity kept and the swatch never dimmed by it.
+    Each Use the skin's color starts on (the skin's `bar.bg` or
     `bar.border` draws, the swatch stays live and is not read); off, the swatch's color draws and
     survives a skin switch; on again, the row is back on the skin with nothing else reset. A skin
     with a real border style draws it while the thickness is 0, so Bar border reads ticked and is
