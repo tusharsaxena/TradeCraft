@@ -708,12 +708,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   / needed (`4/2` in green when held in full, `0/1` in gold when short), and no other text. A green
   `×N` row shows every reagent checked; a blue `+N` row the reagents it is short of crossed. A row
   with no pip shows only the client's own behavior. Click the row → the recipe is selected, as before;
-  the client's own row hover still shows. `/tc disable` → no tooltip. Round 5: this was silent on
-  WoW Forever; run `/tc probe` after hovering a few rows and note the Recipe row tooltip re-hooks
-  count (above 0 confirms the client re-sets the row's OnEnter). 2026-12-08 TC-34: scroll the list up
-  and down a few times, then hover one row → the tooltip opens once, laid out once; `/tc probe` shows
-  Recipe rows at the re-hook cap 0 with no other addon hooking the rows (a nonzero count with one
-  says that addon hooks them after TradeCraft, and the tooltip still opens once). Result:
+  the client's own row hover still shows. `/tc disable` → no tooltip. 2026-12-13 TC-35 (the tooltip
+  showed on some rows and not others): craft a few times and scroll the list up and down well past
+  ten screens, then point at every visible recipe row in turn, including ones you have not pointed at
+  since opening the window → the tooltip opens on every one, once, laid out once; the row under the
+  pointer still shows the client's highlight, and its name keeps its difficulty color after the
+  pointer leaves. A long name the client cuts short shows the TradeCraft tooltip, not the client's
+  name tooltip. `/tc probe` shows `Frame.SetPropagateMouseMotion: function`. Result:
 - **ROWS-8. The pip's difficulty color** (round 5). On a profession with recipes across the skill
   bands, the pip's number reads in the recipe's band color at your skill (Mageweave Bandage yellow
   when it is yellow in the list): orange, yellow, green, gray, the same colors as the card's skill
@@ -1101,3 +1102,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TEST-1..4, LOC-1 | the test and sim mode re-look (2026-12-09, `docs/test-sim/2026-12-09/`) | TEST-2, TEST-3 and TEST-4 are new (the shopping window in test mode, TS-5; the waypoint arrow's sample under a host strip, TS-6; Reset all settings ending test mode, which it did not before TS-11's fix); TEST-1 was rewritten for each reagent row's own sample lists (TS-1) the bar's sample (the player's order, Herb's overflow and grayed mat, a four-digit count, two qualities: TS-3, TS-4, TS-9, TS-10) the *Ready to craft* toast's preview (TS-7) and the gathered and crafted tooltip samples (TS-8); LOC-1 for the tooltip sample's three lines (TS-2) and the reagent sample's zones read by uiMapID (TS-13), whose ids are unverified on WoW Forever; each owes a sign-off |
 | BAR-29 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-26) | the popup in front of the Mats bar page's Defaults and its combat refusal on the press and the accept have only the headless suite behind them; owes a sign-off |
 | TEST-3 | the LibKa0s v1.130.0 re-vendor (2026-12-09, `docs/revendor/2026-12-09-v1.130.0/`, G-20) | the waypoint arrow's sample band is now the library's (`sampleStrip`), hidden by the arrow's own HideSample and Suspend; its look, its single band and its hide on `/tc disable` have only the headless suite behind them; owes a sign-off |
+| ROWS-7 | the row tooltip on every row (2026-12-13 TC-35, branch `fix/2026-12-13-row-tooltip`) | the row hooks are gone: the cover over the whole row, the motion it passes on to the row for the client's highlight (`SetPropagateMouseMotion`, present on WoW Forever by the owner's `/run` read), its click-through over the name, and the next-frame check against the client's own row scripts have only the headless suite behind them |

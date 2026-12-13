@@ -142,11 +142,13 @@ function PR.RecipeRows()
              ("  %s: %s"):format(L["Profession skill"], skill and tostring(skill) or L["unreadable"]) }
 end
 
--- A NS.RecipeList counter by name (Rehooks, RehookCapped), 0 without the module or the counter.
-local function listCounter(name)
-    local list = NS.RecipeList
-    local read = list and list[name]
-    return read and read() or 0
+-- Whether this client's frames pass mouse motion on (Frame:SetPropagateMouseMotion), which the recipe
+-- row's cover leans on for the client's own row highlight (TC-35): read on a throwaway frame, as
+-- Compat.PathType reads a path ("function", else "missing").
+local function propagates()
+    local ok, f = pcall(CreateFrame, "Frame")
+    local fn = ok and type(f) == "table" and f.SetPropagateMouseMotion or nil
+    return fn ~= nil and type(fn) or "missing"
 end
 
 --- The report's lines, in order (the suite reads them).
@@ -161,8 +163,7 @@ function PR.Lines()
     local slot = slotFields and table.concat(slotFields, ", ") or L["no recipe selected yet"]
     out[#out + 1] = ("  %s: %s"):format(L["Reagent slot fields"], slot)
     for _, row in ipairs(PR.RecipeRows()) do out[#out + 1] = row end
-    out[#out + 1] = ("  %s: %d"):format(L["Recipe row tooltip re-hooks"], listCounter("Rehooks"))
-    out[#out + 1] = ("  %s: %d"):format(L["Recipe rows at the re-hook cap"], listCounter("RehookCapped"))
+    out[#out + 1] = ("  %s: %s"):format(L["Frame.SetPropagateMouseMotion"], propagates())
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

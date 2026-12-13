@@ -210,10 +210,10 @@ Total.
 
 ### test_recipe_list_tip.lua (11)
 
-- recipe list: the row tooltip survives the client re-setting the row's OnEnter, hooked once per script
-- recipe list: another addon hooking the row after TradeCraft never stacks the row tooltip, and the re-hooks are capped
+- recipe list: the row tooltip opens however often the client re-sets the row's scripts, and nothing hooks the row
+- recipe list: the client's own OnEnter taking GameTooltip after ours gets the row tooltip back the next frame
 - recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
-- recipe list: the prefix area under the pointer shows the row's tooltip, not the client's skill-up one
+- recipe list: the whole row under the pointer shows the row's tooltip, not the client's skill-up one
 - recipe list: the row tooltip carries a mini skill bar under the reagents, none without thresholds
 - recipe list: the row tooltip opens left of the Professions window, the docked tree in its group
 - recipe list: RL.Fit cuts a line to a width with an ellipsis, keeping a suffix
