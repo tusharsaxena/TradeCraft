@@ -70,8 +70,8 @@ TradeCraft also counts your bank and your other characters. A pale blue `×N` af
 many you could make from everything you own, with a bank or alts icon saying where the rest sits.
 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb` (or Mining,
-Skinning and so on), `Vendor · 60c` with the cheapest price, or `Crafted` when one of your
-professions makes it. Hover the tag for the nearest vendor, the creature that drops it most, the
+Skinning and so on), with its auction house value in coins when Auctionator has scanned it,
+`Vendor ·` and the cheapest price in coins, or `Crafted` when one of your professions makes it. Hover the tag for the nearest vendor, the creature that drops it most, the
 node or the recipe. Under the reagents, **Recipe tree ›** and **+ Shopping list** send the recipe to
 those two windows.
 

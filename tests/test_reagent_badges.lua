@@ -112,7 +112,10 @@ end
 local function setup(opts)
     opts = opts or {}
     local P
-    local c = Core.new(T, { inCombat = opts.inCombat, mock = function(m) P = professions(m, opts) end })
+    local c = Core.new(T, { inCombat = opts.inCombat, mock = function(m)
+        P = professions(m, opts)
+        if opts.mock then opts.mock(m) end
+    end })
     local data = FDBK.fixture()
     if opts.edit then opts.edit(data) end
     c.fdb = FDBK.install(c.m, { preset = opts.preset or "present", client = "forever", data = data })
@@ -180,6 +183,54 @@ test("reagent badges: badge per kind", function()
     assertEqual(color(bar), (NS.SkinColor("tc.badgeCrafted")), "crafted's token")
     assertEqual(color(herb), (NS.SkinColor("tc.badgeGathered")), "gathered's token")
     assertEqual(color(ore), (NS.SkinColor("tc.badgeVendor")), "vendor's token")
+    c.done()
+end)
+
+-- The client's coin string and Auctionator's price read, as a case wants them (TC-5).
+local function coins(m) m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end } end
+local function auction(prices)
+    return function(m)
+        coins(m)
+        m.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id) return prices[id] end } } }
+    end
+end
+
+test("reagent badges: a gathered reagent carries its auction value in coins, none without a price (TC-5)", function()
+    -- red under: no auction value on a gathered badge, a placeholder or a zero when Auctionator has no
+    -- price, or the plain-text money in place of the coin icons
+    local c, P = setup({ mock = auction({ [I.herb] = 12345 }), edit = function(d) d.vend[F.blade] = { F.vendor } end })
+    local L = c.NS.L
+    local herb, blade = P.slot(I.herb), P.slot(F.blade)
+    P.select(I.dagger)
+    assertEqual(badge(c, herb), L["%s · %s"]:format(L["Gathered · %s"]:format(L["Herb"]), "<coins 12345>"),
+        "gathered, its subtype and its auction value in coins")
+    assertEqual(badge(c, blade), L["Gathered · %s"]:format(L["Mob drop"]), "no scan: today's text, no placeholder")
+    c.done()
+    c = setup({ mock = coins })
+    herb = c.P.slot(I.herb)
+    c.P.select(I.dagger)
+    assertEqual(badge(c, herb), L["Gathered · %s"]:format(L["Herb"]), "no Auctionator: today's text")
+    c.done()
+end)
+
+test("reagent badges: a vendor reagent's price is drawn in coins (TC-5)", function()
+    -- red under: the plain-text money ("60c") where the client draws coins
+    local c, P = setup({ mock = coins })
+    local ore = P.slot(F.ore)
+    P.select(I.dagger)
+    assertEqual(badge(c, ore), c.NS.L["Vendor · %s"]:format("<coins 60>"), "vendor, its price in coins")
+    c.done()
+end)
+
+test("reagent badges: Format.Coins draws coins, the plain money without the client's read (TC-5)", function()
+    -- red under: a missing coin read raising, or a loss losing its sign
+    local c = setup({ mock = coins })
+    local Format = c.NS.Format
+    assertEqual(Format.Coins(267), "<coins 267>", "the client's coin string")
+    assertEqual(Format.Coins(-267), c.NS.L["-%s"]:format("<coins 267>"), "a loss keeps its sign")
+    assertTrue(c.NS.TreeCard.Coins == Format.Coins, "the card's helper is the same one")
+    c.m.C_CurrencyInfo = nil
+    assertEqual(Format.Coins(267), "2s 67c", "the plain money as the fallback")
     c.done()
 end)
 
