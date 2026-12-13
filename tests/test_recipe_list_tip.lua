@@ -76,6 +76,60 @@ test("recipe list: the client's own OnEnter taking GameTooltip after ours gets t
     c.fake.restore()
 end)
 
+test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent", function()
+    -- red under: a tooltip on the pip alone (round 4, the owner: "anywhere on the recipe name row"),
+    -- commentary lines, a header that is not the recipe's name, a reagent line with no mark or count
+    -- or in another color than the tree's Have column, a field written onto the Blizzard row, or a
+    -- tooltip on a row with no pip
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local RL = NS.RecipeList
+    c.bags[I.bar], c.bags[I.herb], c.bags[I.vial] = 5, 3, 0
+    local dagger, potion = P.row(I.dagger), P.row(I.potion)
+    potion.Label:SetText("Fixture Potion")
+    dagger.Label:SetText("Fixture Dagger")
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, hide, seen, hidden = Tip.ShowLines, Tip.HideFor, nil, 0
+    Tip.ShowLines = function(el, title, lines, kind) seen = { el = el, title = title, lines = lines, kind = kind } end
+    Tip.HideFor = function() hidden = hidden + 1 end
+    hover(c, potion, "OnEnter")
+    assertTrue(seen ~= nil and seen.el == potion, "the hover shows it")
+    assertEqual(seen.title, L["%s (%s)"]:format("Fixture Potion", "1/2"), "titled with the recipe and its pip")
+    assertEqual(seen.kind, "body", "beside the Professions window")
+    local facts = NS.RecipeFacts:Get(I.potion)
+    assertEqual(#seen.lines, #facts.reagents + 2, "the header's gap, a line per reagent, then the vendor profit")
+    assertEqual(seen.lines[1], " ", "the header's gap (round 5c)")
+    local colors = {}
+    for i, slot in ipairs(facts.reagents) do
+        local line, have = seen.lines[i + 1], NS.Counts:Have(slot.item)
+        local ok = have >= slot.count
+        assertEqual(line.right, L["%d/%d"]:format(have, slot.count), "reagent " .. i .. ": held/needed")
+        assertEqual(line.rightToken, ok and "tc.pipFull" or "tc.pipPartial", "reagent " .. i .. ": the Have color")
+        assertTrue(line.left:find(ok and "ReadyCheck%-Ready" or "ReadyCheck%-NotReady") ~= nil, "reagent " .. i .. ": its mark")
+        colors[#colors + 1] = line.rightToken
+    end
+    local joined = table.concat(colors, ",")
+    assertTrue(joined:find("tc.pipFull", 1, true) and joined:find("tc.pipPartial", 1, true), "one reagent held, one short")
+    hover(c, potion, "OnLeave")
+    assertEqual(hidden, 1, "the leave hides it")
+    seen = nil
+    hover(c, dagger, "OnEnter")
+    assertEqual(seen.title, L["%s (%s)"]:format("Fixture Dagger", "×2"), "a craftable recipe: its count")
+    local enchant = P.row(I.enchant)
+    seen = nil
+    hover(c, enchant, "OnEnter")
+    assertTrue(seen ~= nil and seen.title:find("0/", 1, true) ~= nil, "nothing held: the tooltip still shows, 0/N (round 5b)")
+    assertEqual((RL.PipTip({ state = "none", total = 0 }, nil, "X")), "X", "no reagents: the name alone")
+    local title = RL.PipTip({ state = "sub", now = 0, extra = 3, satisfied = 0, total = 2 }, I.dagger, "X")
+    assertEqual(title, L["%s (%s)"]:format("X", "+3"), "sub")
+    NS.SetByPath("enabled", false)
+    seen = nil
+    hover(c, potion, "OnEnter")
+    assertEqual(seen, nil, "nothing while stood down")
+    Tip.ShowLines, Tip.HideFor = real, hide
+    c.fake.restore()
+end)
+
 test("recipe list: the whole row under the pointer shows the row's tooltip, not the client's skill-up one", function()
     -- red under: the client's SkillUps tooltip ("Guaranteed chance of gaining 1 skill ups") over the
     -- pip (round 5b), a cover that eats the row's click, or one short of the row (TC-35: the name and
