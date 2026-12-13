@@ -222,6 +222,98 @@ test("recipe list: clicks reach the row: no frame of ours over the row takes the
     c.fake.restore()
 end)
 
+-- The client's SkillUps mark on a row (Blizzard_ProfessionsRecipeList.xml:140): a Button child that
+-- records its mouse flags; `split` false gives it EnableMouse alone (an older client).
+local function skillUps(c, row, split)
+    local su = c.m.CreateFrame("Button", nil, row)
+    local st = { motion = true, click = true, calls = 0 }
+    rawset(su, "EnableMouse", function(_, v) st.motion, st.click, st.calls = v, v, st.calls + 1 end)
+    rawset(su, "IsMouseEnabled", function() return st.motion or st.click end)
+    if split ~= false then
+        rawset(su, "SetMouseMotionEnabled", function(_, v) st.motion, st.calls = v, st.calls + 1 end)
+        rawset(su, "SetMouseClickEnabled", function(_, v) st.click = v end)
+        rawset(su, "IsMouseMotionEnabled", function() return st.motion end)
+        rawset(su, "IsMouseClickEnabled", function() return st.click end)
+    else
+        rawset(su, "SetMouseMotionEnabled", false)   -- hides the kit frame's own method
+        rawset(su, "SetMouseClickEnabled", false)   -- hides the kit frame's own method
+    end
+    row.SkillUps = su
+    return su, st
+end
+
+test("recipe list: the client's SkillUps mark takes no mouse on a decorated row, again on each re-init, and gets it back bare and on the stand-down", function()
+    -- red under: the mark keeping its mouse (2026-12-13 TC-38, the owner: hovering the X/Y prefix
+    -- showed the client's "High chance of gaining skill" tooltip, not TradeCraft's, and the click
+    -- there went to the mark, not the row)
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row, data = P.make(I.dagger)
+    local su, st = skillUps(c, row)
+    P.init(row, data)
+    assertTrue(st.motion == false and st.click == false, "decorated: the mark's motion and clicks off")
+    assertTrue(su:GetScript("OnEnter") == nil and rawget(row, "__tc") == nil, "a flag only: no script, no field")
+    st.motion, st.click = true, true   -- the client's own init on a reused row turning it on again
+    P.init(row, data)
+    assertTrue(st.motion == false and st.click == false, "re-init: off again")
+    -- the prefix hover: the pointer falls through to the row, which holds the focus
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, hide, seen = Tip.ShowLines, Tip.HideFor, nil
+    Tip.ShowLines = function(el) seen = el end
+    Tip.HideFor = function() end
+    local realFoci = rawget(_G, "GetMouseFoci")
+    rawset(_G, "GetMouseFoci", function() return { row } end)
+    hover(c, row, "OnEnter")
+    assertTrue(seen == row, "the prefix: the row's tooltip, TradeCraft's")
+    rawset(_G, "GetMouseFoci", realFoci)
+    hover(c, row, "OnLeave")
+    -- the row going bare (pips and the filter off): the client's mouse back
+    NS.SetByPath("list.pips", false)
+    NS.RecipeList:Repaint()
+    assertTrue(st.motion == true and st.click == true, "bare: the mark's own mouse back")
+    NS.SetByPath("list.pips", true)
+    NS.RecipeList:Repaint()
+    assertTrue(st.motion == false and st.click == false, "decorated again: off")
+    -- the stand-down gives it back, the stand-up takes it again
+    NS.SetByPath("enabled", false)
+    assertTrue(st.motion == true and st.click == true, "stood down: the mark's own mouse back")
+    st.calls = 0
+    P.init(row, data)
+    assertEqual(st.calls, 0, "stood down: a re-init leaves the mark alone")
+    NS.SetByPath("enabled", true)
+    P.init(row, data)
+    assertTrue(st.motion == false and st.click == false, "stood up: off again")
+    -- RestoreNames gives it back too
+    NS.RecipeList.RestoreNames()
+    assertTrue(st.motion == true and st.click == true, "RestoreNames: back")
+    Tip.ShowLines, Tip.HideFor = real, hide
+    c.fake.restore()
+end)
+
+test("recipe list: a mark with EnableMouse alone, a mark whose mouse was off, and a row with no mark", function()
+    -- red under: a call the client lacks, a mark the client left mouse-less turned on by the
+    -- give-back, or an error on a row with no SkillUps child (TC-38)
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row, data = P.make(I.dagger)
+    local _, st = skillUps(c, row, false)
+    P.init(row, data)
+    assertTrue(st.motion == false and st.click == false, "EnableMouse alone: off")
+    local off, offData = P.make(I.potion)
+    local _, st2 = skillUps(c, off)
+    st2.motion, st2.click = false, false   -- the client left it without mouse
+    P.init(off, offData)
+    local bare, bareData = P.make(I.enchant)
+    P.init(bare, bareData)
+    assertTrue(NS.RecipeList.Deco(bare).holder:IsShown(), "no mark: decorated all the same")
+    NS.SetByPath("enabled", false)
+    assertTrue(st.motion == true and st.click == true, "EnableMouse alone: back on the stand-down")
+    assertTrue(st2.motion == false and st2.click == false, "a mark the client left off stays off")
+    c.fake.restore()
+end)
+
 test("recipe list: the hover poll follows the pointer from row to row and runs only while the list shows and the addon stands up", function()
     -- red under: a poll that keeps the old row's tooltip on a new row, misses the leave, runs while
     -- the Professions list is hidden or the addon stood down (a per-frame cost nobody sees), or

@@ -28,9 +28,18 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   table, never on the row, and given back with no band, with the row bare and on the stand-down.
   Round 5d adds one more of the same kind: the alpha of the row's `Count` (the client's `[N]` after
   the name), 0 while our pip shows, the client's alpha kept in the side table and given back with
-  pips off, the row bare and on the stand-down; its text is never touched. A
-  frame of ours over the row's prefix (parented to our holder) takes the pointer's motion, clicks
-  passing through. The tooltip's mini skill bar is a frame of ours parented to GameTooltip (creating
+  pips off, the row bare and on the stand-down; its text is never touched. 2026-12-13 TC-38 adds
+  the last of the kind: the mouse flag of the row's `SkillUps` button (the client's skill-up mark,
+  the X/Y prefix at the row's left), off while the row is decorated (`SetMouseMotionEnabled(false)`
+  and `SetMouseClickEnabled(false)`, else `EnableMouse(false)`), so the pointer falls through to the
+  row: the client's "chance of gaining skill" tooltip never opens there, the poll shows ours, and a
+  click on the prefix selects the recipe. It is applied again on each row init, and the client's own
+  state (read first, kept in the side table, never on the row) is given back with the row bare and
+  on the stand-down. Why it does not taint: the mark is an insecure, unprotected client frame, a
+  mouse flag is frame state the client's Lua never reads back as a value, and no script is set or
+  hooked and no field is written, so nothing of ours runs in the client's execution path; the
+  setters work in combat on an unprotected frame. The poll's take-back of GameTooltip from the mark
+  stays as a safety net. No frame of ours covers the prefix. The tooltip's mini skill bar is a frame of ours parented to GameTooltip (creating
   a child writes no field on it), hidden on the row's leave and by one `HookScript("OnHide")`
   post-hook on GameTooltip, made once. The Recipe tree
   (v0.2.0's M2) is one window of ours, always parented to UIParent; docked, it is only anchored to

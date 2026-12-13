@@ -208,13 +208,15 @@ Total.
 - recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
 - recipe list: every pip draws in one pinned font and size, ×N and a/b alike
 
-### test_recipe_list_tip.lua (13)
+### test_recipe_list_tip.lua (15)
 
 - recipe list: the row tooltip opens however often the client re-sets the row's scripts, and nothing hooks the row
 - recipe list: the client's own OnEnter taking GameTooltip from the row gets the row tooltip back on the next tick
 - recipe list: a menu or window over the row holds the mouse focus: no row tooltip, nothing taken from it
 - recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
 - recipe list: clicks reach the row: no frame of ours over the row takes the mouse, and no row script is ours
+- recipe list: the client's SkillUps mark takes no mouse on a decorated row, again on each re-init, and gets it back bare and on the stand-down
+- recipe list: a mark with EnableMouse alone, a mark whose mouse was off, and a row with no mark
 - recipe list: the hover poll follows the pointer from row to row and runs only while the list shows and the addon stands up
 - recipe list: the row tooltip carries a mini skill bar under the reagents, none without thresholds
 - recipe list: the row tooltip opens left of the Professions window, the docked tree in its group
@@ -1018,7 +1020,7 @@ Total.
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 32 |
-| test_recipe_list_tip.lua | 13 |
+| test_recipe_list_tip.lua | 15 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 17 |
@@ -1063,4 +1065,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **821** |
+| **Total** | **823** |

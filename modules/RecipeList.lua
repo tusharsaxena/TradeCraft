@@ -19,7 +19,7 @@ local addonName, NS = ...
 --   Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:23,41  node:GetData().recipeInfo
 --   Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.xml:32  FilterDropdown, TOPRIGHT
 --     (-8, -9) of the list; :53-59 SearchBox, its RIGHT on the dropdown's LEFT; :140 the row's
---     SkillUps button at the row's LEFT; :178 Label, LEFT on SkillUps' RIGHT + 4; :184 Count.
+--     SkillUps button at the row's LEFT (its mouse off while the row is ours, TC-38); :178 Label, LEFT on SkillUps' RIGHT + 4; :184 Count.
 --   Blizzard_Professions/Blizzard_ProfessionsCrafting.xml:135-148  RecipeList 274 wide, the
 --     SchematicForm 2 px to its right (so nothing of ours may hang off the list's right edge).
 --
@@ -62,8 +62,11 @@ local addonName, NS = ...
 -- is no longer the row (the client's own OnEnter, or its SkillUps mark, took it), and the row just left
 -- has its name painted again on the next tick, after the client's own OnLeave reset its color. The
 -- row's clicks, highlight and scripts are the client's alone. The tooltip shows on EVERY decorated
--- recipe row (round 5b, the owner: the name alone as its title with no pip), over the prefix too,
--- where the client's SkillUps mark showed its own tooltip. Under the reagents, the recipe card's
+-- recipe row (round 5b, the owner: the name alone as its title with no pip), over the prefix too:
+-- 2026-12-13 TC-38 (the owner: the X/Y prefix still showed the client's "High chance of gaining skill"
+-- tooltip) turns the mouse off on the client's SkillUps button of every decorated row (skillUpsMouse:
+-- a mouse flag, its own state kept in `d` and given back with the row bare and on the stand-down), so
+-- the pointer falls through to the row: our tooltip there, and a click on the prefix selects. Under the reagents, the recipe card's
 -- skill bar (NS.TreeCardBar) at C.RECIPE_LIST.TIP_BAR_SCALE in room TIP_BAR_LINES blank lines reserve: our frame, GameTooltip's
 -- child, hidden on the row's leave and by a one-time HookScript post-hook on GameTooltip's OnHide.
 -- It opens LEFT of the Professions window first (`place.prefer`, the owner's ruling: an accepted
@@ -662,6 +665,50 @@ local function showCount(row, d, show)
     end
 end
 
+-- The client's skill-up mark (the row's `SkillUps` button, Blizzard_ProfessionsRecipeList.xml:140, the
+-- X/Y prefix at the row's left) takes no mouse while the row is ours (2026-12-13 TC-38, the owner: the
+-- prefix showed the client's "High chance of gaining skill" tooltip, not the row's): the pointer falls
+-- through to the row, so the poll shows our tooltip there and a click on the prefix selects the
+-- recipe. The mark still draws. A mouse flag on an insecure client frame, no script and no field
+-- (docs/taint.md): its own state is read once and kept in `d`, and given back with the row bare, on
+-- RL.RestoreNames and on the stand-down. Applied again on every paint (each row init), as the client
+-- may set it again on a reused row.
+local function mouseState(f)
+    if type(f.IsMouseMotionEnabled) == "function" and type(f.IsMouseClickEnabled) == "function" then
+        return f:IsMouseMotionEnabled() ~= false, f:IsMouseClickEnabled() ~= false
+    end
+    if type(f.IsMouseEnabled) == "function" then
+        local on = f:IsMouseEnabled() ~= false
+        return on, on
+    end
+    return true, true
+end
+
+local function setMouse(f, motion, click)
+    if type(f.SetMouseMotionEnabled) == "function" and type(f.SetMouseClickEnabled) == "function" then
+        f:SetMouseMotionEnabled(motion)
+        f:SetMouseClickEnabled(click)
+        return true
+    end
+    if type(f.EnableMouse) == "function" then
+        f:EnableMouse(motion or click)
+        return true
+    end
+    return false
+end
+
+local function skillUpsMouse(row, d, on)
+    local su = rawget(row, "SkillUps") or row.SkillUps
+    if type(su) ~= "table" then return end
+    if on then
+        if d.suMouse then setMouse(su, d.suMouse[1], d.suMouse[2]) end
+        d.suMouse = nil
+        return
+    end
+    local kept = d.suMouse or { mouseState(su) }   -- the client's own, read before ours goes on
+    if setMouse(su, false, false) then d.suMouse = kept end
+end
+
 local function restoreName(row, d)
     local label = row.Label
     if d.ours and d.host and label then
@@ -690,6 +737,7 @@ function RL.RestoreNames()
     for row, d in pairs(deco) do
         restoreName(row, d)
         showCount(row, d, true)
+        skillUpsMouse(row, d, true)
     end
 end
 
@@ -786,6 +834,7 @@ local function paintRow(row, data)
             d.holder:Hide()
             restoreName(row, d)
             showCount(row, d, true)
+            skillUpsMouse(row, d, true)
         end
         return
     end
@@ -799,6 +848,7 @@ local function paintRow(row, data)
     tintFill(d.dim, "tc.dim")
     d.dim:SetShown(NS.State.listFilter == true and not craftable)
     d.holder:Show()
+    skillUpsMouse(row, d, false)
     paintName(row, d)
 end
 
@@ -1103,6 +1153,7 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
         d.holder:Hide()
         restoreName(row, d)
         showCount(row, d, true)
+        skillUpsMouse(row, d, true)
     end
     disarm()
     hideTipBar()
