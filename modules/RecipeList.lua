@@ -55,7 +55,9 @@ local addonName, NS = ...
 -- on `watcher`, our mouse-less frame on the list, armed only while the list shows and the addon stands
 -- up (the list's OnShow and the stand-up arm it; the list's hide, the stand-down and a tick that finds
 -- the list gone stop it, so a closed window costs nothing). Every C.RECIPE_LIST.HOVER_POLL seconds it
--- finds the decorated, shown row under the pointer (row:IsMouseOver()): a new row gets the tooltip and
+-- finds the decorated, shown row under the pointer (row:IsMouseOver(), and the mouse focus the row or
+-- its child, NS.Compat.MouseFocusWithin, so a menu or window over the row keeps its own tooltip;
+-- the TC-37 review): a new row gets the tooltip and
 -- the old one its leave; while the pointer stays, the tooltip is shown again when GameTooltip's owner
 -- is no longer the row (the client's own OnEnter, or its SkillUps mark, took it), and the row just left
 -- has its name painted again on the next tick, after the client's own OnLeave reset its color. The
@@ -492,12 +494,16 @@ local hoveredID
 local leftRow           -- the row the pointer just left: its name painted again on the next tick
 local since = 0         -- seconds since the last tick
 
--- Whether the pointer is on `row`: shown with every parent, and under the pointer (a rect read).
+-- Whether the pointer is on `row`: shown with every parent, under the pointer (a rect read), and the
+-- mouse focus the row or one of its children (TC-37 review: a rect read alone answers true under the
+-- filter menu or a window laid over the list, and the poll would take GameTooltip from it every
+-- tick). With no focus read (NS.Compat.MouseFocusWithin answers nil), the rect alone.
 local function underPointer(row)
     if type(row.IsVisible) ~= "function" or type(row.IsMouseOver) ~= "function" then return false end
     if row:IsVisible() ~= true then return false end
     local ok, over = pcall(row.IsMouseOver, row)
-    return ok and over == true
+    if not (ok and over == true) then return false end
+    return NS.Compat.MouseFocusWithin(row) ~= false
 end
 
 -- The decorated recipe row under the pointer, or nil (a header, a bare row, or off the list).

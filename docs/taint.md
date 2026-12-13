@@ -18,7 +18,9 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   over the row with its clicks off and the motion passed on, held the mouse focus on WoW Forever and
   the row's clicks were lost). The hover is found by a throttled poll: one OnUpdate on `watcher`, our
   mouse-less frame on the list, every `C.RECIPE_LIST.HOVER_POLL` (0.05 s) while the list shows and
-  the addon stands up, reading `row:IsMouseOver()` on the decorated rows (a read, nothing written).
+  the addon stands up, reading `row:IsMouseOver()` on the decorated rows and `GetMouseFoci()` for
+  the one under the pointer (`Compat.MouseFocusWithin`: the focus must be the row or its child, so a
+  menu or window over the row keeps the pointer and its tooltip; reads, nothing written).
   The row's scripts, clicks and highlight are the client's alone, and the poll only calls
   LibKa0s-Tooltip-1.0 (it is stopped while stood down and while the list is hidden). Round 5b: the one call
   on the client's row is its Label's text color (the recipe's difficulty color), a color call as a

@@ -454,6 +454,31 @@ function Compat.FrameTime()
     return plainNumber(t)
 end
 
+--- Whether the frame that holds the mouse focus (the topmost of GetMouseFoci(), both clients) is
+--- `frame` or one of its children: true or false, or nil when the focus cannot be read (no
+--- GetMouseFoci, a raise, a non-table answer, a forbidden frame on the walk), and the caller falls
+--- back on its own read. The recipe row's hover poll (TC-37 review): a rect test alone answers true
+--- under a menu or a window laid over the row.
+--- @return boolean|nil
+function Compat.MouseFocusWithin(frame)
+    local fn = GetMouseFoci
+    if type(fn) ~= "function" or frame == nil then return nil end
+    local ok, foci = pcall(fn)
+    if not ok or type(foci) ~= "table" then return nil end
+    local f = foci[1]
+    if f == nil then return false end
+    local walked, within = pcall(function()
+        for _ = 1, 16 do
+            if f == nil then return false end
+            if rawequal(f, frame) then return true end
+            f = type(f.GetParent) == "function" and f:GetParent() or nil
+        end
+        return false
+    end)
+    if not walked then return nil end
+    return within
+end
+
 local STRATA_NAMES = { BACKGROUND = true, LOW = true, MEDIUM = true, HIGH = true, DIALOG = true,
     FULLSCREEN = true, FULLSCREEN_DIALOG = true, TOOLTIP = true }
 

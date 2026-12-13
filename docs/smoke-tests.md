@@ -787,7 +787,8 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   pointer, and moving from row to row switches the tooltip; off the list it closes. The name keeps
   its difficulty color after the pointer leaves. Close the Professions window → `/tc probe` shows
   `Recipe row hover poll: stopped`. `/tc disable` with the window open → no tooltip, clicks still
-  select. Result:
+  select. Open the list's Filter menu so it hangs over the rows and point at its entries → no
+  TradeCraft row tooltip under the menu, and an entry's own tooltip (if any) stays put. Result:
 
 ## Reagent badges
 

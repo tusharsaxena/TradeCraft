@@ -82,6 +82,45 @@ test("recipe list: the client's own OnEnter taking GameTooltip from the row gets
     c.fake.restore()
 end)
 
+test("recipe list: a menu or window over the row holds the mouse focus: no row tooltip, nothing taken from it", function()
+    -- red under: a poll on the rect alone (TC-37 review): row:IsMouseOver() answers true under the
+    -- filter menu or a window laid over the list, and every tick took GameTooltip from that frame
+    local c, P = setup()
+    local NS = c.NS
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    local mark = c.m.CreateFrame("Frame", nil, row)   -- the client's SkillUps mark, a child of the row
+    local menu = c.m.CreateFrame("Frame")              -- a menu over the list, not the row's
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real, hide, shown, hidden = Tip.ShowLines, Tip.HideFor, 0, 0
+    Tip.ShowLines = function() shown = shown + 1 end
+    Tip.HideFor = function() hidden = hidden + 1 end
+    rawset(c.m.GameTooltip, "GetOwner", function() return row end)   -- ours, as ShowLines leaves it
+    local realFoci, focus = rawget(_G, "GetMouseFoci"), menu
+    rawset(_G, "GetMouseFoci", function() return { focus } end)
+    P.pointer = row
+    P.tick()
+    P.tick()
+    assertEqual(shown, 0, "the menu holds the focus: no row tooltip")
+    assertEqual(select(2, NS.RecipeList.HoverState()), nil, "nothing hovered")
+    focus = mark
+    P.tick()
+    assertEqual(shown, 1, "the row's own child holds it: the row's tooltip")
+    focus = row
+    P.tick()
+    assertEqual(shown, 1, "the row itself: the same hover, not built again")
+    focus = menu
+    P.tick()
+    assertEqual(hidden, 1, "a menu opening over the row: the row left")
+    rawset(_G, "GetMouseFoci", function() error("no focus read") end)
+    P.tick()
+    assertEqual(shown, 2, "no focus read: the rect alone")
+    rawset(_G, "GetMouseFoci", realFoci)
+    rawset(c.m.GameTooltip, "GetOwner", nil)
+    Tip.ShowLines, Tip.HideFor = real, hide
+    c.fake.restore()
+end)
+
 test("recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent", function()
     -- red under: a tooltip on the pip alone (round 4, the owner: "anywhere on the recipe name row"),
     -- commentary lines, a header that is not the recipe's name, a reagent line with no mark or count
