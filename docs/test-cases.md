@@ -208,11 +208,10 @@ Total.
 - recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
 - recipe list: every pip draws in one pinned font and size, ×N and a/b alike
 
-### test_recipe_list_tip.lua (11)
+### test_recipe_list_tip.lua (10)
 
 - recipe list: the row tooltip opens however often the client re-sets the row's scripts, and nothing hooks the row
 - recipe list: the client's own OnEnter taking GameTooltip after ours gets the row tooltip back the next frame
-- recipe list: hovering anywhere on a recipe row shows `<recipe> (<pip>)` and a check or cross, the name and held/needed per reagent
 - recipe list: the whole row under the pointer shows the row's tooltip, not the client's skill-up one
 - recipe list: the row tooltip carries a mini skill bar under the reagents, none without thresholds
 - recipe list: the row tooltip opens left of the Professions window, the docked tree in its group
@@ -1016,7 +1015,7 @@ Total.
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 32 |
-| test_recipe_list_tip.lua | 11 |
+| test_recipe_list_tip.lua | 10 |
 | test_reagent_badges.lua | 26 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 17 |
@@ -1061,4 +1060,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **819** |
+| **Total** | **818** |

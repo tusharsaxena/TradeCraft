@@ -10,7 +10,7 @@ local _, NS = ...
 -- combat, never at login (clients-§11).
 --
 -- The library-absent stand-in answers the all-absent values of the library's own *Degradation*
--- section (docs/api/ForeverDB/version-5-docs.md), member for member (minor 2's list members answer
+-- section (docs/api/ForeverDB/version-6-docs.md), member for member (minor 2's list members answer
 -- `{}`, as the live ones do when ForeverDB is unavailable), so the card simply shows no
 -- sources: tests/test_surface_parity.lua holds it to the live surface.
 

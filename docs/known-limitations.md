@@ -152,10 +152,13 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   `RecipeTree.Refresh` though nothing changed: about 98 `GetLocale` calls (62 before the round) from
   LibKa0s Skin's font resolution (`libs/LibKa0s/Skin.lua:770`) for every font set on a repaint, and
   about 20 `CreateColor` calls (none before) from `NS.Compat.SetGradient` re-applying the skill bar's
-  gloss (`modules/TreeCardBar.lua:86`). Perf gates the tag (automated-tests-§3), so before the next
-  release: paint the bar's gloss and the icon header and card list fonts when built and on a skin
-  switch (the `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile
-  `treeRefresh` and `treeBuild4` again.
+  gloss (`modules/TreeCardBar.lua:86`). The caching has not landed (checked 2026-12-13): the bar
+  still repaints its gloss for every new card model, and the font resolution still reads `GetLocale`
+  for every font it sets. The last record, `docs/automated-tests/20261210-234344/`, has
+  `treeRefreshOff` at 108 and `treeBuild4Off` at 90 calls per iteration. The fix is still open: paint
+  the bar's gloss and the icon header and card list fonts when built and on a skin switch (the
+  `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile `treeRefresh` and
+  `treeBuild4` again.
 - Most of the client is unchecked: 25 smoke checks have passed in game (owner, WoW Forever: 11 on
   2026-12-07, 14 owner-marked on 2026-12-10) and every other check is pending
   ([smoke-tests.md](smoke-tests.md)).
