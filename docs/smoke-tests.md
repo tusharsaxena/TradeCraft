@@ -812,7 +812,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   color as its pip, with no hover needed. Scroll the list, switch the profession, and craft or loot a
   reagent so the list updates → the names stay in their colors. Hover a row → the client's hover color
   shows as before; move off → its color comes back. `/tc disable` → every name in the client's own
-  color again. Result:
+  color again. Result: passed (owner, 2026-12-14)
 
 ## Reagent badges
 
@@ -1171,4 +1171,3 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TEST-5, DIAG-4 | the LibKa0s v1.132.0 re-vendor (2026-12-13, `docs/revendor/2026-12-13-v1.132.0/`, RV-TC) | the real-name guard over test mode (LibKa0s#138) and Perf 19's `client:` and Forever `who:` lines have only the headless suite behind them; each owes a sign-off |
 | BADGES-7, BADGES-1 | TC-5 (2026-12-13 issue batch, branch `feat/2026-12-13-issue-batch`) | the coin icons on the vendor tag, the gathered tag's auction value and the tag's width with three coins in the 180 px slot have only the headless suite behind them; Auctionator's `GetAuctionPriceByItemID` and `GetCoinTextureString` on WoW Forever are unverified; each owes a sign-off |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
-| ROWS-19 | the name color recheck (2026-12-14 TC-39, owner report, branch `feat/2026-12-13-issue-batch`) | the poll's recheck of each shown row's name color has only the headless suite behind it; which client path recolors the name with no init callback is unknown (the recheck covers any) |
