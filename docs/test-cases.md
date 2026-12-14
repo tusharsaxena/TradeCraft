@@ -29,7 +29,7 @@ Total.
 - schema: the minimap row says SHOWN while LibDBIcon's stored key says hidden (launcher-§3)
 - schema: the reset-all veto keeps the minimap row and every profile row out of the walk
 - schema: every page the plan lists carries its rows, the pages in the plan's order
-- schema: every feature page's first tab is General, and the one-tab pages draw their subsections once each
+- schema: a first tab is General only where it holds the page's switch, and the one-tab pages draw their subsections once each
 - schema: every schema row has defaults + enUS
 - schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
 
@@ -173,7 +173,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (32)
+### test_recipe_list.lua (34)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -202,6 +202,8 @@ Total.
 - recipe list: a timer left over a stand-down does not start a second pass
 - recipe list: a hook that failed is tried again on the next data-source change
 - recipe list: the whole recipe name takes its difficulty color, the client's own back without one
+- recipe list: a name the client recolors with no init is painted again by the poll (TC-39)
+- recipe list: our own color read back a channel step off is still ours (TC-39)
 - recipe list: every recipe row with reagents carries a pip, `0/N` when the bags hold none
 - recipe list: each recipe row shows its profit per craft at its right, the auction house's first, a loss in danger
 - recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
@@ -226,10 +228,13 @@ Total.
 - recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-places only where it can
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
 
-### test_reagent_badges.lua (26)
+### test_reagent_badges.lua (29)
 
 - reagent badges: attach once Blizzard_Professions loads, hooking Init and AllocationsModified
 - reagent badges: badge per kind
+- reagent badges: a gathered reagent carries its auction value in coins, none without a price (TC-5)
+- reagent badges: a vendor reagent's price is drawn in coins (TC-5)
+- reagent badges: Format.Coins draws coins, the plain money without the client's read (TC-5)
 - reagent badges: the badge sits inside its slot, under the reagent's name
 - reagent badges: only Basic slots carry a badge
 - reagent badges: pool enumerate guarded by pcall
@@ -387,7 +392,7 @@ Total.
 ### test_tree_chrome.lua (18)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
-- tree chrome: the title marks are shop, track, fold, dock, lock, settings, close; no swap mark
+- tree chrome: the title marks are shop, track, fold, dock, lock, minimize, settings, close; no swap mark
 - tree chrome: the shop mark toggles the shopping list
 - tree chrome: the track mark toggles the tracker, and the toggle is remembered
 - tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
@@ -586,7 +591,7 @@ Total.
 - mats bar: an open flyout takes a bag change's new stacks without the bar being laid again
 - mats bar: the grid keeps its slots through a bag change of counts alone
 
-### test_matsbar_look.lua (13)
+### test_matsbar_look.lua (15)
 
 - mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
 - mats bar: the bar's backdrop paints bar.bg and bar.border
@@ -594,6 +599,8 @@ Total.
 - mats bar: the drag strip reads TradeCraft - Mats bar while unlocked
 - mats bar: the backdrop's edge follows the skin's bar border, one flat pixel under None
 - mats bar: backdrop and border on or off, their colors follow the skin through a companion, a custom color survives a skin switch, the companion returns to skin
+- mats bar: Use class color draws the backdrop and border in the player's class, ahead of the skin, the stored alpha kept (LibKa0s#135 S-2)
+- mats bar: Use class color with a class that does not resolve falls through to the skin, then the swatch
 - mats bar: a skin's real border style wins over Bar border, read through S.BarBorder
 - mats bar: the category accents keep their hue under every skin (skinning-§9 meaning colors)
 - mats bar: an item's quality falls back to GetItemInfo's third answer
@@ -701,7 +708,7 @@ Total.
 
 ### test_shopping_window.lua (24)
 
-- shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both
+- shopping: titled TradeCraft - Shopping List; minimize, settings then close, the title fitted clear of them
 - shopping: the column header reads Item / Need / Price
 - shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
 - shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>
@@ -744,7 +751,7 @@ Total.
 - tracker: a bag change re-checks inside the tracker bracket
 - tracker: the list and its toast come down with the addon
 - tracker: uncached item
-- tracker: a title band TradeCraft - Tracker with lock and close marks
+- tracker: a title band TradeCraft - Tracker with lock, minimize, settings and close marks
 - tracker: one header band per tracked recipe, folding on its own
 - tracker: a mat row's bar is trough, fill and centered have / need, in the done color when complete
 - tracker: a skin switch repaints the bands and bars
@@ -757,6 +764,28 @@ Total.
 - tracker: a drop anchored to another frame saves a point against the screen
 - tracker: drawn above the Recipe tree, docked or floating
 
+### test_minimize.lua (19)
+
+- minimize (before): the shopping list shows its header, body, action bar and Footer, its height from its rows
+- minimize (before): opening and repainting the shopping list writes no saved point
+- minimize (before): the tracker lays a band per recipe and a row per mat, its height from them
+- minimize (before): a floating Recipe tree is FLOAT_H tall with its body shown; docked it spans the host
+- minimize: the shopping list's mark folds it to its title bar and back, the saved point untouched
+- minimize: a folded shopping list stays folded through a repaint, a list change and a reopen; its face turns only on a change
+- minimize: the folded state is the profile's: a switch expands a list the other profile never folded, and back
+- minimize: a folded shopping list opening away from a vendor stands by the top its rows would give it
+- minimize: the shopping list folds in combat (nothing on it is secure)
+- minimize: test mode's strip hides with a folded shopping list and comes back on the expand
+- minimize: the tracker's mark folds it to its title band; no band or row is laid, a Track keeps it folded
+- minimize: a folded tracker opens at its saved point by its top edge, the point untouched
+- minimize: the Recipe tree's mark shows only while it floats, inward of settings
+- minimize: a floating Recipe tree folds to its title bar by its top edge, writing no point; the details fold stays
+- minimize: a docked Recipe tree lays out expanded with tree.minimized on, and folds when it floats
+- minimize: test mode's sample Recipe tree lays out expanded and its mark moves nothing
+- minimize: a window dropped while folded saves its top-left, so the title bar stays put expanded and after a reload
+- minimize: a window dropped expanded still saves the point the client gave it
+- minimize: every minimized row is a profile bool drawn by no control, default false
+
 ### test_probe.lua (8)
 
 - probe: the report lists every fact the plan names
@@ -768,7 +797,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (23)
+### test_test_mode.lua (24)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -793,6 +822,7 @@ Total.
 - test mode: the gathered and crafted sample items' tooltip blocks carry their badge tokens
 - test mode: the composed row declares default = false itself (OptionsComposeMaster 2)
 - test mode: Reset all settings ends it
+- test mode: never draws the player's real name or realm (LibKa0s#138)
 
 ### test_launcher.lua (5)
 
@@ -1019,9 +1049,9 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 32 |
+| test_recipe_list.lua | 34 |
 | test_recipe_list_tip.lua | 15 |
-| test_reagent_badges.lua | 26 |
+| test_reagent_badges.lua | 29 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 17 |
 | test_slash.lua | 8 |
@@ -1036,15 +1066,16 @@ Total.
 | test_prices.lua | 5 |
 | test_matsbar.lua | 38 |
 | test_matsbar_layout.lua | 19 |
-| test_matsbar_look.lua | 13 |
+| test_matsbar_look.lua | 15 |
 | test_matsbar_items.lua | 15 |
 | test_waypoint.lua | 14 |
 | test_tooltip.lua | 20 |
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
+| test_minimize.lua | 19 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 23 |
+| test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 12 |
@@ -1065,4 +1096,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **823** |
+| **Total** | **850** |

@@ -65,17 +65,11 @@ local RC = NS.RecipeCard
 
 -- ── formatting ──────────────────────────────────────────────────────────────────────────────
 
---- `copper` as the game draws money, with its coin icons (Compat.CoinText; the plain "1g 2s 3c"
---- without it), whole coppers, a loss carrying its sign.
+--- `copper` as the game draws money, with its coin icons: NS.Format.Coins (core/Format.lua), kept
+--- under this name for the card's callers.
 --- @param copper number
 --- @return string
-function Card.Coins(copper)
-    local v = tonumber(copper) or 0
-    local n = math.floor(math.abs(v) + 0.5)
-    local text = NS.Compat.CoinText(n) or NS.Format.Money(n)
-    if v < 0 and n > 0 then return L["-%s"]:format(text) end
-    return text
-end
+Card.Coins = NS.Format.Coins
 
 -- `text` in the color of `token` (NS.SkinEscape). Baked into the cached lines, so a skin switch
 -- rebuilds them (repaintOnSkin).

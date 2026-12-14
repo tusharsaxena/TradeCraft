@@ -520,3 +520,37 @@ test("test mode: Reset all settings ends it", function()
     assertFalse(NS.Tracker.IsShown(), "the tracker's sample is gone")
     assertFalse(NS.ShoppingWindow.IsShown(), "and the shopping window's")
 end)
+
+-- RV-TC (LibKa0s#138, kit revision 75): test mode stages screenshots, so nothing it draws names the
+-- player. TradeCraft's canned set has no player row (modules/TestMode.lua: "No sample names a
+-- person"), so there is nothing to swap for Sim.SampleYouAs; this case keeps it that way. The guard is
+-- installed on the fresh mock before any source loads, so every frame the addon builds records the
+-- strings it is told, and the player's name and realm answer a sentinel. Test mode then turns on (the
+-- tree window, the bar, the tracker, the shopping window, the toast), a reagent card and the sample
+-- tooltips are drawn, and no recorded string, chat line included, may carry the sentinel.
+test("test mode: never draws the player's real name or realm (LibKa0s#138)", function()
+    -- red under: a canned row, a strip or a tooltip line naming the player in test mode
+    local guard
+    local NS, _, m = T.enableAddon({ mock = function(mk) guard = T.guardRealName(mk) end })
+    local ok, err = pcall(function()
+        assertEqual(m.UnitName("player"), T.REAL_NAME.name, "precondition: the guard answers the sentinel")
+        assertTrue(NS.ToggleTestMode(), "on")
+        assertTrue(NS.RecipeTree.IsShown() and NS.MatsBar.IsShown() and NS.Tracker.IsShown(),
+            "the tree, the bar and the tracker show their samples")
+        for _, itemID in ipairs({ 2678, 2770, 2840 }) do
+            for _, l in ipairs(NS.Tooltip.Lines(itemID, {}) or {}) do guard:note("tooltip " .. itemID, l.text) end
+        end
+        local rows = NS.RecipeTree.View():Rows()
+        for _, row in ipairs(rows) do
+            if row.name and row.name.GetText then guard:note("tree row", row.name:GetText()) end
+        end
+        guard:note("tree footer", NS.RecipeTree.Chrome().footer.left:GetText())
+        NS.ToggleTestMode()
+    end)
+    local leaks = guard:leaks()
+    guard:restore()
+    assertTrue(ok, tostring(err))
+    local seen = {}
+    for _, leak in ipairs(leaks) do seen[#seen + 1] = leak.where .. ": " .. tostring(leak.text) end
+    assertEqual(#leaks, 0, "no drawn string names the player:\n" .. table.concat(seen, "\n"))
+end)

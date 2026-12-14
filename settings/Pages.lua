@@ -9,8 +9,11 @@ local addonName, NS = ...
 --   Tooltips               the item tooltip's "used in" lines (M7)
 --   Shopping and tracker   the shopping list and the tracker (M7), under two headings
 --
--- Every feature page's first tab is General (options-ui-§13; the settings rework,
--- docs/settings-rework/2026-12-09/), and a one-tab page draws that one tab.
+-- A feature page's first tab is General where it holds the page's switch, identity or acts (Mats bar,
+-- Tooltips), and is otherwise named for what it does hold (Recipe list, Recipe tree, Shopping and
+-- tracker): options-ui-§13 as of the standard's v2.129.0 (G-31; LibKa0s#135's G-31-follow-up, which
+-- undid the settings rework's amendment 1, docs/settings-rework/2026-12-09/). A one-tab page draws
+-- that one tab.
 --
 -- Every row's path, type, default and words are declared here now, so the CLI, the reset and the
 -- schema check see the whole surface from the first version; each feature reads its rows when its
@@ -31,9 +34,11 @@ end
 local function listChanged() NS.RecipeList:Repaint() end
 
 local GENERAL = L["General"]
+-- The one tab of each page that has no switch, identity or acts, named for what it holds.
+local LIST_TAB, TREE_TAB, SHOP_TAB = L["Recipe list"], L["Recipe tree"], L["Shopping and tracker"]
 
 local function listRows()
-    local at = { page = "list", group = GENERAL, onChange = listChanged }
+    local at = { page = "list", group = LIST_TAB, onChange = listChanged }
     M.bool("list.pips", P.list.pips, L["Show mats pips"],
         L["Mark each recipe in the Professions window's list with how many you can craft from the mats in your bags."], at)
     M.pick("list.filterMode", P.list.filterMode, M.choices{ "dim", L["Dim"], "hide", L["Hide"] },
@@ -55,7 +60,7 @@ local function listRows()
 end
 
 local function treeRows()
-    local at = { page = "tree", group = GENERAL, onChange = treeChanged }
+    local at = { page = "tree", group = TREE_TAB, onChange = treeChanged }
     local window = M.with(at, { subgroup = L["Window"] })
     -- Whether the tree opens with the Professions window (round 5: a drawn preference; a close hides
     -- the tree for that visit only and writes nothing, modules/RecipeTree.lua).
@@ -89,14 +94,20 @@ local function treeRows()
     -- Any write (the mark, this page's Defaults, the CLI) re-places the window: its onChange.
     M.bool("char.treeFolded", NS.defaults.char.treeFolded, L["Fold the Recipe tree's details pane"],
         L["Whether the Recipe tree shows its tree alone, with the details pane folded away. The fold mark on its title bar sets it, for this character."],
-        { page = "tree", group = GENERAL, skipRender = true,
+        { page = "tree", group = TREE_TAB, skipRender = true,
           onChange = function() NS.RecipeTree.ApplyFold() end })
     -- The Recipe tree's remembered open or close (round 5d, the owner: "if i closed it; next time i
     -- reopen the professions tab it should stay closed"): a close the player makes writes false, a
     -- show the player asks for writes true (modules/RecipeTree.lua, its one writer), per character.
     M.bool("char.treeOpen", NS.defaults.char.treeOpen, L["Show the Recipe tree"],
         L["Whether the Recipe tree comes back with the Professions window. Closing it sets this off, opening it sets it on, for this character."],
-        { page = "tree", group = GENERAL, skipRender = true })
+        { page = "tree", group = TREE_TAB, skipRender = true })
+    -- MIN-TC: the floating window folded to its title bar. The minimize mark writes it (shown only while
+    -- the tree floats), in the profile like the lock; any write re-places the window.
+    M.bool("tree.minimized", P.tree.minimized, L["Minimize the Recipe tree"],
+        L["Whether the floating Recipe tree is folded to its title bar. The minimize mark on its title bar sets it."],
+        { page = "tree", group = TREE_TAB, skipRender = true,
+          onChange = function() NS.RecipeTree.ApplyMinimize() end })
 end
 
 -- The Mats bar page's rows and its two host tabs are settings/PageMatsBar.lua's (the window
@@ -123,8 +134,8 @@ local function trackerChanged() NS.Tracker.Refresh() end
 local function shopRows()
     M.bool("shop.autoOpen", P.shop.autoOpen, L["Open at a vendor"],
         L["Open the shopping list when you talk to a vendor who sells something on it."],
-        { page = "shop", group = GENERAL, subgroup = L["Shopping list"] })
-    local tracker = { page = "shop", group = GENERAL, subgroup = L["Tracker"], onChange = trackerChanged }
+        { page = "shop", group = SHOP_TAB, subgroup = L["Shopping list"] })
+    local tracker = { page = "shop", group = SHOP_TAB, subgroup = L["Tracker"], onChange = trackerChanged }
     M.bool("tracker.toast", P.tracker.toast, L["Say when a tracked craft is ready"],
         L["Show a message when your bags hold the mats for a tracked craft."], tracker)
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
@@ -135,7 +146,16 @@ local function shopRows()
     -- with a row (architecture-§5), drawn by no control: declared last with no subgroup.
     M.bool("char.trackerOpen", NS.defaults.char.trackerOpen, L["Show the tracker"],
         L["Whether the tracker shows while something is tracked. Its close mark, the tracker mark on the Recipe tree and /tc track set it, for this character."],
-        { page = "shop", group = GENERAL, skipRender = true, onChange = trackerChanged })
+        { page = "shop", group = SHOP_TAB, skipRender = true, onChange = trackerChanged })
+    -- MIN-TC: each window folded to its title bar. The minimize mark writes it, in the profile like
+    -- the tracker's lock; any write lays the window out again. Drawn by no control.
+    M.bool("shop.minimized", P.shop.minimized, L["Minimize the shopping list"],
+        L["Whether the shopping list is folded to its title bar. The minimize mark on its title bar sets it."],
+        { page = "shop", group = SHOP_TAB, skipRender = true,
+          onChange = function() NS.ShoppingWindow.ApplyFold() end })
+    M.bool("tracker.minimized", P.tracker.minimized, L["Minimize the tracker"],
+        L["Whether the tracker is folded to its title band. The minimize mark on its title band sets it."],
+        { page = "shop", group = SHOP_TAB, skipRender = true, onChange = trackerChanged })
 end
 
 NS.RegisterSchemaRows(M.Collect(function()
@@ -150,7 +170,7 @@ local PAGES = {
     { key = "list", title = L["Recipe list"],
       tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Have mats filter and Count the bank and alts."] },
     { key = "tree", title = L["Recipe tree"],
-      tip = L["Reset every Recipe tree setting to its default, Show the waypoint arrow among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
+      tip = L["Reset every Recipe tree setting to its default, Show the waypoint arrow and whether the floating tree is minimized among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
     -- The lists lead (amendment 4 of the settings rework's approval): a page reset has no per-row
     -- veto (LibKa0s Options' RestoreDefaults), so this Defaults wipes the player's own lists too and confirms first
     -- (`confirm`, options-ui-§13).
@@ -160,7 +180,7 @@ local PAGES = {
     { key = "tooltip", title = L["Tooltips"],
       tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] },
     { key = "shop", title = L["Shopping and tracker"],
-      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, and whether the tracker shows for this character."] },
+      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
 }
 
 -- The Mats bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,

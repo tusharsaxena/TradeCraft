@@ -76,7 +76,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `MerchantItemID(index)` | `GetMerchantItemID` | `nil` |
 | `MerchantItem(index)` | `C_MerchantFrame.GetItemInfo` with `GetMerchantItemMaxStack`: `{ itemID, price (per item), stack (bundle size), available (items; -1 unlimited), maxStack, purchasable }` | `nil` |
 | `Money()` | `GetMoney`, secret-guarded | `nil` |
-| `CoinText(copper)` | `C_CurrencyInfo.GetCoinTextureString`, else the global `GetCoinTextureString`, under pcall: a non-empty plain string with the coin icons (the recipe card's prices, the window redo's R2) | `nil` (the card writes `NS.Format.Money`) |
+| `CoinText(copper)` | `C_CurrencyInfo.GetCoinTextureString`, else the global `GetCoinTextureString`, under pcall: a non-empty plain string with the coin icons (`NS.Format.Coins`: the recipe card's prices, the window redo's R2, and the reagent badges' prices, TC-5) | `nil` (`NS.Format.Coins` writes `NS.Format.Money`) |
 | `BuyMerchantItem(index, qty)` | `BuyMerchantItem`; the shopping window's Buy click is its one caller | `false` |
 | `FrameTime()` | `GetTime`, pcall- and secret-guarded (the Recipe tree's Escape rule, v0.2.0's M2) | `nil` |
 | `MouseFocusWithin(frame)` | `GetMouseFoci` (both clients), pcall-guarded, its topmost frame walked up its parents: is the focus `frame` or its child (the recipe row's hover poll, the TC-37 review) | `nil` (the caller falls back on its rect read) |
@@ -87,7 +87,6 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `RecipeInfoFields(recipeID)` | every field of `C_TradeSkillUI.GetRecipeInfo(id)` as sorted `name=type` strings (a secret value reads `secret`); `/tc probe`'s row | `{}` |
 | `ProfessionSkill(recipeID)` | `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel` under pcall where present; else the open profession's `skillLevel` (`GetChildProfessionInfo`, then `GetBaseProfessionInfo`) only when the recipe's LibKa0s-Recipes-1.0 skill line is the open one (`OpenProfessionParent`); secret-guarded; a skill of 0 is none, and a linked or guild view (`TradeSkillForeign`) reads none | `nil` |
 | `ItemUseText(itemID)` | `C_Item.GetItemSpell(id)`'s spell id, then `C_Spell.GetSpellDescription(spellID)`, both under pcall: a non-empty plain string, then the spell id (so a caller can wait on a description still loading; no module calls it since round 5c dropped the card's Use section) | `nil` (and the spell id when only the text is missing; nothing without `GetSpellDescription`) |
-| `OnSpellLoad(spellID, fn)` | `Spell:CreateFromSpellID(id):ContinueOnSpellLoad(fn)` under pcall (a colon call: `Spell` is its self); the client may run `fn` at once; no module calls it since round 5c | a no-op |
 | `ItemSellPrice(itemID)` | `C_Item.GetItemInfo(id)`'s 11th answer under pcall (copper; 0 for an item no vendor buys), secret-guarded | `nil` (uncached too) |
 | `LootHistoryAPI()` | Ka0s Loot History's public API v1 (`LootHistory.API.v1`, with `ItemCount`) while its `IsAvailable()` answers true (`NS.Holdings`, issues #1 and #3) | `nil` |
 | `SyndicatorAPI()` | `Syndicator.API` (with `GetInventoryInfoByItemID`) while its `IsReady()` answers true, and `Syndicator.CallbackRegistry` | `nil` |

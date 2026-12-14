@@ -25,7 +25,7 @@ local function on(state, key)
     return state == key
 end
 
-test("shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both", function()
+test("shopping: titled TradeCraft - Shopping List; minimize, settings then close, the title fitted clear of them", function()
     -- red under: the v0.1.0 "Buy missing mats" title, a companion with the close alone (C06: it opens
     -- on MERCHANT_SHOW and from /tc shop and keeps its own point, so it owes the settings mark), a
     -- settings mark opening any page but Shopping and tracker, or a title bar whose height is a copy
@@ -43,15 +43,22 @@ test("shopping: titled TradeCraft - Shopping List; settings then close, the titl
     assertTrue(hb.companion ~= true, "not a companion")
     assertTrue(hb.settings ~= nil, "the settings mark")
     assertTrue(hb.close ~= nil, "the close mark")
-    assertEqual(table.concat(hb.order, ","), "settings,close", "settings, then close in the corner")
-    -- The centered title clears both marks at the window's width (7 px a character, as the card
-    -- layout test reads text): its right end at least 4 px left of the settings mark.
+    assertEqual(table.concat(hb.order, ","), "minimize,settings,close", "minimize, settings, then close (MIN-TC)")
+    -- Centered, the title would run under the minimize mark at 300 px (7 px a character, as the card
+    -- layout test reads text), so it is fitted: left-anchored, its right bound 4 px left of the
+    -- leftmost mark, and the words still fit between the two.
     local H = c.NS.Widgets.HEADER
     local barW = c.NS.Constants.SHOP_WINDOW.WIDTH - 2 * c.NS.TreeChrome.TITLE_INSET
     local textW = #title:GetText() * 7
     local marksW = H.PAD + #hb.order * H.SIZE + (#hb.order - 1) * H.GAP
-    assertEqual((title:GetPoint(1)), "CENTER", "centered on the title bar")
-    assertTrue((barW - textW) / 2 >= marksW + 4, "the title clears settings and close")
+    assertTrue((barW - textW) / 2 < marksW + 4, "centered, it would not clear the three marks")
+    local p1, _, rp1, x1 = title:GetPoint(1)
+    assertEqual(p1 .. ">" .. rp1, "LEFT>LEFT", "left-anchored on the title bar")
+    local p2, r2, rp2, x2 = title:GetPoint(2)
+    assertEqual(p2 .. ">" .. rp2, "RIGHT>LEFT", "bounded on the right")
+    assertTrue(r2 == hb.minimize, "by the minimize mark, the leftmost")
+    assertTrue(x2 <= -4, "4 px clear of it")
+    assertTrue(x1 + textW <= barW - marksW - 4, "the whole title fits left of the marks")
     local realOpen, page = c.NS.OpenOptionsPanel, nil
     c.NS.OpenOptionsPanel = function(key) page = key end
     hb.settings:__fire("OnClick", "LeftButton")

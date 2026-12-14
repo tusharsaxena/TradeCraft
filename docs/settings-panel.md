@@ -7,18 +7,20 @@ login; each page body builds on its first show.
 |---|---|
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
-| Recipe list | General: the mats pips, the Have mats filter and the bank and alt counts |
-| Recipe tree | General: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, the waypoint arrow) |
+| Recipe list | Recipe list: the mats pips, the Have mats filter and the bank and alt counts |
+| Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, the waypoint arrow) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, slots), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
-| Shopping and tracker | General: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
+| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows, and its tooltip names
 them; the global reset is General's. The feature pages are registered by `settings/Pages.lua`. A tab is
-a row's `group`, a subsection heading its `subgroup`. Every feature page's first tab is *General*
-(options-ui-§13; the settings rework, `docs/settings-rework/2026-12-09/`), so a one-tab page draws a
-one-tab strip named General.
+a row's `group`, a subsection heading its `subgroup`. A feature page's first tab is *General* where it
+holds the page's switch, identity or acts (Mats bar, Tooltips), and is otherwise named for what it
+holds (Recipe list, Recipe tree, Shopping and tracker): options-ui-§13 as of the standard's v2.129.0
+(G-31). The settings rework (`docs/settings-rework/2026-12-09/`) had named every first tab *General*;
+LibKa0s#135's G-31-follow-up renamed the three. A one-tab page draws a one-tab strip.
 
 ## Landing
 
@@ -37,7 +39,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Recipe list
 
-- **General** (tab, the page's only one): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
+- **Recipe list** (tab, the page's only one): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
   Hide; Hide dims too until a safe hiding path is measured), Count the bank and alts
   (`list.elsewhere`, on; grayed without Ka0s Loot History or Syndicator, issues #1 and #3; its
   tooltip names the surfaces the counts reach, the recipe list's pips, the Recipe tree's Have column
@@ -49,7 +51,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Recipe tree
 
-- **General** (tab, the page's only one), in three subsections:
+- **Recipe tree** (tab, the page's only one), in three subsections:
   - *Window*: Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn), Dock
     beside the Professions window (`tree.dock`; the dock mark and dragging the docked title bar also
     set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets it), Alt+click opens the
@@ -66,6 +68,9 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
     declared last with no subsection so neither draws a heading; a profile switch, copy or reset leaves
     them, and the page's Defaults button resets both (the fold through the row's onChange, the window
     with it). The Defaults tooltip names them, and the waypoint arrow.
+  - `tree.minimized` (MIN-TC: the floating tree folded to its title bar) is a profile row drawn by no
+    control, written by the minimize mark (shown only while the tree floats); the page's Defaults
+    resets it with the page's rows and expands the window through its onChange.
 
 ## Mats bar
 
@@ -105,12 +110,15 @@ the same tail.
     (seconds) (`bar.flyCloseDelay`, 0 to 2).
 - **Look** (tab).
   - *Backdrop and border*: Bar backdrop (`bar.backdrop`, alone on its line), Backdrop color
-    (`bar.backdropColor`) beside its Use the skin's color (`bar.backdropColorFromSkin`), Bar border
-    (`bar.border`, alone on its line), Border color (`bar.borderColor`) beside its Use the skin's color
-    (`bar.borderColorFromSkin`), Border thickness (px, 0 = the skin's) (`bar.borderSize`, 0 to 8; 0
-    follows the skin's bar border). Each swatch opens its own line (`startsLine`), so a later Use class
-    color companion (options-ui-§17, an open side finding) can take the cell right of the swatch.
-    Each companion starts on (the skin's `bar.bg` or
+    (`bar.backdropColor`) beside its Use class color (`bar.backdropColorClassColor`), its Use the skin's
+    color (`bar.backdropColorFromSkin`) on the next line, Bar border (`bar.border`, alone on its line),
+    Border color (`bar.borderColor`) beside its Use class color (`bar.borderColorClassColor`), its Use
+    the skin's color (`bar.borderColorFromSkin`) on the next line, Border thickness (px, 0 = the skin's)
+    (`bar.borderSize`, 0 to 8; 0 follows the skin's bar border). Each swatch opens its own line
+    (`startsLine`), its Use class color immediately to its right (options-ui-§17, LibKa0s#135 S-2):
+    off by default, the player's class (the bar is no unit's), first ahead of the skin's color, the
+    swatch's opacity kept and the swatch never dimmed by it.
+    Each Use the skin's color starts on (the skin's `bar.bg` or
     `bar.border` draws, the swatch stays live and is not read); off, the swatch's color draws and
     survives a skin switch; on again, the row is back on the skin with nothing else reset. A skin
     with a real border style draws it while the thickness is 0, so Bar border reads ticked and is
@@ -178,14 +186,17 @@ click; none of them holds a curated list.
 
 ## Shopping and tracker
 
-- **General** (tab, the page's only one):
+- **Shopping and tracker** (tab, the page's only one):
   - *Shopping list*: Open at a vendor (`shop.autoOpen`).
   - *Tracker*: Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
     (`tracker.locked`).
   - `char.trackerOpen` (round 5: whether the tracker shows) is a char-scope row drawn by no control
     (`skipRender`), declared last with no subsection: the tracker's close mark, the Recipe tree's
     tracker mark and `/tc track` write it, for this character, and the page's Defaults resets it.
-- The waypoint arrow moved to Recipe tree > General > Sources in the settings rework.
+  - `shop.minimized` and `tracker.minimized` (MIN-TC: the window folded to its title bar) are profile
+    rows drawn by no control, declared last: each window's minimize mark writes its own, and the
+    page's Defaults resets both (the Defaults tooltip names them).
+- The waypoint arrow moved to Recipe tree > Sources in the settings rework (its tab named General until LibKa0s#135's G-31-follow-up).
 
 ## Profiles
 

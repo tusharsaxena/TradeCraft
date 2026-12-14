@@ -139,8 +139,10 @@ and unregistered by the stand-down.
   registers it again (slash-commands-§7); the `Init` post-hook has no undo, so it stays and returns
   at once while stood down. The refresh hides every badge, walks the
   slot pool (`EnumerateActive`, pcall-guarded, as is each slot's `GetReagentSlotSchematic`), and on
-  each Basic slot sets the badge from `NS.Classify:Primary(item)`: `Gathered · <sub>`,
-  `Vendor · <price>` (the best vendor's price) or `Crafted`; an unknown item gets none. The badges
+  each Basic slot sets the badge from `NS.Classify:Primary(item)`: `Gathered · <sub>` (then
+  `· <coins>`, the auction value, when `NS.Prices.Auction` has one; nothing in its place when not),
+  `Vendor · <coins>` (the best vendor's price) or `Crafted`; an unknown item gets none. Money is
+  drawn by `NS.Format.Coins` (TC-5), and the badge is sized after `SetText`, so the coin icons count. The badges
   sit in a weak-keyed side table, never on the slot. The buttons are re-anchored under Auctionator's
   frame (while it shows), the optional reagents (while they show) or the Reagents block, and once
   more on the next frame, since Auctionator builds its frame in its own `Init` hook.
@@ -239,8 +241,8 @@ and unregistered by the stand-down.
   spot on the player's continent (`NS.Waypoint:Pick`; none for its `far` answer), small and muted,
   never the item's own name. The zone is kept per gathering row until `ZONE_CHANGED_NEW_AREA` or
   `FDB_LOADED` (`RecipeCard.ForgetZones`), so a rebuild scans no spots. **Cost**: each reagent as "name ×n" (the name alone for
-  one) with its price source (vendor, or Auctionator) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`:
-  `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
+  one) with its price source (vendor, or Auctionator) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`, which is
+  `NS.Format.Coins`: `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
   ForeverDB through `Classify:BestVendor`, else Auctionator's `GetAuctionPriceByItemID` under the
   caller id `TradeCraft`); then Reagents (the total, marked partial while a reagent is unpriced),
   Vendor sell price (`Compat.ItemSellPrice` x madeMin) and Auction price (net of the house's

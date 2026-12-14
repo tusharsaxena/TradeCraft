@@ -1,6 +1,6 @@
 local _, NS = ...
--- core/Format.lua — NS.Format, the two figures more than one surface prints: money and a drop
--- chance, and a gathered subtype's label. The reagent badges' detail line (modules/ReagentBadges.lua) and the Recipe tree's source
+-- core/Format.lua — NS.Format, the figures more than one surface prints: money (plain, and in the
+-- client's coin icons), a drop chance, and a gathered subtype's label. The reagent badges' detail line (modules/ReagentBadges.lua) and the Recipe tree's source
 -- list (modules/TreeView.lua) both read them, so they live once here (the plan's M5 carry-over: no
 -- third copy).
 --
@@ -32,6 +32,19 @@ function Format.Money(copper)
     if s > 0 then parts[#parts + 1] = L["%ds"]:format(s) end
     if c > 0 or #parts == 0 then parts[#parts + 1] = L["%dc"]:format(c) end
     return table.concat(parts, " ")
+end
+
+--- `copper` as the game draws money, with its coin icons (Compat.CoinText; the plain "1g 2s 3c"
+--- without it), whole coppers, a loss carrying its sign. The reagent badges, the recipe card and the
+--- recipe list all draw money this way (TC-5 moved it here from NS.TreeCard).
+--- @param copper number
+--- @return string
+function Format.Coins(copper)
+    local v = tonumber(copper) or 0
+    local n = math.floor(math.abs(v) + 0.5)
+    local text = NS.Compat.CoinText(n) or Format.Money(n)
+    if v < 0 and n > 0 then return L["-%s"]:format(text) end
+    return text
 end
 
 --- A 0..1 chance (LibKa0s-ForeverDB-1.0's scale) as a percent, "25%", "2.5%", or "<0.1%" for a

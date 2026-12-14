@@ -193,6 +193,8 @@ Kit.run{
         "test_shopping",
         "test_shopping_window",
         "test_tracker",
+        -- the stock minimize mark and its fold on the titled windows (MIN-TC)
+        "test_minimize",
         "test_probe",
         "test_test_mode",
         "test_launcher",

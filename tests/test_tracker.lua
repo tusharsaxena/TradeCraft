@@ -333,7 +333,7 @@ local function spyBars(NS)
     return seen, function() NS.Skin.BarTexture = real end
 end
 
-test("tracker: a title band TradeCraft - Tracker with lock and close marks", function()
+test("tracker: a title band TradeCraft - Tracker with lock, minimize, settings and close marks", function()
     -- red under: the old bare "Tracker" header, no title band, no lock or close mark, a lock mark that
     -- writes nothing, or a close that leaves the list up
     local c = setup()
@@ -344,8 +344,9 @@ test("tracker: a title band TradeCraft - Tracker with lock and close marks", fun
     assertTrue(f.titleBar ~= nil and f.header == f.titleBar, "the title band is the drag strip")
     local hb = f.headerButtons
     assertTrue(hb ~= nil, "the library's header marks")
-    -- lock and close (spec 7), with the settings mark the standard owes a non-companion display
-    assertEqual(table.concat(hb.order, ","), "lock,settings,close")
+    -- lock and close (spec 7), with the settings mark the standard owes a non-companion display and
+    -- the stock minimize mark inward of it (MIN-TC, ruling D8)
+    assertEqual(table.concat(hb.order, ","), "lock,minimize,settings,close")
     assertEqual(f:GetFrameStrata(), NS.Constants.LAYERS.STRATA.TRACKER, "the tracker's strata, over the tree (round 5b)")
     -- the lock's tooltip under the pointer follows the click (it says what a click does)
     local tip, said = c.m.GameTooltip, nil

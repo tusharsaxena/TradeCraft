@@ -837,8 +837,9 @@ end
 
 --- An item's Use text: C_Item.GetItemSpell's spell, then C_Spell.GetSpellDescription, a non-empty
 --- plain string; nil without. The spell id comes second, so a caller can wait on a description
---- the client has not loaded yet (Compat.OnSpellLoad); without C_Spell.GetSpellDescription there is
---- nothing to wait for, so neither answers.
+--- the client has not loaded yet; without C_Spell.GetSpellDescription there is nothing to wait for,
+--- so neither answers. No module calls it since round 5c dropped the recipe card's Use section; its
+--- case in tests/test_recipe_card.lua keeps the read honest for a future caller.
 --- @param itemID number
 --- @return string|nil, number|nil spellID
 function Compat.ItemUseText(itemID)
@@ -851,22 +852,6 @@ function Compat.ItemUseText(itemID)
     local ok2, text = pcall(api.GetSpellDescription, spellID)
     if not ok2 or Compat.IsSecret(text) or type(text) ~= "string" or text == "" then return nil, spellID end
     return text, spellID
-end
-
---- Run `fn` once `spellID`'s data has loaded (Spell:CreateFromSpellID(id):ContinueOnSpellLoad(fn));
---- a no-op without the API. CreateFromSpellID is a colon method (the Spell table is its self), and
---- the client runs `fn` at once for a spell already cached: a caller must not re-enter itself from
---- `fn`. No module calls it since round 5c dropped the recipe card's Use section.
---- @param spellID number
---- @param fn function
-function Compat.OnSpellLoad(spellID, fn)
-    local S = Spell
-    if type(spellID) ~= "number" or type(fn) ~= "function" or type(S) ~= "table"
-        or type(S.CreateFromSpellID) ~= "function" then return end
-    local ok, spell = pcall(S.CreateFromSpellID, S, spellID)
-    if ok and type(spell) == "table" and type(spell.ContinueOnSpellLoad) == "function" then
-        pcall(spell.ContinueOnSpellLoad, spell, fn)
-    end
 end
 
 --- What a vendor pays for one of the item (C_Item.GetItemInfo's 11th answer), in copper; 0 for an

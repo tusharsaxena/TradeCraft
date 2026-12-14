@@ -156,16 +156,18 @@ function SL.SkinBorderWins()
     return show == true and style ~= nil and style ~= "None"
 end
 
--- A color row's color (bar.backdropColor, bar.borderColor): the skin's `token` while its
--- `<path>FromSkin` companion is on (skinning-§6), else, and with no skin to read (a degraded facade),
--- the stored { r, g, b, a } (or the keyed shape).
+-- The skin rung's reader for NS.FollowColor: the skin's color for `token`, nil where it has none.
+local function skinColor(token) return NS.Skin.Color(token) end
+
+-- A color row's color (bar.backdropColor, bar.borderColor), in options-ui-§17's order through the
+-- library's one ladder (NS.FollowColor): the player's class color while `<path>ClassColor` is on and
+-- the class resolved, the stored alpha kept (LibKa0s#135 S-2); else the skin's `token` while its
+-- `<path>FromSkin` companion is on (skinning-§6); else, and with no skin to read (a degraded facade),
+-- the stored { r, g, b, a } (or the keyed shape). The bar is no unit's, so the class is the player's.
 local function rowColor(path, token)
-    if NS.GetSetting(path .. "FromSkin") ~= false then
-        local r, g, b, a = NS.Skin.Color(token)
-        if r ~= nil then return r, g, b, a or 1 end
-    end
-    local v = NS.GetSetting(path)
-    if type(v) == "table" then return v[1] or v.r, v[2] or v.g, v[3] or v.b, v[4] or v.a or 1 end
+    local r, g, b, a = NS.FollowColor(NS.GetSetting(path), NS.GetSetting(path .. "ClassColor") == true, nil,
+        NS.GetSetting(path .. "FromSkin") ~= false, skinColor, token)
+    return r, g, b, a
 end
 
 local applied = setmetatable({}, { __mode = "k" })   -- frame -> the backdrop spec's key, as last set

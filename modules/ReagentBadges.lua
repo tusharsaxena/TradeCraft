@@ -89,7 +89,7 @@ local repaintQueued = false -- a coalesced AllocationsModified repaint waits for
 local function running() return not NS.IsStoodDown() end
 
 local call, shown = Compat.Call, Compat.Shown   -- pcall-guarded method calls on a Blizzard frame
-local money, percent = NS.Format.Money, NS.Format.Percent
+local coins, percent = NS.Format.Coins, NS.Format.Percent
 local function bestVendor(src) return NS.Classify:BestVendor(src) end
 
 -- The form's active reagent slots. The pool walk is pcall-guarded: a pool that is gone, or that
@@ -222,13 +222,20 @@ local function decorate(slot)
     return d
 end
 
--- The badge's text for a kind ("Vendor" carries the best vendor's price when ForeverDB names one).
+-- The badge's text for a kind, money in the client's coin icons (TC-5): "Vendor" carries the best
+-- vendor's price when ForeverDB names one; "Gathered · <sub>" carries the item's auction value when
+-- Auctionator has scanned it (NS.Prices.Auction), and no placeholder when it has not.
 local function badgeText(kind, sub, itemID)
     if kind == "crafted" then return L["Crafted"] end
-    if kind == "gathered" then return L["Gathered · %s"]:format(NS.Format.SubLabel(sub)) end
+    if kind == "gathered" then
+        local text = L["Gathered · %s"]:format(NS.Format.SubLabel(sub))
+        local ah = NS.Prices.Auction(itemID)
+        if ah then return L["%s · %s"]:format(text, coins(ah)) end
+        return text
+    end
     local src = NS.Classify:Sources(itemID)
     local v = src and bestVendor(src)
-    if v and type(v.price) == "number" then return L["Vendor · %s"]:format(money(v.price)) end
+    if v and type(v.price) == "number" then return L["Vendor · %s"]:format(coins(v.price)) end
     return L["Vendor"]
 end
 

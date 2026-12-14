@@ -54,6 +54,8 @@ TradeCraftDB
                                  --   NS.SetByPath by its one writer, modules/RecipeTree.lua
                 locked = false,  -- the Recipe tree's lock: a drawn bool row on the Recipe tree page;
                                  --   the lock mark and the row write it
+                minimized = false,  -- MIN-TC: the floating tree folded to its title bar; a bool row
+                                 --   with skipRender, written by the minimize mark (RT.Minimize)
                 -- drag-only, no default: point (the floating placement's drop point); the retired
                 --   used-in window's matsPoint is dropped by the 2 -> 3 step (round 3 R4) }
     bar     = { -- General tab (enabled, unheaded) and Layout tab, Bar (the window redo's R5; the settings
@@ -72,8 +74,10 @@ TradeCraftDB
                 -- Look tab, Backdrop and border; fadeAlpha, show and combatAlpha are General > Visibility
                 --   (opacity is the Master controls' `alpha`)
                 backdrop = true, backdropColor = { 0, 0, 0, 0.5 },   -- { r, g, b, a }, Ka0s Default's bar.bg
+                backdropColorClassColor = false, -- true: the player's class color, the swatch's alpha kept (options-ui-§17)
                 backdropColorFromSkin = true,   -- true: draw the skin's bar.bg, not the swatch (skinning-§6)
                 border = true, borderColor = { 0, 0, 0, 1 },         -- Ka0s Default's bar.border
+                borderColorClassColor = false,  -- true: the player's class color, the swatch's alpha kept
                 borderColorFromSkin = true,     -- true: draw the skin's bar.border
                 borderSize = 0,       -- pixels; 0 follows the skin's bar border (a real style wins over border)
                 fadeAlpha = 1,        -- alpha while not hovered and no flyout open; 1 does not fade
@@ -95,8 +99,9 @@ TradeCraftDB
                 custom = {},          -- the player's own categories: { { key = "c1", name = "..." } }
                 -- drag-only, no default: point }
     tooltip = { enabled = true, shiftDetail = true }
-    shop    = { autoOpen = true }
-    tracker = { toast = true, locked = false }   -- locked: the tracker header's lock mark
+    shop    = { autoOpen = true, minimized = false }   -- minimized (MIN-TC): folded to its title bar
+    tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
+                minimized = false }                    -- minimized (MIN-TC): folded to its title band
     waypoint = { arrow = true }                   -- off: one chat line names the spot instead
     skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
@@ -148,7 +153,11 @@ the stored order lacks). `bar.backdropColor` and `bar.borderColor` are `color` r
 (`bar.backdropColorFromSkin`, `bar.borderColorFromSkin`, default true; skinning-§6, options-ui-§16):
 while it is on the bar draws `S.Color("bar.bg")` or `S.Color("bar.border")` and the swatch, still
 live, is not read; with no skin to read (a degraded facade) the stored color draws. Turning the
-companion back on is the per-row way back to the skin. The Mats bar page's Scale and
+companion back on is the per-row way back to the skin. Ahead of both, each swatch's class-color
+companion (`bar.backdropColorClassColor`, `bar.borderColorClassColor`, default false,
+`classColorSource = "player"`; options-ui-§17, LibKa0s#135 S-2) draws the player's class color with the
+swatch's alpha; a class that does not resolve falls through to the skin, then the swatch
+(`NS.FollowColor`, the library's ladder). The Mats bar page's Scale and
 Opacity are path-less mirrors of the Master controls' `scale` and `alpha`, written through the same
 seam, so neither has a second path. A stored order missing keys (hand-edited) still lists every category: the bar
 appends the missing ones in the default order. `char.known` is
@@ -163,7 +172,7 @@ sets it), written through `NS.SetByPath` by the tracker's lock mark (`NS.Tracker
 its settings row, profile-scoped like the mats bar's `locked`. The tooltip, shopping and tracker rows
 (`tooltip.*`, `shop.autoOpen`, `tracker.toast`) were declared by the scaffold and are read from the
 plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived with the plan's M8
-(Shopping and tracker page, Waypoints tab; on Recipe tree > General > Sources since the settings
+(Shopping and tracker page, Waypoints tab; on Recipe tree > Recipe tree > Sources since the settings
 rework, its path unchanged): off, `NS.Waypoint:To` builds no arrow and names the spot
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
 reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). `tree.open` (v0.2.0's M2) is a
@@ -182,7 +191,12 @@ and `NS.GetSetting` falls back to `NS.defaults.char`. Its one writer is the Reci
 the window and the setting never disagree. A profile switch, copy or reset
 never reaches it (AceDB's profile reset leaves the char store, and Reset all settings only walks
 session rows), so the fold is per character, as the spec asks; the Recipe tree page's own Defaults
-button does reset it with that page's rows, as it does `tree.open`.
+button does reset it with that page's rows, as it does `tree.open`. `tree.minimized`,
+`shop.minimized` and `tracker.minimized` (MIN-TC, the M6 minimize rollout) are profile bool rows drawn
+by no control (`skipRender`), default false, like a lock: each window's stock minimize mark writes its
+row through `NS.SetByPath`, and the row's `onChange` lays the window out again (`RT.ApplyMinimize`,
+`NS.ShoppingWindow.ApplyFold`, `NS.Tracker.Refresh`), as does a profile switch, copy or reset. A fold
+never writes a saved size or point (`tree.point`, `char.shopPoint`, `char.trackerPoint`).
 
 ## Deferred rows
 
@@ -231,4 +245,5 @@ on every close (a remembered close); round 5 makes it a drawn preference that no
 stored `false` is dropped once and the default (on) applies: the tree opens with the Professions
 window again for a player whose last v0.2.0 act was closing it. A player who turns it off afterwards
 keeps that; a second run changes nothing. `char.trackerOpen` and `char.shopPoint` (round 5) are new
-char keys: no step.
+char keys: no step. `tree.minimized`, `shop.minimized` and `tracker.minimized` (MIN-TC) are new keys
+with a false default: no step, and every existing profile starts expanded.

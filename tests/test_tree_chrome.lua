@@ -53,7 +53,7 @@ test("tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating
     c.done()
 end)
 
-test("tree chrome: the title marks are shop, track, fold, dock, lock, settings, close; no swap mark", function()
+test("tree chrome: the title marks are shop, track, fold, dock, lock, minimize, settings, close; no swap mark", function()
     -- red under: the round 3 swap mark still there (its job ended with round 3), the fold mark
     -- missing, or marks in another order
     local c, P = setup()
@@ -61,11 +61,11 @@ test("tree chrome: the title marks are shop, track, fold, dock, lock, settings, 
     local RT = NS.RecipeTree
     openHost(c, P)
     local hb = RT.Chrome().hb
-    assertEqual(table.concat(hb.order, ","), "shop,track,fold,dock,lock,settings,close")
+    assertEqual(table.concat(hb.order, ","), "shop,track,fold,dock,lock,minimize,settings,close")
     assertTrue(hb.extras.swap == nil, "no swap mark")
     local fold = hb.extras.fold
     assertEqual(fold:GetArt(), "chevron-left", "the fold mark draws a declared chevron")
-    assertEqual(fold.__tip, L["Hide the details pane"], "its tooltip")
+    assertEqual(fold.__tip, L["Hide details"], "its tooltip (ruling D6)")
     c.done()
 end)
 
@@ -77,7 +77,7 @@ test("tree chrome: the shop mark toggles the shopping list", function()
     local RT, SW = NS.RecipeTree, NS.ShoppingWindow
     openHost(c, P)
     local hb = RT.Chrome().hb
-    assertEqual(table.concat(hb.order, ","), "shop,track,fold,dock,lock,settings,close")
+    assertEqual(table.concat(hb.order, ","), "shop,track,fold,dock,lock,minimize,settings,close")
     local shop = hb.extras.shop
     assertEqual(NS.Constants.ICONS_PENDING.cart, nil, "cart is restored (owner ruling, window redo)")
     assertEqual(shop:GetArt(), "cart", "the shop mark draws its cart art")

@@ -163,18 +163,23 @@ local function skinStyleWins() return NS.MatsBarSlot.SkinBorderWins() end
 
 local function borderRows(on)
     -- Each toggle is solo and each swatch opens its own line (startsLine), so a swatch sits beside its
-    -- own Use the skin's color (D-4 of the settings rework), and a later Use class color (options-ui-§17)
-    -- can take the cell right of the swatch with no other row moving: Use the skin's color then flows to
-    -- the next line.
+    -- Use class color (options-ui-§17: immediately to its right; LibKa0s#135 S-2), and Use the skin's
+    -- color (D-4 of the settings rework) flows to the next line. The bar is no unit's, so the class is
+    -- the player's (classColorSource = "player"). Neither swatch is dimmed by its companions: under
+    -- Use class color its opacity is still read (anti-pattern #74).
     local edge = M.with(on, { subgroup = BORDER_SUB })
+    local filled = M.with(edge, { disabledIf = offOr(settingNot("bar.backdrop", true)) })
     M.bool("bar.backdrop", P.bar.backdrop, L["Bar backdrop"], L["Fill the bar and its flyouts behind the icons."],
         M.with(edge, { solo = true }))
     M.color("bar.backdropColor", P.bar.backdropColor, L["Backdrop color"],
-        L["The backdrop's color, drawn while Use the skin's color beside it is off."],
-        M.with(edge, { startsLine = true, disabledIf = offOr(settingNot("bar.backdrop", true)) }))
+        L["The backdrop's color, drawn while Use class color and Use the skin's color are off. Not read while Use class color is on, except for its opacity, which always applies."],
+        M.with(filled, { startsLine = true, classColorSource = "player" }))
+    M.bool("bar.backdropColorClassColor", P.bar.backdropColorClassColor, L["Use class color"],
+        L["Draw the backdrop in your class's color, ahead of the skin's. The Backdrop color swatch's opacity still applies."],
+        M.with(filled, { classColorSource = "player" }))
     M.bool("bar.backdropColorFromSkin", P.bar.backdropColorFromSkin, L["Use the skin's color"],
-        L["Draw the backdrop in the skin's color. The Backdrop color swatch is not read while this is on."],
-        M.with(edge, { disabledIf = offOr(settingNot("bar.backdrop", true)) }))
+        L["Draw the backdrop in the skin's color. The Backdrop color swatch is not read while this is on, and Use class color comes first."],
+        filled)
     M.bool("bar.border", P.bar.border, L["Bar border"],
         L["Draw an edge around the bar and its flyouts. A skin with a border style of its own draws it while Border thickness is 0."],
         M.with(edge, { solo = true, disabledIf = offOr(skinStyleWins),
@@ -183,10 +188,14 @@ local function borderRows(on)
         return NS.GetSetting("bar.border") ~= true and not skinStyleWins()
     end) })
     M.color("bar.borderColor", P.bar.borderColor, L["Border color"],
-        L["The border's color, drawn while Use the skin's color beside it is off."],
-        M.with(bordered, { startsLine = true }))
+        L["The border's color, drawn while Use class color and Use the skin's color are off. Not read while Use class color is on, except for its opacity, which always applies."],
+        M.with(bordered, { startsLine = true, classColorSource = "player" }))
+    M.bool("bar.borderColorClassColor", P.bar.borderColorClassColor, L["Use class color"],
+        L["Draw the border in your class's color, ahead of the skin's. The Border color swatch's opacity still applies."],
+        M.with(bordered, { classColorSource = "player" }))
     M.bool("bar.borderColorFromSkin", P.bar.borderColorFromSkin, L["Use the skin's color"],
-        L["Draw the border in the skin's color. The Border color swatch is not read while this is on."], bordered)
+        L["Draw the border in the skin's color. The Border color swatch is not read while this is on, and Use class color comes first."],
+        bordered)
     M.slider("bar.borderSize", P.bar.borderSize, 0, 8, 1, L["Border thickness (px, 0 = the skin's)"],
         L["The border's width. 0 keeps the skin's own border."],
         M.with(bordered, { validate = M.wholeIn(0, 8) }))

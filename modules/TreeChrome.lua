@@ -32,6 +32,18 @@ local addonName, NS = ...
 -- column header, no body and no Footer. Its content hangs from `chrome.top`, and HeightFor counts the
 -- title bar and the content only.
 --
+-- THE MINIMIZE MARK (MIN-TC, the M6 minimize rollout; standalone-windows): a host passing
+-- `spec.minimize` gets the library's stock minimize mark (HeaderButtons' `spec.minimize`, inward of
+-- settings) and one `lib.Fold` (`chrome.fold`) that folds the window to its title bar: the column
+-- header, the body, the action bar and the Footer hide (a HUD folds no frame of ours: its host lays
+-- its rows in `onFold`), and the test strip with them. The fold sets no height (`resize = false`):
+-- the host lays its own from `chrome:IsFolded()` and `chrome:FoldedHeight()`, so a repaint that sizes
+-- the window from its rows respects the fold. The state is the host's (`get` and `set`, a profile
+-- row, like Lock). The mark is NOT attached to the fold: the face turns in `onFold`, and only on a
+-- state change (MultiMeters' lesson: a host that repaints on every config pass must not repaint the
+-- mark each time). A fold never writes a saved size or point; `TC.FoldPoint` anchors a folded
+-- window by its top edge where the expanded one's would be, so the title bar does not move.
+--
 -- The fields the hosts and suites read are mirrored onto the host's own frame (`f.titleBar`, `f.title`,
 -- `f.headerButtons`, `f.strip`, `f.top`, `f.closeButton`, `f.settingsButton`): it is our frame.
 
@@ -160,26 +172,20 @@ end
 --- Where a dragged window was dropped, as the point its window saves and restores against UIParent:
 --- its own first anchor while that is against UIParent (or the screen), else its top-left against
 --- UIParent's bottom-left, so a window still anchored to another frame (the merchant) is saved
---- where it stands. Nil with no anchor, or no box to read.
+--- where it stands. `byTop` (a window dropped while folded, TC-M6REV) always saves the top-left:
+--- the client re-anchors a drop by its nearest point, and a BOTTOM or CENTER point read off the
+--- folded frame would be restored against the expanded one's height (TC.FoldPoint), moving the
+--- title bar. Nil with no anchor, or no box to read.
 --- @param frame table
+--- @param byTop boolean|nil
 --- @return table|nil { point, relativePoint, x, y }
-function TC.ScreenPoint(frame)
+function TC.ScreenPoint(frame, byTop)
     local point, rel, relativePoint, x, y = frame:GetPoint(1)
     if not point then return nil end
-    if rel == nil or rel == UIParent then return { point, relativePoint, x, y } end
+    if not byTop and (rel == nil or rel == UIParent) then return { point, relativePoint, x, y } end
     local left, top = frame:GetLeft(), frame:GetTop()
     if not (tonumber(left) and tonumber(top)) then return nil end
     return { "TOPLEFT", "BOTTOMLEFT", left, top }
-end
-
---- A header mark on or off: off is disabled and rests in `icon.dim`, on takes the tint off (the
---- back, forward and swap marks). Nil-safe (no library, no marks).
---- @param btn table|nil
---- @param on boolean
-function TC.SetMarkEnabled(btn, on)
-    if not btn then return end
-    btn:SetEnabled(on == true)
-    if type(btn.SetTint) == "function" then btn:SetTint((not on) and "icon.dim" or nil) end
 end
 
 -- ── the title bar ───────────────────────────────────────────────────────────────────────────
@@ -192,6 +198,21 @@ local function placeTop(chrome, top)
     t:SetPoint("TOPRIGHT", chrome.titleBar, "BOTTOMRIGHT", 0, -(top or 0))
 end
 
+-- The minimize mark's spec for HeaderButtons, or nil without `spec.minimize`. No `fold` is handed
+-- over, so the library does not attach the mark (the face turns in onFold, on a change only); the
+-- click is the host's `onClick`, else the chrome's own toggle.
+local function minimizeSpec(chrome, spec)
+    local m = spec.minimize
+    if type(m) ~= "table" then return nil end
+    return {
+        get = function() return m.get() == true end, shown = m.shown,
+        onClick = function()
+            if type(m.onClick) == "function" then return m.onClick() end
+            chrome:ToggleFold()
+        end,
+    }
+end
+
 local function buildMarks(chrome, f, spec)
     local bar = chrome.titleBar
     local hb = NS.Widgets.HeaderButtons(bar, {
@@ -199,6 +220,7 @@ local function buildMarks(chrome, f, spec)
         makeClose = NS.MakeCloseButton, close = spec.close, companion = spec.companion,
         settings = spec.settings,
         settingsTip = L["Open the settings panel"],
+        minimize = minimizeSpec(chrome, spec),
         extras = spec.extras or {},
     })
     if not hb then
@@ -394,14 +416,6 @@ local function buildBottom(chrome, f, spec)
     placeBody(chrome)
 end
 
---- Show or hide the action bar; the body takes its height back while it is hidden.
---- @param shown boolean
-function Chrome:SetActionsShown(shown)
-    if not self.actionBar then return end
-    self.actionBar:SetShown(shown == true)
-    placeBody(self)
-end
-
 --- The window height that leaves the body `bodyH` pixels, read from the chrome's own layout: the title
 --- bar's inset and height (the skin's title.height), the test strip's offset, the spacer under them,
 --- the column header and the body's gap under it, and below the body the action bar (when shown) and
@@ -463,12 +477,110 @@ end
 --- The Footer's left line (the host's status: a roll-up, a count, a total).
 function Chrome:SetStatus(text) self.footer:SetLeft(text or "") end
 
+-- ── the minimize fold (MIN-TC) ──────────────────────────────────────────────────────────────
+
+--- The window's height folded: its title bar with the same inset above and below it.
+--- @return number
+function Chrome:FoldedHeight()
+    return 2 * TITLE_INSET + (tonumber(self.titleBar:GetHeight()) or 0)
+end
+
+--- Whether the window is folded to its title bar now (false with no fold).
+--- @return boolean
+function Chrome:IsFolded() return self.fold ~= nil and self.fold:IsFolded() == true end
+
+--- Lay the fold out from the host's state, writing nothing (a host re-laying its window calls it).
+function Chrome:ApplyFold() if self.fold then self.fold:Apply() end end
+
+--- The minimize mark's default click: fold or expand through the host's `set`.
+--- @return boolean|nil
+function Chrome:ToggleFold() if self.fold then return self.fold:Toggle() end end
+
+--- Show or hide the minimize mark (the Recipe tree: only while it floats). A change re-lays the marks.
+--- @param on boolean
+function Chrome:SetMinimizeShown(on)
+    local mark = self.hb and self.hb.minimize
+    if mark and type(mark.SetShownState) == "function" then mark:SetShownState(on == true) end
+end
+
+--- Show the test strip while `on` and the window is not folded (a folded window has no room under its
+--- title bar). A host calls this instead of the strip's SetShown.
+--- @param on boolean
+function Chrome:ShowStrip(on)
+    if self.strip then self.strip:SetShown(on == true and not self:IsFolded()) end
+end
+
+--- Where a window saved at `pt` ({ point, relativePoint, x, y }) stands folded so its top edge sits
+--- where its top would be at `expandedH`: a TOP point is kept; a BOTTOM point turns TOP and rises by
+--- the height; CENTER, LEFT and RIGHT turn TOP, TOPLEFT and TOPRIGHT and rise by half. The saved
+--- point is never written: this only answers where to anchor.
+--- @param pt table
+--- @param expandedH number
+--- @return table { point, relativePoint, x, y }
+function TC.FoldPoint(pt, expandedH)
+    local point, rel, x, y = pt[1], pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0
+    local h = tonumber(expandedH) or 0
+    if point:find("TOP", 1, true) then return { point, rel, x, y } end
+    if point:find("BOTTOM", 1, true) then return { (point:gsub("BOTTOM", "TOP")), rel, x, y + h } end
+    local top = point == "CENTER" and "TOP" or ("TOP" .. point)
+    return { top, rel, x, y + h / 2 }
+end
+
+-- What folds away: a window's column header, body, action bar and Footer; nothing on a HUD.
+local function foldBody(chrome)
+    if chrome.hud then return {} end
+    local out = {}
+    for _, key in ipairs({ "header", "body", "actionBar", "footer" }) do
+        if chrome[key] then out[#out + 1] = chrome[key] end
+    end
+    return out
+end
+
+-- A window on screen whose fold changed is pinned by its top-left where it stands (no saved point is
+-- written), so the height changes under its title bar. One already anchored by a TOP point (a saved
+-- drop, the merchant's side) stays as it is; one the client cannot place is left alone.
+local function pinTop(f)
+    if not (f:IsShown() and type(f.GetPoint) == "function") then return end
+    local point = f:GetPoint(1)
+    if type(point) ~= "string" or point:find("TOP", 1, true) then return end
+    local left, top = tonumber(f:GetLeft()), tonumber(f:GetTop())
+    if not (left and top) then return end
+    f:ClearAllPoints()
+    f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+end
+
+-- After every lay-out: the mark's face on a change only, the strip, then the host's own lay-out.
+local function onFold(chrome, m, down, changed)
+    if changed then pinTop(chrome.frame) end
+    local mark = chrome.hb and chrome.hb.minimize
+    if mark and type(mark.GetMinimized) == "function" and mark:GetMinimized() ~= down then
+        mark:SetMinimized(down)
+    end
+    if chrome.strip and down then chrome.strip:Hide() end
+    if chrome.strip and not down then chrome.strip:SetShown(NS.IsTestMode()) end
+    if type(m.onFold) == "function" then m.onFold(down, changed) end
+end
+
+-- The window's one Fold, or nil without `spec.minimize` or the library's Fold.
+local function buildFold(chrome, f, spec)
+    local m = spec.minimize
+    if type(m) ~= "table" or type(NS.Widgets.Fold) ~= "function" then return end
+    chrome.fold = NS.Widgets.Fold(f, {
+        host = chrome, resize = false, secure = m.secure,
+        header = function() return chrome:FoldedHeight() end,
+        body = foldBody(chrome),
+        get = function() return m.get() == true end,
+        set = function(_, down) m.set(down) end,
+        onFold = function(_, down, changed) onFold(chrome, m, down, changed) end,
+    })
+end
+
 -- ── building ────────────────────────────────────────────────────────────────────────────────
 
 --- Build the chrome on `f`, a host window frame (BackdropTemplate), and paint its shell.
 --- @param f table
 --- @param spec table { title, close, companion, settings, extras, columns, actions, testText, onDragStart,
----   onDragStop }
+---   onDragStop, minimize = { get, set(folded), onFold(folded, changed), onClick, shown, secure } }
 --- @return table chrome
 function TC.Build(f, spec)
     spec = spec or {}
@@ -477,6 +589,7 @@ function TC.Build(f, spec)
     buildStrip(chrome, f, spec)
     buildHeader(chrome, f)
     buildBottom(chrome, f, spec)
+    buildFold(chrome, f, spec)
     chrome:SetColumns(spec.columns)
     f.titleBar, f.title, f.strip, f.top = chrome.titleBar, chrome.title, chrome.strip, chrome.top
     NS.ApplySkin(f)
@@ -489,12 +602,13 @@ end
 --- its shell: the tracker (the window redo's R4). Its content hangs from `chrome.top`; HeightFor
 --- answers the frame height for a content height.
 --- @param f table
---- @param spec table { title, close, settings, extras, onDragStart, onDragStop }
+--- @param spec table { title, close, settings, extras, onDragStart, onDragStop, minimize }
 --- @return table chrome
 function TC.BuildHud(f, spec)
     spec = spec or {}
     local chrome = setmetatable({ frame = f, hud = true }, Chrome)
     buildTitle(chrome, f, spec)
+    buildFold(chrome, f, spec)
     f.titleBar, f.title, f.top = chrome.titleBar, chrome.title, chrome.top
     NS.ApplySkin(f)
     NS.Skin.Shell(f, { noTopBar = true })
