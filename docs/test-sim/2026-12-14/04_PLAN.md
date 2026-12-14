@@ -39,6 +39,6 @@ TS-1 (P1); TS-2 (P2); TS-3, TS-4, TS-5 (P3).
 |---|---|---|---|
 | TS-1 | A folded window in test mode reads `TEST` in its title | done: both cases were red before the fix (the folded titles read plain); TEST-6 added | 182dcaf |
 | TS-2 | The reagent badges' sample prices and `TEST` tag | done: the case was red before the fix (`NS.TestMode.BadgePrice` missing; the badges drew live, untagged); `TEST_MODE_CHANGED` added to the badges' bus target and message-bus.md; TEST-7 added | 4a78956 |
-| TS-3 | Case: a folded tracker keeps its HUD strip and a plain title | done: pins existing behaviour, green on first run; seen red under its `red under:` mutation (the strip hidden while folded); TEST-6 gains the tracker line | this commit |
-| TS-4 | Case: the name recheck leaves the hovered row alone | done: pins existing behaviour, green on first run; seen red with the `row ~= hovered` guard removed (the hovered row repainted green); no smoke row (ROWS-19 covers it) | this commit |
-| TS-5 | Docs | pending | |
+| TS-3 | Case: a folded tracker keeps its HUD strip and a plain title | done: pins existing behavior, green on first run; seen red under its `red under:` mutation (the strip hidden while folded); TEST-6 gains the tracker line | be98a64 |
+| TS-4 | Case: the name recheck leaves the hovered row alone | done: pins existing behavior, green on first run; seen red with the `row ~= hovered` guard removed (the hovered row repainted green); no smoke row (ROWS-19 covers it) | be98a64 |
+| TS-5 | Docs | done: README's test mode paragraph (the badges' sample prices, the folded windows' `TEST` title), `docs/data-flow.md`'s test mode paragraph, `docs/testing.md`'s rows (a new `test_minimize` row; `test_reagent_badges`, `test_recipe_list`), `docs/test-sim/2026-12-14/` named in `docs/ARCHITECTURE.md`'s frozen-store list; the smoke index (TEST-1..7) and `docs/test-cases.md` with the badge moved with each fix commit | this commit |
