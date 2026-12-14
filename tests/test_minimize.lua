@@ -362,6 +362,28 @@ test("minimize: a folded tracker opens at its saved point by its top edge, the p
     c.done()
 end)
 
+test("minimize: a folded tracker in test mode keeps its HUD strip on its top edge, and its title stays plain", function()
+    -- red under: the tracker's strip folded away with the list, as the chrome folds its own (a folded
+    -- tracker in test mode would carry no marker), or the chrome's TEST word put on a HUD whose strip
+    -- still shows (two markers; the 2026-12-14 test-sim re-look's TS-3, beside TS-1)
+    local c = Env.setup(T)
+    local NS, L = c.NS, c.NS.L
+    NS.SetByPath("tracker.minimized", true)
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    local plain = NS.TreeChrome.Title(L["Tracker"])
+    NS.ToggleTestMode()
+    assertTrue(f.chrome:IsFolded(), "folded in test mode")
+    assertTrue(f.strip ~= nil, "the tracker has its HUD strip")
+    assertTrue(f.strip:IsShown(), "the strip stays on its top edge, folded")
+    assertEqual(f.title:GetText(), plain, "the title stays plain: the strip is the marker")
+    NS.ToggleTestMode()
+    assertTrue(f.chrome:IsFolded(), "still folded")
+    assertFalse(f.strip:IsShown(), "the strip goes with test mode")
+    assertEqual(f.title:GetText(), plain)
+    c.done()
+end)
+
 -- ── the Recipe tree (D2, D6) ────────────────────────────────────────────────────────────────
 
 test("minimize: the Recipe tree's mark shows only while it floats, inward of settings", function()

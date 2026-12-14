@@ -966,7 +966,9 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   bar and the title reads `TradeCraft - Shopping List`; fold it again and `/tc test` off → still
   folded, the title plain. Float the Recipe tree, fold it with its minimize mark, then `/tc test` →
   it stays folded and its title reads `TEST · TradeCraft - Recipe Tree`; `/tc test` off → still
-  folded, the title plain. Result:
+  folded, the title plain. Fold the tracker with its minimize mark, then `/tc test` → the folded
+  tracker keeps its amber band on its top edge and its title stays `TradeCraft - Tracker`, with no
+  `TEST` (TS-3). `/tc test` off. Result:
 - **TEST-7. The reagent badges in test mode** (the 2026-12-14 test-sim re-look's TS-2). With
   ForeverDB installed and Auctionator off (or never scanned), open Cooking, select Herb Baked Egg and
   `/tc test` → every reagent tag now leads with `TEST ·`: Small Egg reads teal `TEST · Gathered ·

@@ -173,7 +173,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (34)
+### test_recipe_list.lua (35)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -203,6 +203,7 @@ Total.
 - recipe list: a hook that failed is tried again on the next data-source change
 - recipe list: the whole recipe name takes its difficulty color, the client's own back without one
 - recipe list: a name the client recolors with no init is painted again by the poll (TC-39)
+- recipe list: the name recheck leaves the hovered row in the client's hover color and repaints the others (TC-39)
 - recipe list: our own color read back a channel step off is still ours (TC-39)
 - recipe list: every recipe row with reagents carries a pip, `0/N` when the bags hold none
 - recipe list: each recipe row shows its profit per craft at its right, the auction house's first, a loss in danger
@@ -765,7 +766,7 @@ Total.
 - tracker: a drop anchored to another frame saves a point against the screen
 - tracker: drawn above the Recipe tree, docked or floating
 
-### test_minimize.lua (20)
+### test_minimize.lua (21)
 
 - minimize (before): the shopping list shows its header, body, action bar and Footer, its height from its rows
 - minimize (before): opening and repainting the shopping list writes no saved point
@@ -780,6 +781,7 @@ Total.
 - minimize: a floating Recipe tree already folded when test mode starts reads TEST in its title; the end gives back the plain title, still folded
 - minimize: the tracker's mark folds it to its title band; no band or row is laid, a Track keeps it folded
 - minimize: a folded tracker opens at its saved point by its top edge, the point untouched
+- minimize: a folded tracker in test mode keeps its HUD strip on its top edge, and its title stays plain
 - minimize: the Recipe tree's mark shows only while it floats, inward of settings
 - minimize: a floating Recipe tree folds to its title bar by its top edge, writing no point; the details fold stays
 - minimize: a docked Recipe tree lays out expanded with tree.minimized on, and folds when it floats
@@ -1051,7 +1053,7 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 34 |
+| test_recipe_list.lua | 35 |
 | test_recipe_list_tip.lua | 15 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
@@ -1075,7 +1077,7 @@ Total.
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
-| test_minimize.lua | 20 |
+| test_minimize.lua | 21 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
@@ -1098,4 +1100,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **852** |
+| **Total** | **854** |

@@ -38,7 +38,7 @@ TS-1 (P1); TS-2 (P2); TS-3, TS-4, TS-5 (P3).
 | ID | Fix | Status | Commit |
 |---|---|---|---|
 | TS-1 | A folded window in test mode reads `TEST` in its title | done: both cases were red before the fix (the folded titles read plain); TEST-6 added | 182dcaf |
-| TS-2 | The reagent badges' sample prices and `TEST` tag | done: the case was red before the fix (`NS.TestMode.BadgePrice` missing; the badges drew live, untagged); `TEST_MODE_CHANGED` added to the badges' bus target and message-bus.md; TEST-7 added | this commit |
-| TS-3 | Case: a folded tracker keeps its HUD strip and a plain title | pending | |
-| TS-4 | Case: the name recheck leaves the hovered row alone | pending | |
+| TS-2 | The reagent badges' sample prices and `TEST` tag | done: the case was red before the fix (`NS.TestMode.BadgePrice` missing; the badges drew live, untagged); `TEST_MODE_CHANGED` added to the badges' bus target and message-bus.md; TEST-7 added | 4a78956 |
+| TS-3 | Case: a folded tracker keeps its HUD strip and a plain title | done: pins existing behaviour, green on first run; seen red under its `red under:` mutation (the strip hidden while folded); TEST-6 gains the tracker line | this commit |
+| TS-4 | Case: the name recheck leaves the hovered row alone | done: pins existing behaviour, green on first run; seen red with the `row ~= hovered` guard removed (the hovered row repainted green); no smoke row (ROWS-19 covers it) | this commit |
 | TS-5 | Docs | pending | |
