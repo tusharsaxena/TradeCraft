@@ -764,7 +764,7 @@ Total.
 - tracker: a drop anchored to another frame saves a point against the screen
 - tracker: drawn above the Recipe tree, docked or floating
 
-### test_minimize.lua (17)
+### test_minimize.lua (19)
 
 - minimize (before): the shopping list shows its header, body, action bar and Footer, its height from its rows
 - minimize (before): opening and repainting the shopping list writes no saved point
@@ -782,6 +782,8 @@ Total.
 - minimize: a floating Recipe tree folds to its title bar by its top edge, writing no point; the details fold stays
 - minimize: a docked Recipe tree lays out expanded with tree.minimized on, and folds when it floats
 - minimize: test mode's sample Recipe tree lays out expanded and its mark moves nothing
+- minimize: a window dropped while folded saves its top-left, so the title bar stays put expanded and after a reload
+- minimize: a window dropped expanded still saves the point the client gave it
 - minimize: every minimized row is a profile bool drawn by no control, default false
 
 ### test_probe.lua (8)
@@ -1071,7 +1073,7 @@ Total.
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
-| test_minimize.lua | 17 |
+| test_minimize.lua | 19 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
@@ -1094,4 +1096,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **848** |
+| **Total** | **850** |

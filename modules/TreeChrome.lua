@@ -172,13 +172,17 @@ end
 --- Where a dragged window was dropped, as the point its window saves and restores against UIParent:
 --- its own first anchor while that is against UIParent (or the screen), else its top-left against
 --- UIParent's bottom-left, so a window still anchored to another frame (the merchant) is saved
---- where it stands. Nil with no anchor, or no box to read.
+--- where it stands. `byTop` (a window dropped while folded, TC-M6REV) always saves the top-left:
+--- the client re-anchors a drop by its nearest point, and a BOTTOM or CENTER point read off the
+--- folded frame would be restored against the expanded one's height (TC.FoldPoint), moving the
+--- title bar. Nil with no anchor, or no box to read.
 --- @param frame table
+--- @param byTop boolean|nil
 --- @return table|nil { point, relativePoint, x, y }
-function TC.ScreenPoint(frame)
+function TC.ScreenPoint(frame, byTop)
     local point, rel, relativePoint, x, y = frame:GetPoint(1)
     if not point then return nil end
-    if rel == nil or rel == UIParent then return { point, relativePoint, x, y } end
+    if not byTop and (rel == nil or rel == UIParent) then return { point, relativePoint, x, y } end
     local left, top = frame:GetLeft(), frame:GetTop()
     if not (tonumber(left) and tonumber(top)) then return nil end
     return { "TOPLEFT", "BOTTOMLEFT", left, top }

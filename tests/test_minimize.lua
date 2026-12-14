@@ -417,6 +417,70 @@ test("minimize: test mode's sample Recipe tree lays out expanded and its mark mo
     c.done()
 end)
 
+-- ── a drop while folded (TC-M6REV) ──────────────────────────────────────────────────────────
+
+-- The client re-anchors a dropped frame by its nearest point: arm a folded window's drop in the
+-- screen's lower half (BOTTOMLEFT, its top `FOLDED_TOP` up) and fire the title bar's drag stop.
+local FOLDED_TOP = 400 + 2 + TITLE_H
+local function dropFoldedLow(c, f)
+    local real = rawget(f, "GetPoint")
+    rawset(f, "GetPoint", function() return "BOTTOMLEFT", c.m.UIParent, "BOTTOMLEFT", 300, 400 end)
+    rawset(f, "GetLeft", function() return 300 end)
+    rawset(f, "GetTop", function() return FOLDED_TOP end)
+    f.titleBar:__fire("OnDragStop")
+    return function() rawset(f, "GetPoint", real) end   -- the real anchors again
+end
+
+local function byTop(pt)
+    return type(pt) == "table" and table.concat({ pt[1], pt[2], pt[3], pt[4] }, ",") or tostring(pt)
+end
+
+test("minimize: a window dropped while folded saves its top-left, so the title bar stays put expanded and after a reload", function()
+    -- red under: the folded frame's BOTTOMLEFT (or CENTER) saved as is: TC.FoldPoint then lifts the
+    -- folded window by the expanded height on the next open, and the expanded one grows up from it
+    local want = "TOPLEFT,BOTTOMLEFT,300," .. FOLDED_TOP
+    local c, SW = openShop()
+    local f = SW.Frame()
+    SW.Chrome().titleBar:__setGeom(c.NS.Constants.SHOP_WINDOW.WIDTH, TITLE_H)
+    click(SW.Chrome().hb.minimize)
+    dropFoldedLow(c, f)
+    assertEqual(byTop(c.NS.db.char.shopPoint), want, "the shopping list: by its top-left")
+    c.done()
+
+    c = Env.setup(T)
+    c.NS.SetByPath("tracker.minimized", true)
+    c.NS.Tracker:Add(I.dagger, 1)
+    f = c.NS.Tracker.Frame()
+    f.titleBar:__setGeom(200, TITLE_H)
+    dropFoldedLow(c, f)
+    assertEqual(byTop(c.NS.db.char.trackerPoint), want, "the tracker: by its top-left")
+    c.done()
+
+    c = Env.setup(T)
+    local RT = c.NS.RecipeTree
+    c.NS.SetByPath("tree.dock", false)
+    RT.Show()
+    RT.Chrome().titleBar:__setGeom(c.NS.Constants.RECIPE_TREE.W, TITLE_H)
+    click(RT.Chrome().hb.minimize)
+    local restore = dropFoldedLow(c, RT.Frame())
+    assertEqual(byTop(c.NS.db.profile.tree.point), want, "the Recipe tree: by its top-left")
+    restore()
+    RT.Minimize(false)
+    local p, _, rp, x, y = RT.Frame():GetPoint(1)
+    assertEqual(table.concat({ p, rp, x, y }, ","), want, "expanded, its top stays where the folded bar was")
+    c.done()
+end)
+
+test("minimize: a window dropped expanded still saves the point the client gave it", function()
+    -- red under: every drop saved by its top-left, rewriting the expanded windows' existing behavior
+    local c, SW = openShop()
+    local f = SW.Frame()
+    rawset(f, "GetPoint", function() return "BOTTOMLEFT", c.m.UIParent, "BOTTOMLEFT", 300, 400 end)
+    f.titleBar:__fire("OnDragStop")
+    assertEqual(byTop(c.NS.db.char.shopPoint), "BOTTOMLEFT,BOTTOMLEFT,300,400")
+    c.done()
+end)
+
 test("minimize: every minimized row is a profile bool drawn by no control, default false", function()
     -- red under: a row missing from the schema (the CLI and the page's Defaults could not reach it),
     -- a drawn control, or a default that folds an existing profile's windows

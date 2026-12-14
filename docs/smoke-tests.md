@@ -1115,7 +1115,10 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   window"). Close the merchant, talk to it again → it opens folded. Add a mat from the tree while
   folded → it stays folded. `/tc shop` away from a vendor → folded at your last drop, its title band
   where the full window's top would be. Expand → the rows, the total and Buy are back. Fold it in
-  combat → it folds. Switch to another profile → it expands; back → it folds. No Lua error. Result:
+  combat → it folds. Switch to another profile → it expands; back → it folds. Away from a vendor,
+  folded, drag its band low on the screen and `/reload`, then `/tc shop` → it opens folded with its
+  band where you dropped it; expand → the band stays put (TC-M6REV; the same holds for a folded tracker
+  and a folded floating Recipe tree). No Lua error. Result:
 
 ## Tracker
 

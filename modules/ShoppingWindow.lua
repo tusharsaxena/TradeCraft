@@ -460,7 +460,7 @@ local function charStore() return NS.db and NS.db.char end
 
 local function savePoint()
     local ch = charStore()
-    local pt = NS.TreeChrome.ScreenPoint(frame)
+    local pt = NS.TreeChrome.ScreenPoint(frame, chrome:IsFolded())   -- folded: by its top (TC-M6REV)
     if ch and pt then ch.shopPoint = pt end
 end
 

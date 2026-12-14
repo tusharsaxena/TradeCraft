@@ -171,7 +171,7 @@ end
 -- tree.point is drag-only state no control sets, written here alone.
 local function savePoint()
     local store = treeStore()
-    local pt = NS.TreeChrome.ScreenPoint(frame)
+    local pt = NS.TreeChrome.ScreenPoint(frame, chrome:IsFolded())   -- folded: by its top (TC-M6REV)
     if store and pt then store.point = pt end
 end
 

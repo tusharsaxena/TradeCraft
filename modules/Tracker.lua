@@ -171,7 +171,7 @@ local laidH                    -- the list's expanded height at the last lay (a 
 
 local function savePoint()
     local ch = charStore()
-    local pt = NS.TreeChrome.ScreenPoint(frame)
+    local pt = NS.TreeChrome.ScreenPoint(frame, frame.chrome:IsFolded())   -- folded: by its top (TC-M6REV)
     if ch and pt then ch.trackerPoint = pt end
 end
 
