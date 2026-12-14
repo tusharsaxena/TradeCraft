@@ -173,7 +173,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (32)
+### test_recipe_list.lua (34)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -202,6 +202,8 @@ Total.
 - recipe list: a timer left over a stand-down does not start a second pass
 - recipe list: a hook that failed is tried again on the next data-source change
 - recipe list: the whole recipe name takes its difficulty color, the client's own back without one
+- recipe list: a name the client recolors with no init is painted again by the poll (TC-39)
+- recipe list: our own color read back a channel step off is still ours (TC-39)
 - recipe list: every recipe row with reagents carries a pip, `0/N` when the bags hold none
 - recipe list: each recipe row shows its profit per craft at its right, the auction house's first, a loss in danger
 - recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
@@ -1025,7 +1027,7 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 32 |
+| test_recipe_list.lua | 34 |
 | test_recipe_list_tip.lua | 15 |
 | test_reagent_badges.lua | 29 |
 | test_tree_model.lua | 21 |
@@ -1071,4 +1073,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **829** |
+| **Total** | **831** |
