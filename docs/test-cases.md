@@ -228,12 +228,13 @@ Total.
 - recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-places only where it can
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
 
-### test_reagent_badges.lua (29)
+### test_reagent_badges.lua (30)
 
 - reagent badges: attach once Blizzard_Professions loads, hooking Init and AllocationsModified
 - reagent badges: badge per kind
 - reagent badges: a gathered reagent carries its auction value in coins, none without a price (TC-5)
 - reagent badges: a vendor reagent's price is drawn in coins (TC-5)
+- reagent badges: test mode tags every badge TEST and prices gathered and vendor reagents with the sample coins, with no Auctionator read; off repaints them live
 - reagent badges: Format.Coins draws coins, the plain money without the client's read (TC-5)
 - reagent badges: the badge sits inside its slot, under the reagent's name
 - reagent badges: only Basic slots carry a badge
@@ -1052,7 +1053,7 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 34 |
 | test_recipe_list_tip.lua | 15 |
-| test_reagent_badges.lua | 29 |
+| test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 17 |
 | test_slash.lua | 8 |
@@ -1097,4 +1098,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **851** |
+| **Total** | **852** |

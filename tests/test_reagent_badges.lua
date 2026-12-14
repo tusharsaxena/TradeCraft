@@ -222,6 +222,45 @@ test("reagent badges: a vendor reagent's price is drawn in coins (TC-5)", functi
     c.done()
 end)
 
+test("reagent badges: test mode tags every badge TEST and prices gathered and vendor reagents with the sample coins, with no Auctionator read; off repaints them live", function()
+    -- red under: test mode drawing the live badges (no TEST tag, no coins on a gathered mat Auctionator
+    -- never scanned: TC-5's states unseen without a scan, the 2026-12-14 test-sim re-look's TS-2), a
+    -- sample price read from Auctionator, or badges left as they were when test mode starts or ends
+    -- (no TEST_MODE_CHANGED repaint)
+    local reads = 0
+    local c, P = setup({ mock = function(m)
+        coins(m)
+        m.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function()
+            reads = reads + 1
+            return nil
+        end } } }
+    end, edit = function(d) d.vend[F.blade] = { F.vendor } end })
+    local NS, L = c.NS, c.NS.L
+    assertEqual(NS.TestMode.BadgePrice("gathered"), 12345, "the gathered sample: 1g 23s 45c, invented")
+    assertEqual(NS.TestMode.BadgePrice("vendor"), 250, "the vendor sample: 2s 50c, invented")
+    local bar, herb, ore, blade = P.slot(I.bar), P.slot(I.herb), P.slot(F.ore), P.slot(F.blade)
+    P.select(I.dagger)
+    P.form.IsVisible = function() return true end
+    local herbLive = L["Gathered · %s"]:format(L["Herb"])
+    assertEqual(badge(c, herb), herbLive, "live: no scan, no coins")
+    reads = 0
+    NS.ToggleTestMode()
+    assertTrue(NS.IsTestMode(), "test mode on")
+    local function tag(text) return L["%s · %s"]:format(L["TEST"], text) end
+    assertEqual(badge(c, bar), tag(L["Crafted"]), "crafted, tagged")
+    assertEqual(badge(c, herb), tag(L["%s · %s"]:format(herbLive, "<coins 12345>")),
+        "gathered: the real kind and sub, the sample auction value in coins")
+    assertEqual(badge(c, blade), tag(L["%s · %s"]:format(L["Gathered · %s"]:format(L["Mob drop"]), "<coins 12345>")),
+        "the longest kind with three coins (BADGES-7's width)")
+    assertEqual(badge(c, ore), tag(L["Vendor · %s"]:format("<coins 250>")), "vendor: the sample price")
+    assertEqual(reads, 0, "no Auctionator read for a sample price")
+    NS.ToggleTestMode()
+    assertFalse(NS.IsTestMode(), "test mode off")
+    assertEqual(badge(c, herb), herbLive, "live again")
+    assertEqual(badge(c, ore), L["Vendor · %s"]:format("<coins 60>"), "the vendor's own price again")
+    c.done()
+end)
+
 test("reagent badges: Format.Coins draws coins, the plain money without the client's read (TC-5)", function()
     -- red under: a missing coin read raising, or a loss losing its sign
     local c = setup({ mock = coins })

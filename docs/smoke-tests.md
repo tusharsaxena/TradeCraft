@@ -25,7 +25,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..6 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6) |
+| TEST-1..7 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7) |
 | DIAG-1..5 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -967,6 +967,16 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   folded, the title plain. Float the Recipe tree, fold it with its minimize mark, then `/tc test` →
   it stays folded and its title reads `TEST · TradeCraft - Recipe Tree`; `/tc test` off → still
   folded, the title plain. Result:
+- **TEST-7. The reagent badges in test mode** (the 2026-12-14 test-sim re-look's TS-2). With
+  ForeverDB installed and Auctionator off (or never scanned), open Cooking, select Herb Baked Egg and
+  `/tc test` → every reagent tag now leads with `TEST ·`: Small Egg reads teal `TEST · Gathered ·
+  <kind> ·` and 1g 23s 45c in the gold, silver and copper coin icons; Mild Spices reads orchid
+  `TEST · Vendor ·` and 2s 50c in coins; a crafted reagent (select a recipe taking a bar) reads blue
+  `TEST · Crafted`. Pick a recipe with a `Mob drop` reagent → `TEST · Gathered · Mob drop ·` and the
+  three coins: record whether the tag stays inside the reagent's 180 px box and clears the name
+  above it (BADGES-7's width check, about 30 px wider with the tag). Hover a tag → its tooltip still
+  names the real source. `/tc test` off → the tags go back to their live text at once, with no
+  `TEST`. Result:
 
 ## Diagnostics
 
@@ -1216,5 +1226,5 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TEST-5, DIAG-4 | the LibKa0s v1.132.0 re-vendor (2026-12-13, `docs/revendor/2026-12-13-v1.132.0/`, RV-TC) | the real-name guard over test mode (LibKa0s#138) and Perf 19's `client:` and Forever `who:` lines have only the headless suite behind them; each owes a sign-off |
 | BADGES-7, BADGES-1 | TC-5 (2026-12-13 issue batch, branch `feat/2026-12-13-issue-batch`) | the coin icons on the vendor tag, the gathered tag's auction value and the tag's width with three coins in the 180 px slot have only the headless suite behind them; Auctionator's `GetAuctionPriceByItemID` and `GetCoinTextureString` on WoW Forever are unverified; each owes a sign-off |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
-| TEST-6 | the test and sim mode re-look (2026-12-14, `docs/test-sim/2026-12-14/`, TS-1) | the `TEST` word in a folded window's title in test mode, and the title fitted left of the marks keeping the word whole, have only the headless suite behind them; owes a sign-off |
+| TEST-6, TEST-7 | the test and sim mode re-look (2026-12-14, `docs/test-sim/2026-12-14/`, TS-1, TS-2) | the `TEST` word in a folded window's title in test mode and the title fitted left of the marks keeping the word whole (TEST-6), and the reagent badges' `TEST` tag and sample coins with the tag's width in the 180 px slot (TEST-7), have only the headless suite behind them; each owes a sign-off |
 | TREE-34, SHOP-17, TRACK-10, DIAG-5 | the M6 minimize rollout (2026-12-14, MIN-TC and RV133-TC, branch `feat/2026-12-13-issue-batch`) | the stock minimize mark and its fold on the floating Recipe tree, the shopping list and the tracker (the title fitted left of the marks on the two narrow windows), the details fold's new tooltips, and the debug console's fold from LibKa0s v1.133.0 have only the headless suite behind them; whether the minimize and expand art draw from the pruned icon set on WoW Forever is unverified; each owes a sign-off |
