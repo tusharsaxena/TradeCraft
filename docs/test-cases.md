@@ -764,6 +764,13 @@ Total.
 - tracker: a drop anchored to another frame saves a point against the screen
 - tracker: drawn above the Recipe tree, docked or floating
 
+### test_minimize.lua (4)
+
+- minimize (before): the shopping list shows its header, body, action bar and Footer, its height from its rows
+- minimize (before): opening and repainting the shopping list writes no saved point
+- minimize (before): the tracker lays a band per recipe and a row per mat, its height from them
+- minimize (before): a floating Recipe tree is FLOAT_H tall with its body shown; docked it spans the host
+
 ### test_probe.lua (8)
 
 - probe: the report lists every fact the plan names
@@ -1051,6 +1058,7 @@ Total.
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
+| test_minimize.lua | 4 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
@@ -1073,4 +1081,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **831** |
+| **Total** | **835** |
