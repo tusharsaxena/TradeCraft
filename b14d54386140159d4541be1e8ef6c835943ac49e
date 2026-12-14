@@ -1,0 +1,8 @@
+TS-REV (independent review, feat/2026-12-14-test-sim, b14d543): PASS
+- Gate re-run: KA0S_KIT_CLIENT=forever (sole roster client) 854 passed / 0 failed / 1 skipped; luacheck 0/0 in 129 files; tools/seeds/test_matcats.py OK.
+- TS-2 data reaches the live render path: badgeText -> d.text:SetText in the badge paint, repaint on TEST_MODE_CHANGED; constants only (deterministic), no names, no new ids; Forever-only addon so no client gate needed.
+- TS-1 marker covers folded windows: layTitle runs from ShowStrip and onFold; HUD (tracker) excluded and keeps its own strip folded (TS-3 pins it).
+- Mutation check: forcing live badge text, and disabling the folded TEST title, turned 3 cases red (badges, shopping fold, folded Recipe tree).
+- Smoke TEST-6/TEST-7 Results blank; index TEST-1..7, test-cases counts (+4, total 854) and README badge consistent.
+- No edits under libs/ or tests/_kit/; all touched files i/lf w/crlf; no file over 1500 lines.
+- nit: TestMode.lua header comment line widened past the file's usual wrap (cosmetic, not fixed).
