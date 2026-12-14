@@ -258,17 +258,52 @@ test("minimize: the shopping list folds in combat (nothing on it is secure)", fu
 end)
 
 test("minimize: test mode's strip hides with a folded shopping list and comes back on the expand", function()
-    -- red under: a test strip left over a folded window's title bar
+    -- red under: a test strip left over a folded window's title bar; a folded window in test mode with
+    -- no marker (no TEST in its title, preview-mode, anti-pattern #97: the test-sim re-look's TS-1); or
+    -- the word left in the title once the strip is back or test mode has ended
     local c, SW = openShop()
-    local NS = c.NS
+    local NS, L = c.NS, c.NS.L
     NS.ToggleTestMode()
     local chrome = SW.Chrome()
+    local plain = NS.TreeChrome.Title(L["Shopping List"])
+    local marked = L["%s · %s"]:format(L["TEST"], plain)
     assertTrue(chrome.strip == nil or chrome.strip:IsShown(), "the strip shows in test mode")
+    assertEqual(chrome.title:GetText(), plain, "expanded: the strip is the marker, the title plain")
     click(chrome.hb.minimize)
     if chrome.strip then assertFalse(chrome.strip:IsShown(), "hidden folded") end
+    assertEqual(chrome.title:GetText(), marked, "folded: the mode word leads the title")
     click(chrome.hb.minimize)
     if chrome.strip then assertTrue(chrome.strip:IsShown(), "back expanded") end
+    assertEqual(chrome.title:GetText(), plain, "expanded again: plain")
+    click(chrome.hb.minimize)
     NS.ToggleTestMode()
+    assertTrue(SW.IsMinimized(), "test mode's end leaves the fold")
+    assertEqual(chrome.title:GetText(), plain, "and gives back the plain title")
+    c.done()
+end)
+
+test("minimize: a floating Recipe tree already folded when test mode starts reads TEST in its title; the end gives back the plain title, still folded", function()
+    -- red under: a folded window test mode leaves on screen with no marker (its strip hidden and its
+    -- title plain, preview-mode, anti-pattern #97: the test-sim re-look's TS-1), or a title that keeps
+    -- the word once test mode ends
+    local c = Env.setup(T)
+    local NS, L = c.NS, c.NS.L
+    local RT, WIN = NS.RecipeTree, NS.Constants.RECIPE_TREE
+    NS.SetByPath("tree.dock", false)
+    RT.Show()
+    local chrome = RT.Chrome()
+    chrome.titleBar:__setGeom(WIN.W, TITLE_H)
+    click(chrome.hb.minimize)
+    assertTrue(RT.IsMinimized(), "the player's tree, folded")
+    local plain = NS.TreeChrome.Title(L["Recipe Tree"])
+    assertEqual(chrome.title:GetText(), plain, "folded, test mode off: plain")
+    NS.ToggleTestMode()
+    assertTrue(RT.IsMinimized(), "test mode keeps the player's fold")
+    if chrome.strip then assertFalse(chrome.strip:IsShown(), "no strip on a folded window") end
+    assertEqual(chrome.title:GetText(), L["%s · %s"]:format(L["TEST"], plain), "the title carries the marker")
+    NS.ToggleTestMode()
+    assertTrue(RT.IsMinimized(), "still folded")
+    assertEqual(chrome.title:GetText(), plain, "plain again")
     c.done()
 end)
 

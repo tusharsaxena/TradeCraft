@@ -764,7 +764,7 @@ Total.
 - tracker: a drop anchored to another frame saves a point against the screen
 - tracker: drawn above the Recipe tree, docked or floating
 
-### test_minimize.lua (19)
+### test_minimize.lua (20)
 
 - minimize (before): the shopping list shows its header, body, action bar and Footer, its height from its rows
 - minimize (before): opening and repainting the shopping list writes no saved point
@@ -776,6 +776,7 @@ Total.
 - minimize: a folded shopping list opening away from a vendor stands by the top its rows would give it
 - minimize: the shopping list folds in combat (nothing on it is secure)
 - minimize: test mode's strip hides with a folded shopping list and comes back on the expand
+- minimize: a floating Recipe tree already folded when test mode starts reads TEST in its title; the end gives back the plain title, still folded
 - minimize: the tracker's mark folds it to its title band; no band or row is laid, a Track keeps it folded
 - minimize: a folded tracker opens at its saved point by its top edge, the point untouched
 - minimize: the Recipe tree's mark shows only while it floats, inward of settings
@@ -1073,7 +1074,7 @@ Total.
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
-| test_minimize.lua | 19 |
+| test_minimize.lua | 20 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
@@ -1096,4 +1097,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **850** |
+| **Total** | **851** |
