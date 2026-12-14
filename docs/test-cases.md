@@ -392,7 +392,7 @@ Total.
 ### test_tree_chrome.lua (18)
 
 - tree chrome: the title reads TradeCraft - Recipe Tree, docked and floating alike
-- tree chrome: the title marks are shop, track, fold, dock, lock, settings, close; no swap mark
+- tree chrome: the title marks are shop, track, fold, dock, lock, minimize, settings, close; no swap mark
 - tree chrome: the shop mark toggles the shopping list
 - tree chrome: the track mark toggles the tracker, and the toggle is remembered
 - tree rows: a recipe root and a crafted reagent with children draw as header bands in the heading token on list.header.bg
@@ -708,7 +708,7 @@ Total.
 
 ### test_shopping_window.lua (24)
 
-- shopping: titled TradeCraft - Shopping List; settings then close, the title clear of both
+- shopping: titled TradeCraft - Shopping List; minimize, settings then close, the title fitted clear of them
 - shopping: the column header reads Item / Need / Price
 - shopping: rows stripe, hover, and show a tooltip naming the item, the recipes it is for and its price
 - shopping: Later and Buy sit in the action bar above the Footer; the Footer's left line is the total and its right line v<version>
@@ -751,7 +751,7 @@ Total.
 - tracker: a bag change re-checks inside the tracker bracket
 - tracker: the list and its toast come down with the addon
 - tracker: uncached item
-- tracker: a title band TradeCraft - Tracker with lock and close marks
+- tracker: a title band TradeCraft - Tracker with lock, minimize, settings and close marks
 - tracker: one header band per tracked recipe, folding on its own
 - tracker: a mat row's bar is trough, fill and centered have / need, in the done color when complete
 - tracker: a skin switch repaints the bands and bars
@@ -764,12 +764,25 @@ Total.
 - tracker: a drop anchored to another frame saves a point against the screen
 - tracker: drawn above the Recipe tree, docked or floating
 
-### test_minimize.lua (4)
+### test_minimize.lua (17)
 
 - minimize (before): the shopping list shows its header, body, action bar and Footer, its height from its rows
 - minimize (before): opening and repainting the shopping list writes no saved point
 - minimize (before): the tracker lays a band per recipe and a row per mat, its height from them
 - minimize (before): a floating Recipe tree is FLOAT_H tall with its body shown; docked it spans the host
+- minimize: the shopping list's mark folds it to its title bar and back, the saved point untouched
+- minimize: a folded shopping list stays folded through a repaint, a list change and a reopen; its face turns only on a change
+- minimize: the folded state is the profile's: a switch expands a list the other profile never folded, and back
+- minimize: a folded shopping list opening away from a vendor stands by the top its rows would give it
+- minimize: the shopping list folds in combat (nothing on it is secure)
+- minimize: test mode's strip hides with a folded shopping list and comes back on the expand
+- minimize: the tracker's mark folds it to its title band; no band or row is laid, a Track keeps it folded
+- minimize: a folded tracker opens at its saved point by its top edge, the point untouched
+- minimize: the Recipe tree's mark shows only while it floats, inward of settings
+- minimize: a floating Recipe tree folds to its title bar by its top edge, writing no point; the details fold stays
+- minimize: a docked Recipe tree lays out expanded with tree.minimized on, and folds when it floats
+- minimize: test mode's sample Recipe tree lays out expanded and its mark moves nothing
+- minimize: every minimized row is a profile bool drawn by no control, default false
 
 ### test_probe.lua (8)
 
@@ -1058,7 +1071,7 @@ Total.
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
-| test_minimize.lua | 4 |
+| test_minimize.lua | 17 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
@@ -1081,4 +1094,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **835** |
+| **Total** | **848** |

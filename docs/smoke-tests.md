@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..33 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33) |
+| TREE-1..34 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33); minimize while floating, Hide details / Show details (TREE-34) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..17 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17) |
@@ -26,12 +26,12 @@ free number in its theme, and a retired number is never reused.
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
 | TEST-1..5 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5) |
-| DIAG-1..4 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4) |
+| DIAG-1..5 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..4 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
-| SHOP-1..16 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16) |
-| TRACK-1..9 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9) |
+| SHOP-1..17 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17) |
+| TRACK-1..10 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10) |
 | WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
@@ -276,6 +276,18 @@ plan's M4, and CARD with its M5.
   held/needed, uncut (the column is wider); the footer leads with `Fetch: N` and To gather or To buy
   no longer counts what the bank or an alt covers. Without Loot History or Syndicator → the column,
   the cell and the footer read as before. Result: pass (owner, WoW Forever, 2026-12-07).
+- **TREE-34. Minimize while floating; Hide details / Show details** (MIN-TC, the M6 minimize rollout,
+  rulings D2 and D6). Open the Professions window with the tree docked → its title bar shows shop,
+  tracker, details fold, dock, lock, settings and close, and no minimize mark. Undock it (the dock
+  mark) → a minimize mark (a dash) appears between the lock and the gear, the same size as the
+  others; hover it → "Minimize window". Click it → the window folds to its title bar where it stands
+  (the title bar does not move) and the mark turns to a plus ("Expand window"); the panes, the
+  column header, Track and + Shopping list and the Footer are gone. Drag the folded window and
+  `/reload` → it comes back folded where you left it. Expand it → it is its full height again, its
+  top where the folded bar was. Fold it, then dock it → it docks at full height with no minimize
+  mark; undock → it folds again. Hover the details fold chevron → "Hide details"; click it → the
+  details pane folds and the tooltip reads "Show details". Switch to another profile → the floating
+  tree expands; back → it folds. No Lua error. Result:
 
 ## Mats bar
 
@@ -968,6 +980,12 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Forever and the interface number (16001), and its `who:` line names your full name with your
   surname and the realm's ruleset in brackets (for example `who: Name Surname (PvP), level 48 ...`),
   not `Name-` with an empty realm. Result:
+- **DIAG-5. The console folds** (LibKa0s v1.133.0's DebugLogWindow 6, LK-139, the RV133-TC re-vendor).
+  `/tc debug` → the console's title bar reads Copy, Clear, a minimize mark, the gear and the close,
+  the minimize mark drawn (not a bare dash glyph). Click it → the console folds to its title bar,
+  which stays where it was; the log, the scrollbar, the footer and the resize grip are gone. Click
+  again → it is back at the height it had. Close and reopen it in the same session → still folded;
+  `/reload` → it opens expanded. No Lua error. Result:
 
 ## Degraded
 
@@ -1089,6 +1107,15 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   marks; check two skins. Hover the gear → its tooltip says it opens the settings panel. Click it →
   the settings panel opens on the Shopping and tracker page, in front of the shopping list (click
   either to bring it forward, as SHOP-8). No Lua error. Result: pass (owner, WoW Forever, 2026-12-07).
+- **SHOP-17. Minimize** (MIN-TC, the M6 minimize rollout). Open the shopping list beside a merchant →
+  its title band shows a minimize mark (a dash) left of the gear and the close, all the same size,
+  and the title "TradeCraft - Shopping List" sits at the left, in full, clear of the three marks;
+  check two skins. Click the mark → the list folds to its title band beside the merchant (the band
+  does not move), the rows, Later and Buy and the total gone, and the mark turns to a plus ("Expand
+  window"). Close the merchant, talk to it again → it opens folded. Add a mat from the tree while
+  folded → it stays folded. `/tc shop` away from a vendor → folded at your last drop, its title band
+  where the full window's top would be. Expand → the rows, the total and Buy are back. Fold it in
+  combat → it folds. Switch to another profile → it expands; back → it folds. No Lua error. Result:
 
 ## Tracker
 
@@ -1127,6 +1154,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   shows on top. Float the tree and drag it under the tracker → the tracker stays on top; close and
   open the tree → still on top. Note whether the tracker also covers the game's Settings window when
   they overlap (the accepted cost). Result:
+- **TRACK-10. Minimize** (MIN-TC, the M6 minimize rollout, ruling D8). Track two recipes → the title
+  band shows lock, a minimize mark (a dash), settings and close, all the same size, and the title
+  "TradeCraft - Tracker" sits at the left, in full, clear of the four marks; check two skins. Click
+  the mark → the tracker folds to its title band (the band does not move), every recipe band and
+  bar gone, and the mark turns to a plus. Track a third recipe, or loot a mat → it stays folded.
+  `/reload` → it comes back folded, its band where the full list's top would be. Expand → the bands
+  and bars are back. Lock it, fold and expand it → the lock holds. No Lua error. Result:
 
 ## Waypoints
 
@@ -1171,3 +1205,4 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 | TEST-5, DIAG-4 | the LibKa0s v1.132.0 re-vendor (2026-12-13, `docs/revendor/2026-12-13-v1.132.0/`, RV-TC) | the real-name guard over test mode (LibKa0s#138) and Perf 19's `client:` and Forever `who:` lines have only the headless suite behind them; each owes a sign-off |
 | BADGES-7, BADGES-1 | TC-5 (2026-12-13 issue batch, branch `feat/2026-12-13-issue-batch`) | the coin icons on the vendor tag, the gathered tag's auction value and the tag's width with three coins in the 180 px slot have only the headless suite behind them; Auctionator's `GetAuctionPriceByItemID` and `GetCoinTextureString` on WoW Forever are unverified; each owes a sign-off |
 | TREE-26 | the side tab's x (2026-12-13 TC-36, branch `fix/2026-12-13-row-tooltip`) | the column's median x in place of its leftmost has only the headless suite behind it; which frame stood inside the edge in the owner's screenshot is unknown |
+| TREE-34, SHOP-17, TRACK-10, DIAG-5 | the M6 minimize rollout (2026-12-14, MIN-TC and RV133-TC, branch `feat/2026-12-13-issue-batch`) | the stock minimize mark and its fold on the floating Recipe tree, the shopping list and the tracker (the title fitted left of the marks on the two narrow windows), the details fold's new tooltips, and the debug console's fold from LibKa0s v1.133.0 have only the headless suite behind them; whether the minimize and expand art draw from the pruned icon set on WoW Forever is unverified; each owes a sign-off |

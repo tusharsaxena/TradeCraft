@@ -102,6 +102,12 @@ local function treeRows()
     M.bool("char.treeOpen", NS.defaults.char.treeOpen, L["Show the Recipe tree"],
         L["Whether the Recipe tree comes back with the Professions window. Closing it sets this off, opening it sets it on, for this character."],
         { page = "tree", group = TREE_TAB, skipRender = true })
+    -- MIN-TC: the floating window folded to its title bar. The minimize mark writes it (shown only while
+    -- the tree floats), in the profile like the lock; any write re-places the window.
+    M.bool("tree.minimized", P.tree.minimized, L["Minimize the Recipe tree"],
+        L["Whether the floating Recipe tree is folded to its title bar. The minimize mark on its title bar sets it."],
+        { page = "tree", group = TREE_TAB, skipRender = true,
+          onChange = function() NS.RecipeTree.ApplyMinimize() end })
 end
 
 -- The Mats bar page's rows and its two host tabs are settings/PageMatsBar.lua's (the window
@@ -141,6 +147,15 @@ local function shopRows()
     M.bool("char.trackerOpen", NS.defaults.char.trackerOpen, L["Show the tracker"],
         L["Whether the tracker shows while something is tracked. Its close mark, the tracker mark on the Recipe tree and /tc track set it, for this character."],
         { page = "shop", group = SHOP_TAB, skipRender = true, onChange = trackerChanged })
+    -- MIN-TC: each window folded to its title bar. The minimize mark writes it, in the profile like
+    -- the tracker's lock; any write lays the window out again. Drawn by no control.
+    M.bool("shop.minimized", P.shop.minimized, L["Minimize the shopping list"],
+        L["Whether the shopping list is folded to its title bar. The minimize mark on its title bar sets it."],
+        { page = "shop", group = SHOP_TAB, skipRender = true,
+          onChange = function() NS.ShoppingWindow.ApplyFold() end })
+    M.bool("tracker.minimized", P.tracker.minimized, L["Minimize the tracker"],
+        L["Whether the tracker is folded to its title band. The minimize mark on its title band sets it."],
+        { page = "shop", group = SHOP_TAB, skipRender = true, onChange = trackerChanged })
 end
 
 NS.RegisterSchemaRows(M.Collect(function()
@@ -155,7 +170,7 @@ local PAGES = {
     { key = "list", title = L["Recipe list"],
       tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Have mats filter and Count the bank and alts."] },
     { key = "tree", title = L["Recipe tree"],
-      tip = L["Reset every Recipe tree setting to its default, Show the waypoint arrow among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
+      tip = L["Reset every Recipe tree setting to its default, Show the waypoint arrow and whether the floating tree is minimized among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
     -- The lists lead (amendment 4 of the settings rework's approval): a page reset has no per-row
     -- veto (LibKa0s Options' RestoreDefaults), so this Defaults wipes the player's own lists too and confirms first
     -- (`confirm`, options-ui-§13).
@@ -165,7 +180,7 @@ local PAGES = {
     { key = "tooltip", title = L["Tooltips"],
       tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] },
     { key = "shop", title = L["Shopping and tracker"],
-      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, and whether the tracker shows for this character."] },
+      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
 }
 
 -- The Mats bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,

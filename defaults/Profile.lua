@@ -34,10 +34,12 @@ NS.defaults = {
         -- docked tree comes back with the Professions window (`open`, written by modules/RecipeTree.lua,
         -- no panel control) and the tree windows' lock (`locked`, v0.2.0's M2). Its floating drop point
         -- is drag-only state no control sets (`point`), with no default: it starts at the screen's center.
+        -- `minimized` (MIN-TC): the floating window folded to its title bar by its minimize mark, a
+        -- row drawn by no control (the mark writes it), like the lock, in the profile.
         -- (v0.2.0's second window kept its own drop point here until round 3 R4 retired it: core/Database.lua's
         -- 2 -> 3 step drops it.)
         tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
-                 open = true, locked = false },
+                 open = true, locked = false, minimized = false },
         -- The mats bar (the plan's M6; its Layout and Look tabs the window redo's R5). Layout: its
         -- switch, layout, which way the bar grows ("right", "left", "up", "down"; v0.2.0's
         -- bar.orientation, folded in by core/Database.lua's 1 -> 2 step), how many buttons before it
@@ -77,8 +79,10 @@ NS.defaults = {
         tooltip = { enabled = true, shiftDetail = true },
         -- The shopping list's auto-open at a vendor, and the tracker's done toast and its lock (the
         -- tracker header's lock mark, like the mats bar's `locked`) (the plan's M7).
-        shop = { autoOpen = true },
-        tracker = { toast = true, locked = false },
+        -- `minimized` on each (MIN-TC): the window folded to its title bar by its minimize mark, a row
+        -- drawn by no control (the mark writes it), like the lock, in the profile.
+        shop = { autoOpen = true, minimized = false },
+        tracker = { toast = true, locked = false, minimized = false },
         -- A source's waypoint (the plan's M8): the LibKa0s arrow, or (off) one chat line naming the
         -- spot's map and its position in map percent.
         waypoint = { arrow = true },

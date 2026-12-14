@@ -95,7 +95,7 @@ test("recipe tree: the fold mark folds the right pane away to 342 px and back; a
     local view, fold = RT.View(), marks(RT).fold
     assertTrue(fold ~= nil, "the fold mark")
     assertEqual(fold:GetArt(), "chevron-left", "open: the chevron points the pane away")
-    assertEqual(fold.__tip, L["Hide the details pane"])
+    assertEqual(fold.__tip, L["Hide details"], "ruling D6")
     assertFalse(RT.IsFolded())
     clickFold(RT)
     assertEqual(RT.Width(), 342, "folded: the tree pane alone")
@@ -108,7 +108,7 @@ test("recipe tree: the fold mark folds the right pane away to 342 px and back; a
     assertEqual(NS.db.char.treeFolded, true, "in the char store")
     assertTrue(NS.db.profile.char == nil, "not in the profile")
     assertEqual(fold:GetArt(), "chevron-right", "folded: the chevron points it back")
-    assertEqual(fold.__tip, L["Show the details pane"])
+    assertEqual(fold.__tip, L["Show details"], "ruling D6")
     local painted, real = 0, NS.TreeCard.Paint
     NS.TreeCard.Paint = function(...)
         painted = painted + 1

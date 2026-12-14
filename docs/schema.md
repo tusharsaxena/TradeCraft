@@ -54,6 +54,8 @@ TradeCraftDB
                                  --   NS.SetByPath by its one writer, modules/RecipeTree.lua
                 locked = false,  -- the Recipe tree's lock: a drawn bool row on the Recipe tree page;
                                  --   the lock mark and the row write it
+                minimized = false,  -- MIN-TC: the floating tree folded to its title bar; a bool row
+                                 --   with skipRender, written by the minimize mark (RT.Minimize)
                 -- drag-only, no default: point (the floating placement's drop point); the retired
                 --   used-in window's matsPoint is dropped by the 2 -> 3 step (round 3 R4) }
     bar     = { -- General tab (enabled, unheaded) and Layout tab, Bar (the window redo's R5; the settings
@@ -97,8 +99,9 @@ TradeCraftDB
                 custom = {},          -- the player's own categories: { { key = "c1", name = "..." } }
                 -- drag-only, no default: point }
     tooltip = { enabled = true, shiftDetail = true }
-    shop    = { autoOpen = true }
-    tracker = { toast = true, locked = false }   -- locked: the tracker header's lock mark
+    shop    = { autoOpen = true, minimized = false }   -- minimized (MIN-TC): folded to its title bar
+    tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
+                minimized = false }                    -- minimized (MIN-TC): folded to its title band
     waypoint = { arrow = true }                   -- off: one chat line names the spot instead
     skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
@@ -188,7 +191,12 @@ and `NS.GetSetting` falls back to `NS.defaults.char`. Its one writer is the Reci
 the window and the setting never disagree. A profile switch, copy or reset
 never reaches it (AceDB's profile reset leaves the char store, and Reset all settings only walks
 session rows), so the fold is per character, as the spec asks; the Recipe tree page's own Defaults
-button does reset it with that page's rows, as it does `tree.open`.
+button does reset it with that page's rows, as it does `tree.open`. `tree.minimized`,
+`shop.minimized` and `tracker.minimized` (MIN-TC, the M6 minimize rollout) are profile bool rows drawn
+by no control (`skipRender`), default false, like a lock: each window's stock minimize mark writes its
+row through `NS.SetByPath`, and the row's `onChange` lays the window out again (`RT.ApplyMinimize`,
+`NS.ShoppingWindow.ApplyFold`, `NS.Tracker.Refresh`), as does a profile switch, copy or reset. A fold
+never writes a saved size or point (`tree.point`, `char.shopPoint`, `char.trackerPoint`).
 
 ## Deferred rows
 
@@ -237,4 +245,5 @@ on every close (a remembered close); round 5 makes it a drawn preference that no
 stored `false` is dropped once and the default (on) applies: the tree opens with the Professions
 window again for a player whose last v0.2.0 act was closing it. A player who turns it off afterwards
 keeps that; a second run changes nothing. `char.trackerOpen` and `char.shopPoint` (round 5) are new
-char keys: no step.
+char keys: no step. `tree.minimized`, `shop.minimized` and `tracker.minimized` (MIN-TC) are new keys
+with a false default: no step, and every existing profile starts expanded.

@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-835%2F835_passing-green)
+![Tests](https://img.shields.io/badge/Tests-848%2F848_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -87,7 +87,7 @@ edge) or `/tc show`. The recipe and each crafted mat with mats of its own are he
 - Ctrl+click a row to jump straight to Used in. Shift+click links it in chat, and right-click
   offers Show where it's used, Show in Professions, Link to chat, + Shopping list and Track.
 
-On the tree's title bar, the shop mark opens the shopping list, the tracker mark the tracker, and the fold mark hides the card. Drag the title bar, or click the dock mark, to float the tree as its own window (the dock mark puts it back), and the lock mark holds it still. `/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it, and
+On the tree's title bar, the shop mark opens the shopping list, the tracker mark the tracker, and the fold mark hides the card. Drag the title bar, or click the dock mark, to float the tree as its own window (the dock mark puts it back), and the lock mark holds it still. While it floats, the minimize mark folds it to its title bar and back. `/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it, and
 `/tc tree 2771`, or Alt+click on an item in your bags or in chat, opens it on that item.
 
 The mats bar puts one button on screen per category of trade goods you carry (Herb, Ore, Cloth and so on), with its total; point at one and a flyout lists its mats. Click a mat
@@ -101,7 +101,8 @@ recipes use it. Hold Shift to see every source. **+ Shopping list** puts the ven
 missing on a list, and when you talk to a vendor who sells one, the shopping list opens beside them:
 tick what you want and click Buy. `/tc shop` opens it any time. **Track** on the Recipe tree adds the
 recipe to the tracker, a small window with a bar per mat, and a toast tells you once when you can
-craft it. `/tc track` shows or hides the tracker.
+craft it. `/tc track` shows or hides the tracker. The shopping list and the tracker each fold to
+their title bar with the minimize mark, and stay folded until you expand them.
 
 To see everything before you have anything to show, type `/tc test` (or tick Test mode on the General page). Sample mats, a recipe, a shopping list and a waypoint appear, each under an amber band so they never pass for your own. Type it again, or enter combat, to end it.
 

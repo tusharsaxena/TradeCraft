@@ -23,6 +23,16 @@ local _, NS = ...
 -- unfolded, so the skin picker previews the card, and its fold mark moves no state. The panes are
 -- laid out in the body's width (the chrome's BodyWidth), and unfolded the column header spans the
 -- tree pane alone (the chrome's SetHeaderSpan) while the right pane's fill rises through it.
+-- MINIMIZED (MIN-TC, the M6 minimize rollout, rulings D2 and D6): the stock minimize mark sits inward of
+-- settings and shows only while the window FLOATS (hidden docked: a window docked to its host folds
+-- nothing); the chrome's one Fold folds the floating window to its title bar (the column header, the
+-- panes, the action bar and the Footer hide). Folded is the `tree.minimized` profile row (like the
+-- lock), written by the mark alone (RT.Minimize), re-placing the window through its onChange
+-- (RT.ApplyMinimize); existing profiles start expanded. A docked window is always laid out expanded
+-- and folds again when it floats. A fold writes no saved point: a folded window stands by its top
+-- edge where the expanded one's would be (NS.TreeChrome.FoldPoint). The details fold above keeps its
+-- own chevron mark beside it; its tooltips read Hide details / Show details (D6). Test mode's sample
+-- window is laid out expanded and its minimize mark moves no state, as its details fold does.
 -- Placement() is "docked" exactly when tree.dock is true and the follower IsVisible(); otherwise
 -- "floating". THE FOLLOWER is a 1x1 frame of ours parented to ProfessionsFrame: its OnShow / OnHide
 -- drive the docked window (RT.OnHostShown). Nothing is hooked on ProfessionsFrame and no field is
@@ -129,6 +139,9 @@ local function locked() return NS.GetSetting("tree.locked") == true end
 local function folded() return NS.GetSetting("char.treeFolded") == true end
 -- Folded on screen: the player's fold, except on test mode's sample window (the skin preview's card).
 local function shownFolded() return folded() and not testShown end
+local function minimized() return NS.GetSetting("tree.minimized") == true end
+-- Minimized on screen (MIN-TC): the player's, while the window floats, except on test mode's sample.
+local function shownMinimized() return minimized() and placed == "floating" and not testShown end
 
 -- A refusal while stood down, printed: true when refused (before any state moves).
 local function refused()
@@ -162,16 +175,17 @@ local function savePoint()
     if store and pt then store.point = pt end
 end
 
+-- Floating at tree.point, else the screen's center; minimized, by its top edge where the expanded
+-- window's would be, and only its title bar tall (MIN-TC: the saved point is never written).
 local function placeFloating(w)
     local store = treeStore()
     local pt = store and store.point
+    if not (type(pt) == "table" and type(pt[1]) == "string") then pt = { "CENTER", "CENTER", 0, 0 } end
+    local down = shownMinimized()
+    if down then pt = NS.TreeChrome.FoldPoint(pt, WIN.FLOAT_H) end
     frame:ClearAllPoints()
-    if type(pt) == "table" and type(pt[1]) == "string" then
-        frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
-    else
-        frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    end
-    frame:SetSize(w, WIN.FLOAT_H)
+    frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
+    frame:SetSize(w, down and chrome:FoldedHeight() or WIN.FLOAT_H)
     laidW = w
     frame:SetClampedToScreen(true)
     frame:SetFrameStrata(LAYERS.STRATA.WINDOW)
@@ -227,6 +241,8 @@ local function place()
     chrome:SetHeaderSpan((not fold and view) and C.TREE.PAD + view.treeWidth or nil)
     chrome:SetTitleFit(fold)
     paintMarks()
+    chrome:SetMinimizeShown(placed == "floating")   -- D2: the mark only while the window floats
+    chrome:ApplyFold()
 end
 
 -- Re-read the edge now and once more on the next frame (a tab another addon places from its OnShow).
@@ -251,7 +267,7 @@ local function paintFold(fold)
     local isFolded = laidFolded == true
     local foldArt = isFolded and art("chevron-right") or art("chevron-left")
     if foldArt and type(fold.SetArt) == "function" then fold:SetArt(foldArt) end
-    fold.__tip = isFolded and L["Show the details pane"] or L["Hide the details pane"]
+    fold.__tip = isFolded and L["Show details"] or L["Hide details"]   -- ruling D6
 end
 
 paintMarks = function()
@@ -285,7 +301,7 @@ local function extras()
         { key = "track", icon = art("task"), glyph = L["T"], onClick = function() NS.Tracker.Toggle() end,
           tip = L["Show or hide the tracker"] },
         { key = "fold", icon = art("chevron-left"), glyph = L["«"], onClick = function() RT.Fold() end,
-          tip = L["Hide the details pane"] },
+          tip = L["Hide details"] },
         { key = "dock", icon = art("external-link"), glyph = L["D"], onClick = dockClick, tip = L["Undock"] },
         { key = "lock", icon = "unlock", glyph = L["L"], onClick = toggleLock, tip = L["Lock or unlock the window"] },
     }
@@ -359,6 +375,13 @@ local function build()
         extras = extras(), columns = NS.TreeRows.RecipeColumns(), actions = true,
         testText = L["Test mode: the Recipe tree shows a sample recipe, not your mats."],
         onDragStart = dragStart, onDragStop = dragStop,
+        -- MIN-TC: built hidden, shown while floating (place); the click is RT.Minimize's, through
+        -- the row; the window's height is placeFloating's.
+        minimize = {
+            get = shownMinimized, shown = false,
+            set = function(down) NS.SetByPath("tree.minimized", down) end,
+            onClick = function() RT.Minimize() end,
+        },
     })
     buildBody(f)
     f:SetScript("OnShow", function()
@@ -395,7 +418,7 @@ end
 --- Repaint the window from the current state (a no-op while it is closed). The view brackets its
 --- own rebuild (one `tree` sample each).
 function RT.Refresh()
-    if chrome and chrome.strip then chrome.strip:SetShown(NS.IsTestMode()) end
+    if chrome then chrome:ShowStrip(NS.IsTestMode()) end
     if not (frame and frame:IsShown()) then return end
     paint()
 end
@@ -577,6 +600,30 @@ function RT.Fold(on)
     NS.SetByPath("char.treeFolded", on)
     return on
 end
+
+--- Lay the window out for tree.minimized (the row's onChange: the minimize mark, a profile switch,
+--- the page's Defaults, the CLI). A no-op before the window exists.
+function RT.ApplyMinimize()
+    if not frame then return end
+    place()
+end
+
+--- Fold the floating window to its title bar (true), expand it (false) or toggle it (nil): the
+--- minimize mark (MIN-TC). Writes tree.minimized through the seam, whose onChange re-places the
+--- window (RT.ApplyMinimize). Refused while stood down; on test mode's sample window it moves nothing.
+--- @param on boolean|nil
+--- @return boolean minimized
+function RT.Minimize(on)
+    if refused() or testShown then return minimized() end
+    if on == nil then on = not minimized() end
+    on = on == true
+    NS.SetByPath("tree.minimized", on)
+    return on
+end
+
+--- Whether the floating window is folded to its title bar on screen now (MIN-TC).
+--- @return boolean
+function RT.IsMinimized() return frame ~= nil and shownMinimized() end
 
 --- Dock the window (the dock mark): tree.dock = true through the seam. With the Professions window
 --- closed it stays where it floats and docks on the host's next show.

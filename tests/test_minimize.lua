@@ -7,7 +7,7 @@
 -- it is and what it saves), so the fold cases below can say what a fold changes and what it leaves.
 -- Every id is invented (990000+).
 local T = _G.TC_TEST
-local test, assertEqual, assertTrue = T.test, T.assertEqual, T.assertTrue
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 local Core = dofile("tests/datacore_env.lua")
 local Env = dofile("tests/tree_env.lua")
 local SE = dofile("tests/shopping_env.lua")
@@ -112,5 +112,322 @@ test("minimize (before): a floating Recipe tree is FLOAT_H tall with its body sh
     c.m.__fireTimers()
     assertEqual(RT.Placement(), "docked")
     assertEqual(f:GetNumPoints(), 2, "docked: top and bottom on the host")
+    c.done()
+end)
+
+-- ── the fold ────────────────────────────────────────────────────────────────────────────────
+
+local TITLE_H = 30   -- the title bar's height the cases arm (the kit answers geometry only when armed)
+
+local function click(btn) btn:__fire("OnClick", "LeftButton") end
+
+-- Count the mark's face turns (SetMinimized) while the real one keeps running.
+local function spyFace(mark)
+    local rec = { turns = 0 }
+    local real = mark.SetMinimized
+    mark.SetMinimized = function(self, down)
+        rec.turns = rec.turns + 1
+        return real(self, down)
+    end
+    return rec
+end
+
+-- An open shopping list at the vendor with one sold item, its title bar armed.
+local function openShop()
+    local c = SE.setup({ items = { { id = F.ore } } })
+    c.NS.Shopping:Add(SE.KIT, 1)
+    c.M.open()
+    local SW = c.NS.ShoppingWindow
+    SW.Chrome().titleBar:__setGeom(c.NS.Constants.SHOP_WINDOW.WIDTH, TITLE_H)
+    return c, SW
+end
+
+test("minimize: the shopping list's mark folds it to its title bar and back, the saved point untouched", function()
+    -- red under: no minimize mark, a fold that leaves the rows, the action bar or the Footer up, a
+    -- height left at the rows', a face that does not turn, or a fold that writes a point
+    local c, SW = openShop()
+    local NS = c.NS
+    local chrome, f = SW.Chrome(), SW.Frame()
+    local mark = chrome.hb.minimize
+    assertTrue(mark ~= nil, "the stock minimize mark")
+    assertTrue(chrome.fold ~= nil, "one Fold")
+    assertEqual(mark:GetArt(), "minimise", "expanded: the minimize face")
+    assertFalse(SW.IsMinimized(), "a fresh profile starts expanded")
+    local h = spyHeight(f)
+    local face = spyFace(mark)
+    click(mark)
+    assertTrue(NS.GetSetting("shop.minimized"), "the mark writes shop.minimized")
+    assertEqual(NS.db.profile.shop.minimized, true, "in the profile, like a lock")
+    for _, key in ipairs({ "header", "body", "actionBar", "footer" }) do
+        assertFalse(chrome[key]:IsShown(), key .. " hidden folded")
+    end
+    assertEqual(h.last, 2 + TITLE_H, "the title bar and its two insets")
+    assertEqual(chrome:FoldedHeight(), 2 + TITLE_H)
+    assertTrue(mark:GetMinimized(), "the mark reads folded")
+    assertEqual(mark:GetArt(), "expand", "and shows the expand face")
+    assertEqual(face.turns, 1, "turned once")
+    assertEqual(NS.db.char.shopPoint, nil, "no point saved by the fold")
+    click(mark)
+    assertFalse(NS.GetSetting("shop.minimized"))
+    for _, key in ipairs({ "header", "body", "actionBar", "footer" }) do
+        assertTrue(chrome[key]:IsShown(), key .. " back expanded")
+    end
+    local W = NS.Constants.SHOP_WINDOW
+    assertEqual(h.last, chrome:HeightFor(#SW.Rows() * W.ROW_H + W.GAP), "the rows' height again")
+    assertEqual(mark:GetArt(), "minimise")
+    assertEqual(face.turns, 2, "turned once more")
+    assertEqual(NS.db.char.shopPoint, nil, "and none by the expand")
+    c.done()
+end)
+
+test("minimize: a folded shopping list stays folded through a repaint, a list change and a reopen; its face turns only on a change", function()
+    -- red under: a repaint that sizes the window from its rows over the fold, a reopen that expands
+    -- it, or a mark repainted on every pass (MultiMeters' lesson)
+    local c, SW = openShop()
+    local NS = c.NS
+    local chrome, f = SW.Chrome(), SW.Frame()
+    click(chrome.hb.minimize)
+    local face = spyFace(chrome.hb.minimize)
+    local h = spyHeight(f)
+    SW.Refresh()
+    assertEqual(h.last, 2 + TITLE_H, "a repaint keeps the fold")
+    NS.Shopping:Add(SE.KIT, 1)
+    assertEqual(h.last, 2 + TITLE_H, "a list change keeps it")
+    assertFalse(chrome.body:IsShown(), "the rows stay under it")
+    SW.Hide()
+    c.M.open()
+    assertTrue(SW.IsShown(), "open again at the vendor")
+    assertEqual(h.last, 2 + TITLE_H, "and still folded")
+    assertFalse(chrome.footer:IsShown())
+    assertEqual(face.turns, 0, "no face turn without a change")
+    c.done()
+end)
+
+test("minimize: the folded state is the profile's: a switch expands a list the other profile never folded, and back", function()
+    -- red under: a fold kept per character or per session, or a profile switch the window ignores
+    local c, SW = openShop()
+    local NS = c.NS
+    local chrome = SW.Chrome()
+    click(chrome.hb.minimize)
+    local db = NS.db
+    db:SetProfile("Other")
+    assertFalse(NS.GetSetting("shop.minimized"), "the new profile's default: expanded")
+    assertTrue(chrome.body:IsShown(), "the window expands with it")
+    assertFalse(chrome.hb.minimize:GetMinimized())
+    db:SetProfile("Default")
+    assertTrue(NS.GetSetting("shop.minimized"), "the first profile kept it")
+    assertFalse(chrome.body:IsShown(), "folded again")
+    c.done()
+end)
+
+test("minimize: a folded shopping list opening away from a vendor stands by the top its rows would give it", function()
+    -- red under: a folded window anchored by its saved CENTER (its title bar would sit mid-window), or a
+    -- fold that rewrites char.shopPoint
+    local c = SE.setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    NS.Shopping:Add(SE.KIT, 1)
+    NS.SetByPath("shop.minimized", true)
+    NS.db.char.shopPoint = { "CENTER", "CENTER", 10, 20 }
+    NS.ShoppingWindow.Show({})
+    local f, chrome = NS.ShoppingWindow.Frame(), NS.ShoppingWindow.Chrome()
+    local pts = {}
+    rawset(f, "SetPoint", function(_, ...) pts[#pts + 1] = { ... } end)
+    NS.ShoppingWindow.Hide()
+    NS.ShoppingWindow.Show({})
+    local W = NS.Constants.SHOP_WINDOW
+    local expanded = chrome:HeightFor(#NS.ShoppingWindow.Rows() * W.ROW_H + W.GAP)
+    local p = pts[#pts]
+    assertEqual(p[1], "TOP", "a CENTER drop stands by its top")
+    assertEqual(p[3], "CENTER")
+    assertEqual(p[4], 10)
+    assertEqual(p[5], 20 + expanded / 2, "where the expanded window's top would be")
+    assertTrue(samePoint(NS.db.char.shopPoint, { "CENTER", "CENTER", 10, 20 }), "the saved point untouched")
+    c.done()
+end)
+
+test("minimize: the shopping list folds in combat (nothing on it is secure)", function()
+    -- red under: a window passed `secure` with no secure child, refusing the fold in combat
+    local c, SW = openShop()
+    local chrome = SW.Chrome()
+    c.m.InCombatLockdown = function() return true end   -- the pull starts with the list open
+    assertTrue(c.NS.Compat.InCombatLockdown(), "in combat")
+    click(chrome.hb.minimize)
+    assertTrue(SW.IsMinimized(), "folded")
+    assertFalse(chrome.body:IsShown())
+    c.done()
+end)
+
+test("minimize: test mode's strip hides with a folded shopping list and comes back on the expand", function()
+    -- red under: a test strip left over a folded window's title bar
+    local c, SW = openShop()
+    local NS = c.NS
+    NS.ToggleTestMode()
+    local chrome = SW.Chrome()
+    assertTrue(chrome.strip == nil or chrome.strip:IsShown(), "the strip shows in test mode")
+    click(chrome.hb.minimize)
+    if chrome.strip then assertFalse(chrome.strip:IsShown(), "hidden folded") end
+    click(chrome.hb.minimize)
+    if chrome.strip then assertTrue(chrome.strip:IsShown(), "back expanded") end
+    NS.ToggleTestMode()
+    c.done()
+end)
+
+-- ── the tracker (D8) ────────────────────────────────────────────────────────────────────────
+
+test("minimize: the tracker's mark folds it to its title band; no band or row is laid, a Track keeps it folded", function()
+    -- red under: a fold that leaves the bands up, a Track or a bag change that lays them again over the
+    -- fold, or a fold that saves a point
+    local c = trackerSetup()
+    local NS = c.NS
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    local chrome = f.chrome
+    chrome.titleBar:__setGeom(NS.Constants.TRACKER.WIDTH, TITLE_H)
+    local mark = f.headerButtons.minimize
+    assertTrue(mark ~= nil, "the stock minimize mark on the title band (D8)")
+    local h = spyHeight(f)
+    click(mark)
+    assertTrue(NS.GetSetting("tracker.minimized"), "the mark writes tracker.minimized")
+    assertEqual(NS.db.profile.tracker.minimized, true, "in the profile, like its lock")
+    assertEqual(#NS.Tracker.Rows(), 0, "no band and no row")
+    assertEqual(h.last, 2 + TITLE_H, "the title band's height")
+    assertEqual(mark:GetArt(), "expand")
+    NS.Tracker:Add(I.potion, 1)
+    assertEqual(#NS.Tracker.Rows(), 0, "a Track keeps it folded")
+    assertEqual(h.last, 2 + TITLE_H)
+    assertTrue(NS.Tracker.IsShown(), "still on screen, folded")
+    assertEqual(NS.db.char.trackerPoint, nil, "no point saved")
+    click(mark)
+    assertFalse(NS.GetSetting("tracker.minimized"))
+    local TRK = NS.Constants.TRACKER
+    local leaves = #NS.Tracker:Progress(I.dagger) + #NS.Tracker:Progress(I.potion)
+    assertEqual(#NS.Tracker.Rows(), 2 + leaves, "both bands and their rows back")
+    assertEqual(h.last, chrome:HeightFor(2 * TRK.BAND_H + leaves * TRK.LEAF_H + TRK.INSET))
+    assertEqual(mark:GetArt(), "minimise")
+    c.done()
+end)
+
+test("minimize: a folded tracker opens at its saved point by its top edge, the point untouched", function()
+    -- red under: a folded list anchored by its saved RIGHT point (its band would sit mid-list)
+    local c = Env.setup(T)
+    local NS = c.NS
+    NS.SetByPath("tracker.minimized", true)
+    NS.db.char.trackerPoint = { "RIGHT", "RIGHT", -80, 80 }
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    local TRK = NS.Constants.TRACKER
+    local expanded = f.chrome:HeightFor(TRK.BAND_H + #NS.Tracker:Progress(I.dagger) * TRK.LEAF_H + TRK.INSET)
+    local p, rel, rp, x, y = f:GetPoint(1)
+    assertEqual(p, "TOPRIGHT", "a RIGHT drop stands by its top right")
+    assertTrue(rel == c.m.UIParent)
+    assertEqual(rp, "RIGHT")
+    assertEqual(x, -80)
+    assertEqual(y, 80 + expanded / 2, "where the expanded list's top would be")
+    assertTrue(samePoint(NS.db.char.trackerPoint, { "RIGHT", "RIGHT", -80, 80 }), "the saved point untouched")
+    c.done()
+end)
+
+-- ── the Recipe tree (D2, D6) ────────────────────────────────────────────────────────────────
+
+test("minimize: the Recipe tree's mark shows only while it floats, inward of settings", function()
+    -- red under: a mark on a docked tree (D2), or a mark that stays hidden once the tree floats
+    local c, P = Env.setup(T)
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    P.pf:Show()
+    c.m.__fireTimers()
+    assertEqual(RT.Placement(), "docked")
+    local hb = RT.Chrome().hb
+    assertEqual(table.concat(hb.order, ","), "shop,track,fold,dock,lock,minimize,settings,close")
+    assertFalse(hb.minimize:GetShownState(), "docked: no minimize mark")
+    assertTrue(hb.offsets.minimize == nil, "and no slot for it")
+    RT.Float()
+    assertTrue(hb.minimize:GetShownState(), "floating: the mark")
+    assertTrue(hb.offsets.minimize ~= nil, "in its slot")
+    RT.Dock()
+    assertFalse(hb.minimize:GetShownState(), "docked again: gone")
+    c.done()
+end)
+
+test("minimize: a floating Recipe tree folds to its title bar by its top edge, writing no point; the details fold stays", function()
+    -- red under: a fold that keeps FLOAT_H, a CENTER anchor kept (the title bar would drop to the
+    -- middle), a fold written into tree.point, or the details fold mark gone or retitled
+    local c = Env.setup(T)
+    local NS, L = c.NS, c.NS.L
+    local RT, WIN = NS.RecipeTree, NS.Constants.RECIPE_TREE
+    NS.SetByPath("tree.dock", false)
+    RT.Show()
+    local f, chrome = RT.Frame(), RT.Chrome()
+    chrome.titleBar:__setGeom(WIN.W, TITLE_H)
+    local h = spyHeight(f)
+    click(chrome.hb.minimize)
+    assertTrue(NS.GetSetting("tree.minimized"), "the mark writes tree.minimized")
+    assertTrue(RT.IsMinimized())
+    assertEqual(h.last, 2 + TITLE_H, "the title bar's height")
+    for _, key in ipairs({ "header", "body", "actionBar", "footer" }) do
+        assertFalse(chrome[key]:IsShown(), key .. " hidden folded")
+    end
+    local p, _, rp, x, y = f:GetPoint(1)
+    assertEqual(p .. ">" .. rp, "TOP>CENTER", "the center drop stands by its top")
+    assertEqual(x, 0)
+    assertEqual(y, WIN.FLOAT_H / 2, "where the expanded window's top is")
+    assertEqual(NS.db.profile.tree.point, nil, "no point saved")
+    local fold = chrome.hb.extras.fold
+    assertTrue(fold ~= nil and fold:GetShownState(), "the details fold keeps its own mark (D6)")
+    assertEqual(fold.__tip, L["Hide details"], "its tooltip (D6)")
+    click(chrome.hb.minimize)
+    assertFalse(RT.IsMinimized())
+    assertEqual(h.last, WIN.FLOAT_H, "FLOAT_H again")
+    assertEqual((f:GetPoint(1)), "CENTER", "at its saved center")
+    assertTrue(chrome.body:IsShown())
+    c.done()
+end)
+
+test("minimize: a docked Recipe tree lays out expanded with tree.minimized on, and folds when it floats", function()
+    -- red under: a docked window folded by a stored minimize (D2: the mark is not there to undo it)
+    local c, P = Env.setup(T)
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    NS.SetByPath("tree.minimized", true)
+    P.pf:Show()
+    c.m.__fireTimers()
+    assertEqual(RT.Placement(), "docked")
+    local f, chrome = RT.Frame(), RT.Chrome()
+    assertFalse(RT.IsMinimized(), "docked: expanded")
+    assertTrue(chrome.body:IsShown() and chrome.footer:IsShown(), "its panes and Footer up")
+    assertEqual(f:GetNumPoints(), 2, "on the host's top and bottom")
+    RT.Float()
+    assertTrue(RT.IsMinimized(), "floating: folded again")
+    assertFalse(chrome.body:IsShown())
+    c.done()
+end)
+
+test("minimize: test mode's sample Recipe tree lays out expanded and its mark moves nothing", function()
+    -- red under: the skin preview's sample folded away, or test mode writing tree.minimized
+    local c = Env.setup(T)
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    NS.SetByPath("tree.dock", false)
+    NS.SetByPath("tree.minimized", true)
+    RT.Show({ quiet = true })
+    assertFalse(RT.IsMinimized(), "the sample is laid out expanded")
+    click(RT.Chrome().hb.minimize)
+    assertTrue(NS.GetSetting("tree.minimized"), "the mark wrote nothing")
+    assertFalse(RT.IsMinimized())
+    c.done()
+end)
+
+test("minimize: every minimized row is a profile bool drawn by no control, default false", function()
+    -- red under: a row missing from the schema (the CLI and the page's Defaults could not reach it),
+    -- a drawn control, or a default that folds an existing profile's windows
+    local c = SE.setup()
+    local NS = c.NS
+    for _, path in ipairs({ "shop.minimized", "tracker.minimized", "tree.minimized" }) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(row ~= nil, path .. " is a schema row")
+        assertEqual(row.type, "bool", path .. " a bool")
+        assertTrue(row.skipRender == true, path .. " drawn by no control")
+        assertEqual(row.default, false, path .. " defaults expanded")
+    end
     c.done()
 end)

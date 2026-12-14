@@ -68,6 +68,9 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
     declared last with no subsection so neither draws a heading; a profile switch, copy or reset leaves
     them, and the page's Defaults button resets both (the fold through the row's onChange, the window
     with it). The Defaults tooltip names them, and the waypoint arrow.
+  - `tree.minimized` (MIN-TC: the floating tree folded to its title bar) is a profile row drawn by no
+    control, written by the minimize mark (shown only while the tree floats); the page's Defaults
+    resets it with the page's rows and expands the window through its onChange.
 
 ## Mats bar
 
@@ -190,6 +193,9 @@ click; none of them holds a curated list.
   - `char.trackerOpen` (round 5: whether the tracker shows) is a char-scope row drawn by no control
     (`skipRender`), declared last with no subsection: the tracker's close mark, the Recipe tree's
     tracker mark and `/tc track` write it, for this character, and the page's Defaults resets it.
+  - `shop.minimized` and `tracker.minimized` (MIN-TC: the window folded to its title bar) are profile
+    rows drawn by no control, declared last: each window's minimize mark writes its own, and the
+    page's Defaults resets both (the Defaults tooltip names them).
 - The waypoint arrow moved to Recipe tree > Sources in the settings rework (its tab named General until LibKa0s#135's G-31-follow-up).
 
 ## Profiles

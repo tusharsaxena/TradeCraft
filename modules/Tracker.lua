@@ -18,6 +18,16 @@ local addonName, NS = ...
 -- sharing a mat each show the same held stock as theirs (progress per recipe, not a plan across
 -- them; the shopping list is the one that counts a stack once across recipes).
 --
+-- MINIMIZE (MIN-TC, the M6 minimize rollout, ruling D8: a HUD with a permanent title band takes the
+-- mark): the stock minimize mark sits inward of settings (lock · minimize · settings · close), and the
+-- chrome's one Fold folds the list to its title band: no recipe band and no mat row is laid while
+-- folded, and the height is the band's. Folded is the `tracker.minimized` profile row (like the lock),
+-- written by the mark alone; existing profiles start expanded. The fold sets no height of its own
+-- (`resize = false`): `lay` sizes the list from its rows or the fold, so a Track, a bag change or a
+-- repaint keeps a folded list folded. It writes no saved point: a folded list opening at its saved
+-- point stands by its top edge (NS.TreeChrome.FoldPoint). With four marks the title is fitted left of
+-- them (the chrome's SetTitleFit). Nothing here is secure, so it folds in combat.
+--
 -- THE TRACKER IS A HUD ELEMENT (frame-layering-§1, like the mats bar), not a standalone window: no
 -- Escape close; its drop point persists per character. Round 5b (the owner: above the Recipe tree):
 -- HIGH (LAYERS.STRATA.TRACKER, an accepted deviation from T1's MEDIUM), toplevel so a click lifts
@@ -156,6 +166,8 @@ end
 -- ── the list ────────────────────────────────────────────────────────────────────────────────
 
 local function locked() return NS.GetSetting("tracker.locked") == true end
+local function minimized() return NS.GetSetting("tracker.minimized") == true end
+local laidH                    -- the list's expanded height at the last lay (a folded list's anchor)
 
 local function savePoint()
     local ch = charStore()
@@ -163,15 +175,15 @@ local function savePoint()
     if ch and pt then ch.trackerPoint = pt end
 end
 
+-- The saved drop, else the screen's right side; folded, by its top edge where the expanded list's
+-- would be (NS.TreeChrome.FoldPoint: the saved point is never written).
 local function applyPoint()
     local ch = charStore()
     local pt = ch and ch.trackerPoint
+    if not (type(pt) == "table" and type(pt[1]) == "string") then pt = { "RIGHT", "RIGHT", -80, 80 } end
+    if frame.chrome:IsFolded() then pt = NS.TreeChrome.FoldPoint(pt, laidH) end
     frame:ClearAllPoints()
-    if type(pt) == "table" and type(pt[1]) == "string" then
-        frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
-    else
-        frame:SetPoint("RIGHT", UIParent, "RIGHT", -80, 80)
-    end
+    frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
 end
 
 -- The lock mark's art and its tooltip (what a click does), from the `tracker.locked` row: the mark
@@ -269,13 +281,32 @@ local function layEntry(entry, y)
     return y
 end
 
+-- How tall the list's rows stand, laid or not (a folded list's anchor reads it).
+local function measure()
+    local y = 0
+    for _, entry in ipairs(entries()) do
+        y = y + TRK.BAND_H
+        if not folded[entry.recipeID] then y = y + #(entry.leaves or TR:Progress(entry.recipeID)) * TRK.LEAF_H end
+    end
+    return y
+end
+
+-- The bands and rows from the top, or none while the list is folded to its title band (MIN-TC); the
+-- height from them, or the band's.
 local function lay()
     Pool.ReleaseAll(bands)
     Pool.ReleaseAll(leaves)
     pending, shown = {}, {}
+    local chrome = frame.chrome
+    if chrome:IsFolded() then
+        laidH = chrome:HeightFor(measure() + TRK.INSET)
+        frame:SetHeight(chrome:FoldedHeight())
+        return
+    end
     local y = 0
     for _, entry in ipairs(entries()) do y = layEntry(entry, y) end
-    frame:SetHeight(frame.chrome:HeightFor(y + TRK.INSET))
+    laidH = chrome:HeightFor(y + TRK.INSET)
+    frame:SetHeight(laidH)
 end
 
 -- The title-bar extras (standalone-windows, *Title-bar controls*), inward of settings and close: the
@@ -309,7 +340,14 @@ local function build()
             f:StopMovingOrSizing()
             savePoint()
         end,
+        -- MIN-TC: the stock minimize mark and the chrome's Fold. The mark's write reaches the row's
+        -- onChange (TR.Refresh), which applies the fold and lays the rows and the height (lay).
+        minimize = {
+            get = minimized,
+            set = function(down) NS.SetByPath("tracker.minimized", down) end,
+        },
     })
+    f.chrome:SetTitleFit(true)   -- left of the four marks (see MINIMIZE above)
     f.header = f.titleBar
     -- The test-mode marker (preview-mode): on the list's top edge, outside it, flipped under it
     -- near the screen's top; born hidden, shown while test mode draws the sample.
@@ -318,7 +356,6 @@ local function build()
         dock = "hud", target = f,
     })
     if f.strip then f.strip:Hide() end
-    applyPoint()
     paintLock()
     return f
 end
@@ -343,9 +380,12 @@ function TR.Refresh()
         if frame then frame:Hide() end
         return
     end
-    if not frame then build() end
+    local first = not frame
+    if first then build() end
     paintLock()
+    frame.chrome:ApplyFold()
     lay()
+    if first then applyPoint() end   -- after the rows: a folded list stands by the top they give it
     frame:Show()
     if frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
 end

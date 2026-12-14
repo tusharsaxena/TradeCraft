@@ -7,5 +7,8 @@ return {
         -- debug console's minimize mark from LibKa0s v1.133.0, and the windows' from MIN-TC). The
         -- library's spelling, not ours.
         ["CLAUDE.md"] = { minimis = true },
+        -- The minimize mark's face is the library's art name (`btn:GetArt()` answers `minimise`);
+        -- the suite asserts it by that name.
+        ["tests/test_minimize.lua"] = { minimis = true },
     },
 }

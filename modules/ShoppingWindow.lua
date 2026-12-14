@@ -33,6 +33,15 @@ local addonName, NS = ...
 -- click until the list changes or BUY_SETTLE seconds pass, so a second click cannot buy the same
 -- row again before the first purchase lands.
 --
+-- MINIMIZE (MIN-TC, the M6 minimize rollout; standalone-windows): the stock minimize mark sits inward of
+-- settings, and the chrome's one Fold folds the window to its title bar (the column header, the rows,
+-- the action bar and the Footer hide). Folded is the `shop.minimized` profile row (like a Lock: a
+-- profile switch reaches it), written by the mark alone; existing profiles start expanded. A fold
+-- writes no saved point: the height is laid here from the rows or the fold (`setHeight`), and a
+-- folded window opening at its saved point stands by its top edge (NS.TreeChrome.FoldPoint). With
+-- three marks the title is fitted left of them (the chrome's SetTitleFit): centered, it would run
+-- under the minimize mark at 300 px. Nothing here is secure, so it folds in combat.
+--
 -- TEST MODE (preview-mode; the test-sim re-look's TS-5): the window shows NS.TestMode.ShopRows() under
 -- its test strip, never char.shopping, at the player's point (never docked to a merchant); Buy, Later
 -- and the row controls do nothing, as the tree's moves do. core/TradeCraft.lua opens and closes it.
@@ -50,6 +59,7 @@ local Pool = NS.Pool
 local Tip = LibStub("LibKa0s-Tooltip-1.0", true)
 
 local frame, chrome
+local laidCount = 0                                   -- how many rows the last lay put up
 local rows                                            -- the row pool
 local rowInfo = setmetatable({}, { __mode = "k" })    -- row -> { itemID, n, need, sold, checked, index, price, for }
 local rowOf = setmetatable({}, { __mode = "k" })      -- a row's checkbox -> the row
@@ -437,6 +447,13 @@ local function height(n)
     return chrome:HeightFor(math.max(1, n) * WIN.ROW_H + WIN.GAP)
 end
 
+-- The window's height now: its title bar while folded, else its rows'.
+local function setHeight()
+    frame:SetHeight(chrome:IsFolded() and chrome:FoldedHeight() or height(laidCount))
+end
+
+local function minimized() return NS.GetSetting("shop.minimized") == true end
+
 -- Where the player last dropped the window, per character (char.shopPoint, a raw char field as the
 -- tracker's char.trackerPoint is): { point, relativePoint, x, y } against UIParent.
 local function charStore() return NS.db and NS.db.char end
@@ -468,7 +485,14 @@ local function build()
             f:StopMovingOrSizing()
             savePoint()
         end,
+        -- MIN-TC: the stock minimize mark and the chrome's Fold; the height is laid here.
+        minimize = {
+            get = minimized,
+            set = function(down) NS.SetByPath("shop.minimized", down) end,
+            onFold = function() setHeight() end,
+        },
     })
+    chrome:SetTitleFit(true)   -- left of the three marks (see MINIMIZE above)
     chrome:SetColumnsWidth(WIN.WIDTH - 2 - 2 * TREE.PAD)   -- the rows' width: the body, PAD in each side
     f.footer, f.body = chrome.footer, chrome.body
     f.empty = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
@@ -479,14 +503,15 @@ local function build()
     rows = Pool.New()
     f:SetScript("OnHide", releaseRows)   -- Escape, MERCHANT_CLOSED, Later: no hover outlives the window
     -- A skin switch replays the title bar's title.height after this window was sized: size it again.
-    NS.SkinPaint(f, function() if SW.IsShown() then f:SetHeight(height(#SW.Rows())) end end)
+    NS.SkinPaint(f, function() if SW.IsShown() then setHeight() end end)
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, WIN.NAME) end
     return f
 end
 
 -- At a vendor, beside the merchant (the window's job); elsewhere where the player last dropped it
 -- (char.shopPoint), else the screen's center. Clamped to the screen either way. Test mode's sample is
--- never docked to a merchant: the player is placing the window.
+-- never docked to a merchant: the player is placing the window. Folded, it stands by its top edge
+-- where the expanded window's would be (NS.TreeChrome.FoldPoint; the saved point is never written).
 local function place()
     frame:ClearAllPoints()
     local mf = not NS.IsTestMode() and Compat.MerchantOpen() and MerchantFrame
@@ -494,11 +519,11 @@ local function place()
     local pt = ch and ch.shopPoint
     if mf then
         frame:SetPoint("TOPLEFT", mf, "TOPRIGHT", WIN.GAP, 0)
-    elseif type(pt) == "table" and type(pt[1]) == "string" then
-        frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
-    else
-        frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+        return
     end
+    if not (type(pt) == "table" and type(pt[1]) == "string") then pt = { "CENTER", "CENTER", 0, 0 } end
+    if chrome:IsFolded() then pt = NS.TreeChrome.FoldPoint(pt, height(laidCount)) end
+    frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
 end
 
 local function lay(list)
@@ -514,8 +539,10 @@ local function lay(list)
         paintRow(r, info)
     end
     frame.empty:SetShown(#list == 0)
-    if chrome.strip then chrome.strip:SetShown(NS.IsTestMode()) end
-    frame:SetHeight(height(#list))
+    laidCount = #list
+    chrome:ShowStrip(NS.IsTestMode())
+    chrome:ApplyFold()   -- folded, the rows stay under it; its onFold lays the height
+    setHeight()
     paintFooter()
 end
 
@@ -528,8 +555,8 @@ function SW.Show(a, b)
     if NS.IsStoodDown() then return end
     local matches = (a == SW) and b or a
     if not frame then build() end
-    place()
     lay(entries(matches))
+    place()   -- after the rows: a folded window stands by the top its rows give it
     frame:Show()
 end
 
@@ -547,6 +574,18 @@ function SW.Hide()
 end
 
 function SW.IsShown() return frame ~= nil and frame:IsShown() == true end
+
+--- Lay the window out for `shop.minimized` (the row's onChange: the mark, a profile switch, the CLI).
+--- A no-op before the window exists.
+function SW.ApplyFold()
+    if not chrome then return end
+    chrome:ApplyFold()
+    setHeight()
+end
+
+--- Whether the window is folded to its title bar (`shop.minimized`, MIN-TC).
+--- @return boolean
+function SW.IsMinimized() return minimized() end
 
 --- Open the shopping list (as `/tc shop` does: beside the vendor when one is open) or close it: the
 --- Recipe tree's shop mark (the window redo's decision 10). Refused while stood down, as Show is.
