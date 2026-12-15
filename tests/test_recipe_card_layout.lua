@@ -324,7 +324,7 @@ test("reagent card: the icon header, then the Sources and Used in tabs, with no 
     local list = view.cardList
     assertTrue(list:IsShown(), "the list")
     local p = { list:GetPoint(1) }
-    assertTrue(p[2] == view.srcPane and p[5] == -NS.Constants.CARD.HEAD_H, "under the header")
+    assertTrue(p[2] == view.srcPane and p[5] == -NS.TreeCard.HeadInset(view), "under the header")
     local tabs = NS.TreeCardList.Tabs(list)
     assertEqual(tabs.sources.label:GetText() .. "," .. tabs.usedIn.label:GetText(), L["Sources"] .. "," .. L["Used in"])
     c.done()
@@ -742,7 +742,13 @@ test("card header: a 44 px icon left of the name and the craft counts on the rec
     local oneY = tp[5]
     assertTrue(oneY < -2, "one sub-line: the name lowered toward the icon's middle")
     local first = view:LineButtons()[1]
-    assertEqual(select(5, first:GetPoint(1)), -CARD.HEAD_H, "the line list starts under the header")
+    assertEqual(select(5, first:GetPoint(1)), -NS.TreeCard.HeadInset(view), "the line list starts under the header")
+    -- R8-TC2 (the owner: "too much gap above the icon and Item Name"): the header rises into the
+    -- strip beside the tree pane's column header band, so the lines start that much higher
+    local hp = { head:GetPoint(1) }
+    assertTrue(view.paneRise > 0 and hp[2] == view.srcPane and hp[5] == view.paneRise,
+        "the header rises by the view's paneRise")
+    assertEqual(NS.TreeCard.HeadInset(view), CARD.HEAD_H - view.paneRise, "the rest starts under the risen header")
     local holder
     for _, b in ipairs(view:LineButtons()) do if b.entry and b.entry.bar then holder = b end end
     assertTrue(holder ~= nil, "the bar's line is painted")
@@ -755,7 +761,14 @@ test("card header: a 44 px icon left of the name and the craft counts on the rec
     local word = NS.TreeRows.KindText(node)
     local rc = NS.RecipeCard.Reagent(node)
     assertEqual(head.title:GetText(), node.name, "the reagent's name")
-    assertEqual(head.sub[1]:GetText(), L["%s · held %d · needed %d"]:format(word, rc.have, rc.need))
+    local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    local source, token = NS.Prices.SourceText(node.kind, node.sub, node.itemID, { note = node.note })
+    assertEqual(head.sub[1]:GetText(), NS.SkinEscape(token, source), "line 1: the source, whole in its kind's token")
+    assertTrue(token ~= nil and word ~= nil, "a kind")
+    assertEqual(plain(head.sub[2]:GetText()), L["held %s · needed %s"]:format(rc.have, rc.need), "line 2: held and needed")
+    local numToken = rc.have >= rc.need and "tc.pipFull" or "tc.pipPartial"
+    assertTrue(head.sub[2]:GetText():find(NS.SkinEscape(numToken, tostring(rc.need)), 1, true) ~= nil,
+        "the numbers in the Have column's colors")
     assertEqual(m.__paint(head.icon).texture, node.icon, "the reagent's icon")
     c.done()
 end)
@@ -794,7 +807,7 @@ test("card header: the icon shows the item's game tooltip; an enchant's, which m
     c.done()
 end)
 
-test("card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line", function()
+test("card header: an enchant's recipe card shows the recipe's spell icon; a crafted reagent shows its note as the first sub-line", function()
     -- red under: the question-mark placeholder on an enchant (it makes no item), or the row's note
     -- dropped with the old title lines
     local c = setup()
@@ -813,10 +826,11 @@ test("card header: an enchant's recipe card shows the recipe's spell icon; a rea
     assertTrue(node.note ~= nil and node.note ~= "", "the bar has a note")
     head = NS.TreeCard.Head(view)
     assertTrue(head.sub[2]:IsShown(), "a second sub-line")
-    assertEqual(head.sub[2]:GetText(), node.note, "the row's note")
+    local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    assertEqual(plain(head.sub[1]:GetText()), node.note, "the row's note, first (R8-TC2: a crafted reagent's source)")
     local lines_ = NS.TreeCard.HeadLines(view)
-    assertEqual(lines_[3], node.note, "HeadLines lists it third")
-    assertEqual(NS.TreeCard.Lines(view)[3], node.note, "and Card.Lines reads the header first")
+    assertEqual(plain(lines_[2]), node.note, "HeadLines lists it second")
+    assertEqual(plain(NS.TreeCard.Lines(view)[2]), node.note, "and Card.Lines reads the header first")
     local twoY = select(5, head.title:GetPoint(1))
     view:Rows()[1].select:__fire("OnClick")   -- the root: the recipe card, one sub-line
     assertFalse(head.sub[2]:IsShown(), "the recipe card: one sub-line")

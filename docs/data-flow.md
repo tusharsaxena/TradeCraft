@@ -250,8 +250,10 @@ and unregistered by the stand-down.
   per craft without a chance or at gray), a loss in `sem.danger`, and a muted caption naming the
   figure ("no skill-ups" at gray, "N reagents have no price" while partial, when the profit is
   withheld); "No auction data" without Auctionator or a scan. Any other row draws
-  the reagent card: the icon header (`NS.RecipeCard.Reagent(node)`: the name, `<kind> · held N ·
-  needed N`, the row's note in `text.muted`), then (round 3 R3) two tabs over one list,
+  the reagent card: the icon header (`NS.RecipeCard.Reagent(node)`: the name, then (R8-TC2) the
+  source with its price from `NS.Prices.SourceText`, whole in its kind's badge token (a crafted or
+  unknown reagent's row note), then `held N · needed N` with the numbers in the Have column's
+  colors; the header rises by the view's `paneRise`, `NS.TreeCard.HeadInset`), then (round 3 R3) two tabs over one list,
   `NS.TreeCardList` painting `NS.ReagentCard`'s models, built with the header once per rebuild
   and selection (Used in's counts alone, `NS.ReagentCard.UsedInCount`, until its tab paints):
   **Sources** (`NS.ReagentCard.Sources(node)`: `Classify:Sources` folded into Drops by

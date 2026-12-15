@@ -43,8 +43,10 @@ if #NS.SKIN_OPTIONS == 0 then NS.SKIN_OPTIONS[1] = { value = DEFAULT, text = NS.
 -- #9ff0a6 on #1f4d23, #ffd36a on #4d3a0d, #9fd0ff on #13314d); every other skin draws the text in
 -- its meaning color over its card fill. `tc.dim` is the Have mats filter's dim over a row with no
 -- pip, the skin's own cover dim elsewhere. The reagent source badges (the plan's M4) are text in
--- their kind's color: Gathered #6fd37a, Vendor #f2c14e, Crafted #7fbfff under Ka0s Default, the
--- meaning colors good, warn and info under every other skin. An unknown kind (no source known yet,
+-- their kind's color: Gathered teal #33ccb3 and Vendor orchid #f28cf2 under every Ka0s skin (round
+-- 5c: never the Have column's green or gold), Crafted #7fbfff under Ka0s Default; the meaning colors
+-- good, warn and info where a skin answers only the follow (EllesmereUI), and info for Crafted under
+-- every other skin. An unknown kind (no source known yet,
 -- ForeverDB not loaded) is gray #9e9e9e, the meaning color unknown elsewhere (the tracker's bars).
 -- The recipe card's skill bands (v0.2.0's M5) are the game's recipe difficulty colors under Ka0s
 -- Default (orange, yellow, green, gray: the bar's fill and the threshold line), and the meaning colors

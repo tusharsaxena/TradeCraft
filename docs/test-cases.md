@@ -498,7 +498,7 @@ Total.
 - compat: Triangle cuts a color texture into a triangle where the client offsets vertices, else falls back to the chevron art
 - card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card
 - card header: the icon shows the item's game tooltip; an enchant's, which makes no item, the line tooltip under its name
-- card header: an enchant's recipe card shows the recipe's spell icon; a reagent with a note shows it as the second sub-line
+- card header: an enchant's recipe card shows the recipe's spell icon; a crafted reagent shows its note as the first sub-line
 - recipe card: every section head and row explains itself in a tooltip on hover
 - recipe card: the header's craft counts and the action buttons explain themselves on hover
 

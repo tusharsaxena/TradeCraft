@@ -277,6 +277,14 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     local view = NS.RecipeTree.View()
     view:Select(rowOf(view, 2770).node.key)
     assertTrue(NS.TreeCard.Head(view):IsShown(), "the header")
+    -- R8-TC2: the header's source line is the sample's (Copper Ore, gathered: AH and the sample price),
+    -- never a live Auctionator read; then held and needed
+    local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    local headLines = NS.TreeCard.HeadLines(view)
+    assertEqual(plain(headLines[2]), (NS.Prices.SourceText("gathered", "mining", 2770, { sample = true })),
+        "the sample's source and AH price")
+    assertTrue(headLines[2]:find(L["AH %s"]:format(""), 1, true) ~= nil, "marked AH")
+    assertEqual(plain(headLines[3]), L["held %s · needed %s"]:format(7, 2), "the sample's held and needed")
     local list = view.cardList
     local tabs = NS.TreeCardList.Tabs(list)
     assertEqual(tabs.sources.count:GetText(), "3")
