@@ -221,6 +221,27 @@ test("tooltip: Shift still lists every source", function()
     c.done()
 end)
 
+test("tooltip: a gathered item's line carries its auction price as AH coins, a vendor item's never (R8-TC1)", function()
+    -- red under: no auction price on the Gathered line, a price with no "AH" mark, a placeholder with no
+    -- scan, or an auction price on a vendor good
+    local c = setup({ preset = "present", load = true })
+    c.m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end }
+    c.m.Auctionator = { API = { v1 = { GetAuctionPriceByItemID = function(_, id)
+        return (id == I.herb and 89) or (id == F.ore and 999) or nil
+    end } } }
+    local ah = " · " .. L(c, "AH %s"):format("<coins 89>")
+    local herb = c.hover(I.herb)
+    assertTrue(herb[1] ~= nil and herb[1]:sub(-#ah) == ah, "the gathered line ends in AH <coins>:\n" .. table.concat(herb, "\n"))
+    assertTrue(herb[1]:find(L(c, "Gathered · %s"):format(""), 1, true) == 1, "it is the Gathered line")
+    local ore = c.hover(F.ore)
+    assertFalse(c.find(ore, L(c, "AH %s"):format("")) ~= nil, "a vendor good: no AH price:\n" .. table.concat(ore, "\n"))
+    c.m.Auctionator = nil
+    c.NS.Tooltip.Forget()
+    local bare = c.hover(I.herb)
+    assertFalse(c.find(bare, L(c, "AH %s"):format("")) ~= nil, "no scan: no AH part")
+    c.done()
+end)
+
 test("tooltip: an item that is no mat and no reagent gets no block", function()
     local c = setup({ preset = "present", load = true })
     assertEqual(#c.hover(F.pebble), 0)

@@ -155,3 +155,40 @@ test("prices: the sell price is nil for an uncached item or a raising read", fun
     assertTrue(NS.Compat.ItemSellPrice(I.bar) == nil, "a raising item read is no price, never an error")
     c.done()
 end)
+
+test("prices: SourceText words a reagent's source with its price: gathered as AH coins, vendor never AH, test mode's sample with no Auctionator read (R8-TC1)", function()
+    -- red under: a gathered price with no "AH" mark, an auction price on a vendor reagent, a placeholder
+    -- where Auctionator has no scan, a sample price read from Auctionator, or a kind in the wrong token
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    c.m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end }
+    local reads = 0
+    auctionator(c.m, function(_, id)
+        reads = reads + 1
+        return (id == I.herb and 89) or (id == F.blade and 999) or nil
+    end)
+    NS.Classify:LoadSources()
+    local herb = L["Gathered · %s"]:format(L["Herb"])
+    local text, token = NS.Prices.SourceText("gathered", "herb", I.herb)
+    assertEqual(text, L["%s · %s"]:format(herb, L["AH %s"]:format("<coins 89>")), "gathered: Gathered · Herb · AH <coins>")
+    assertEqual(token, "tc.badgeGathered")
+    assertEqual((NS.Prices.SourceText("gathered", "herb", F.pebble)), herb, "no scan: no AH part, no placeholder")
+    local vendor = NS.Prices.Vendor(F.blade)
+    text, token = NS.Prices.SourceText("vendor", nil, F.blade)
+    assertEqual(text, L["Vendor · %s"]:format("<coins " .. vendor .. ">"), "vendor: the best vendor's price, never the AH's")
+    assertEqual(token, "tc.badgeVendor")
+    assertEqual((NS.Prices.SourceText("crafted", nil, I.bar)), L["Crafted"])
+    assertEqual((NS.Prices.SourceText("crafted", nil, I.bar, { note = "Made by X" })), "Made by X", "the row's note")
+    text, token = NS.Prices.SourceText(nil, nil, I.bar)
+    assertEqual(text, L["Unknown"])
+    assertEqual(token, "tc.badgeUnknown")
+    reads = 0
+    text = NS.Prices.SourceText("gathered", "herb", I.herb, { sample = true })
+    assertEqual(text, L["%s · %s"]:format(herb, L["AH %s"]:format("<coins " .. NS.TestMode.BadgePrice("gathered") .. ">")), "the sample price")
+    assertEqual((NS.Prices.SourceText("vendor", nil, F.blade, { sample = true })),
+        L["Vendor · %s"]:format("<coins " .. NS.TestMode.BadgePrice("vendor") .. ">"))
+    assertEqual(reads, 0, "a sample never reads Auctionator")
+    assertEqual((NS.Prices.SourceText("gathered", "herb", I.herb, { money = NS.Format.Money })),
+        L["%s · %s"]:format(herb, L["AH %s"]:format(NS.Format.Money(89))), "opts.money formats the price")
+    c.done()
+end)

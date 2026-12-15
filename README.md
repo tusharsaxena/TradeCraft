@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-864%2F864_passing-green)
+![Tests](https://img.shields.io/badge/Tests-866%2F866_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -70,7 +70,7 @@ TradeCraft also counts your bank and your other characters. A pale blue `×N` af
 many you could make from everything you own, with a bank or alts icon saying where the rest sits.
 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb` (or Mining,
-Skinning and so on), with its auction house value in coins when Auctionator has scanned it,
+Skinning and so on), with its auction house value marked `AH` (`Gathered · Herb · AH 89c`, in coins) when Auctionator has scanned it,
 `Vendor ·` and the cheapest price in coins, or `Crafted` when one of your professions makes it. Hover the tag for the nearest vendor, the creature that drops it most, the
 node or the recipe. Under the reagents, **Recipe tree ›** and **+ Shopping list** send the recipe to
 those two windows.

@@ -241,7 +241,7 @@ and unregistered by the stand-down.
   spot on the player's continent (`NS.Waypoint:Pick`; none for its `far` answer), small and muted,
   never the item's own name. The zone is kept per gathering row until `ZONE_CHANGED_NEW_AREA` or
   `FDB_LOADED` (`RecipeCard.ForgetZones`), so a rebuild scans no spots. **Cost**: each reagent as "name ×n" (the name alone for
-  one) with its price source (vendor, or Auctionator) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`, which is
+  one) with its price source (vendor, or `AH`: Auctionator's scan, R8-TC1) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`, which is
   `NS.Format.Coins`: `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
   ForeverDB through `Classify:BestVendor`, else Auctionator's `GetAuctionPriceByItemID` under the
   caller id `TradeCraft`); then Reagents (the total, marked partial while a reagent is unpriced),

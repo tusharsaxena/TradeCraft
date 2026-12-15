@@ -30,7 +30,7 @@ local addonName, NS = ...
 -- Skill-up chance (the head with the value at the right in its band's token, NS.RecipeCard.BandOf);
 -- (round 5c, the owner: no Use section) Gathered (each gathered reagent's name, and where it comes from at the
 -- right, small and muted, NS.RecipeCard.Gathered); Cost (each reagent as "name ×n", or the name alone
--- for one, its price source as the note (vendor, or Auctionator) and
+-- for one, its price source as the note (vendor, or AH: Auctionator's scan, R8-TC1) and
 -- its price at the right in coins, NS.TreeCard.Coins; then Total (round 5c: was Reagents), marked
 -- partial while a reagent is unpriced, in `heading`); Profit / Loss (round 5b, the owner: "split
 -- them up"): Vendor sell price and Auction price (the value net of the house's cut) each on its own
@@ -115,8 +115,9 @@ local function stripes(out)
     return out
 end
 
--- The price source's word: Auctionator for an auction price (the only auction source, modules/Prices.lua).
-local function sourceWord(source) return source == "auction" and L["Auctionator"] or L["vendor"] end
+-- The price source's word: AH for an auction price (R8-TC1; Auctionator's scan, the only auction
+-- source, modules/Prices.lua), else vendor.
+local function sourceWord(source) return source == "auction" and L["AH"] or L["vendor"] end
 
 -- ── the recipe card ─────────────────────────────────────────────────────────────────────────
 
@@ -171,7 +172,8 @@ local function costRow(out, r)
     end
     row(out, name, { note = sourceWord(r.source), right = Card.Coins(r.total),
         tip = tip(bare, { left = L["Each"], right = Card.Coins(r.unit) }, { left = L["Needed"], right = tostring(r.count) },
-                  { left = L["Price from"], right = sourceWord(r.source) }) })
+                  { left = L["Price from"], right = sourceWord(r.source) },
+                  r.source == "auction" and L["The AH price is Auctionator's last scan of the auction house."] or nil) })
 end
 
 -- A sale's profit per craft in coins, a loss in `sem.danger`; nil while partial (the model's nil).

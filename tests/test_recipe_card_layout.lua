@@ -520,7 +520,7 @@ test("recipe card: a gathered reagent found only far away names no zone, and the
     c.done()
 end)
 
-test("recipe card: a single reagent reads its name alone, the auction source names Auctionator, the chance goes through locales and every missing price is muted", function()
+test("recipe card: a single reagent reads its name alone, the auction source reads AH, the chance goes through locales and every missing price is muted", function()
     -- red under: "Peacebloom ×1", the source read as "auction", a raw "%d%%" format, or the vendor
     -- sell "no price" in body text while every other missing price is muted
     local c = setup()
@@ -535,7 +535,13 @@ test("recipe card: a single reagent reads its name alone, the auction source nam
     local es = entries(NS)
     local vial = entryOf(es, NS.Compat.ItemName(I.vial))
     assertTrue(vial ~= nil, "one vial reads its name alone:\n" .. lines(NS))
-    assertEqual(vial.note, L["Auctionator"], "the auction source")
+    assertEqual(vial.note, L["AH"], "the auction source, AH (R8-TC1)")
+    local tipText = {}
+    for _, l in ipairs(vial.tip.lines) do tipText[#tipText + 1] = type(l) == "table" and (l.left .. "=" .. l.right) or l end
+    tipText = table.concat(tipText, "\n")
+    assertTrue(tipText:find(L["Price from"] .. "=" .. L["AH"], 1, true) ~= nil, "Price from: AH")
+    assertTrue(tipText:find(L["The AH price is Auctionator's last scan of the auction house."], 1, true) ~= nil,
+        "the tooltip says the AH price is Auctionator's:\n" .. tipText)
     assertTrue(entryOf(es, L["%s ×%d"]:format(NS.Compat.ItemName(I.ore), 2)) ~= nil, "two ore keep ×2")
     local sell = entryOf(es, L["Vendor sell price"])
     assertEqual(sell.right, L["no price"])
