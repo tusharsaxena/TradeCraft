@@ -1,0 +1,7 @@
+FF-REV (independent review of master..ddac99e): PASS, no defects found.
+- Routed: shopping list, tracker HUD, Recipe tree (player's close fades; quiet hides at once via HideNow), mats bar (resting alpha = MB.Alpha, re-read each step); IsShown logical in all four; no other standalone UIParent frame (measureFs, tabColumn are not windows); no secure frames.
+- Window tab on General after Master controls, before Skin; labels, C1 defaults/range, general.* paths, profile reset covers it; RegisterFadeConfig in OnInitialize so library windows follow.
+- Folded TEST marker is the fold's spec.marker (no hand-built word left), strip hidden while folded, title fitted after the word; tracker HUD keeps its strip.
+- Mutations (no Fader alpha, SW.IsShown physical, no marker, no RegisterFade) each turn the suite red.
+- libs/ and tests/_kit/ match LibKa0s v1.134.0 (libs differ only by the declared icon/sound prune); smoke rows blank; badge 864/864 and test-cases totals right; eol and 1500-line cap clean.
+- Gate: Forever 864 passed 0 failed 1 skipped; luacheck 0/0 in 130 files; test_matcats OK.
