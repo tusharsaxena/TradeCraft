@@ -1,6 +1,6 @@
 local addonName, NS = ...
--- settings/General.lua — the landing page spec and the General page: Master controls, the Skin tab
--- and the Keybindings tab (options-ui-§13/§15/§20, skinning-§3).
+-- settings/General.lua — the landing page spec and the General page: Master controls, the Window tab
+-- (the fade, LibKa0s#98), the Skin tab and the Keybindings tab (options-ui-§13/§15/§20, skinning-§3).
 --
 -- LOAD-BEARING: registers FIRST among the pages, because page order is registration order.
 local H = NS.Helpers
@@ -100,6 +100,22 @@ for _, row in ipairs(masterRows) do
     -- (OptionsComposeMaster 2, LibKa0s v1.130.0; options-ui-§15), and the bound set takes a value.
 end
 NS.RegisterSchemaRows(masterRows)
+
+-- ---------------------------------------------------------------------------------------------
+-- The Window tab (FF-2, LibKa0s#98; options-ui: after Master controls, before Skin and
+-- Keybindings): the library's three fade rows over `general.*` (defaults/Profile.lua), the sliders
+-- disabled while the fade is off. The words are the library's, through this addon's locale keys so
+-- they translate with the rest of the page.
+-- ---------------------------------------------------------------------------------------------
+NS.RegisterSchemaRows(H.FadeRows({ base = "general", strings = {
+    TAB          = L["Window"],
+    FADE         = L["Fade windows and displays"],
+    FADE_TIP     = L["Fade this addon's windows and displays in when they open and out when they close, instead of showing and hiding them at once."],
+    FADE_IN      = L["Fade-in duration (s)"],
+    FADE_IN_TIP  = L["How long a window or display takes to fade in, in seconds. 0 shows it at once."],
+    FADE_OUT     = L["Fade-out duration (s)"],
+    FADE_OUT_TIP = L["How long a window or display takes to fade out, in seconds. 0 hides it at once."],
+} }))
 
 -- ---------------------------------------------------------------------------------------------
 -- The skin choice: stored rows the Skin tab writes through NS.WriteSkinChoice (skipRender: the

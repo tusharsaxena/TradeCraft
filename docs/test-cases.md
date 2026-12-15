@@ -790,6 +790,19 @@ Total.
 - minimize: a window dropped expanded still saves the point the client gave it
 - minimize: every minimized row is a profile bool drawn by no control, default false
 
+### test_fade.lua (10)
+
+- fade: the General page's Window tab carries the three rows, after Master controls and before the skin
+- fade: the owner's config is the profile's Window tab, read at every show and hide
+- fade: the debug console follows the Window tab
+- fade: the shopping list fades in and out; a second press during the fade-out reverses it
+- fade: 0 s and the setting off show and hide the shopping list at once
+- fade: the tracker fades in and out with its toggle; a second press during the fade-out reverses it
+- fade: the floating Recipe tree fades in and out; a second press reverses; the player's close lands at the fade's end
+- fade: a docked Recipe tree closing with the Professions window mid-fade keeps the player's close
+- fade: the stand-down takes the Recipe tree down at once, writing nothing
+- fade: the mats bar fades in to its opacity and out when it is no longer wanted; a lock press mid-fade reverses
+
 ### test_probe.lua (8)
 
 - probe: the report lists every fact the plan names
@@ -1078,6 +1091,7 @@ Total.
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
 | test_minimize.lua | 21 |
+| test_fade.lua | 10 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
@@ -1100,4 +1114,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **854** |
+| **Total** | **864** |

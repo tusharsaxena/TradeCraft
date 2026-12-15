@@ -103,6 +103,7 @@ TradeCraftDB
     tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
                 minimized = false }                    -- minimized (MIN-TC): folded to its title band
     waypoint = { arrow = true }                   -- off: one chat line names the spot instead
+    general = { fade = true, fadeIn = 0.2, fadeOut = 0.2 }   -- General > Window (FF-2): the window fade
     skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
 ```
@@ -246,4 +247,6 @@ stored `false` is dropped once and the default (on) applies: the tree opens with
 window again for a player whose last v0.2.0 act was closing it. A player who turns it off afterwards
 keeps that; a second run changes nothing. `char.trackerOpen` and `char.shopPoint` (round 5) are new
 char keys: no step. `tree.minimized`, `shop.minimized` and `tracker.minimized` (MIN-TC) are new keys
-with a false default: no step, and every existing profile starts expanded.
+with a false default: no step, and every existing profile starts expanded. `general.fade`,
+`general.fadeIn` and `general.fadeOut` (FF-2, the General > Window tab, LibKa0s#98) are new keys under
+a new `general` table, AceDB filling their defaults: no step.

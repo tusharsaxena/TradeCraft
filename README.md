@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-854%2F854_passing-green)
+![Tests](https://img.shields.io/badge/Tests-864%2F864_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -110,6 +110,9 @@ A skin picker opens the first time you log in, and `/tc skin` brings it back. Ho
 skin back. The minimap button opens the settings on a left-click, and its right-click menu turns the
 addon, the mats bar, test mode and the Recipe tree on and off. `/tc disable` switches the whole addon
 off until `/tc enable`.
+
+Windows and the mats bar fade in when they open and out when they close. The General page's Window tab
+turns the fade off or sets how long it takes each way.
 
 Everything else is on the addon's page under Settings → AddOns, and `/tc help` (or
 `/tradecraft help`) lists every command.
