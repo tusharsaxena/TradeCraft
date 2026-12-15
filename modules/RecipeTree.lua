@@ -39,6 +39,13 @@ local _, NS = ...
 -- ever written to it; the window only anchors to it. Its shown flag never changes, so only its
 -- IsVisible tracks the host.
 --
+-- THE FADE (FF-2, LibKa0s#98): every show goes through LibKa0s-Widgets-1.0's fader (NS.FadeShow, quiet
+-- ones too, so a show during a fade-out reverses it), and the player's close (RT.Hide) fades out, its
+-- real Hide and onWindowHide landing at the fade's end; RT.IsShown is the logical state. The quiet
+-- hides (the host's close, the stand-down, test mode's) land at once through NS.HideNow, inside the
+-- quiet bracket, so they never read as the player's. A player's close still fading when the host
+-- closes completes at once as the player's (char.treeOpen written). Escape still hides at once.
+--
 -- THE OPENERS. The `Recipe tree ›` button (TREE_TOGGLE: RT.ToggleFromButton), the side button in the
 -- Professions window's side-tab column while the tree is closed (NS.TreeReopen, modules/TreeReopen.lua:
 -- RT.ShowRecipe on the current recipe, else RT.Show), the launcher's Show window,
@@ -419,7 +426,7 @@ end
 --- own rebuild (one `tree` sample each).
 function RT.Refresh()
     if chrome then chrome:ShowStrip(NS.IsTestMode()) end
-    if not (frame and frame:IsShown()) then return end
+    if not RT.IsShown() then return end
     paint()
 end
 
@@ -430,7 +437,8 @@ function RT.View() return view end
 function RT.Chrome() return chrome end
 function RT.Follower() return follower end
 function RT.Offset() return offset end
-function RT.IsShown() return frame ~= nil and frame:IsShown() == true end
+--- Whether the window is on screen: the LOGICAL state (THE FADE), false from the start of a fade-out.
+function RT.IsShown() return frame ~= nil and NS.FadeShown(frame) end
 function RT.IsFollowing() return following end
 function RT.Current() return root and root.recipeID or nil end
 --- What the window shows: { recipeID = }, { itemID = } or the mat view's { itemID =, mat = true }.
@@ -446,11 +454,11 @@ function RT.IsAttached() return follower ~= nil end
 function RT.Show(opts)
     if refused() then return false end
     local f = ensureFrame()
-    local wasShown = f:IsShown()
+    local wasShown = RT.IsShown()
     local asked = not (opts and opts.quiet)
     if asked then testShown = false elseif not wasShown then testShown = true end
     place()   -- after testShown: the sample is laid out unfolded
-    f:Show()
+    NS.FadeShow(f)   -- THE FADE: fades in, or reverses a fade-out under way
     if asked then
         closedVisit = false
         rememberOpen(true)
@@ -464,8 +472,9 @@ end
 --- @param opts table|nil
 function RT.Hide(opts)
     if not frame then return end
-    if opts and opts.quiet then return quietly(function() frame:Hide() end) end
-    frame:Hide()
+    if opts and opts.quiet then return quietly(function() NS.HideNow(frame) end) end
+    NS.FadeHide(frame)   -- THE FADE: the real Hide (and onWindowHide, the player's close) at its end
+    NS.TreeReopen.Update()   -- the way back in shows from the start of the fade-out
 end
 
 --- `/tc toggle`, the launcher's Show window entry and the Show window key binding.
@@ -654,14 +663,21 @@ hostShown = function(shown)
         local now = Compat.FrameTime()
         if closedAt and now and closedAt == now then rememberOpen(true) end
         closedAt = nil
-        if frame and frame:IsShown() and placed == "docked" then quietly(function() frame:Hide() end) end
+        if frame and NS.FadeIsFading(frame) == "out" then
+            -- THE FADE: the player's own close, still fading, lands now as the player's (char.treeOpen
+            -- written); the visit is over all the same.
+            NS.HideNow(frame)
+            closedVisit, closedAt = false, nil
+        elseif frame and frame:IsShown() and placed == "docked" then
+            quietly(function() NS.HideNow(frame) end)
+        end
         return
     end
     if not (running() and dockWanted()) then return end
     if not ((openWanted() and not closedVisit) or RT.IsShown()) then return end
     local f = ensureFrame()
     placeSoon()
-    if not f:IsShown() then quietly(function() f:Show() end) end
+    if not RT.IsShown() then quietly(function() NS.FadeShow(f) end) end
     RT.Refresh()
 end
 
@@ -679,8 +695,8 @@ function RT.ApplySettings()
     if not frame then return NS.TreeReopen.Update() end
     place()
     local docked = running() and placed == "docked"
-    if docked and wanted and not frame:IsShown() then
-        quietly(function() frame:Show() end)
+    if docked and wanted and not RT.IsShown() then
+        quietly(function() NS.FadeShow(frame) end)
     end
     RT.Refresh()
     NS.TreeReopen.Update()
@@ -688,7 +704,7 @@ end
 
 --- The stand-down: the window comes down with the addon (slash-commands-§7), writing nothing.
 function RT.StandDown()
-    if frame then quietly(function() frame:Hide() end) end
+    if frame then quietly(function() NS.HideNow(frame) end) end
     NS.TreeReopen.Hide()
 end
 

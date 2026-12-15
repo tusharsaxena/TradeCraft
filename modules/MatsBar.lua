@@ -39,6 +39,13 @@ local addonName, NS = ...
 -- the pointer is not over it and no flyout is open, or 0 under Show the bar "on hover"; "out of combat only" hides it in
 -- combat alongside the Master controls' visibility.
 --
+-- THE FADE (FF-2, LibKa0s#98): the bar shows and hides through LibKa0s-Widgets-1.0's fader
+-- (core/WidgetsSetup.lua NS.FadeShow / NS.FadeHide, this addon's owner), with the General > Window
+-- tab's switch and durations. MB.Alpha is the fader's resting alpha (`spec.alpha`, read at every
+-- fade), so a fade-in ends at the bar's opacity; the hover re-apply (MB.UpdateFade) leaves a running
+-- fade alone. MB.IsShown is the logical state, false from the start of a fade-out. Its slots, labels,
+-- flyout, drag strip and test strip are parts of the display and never fade on their own (C8).
+--
 -- Nothing here is protected: the bar, its buttons and its flyout are plain frames, never a secure
 -- template, and no click calls a protected API, so the bar works the same in combat.
 
@@ -332,7 +339,7 @@ end
 --- Re-apply the alpha (the pointer entered or left the bar, a slot or the flyout). Plain SetAlpha on
 --- a frame of ours: safe in combat.
 function MB.UpdateFade()
-    if frame then frame:SetAlpha(MB.Alpha()) end
+    if frame and not NS.FadeIsFading(frame) then frame:SetAlpha(MB.Alpha()) end
 end
 
 -- ── the clicks ──────────────────────────────────────────────────────────────────────────────
@@ -455,6 +462,7 @@ local function build()
     f:SetSize(BAR.MIN_WIDTH, NS.GetSetting("bar.iconSize") + 2 * BAR.PAD)
     f:Hide()
     frame = f
+    NS.Fader(f, function() return MB.Alpha() end)   -- THE FADE: the bar's alpha is its resting alpha
     pools.cat, pools.slot, pools.label = Pool.New(), Pool.New(), Pool.New()
     applyPoint()
     NS.MatsBarSlot.Backdrop(f)
@@ -555,18 +563,19 @@ local function paint()
     local unlocked = not locked()
     frame:SetScale(NS.GetSetting("scale"))
     NS.MatsBarSlot.Backdrop(frame)   -- the backdrop and border rows
-    frame:SetAlpha(MB.Alpha())
-    frame:SetShown(#model > 0 or unlocked or hinted)
-    if not frame:IsShown() then NS.MatsBarBar.Close() end
-    if frame.handle then frame.handle:SetShown(unlocked and frame:IsShown()) end
-    if frame.strip then frame.strip:SetShown(NS.IsTestMode() and frame:IsShown()) end
+    MB.UpdateFade()
+    NS.FadeSetShown(frame, #model > 0 or unlocked or hinted)   -- THE FADE
+    local on = MB.IsShown()
+    if not on then NS.MatsBarBar.Close() end
+    if frame.handle then frame.handle:SetShown(unlocked and on) end
+    if frame.strip then frame.strip:SetShown(NS.IsTestMode() and on) end
     NS.MatsBarSlot.Refill()   -- the hovered slot's tooltip follows the repaint
 end
 
 --- Rebuild the bar from the current state, or hide it while it is not wanted. One `bar` bracket.
 function MB.Refresh()
     if not MB.Wanted() then
-        if frame then frame:Hide() end
+        if frame then NS.FadeHide(frame) end
         NS.MatsBarBar.Close()
         return
     end
@@ -595,7 +604,7 @@ end
 --- The bags changed: a bar on screen keeps its layout when the model's shape did not move
 --- (bagsBody); a bar not on screen, or not wanted, refreshes as MB.Refresh does. One `bar` bracket.
 function MB.OnBagsChanged()
-    if not (frame and frame:IsShown() and MB.Wanted()) then return MB.Refresh() end
+    if not (MB.IsShown() and MB.Wanted()) then return MB.Refresh() end
     bracket("bar", bagsBody)
 end
 
@@ -603,7 +612,8 @@ end
 
 function MB.Frame() return frame end
 
-function MB.IsShown() return frame ~= nil and frame:IsShown() == true end
+--- Whether the bar is on screen: the LOGICAL state (THE FADE), false from the start of a fade-out.
+function MB.IsShown() return frame ~= nil and NS.FadeShown(frame) end
 
 -- The shown objects one pool has out, in acquire order.
 local function shown(name)
@@ -671,7 +681,7 @@ end
 
 --- The stand-down: the bar and its flyout come down with the addon (slash-commands-§7).
 function MB.StandDown()
-    if frame then frame:Hide() end
+    if frame then NS.FadeHide(frame) end
     NS.MatsBarBar.Close()
 end
 

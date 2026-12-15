@@ -1,0 +1,269 @@
+-- tests/test_fade.lua — the window fade (FF-2; LibKa0s#98, Ka0sAddonsCommonTasks
+-- docs/2026-12-15-FADE_AND_FOLDED_MARKER calls C1-C5, C8): the General page's Window tab (three rows,
+-- `general.fade`, `general.fadeIn`, `general.fadeOut`), the owner's config the library reads at every
+-- show and hide, and TradeCraft's own windows and HUD displays through LibKa0s-Widgets-1.0's fader: the
+-- shopping list, the tracker, the Recipe tree and the mats bar (its opacity the fader's resting alpha).
+-- The kit runs fades instant; the ramp cases set the library's live mode, step it with FadeStep and put
+-- the mode back. Every id is invented (990000+).
+local T = _G.TC_TEST
+local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
+local Core = dofile("tests/datacore_env.lua")
+local Env = dofile("tests/tree_env.lua")
+local SE = dofile("tests/shopping_env.lua")
+local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
+local F = FDBK.IDS
+local I = Core.IDS
+
+local OWNER = "TradeCraft"   -- the addon's folder, the fade's owner (library-stack-§8)
+
+local function near(a, b) return type(a) == "number" and math.abs(a - b) < 1e-6 end
+
+-- Run `fn(W)` with the library's fades live (stepped by FadeStep), and put the kit's mode back
+-- whatever happens. `W` is the instance's LibKa0s-Widgets-1.0.
+local function live(NS, fn)
+    local W = NS.Widgets
+    W.FadeMode("live")
+    local ok, err = pcall(fn, W)
+    W.FadeFinish()
+    W.FadeMode(nil)
+    if not ok then error(err, 0) end
+end
+
+-- The shared end-state walk for a window or display `f` opened by `open()` and closed by `close()`,
+-- with `isShown()` its host's (logical) answer and `toggle()` a press of its own toggle: shown at
+-- once and fading in, at `rest` after the fade; logically hidden from the start of the fade-out while
+-- still on screen; a toggle pressed then reverses it (never hidden); hidden after a full fade-out
+-- with the resting alpha put back.
+local function walk(W, s)
+    s.open()
+    local f = s.frame()
+    assertEqual(W.FadeIsFading(f), "in", "fading in")
+    assertEqual(W.FaderOf(f).spec.owner, OWNER, "the addon's own config")
+    assertTrue(f:IsShown() and s.isShown(), "shown at once")
+    W.FadeStep(1)
+    assertTrue(W.FadeIsFading(f) == nil and near(f:GetAlpha(), s.rest), "shown at its resting alpha")
+    s.close()
+    assertEqual(W.FadeIsFading(f), "out", "fading out")
+    assertTrue(f:IsShown(), "still on screen while it fades")
+    assertFalse(s.isShown(), "logically hidden from the start of the fade-out")
+    W.FadeStep(0.05)
+    s.toggle()
+    assertEqual(W.FadeIsFading(f), "in", "the press reverses the fade-out")
+    W.FadeStep(1)
+    assertTrue(f:IsShown() and s.isShown() and near(f:GetAlpha(), s.rest), "never hidden, back at rest")
+    s.close()
+    W.FadeStep(1)
+    assertFalse(f:IsShown(), "hidden after the fade-out")
+    assertTrue(near(f:GetAlpha(), s.rest), "the resting alpha put back on the hidden frame")
+end
+
+-- ── the Window tab ──────────────────────────────────────────────────────────────────────────
+
+test("fade: the General page's Window tab carries the three rows, after Master controls and before the skin", function()
+    -- red under: no Window tab (the three paths unregistered), or a tab after the Skin rows
+    local NS = T.enableAddon()
+    local at, last = {}, {}
+    for i, row in ipairs(NS.Schema) do
+        at[row.path] = i
+        if row.page == "general" then last[row.group or ""] = i end
+    end
+    for _, key in ipairs({ "fade", "fadeIn", "fadeOut" }) do
+        local i = at["general." .. key]
+        assertTrue(i ~= nil, "general." .. key .. " registered")
+        local row = NS.Schema[i]
+        assertEqual(row.page, "general", key .. " on the General page")
+        assertEqual(row.group, NS.L["Window"], key .. " on the Window tab")
+    end
+    assertTrue(at["general.fade"] < at["general.fadeIn"] and at["general.fadeIn"] < at["general.fadeOut"],
+        "fade, fade-in, fade-out in that order")
+    assertTrue(at["general.fade"] > last[NS.Helpers.MASTER_GROUP], "after Master controls")
+    assertTrue(at["general.fadeOut"] < at["skin.source"], "before the Skin tab")
+    local row = NS.FindSchemaRow("general.fadeIn")
+    assertTrue(row.min == 0 and row.max == 1 and near(row.step, 0.05), "0 to 1 s in 0.05 s steps (C1)")
+    local g = NS.db.profile.general
+    assertTrue(g.fade == true and near(g.fadeIn, 0.2) and near(g.fadeOut, 0.2), "on, 0.2 s, 0.2 s (C1)")
+end)
+
+test("fade: the owner's config is the profile's Window tab, read at every show and hide", function()
+    -- red under: no W.RegisterFade (the library's defaults whatever the profile says)
+    local NS = T.enableAddon()
+    local W = NS.Widgets
+    local on, fin, fout = W.FadeConfig(OWNER)
+    assertTrue(on == true and near(fin, 0.2) and near(fout, 0.2), "the defaults")
+    NS.SetByPath("general.fadeIn", 0.5)
+    NS.SetByPath("general.fade", false)
+    on, fin = W.FadeConfig(OWNER)
+    assertFalse(on, "the fade switched off")
+    assertTrue(near(fin, 0.5), "the fade-in written")
+end)
+
+test("fade: the debug console follows the Window tab", function()
+    -- red under: no W.RegisterFade (the console fades with the library's defaults)
+    local NS = T.enableAddon()
+    live(NS, function(W)
+        NS.SetByPath("general.fade", false)
+        NS.DebugLog:Show()
+        local f = NS.DebugLog._frameForTest
+        assertTrue(f ~= nil and f:IsShown(), "the console is up")
+        assertEqual(W.FadeIsFading(f), nil, "off: shown at once")
+        NS.DebugLog:Hide()
+        assertFalse(f:IsShown(), "off: hidden at once")
+    end)
+end)
+
+-- ── the shopping list ───────────────────────────────────────────────────────────────────────
+
+test("fade: the shopping list fades in and out; a second press during the fade-out reverses it", function()
+    -- red under: a window shown or hidden by a plain Show / Hide (no fade), or an IsShown that reads
+    -- the frame (a press during the fade-out would hide it again)
+    local c = SE.setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    NS.Shopping:Add(SE.KIT, 1)
+    local SW = NS.ShoppingWindow
+    live(NS, function(W)
+        local f
+        walk(W, {
+            frame = function() return f end,
+            open = function() c.M.open(); f = SW.Frame() end,
+            close = function() SW.Hide() end,
+            toggle = function() SW.Show({}) end,
+            isShown = function() return SW.IsShown() end,
+            rest = 1,
+        })
+    end)
+    c.done()
+end)
+
+test("fade: 0 s and the setting off show and hide the shopping list at once", function()
+    -- red under: a fade that ignores the Window tab's durations or its switch
+    local c = SE.setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    NS.Shopping:Add(SE.KIT, 1)
+    local SW = NS.ShoppingWindow
+    live(NS, function(W)
+        NS.SetByPath("general.fadeIn", 0)
+        c.M.open()
+        local f = SW.Frame()
+        assertTrue(W.FadeIsFading(f) == nil and f:IsShown() and near(f:GetAlpha(), 1), "0 s: shown at once")
+        NS.SetByPath("general.fade", false)
+        SW.Hide()
+        assertTrue(W.FadeIsFading(f) == nil and not f:IsShown(), "off: hidden at once")
+    end)
+    c.done()
+end)
+
+-- ── the tracker ─────────────────────────────────────────────────────────────────────────────
+
+test("fade: the tracker fades in and out with its toggle; a second press during the fade-out reverses it", function()
+    -- red under: the tracker shown or hidden by a plain Show / Hide, or TR.IsShown reading the frame
+    local c = Core.new(T, { mock = function(m)
+        m.C_Item = m.C_Item or {}
+        m.C_Item.GetItemNameByID = function(id) return "Fixture " .. tostring(id) end
+    end })
+    local NS = c.NS
+    local TR = NS.Tracker
+    live(NS, function(W)
+        local first = true
+        local f
+        walk(W, {
+            frame = function() return f end,
+            open = function()
+                if first then TR:Add(I.dagger, 1); first = false else TR.Toggle(true) end
+                f = TR.Frame()
+            end,
+            close = function() TR.Toggle(false) end,
+            toggle = function() TR.Toggle() end,
+            isShown = function() return TR.IsShown() end,
+            rest = 1,
+        })
+    end)
+    c.fake.restore()
+end)
+
+-- ── the Recipe tree ─────────────────────────────────────────────────────────────────────────
+
+test("fade: the floating Recipe tree fades in and out; a second press reverses; the player's close lands at the fade's end", function()
+    -- red under: the tree shown or hidden by a plain Show / Hide, RT.IsShown reading the frame, or a
+    -- player's close the fade-out lost (char.treeOpen left true)
+    local c = Env.setup(T)
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    NS.SetByPath("tree.dock", false)
+    live(NS, function(W)
+        local f
+        walk(W, {
+            frame = function() return f end,
+            open = function() RT.Show(); f = RT.Frame() end,
+            close = function() RT.Hide() end,
+            toggle = function() RT.Toggle() end,
+            isShown = function() return RT.IsShown() end,
+            rest = 1,
+        })
+        assertEqual(NS.GetSetting("char.treeOpen"), false, "the player's close is remembered")
+    end)
+    c.done()
+end)
+
+test("fade: a docked Recipe tree closing with the Professions window mid-fade keeps the player's close", function()
+    -- red under: the host's quiet hide finishing the player's fade-out as a quiet one (the close lost)
+    local c, P = Env.setup(T)
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    P.pf:Show()
+    c.m.__fireTimers()
+    assertEqual(RT.Placement(), "docked")
+    live(NS, function(W)
+        W.FadeFinish()
+        local f = RT.Frame()
+        assertTrue(f:IsShown(), "docked with its host")
+        RT.Hide()
+        assertEqual(W.FadeIsFading(f), "out", "the player's close fades")
+        P.pf:Hide()
+        assertFalse(f:IsShown(), "down with its host")
+        assertEqual(NS.GetSetting("char.treeOpen"), false, "the player's close is remembered")
+    end)
+    c.done()
+end)
+
+test("fade: the stand-down takes the Recipe tree down at once, writing nothing", function()
+    -- red under: a quiet hide routed through the fade-out (its real Hide lands outside the quiet
+    -- bracket and reads as the player's close)
+    local c = Env.setup(T)
+    local NS = c.NS
+    local RT = NS.RecipeTree
+    NS.SetByPath("tree.dock", false)
+    live(NS, function(W)
+        RT.Show()
+        W.FadeStep(1)
+        local f = RT.Frame()
+        RT.StandDown()
+        assertTrue(W.FadeIsFading(f) == nil and not f:IsShown(), "down at once")
+        assertTrue(NS.GetSetting("char.treeOpen") ~= false, "not the player's close")
+    end)
+    c.done()
+end)
+
+-- ── the mats bar ────────────────────────────────────────────────────────────────────────────
+
+test("fade: the mats bar fades in to its opacity and out when it is no longer wanted; a lock press mid-fade reverses", function()
+    -- red under: the bar shown or hidden by a plain SetShown, or a bare SetAlpha the next fade
+    -- overwrites with a stale resting alpha (the opacity lost)
+    local NS = T.enableAddon()
+    local MB = NS.MatsBar
+    NS.SetByPath("alpha", 0.6)
+    live(NS, function(W)
+        local f
+        walk(W, {
+            frame = function() return f end,
+            open = function() NS.SetByPath("locked", false); f = MB.Frame() end,
+            close = function() NS.SetByPath("locked", true) end,
+            toggle = function() NS.SetByPath("locked", false) end,
+            isShown = function() return MB.IsShown() end,
+            rest = 0.6,
+        })
+        NS.SetByPath("locked", false)
+        W.FadeStep(1)
+        NS.SetByPath("alpha", 0.4)
+        assertTrue(near(MB.Frame():GetAlpha(), 0.4), "a shown bar takes an opacity change at once")
+    end)
+end)

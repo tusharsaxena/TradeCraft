@@ -24,6 +24,79 @@ NS.Widgets = W or {
     FOOTER        = { HEIGHT = 24, PAD = 8 },
 }
 
+-- ── the fade (FF-2, LibKa0s#98) ─────────────────────────────────────────────────────────────
+-- TradeCraft's own windows and HUD displays (the shopping list, the tracker, the Recipe tree and the
+-- mats bar) show and hide through the library's fader (WidgetsFade): a fade-in on show, a fade-out
+-- before the real Hide, a press during a fade-out reverses it. The owner is this addon's folder; its
+-- config is the profile's General > Window tab (`general`, defaults/Profile.lua), read at every show
+-- and hide, so a write or a profile switch needs nothing else. With no library the plain Show and Hide.
+
+local function fader() return W and type(W.FadeShow) == "function" and W or nil end
+
+--- Register this addon's fade config with the library (OnInitialize): the library's own windows (the
+--- debug console, the copy window, the perf panel, the waypoint arrow) follow it too.
+function NS.RegisterFadeConfig()
+    local F = fader()
+    if not F then return end
+    F.RegisterFade(addonName, function()
+        local p = NS.db and NS.db.profile
+        return p and p.general or nil
+    end)
+end
+
+--- Attach the fader to `frame` for this addon, `alpha` its resting alpha (a number or fn: a display
+--- opacity setting). Answers the fader, or nil with no library.
+function NS.Fader(frame, alpha)
+    local F = fader()
+    if not (F and type(F.Fader) == "function") then return nil end
+    return F.Fader(frame, { owner = addonName, alpha = alpha })
+end
+
+--- Show `frame` with a fade (a fade-out under way reverses).
+function NS.FadeShow(frame)
+    local F = fader()
+    if F then return F.FadeShow(frame, addonName) end
+    frame:Show()
+    return true
+end
+
+--- Hide `frame` after a fade-out.
+function NS.FadeHide(frame)
+    local F = fader()
+    if F then return F.FadeHide(frame, addonName) end
+    frame:Hide()
+    return true
+end
+
+--- Show or hide `frame` with a fade.
+function NS.FadeSetShown(frame, on)
+    if on then return NS.FadeShow(frame) end
+    return NS.FadeHide(frame)
+end
+
+--- Hide `frame` at once: a fade under way completes first (its real Hide, inside the caller's own
+--- bracket), then the plain Hide. For a hide that must land now (the Recipe tree's quiet ones).
+function NS.HideNow(frame)
+    local F = fader()
+    local fd = F and type(F.FaderOf) == "function" and F.FaderOf(frame)
+    if fd then fd:Finish() end
+    frame:Hide()
+end
+
+--- Whether `frame` is LOGICALLY shown: false from the start of a fade-out (C5).
+function NS.FadeShown(frame)
+    local F = fader()
+    if F then return F.FadeShown(frame) == true end
+    return frame:IsShown() == true
+end
+
+--- "in" or "out" while `frame` fades, else nil.
+function NS.FadeIsFading(frame)
+    local F = fader()
+    if F and type(F.FadeIsFading) == "function" then return F.FadeIsFading(frame) end
+    return nil
+end
+
 --- A window's footer along `parent`'s bottom edge (standalone-windows, The footer): the library's
 --- Footer, owned by this addon's skin, with its status line (`foot.left`, `foot:SetLeft`) and the
 --- optional right line (`foot.right`, `foot:SetRight`). Without the library, a bare FOOTER.HEIGHT

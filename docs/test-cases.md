@@ -778,7 +778,7 @@ Total.
 - minimize: a folded shopping list opening away from a vendor stands by the top its rows would give it
 - minimize: the shopping list folds in combat (nothing on it is secure)
 - minimize: test mode's strip hides with a folded shopping list and comes back on the expand
-- minimize: a floating Recipe tree already folded when test mode starts reads TEST in its title; the end gives back the plain title, still folded
+- minimize: a floating Recipe tree already folded when test mode starts reads TEST on its title bar; the end takes it away, still folded
 - minimize: the tracker's mark folds it to its title band; no band or row is laid, a Track keeps it folded
 - minimize: a folded tracker opens at its saved point by its top edge, the point untouched
 - minimize: a folded tracker in test mode keeps its HUD strip on its top edge, and its title stays plain
@@ -789,6 +789,19 @@ Total.
 - minimize: a window dropped while folded saves its top-left, so the title bar stays put expanded and after a reload
 - minimize: a window dropped expanded still saves the point the client gave it
 - minimize: every minimized row is a profile bool drawn by no control, default false
+
+### test_fade.lua (10)
+
+- fade: the General page's Window tab carries the three rows, after Master controls and before the skin
+- fade: the owner's config is the profile's Window tab, read at every show and hide
+- fade: the debug console follows the Window tab
+- fade: the shopping list fades in and out; a second press during the fade-out reverses it
+- fade: 0 s and the setting off show and hide the shopping list at once
+- fade: the tracker fades in and out with its toggle; a second press during the fade-out reverses it
+- fade: the floating Recipe tree fades in and out; a second press reverses; the player's close lands at the fade's end
+- fade: a docked Recipe tree closing with the Professions window mid-fade keeps the player's close
+- fade: the stand-down takes the Recipe tree down at once, writing nothing
+- fade: the mats bar fades in to its opacity and out when it is no longer wanted; a lock press mid-fade reverses
 
 ### test_probe.lua (8)
 
@@ -1078,6 +1091,7 @@ Total.
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
 | test_minimize.lua | 21 |
+| test_fade.lua | 10 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 24 |
 | test_launcher.lua | 5 |
@@ -1100,4 +1114,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **854** |
+| **Total** | **864** |

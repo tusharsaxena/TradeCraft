@@ -32,6 +32,12 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Master controls** (tab), composed by `H.MasterControls`: Enable Ka0s TradeCraft, when the mats bar
   shows (visibility), Scale, Opacity, Lock frame (the mats bar), Test mode, Debug console, Minimap
   button, Reset position (the mats bar back to the center), Reset all settings. No Sim mode row.
+- **Window** (tab; FF-2, LibKa0s#98): the library's three fade rows, `H.FadeRows{ base = "general" }`
+  with this addon's locale words: Fade windows and displays (`general.fade`, on), Fade-in duration (s)
+  and Fade-out duration (s) (`general.fadeIn` / `general.fadeOut`, 0.2; 0 to 1 in 0.05 steps, 0 = no
+  fade; both disabled while the fade is off). The shopping list, the tracker, the Recipe tree, the mats
+  bar and the library's own windows (the debug console, the copy window, the perf panel, the waypoint
+  arrow) read it at every show and hide (`NS.RegisterFadeConfig`, `core/WidgetsSetup.lua`).
 - **Skin** (tab; key `Appearance`): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
   ignore fonts, font, texture, outline.
 - **Keybindings** (tab, last): the Show window binding, Toggle Recipe tree (`NS.BINDINGS`), beside the

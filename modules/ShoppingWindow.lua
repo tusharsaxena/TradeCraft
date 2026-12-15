@@ -42,6 +42,11 @@ local addonName, NS = ...
 -- three marks the title is fitted left of them (the chrome's SetTitleFit): centered, it would run
 -- under the minimize mark at 300 px. Nothing here is secure, so it folds in combat.
 --
+-- THE FADE (FF-2, LibKa0s#98): SW.Show fades the window in and SW.Hide fades it out through
+-- LibKa0s-Widgets-1.0's fader, with the General > Window tab's switch and durations; SW.IsShown is the
+-- logical state, so the shop mark pressed during a fade-out opens it again. Escape still hides it at
+-- once. Its rows are parts of the window and never fade on their own (C8).
+--
 -- TEST MODE (preview-mode; the test-sim re-look's TS-5): the window shows NS.TestMode.ShopRows() under
 -- its test strip, never char.shopping, at the player's point (never docked to a merchant); Buy, Later
 -- and the row controls do nothing, as the tree's moves do. core/TradeCraft.lua opens and closes it.
@@ -557,7 +562,7 @@ function SW.Show(a, b)
     if not frame then build() end
     lay(entries(matches))
     place()   -- after the rows: a folded window stands by the top its rows give it
-    frame:Show()
+    NS.FadeShow(frame)   -- FF-2: fades in, or reverses a fade-out under way
 end
 
 --- Re-read the list and the merchant (a buy, a list change) while the window is open.
@@ -570,10 +575,12 @@ end
 function SW.Hide()
     unticked, busy = {}, false
     releaseRows()
-    if frame then frame:Hide() end
+    if frame then NS.FadeHide(frame) end   -- FF-2: fades out, then the real Hide
 end
 
-function SW.IsShown() return frame ~= nil and frame:IsShown() == true end
+--- Whether the window is on screen: the LOGICAL state (FF-2), false from the start of a fade-out, so
+--- a toggle pressed while it fades out opens it again (the fade reverses).
+function SW.IsShown() return frame ~= nil and NS.FadeShown(frame) end
 
 --- Lay the window out for `shop.minimized` (the row's onChange: the mark, a profile switch, the CLI).
 --- A no-op before the window exists.

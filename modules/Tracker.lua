@@ -40,6 +40,11 @@ local addonName, NS = ...
 -- The bags (BAGS_CHANGED) and the known recipes (KNOWN_CHANGED) re-check and repaint it, inside
 -- one `tracker` perf bracket.
 --
+-- THE FADE (FF-2, LibKa0s#98): the list shows and hides through LibKa0s-Widgets-1.0's fader
+-- (core/WidgetsSetup.lua NS.FadeShow / NS.FadeHide), with the General > Window tab's switch and
+-- durations; TR.IsShown is the logical state, so `/tc track` pressed during a fade-out brings it back.
+-- Its bands and rows are parts of the display and never fade on their own (C8).
+--
 -- TEST MODE (preview-mode, the plan's M8): the list shows test mode's sample (modules/TestMode.lua,
 -- the mockup's Bronze Tube x3) in place of the tracked recipes, under LibKa0s-Widgets' test strip
 -- docked on its top edge (`dock = "hud"`), and goes back to the real list when test mode ends. The
@@ -377,7 +382,7 @@ end
 --- Repaint the list from the tracked recipes, or hide it (nothing tracked, put away, stood down).
 function TR.Refresh()
     if not wanted() then
-        if frame then frame:Hide() end
+        if frame then NS.FadeHide(frame) end   -- FF-2: fades out, then the real Hide
         return
     end
     local first = not frame
@@ -386,7 +391,7 @@ function TR.Refresh()
     frame.chrome:ApplyFold()
     lay()
     if first then applyPoint() end   -- after the rows: a folded list stands by the top they give it
-    frame:Show()
+    NS.FadeShow(frame)   -- FF-2: fades in, or reverses a fade-out under way
     if frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
 end
 
@@ -460,7 +465,9 @@ function TR.Frame() return frame end
 function TR.Raise()
     if frame and frame:IsShown() then frame:Raise() end
 end
-function TR.IsShown() return frame ~= nil and frame:IsShown() == true end
+--- Whether the list is on screen: the LOGICAL state (FF-2), false from the start of a fade-out, so
+--- `/tc track` pressed while it fades out brings it back (the fade reverses).
+function TR.IsShown() return frame ~= nil and NS.FadeShown(frame) end
 
 --- The bands and mat rows on screen now, top to bottom.
 function TR.Rows()
@@ -519,7 +526,7 @@ NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     queued = false
     pending = {}
-    if frame then frame:Hide() end
+    if frame then NS.FadeHide(frame) end
     if toast then toast:Clear() end
 end
 NS.STAND_UP = NS.STAND_UP or {}
