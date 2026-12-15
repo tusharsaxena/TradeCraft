@@ -87,9 +87,10 @@ NS.defaults = {
         -- drawn by no control (the mark writes it), like the lock, in the profile.
         shop = { autoOpen = true, minimized = false },
         tracker = { toast = true, locked = false, minimized = false },
-        -- A source's waypoint (the plan's M8): the LibKa0s arrow, or (off) one chat line naming the
-        -- spot's map and its position in map percent.
-        waypoint = { arrow = true },
+        -- A source's waypoint (the plan's M8; R8-TC3 folded the old `arrow` switch into this pick, schema
+        -- 5): "tomtom" (TomTom's arrow, TradeCraft's when TomTom is not loaded), "arrow" (the LibKa0s
+        -- arrow) or "chat" (one chat line naming the spot's map and its position in map percent).
+        waypoint = { provider = "tomtom" },
         skin = {
             source      = "ka0s",                     -- Ka0s skins, or EllesmereUI
             skin        = NS.DEFAULT_SKIN or "ka0s",  -- the library's per-client default: WoW Forever here

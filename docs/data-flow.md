@@ -241,7 +241,7 @@ and unregistered by the stand-down.
   spot on the player's continent (`NS.Waypoint:Pick`; none for its `far` answer), small and muted,
   never the item's own name. The zone is kept per gathering row until `ZONE_CHANGED_NEW_AREA` or
   `FDB_LOADED` (`RecipeCard.ForgetZones`), so a rebuild scans no spots. **Cost**: each reagent as "name ×n" (the name alone for
-  one) with its price source (vendor, or Auctionator) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`, which is
+  one) with its price source (vendor, or `AH`: Auctionator's scan, R8-TC1) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`, which is
   `NS.Format.Coins`: `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
   ForeverDB through `Classify:BestVendor`, else Auctionator's `GetAuctionPriceByItemID` under the
   caller id `TradeCraft`); then Reagents (the total, marked partial while a reagent is unpriced),
@@ -250,8 +250,10 @@ and unregistered by the stand-down.
   per craft without a chance or at gray), a loss in `sem.danger`, and a muted caption naming the
   figure ("no skill-ups" at gray, "N reagents have no price" while partial, when the profit is
   withheld); "No auction data" without Auctionator or a scan. Any other row draws
-  the reagent card: the icon header (`NS.RecipeCard.Reagent(node)`: the name, `<kind> · held N ·
-  needed N`, the row's note in `text.muted`), then (round 3 R3) two tabs over one list,
+  the reagent card: the icon header (`NS.RecipeCard.Reagent(node)`: the name, then (R8-TC2) the
+  source with its price from `NS.Prices.SourceText`, whole in its kind's badge token (a crafted or
+  unknown reagent's row note), then `held N · needed N` with the numbers in the Have column's
+  colors; the header rises by the view's `paneRise`, `NS.TreeCard.HeadInset`), then (round 3 R3) two tabs over one list,
   `NS.TreeCardList` painting `NS.ReagentCard`'s models, built with the header once per rebuild
   and selection (Used in's counts alone, `NS.ReagentCard.UsedInCount`, until its tab paints):
   **Sources** (`NS.ReagentCard.Sources(node)`: `Classify:Sources` folded into Drops by
@@ -398,11 +400,15 @@ and unregistered by the stand-down.
   ForeverDB is already loaded, places every spot in the world (LibKa0s-WaypointArrow-1.0's
   `MapWorldPos`, `NS.Compat.MapWorldPos` in the stub; one probe per map, a map on another instance
   skipped whole) and takes the nearest on the player's instance (`PlayerWorldPos`); with none there, the first spot
-  of the lowest map, flagged `far`. `To(source)` hands it to LibKa0s-WaypointArrow-1.0's arrow (built
-  on the first target) and says in one chat line why when there is no spot or no library. With the
-  `waypoint.arrow` row off (the plan's M8) it builds no arrow and writes one chat line instead: the
-  label, the map's name and the spot in map percent; `ApplySettings`, from the row's onChange and
-  every profile reload, clears an arrow already up when the row is off. The stand-down suspends the
+  of the lowest map, flagged `far`. `To(source)` hands it to the provider `W.Provider()` resolves
+  (R8-TC3: `W.Resolve` over the `waypoint.provider` row, whether TomTom is loaded,
+  `NS.Compat.TomTom`, and whether the library is): TomTom's `AddWaypoint`
+  (`NS.Compat.AddTomTomWaypoint`, x and y 0..1, our arrow cleared; a raise falls back to the arrow),
+  LibKa0s-WaypointArrow-1.0's arrow (built on the first target; the far notice on another
+  continent), or, Chat only, one chat line naming the label, the map's name and the spot in map
+  percent. Every waypoint set writes one line, "Waypoint set: <title> (<zone>, x, y), shown by
+  <provider>." (ItemSearch's wording); no spot says why in one line. `ApplySettings`, from the row's
+  onChange and every profile reload, clears an arrow already up when the provider is not the arrow. The stand-down suspends the
   arrow, the stand-up resumes it.
 - **Item tooltip.** One Item post call (LibKa0s-TooltipBlock-1.0's `HookType` through
   TooltipDataProcessor, else a GameTooltip `OnTooltipSetItem` HookScript), attached on the first

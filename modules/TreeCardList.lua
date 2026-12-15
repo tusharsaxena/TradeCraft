@@ -546,7 +546,7 @@ end
 --- @return table list
 function TCL.Create(view, pane)
     local list = CreateFrame("Frame", nil, pane)
-    list:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -C.CARD.HEAD_H)
+    list:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -NS.TreeCard.HeadInset(view))
     list:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 0)
     list.rows, list.shown = {}, {}
     list.tabs = { sources = buildTab(view, list, "sources", 0, L["Sources"]),
@@ -568,7 +568,7 @@ end
 -- How many rows fit the pane under the header, the tabs, the column header and the footer.
 local function rowsFit(view)
     local h = tonumber(view.srcPane:GetHeight()) or 0
-    local space = h - C.CARD.HEAD_H - CL.TAB_H - 2 - CL.HEAD_H - CL.FOOT_H - 1
+    local space = h - NS.TreeCard.HeadInset(view) - CL.TAB_H - 2 - CL.HEAD_H - CL.FOOT_H - 1
     return math.max(CL.ROWS_MIN, math.floor(space / CL.ROW_H))
 end
 

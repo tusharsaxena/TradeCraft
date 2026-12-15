@@ -93,7 +93,7 @@ local repaintQueued = false -- a coalesced AllocationsModified repaint waits for
 local function running() return not NS.IsStoodDown() end
 
 local call, shown = Compat.Call, Compat.Shown   -- pcall-guarded method calls on a Blizzard frame
-local coins, percent = NS.Format.Coins, NS.Format.Percent
+local percent = NS.Format.Percent
 local function bestVendor(src) return NS.Classify:BestVendor(src) end
 
 -- The form's active reagent slots. The pool walk is pcall-guarded: a pool that is gone, or that
@@ -226,37 +226,23 @@ local function decorate(slot)
     return d
 end
 
--- The badge's live text for a kind, money in the client's coin icons (TC-5): "Vendor" carries the best
--- vendor's price when ForeverDB names one; "Gathered · <sub>" carries the item's auction value when
--- Auctionator has scanned it (NS.Prices.Auction), and no placeholder when it has not.
+-- The badge's live text for a kind, money in the client's coin icons (TC-5), worded once for every
+-- surface by NS.Prices.SourceText (R8-TC1): "Vendor" carries the best vendor's price when ForeverDB
+-- names one; "Gathered · <sub>" carries the item's auction value as "AH <coins>" when Auctionator has
+-- scanned it (NS.Prices.Auction), and no placeholder when it has not.
 local function liveText(kind, sub, itemID)
-    if kind == "crafted" then return L["Crafted"] end
-    if kind == "gathered" then
-        local text = L["Gathered · %s"]:format(NS.Format.SubLabel(sub))
-        local ah = NS.Prices.Auction(itemID)
-        if ah then return L["%s · %s"]:format(text, coins(ah)) end
-        return text
-    end
-    local src = NS.Classify:Sources(itemID)
-    local v = src and bestVendor(src)
-    if v and type(v.price) == "number" then return L["Vendor · %s"]:format(coins(v.price)) end
-    return L["Vendor"]
+    return (NS.Prices.SourceText(kind, sub, itemID))
 end
 
 -- The badge's text in test mode (the 2026-12-14 test-sim re-look's TS-2): the real kind and subtype
--- with NS.TestMode's invented price, read from neither Auctionator nor ForeverDB, so the priced states
--- show without a scan.
+-- with NS.TestMode's invented price (SourceText's sample), read from neither Auctionator nor
+-- ForeverDB, so the priced states show without a scan.
 local function sampleText(kind, sub)
-    if kind == "crafted" then return L["Crafted"] end
-    local price = coins(NS.TestMode.BadgePrice(kind))
-    if kind == "gathered" then
-        return L["%s · %s"]:format(L["Gathered · %s"]:format(NS.Format.SubLabel(sub)), price)
-    end
-    return L["Vendor · %s"]:format(price)
+    return (NS.Prices.SourceText(kind, sub, nil, { sample = true }))
 end
 
 -- The badge's text; in test mode the sample's, led by the mode word (preview-mode's marker for a
--- panel inside another frame: `TEST · Gathered · Mining · <coins>`).
+-- panel inside another frame: `TEST · Gathered · Mining · AH <coins>`).
 local function badgeText(kind, sub, itemID)
     if not NS.IsTestMode() then return liveText(kind, sub, itemID) end
     return L["%s · %s"]:format(L["TEST"], sampleText(kind, sub))

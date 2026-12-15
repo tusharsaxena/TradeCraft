@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 4
+NS.SCHEMA_VERSION = 5
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -22,6 +22,10 @@ NS.SCHEMA_VERSION = 4
 -- remembered close); round 5 makes it a drawn preference, `Open the Recipe tree with the Professions
 -- window`, that no close writes. A stored false is dropped once, so the default (on) applies and the
 -- tree opens with the Professions window again; a player who wants it off turns it off after this.
+-- 4 -> 5 (owner feedback round 8, R8-TC3): the `waypoint.arrow` switch is folded into the
+-- `waypoint.provider` pick. A stored false (the arrow off: one chat line) becomes "chat"; a stored
+-- true or none takes the default ("tomtom": TomTom's arrow, TradeCraft's without TomTom). The old key
+-- is retired. A provider already stored is left as it is.
 local SENTINEL = "@skin"   -- LibKa0s-Skin-1.0's FROM_SKIN, read here only to retire it
 
 local function foldOrientation(_, profile)
@@ -46,11 +50,19 @@ local function resetTreeOpen(_, profile)
     if type(tree) == "table" then tree.open = nil end
 end
 
+local function foldWaypointArrow(_, profile)
+    local wp = type(profile) == "table" and profile.waypoint
+    if type(wp) ~= "table" then return end
+    if wp.arrow == false and wp.provider == nil then wp.provider = "chat" end
+    wp.arrow = nil
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldOrientation },
     { to = 3, perProfile = true, run = dropMatsPoint },
     { to = 4, perProfile = true, run = resetTreeOpen },
+    { to = 5, perProfile = true, run = foldWaypointArrow },
 }
 
 function NS:InitDB()

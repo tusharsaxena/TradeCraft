@@ -8,9 +8,21 @@ local _, NS = ...
 -- table (unlimited, nearest, cheapest). The auction price comes from Auctionator's public API
 -- (Compat.AuctionPrice) when it is loaded. The sell price is the item's own (Compat.ItemSellPrice).
 -- Every price is read when asked and nothing is stored (v0.2.0's Global Constraints: no price history).
+--
+-- A REAGENT'S SOURCE TEXT (owner feedback round 8, R8-TC1): Prices.SourceText words a reagent's source
+-- kind with its price, once for every surface that prints it: the Professions window's reagent badges
+-- (modules/ReagentBadges.lua), the item tooltip's Gathered line (modules/Tooltip.lua) and the Recipe
+-- tree's reagent header (modules/TreeCard.lua). A gathered price is the auction house's, marked "AH"
+-- (Auctionator's scan); a vendor price is never an AH one. It lives here, not in ReagentBadges, which
+-- needs Blizzard_Professions loaded.
 
 NS.Prices = NS.Prices or {}
 local Prices = NS.Prices
+local L = NS.L
+
+-- A source kind's color token (core/SkinSetup.lua's badge palette); anything else is unknown.
+local SOURCE_TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted",
+                       unknown = "tc.badgeUnknown" }
 
 --- The best vendor's buy price for one of `itemID`, in copper, or nil (no vendor, ForeverDB not
 --- loaded). `src` is the item's sources when the caller already read them.
@@ -48,4 +60,45 @@ function Prices.Unit(itemID)
     local a = Prices.Auction(itemID)
     if a then return a, "auction" end
     return nil, nil
+end
+
+--- `copper` marked as an auction house price: "AH <coins>" (`money` formats it, NS.Format.Coins by
+--- default); nil for no price.
+--- @param copper number|nil
+--- @param money function|nil
+--- @return string|nil
+function Prices.AHText(copper, money)
+    if type(copper) ~= "number" then return nil end
+    return L["AH %s"]:format((money or NS.Format.Coins)(copper))
+end
+
+--- A reagent's source in words with its price, and the kind's color token: "Gathered · Herb · AH 89c"
+--- (the auction price, when Auctionator has scanned it), "Vendor · 20c" (the best vendor's, never an AH
+--- price), "Crafted", "Unknown". `opts.sample` (test mode) prices gathered and vendor reagents with
+--- NS.TestMode.BadgePrice and reads neither Auctionator nor ForeverDB; `opts.note` stands in for the
+--- crafted and unknown words (the Recipe tree's row note); `opts.money` formats the price
+--- (NS.Format.Coins by default); `opts.src` is the item's sources when the caller already read them.
+--- @param kind string|nil "gathered" | "vendor" | "crafted" | anything else (unknown)
+--- @param sub string|nil a gathered item's subtype (NS.Classify:Primary's)
+--- @param itemID number|nil
+--- @param opts table|nil
+--- @return string text, string token
+function Prices.SourceText(kind, sub, itemID, opts)
+    opts = opts or {}
+    local money = opts.money or NS.Format.Coins
+    local token = SOURCE_TOKEN[kind] or SOURCE_TOKEN.unknown
+    if kind == "gathered" then
+        local text = L["Gathered · %s"]:format(NS.Format.SubLabel(sub))
+        local price
+        if opts.sample then price = NS.TestMode.BadgePrice(kind) else price = Prices.Auction(itemID) end
+        local ah = Prices.AHText(price, money)
+        return ah and L["%s · %s"]:format(text, ah) or text, token
+    elseif kind == "vendor" then
+        local price
+        if opts.sample then price = NS.TestMode.BadgePrice(kind) else price = Prices.Vendor(itemID, opts.src) end
+        return type(price) == "number" and L["Vendor · %s"]:format(money(price)) or L["Vendor"], token
+    elseif kind == "crafted" then
+        return opts.note or L["Crafted"], token
+    end
+    return opts.note or L["Unknown"], token
 end

@@ -15,12 +15,12 @@ free number in its theme, and a retired number is never reused.
 | TREE-1..34 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33); minimize while floating, Hide details / Show details (TREE-34) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
-| CARD-1..17 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17) |
+| CARD-1..20 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20) |
 | BAR-1..30 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..19 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19) |
-| BADGES-1..7 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7) |
+| BADGES-1..8 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8) |
 | PANEL-1..4 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row; each feature page's tab name (PANEL-3); General's Window tab (PANEL-4) |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
@@ -29,10 +29,10 @@ free number in its theme, and a retired number is never reused.
 | DIAG-1..5 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
-| TOOLTIP-1..4 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons |
+| TOOLTIP-1..5 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5) |
 | SHOP-1..17 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17) |
 | TRACK-1..10 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10) |
-| WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
+| WAY-1..6 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
 | FADE-1..6 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98) |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
@@ -665,6 +665,26 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   a thin bar runs right of the list, its thumb at the top and shorter than the bar; the wheel moves
   it; drag the thumb or click low on the bar → the list follows. A reagent with a few sources → the
   bar still shows, its thumb filling it. The column labels line up with the rows. Result: pass (owner, WoW Forever, 2026-12-07).
+- **CARD-18. The Cost rows' AH source** (owner feedback round 8, R8-TC1). With Auctionator enabled
+  and scanned, open the Recipe tree on a recipe with a reagent no vendor sells (Elixir of Wisdom's
+  Mageroyal) → its Cost row's small note before the price reads `AH`, not `Auctionator`; a vendor
+  reagent's note still reads `vendor`. Hover the AH row → the tooltip's `Price from` reads `AH` and a
+  line under it says the AH price is Auctionator's last scan. Result:
+- **CARD-19. The reagent header's two lines** (owner feedback round 8, R8-TC2). With ForeverDB
+  installed and Auctionator scanned, open the Recipe tree on Elixir of Wisdom and click Mageroyal →
+  under its name, line 1 reads teal `Gathered · Herb · AH <coins>` (the whole line teal, the price in
+  coin icons) and line 2 `held 0 · needed 1`, its words muted and the two numbers gold (green once you
+  hold enough, as the Have column); `Gathered` appears once. Click Empty Vial → orchid
+  `Vendor · <coins>`, no AH. Click a crafted reagent → blue `Made by X` (with `not learned` when it
+  is); a mat-bar slot's mat view → line 2 `held N`. Switch the skin → the lines recolor. `/tc test`
+  and click Copper Ore → `Gathered · Mining · AH <coins>` with the sample price. Hover the two lines →
+  the tooltip says where it comes from and that AH is Auctionator's scan. Result:
+- **CARD-20. The header sits up under the title bar** (owner feedback round 8, R8-TC2). Open the
+  Recipe tree on any recipe → the right pane's icon and name sit level with the left pane's column
+  header (`Reagent  Source  Have`), just under the title bar, with no empty band above them; the
+  Sources and Used in tabs and the recipe card's first section follow straight under the icon, nothing
+  overlaps, and the hairline between the panes is unchanged. Fold and unfold the details pane, and
+  float and dock the window → the same. Result:
 
 ## Probe
 
@@ -871,6 +891,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   the tag reads `Gathered · <kind>` alone, with no placeholder. With a long kind (`Mob drop`) and a
   three-coin price, record whether the tag still fits inside the reagent's 180 px box and clears the
   name above it (BADGES-1's overlap check). Result:
+- **BADGES-8. The AH mark** (owner feedback round 8, R8-TC1). With ForeverDB installed and
+  Auctionator enabled and scanned, open Alchemy and select Elixir of Wisdom → Mageroyal and
+  Briarthorn read teal `Gathered · Herb · AH <coins>`; Empty Vial still reads orchid `Vendor · <coins>`
+  with no `AH`. A gathered mat Auctionator never scanned → `Gathered · Herb` alone. `/tc test` → each
+  gathered tag reads `TEST · Gathered · <kind> · AH <coins>`, the vendor tag `TEST · Vendor · <coins>`.
+  Record whether the longest tag (`Mob drop` with three coins) still fits the reagent's 180 px box.
+  Result:
 
 ## Panel
 
@@ -1053,6 +1080,10 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **TOOLTIP-4. Beside other addons and disable.** With Auctionator or another tooltip addon on,
   point at a mat in bags, the AH and a chat link → one TradeCraft block each time, never doubled,
   no error. Turn the tooltip off on the page, or `/tc disable` → no block. Result:
+- **TOOLTIP-5. A gathered item's AH price** (owner feedback round 8, R8-TC1). With Auctionator
+  enabled and scanned, point at Mageroyal in the bags after opening the Recipe tree once → the teal
+  Gathered line ends in ` · AH <coins>`; a vendor good (Empty Vial) carries no AH part. Disable
+  Auctionator and `/reload` → the Gathered line has no AH part and no placeholder. Result:
 
 ## Shopping list
 
@@ -1203,6 +1234,25 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **WAY-3. Arrow off.** Untick Recipe tree > Recipe tree > Sources > Show the waypoint arrow → the arrow
   shown hides; click a vendor line → no arrow, one chat line "<npc>: <zone> (x, y)" whose numbers
   match the map's cursor coordinates at that npc. Tick it again → a click draws the arrow. Result: pass (owner-marked 2026-12-10)
+- **WAY-4. TomTom** (owner feedback round 8, R8-TC3). With TomTom installed and Show waypoints with
+  on TomTom (the default), open the Recipe tree, select a vendor mat and click a vendor line → TomTom's
+  arrow and its map pin point at the vendor's nearest spot, titled with the vendor's name, and no
+  TradeCraft arrow shows; chat says `Waypoint set: <npc> (<zone>, x, y), shown by TomTom.`, whose
+  numbers match the map's cursor coordinates there. Click a source only on another continent → TomTom
+  takes it, with no "not on this continent" line. Result:
+- **WAY-5. TradeCraft's arrow and the set line** (R8-TC3). Disable TomTom and `/reload` (Show
+  waypoints with still on TomTom) → a vendor line's click draws TradeCraft's arrow and chat says
+  `Waypoint set: <npc> (<zone>, x, y), shown by TradeCraft's arrow.` With TomTom enabled again, pick
+  TradeCraft's arrow → a click draws our arrow, not TomTom's, and names TradeCraft's arrow. `/tc test`
+  with TomTom loaded and the pick on TomTom → no sample arrow; on TradeCraft's arrow → the sample arrow
+  under its strip (TEST-3). Result:
+- **WAY-6. Show waypoints with, and the old setting** (R8-TC3). Recipe tree > Recipe tree > Sources
+  shows **Show waypoints with** (TomTom, TradeCraft's arrow, Chat only) where Show the waypoint arrow
+  was; hover it → the tooltip says TomTom when installed, otherwise TradeCraft's arrow. Pick Chat only
+  with our arrow up → the arrow hides; a click writes one line `<npc>: <zone> (x, y)` and draws
+  nothing. On a profile that had Show the waypoint arrow unticked before the update, the pick reads
+  Chat only after it; on one that had it ticked, TomTom. The page's Defaults tooltip names Show
+  waypoints with. Result:
 
 ## Fade
 
@@ -1266,3 +1316,6 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
 | TEST-6 | the fold's mode marker (2026-12-15, FF-3, branch `feat/2026-12-15-fade-fold-marker`) | the folded `TEST` word is now the library fold's own marker (its amber from the skin's strip.test, its place at the title bar's left with the title fitted after it, its repaint on a skin switch); it has only the headless suite behind it; owes a sign-off |
 | PANEL-4, FADE-1..6 | the window fade (2026-12-15, FF-2, branch `feat/2026-12-15-fade-fold-marker`) | the General > Window tab and every window's and display's fade-in, fade-out and reversal (LibKa0s v1.134.0's WidgetsFade) have only the headless suite behind them; the fade's look and the docked tree closing with its host mid-fade are unverified on WoW Forever; each owes a sign-off |
 | TREE-34, SHOP-17, TRACK-10, DIAG-5 | the M6 minimize rollout (2026-12-14, MIN-TC and RV133-TC, branch `feat/2026-12-13-issue-batch`) | the stock minimize mark and its fold on the floating Recipe tree, the shopping list and the tracker (the title fitted left of the marks on the two narrow windows), the details fold's new tooltips, and the debug console's fold from LibKa0s v1.133.0 have only the headless suite behind them; whether the minimize and expand art draw from the pruned icon set on WoW Forever is unverified; each owes a sign-off |
+| BADGES-8, TOOLTIP-5, CARD-18 | owner feedback round 8 (2026-12-15, R8-TC1, branch `feat/2026-12-15-owner-feedback-r8`) | the `AH` mark on the gathered badge, the item tooltip's Gathered line and the Cost rows' note (one helper, NS.Prices.SourceText) have only the headless suite behind them; each owes a sign-off |
+| CARD-19, CARD-20 | owner feedback round 8 (2026-12-15, R8-TC2, branch `feat/2026-12-15-owner-feedback-r8`) | the reagent header's source line in its kind's token with its price, the tinted need line and the header's rise into the column header strip (`paneRise`) have only the headless suite behind them; each owes a sign-off |
+| WAY-4..6, TEST-3 | owner feedback round 8 (2026-12-15, R8-TC3, branch `feat/2026-12-15-owner-feedback-r8`) | the provider pick, TomTom's `AddWaypoint` from TradeCraft (its title and `from`), the arrow fallback, the set line in chat, the sample arrow only under the arrow provider and the schema 5 migration have only the headless suite behind them; TomTom on WoW Forever is unverified; each owes a sign-off |

@@ -43,6 +43,8 @@ read_globals = {
   "C_Spell", "Spell", "Auctionator",
   -- the bank and alt counts' data addons (TradeCraft #1, #3; core/Compat.lua): their public APIs only
   "LootHistory", "Syndicator",
+  -- a source's waypoint through TomTom when it is loaded (R8-TC3; core/Compat.lua): its AddWaypoint only
+  "TomTom",
   -- the reagent card list's scroll bar drag (round 5d, modules/TreeCardList.lua)
   "GetCursorPosition",
   -- the recipe row's hover poll: the mouse focus (core/Compat.lua Compat.MouseFocusWithin, TC-37 review)

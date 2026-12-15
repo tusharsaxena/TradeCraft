@@ -5,8 +5,8 @@ local addonName, NS = ...
 -- row: the recipe row (the root) draws the recipe card, any other row the reagent card. The models
 -- are modules/RecipeCard.lua's; this file lays them out as lines of NS.TreeView's line list.
 --
--- THE HEADER (round 3 R1, ItemTree's): a fixed frame C.CARD.HEAD_H high at the top of the pane
--- (NS.TreeCard.Head), not part of the scrolling line list: a C.CARD.ICON px icon edged by
+-- THE HEADER (round 3 R1, ItemTree's): a fixed frame C.CARD.HEAD_H high at the top of the pane, raised
+-- by the view's paneRise (R8-TC2; Card.HeadInset is where the rest starts) (NS.TreeCard.Head), not part of the scrolling line list: a C.CARD.ICON px icon edged by
 -- S.IconBorder, then right of it the name (a size up, in the `heading` token) and up to two muted
 -- sub-lines (Card.HeadLines). The line list paints under it (NS.TreeView.PaintLines' top inset), so
 -- the skill bar runs the pane's full width under the icon and the name. Round 4: the icon shows the
@@ -30,7 +30,7 @@ local addonName, NS = ...
 -- Skill-up chance (the head with the value at the right in its band's token, NS.RecipeCard.BandOf);
 -- (round 5c, the owner: no Use section) Gathered (each gathered reagent's name, and where it comes from at the
 -- right, small and muted, NS.RecipeCard.Gathered); Cost (each reagent as "name ×n", or the name alone
--- for one, its price source as the note (vendor, or Auctionator) and
+-- for one, its price source as the note (vendor, or AH: Auctionator's scan, R8-TC1) and
 -- its price at the right in coins, NS.TreeCard.Coins; then Total (round 5c: was Reagents), marked
 -- partial while a reagent is unpriced, in `heading`); Profit / Loss (round 5b, the owner: "split
 -- them up"): Vendor sell price and Auction price (the value net of the house's cut) each on its own
@@ -38,17 +38,22 @@ local addonName, NS = ...
 -- `sem.danger`; none while partial). Round 5c took off the caption and the cut note, and with the
 -- caption the profit per skill-up: the card's profit is per craft, as the row and its tooltip read.
 --
--- THE REAGENT CARD: the header's icon is the node's, its name the reagent's, its first sub-line
--- "<kind> · held N · needed N" (the kind as the row's Source column words it), its second the row's
--- note ("Made by X", "not learned", the yield, "made from itself", "deeper sub-recipes not shown",
--- "No recipe data": v0.2.0's gray row text, which the window redo's decision 3 took off the row) when
--- it has one. Under the header (round 3 R3, spec decision 6) two tabs, Sources and Used in, each a
+-- THE REAGENT CARD (owner feedback round 8, R8-TC2): the header's icon is the node's, its name the
+-- reagent's; its first sub-line the reagent's source with its price, NS.Prices.SourceText's words
+-- ("Gathered · Herb · AH <coins>", "Vendor · <coins>"; a crafted or unknown reagent's the row's note:
+-- "Made by X", "not learned", the yield, "made from itself", "deeper sub-recipes not shown", "No
+-- recipe data", v0.2.0's gray row text, which the window redo's decision 3 took off the row), the
+-- whole line in its kind's badge token; its second "held N · needed N", the words muted and the two
+-- numbers in the Have column's colors (tc.pipFull when held covers needed, else tc.pipPartial). In
+-- test mode the price is the sample's (no Auctionator read). The header rises into the empty space
+-- beside the tree pane's column header band (the view's paneRise), so the icon and the name sit just
+-- under the title bar (round 8: "too much gap above the icon"). Under the header (round 3 R3, spec decision 6) two tabs, Sources and Used in, each a
 -- list (modules/TreeCardList.lua over modules/ReagentCard.lua's models, built with the header):
 -- Sources is the tab on each new reagent (NS.TreeView's Select clears `view.cardTab`), a rebuild of
 -- the same reagent and a fold of the pane keep it, and Card.SetTab moves it. A build reads the Used in
 -- counts alone (NS.ReagentCard.UsedInCount); its rows are built when the Used in tab first paints. The recipe card has no
 -- tabs: the list hides on it. The Recipe tree's mat view root (a mat alone, NS.RecipeTree.ShowUsedIn)
--- is a reagent card too, its sub-line "<kind> · held N".
+-- is a reagent card too, its second sub-line "held N".
 --
 -- LINES (and the header's) are built once per rebuild and selection (the view drops `srcCache` on both), and again after
 -- a skin switch (a loss carries its color as an escape; the pane is registered with NS.SkinPaint).
@@ -115,8 +120,9 @@ local function stripes(out)
     return out
 end
 
--- The price source's word: Auctionator for an auction price (the only auction source, modules/Prices.lua).
-local function sourceWord(source) return source == "auction" and L["Auctionator"] or L["vendor"] end
+-- The price source's word: AH for an auction price (R8-TC1; Auctionator's scan, the only auction
+-- source, modules/Prices.lua), else vendor.
+local function sourceWord(source) return source == "auction" and L["AH"] or L["vendor"] end
 
 -- ── the recipe card ─────────────────────────────────────────────────────────────────────────
 
@@ -171,7 +177,8 @@ local function costRow(out, r)
     end
     row(out, name, { note = sourceWord(r.source), right = Card.Coins(r.total),
         tip = tip(bare, { left = L["Each"], right = Card.Coins(r.unit) }, { left = L["Needed"], right = tostring(r.count) },
-                  { left = L["Price from"], right = sourceWord(r.source) }) })
+                  { left = L["Price from"], right = sourceWord(r.source) },
+                  r.source == "auction" and L["The AH price is Auctionator's last scan of the auction house."] or nil) })
 end
 
 -- A sale's profit per craft in coins, a loss in `sem.danger`; nil while partial (the model's nil).
@@ -236,17 +243,27 @@ local function recipeHead(node, card)
              L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0) }
 end
 
--- A reagent card's header: the node's icon and name, "<kind> · held N · needed N", then the row's
--- note when it has one. `have` and `need` are the card's (the sample node's own in test mode).
-local function reagentHead(node, name, have, need)
-    local word = NS.TreeRows.KindText(node)
-    local sub = node.mat and L["%s · held %d"]:format(word, have or 0)
-        or L["%s · held %d · needed %d"]:format(word, have or 0, need or 0)
-    local hd = { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = name or node.name or L["Unknown"],
-                 itemID = node.itemID, sub, subTip = { name or node.name or L["Unknown"],
-                     L["Where it comes from, how many your bags hold and how many this tree needs."] } }
-    if node.note and node.note ~= "" then hd[2] = node.note end
-    return hd
+-- The header's second line: "held N · needed N" (a mat root's "held N"), the words in the line's own
+-- muted color and the numbers in the Have column's (modules/TreeRows.lua's haveCell): tc.pipFull when
+-- held covers needed, else tc.pipPartial.
+local function needLine(node, have, need)
+    have, need = have or 0, need or 0
+    local token = (node.mat or node.usedIn or have >= need) and "tc.pipFull" or "tc.pipPartial"
+    if node.mat or node.usedIn then return L["held %s"]:format(tint(token, tostring(have))) end
+    return L["held %s · needed %s"]:format(tint(token, tostring(have)), tint(token, tostring(need)))
+end
+
+-- A reagent card's header (R8-TC2): the node's icon and name, then its source with its price in its
+-- kind's token (NS.Prices.SourceText; a crafted or unknown node's row note), then the need line.
+-- `have` and `need` are the card's (the sample node's own in test mode, `sample`, priced by
+-- NS.TestMode, never read live).
+local function reagentHead(node, name, have, need, sample)
+    local note = node.note ~= "" and node.note or nil
+    local text, token = NS.Prices.SourceText(node.kind, node.sub, node.itemID, { sample = sample, note = note })
+    local title = name or node.name or L["Unknown"]
+    return { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = title, itemID = node.itemID,
+             tint(token, text), needLine(node, have, need), subTip = { title,
+                 L["Where it comes from, with its price (AH: Auctionator's last scan of the auction house), how many your bags hold and how many this tree needs."] } }
 end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────
@@ -261,7 +278,7 @@ local function build(view, node)
             local card = NS.TestMode.CardSample()
             return Card.RecipeLines(card), recipeHead(node, card)
         end
-        return {}, reagentHead(node, node.name, node.have, node.need), NS.TestMode.ReagentLists(node.itemID)
+        return {}, reagentHead(node, node.name, node.have, node.need, true), NS.TestMode.ReagentLists(node.itemID)
     end
     if not isRecipeRow(node) then
         local card = RC.Reagent(node)
@@ -294,14 +311,28 @@ local function iconEnter(view, hit)
     end
 end
 
+-- How far the header rises above the pane (R8-TC2, the owner: "too much gap above the icon and Item
+-- Name"): the view's paneRise, the tree pane's column header band and its gap, which leaves that
+-- strip empty over the right pane; never more than the header's own height.
+local function headRise(view)
+    return math.max(0, math.min(tonumber(view.paneRise) or 0, C.CARD.HEAD_H))
+end
+
+--- How far under the pane's top the card's lines and its list start: the header's height less its
+--- rise (Card's header is C.CARD.HEAD_H high, raised by the view's paneRise).
+--- @param view table a NS.TreeView view
+--- @return number
+function Card.HeadInset(view) return C.CARD.HEAD_H - headRise(view) end
+
 -- The header frame (built on first need): the icon at the left, the name right of it, the two
 -- sub-lines under the name, each one line, cut at the pane's right edge. The name's top is set on each
--- paint (centerHead), so the text block sits centered on the icon.
+-- paint (centerHead), so the text block sits centered on the icon. It rises headRise px above the pane.
 local function buildHead(view, pane)
     local CARD = C.CARD
     local hd = CreateFrame("Frame", nil, pane)
-    hd:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, 0)
-    hd:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, 0)
+    local rise = headRise(view)
+    hd:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, rise)
+    hd:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, rise)
     hd:SetHeight(CARD.HEAD_H)
     hd.icon = hd:CreateTexture(nil, "ARTWORK")
     hd.icon:SetSize(CARD.ICON, CARD.ICON)
@@ -374,7 +405,7 @@ local function paintHead(view, pane, lines)
     end
     centerHead(hd)
     hd:Show()
-    return C.CARD.HEAD_H
+    return Card.HeadInset(view)
 end
 
 -- Lay the skill bar over the line that holds it (built on first need), or hide it when no such line

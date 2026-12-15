@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-864%2F864_passing-green)
+![Tests](https://img.shields.io/badge/Tests-871%2F871_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -70,7 +70,7 @@ TradeCraft also counts your bank and your other characters. A pale blue `×N` af
 many you could make from everything you own, with a bank or alts icon saying where the rest sits.
 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb` (or Mining,
-Skinning and so on), with its auction house value in coins when Auctionator has scanned it,
+Skinning and so on), with its auction house value marked `AH` (`Gathered · Herb · AH 89c`, in coins) when Auctionator has scanned it,
 `Vendor ·` and the cheapest price in coins, or `Crafted` when one of your professions makes it. Hover the tag for the nearest vendor, the creature that drops it most, the
 node or the recipe. Under the reagents, **Recipe tree ›** and **+ Shopping list** send the recipe to
 those two windows.
@@ -82,8 +82,8 @@ edge) or `/tc show`. The recipe and each crafted mat with mats of its own are he
   of a skill-up, where each gathered mat comes from, what the mats cost, and a Profit / Loss section
   for selling the result to a vendor or on the auction house.
 - Any other row shows that mat's card, with how many you hold and need and two tabs. Sources lists
-  the drops, vendors, nodes and recipes it comes from (click one for a waypoint arrow), and Used in
-  lists the recipes that take it (click one to open its tree).
+  the drops, vendors, nodes and recipes it comes from (click one for a waypoint to its nearest spot),
+  and Used in lists the recipes that take it (click one to open its tree).
 - Ctrl+click a row to jump straight to Used in. Shift+click links it in chat, and right-click
   offers Show where it's used, Show in Professions, Link to chat, + Shopping list and Track.
 
@@ -110,6 +110,11 @@ A skin picker opens the first time you log in, and `/tc skin` brings it back. Ho
 skin back. The minimap button opens the settings on a left-click, and its right-click menu turns the
 addon, the mats bar, test mode and the Recipe tree on and off. `/tc disable` switches the whole addon
 off until `/tc enable`.
+
+A source's waypoint goes to TomTom when you have it installed, otherwise to TradeCraft's own arrow,
+and a chat line says where it was set and who shows it. The Recipe tree page's Sources heading has
+**Show waypoints with**: TomTom, TradeCraft's arrow, or Chat only (a chat line names the map and the
+spot, and no arrow is drawn).
 
 Windows and the mats bar fade in when they open and out when they close. The General page's Window tab
 turns the fade off or sets how long it takes each way.

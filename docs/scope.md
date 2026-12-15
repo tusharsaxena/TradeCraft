@@ -58,6 +58,8 @@ round 3), the recipe card and the bar's new look. What was built in which milest
   its public API, `Auctionator.API.v1.GetAuctionPriceByItemID`, read when the card paints. With
   "Count the bank and alts" on, it also reads the bank and alt counts through Ka0s Loot History's
   public API (`LootHistory.API.v1`) or Syndicator's (`Syndicator.API`), both reached through Compat
-  and only while that setting is on.
+  and only while that setting is on. A source's waypoint goes to TomTom's `AddWaypoint` while TomTom
+  is loaded (owner feedback round 8, R8-TC3; the Show waypoints with setting), a write of the
+  waypoint alone: nothing of TomTom is read.
 - **Keep prices.** Prices are read when shown and never stored: no price history, no scan of its own,
   nothing in the SavedVariables.

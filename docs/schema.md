@@ -102,7 +102,7 @@ TradeCraftDB
     shop    = { autoOpen = true, minimized = false }   -- minimized (MIN-TC): folded to its title bar
     tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
                 minimized = false }                    -- minimized (MIN-TC): folded to its title band
-    waypoint = { arrow = true }                   -- off: one chat line names the spot instead
+    waypoint = { provider = "tomtom" }            -- "tomtom" | "arrow" | "chat" (R8-TC3; was arrow = true)
     general = { fade = true, fadeIn = 0.2, fadeOut = 0.2 }   -- General > Window (FF-2): the window fade
     skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
@@ -119,7 +119,7 @@ collapse tab). So are the tree's item requests
 The shopping window's unticked rows (cleared when it closes), the tracker's "put away" (the close
 mark and `/tc track`) and the waypoint arrow's target and drag (LibKa0s-WaypointArrow-1.0 holds them
 for the session; it stores nothing here) are session state too, and no rows. Whether a source click
-draws the arrow at all is the `waypoint.arrow` row (the plan's M8). The minimap row's path is
+shows a waypoint is the `waypoint.provider` row (R8-TC3; it replaced the plan's M8 `waypoint.arrow`). The minimap row's path is
 `global.minimap.shown`, stored inverted onto LibDBIcon's `global.minimap.hide` and exempt from every
 reset (launcher-§3).
 
@@ -176,7 +176,10 @@ plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived
 (Shopping and tracker page, Waypoints tab; on Recipe tree > Recipe tree > Sources since the settings
 rework, its path unchanged): off, `NS.Waypoint:To` builds no arrow and names the spot
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
-reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). `tree.open` (v0.2.0's M2) is a
+reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). R8-TC3 (owner
+feedback round 8) replaced it with the `pick` row `waypoint.provider`, "Show waypoints with": TomTom
+(the default; our arrow while TomTom is not loaded), TradeCraft's arrow, or Chat only (the old
+off); a provider other than the arrow clears a shown arrow the same way (schema step 4 → 5). `tree.open` (v0.2.0's M2) is a
 `bool` row; since round 5 it is drawn on the Recipe tree page (`Open the Recipe tree with the
 Professions window`) and nothing else writes it: a close is remembered in `char.treeOpen`
 (round 5d, modules/RecipeTree.lua; Escape closing both windows in one frame is not a close), and `/tc set` and the resets reach it as rows. `char.trackerOpen` (round 5)
@@ -219,7 +222,7 @@ entry each). Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi`
 
 ## Migrations
 
-`core/Database.lua`'s runner, four steps (`NS.SCHEMA_VERSION` 4): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
+`core/Database.lua`'s runner, five steps (`NS.SCHEMA_VERSION` 5): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
 stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
 `"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
 stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
@@ -232,7 +235,7 @@ default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never
 shipped, so the review's move of the lock from `char.trackerLocked` to the row needs none either).
-`waypoint.arrow` (the plan's M8) is a new key with a default the same way: no step. `tree.open` and
+`waypoint.arrow` (the plan's M8) was a new key with a default the same way: no step (R8-TC3's step 4 → 5 retired it). `tree.open` and
 `tree.locked` (v0.2.0's M2) are new keys with defaults: no step. `char.treeFolded` (round 3 R2) is a
 new char key with a default: no step.
 
@@ -250,3 +253,9 @@ char keys: no step. `tree.minimized`, `shop.minimized` and `tracker.minimized` (
 with a false default: no step, and every existing profile starts expanded. `general.fade`,
 `general.fadeIn` and `general.fadeOut` (FF-2, the General > Window tab, LibKa0s#98) are new keys under
 a new `general` table, AceDB filling their defaults: no step.
+
+4 → 5 (owner feedback round 8, R8-TC3, every stored profile): the `waypoint.arrow` switch is folded
+into the `waypoint.provider` pick. A stored `false` (the arrow off, a chat line instead) becomes
+`"chat"`; a stored `true`, or nothing stored, takes the default `"tomtom"` (TomTom's waypoint, our
+arrow without TomTom). The old key is removed; a provider already stored is left as it is, and a
+second run changes nothing.

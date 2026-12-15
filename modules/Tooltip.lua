@@ -2,7 +2,8 @@ local addonName, NS = ...
 -- modules/Tooltip.lua — NS.Tooltip, the TradeCraft block on an item tooltip (the plan's M7, the
 -- design's §6.6, cut down by the window redo's R3, its spec 6): at most two lines, with no brand line,
 -- no "Hold Shift" line and no recipe names. Line 1 is the item's source badge and its best spot
--- ("Vendor · 60c · 2 sellers · Nearest: X", "Gathered · Herb node · Herbalism 50 · Ashenvale"),
+-- ("Vendor · 60c · 2 sellers · Nearest: X", "Gathered · Herb node · Herbalism 50 · Ashenvale",
+-- R8-TC1: " · AH <coins>" after a gathered line when Auctionator has a price),
 -- line 2 "Used in N of your recipes" (known ones; no line for none). Shift (tooltip.shiftDetail) still
 -- lists every source under the badge. The block is never written on TradeCraft's own surfaces.
 --
@@ -68,11 +69,18 @@ local indexed = false    -- the recipe index was read out of combat (so it is bu
 
 local function add(rows, text, token, kind) rows[#rows + 1] = { text = text, token = token or "gtip.body", kind = kind } end
 
--- The badge's words for `kind` ("Vendor · 60c · 2 sellers"); nil for an unknown kind. `ranked` is
--- RankVendors' answer, read once per build.
-local function badgeText(kind, sub, ranked)
+-- A gathered item's auction price as the badges word it, " · AH <coins>" (R8-TC1, NS.Prices.AHText),
+-- appended to `text`; `text` alone while Auctionator has no scan of it.
+local function withAH(text, itemID)
+    local ah = NS.Prices.AHText(NS.Prices.Auction(itemID))
+    return ah and L["%s · %s"]:format(text, ah) or text
+end
+
+-- The badge's words for `kind` ("Vendor · 60c · 2 sellers", "Gathered · Herb · AH 89c"); nil for an
+-- unknown kind. `ranked` is RankVendors' answer, read once per build.
+local function badgeText(kind, sub, itemID, ranked)
     if kind == "crafted" then return L["Crafted"] end
-    if kind == "gathered" then return L["Gathered · %s"]:format(NS.Format.SubLabel(sub)) end
+    if kind == "gathered" then return (NS.Prices.SourceText(kind, sub, itemID)) end
     if kind ~= "vendor" then return nil end
     local v = ranked[1] and ranked[1].src
     local text = v and type(v.price) == "number" and L["Vendor · %s"]:format(NS.Format.Money(v.price)) or L["Vendor"]
@@ -122,11 +130,12 @@ local function gatheredWhere(itemID)
 end
 
 -- Line 1 out of the badge and the best spot: "Gathered · <where>" for a gathered item the card can
--- place, else the badge, then " · " and the best spot when there is one.
+-- place, then " · AH <coins>" with an auction price (R8-TC1), else the badge, then " · " and the best
+-- spot when there is one.
 local function firstLine(kind, sub, itemID, src, ranked)
     local where = kind == "gathered" and gatheredWhere(itemID)
-    if where then return L["Gathered · %s"]:format(where) end
-    local badge, best = badgeText(kind, sub, ranked), bestText(kind, itemID, src, ranked)
+    if where then return withAH(L["Gathered · %s"]:format(where), itemID) end
+    local badge, best = badgeText(kind, sub, itemID, ranked), bestText(kind, itemID, src, ranked)
     if badge and best then return L["%s · %s"]:format(badge, best) end
     return badge or best
 end
@@ -176,7 +185,7 @@ local function sourceRows(rows, itemID, opts)
     local kind, sub = NS.Classify:Primary(itemID)
     local ranked = (kind == "vendor" or opts.shift) and NS.Classify:RankVendors(src) or {}
     if opts.shift then
-        badgeRow(rows, kind, badgeText(kind, sub, ranked))
+        badgeRow(rows, kind, badgeText(kind, sub, itemID, ranked))
         return everySource(rows, src, ranked)
     end
     local text = firstLine(kind, sub, itemID, src, ranked)

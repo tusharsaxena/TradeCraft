@@ -4,7 +4,7 @@ local addonName, NS = ...
 --
 --   Recipe list            the mats pips, the Have mats filter and the bank and alt counts (the plan's M3)
 --   Recipe tree            the one window, docked or floating (M5; v0.2.0's M2): Window, What it shows
---                          and Sources, the waypoint arrow among them (M8)
+--                          and Sources, the waypoint provider among them (M8; R8-TC3)
 --   Mats bar               the HUD's General, Layout, Look, Items and Order tabs (M6; settings/PageMatsBar.lua)
 --   Tooltips               the item tooltip's "used in" lines (M7)
 --   Shopping and tracker   the shopping list and the tracker (M7), under two headings
@@ -82,10 +82,13 @@ local function treeRows()
         M.choices{ "tree", L["When the Recipe tree first opens"], "never", L["Never"] },
         L["Load ForeverDB_Full"],
         L["When the full ForeverDB loads for drop rates and spots: on the Recipe tree's first open, out of combat, or never. A tooltip never loads it."], sources)
-    -- What a source click in the tree does (modules/TreeCardList.lua): an arrow, or a chat line. On
+    -- What a source click in the tree does (modules/TreeCardList.lua, core/WaypointSetup.lua): TomTom's
+    -- waypoint, our arrow, or a chat line (R8-TC3: this pick replaced the arrow switch, schema 5). On
     -- this page since the settings rework (it was Shopping and tracker > Waypoints).
-    M.bool("waypoint.arrow", P.waypoint.arrow, L["Show the waypoint arrow"],
-        L["Point an arrow at a source's nearest spot when you click it in the Recipe tree. Off, a chat line names the map and the spot instead."],
+    M.pick("waypoint.provider", P.waypoint.provider,
+        M.choices{ "tomtom", L["TomTom"], "arrow", L["TradeCraft's arrow"], "chat", L["Chat only"] },
+        L["Show waypoints with"],
+        L["Who shows a source's nearest spot when you click it in the Recipe tree. TomTom: TomTom's arrow when TomTom is installed, otherwise TradeCraft's arrow. TradeCraft's arrow: TradeCraft's own. Chat only: a chat line names the map and the spot. Every waypoint set says so in chat."],
         M.with(sources, { onChange = function() NS.Waypoint:ApplySettings() end }))
     -- The two per-character rows below are drawn by no control: declared last with no subgroup, so
     -- neither draws a heading nor splits a subsection's run (LibKa0s OptionsFlow's startSubgroup).
@@ -170,7 +173,7 @@ local PAGES = {
     { key = "list", title = L["Recipe list"],
       tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Have mats filter and Count the bank and alts."] },
     { key = "tree", title = L["Recipe tree"],
-      tip = L["Reset every Recipe tree setting to its default, Show the waypoint arrow and whether the floating tree is minimized among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
+      tip = L["Reset every Recipe tree setting to its default, Show waypoints with and whether the floating tree is minimized among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
     -- The lists lead (amendment 4 of the settings rework's approval): a page reset has no per-row
     -- veto (LibKa0s Options' RestoreDefaults), so this Defaults wipes the player's own lists too and confirms first
     -- (`confirm`, options-ui-§13).

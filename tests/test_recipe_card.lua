@@ -17,6 +17,9 @@ local stubSkill, stubPrices, UNITS, T100, lines, has = K.stubSkill, K.stubPrices
 local stem, barShown, entries, entryOf, hasHead, I = K.stem, K.barShown, K.entries, K.entryOf, K.hasHead, K.I
 local F = K.F
 
+-- `text` with its color escapes taken out (the reagent header's lines are tinted, R8-TC2).
+local function plain(text) return (tostring(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+
 test("recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between", function()
     -- red under: the chance not clamped at either end, or the formula upside down
     local NS = T.newAddon()
@@ -292,9 +295,12 @@ test("recipe card: the reagent card shows held and needed in its header, its sou
     assertEqual(card.itemID, F.blade)
     assertEqual(card.have, 1)
     assertEqual(card.need, 1)
-    local text = lines(NS)
-    local kind = NS.TreeRows.KindText(view:SelectedNode())
-    assertTrue(has(text, L["%s · held %d · needed %d"]:format(kind, 1, 1)), "kind, held and needed:\n" .. text)
+    local text = plain(lines(NS))
+    local node = view:SelectedNode()
+    local source = NS.Prices.SourceText(node.kind, node.sub, node.itemID)
+    assertTrue(has(text, source), "line 1, the source with its price (R8-TC2):\n" .. text)
+    assertTrue(has(text, L["held %s · needed %s"]:format(1, 1)), "line 2, held and needed:\n" .. text)
+    assertFalse(has(text, " · " .. L["held %s · needed %s"]:format(1, 1)), "no kind before held: one Gathered, not two")
     local waypoint
     for _, r in ipairs(NS.TreeCardList.Rows(view.cardList)) do
         if r.entry and r.entry.src and not waypoint then waypoint = r end
@@ -324,8 +330,7 @@ test("recipe card: the pane follows the selected row: a recipe row draws the rec
     shown = NS.TreeCard.Lines(view)
     assertEqual(shown[1], "Fixture herb", "the reagent card's name")
     local herb = view:SelectedNode()
-    assertTrue(has(texts(shown), L["%s · held %d · needed %d"]:format(NS.TreeRows.KindText(herb), herb.have, herb.need)),
-        "kind, held and needed")
+    assertTrue(has(plain(texts(shown)), L["held %s · needed %s"]:format(herb.have, herb.need)), "held and needed")
     assertFalse(has(texts(shown), stem(L["Craft now: %d · after sub-crafts: +%d"])), "no craft counts")
     view:Rows()[1].select:__fire("OnClick")
     assertEqual(NS.TreeCard.Lines(view)[1], "Fixture Dagger", "back on the recipe card")
@@ -357,12 +362,14 @@ test("recipe card: a reagent's note (a cycle, the depth cap) shows muted on its 
     for _, case in ipairs(cases) do
         local row = rowFor(view, case.id)
         row.node.note = case.note
+        row.node.kind = "crafted"   -- a cycle's and the depth cap's notes are a crafted node's (TreeModel)
         row.select:__fire("OnClick", "LeftButton")
-        -- round 3 R1: the header's second sub-line, muted
-        assertEqual(NS.TreeCard.HeadLines(view)[3], case.note, case.note .. ": under the card's name")
-        local sub = NS.TreeCard.Head(view).sub[2]
-        assertTrue(sub:IsShown() and sub:GetText() == case.note, case.note .. ": painted")
-        assertEqual(roleOf[sub], "muted", case.note .. ": in text.muted")
+        -- R8-TC2: a crafted reagent's note is the header's first sub-line, in the crafted token
+        assertEqual(plain(NS.TreeCard.HeadLines(view)[2]), case.note, case.note .. ": under the card's name")
+        local sub = NS.TreeCard.Head(view).sub[1]
+        assertTrue(sub:IsShown() and plain(sub:GetText()) == case.note, case.note .. ": painted")
+        assertEqual(sub:GetText(), NS.SkinEscape("tc.badgeCrafted", case.note), case.note .. ": in the crafted token")
+        assertEqual(roleOf[sub], "muted", case.note .. ": the line's own role muted")
         for _, l in ipairs(TR.ItemExtras(view, row.node)) do
             assertFalse(type(l) == "table" and l.left == case.note, case.note .. ": not repeated in the tooltip")
         end

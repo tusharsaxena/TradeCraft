@@ -202,8 +202,8 @@ test("reagent badges: a gathered reagent carries its auction value in coins, non
     local L = c.NS.L
     local herb, blade = P.slot(I.herb), P.slot(F.blade)
     P.select(I.dagger)
-    assertEqual(badge(c, herb), L["%s · %s"]:format(L["Gathered · %s"]:format(L["Herb"]), "<coins 12345>"),
-        "gathered, its subtype and its auction value in coins")
+    assertEqual(badge(c, herb), L["%s · %s"]:format(L["Gathered · %s"]:format(L["Herb"]), L["AH %s"]:format("<coins 12345>")),
+        "gathered, its subtype and its auction value in coins, marked AH (R8-TC1)")
     assertEqual(badge(c, blade), L["Gathered · %s"]:format(L["Mob drop"]), "no scan: today's text, no placeholder")
     c.done()
     c = setup({ mock = coins })
@@ -213,9 +213,10 @@ test("reagent badges: a gathered reagent carries its auction value in coins, non
     c.done()
 end)
 
-test("reagent badges: a vendor reagent's price is drawn in coins (TC-5)", function()
-    -- red under: the plain-text money ("60c") where the client draws coins
-    local c, P = setup({ mock = coins })
+test("reagent badges: a vendor reagent's price is drawn in coins, never an AH price (TC-5, R8-TC1)", function()
+    -- red under: the plain-text money ("60c") where the client draws coins, or an auction price on a
+    -- vendor reagent Auctionator has scanned
+    local c, P = setup({ mock = auction({ [F.ore] = 999 }) })
     local ore = P.slot(F.ore)
     P.select(I.dagger)
     assertEqual(badge(c, ore), c.NS.L["Vendor · %s"]:format("<coins 60>"), "vendor, its price in coins")
@@ -248,9 +249,9 @@ test("reagent badges: test mode tags every badge TEST and prices gathered and ve
     assertTrue(NS.IsTestMode(), "test mode on")
     local function tag(text) return L["%s · %s"]:format(L["TEST"], text) end
     assertEqual(badge(c, bar), tag(L["Crafted"]), "crafted, tagged")
-    assertEqual(badge(c, herb), tag(L["%s · %s"]:format(herbLive, "<coins 12345>")),
-        "gathered: the real kind and sub, the sample auction value in coins")
-    assertEqual(badge(c, blade), tag(L["%s · %s"]:format(L["Gathered · %s"]:format(L["Mob drop"]), "<coins 12345>")),
+    assertEqual(badge(c, herb), tag(L["%s · %s"]:format(herbLive, L["AH %s"]:format("<coins 12345>"))),
+        "gathered: the real kind and sub, the sample auction value in coins, marked AH")
+    assertEqual(badge(c, blade), tag(L["%s · %s"]:format(L["Gathered · %s"]:format(L["Mob drop"]), L["AH %s"]:format("<coins 12345>"))),
         "the longest kind with three coins (BADGES-7's width)")
     assertEqual(badge(c, ore), tag(L["Vendor · %s"]:format("<coins 250>")), "vendor: the sample price")
     assertEqual(reads, 0, "no Auctionator read for a sample price")

@@ -62,7 +62,7 @@ end)
 local PLAN_PAGES = {
     { "general", { "enabled", "visibility", "scale", "alpha", "locked", "state.testMode", "skin.source", "skin.skin" } },
     { "list",    { "list.pips", "list.filterMode" } },
-    { "tree",    { "tree.dock", "tree.depth", "tree.fullDB", "tree.showPredicted", "tree.altClick", "waypoint.arrow" } },
+    { "tree",    { "tree.dock", "tree.depth", "tree.fullDB", "tree.showPredicted", "tree.altClick", "waypoint.provider" } },
     { "bar",     { "bar.enabled", "bar.layout", "bar.grow", "bar.iconSize", "bar.spacing", "bar.labels",
                    "bar.counts", "bar.flyout", "bar.order", "bar.hidden" } },
     { "tooltip", { "tooltip.enabled", "tooltip.shiftDetail" } },
@@ -122,7 +122,8 @@ test("schema: a first tab is General only where it holds the page's switch, and 
     assertEqual(NS.SchemaForPage("tooltip")[1].path, "tooltip.enabled", "which is its first row")
     assertEqual(strip("shop"), table.concat({ L["Shopping and tracker"], "> " .. L["Shopping list"], "> " .. L["Tracker"] }, " | "),
         "Shopping and tracker: one tab named for what it holds, with two headings")
-    assertEqual(NS.FindSchemaRow("waypoint.arrow").subgroup, L["Sources"], "the arrow sits under Sources")
+    assertEqual(NS.FindSchemaRow("waypoint.provider").subgroup, L["Sources"], "the waypoint provider sits under Sources")
+    assertEqual(NS.FindSchemaRow("waypoint.arrow"), nil, "the old arrow switch is retired (R8-TC3)")
     for _, path in ipairs({ "char.treeFolded", "char.treeOpen", "char.trackerOpen" }) do
         local row = NS.FindSchemaRow(path)
         assertTrue(row.skipRender == true and row.subgroup == nil, path .. ": drawn by no control, no subgroup")
