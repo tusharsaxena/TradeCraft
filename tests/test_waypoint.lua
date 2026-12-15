@@ -6,6 +6,9 @@
 -- instance 2, each 0..1 point at world (x * 1000, y * 1000). The spots are the ForeverDB fake's
 -- (tests/_kit/mock_foreverdb.lua): the gnoll stands at (0.5, 0.25) and (0.123, 0.877) on map A, the
 -- crate at (1, 0) on map B. Every id is invented (990000+).
+--
+-- R8-TC3: the provider pick (`waypoint.provider`, TomTom / TradeCraft's arrow / Chat only) and its
+-- pure W.Resolve; TomTom is a fake C_AddOns plus a fake TomTom global recording AddWaypoint.
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 local Core = dofile("tests/datacore_env.lua")
@@ -47,6 +50,28 @@ local function setup(opts)
 end
 
 local GNOLL = { kind = "drop", id = F.gnoll, name = "Fixture Gnoll" }
+
+-- A fake TomTom, loaded (C_AddOns.IsAddOnLoaded("TomTom")) with an AddWaypoint that records each call,
+-- or raises with `raise`.
+local function tomtom(m, raise)
+    local calls = {}
+    -- over the ForeverDB fake's own C_AddOns (its IsAddOnLoaded answers for ForeverDB)
+    local real = m.C_AddOns and m.C_AddOns.IsAddOnLoaded
+    m.C_AddOns = setmetatable({ IsAddOnLoaded = function(name)
+        if name == "TomTom" then return true end
+        return real and real(name) or false
+    end }, { __index = m.C_AddOns })
+    m.TomTom = { AddWaypoint = function(self, map, x, y, opts)
+        if raise then error("fixture TomTom raise") end
+        calls[#calls + 1] = { self = self, map = map, x = x, y = y, opts = opts }
+        return #calls
+    end }
+    return calls
+end
+
+local function setLine(c, title, zone, x, y, provider)
+    return c.NS.L["Waypoint set: %s (%s, %.1f, %.1f), shown by %s."]:format(title, zone, x, y, provider)
+end
 
 test("waypoint: nearest spot on the player's continent", function()
     -- red under: the first spot in ForeverDB's order, or a distance read on the wrong axis
@@ -157,10 +182,10 @@ test("waypoint: stub when library missing", function()
     NS.SetByPath("enabled", true)
 end)
 
-test("waypoint: with waypoint.arrow off, To says where in one chat line and builds no arrow", function()
-    -- red under: an arrow built (or targeted) while the row is off, or no line naming the spot
+test("waypoint: Chat only says where in one chat line and builds no arrow", function()
+    -- red under: an arrow built (or targeted) while the row says Chat only, or no line naming the spot
     local c = setup()
-    c.NS.SetByPath("waypoint.arrow", false)
+    c.NS.SetByPath("waypoint.provider", "chat")
     local before = #c.m.__printed()
     assertTrue(c.NS.Waypoint:To(GNOLL), "the spot was found")
     local out = c.m.__printed()
@@ -170,33 +195,116 @@ test("waypoint: with waypoint.arrow off, To says where in one chat line and buil
     assertTrue(line:find("Fixture Map " .. F.mapA, 1, true) ~= nil, "names the map: " .. line)
     assertTrue(line:find("12.3, 87.7", 1, true) ~= nil, "and the spot in map percent: " .. line)
     assertEqual(c.NS.Waypoint:Arrow(), nil, "no arrow built")
-    c.NS.SetByPath("waypoint.arrow", true)
+    c.NS.SetByPath("waypoint.provider", "arrow")
     assertTrue(c.NS.Waypoint:To(GNOLL))
-    assertTrue(c.NS.Waypoint:Arrow():Target() ~= nil, "the arrow again once the row is on")
+    assertTrue(c.NS.Waypoint:Arrow():Target() ~= nil, "the arrow again once the row says so")
     c.done()
 end)
 
-test("waypoint: turning waypoint.arrow off clears an arrow already up", function()
+test("waypoint: Resolve picks TomTom, the arrow or chat from the choice and what is loaded (R8-TC3)", function()
+    -- red under: TomTom chosen but not loaded with no arrow fallback, the arrow chosen with TomTom
+    -- loaded handed to TomTom, chat ever drawing anything, or an unknown choice not read as the default
+    local c = setup()
+    local W = c.NS.Waypoint
+    local cases = {
+        { "tomtom", true,  true,  "tomtom" }, { "tomtom", false, true,  "arrow" },
+        { "tomtom", true,  false, "tomtom" }, { "tomtom", false, false, "chat" },
+        { "arrow",  true,  true,  "arrow" },  { "arrow",  false, true,  "arrow" },
+        { "arrow",  true,  false, "tomtom" }, { "arrow",  false, false, "chat" },
+        { "chat",   true,  true,  "chat" },   { "chat",   false, false, "chat" },
+        { "bogus",  true,  true,  "tomtom" }, { nil,      false, true,  "arrow" },
+    }
+    for _, k in ipairs(cases) do
+        assertEqual(W.Resolve(k[1], k[2], k[3]), k[4],
+            ("%s, tomtom=%s, arrow=%s"):format(tostring(k[1]), tostring(k[2]), tostring(k[3])))
+    end
+    assertEqual(W.DEFAULT_PROVIDER, "tomtom")
+    assertEqual(c.NS.GetSetting("waypoint.provider"), "tomtom", "TomTom by default")
+    c.done()
+end)
+
+test("waypoint: with TomTom loaded the default hands the spot to TomTom, draws no arrow and says so in one chat line (R8-TC3)", function()
+    -- red under: TomTom ignored, our arrow drawn as well, x and y not 0..1, the far notice under TomTom,
+    -- or no chat line naming TomTom
+    local c = setup()
+    local calls = tomtom(c.m)
+    assertTrue(c.NS.Compat.TomTom(), "TomTom loaded")
+    local before = #c.m.__printed()
+    assertTrue(c.NS.Waypoint:To(GNOLL), "a waypoint set")
+    assertEqual(#calls, 1, "one TomTom waypoint")
+    local w = calls[1]
+    assertTrue(w.self == c.m.TomTom, "called as a method")
+    assertEqual(w.map, F.mapA)
+    assertEqual(w.x, 0.123, "x as 0..1")
+    assertEqual(w.y, 0.877)
+    assertEqual(w.opts.title, "Fixture Gnoll")
+    assertEqual(w.opts.from, "TradeCraft")
+    assertEqual(c.NS.Waypoint:Arrow(), nil, "no arrow built")
+    local out = c.m.__printed()
+    assertEqual(#out, before + 1, "one chat line")
+    local want = setLine(c, "Fixture Gnoll", "Fixture Map " .. F.mapA, 12.3, 87.7, c.NS.L["TomTom"])
+    assertTrue(out[#out]:sub(-#want) == want, "the set line naming TomTom: " .. out[#out])
+    -- another continent: TomTom takes it, with no far notice
+    c.P.map, c.P.x, c.P.y = F.mapB, 0.5, 0.5
+    before = #c.m.__printed()
+    assertTrue(c.NS.Waypoint:To(GNOLL))
+    assertEqual(#c.m.__printed(), before + 1, "the set line alone, no far notice")
+    c.done()
+end)
+
+test("waypoint: TomTom chosen but not loaded draws the arrow and names it in chat; the arrow chosen with TomTom loaded draws the arrow (R8-TC3)", function()
+    -- red under: no waypoint without TomTom, a chat line naming the wrong provider, or TomTom used when
+    -- the player chose the arrow
+    local c = setup()
+    local before = #c.m.__printed()
+    assertTrue(c.NS.Waypoint:To(GNOLL), "a waypoint set")
+    assertTrue(c.NS.Waypoint:Arrow():Target() ~= nil, "on the arrow")
+    local out = c.m.__printed()
+    assertEqual(#out, before + 1, "one chat line")
+    local want = setLine(c, "Fixture Gnoll", "Fixture Map " .. F.mapA, 12.3, 87.7, c.NS.L["TradeCraft's arrow"])
+    assertTrue(out[#out]:sub(-#want) == want, "the set line naming the arrow: " .. out[#out])
+    c.done()
+    c = setup()
+    local calls = tomtom(c.m)
+    c.NS.SetByPath("waypoint.provider", "arrow")
+    assertTrue(c.NS.Waypoint:To(GNOLL))
+    assertEqual(#calls, 0, "TomTom not used")
+    assertEqual(c.NS.Waypoint:Arrow():Target().label, "Fixture Gnoll", "the arrow")
+    c.done()
+end)
+
+test("waypoint: TomTom raising falls back to the arrow (R8-TC3)", function()
+    -- red under: an error out of a raising AddWaypoint, or no waypoint at all
+    local c = setup()
+    tomtom(c.m, true)
+    assertTrue(c.NS.Waypoint:To(GNOLL), "a waypoint set")
+    assertEqual(c.NS.Waypoint:Arrow():Target().label, "Fixture Gnoll", "on the arrow")
+    local out = c.m.__printed()
+    assertTrue(out[#out]:find(c.NS.L["TradeCraft's arrow"], 1, true) ~= nil, "the chat line names the arrow")
+    c.done()
+end)
+
+test("waypoint: a provider other than the arrow clears an arrow already up", function()
     -- red under: the row's onChange dropped, so the arrow stays on screen until the next To
     local c = setup()
     assertTrue(c.NS.Waypoint:To(GNOLL))
     assertTrue(c.NS.Waypoint:Arrow():Target() ~= nil, "an arrow up")
-    c.NS.SetByPath("waypoint.arrow", false)
+    c.NS.SetByPath("waypoint.provider", "chat")
     assertEqual(c.NS.Waypoint:Arrow():Target(), nil, "cleared by the row")
     c.done()
 end)
 
-test("waypoint: a profile switch to one with waypoint.arrow off clears the arrow", function()
+test("waypoint: a profile switch to one with Chat only clears the arrow", function()
     -- red under: reloadProfile without NS.Waypoint:ApplySettings (the row's onChange never runs on
     -- a switch, copy or reset)
     local c = setup()
     local db = c.NS.db
-    db:SetProfile("ArrowOff")
-    c.NS.SetByPath("waypoint.arrow", false)
+    db:SetProfile("ChatOnly")
+    c.NS.SetByPath("waypoint.provider", "chat")
     db:SetProfile("Default")
     assertTrue(c.NS.Waypoint:To(GNOLL))
     assertTrue(c.NS.Waypoint:Arrow():Target() ~= nil, "an arrow up")
-    db:SetProfile("ArrowOff")
+    db:SetProfile("ChatOnly")
     assertEqual(c.NS.Waypoint:Arrow():Target(), nil, "cleared by the switch")
     db:SetProfile("Default")
     c.done()
@@ -226,13 +334,19 @@ test("test mode: the waypoint arrow shows its sample under a strip, and off hide
     NS.ToggleTestMode()
     for _, item in ipairs(a:MenuItems()) do if item.id == "clear" then item.onClick() end end
     assertFalse(NS.IsTestMode(), "the sample's Clear ends test mode")
-    -- with the arrow row off, test mode builds no arrow and shows no sample
+    -- under Chat only, or TomTom while it is loaded, test mode builds no arrow and shows no sample
     local c2 = setup()
-    c2.NS.SetByPath("waypoint.arrow", false)
+    c2.NS.SetByPath("waypoint.provider", "chat")
     c2.NS.ToggleTestMode()
-    assertEqual(c2.NS.Waypoint:Arrow(), nil, "no arrow built with the row off")
+    assertEqual(c2.NS.Waypoint:Arrow(), nil, "no arrow built under Chat only")
     c2.NS.ToggleTestMode()
     c2.done()
+    local c3 = setup()
+    tomtom(c3.m)
+    c3.NS.ToggleTestMode()
+    assertEqual(c3.NS.Waypoint:Arrow(), nil, "no arrow built while TomTom shows waypoints")
+    c3.NS.ToggleTestMode()
+    c3.done()
     c.done()
 end)
 

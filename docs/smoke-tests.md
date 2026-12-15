@@ -32,7 +32,7 @@ free number in its theme, and a retired number is never reused.
 | TOOLTIP-1..5 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5) |
 | SHOP-1..17 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17) |
 | TRACK-1..10 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10) |
-| WAY-1..3 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off |
+| WAY-1..6 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
 | FADE-1..6 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98) |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
@@ -1234,6 +1234,25 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **WAY-3. Arrow off.** Untick Recipe tree > Recipe tree > Sources > Show the waypoint arrow → the arrow
   shown hides; click a vendor line → no arrow, one chat line "<npc>: <zone> (x, y)" whose numbers
   match the map's cursor coordinates at that npc. Tick it again → a click draws the arrow. Result: pass (owner-marked 2026-12-10)
+- **WAY-4. TomTom** (owner feedback round 8, R8-TC3). With TomTom installed and Show waypoints with
+  on TomTom (the default), open the Recipe tree, select a vendor mat and click a vendor line → TomTom's
+  arrow and its map pin point at the vendor's nearest spot, titled with the vendor's name, and no
+  TradeCraft arrow shows; chat says `Waypoint set: <npc> (<zone>, x, y), shown by TomTom.`, whose
+  numbers match the map's cursor coordinates there. Click a source only on another continent → TomTom
+  takes it, with no "not on this continent" line. Result:
+- **WAY-5. TradeCraft's arrow and the set line** (R8-TC3). Disable TomTom and `/reload` (Show
+  waypoints with still on TomTom) → a vendor line's click draws TradeCraft's arrow and chat says
+  `Waypoint set: <npc> (<zone>, x, y), shown by TradeCraft's arrow.` With TomTom enabled again, pick
+  TradeCraft's arrow → a click draws our arrow, not TomTom's, and names TradeCraft's arrow. `/tc test`
+  with TomTom loaded and the pick on TomTom → no sample arrow; on TradeCraft's arrow → the sample arrow
+  under its strip (TEST-3). Result:
+- **WAY-6. Show waypoints with, and the old setting** (R8-TC3). Recipe tree > Recipe tree > Sources
+  shows **Show waypoints with** (TomTom, TradeCraft's arrow, Chat only) where Show the waypoint arrow
+  was; hover it → the tooltip says TomTom when installed, otherwise TradeCraft's arrow. Pick Chat only
+  with our arrow up → the arrow hides; a click writes one line `<npc>: <zone> (x, y)` and draws
+  nothing. On a profile that had Show the waypoint arrow unticked before the update, the pick reads
+  Chat only after it; on one that had it ticked, TomTom. The page's Defaults tooltip names Show
+  waypoints with. Result:
 
 ## Fade
 
@@ -1299,3 +1318,4 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
 | TREE-34, SHOP-17, TRACK-10, DIAG-5 | the M6 minimize rollout (2026-12-14, MIN-TC and RV133-TC, branch `feat/2026-12-13-issue-batch`) | the stock minimize mark and its fold on the floating Recipe tree, the shopping list and the tracker (the title fitted left of the marks on the two narrow windows), the details fold's new tooltips, and the debug console's fold from LibKa0s v1.133.0 have only the headless suite behind them; whether the minimize and expand art draw from the pruned icon set on WoW Forever is unverified; each owes a sign-off |
 | BADGES-8, TOOLTIP-5, CARD-18 | owner feedback round 8 (2026-12-15, R8-TC1, branch `feat/2026-12-15-owner-feedback-r8`) | the `AH` mark on the gathered badge, the item tooltip's Gathered line and the Cost rows' note (one helper, NS.Prices.SourceText) have only the headless suite behind them; each owes a sign-off |
 | CARD-19, CARD-20 | owner feedback round 8 (2026-12-15, R8-TC2, branch `feat/2026-12-15-owner-feedback-r8`) | the reagent header's source line in its kind's token with its price, the tinted need line and the header's rise into the column header strip (`paneRise`) have only the headless suite behind them; each owes a sign-off |
+| WAY-4..6, TEST-3 | owner feedback round 8 (2026-12-15, R8-TC3, branch `feat/2026-12-15-owner-feedback-r8`) | the provider pick, TomTom's `AddWaypoint` from TradeCraft (its title and `from`), the arrow fallback, the set line in chat, the sample arrow only under the arrow provider and the schema 5 migration have only the headless suite behind them; TomTom on WoW Forever is unverified; each owes a sign-off |

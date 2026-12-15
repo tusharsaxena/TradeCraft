@@ -98,7 +98,7 @@ test("migration: a stored tree.matsPoint is dropped, every other tree key surviv
     _G.TradeCraftDB = nil
 end)
 
-test("migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps 4", function()
+test("migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps the target", function()
     -- red under: round 5's drawn preference silently off for every player whose last v0.2.0 act was
     -- closing the tree (the final review's Important 1), or a step a second run repeats
     local iNS = T.newAddon()
@@ -109,8 +109,8 @@ test("migration: a v0.2.0 tree.open = false (a remembered close) is reset to the
     } }
     iNS.addon:OnInitialize()
     local p = _G.TradeCraftDB.profiles
-    assertEqual(iNS.SCHEMA_VERSION, 4, "the code's target is 4")
-    assertEqual(iNS.db.global.schemaVersion, 4, "stamped 4")
+    assertTrue(iNS.SCHEMA_VERSION >= 4, "the code's target is 4 or later")
+    assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION, "stamped at the target")
     assertEqual(p.Default.tree.open, nil, "the old close is gone: the default (on) applies")
     assertEqual(p.Default.tree.dock, false, "tree.dock survives")
     assertEqual(p.Other.tree.open, nil, "every stored profile")
@@ -118,5 +118,36 @@ test("migration: a v0.2.0 tree.open = false (a remembered close) is reset to the
     iNS.SetByPath("tree.open", false)            -- the player turns it off on the page, after the step
     iNS:RunMigrations()
     assertEqual(iNS.GetSetting("tree.open"), false, "a second run leaves the player's choice")
+    _G.TradeCraftDB = nil
+end)
+
+test("migration: waypoint.arrow = false folds into waypoint.provider = chat, the old key is retired, and the runner stamps 5 (R8-TC3)", function()
+    -- red under: a player who turned the arrow off getting TomTom's or the arrow after the update, a
+    -- stale waypoint.arrow left in the store, a provider the player already chose overwritten, or a
+    -- step a second run repeats
+    local iNS = T.newAddon()
+    _G.TradeCraftDB = { global = { schemaVersion = 4 }, profiles = {
+        Off   = { waypoint = { arrow = false } },
+        On    = { waypoint = { arrow = true } },
+        Chose = { waypoint = { arrow = false, provider = "arrow" } },
+        Fresh = {},
+    } }
+    iNS.addon:OnInitialize()
+    local p = _G.TradeCraftDB.profiles
+    assertEqual(iNS.SCHEMA_VERSION, 5, "the code's target is 5")
+    assertEqual(iNS.db.global.schemaVersion, 5, "stamped 5")
+    assertEqual(p.Off.waypoint.provider, "chat", "arrow off: chat only")
+    assertEqual(p.Off.waypoint.arrow, nil, "the old key retired")
+    assertEqual(p.On.waypoint.provider, nil, "arrow on: the default (TomTom, else the arrow)")
+    assertEqual(p.On.waypoint.arrow, nil)
+    assertEqual(p.Chose.waypoint.provider, "arrow", "a stored provider is left as it is")
+    assertEqual(p.Fresh.waypoint, nil, "a fresh profile untouched")
+    iNS.db:SetProfile("On")
+    assertEqual(iNS.GetSetting("waypoint.provider"), "tomtom", "the default reads tomtom")
+    iNS.db:SetProfile("Off")
+    assertEqual(iNS.GetSetting("waypoint.provider"), "chat")
+    iNS.SetByPath("waypoint.provider", "arrow")   -- the player's choice after the step
+    iNS:RunMigrations()
+    assertEqual(iNS.GetSetting("waypoint.provider"), "arrow", "a second run leaves the player's choice")
     _G.TradeCraftDB = nil
 end)

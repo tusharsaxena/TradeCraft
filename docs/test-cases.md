@@ -45,7 +45,7 @@ Total.
 - locale: no key names a Mats tree (retired in round 3 R4)
 - locale: no format key is filled with empty strings to borrow its literal text
 
-### test_database.lua (7)
+### test_database.lua (8)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -53,7 +53,8 @@ Total.
 - database: a fresh profile wears the library's per-client default skin (skinning-§2)
 - migration: orientation horizontal becomes grow right, vertical becomes down, and hidden survives
 - migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3
-- migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps 4
+- migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps the target
+- migration: waypoint.arrow = false folds into waypoint.provider = chat, the old key is retired, and the runner stamps 5 (R8-TC3)
 
 ### test_bus.lua (5)
 
@@ -630,7 +631,7 @@ Total.
 - mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
 - mats bar page: Defaults confirms first, names the curated lists, and refuses in combat (options-ui-§13)
 
-### test_waypoint.lua (14)
+### test_waypoint.lua (18)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
@@ -641,9 +642,13 @@ Total.
 - waypoint: To on a source with no spot says so and sets nothing
 - waypoint: the stand-down suspends the arrow and the stand-up resumes it
 - waypoint: stub when library missing
-- waypoint: with waypoint.arrow off, To says where in one chat line and builds no arrow
-- waypoint: turning waypoint.arrow off clears an arrow already up
-- waypoint: a profile switch to one with waypoint.arrow off clears the arrow
+- waypoint: Chat only says where in one chat line and builds no arrow
+- waypoint: Resolve picks TomTom, the arrow or chat from the choice and what is loaded (R8-TC3)
+- waypoint: with TomTom loaded the default hands the spot to TomTom, draws no arrow and says so in one chat line (R8-TC3)
+- waypoint: TomTom chosen but not loaded draws the arrow and names it in chat; the arrow chosen with TomTom loaded draws the arrow (R8-TC3)
+- waypoint: TomTom raising falls back to the arrow (R8-TC3)
+- waypoint: a provider other than the arrow clears an arrow already up
+- waypoint: a profile switch to one with Chat only clears the arrow
 - test mode: the waypoint arrow shows its sample under a strip, and off hides it, a real target waiting under it
 - test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
@@ -1059,7 +1064,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 10 |
 | test_locale.lua | 9 |
-| test_database.lua | 7 |
+| test_database.lua | 8 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_holdings.lua | 17 |
@@ -1087,7 +1092,7 @@ Total.
 | test_matsbar_layout.lua | 19 |
 | test_matsbar_look.lua | 15 |
 | test_matsbar_items.lua | 15 |
-| test_waypoint.lua | 14 |
+| test_waypoint.lua | 18 |
 | test_tooltip.lua | 21 |
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
@@ -1116,4 +1121,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **866** |
+| **Total** | **871** |

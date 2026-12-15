@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-866%2F866_passing-green)
+![Tests](https://img.shields.io/badge/Tests-871%2F871_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -82,8 +82,8 @@ edge) or `/tc show`. The recipe and each crafted mat with mats of its own are he
   of a skill-up, where each gathered mat comes from, what the mats cost, and a Profit / Loss section
   for selling the result to a vendor or on the auction house.
 - Any other row shows that mat's card, with how many you hold and need and two tabs. Sources lists
-  the drops, vendors, nodes and recipes it comes from (click one for a waypoint arrow), and Used in
-  lists the recipes that take it (click one to open its tree).
+  the drops, vendors, nodes and recipes it comes from (click one for a waypoint to its nearest spot),
+  and Used in lists the recipes that take it (click one to open its tree).
 - Ctrl+click a row to jump straight to Used in. Shift+click links it in chat, and right-click
   offers Show where it's used, Show in Professions, Link to chat, + Shopping list and Track.
 
@@ -110,6 +110,11 @@ A skin picker opens the first time you log in, and `/tc skin` brings it back. Ho
 skin back. The minimap button opens the settings on a left-click, and its right-click menu turns the
 addon, the mats bar, test mode and the Recipe tree on and off. `/tc disable` switches the whole addon
 off until `/tc enable`.
+
+A source's waypoint goes to TomTom when you have it installed, otherwise to TradeCraft's own arrow,
+and a chat line says where it was set and who shows it. The Recipe tree page's Sources heading has
+**Show waypoints with**: TomTom, TradeCraft's arrow, or Chat only (a chat line names the map and the
+spot, and no arrow is drawn).
 
 Windows and the mats bar fade in when they open and out when they close. The General page's Window tab
 turns the fade off or sets how long it takes each way.

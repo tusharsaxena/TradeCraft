@@ -41,7 +41,12 @@ marked as such rather than listed as a requirement.
   and stores nothing itself; the Count the bank and alts setting (`list.elsewhere`) turns it off.
   Without either, every count is the bags alone.
 
-All six (EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, LootHistory, Syndicator) are
+- **Optional: TomTom.** A third-party waypoint addon, not required and not vendored. While it is
+  loaded, a source's waypoint in the Recipe tree goes to TomTom's `AddWaypoint` (R8-TC3,
+  `core/Compat.lua`'s `TomTom` and `AddTomTomWaypoint`, under pcall) unless Show waypoints with says
+  otherwise; without it, TradeCraft's own arrow (LibKa0s-WaypointArrow-1.0) shows it.
+
+All seven (EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, LootHistory, Syndicator, TomTom) are
 `## OptionalDeps:` names (load order only); none is a `## Dependencies` line, and each is read only
 behind a presence check. The recipe data itself is LibKa0s-Recipes-1.0's, vendored.
 

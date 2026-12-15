@@ -8,7 +8,7 @@ login; each page body builds on its first show.
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar), the skin, the Show window key binding |
 | Recipe list | Recipe list: the mats pips, the Have mats filter and the bank and alt counts |
-| Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, the waypoint arrow) |
+| Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, slots), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | Shopping and tracker: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
@@ -65,15 +65,16 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   - *What it shows*: Sub-recipe depth (`tree.depth`, 1 to 4; the Recipe tree's display only, the
     shopping list always reads every level), Show predicted yield (`tree.showPredicted`).
   - *Sources*: Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never), Show
-    the waypoint arrow (`waypoint.arrow`; off, a source click names the spot's map and position in one
-    chat line instead; on this page since the settings rework, because it changes what a source click
-    in the tree does).
+    waypoints with (`waypoint.provider`, R8-TC3, a pick that replaced the `waypoint.arrow` switch:
+    TomTom, TomTom's waypoint while TomTom is loaded, else TradeCraft's arrow; TradeCraft's arrow; or
+    Chat only, a source click naming the spot's map and position in one chat line; on this page since
+    the settings rework, because it changes what a source click in the tree does).
   - The player's close and open of the tree are remembered in `char.treeOpen` (round 5d), and
     `char.treeFolded` (round 3 R2: whether the right pane is folded away) is written by the fold mark
     on the Recipe tree's title bar. Both are char-scope rows drawn by no control (`skipRender`),
     declared last with no subsection so neither draws a heading; a profile switch, copy or reset leaves
     them, and the page's Defaults button resets both (the fold through the row's onChange, the window
-    with it). The Defaults tooltip names them, and the waypoint arrow.
+    with it). The Defaults tooltip names them, and Show waypoints with.
   - `tree.minimized` (MIN-TC: the floating tree folded to its title bar) is a profile row drawn by no
     control, written by the minimize mark (shown only while the tree floats); the page's Defaults
     resets it with the page's rows and expands the window through its onChange.

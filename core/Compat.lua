@@ -9,7 +9,8 @@ local _, NS = ...
 -- the badges' detail line (the plan's M4), the mats bar's bag scan and links (M6), and the extras'
 -- world positions (M7), and the recipe card's reads (v0.2.0's M5): the skill thresholds, the
 -- player's skill, an item's Use text and sell price, and Auctionator's auction price, and the card's
--- paint reads (round 3 R1): a vertical gradient, a triangle cut from a texture, a spell's icon.
+-- paint reads (round 3 R1): a vertical gradient, a triangle cut from a texture, a spell's icon, and
+-- (R8-TC3) TomTom's waypoint, when TomTom is loaded.
 --
 -- THE COMPAT FAMILY (compat): this file, the root, and core/CompatMerchant.lua (the merchant window
 -- and its slots, the player's money and the one buy), which loads directly after it.
@@ -601,6 +602,41 @@ function Compat.MapName(uiMapID)
     local name = type(info) == "table" and info.name
     if Compat.IsSecret(name) or type(name) ~= "string" then return nil end
     return name
+end
+
+-- ── TomTom (owner feedback round 8, R8-TC3) ──────────────────────────────────────────────────
+
+-- TomTom's table while it is loaded with an AddWaypoint, else nil. Optional (`## OptionalDeps`);
+-- nothing else of TomTom is read.
+local function tomTom()
+    if not Compat.AddOnLoaded("TomTom") then return nil end
+    local tt = TomTom
+    if Compat.IsSecret(tt) or type(tt) ~= "table" or type(tt.AddWaypoint) ~= "function" then return nil end
+    return tt
+end
+
+--- Whether TomTom is loaded and takes waypoints (C_AddOns.IsAddOnLoaded("TomTom") and its global's
+--- AddWaypoint). Reads only.
+--- @return boolean
+function Compat.TomTom()
+    return tomTom() ~= nil
+end
+
+--- Add a TomTom waypoint at `x`, `y` (0..1) on `mapID`, named `title`, from TradeCraft. True when
+--- TomTom took it; false with no TomTom, no plain map or point, or an AddWaypoint that raised (under
+--- pcall). TomTom's AddWaypoint answers a uid on every path that returns (the existing one for a
+--- duplicate point), so a call that did not raise took the point.
+--- @param mapID number
+--- @param x number
+--- @param y number
+--- @param title string|nil
+--- @return boolean
+function Compat.AddTomTomWaypoint(mapID, x, y, title)
+    local tt = tomTom()
+    mapID, x, y = plainNumber(mapID), plainNumber(x), plainNumber(y)
+    if not (tt and mapID and x and y) then return false end
+    local ok = pcall(tt.AddWaypoint, tt, mapID, x, y, { title = title, from = "TradeCraft" })
+    return ok == true
 end
 
 -- ── the mats bar's reads (the plan's M6) ────────────────────────────────────────────────────
