@@ -258,17 +258,52 @@ test("minimize: the shopping list folds in combat (nothing on it is secure)", fu
 end)
 
 test("minimize: test mode's strip hides with a folded shopping list and comes back on the expand", function()
-    -- red under: a test strip left over a folded window's title bar
+    -- red under: a test strip left over a folded window's title bar; a folded window in test mode with
+    -- no marker (no TEST in its title, preview-mode, anti-pattern #97: the test-sim re-look's TS-1); or
+    -- the word left in the title once the strip is back or test mode has ended
     local c, SW = openShop()
-    local NS = c.NS
+    local NS, L = c.NS, c.NS.L
     NS.ToggleTestMode()
     local chrome = SW.Chrome()
+    local plain = NS.TreeChrome.Title(L["Shopping List"])
+    local marked = L["%s · %s"]:format(L["TEST"], plain)
     assertTrue(chrome.strip == nil or chrome.strip:IsShown(), "the strip shows in test mode")
+    assertEqual(chrome.title:GetText(), plain, "expanded: the strip is the marker, the title plain")
     click(chrome.hb.minimize)
     if chrome.strip then assertFalse(chrome.strip:IsShown(), "hidden folded") end
+    assertEqual(chrome.title:GetText(), marked, "folded: the mode word leads the title")
     click(chrome.hb.minimize)
     if chrome.strip then assertTrue(chrome.strip:IsShown(), "back expanded") end
+    assertEqual(chrome.title:GetText(), plain, "expanded again: plain")
+    click(chrome.hb.minimize)
     NS.ToggleTestMode()
+    assertTrue(SW.IsMinimized(), "test mode's end leaves the fold")
+    assertEqual(chrome.title:GetText(), plain, "and gives back the plain title")
+    c.done()
+end)
+
+test("minimize: a floating Recipe tree already folded when test mode starts reads TEST in its title; the end gives back the plain title, still folded", function()
+    -- red under: a folded window test mode leaves on screen with no marker (its strip hidden and its
+    -- title plain, preview-mode, anti-pattern #97: the test-sim re-look's TS-1), or a title that keeps
+    -- the word once test mode ends
+    local c = Env.setup(T)
+    local NS, L = c.NS, c.NS.L
+    local RT, WIN = NS.RecipeTree, NS.Constants.RECIPE_TREE
+    NS.SetByPath("tree.dock", false)
+    RT.Show()
+    local chrome = RT.Chrome()
+    chrome.titleBar:__setGeom(WIN.W, TITLE_H)
+    click(chrome.hb.minimize)
+    assertTrue(RT.IsMinimized(), "the player's tree, folded")
+    local plain = NS.TreeChrome.Title(L["Recipe Tree"])
+    assertEqual(chrome.title:GetText(), plain, "folded, test mode off: plain")
+    NS.ToggleTestMode()
+    assertTrue(RT.IsMinimized(), "test mode keeps the player's fold")
+    if chrome.strip then assertFalse(chrome.strip:IsShown(), "no strip on a folded window") end
+    assertEqual(chrome.title:GetText(), L["%s · %s"]:format(L["TEST"], plain), "the title carries the marker")
+    NS.ToggleTestMode()
+    assertTrue(RT.IsMinimized(), "still folded")
+    assertEqual(chrome.title:GetText(), plain, "plain again")
     c.done()
 end)
 
@@ -324,6 +359,28 @@ test("minimize: a folded tracker opens at its saved point by its top edge, the p
     assertEqual(x, -80)
     assertEqual(y, 80 + expanded / 2, "where the expanded list's top would be")
     assertTrue(samePoint(NS.db.char.trackerPoint, { "RIGHT", "RIGHT", -80, 80 }), "the saved point untouched")
+    c.done()
+end)
+
+test("minimize: a folded tracker in test mode keeps its HUD strip on its top edge, and its title stays plain", function()
+    -- red under: the tracker's strip folded away with the list, as the chrome folds its own (a folded
+    -- tracker in test mode would carry no marker), or the chrome's TEST word put on a HUD whose strip
+    -- still shows (two markers; the 2026-12-14 test-sim re-look's TS-3, beside TS-1)
+    local c = Env.setup(T)
+    local NS, L = c.NS, c.NS.L
+    NS.SetByPath("tracker.minimized", true)
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    local plain = NS.TreeChrome.Title(L["Tracker"])
+    NS.ToggleTestMode()
+    assertTrue(f.chrome:IsFolded(), "folded in test mode")
+    assertTrue(f.strip ~= nil, "the tracker has its HUD strip")
+    assertTrue(f.strip:IsShown(), "the strip stays on its top edge, folded")
+    assertEqual(f.title:GetText(), plain, "the title stays plain: the strip is the marker")
+    NS.ToggleTestMode()
+    assertTrue(f.chrome:IsFolded(), "still folded")
+    assertFalse(f.strip:IsShown(), "the strip goes with test mode")
+    assertEqual(f.title:GetText(), plain)
     c.done()
 end)
 

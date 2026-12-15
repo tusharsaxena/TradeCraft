@@ -53,6 +53,10 @@ local addonName, NS = ...
 -- ForeverDB widens later (NS.MSG.FDB_LOADED) the recipe on screen is repainted, and a skin switch
 -- recolors the badges (NS.SkinPaint).
 --
+-- TEST MODE (the 2026-12-14 test-sim re-look's TS-2): every badge leads with `TEST · ` and a gathered
+-- or vendor badge carries NS.TestMode.BadgePrice's invented coins in place of the live price; the
+-- badges repaint as test mode starts and ends (TEST_MODE_CHANGED). The detail tooltip stays live.
+--
 -- Perf: a refresh is one `badges` bracket.
 
 NS.ReagentBadges = NS.ReagentBadges or {}
@@ -222,10 +226,10 @@ local function decorate(slot)
     return d
 end
 
--- The badge's text for a kind, money in the client's coin icons (TC-5): "Vendor" carries the best
+-- The badge's live text for a kind, money in the client's coin icons (TC-5): "Vendor" carries the best
 -- vendor's price when ForeverDB names one; "Gathered · <sub>" carries the item's auction value when
 -- Auctionator has scanned it (NS.Prices.Auction), and no placeholder when it has not.
-local function badgeText(kind, sub, itemID)
+local function liveText(kind, sub, itemID)
     if kind == "crafted" then return L["Crafted"] end
     if kind == "gathered" then
         local text = L["Gathered · %s"]:format(NS.Format.SubLabel(sub))
@@ -237,6 +241,25 @@ local function badgeText(kind, sub, itemID)
     local v = src and bestVendor(src)
     if v and type(v.price) == "number" then return L["Vendor · %s"]:format(coins(v.price)) end
     return L["Vendor"]
+end
+
+-- The badge's text in test mode (the 2026-12-14 test-sim re-look's TS-2): the real kind and subtype
+-- with NS.TestMode's invented price, read from neither Auctionator nor ForeverDB, so the priced states
+-- show without a scan.
+local function sampleText(kind, sub)
+    if kind == "crafted" then return L["Crafted"] end
+    local price = coins(NS.TestMode.BadgePrice(kind))
+    if kind == "gathered" then
+        return L["%s · %s"]:format(L["Gathered · %s"]:format(NS.Format.SubLabel(sub)), price)
+    end
+    return L["Vendor · %s"]:format(price)
+end
+
+-- The badge's text; in test mode the sample's, led by the mode word (preview-mode's marker for a
+-- panel inside another frame: `TEST · Gathered · Mining · <coins>`).
+local function badgeText(kind, sub, itemID)
+    if not NS.IsTestMode() then return liveText(kind, sub, itemID) end
+    return L["%s · %s"]:format(L["TEST"], sampleText(kind, sub))
 end
 
 -- The badge's text in its kind's skin token (again after every skin switch, through recolor).
@@ -489,6 +512,8 @@ end
 local target = NS.NewBusTarget()
 if target then
     target:RegisterMessage(NS.MSG.FDB_LOADED, repaintVisible)
+    -- Test mode started or ended: the badges change to the sample's and back (TS-2).
+    target:RegisterMessage(NS.MSG.TEST_MODE_CHANGED, repaintVisible)
 end
 
 -- A profession switch: attach if a hook failed.

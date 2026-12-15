@@ -509,11 +509,17 @@ previews once (`Toast:Preview`, its line led by the test marker); the shopping w
 closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
 waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`);
 and the item tooltip block on Mild Spices, Copper Ore and Copper Bar reads `NS.TestMode.TooltipLines`
-(the test marker, then the vendor, gathered or crafted line, then used-in). Off, combat or *Reset all
+(the test marker, then the vendor, gathered or crafted line, then used-in). The Professions window's
+reagent badges keep each slot's real kind and subtype but lead with `TEST · ` and draw
+`NS.TestMode.BadgePrice`'s invented coins (a gathered mat 1g 23s 45c, a vendor mat 2s 50c) in place of
+Auctionator's and ForeverDB's prices (the 2026-12-14 test-sim re-look's TS-2). Off, combat or *Reset all
 settings*: the windows test mode opened close (a shopping window the player had open goes back to
 their list), the bar goes back to its real model, the tracker to the tracked recipes (or hides), the
 toast preview and the arrow's sample go, and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent
-on every edge; the tracker and the tooltip subscribe to it. Each sample goes through its surface's
+on every edge; the tracker, the tooltip and the reagent badges subscribe to it. A window folded to
+its title bar (the shopping list, a floating Recipe tree) has no room for its strip, so in test mode
+`NS.TreeChrome` leads its title with `TEST · ` instead, and gives the plain title back expanded or when
+test mode ends; the folded tracker keeps its own strip (the 2026-12-14 re-look's TS-1, TS-3). Each sample goes through its surface's
 own render path.
 
 ## What the surfaces draw

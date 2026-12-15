@@ -3,7 +3,7 @@ local _, NS = ...
 -- sample values (https://claude.ai/artifact/7mfFNqBde7CF9E3W7fUKBd, its Mats bar, docked tree and
 -- Extras boards) for the mats bar, the Recipe tree window, the tracker and three item tooltips, and
 -- (the test-sim re-look, docs/test-sim/2026-12-09/) each reagent card's own lists and the shopping
--- window's list, so every surface can be seen, placed and skinned on a character with no profession,
+-- window's list, and (docs/test-sim/2026-12-14/) the reagent badges' prices, so every surface can be seen, placed and skinned on a character with no profession,
 -- no mats and no ForeverDB. The waypoint arrow's sample is the library's (core/WaypointSetup.lua).
 --
 -- The items, recipes and the one vendor are real game content (ids and names), so the client draws
@@ -282,6 +282,21 @@ local SHOP = {
 --- @return table
 function TMODE.ShopRows()
     return copy(SHOP)
+end
+
+-- ── the reagent badges ───────────────────────────────────────────────────────────────────────
+
+-- The reagent badges' sample prices (the 2026-12-14 test-sim re-look's TS-2), INVENTED constants in
+-- copper: a gathered reagent's auction value, 1g 23s 45c (three coins, so BADGES-7's width check can be
+-- read in test mode), and a vendor reagent's price, 2s 50c. The badge's kind and subtype stay the real
+-- slot's (NS.Classify:Primary); no Auctionator or ForeverDB read is made for them.
+local BADGE_PRICE = { gathered = 12345, vendor = 250 }
+
+--- A reagent badge's sample price in copper for `kind` ("gathered" or "vendor"), nil for any other.
+--- @param kind string
+--- @return number|nil
+function TMODE.BadgePrice(kind)
+    return BADGE_PRICE[kind]
 end
 
 -- ── the item tooltip ─────────────────────────────────────────────────────────────────────────

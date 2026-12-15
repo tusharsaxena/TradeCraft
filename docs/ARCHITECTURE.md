@@ -240,8 +240,8 @@ own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run
 `docs/investigations/`. The kit's US-English gate skips the same stores itself (kit revision 73), so
 this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/settings-rework/2026-12-09/`,
-`docs/test-sim/2026-12-09/`, `docs/superpowers/` and `docs/seed-research/2026-12-04-forever-matcats/`
-exist today.
+`docs/test-sim/2026-12-09/`, `docs/test-sim/2026-12-14/`, `docs/superpowers/` and
+`docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
 ## Documented deviations
 

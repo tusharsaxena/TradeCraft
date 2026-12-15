@@ -522,6 +522,29 @@ test("recipe list: a name the client recolors with no init is painted again by t
     c.fake.restore()
 end)
 
+test("recipe list: the name recheck leaves the hovered row in the client's hover color and repaints the others (TC-39)", function()
+    -- red under: a recheck that repaints the hovered row too, fighting the client's own hover color
+    -- every NAME_RECHECK while the pointer rests on it (the 2026-12-14 test-sim re-look's TS-4)
+    local c, P = setup()
+    local NS = c.NS
+    local diff = difficulty(c, BANDS, 245)
+    local hoveredRow, hoveredData = P.make(I.dagger)
+    local other, otherData = P.make(I.potion)
+    P.init(hoveredRow, hoveredData)
+    P.init(other, otherData)
+    local gr = NS.SkinColor("tc.diffGreen")
+    assertEqual(select(1, hoveredRow.Label:GetTextColor()), gr, "245 in 240..270: green")
+    assertEqual(select(1, other.Label:GetTextColor()), gr, "the other row green too")
+    E.hover(c, hoveredRow, "OnEnter")                     -- the pointer rests on the first row
+    hoveredRow.Label:SetTextColor(0.9, 0.9, 0.9)          -- the client's hover color
+    other.Label:SetTextColor(0.9, 0.9, 0.9)               -- the client again, no init, on a row not hovered
+    P.tick()                                              -- a second: past NAME_RECHECK, the pointer still there
+    assertEqual(select(1, hoveredRow.Label:GetTextColor()), 0.9, "the hovered row keeps the client's color")
+    assertEqual(select(1, other.Label:GetTextColor()), gr, "the other row is green again")
+    diff.restore()
+    c.fake.restore()
+end)
+
 test("recipe list: our own color read back a channel step off is still ours (TC-39)", function()
     -- red under: a client reading GetTextColor back at 8 bits a channel, taken for the client's own
     -- color, so the stand-down kept ours

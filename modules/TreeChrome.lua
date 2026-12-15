@@ -43,6 +43,11 @@ local addonName, NS = ...
 -- state change (MultiMeters' lesson: a host that repaints on every config pass must not repaint the
 -- mark each time). A fold never writes a saved size or point; `TC.FoldPoint` anchors a folded
 -- window by its top edge where the expanded one's would be, so the title bar does not move.
+-- A folded window has no room for its test strip, so in test mode its title carries the marker
+-- instead (preview-mode, "A minimized window keeps a marker"; the 2026-12-14 test-sim re-look's TS-1):
+-- `TEST · TradeCraft - <name>`, the mode word leading so a fitted title cuts the name, not the word.
+-- Expanded, or with test mode off, the title is plain again: one marker per mode on screen. A HUD
+-- never takes the word: its own strip docks outside its edge and stays folded (Tracker.lua).
 --
 -- The fields the hosts and suites read are mirrored onto the host's own frame (`f.titleBar`, `f.title`,
 -- `f.headerButtons`, `f.strip`, `f.top`, `f.closeButton`, `f.settingsButton`): it is our frame.
@@ -245,7 +250,8 @@ local function buildTitle(chrome, f, spec)
     chrome.titleBar = bar
     chrome.title = bar:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     chrome.title:SetPoint("CENTER", bar, "CENTER", 0, 0)
-    chrome.title:SetText(spec.title or "")
+    chrome.plainTitle = spec.title or ""
+    chrome.title:SetText(chrome.plainTitle)
     -- `place` gives the bar the skin's title.height; with no library the header marks' own metrics.
     NS.Skin.TitleBar(bar, { text = chrome.title, place = TITLE_PLACE })
     if (tonumber(bar:GetHeight()) or 0) <= 0 then
@@ -430,7 +436,21 @@ function Chrome:HeightFor(bodyH)
         + (tonumber(bodyH) or 0) + bottomInset(self)
 end
 
-function Chrome:SetTitle(text) self.title:SetText(text or "") end
+-- The title as it stands: the plain one, or with the mode word while folded in test mode (TS-1).
+local function layTitle(chrome)
+    local text = chrome.plainTitle or ""
+    if not chrome.hud and chrome.testOn and chrome:IsFolded() then
+        text = L["%s · %s"]:format(L["TEST"], text)
+    end
+    chrome.title:SetText(text)
+end
+
+--- Set the plain title; the chrome adds the mode word itself while folded in test mode.
+--- @param text string
+function Chrome:SetTitle(text)
+    self.plainTitle = text or ""
+    layTitle(self)
+end
 
 -- The narrow title: LEFT at TITLE_PLACE.left, its right bound TITLE_GAP px left of the leftmost mark
 -- (`hb.right` is outermost first), one line, so the client cuts it with an ellipsis. Wide again, the
@@ -504,10 +524,13 @@ function Chrome:SetMinimizeShown(on)
 end
 
 --- Show the test strip while `on` and the window is not folded (a folded window has no room under its
---- title bar). A host calls this instead of the strip's SetShown.
+--- title bar: its title carries the mode word instead, TS-1). A host calls this instead of the strip's
+--- SetShown, on every lay-out and on a test-mode change.
 --- @param on boolean
 function Chrome:ShowStrip(on)
-    if self.strip then self.strip:SetShown(on == true and not self:IsFolded()) end
+    self.testOn = on == true
+    if self.strip then self.strip:SetShown(self.testOn and not self:IsFolded()) end
+    layTitle(self)
 end
 
 --- Where a window saved at `pt` ({ point, relativePoint, x, y }) stands folded so its top edge sits
@@ -556,8 +579,10 @@ local function onFold(chrome, m, down, changed)
     if mark and type(mark.GetMinimized) == "function" and mark:GetMinimized() ~= down then
         mark:SetMinimized(down)
     end
+    chrome.testOn = NS.IsTestMode()
     if chrome.strip and down then chrome.strip:Hide() end
-    if chrome.strip and not down then chrome.strip:SetShown(NS.IsTestMode()) end
+    if chrome.strip and not down then chrome.strip:SetShown(chrome.testOn) end
+    layTitle(chrome)
     if type(m.onFold) == "function" then m.onFold(down, changed) end
 end
 

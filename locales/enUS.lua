@@ -436,6 +436,7 @@ L["Stone"] = true
 L["Stop tracking"] = true
 L["Sub-recipe depth"] = true
 L["T"] = true
+L["TEST"] = true   -- the mode word: a folded window's title and a reagent badge in test mode
 L["Talk to a vendor to buy from the shopping list."] = true
 L["Test mode cannot start in combat."] = true
 L["Test mode: sample data"] = true

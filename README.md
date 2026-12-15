@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-850%2F850_passing-green)
+![Tests](https://img.shields.io/badge/Tests-854%2F854_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -104,7 +104,7 @@ recipe to the tracker, a small window with a bar per mat, and a toast tells you 
 craft it. `/tc track` shows or hides the tracker. The shopping list and the tracker each fold to
 their title bar with the minimize mark, and stay folded until you expand them.
 
-To see everything before you have anything to show, type `/tc test` (or tick Test mode on the General page). Sample mats, a recipe, a shopping list and a waypoint appear, each under an amber band so they never pass for your own. Type it again, or enter combat, to end it.
+To see everything before you have anything to show, type `/tc test` (or tick Test mode on the General page). Sample mats, a recipe, a shopping list and a waypoint appear, each under an amber band so they never pass for your own. The reagent tags in the Professions window show sample prices, each starting with TEST, and a window you have folded to its title bar says TEST in its title instead of showing the band. Type it again, or enter combat, to end it.
 
 A skin picker opens the first time you log in, and `/tc skin` brings it back. Hover or select a skin to preview it; test mode runs while the picker is up so there is something to look at, and the eye turns it off and on. Apply keeps your choice, and closing without it puts your old
 skin back. The minimap button opens the settings on a left-click, and its right-click menu turns the
