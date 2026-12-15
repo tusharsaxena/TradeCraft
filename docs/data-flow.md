@@ -518,8 +518,8 @@ their list), the bar goes back to its real model, the tracker to the tracked rec
 toast preview and the arrow's sample go, and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent
 on every edge; the tracker, the tooltip and the reagent badges subscribe to it. A window folded to
 its title bar (the shopping list, a floating Recipe tree) has no room for its strip, so in test mode
-`NS.TreeChrome` leads its title with `TEST · ` instead, and gives the plain title back expanded or when
-test mode ends; the folded tracker keeps its own strip (the 2026-12-14 re-look's TS-1, TS-3). Each sample goes through its surface's
+its fold shows its own mode word `TEST` on the title bar instead (LibKa0s WidgetsHeader 6's marker, FF-3),
+and takes it away expanded or when test mode ends; the folded tracker keeps its own strip (the 2026-12-14 re-look's TS-1, TS-3). Each sample goes through its surface's
 own render path.
 
 ## What the surfaces draw

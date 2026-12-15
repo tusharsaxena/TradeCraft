@@ -778,7 +778,7 @@ Total.
 - minimize: a folded shopping list opening away from a vendor stands by the top its rows would give it
 - minimize: the shopping list folds in combat (nothing on it is secure)
 - minimize: test mode's strip hides with a folded shopping list and comes back on the expand
-- minimize: a floating Recipe tree already folded when test mode starts reads TEST in its title; the end gives back the plain title, still folded
+- minimize: a floating Recipe tree already folded when test mode starts reads TEST on its title bar; the end takes it away, still folded
 - minimize: the tracker's mark folds it to its title band; no band or row is laid, a Track keeps it folded
 - minimize: a folded tracker opens at its saved point by its top edge, the point untouched
 - minimize: a folded tracker in test mode keeps its HUD strip on its top edge, and its title stays plain
