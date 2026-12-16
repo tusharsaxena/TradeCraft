@@ -861,7 +861,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Add to tracker → the tracker opens with the recipe at ×1 (TRACK-1). Set Favorite still works from
   the same menu. A left-click on the row still selects it and nothing else changes. `/tc probe` →
   `Recipe row menu: hooked, N menus seen` with N at least 2 (forever-probes P15). No Lua error, and
-  `/console taintLog 1` then a craft logs no TradeCraft taint. Result:
+  `/console taintLog 1` then a craft logs no TradeCraft taint. Result: pass (owner, 2026-12-16: the menu, both clicks and `hooked, 2 menus seen`; the taint log was not reported)
 - **ROWS-21. The row menu where it must not act** (R9-TC1). Right-click a recipe you have not learned
   → the game opens no menu (it offers one only on a learned recipe), or, if this client opens one,
   Add to shopping list and Add to tracker are gray and do nothing. Right-click a category header →

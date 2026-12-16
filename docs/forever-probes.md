@@ -258,7 +258,7 @@ has no caller, and its spell-load wait, `Compat.OnSpellLoad`, was deleted by Lib
 - **Safe default:** without `Menu.ModifyMenu` nothing is registered (`not hooked`) and the menu is
   the game's alone. `hooked, 0 menus seen` after a right-click means the client's tag differs: the
   menu stays the game's alone, with no error.
-- **Result:**
+- **Result:** owner, 2026-12-16, Forever: `Recipe row menu: hooked, 2 menus seen` after two right-clicks; both entries showed under Set Favorite and both worked. The tag `MENU_PROFESSIONS_RECIPE_LIST_FAVORITE` holds on Forever.
 
 ### P16. EllesmereUI's profession restyle
 
