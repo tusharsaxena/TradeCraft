@@ -307,6 +307,35 @@ test("chooser: two cards, each with a live four-row preview under its header, it
     c.fake.restore()
 end)
 
+test("chooser: the card previews sit under an amber PREVIEW strip under the title band, and nothing is covered", function()
+    -- red under: no strip (the 2026-12-16 test-sim re-look's TS-1: a preview that is not the test mode
+    -- wears the test strip, preview-mode; anti-pattern #97), a strip in another flavor, an end mark that
+    -- would dismiss the question, or a body left under the strip
+    local c, P = setup()
+    local NS = c.NS
+    local undo = ellesmere(c, {})
+    P.list:__fire("OnShow")
+    local f = NS.ProfessionChooser.Frame()
+    local strip = f.strip
+    assertTrue(strip ~= nil, "the chooser carries a strip")
+    assertEqual(strip.kind, "test", "the amber test flavor")
+    assertEqual(strip.text:GetText(), NS.L["PREVIEW: the cards show sample recipes, not yours."])
+    assertTrue(strip:IsShown(), "shown while the chooser shows")
+    local _, under = strip:GetPoint(1)
+    assertTrue(under == f.titleBar, "docked under the title band")
+    assertTrue(strip:GetScript("OnMouseUp") == nil, "no end mark: the × closes it")
+    strip:__setGeom(600, 18)   -- the kit answers geometry only where a case arms it
+    strip:__fire("OnShow")     -- the dock tells the chooser its offset on each show
+    local _, rel, _, _, y = f.body:GetPoint(1)
+    assertTrue(rel == f.top, "the body hangs from the chrome's top")
+    local h = NS.Constants.CHOOSER.PAD + strip:BodyOffset()
+    assertTrue(strip:BodyOffset() > 0, "the strip takes room")
+    assertEqual(y, -h, "the body moved down by the strip's height")
+    NS.ProfessionChooser.Hide(true)
+    undo()
+    c.fake.restore()
+end)
+
 test("choice: the stand-down takes the chooser down without answering it", function()
     -- red under: the chooser left on screen while TradeCraft stands down, or the stand-down read as ×
     local c, P = setup()

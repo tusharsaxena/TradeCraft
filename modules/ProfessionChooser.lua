@@ -1,4 +1,4 @@
-local _, NS = ...
+local addonName, NS = ...
 -- modules/ProfessionChooser.lua — NS.ProfessionChooser: the one-time question "TradeCraft or EllesmereUI
 -- for the profession window's recipe rows" (owner feedback round 9, R9-TC4; when it is asked and what
 -- a pick does are modules/ProfessionChoice.lua's).
@@ -14,6 +14,11 @@ local _, NS = ...
 --     difficulty dot and the 34 px chance in a muted gray. It is an imitation drawn by TradeCraft,
 --     not EllesmereUI's own frames, so a later EllesmereUI look can differ.
 -- No screenshot ships: both previews are frames, so they follow the skin and cost no texture.
+-- THE MARKER (the 2026-12-16 test-sim re-look's TS-1): the previews are synthetic, so the window wears
+-- LibKa0s-Widgets' amber TestStrip under its title band (`dock = "title"`; preview-mode, "a preview that
+-- is not the test mode wears the test strip"), shown whenever the chooser shows, the body moved down by
+-- its height. It has no end mark: the × already ends the preview, and an end that closed the window
+-- would dismiss the question for the session (ProfessionChoice.Dismiss), which the player did not ask.
 --
 -- A button stores the pick (NS.ProfessionChoice.Choose) and closes the window. The close mark and
 -- Escape close it unanswered (ProfessionChoice.Dismiss: quiet until the next session). Every close
@@ -174,6 +179,29 @@ local function onHide()
     if not quiet then NS.MaybeShowSkinPicker() end
 end
 
+-- The body under the title band and, while it shows, the strip; the window sized to fit both.
+local function placeBody(f, top)
+    top = tonumber(top) or 0
+    f.body:ClearAllPoints()
+    f.body:SetPoint("TOPLEFT", chrome.top, "BOTTOMLEFT", CH.PAD, -(CH.PAD + top))
+    f.body:SetPoint("TOPRIGHT", chrome.top, "BOTTOMRIGHT", -CH.PAD, -(CH.PAD + top))
+    f:SetHeight(chrome:HeightFor(2 * CH.PAD + top + f.body:GetHeight()))
+end
+
+-- The PREVIEW strip (THE MARKER above): no onEnd, so no end mark. With no library, no strip.
+local function buildStrip(f)
+    f.strip = NS.Widgets.TestStrip(f, {
+        text = L["PREVIEW: the cards show sample recipes, not yours."], owner = addonName,
+        icon = NS.Icon("info"), dock = "title", titleBar = chrome.titleBar, window = f,
+        onOffset = function(top) placeBody(f, top) end,
+    })
+    if f.strip then
+        f.strip:SetFrameLevel(f:GetFrameLevel() + LAYERS.LEVEL.OVERLAY)
+        f.strip:Show()
+    end
+    placeBody(f, f.strip and f.strip:BodyOffset() or 0)
+end
+
 local function build()
     local f = CreateFrame("Frame", CH.NAME, UIParent, "BackdropTemplate")
     f:SetFrameStrata(LAYERS.STRATA.DIALOG)
@@ -190,8 +218,6 @@ local function build()
         onDragStop = function() f:StopMovingOrSizing() end,
     })
     f.body = CreateFrame("Frame", nil, f)
-    f.body:SetPoint("TOPLEFT", chrome.top, "BOTTOMLEFT", CH.PAD, -CH.PAD)
-    f.body:SetPoint("TOPRIGHT", chrome.top, "BOTTOMRIGHT", -CH.PAD, -CH.PAD)
     f.body:SetHeight(CH.INTRO_H + CH.GAP + CH.CARD_H + CH.GAP + CH.FOOT_H)
     f.intro = text(f.body, "body")
     f.intro:SetPoint("TOPLEFT", f.body, "TOPLEFT", 0, 0)
@@ -211,7 +237,7 @@ local function build()
     f.footer = text(f.body, "muted", "small")
     f.footer:SetPoint("BOTTOMLEFT", f.body, "BOTTOMLEFT", 0, 0)
     f.footer:SetText(L["Change it later: TradeCraft settings, Recipe list, \"Profession window\"."])
-    f:SetHeight(chrome:HeightFor(2 * CH.PAD + f.body:GetHeight()))
+    buildStrip(f)
     f:SetScript("OnHide", onHide)
     if type(UISpecialFrames) == "table" then tinsert(UISpecialFrames, CH.NAME) end
     return f

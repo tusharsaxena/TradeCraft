@@ -1,0 +1,43 @@
+# Test and sim mode re-look, 2026-12-16: the plan (Phase 2b)
+
+Files 01 to 03 are frozen from approval on; only this file's ledger moves. Branch:
+`feat/2026-12-16-pre-release` (the run's branch, which takes precedence over `feat/<date>-test-sim`).
+Client: **Forever** only (roster Clients `Forever`); there is no simulator, so test mode is the only
+data source. Standard v2.134.0.
+
+## The approved rows
+
+TS-1 to TS-7, as `03_FIX_LIST.md` records them under *Owner approval* (the owner's "update test/sim
+mode data (we'll be releasing changes soon)", 2026-12-16). TS-8 and TS-9 stay **DEFERRED** with the
+reasons recorded there.
+
+## The owner's answers
+
+None asked: the run had no one to ask. `03_FIX_LIST.md`'s *Claude's calls* stand as the decisions.
+
+## Claude's calls during execution
+
+- **One commit per fix**, subject `TS2-<n>: ...` (TS2-1 is TS-1, and so on), each moving its ledger
+  row. TS2-0 was the Phase 1 bundle.
+- **TS-1's body offset** is the chooser's own: the strip's `onOffset` re-anchors the body under the
+  chrome's top and re-sizes the window (`placeBody`), because a HUD chrome's `HeightFor` counts no
+  strip and its `placeTop` is private to `TreeChrome`. `TreeChrome` is unchanged.
+- **Smoke rows land with their fix**; the index rows and the *Pending sign-off* row land with TS-7.
+
+## Gate
+
+After each fix: `KA0S_KIT_CLIENT=forever ~/.claude/dev-copilot/bin/ka0s-bounded lua tests/run.lua
+--jobs auto` (0 failed), `~/.claude/dev-copilot/bin/ka0s-bounded luacheck .` (0/0) and
+`python3 tools/seeds/test_matcats.py`. Baseline before TS2-1: 893 passed, 0 failed, 1 skipped (894).
+
+## Ledger
+
+| Fix | Item | Status | Commit | Notes |
+|---|---|---|---|---|
+| TS-1 | TS2-1 | Done | TS2-1 | `test_profession_choice`: the PREVIEW strip case, seen red (no strip); CHOOSE-9 |
+| TS-2 | TS2-2 | Pending | | |
+| TS-3 | TS2-3 | Pending | | |
+| TS-4 | TS2-4 | Pending | | |
+| TS-5 | TS2-5 | Pending | | |
+| TS-6 | TS2-6 | Pending | | |
+| TS-7 | TS2-7 | Pending | | |

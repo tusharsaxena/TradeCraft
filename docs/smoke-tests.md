@@ -928,6 +928,14 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   its first open. Result: pass (owner-marked 2026-12-16)
 - **CHOOSE-8. Without EllesmereUI.** Disable EllesmereUI → no chooser ever, the Profession window row
   grayed, the rows TradeCraft's; `/tc probe` → `EllesmereUI available no`. Result: pass (owner-marked 2026-12-16)
+- **CHOOSE-9. The chooser says its rows are samples** (the 2026-12-16 test-sim re-look's TS-1). Open a
+  profession on an unanswered profile → under the chooser's title band an amber band reads
+  `PREVIEW: the cards show sample recipes, not yours.`, full width, with the intro line, both cards and
+  the footer below it and nothing covered. Right-click the band → no menu (it has no end mark; × closes
+  the chooser). Under a second skin (pick it, `/reload`, set the Profession window row back to Ask)
+  → the band takes that skin's test-strip color. Both cards' four rows read the client's
+  item names and icons: Elixir of the Mongoose, Elixir of Giants, Elixir of Superior Defense, Elixir
+  of Brute Force (no fallback potion icon on the EllesmereUI card). Result:
 
 ## Reagent badges
 
