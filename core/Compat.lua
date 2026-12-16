@@ -243,6 +243,16 @@ function Compat.ContinueOnAddOnLoaded(addon, fn)
     return true
 end
 
+--- Add `fn(owner, rootDescription)` to every menu the game builds with the tag `tag`
+--- (Menu.ModifyMenu, Blizzard_Menu/Menu.lua:2767; its callbacks run after the game's own entries).
+--- Additive: each call adds one more callback, so call it once. False without the API.
+--- @return boolean
+function Compat.ModifyMenu(tag, fn)
+    local M = Menu
+    if type(M) ~= "table" or type(M.ModifyMenu) ~= "function" then return false end
+    return (pcall(M.ModifyMenu, tag, fn))
+end
+
 --- Enum.CraftingReagentType.Basic, the slot type a recipe's required reagents carry (1 when the
 --- enum is absent, its value on every client that has the type).
 --- @return number

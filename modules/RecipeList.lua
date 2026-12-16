@@ -1063,6 +1063,7 @@ end
 --- has). Idempotent; run by every stand-up and every data-source change. A hook that failed (the
 --- list not built yet) leaves `requested` false, so the next call tries again.
 function RL:Attach()
+    RL.HookMenu()
     if box or requested then return end
     requested = true
     local queued = NS.Compat.ContinueOnAddOnLoaded("Blizzard_Professions", function()
@@ -1073,6 +1074,55 @@ function RL:Attach()
         RL:Hook()
     end
 end
+
+-- ── the row's right-click menu (R9-TC1) ─────────────────────────────────────────────────────
+
+-- The recipe row's right-click is the game's own menu (TC-37: the row's clicks are the client's
+-- alone). The game builds it with MenuUtil.CreateContextMenu(button, ...) and tags it
+-- "MENU_PROFESSIONS_RECIPE_LIST_FAVORITE" (Gethe/wow-ui-source `forever` 28a0b34, WoW Forever
+-- 1.60.1 (71427), Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:62-65; the same
+-- on Retail 12.1.7 ff5f9e7), so Menu.ModifyMenu adds our two entries below a divider, after its
+-- Set Favorite: Add to shopping list and Add to tracker, one craft each (SHOP_ADD / TRACK_ADD, as
+-- the Recipe tree's row menu sends). The game opens that menu only on a learned recipe in local
+-- crafting mode (:63); an unlearned one, should a client open it, gets the two entries disabled,
+-- the tree's rule. Nothing on a header, a linked or guild view, or while stood down; a pick after
+-- the stand-down sends nothing. The callback cannot be taken back (ModifyMenu has no remove), so it
+-- is registered once and gated. `opened` counts the menus it saw for `/tc probe` (forever-probes P15).
+RL.MENU_TAG = "MENU_PROFESSIONS_RECIPE_LIST_FAVORITE"
+local menuHooked = false
+local menuOpened = 0
+
+--- The callback for RL.MENU_TAG: `owner` is the row the menu opened on, `root` its root description.
+function RL.OnRowMenu(owner, root)
+    menuOpened = menuOpened + 1
+    if not running() or type(owner) ~= "table" or type(root) ~= "table" then return end
+    if type(root.CreateButton) ~= "function" or NS.Compat.TradeSkillForeign() then return end
+    local id = recipeOf(owner)
+    if not id then return end
+    local learned = NS.Compat.RecipeLearned(id) == true
+    if type(root.CreateDivider) == "function" then root:CreateDivider() end
+    for _, e in ipairs({ { L["Add to shopping list"], NS.MSG.SHOP_ADD }, { L["Add to tracker"], NS.MSG.TRACK_ADD } }) do
+        local msg = e[2]
+        local b = root:CreateButton(e[1], function()
+            if learned and running() then NS.bus:SendMessage(msg, id, 1) end
+        end)
+        if not learned and type(b) == "table" and type(b.SetEnabled) == "function" then b:SetEnabled(false) end
+    end
+end
+
+--- Register RL.OnRowMenu on the recipe row's menu, once. True once registered; false without
+--- Menu.ModifyMenu (the row keeps the game's menu alone).
+--- @return boolean
+function RL.HookMenu()
+    if menuHooked then return true end
+    menuHooked = NS.Compat.ModifyMenu(RL.MENU_TAG, function(owner, root) RL.OnRowMenu(owner, root) end)
+    if not menuHooked then NS.Debug("List", "Menu.ModifyMenu missing: no TradeCraft entries on the recipe row's menu") end
+    return menuHooked
+end
+
+--- `/tc probe`'s read: whether the menu is hooked, and how many recipe row menus it has seen.
+--- @return boolean, number
+function RL.MenuState() return menuHooked, menuOpened end
 
 --- Whether the row initializer is registered (diagnostics).
 --- @return boolean

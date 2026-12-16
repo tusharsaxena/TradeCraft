@@ -174,7 +174,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (35)
+### test_recipe_list.lua (39)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -211,6 +211,10 @@ Total.
 - recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
 - recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
 - recipe list: every pip draws in one pinned font and size, ×N and a/b alike
+- recipe list: the row's right-click menu gains a divider, Add to shopping list and Add to tracker after the game's own
+- recipe list: the row menu's two entries are gray on an unlearned recipe and send nothing
+- recipe list: the row menu adds nothing on a header, a linked view or while stood down, and its pick after a stand-down sends nothing
+- recipe list: without Menu.ModifyMenu the row menu is left alone and nothing errors
 
 ### test_recipe_list_tip.lua (15)
 
@@ -1074,7 +1078,7 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 35 |
+| test_recipe_list.lua | 39 |
 | test_recipe_list_tip.lua | 15 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
@@ -1122,4 +1126,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **872** |
+| **Total** | **876** |

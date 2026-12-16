@@ -59,8 +59,8 @@ Every surface the two designs name ships, in five layers:
   cache (`NS.Known`), recipe facts (`NS.RecipeFacts`), craftability with the "+N" sub-recipe
   simulation (`NS.Craft`), source classification (`NS.Classify`), the bank and alt counts read from
   Ka0s Loot History or Syndicator (`NS.Holdings`) and the generated mat-category seed.
-- **The Professions window** (M3, M4): a mats pip on each recipe row and the Have mats filter
-  (`NS.RecipeList`); a source badge on each reagent of the selected recipe, its best source on hover,
+- **The Professions window** (M3, M4): a mats pip on each recipe row, the Have mats filter and Add
+  to shopping list and Add to tracker on the row's right-click menu (`NS.RecipeList`, R9-TC1); a source badge on each reagent of the selected recipe, its best source on hover,
   and the "Recipe tree ›" and "Add to shopping list" buttons under them (`NS.ReagentBadges`).
 - **The Recipe tree and the mats bar** (M5, M6): a recipe or an item expanded into its reagents and
   their sub-recipes with the roll-up of what is left to gather and buy (`NS.TreeModel`), drawn by one

@@ -243,3 +243,19 @@ has no caller, and its spell-load wait, `Compat.OnSpellLoad`, was deleted by Lib
 - **Safe default:** each read is existence-checked and secret-guarded, falling back to
   `C_Item.GetItemInfo`'s third answer (cached items only) and the client's `ITEM_QUALITY_COLORS`.
 - **Result:**
+
+### P15. The recipe row's right-click menu
+
+- **Run:** right-click a recipe you know in the Professions window's list, then `/tc probe`; smoke
+  rows ROWS-20 and ROWS-21.
+- **Read:** the `Recipe row menu` line (`hooked, N menus seen`).
+- **The code assumes** (`modules/RecipeList.lua`, R9-TC1) the row's menu is built by
+  `MenuUtil.CreateContextMenu` with the tag `MENU_PROFESSIONS_RECIPE_LIST_FAVORITE`, as Gethe/wow-ui-source's
+  `forever` branch (28a0b34, 1.60.1 build 71427) shows at
+  `Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:62-65`, opened only for a learned
+  recipe in local crafting mode (:63), and that `Menu.ModifyMenu` (`Blizzard_Menu/Menu.lua:2767`)
+  runs our callback after the game's entries with the row as the owner.
+- **Safe default:** without `Menu.ModifyMenu` nothing is registered (`not hooked`) and the menu is
+  the game's alone. `hooked, 0 menus seen` after a right-click means the client's tag differs: the
+  menu stays the game's alone, with no error.
+- **Result:**

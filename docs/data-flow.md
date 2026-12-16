@@ -122,6 +122,17 @@ and unregistered by the stand-down.
   most 8 times, the chip reading plain "Have mats" meanwhile), then runs as AceTimer slices of at
   most 2 ms (`filter` brackets). A new trigger cancels the running pass rather than stacking a
   second, and each pass carries a generation, so a timer from an older pass returns at once.
+- **The row's right-click menu (R9-TC1).** The row's clicks stay the game's (TC-37). Its right-click
+  menu is the game's own, built by `MenuUtil.CreateContextMenu` and tagged
+  `MENU_PROFESSIONS_RECIPE_LIST_FAVORITE` (`RL.MENU_TAG`; WoW Forever 1.60.1's
+  `Blizzard_ProfessionsRecipeList.lua:65`). `Attach` registers `RL.OnRowMenu` on that tag once
+  (`RL.HookMenu`, through `Compat.ModifyMenu`; no undo, so gated). After the game's Set Favorite it
+  adds a divider, **Add to shopping list** (`SHOP_ADD(recipeID, 1)`) and **Add to tracker**
+  (`TRACK_ADD(recipeID, 1)`), the recipe read from the row (`recipeOf`). A recipe not learned gets
+  both disabled (the game opens this menu only on a learned recipe in local crafting mode, so that
+  is a guard); a header, a linked or guild view and a stood-down addon get nothing, and a pick after
+  the stand-down sends nothing. `/tc probe`'s `Recipe row menu` line counts the menus seen
+  (forever-probes P15).
 
 ## The reagent badges (the plan's M4)
 

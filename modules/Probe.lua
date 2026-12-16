@@ -150,6 +150,15 @@ local function hoverPoll()
     return L["%s, hovered recipe %s"]:format(armed and L["armed"] or L["stopped"], id and tostring(id) or L["none"])
 end
 
+-- The recipe row's right-click entries (R9-TC1, forever-probes P15): whether Menu.ModifyMenu took
+-- the callback, and how many recipe row menus it has seen (0 after a right-click: the tag is wrong).
+local function rowMenu()
+    local RL = NS.RecipeList
+    if not (RL and type(RL.MenuState) == "function") then return "missing" end
+    local hooked, n = RL.MenuState()
+    return L["%s, %d menus seen"]:format(hooked and L["hooked"] or L["not hooked"], n)
+end
+
 --- The report's lines, in order (the suite reads them).
 --- @return table
 function PR.Lines()
@@ -163,6 +172,7 @@ function PR.Lines()
     out[#out + 1] = ("  %s: %s"):format(L["Reagent slot fields"], slot)
     for _, row in ipairs(PR.RecipeRows()) do out[#out + 1] = row end
     out[#out + 1] = ("  %s: %s"):format(L["Recipe row hover poll"], hoverPoll())
+    out[#out + 1] = ("  %s: %s"):format(L["Recipe row menu"], rowMenu())
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

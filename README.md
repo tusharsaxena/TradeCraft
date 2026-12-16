@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-872%2F872_passing-green)
+![Tests](https://img.shields.io/badge/Tests-876%2F876_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -68,6 +68,8 @@ the profit.
 The **Have mats** button above Filter dims the recipes you hold no mats for and counts the rest; click again to clear it. With **Ka0s Loot History** (recommended) or Syndicator installed,
 TradeCraft also counts your bank and your other characters. A pale blue `×N` after the name shows how
 many you could make from everything you own, with a bank or alts icon saying where the rest sits.
+Right-click a recipe you know and the game's menu also offers **Add to shopping list** and **Add to
+tracker**, under Set Favorite.
 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb` (or Mining,
 Skinning and so on), with its auction house value marked `AH` (`Gathered · Herb · AH 89c`, in coins) when Auctionator has scanned it,
