@@ -1,0 +1,5 @@
+JOBS verify: PASS (forever only client)
+- JOBS-1 (5099ea5) is docs-only: no test, addon, libs/ or tests/_kit/ change; SUITES untouched; no case weakened.
+- docs/testing.md 'Suite order and --jobs' note accurate: 60 suites in run.lua, T.newAddon/T.bootAddon/T.enableAddon exist in tests/; eol i/lf w/crlf intact.
+- Matrix (KA0S_KIT_CLIENT=forever): serial and --jobs 2,3,4,5,6,7,8,10,13,16,auto(16) all 898 passed / 0 failed / 1 skipped / 899; single-suite sweep --shard 1..60/60 all rc=0, sum 898/0/1; luacheck 0/0; test_matcats OK.
+- Nit: CLAUDE.md green-gate sentence does not carry the --jobs auto line (only docs/testing.md does); test counts unchanged so test-cases.md/badges need no change.
