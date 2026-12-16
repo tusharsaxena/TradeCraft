@@ -157,7 +157,7 @@ and unregistered by the stand-down.
   its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
   It reads `Classify:Sources`, which never loads anything, so a hover never loads ForeverDB; with
   no sources it says "Source needs ForeverDB".
-- **Buttons.** "Recipe tree ›" sends `TREE_TOGGLE(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
+- **Buttons.** "Recipe tree ›" sends `TREE_TOGGLE(recipeID)` and "Add to shopping list" `SHOP_ADD(recipeID, 1)`;
   the Recipe tree (M5) and the shopping list (M7) receive them.
 
 ## The Recipe tree (the plan's M5)
@@ -206,8 +206,8 @@ and unregistered by the stand-down.
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
   recipe card* below), whose reagent card lists the sources in its Sources tab (round 3 R3). The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
-  right). The chrome's action bar holds "Track xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping
-  list" (`SHOP_ADD(recipeID, crafts)`); round 4 took the qty stepper off it, and `View:SetQty`
+  right). The chrome's action bar holds "Add to tracker ×N" (`TRACK_ADD(recipeID, crafts)`) and "Add to
+  shopping list" (`SHOP_ADD(recipeID, crafts)`); round 4 took the qty stepper off it, and `View:SetQty`
   (1..99, 1 at every open) still scales the tree: a recipe root sends that count; an item root
   (whose count is in items) sends its maker at
   ceil(qty / madeMin) crafts, and neither button acts while that maker is not learned. A source
@@ -386,8 +386,8 @@ and unregistered by the stand-down.
   where it's used (disabled with "This row has no item" on an enchant root), Show in Professions (a
   learned recipe, the API present, out of combat, no linked or guild profession open,
   `C.NAV.SHOW_IN_PROFESSIONS`; `C_TradeSkillUI.OpenRecipe` only, refused in combat with one line),
-  link to chat, then on a recipe row (the root, a recipe or an item with a maker) + Shopping list and
-  Track, live where the action bar acts. The shared menu outlives the window, so the window's hide and
+  link to chat, then on a recipe row (the root, a recipe or an item with a maker) Add to shopping list
+  and Add to tracker, live where the action bar acts. The shared menu outlives the window, so the window's hide and
   the stand-down close it (`NS.TreeNav.CloseMenu`), and a pick after the stand-down does nothing.
   Without the library the menu stub answers nil and a right-click does nothing.
 - **Test mode** (any static sample) acts on nothing through these moves (`NS.TreeNav.Live`): no

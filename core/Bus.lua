@@ -77,11 +77,11 @@ NS.MSG = Bus.Catalog(addonName, {
     -- (modules/RecipeTree.lua RT.ToggleFromButton) shows that recipe, or hides when it already
     -- follows it (v0.2.0's M2). Payload: recipeID.
     TREE_TOGGLE       = "Ka0s_TradeCraft_TreeToggle",
-    -- modules/ReagentBadges.lua, the schematic's "+ Shopping list" button (the plan's M4), and the
+    -- modules/ReagentBadges.lua, the schematic's "Add to shopping list" button (the plan's M4), and the
     -- Recipe tree's footer (M5); modules/Shopping.lua (M7) adds the recipe's vendor mats.
     -- Payload: recipeID, qty (integer).
     SHOP_ADD          = "Ka0s_TradeCraft_ShopAdd",
-    -- modules/TreeView.lua, the Recipe tree footer's "Track xN" (the plan's M5); modules/Tracker.lua
+    -- modules/TreeView.lua, the Recipe tree footer's "Add to tracker ×N" (the plan's M5); modules/Tracker.lua
     -- (M7) tracks the recipe. Payload: recipeID, qty (integer).
     TRACK_ADD         = "Ka0s_TradeCraft_TrackAdd",
 })

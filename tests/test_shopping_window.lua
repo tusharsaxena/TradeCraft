@@ -475,7 +475,7 @@ test("shopping window: movable and clamped on screen from its build", function()
     c.done()
 end)
 
-test("shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list", function()
+test("shopping: SHOP_ADD (every Add to shopping list) adds the recipe and opens the list", function()
     -- red under: an add that only prints (round 5, the owner: "+ Shopping list should open the shopping list")
     local c = setup()
     assertFalse(c.NS.ShoppingWindow.IsShown(), "precondition")

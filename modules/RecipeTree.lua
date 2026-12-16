@@ -81,8 +81,8 @@ local _, NS = ...
 -- THE CHROME (v0.2.0's M3) is NS.TreeChrome's: the title `TradeCraft - Recipe Tree` in both
 -- placements, the marks shop · fold · dock · lock · settings · close (round 3 R2 removed the swap mark;
 -- R4 retired the second tree it opened), the test strip, the column header
--- Reagent / Source / Have (modules/TreeRows.lua), the action bar (Track and
--- + Shopping list; round 4 took the stepper off it) and the library Footer (the roll-up left, the version right). The shop
+-- Reagent / Source / Have (modules/TreeRows.lua), the action bar (Add to tracker and
+-- Add to shopping list; round 4 took the stepper off it) and the library Footer (the roll-up left, the version right). The shop
 -- mark (the window redo's decision 10) opens or closes the shopping list (NS.ShoppingWindow.Toggle);
 -- its art is `cart`, restored from the vendored tag; its `$` glyph shows only if the art were pending.
 -- The fold mark (round 3 R2) folds the right pane away and back (RT.Fold); its art is the declared

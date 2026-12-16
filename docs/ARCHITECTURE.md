@@ -61,7 +61,7 @@ Every surface the two designs name ships, in five layers:
   Ka0s Loot History or Syndicator (`NS.Holdings`) and the generated mat-category seed.
 - **The Professions window** (M3, M4): a mats pip on each recipe row and the Have mats filter
   (`NS.RecipeList`); a source badge on each reagent of the selected recipe, its best source on hover,
-  and the "Recipe tree ›" and "+ Shopping list" buttons under them (`NS.ReagentBadges`).
+  and the "Recipe tree ›" and "Add to shopping list" buttons under them (`NS.ReagentBadges`).
 - **The Recipe tree and the mats bar** (M5, M6): a recipe or an item expanded into its reagents and
   their sub-recipes with the roll-up of what is left to gather and buy (`NS.TreeModel`), drawn by one
   view (`NS.TreeView`) in one window, the Recipe tree (`NS.RecipeTree`, v0.2.0's M2), a child of
@@ -111,7 +111,7 @@ Every surface the two designs name ships, in five layers:
   separate used-in window (M4) and its back and forward retired with round 3 R4. A Recipe tree row's
   moves (`NS.TreeNav`): Ctrl-click and the row menu's first row show where its
   item is used (`TN.ShowUsedIn`), Shift-click links the item, and the menu offers Show where it's used,
-  Show in Professions, Link to chat, + Shopping list and Track. Test mode's sample acts on nothing
+  Show in Professions, Link to chat, Add to shopping list and Add to tracker. Test mode's sample acts on nothing
   through any of them (`NS.TreeNav.Live`).
 - **The extras** (M7, M8): the item tooltip's block (`NS.Tooltip`), the shopping list and its
   window beside the merchant (`NS.Shopping`, `NS.ShoppingWindow`, `TradeCraft - Shopping List` on the

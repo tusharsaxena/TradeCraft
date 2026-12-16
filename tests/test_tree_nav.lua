@@ -294,7 +294,7 @@ end)
 
 -- ── the menu ────────────────────────────────────────────────────────────────────────────────
 
-test("tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, + Shopping list, Track", function()
+test("tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, Add to shopping list, Add to tracker", function()
     -- red under: the client's own menu, rows in another order, Show in Professions for an unlearned
     -- recipe, or shopping and tracking offered on a reagent
     local c = setup()
@@ -313,7 +313,7 @@ test("tree nav: the right-click menu offers Show where it's used, Show in Profes
     local labels = {}
     for i, r in ipairs(rows) do labels[i] = r.label end
     assertEqual(table.concat(labels, " · "), table.concat({ L["Show where it's used"], L["Show in Professions"],
-        L["Link to chat"], L["+ Shopping list"], L["Track"] }, " · "), "its labels")
+        L["Link to chat"], L["Add to shopping list"], L["Add to tracker"] }, " · "), "its labels")
     assertTrue(menus[1].anchor == root.frame, "opened on the row")
     assertTrue(menus[1].opts.cursor == true and menus[1].opts.owner == "TradeCraft", "at the pointer, owned")
     rightClick(rowFor(RT.View(), I.herb))
@@ -429,7 +429,7 @@ test("tree nav: a window's hide closes its row menu; a stood-down menu row does 
     pro.onClick("professions", pro)
     shop.onClick("shop", shop)
     assertEqual(#calls, 0, "an orphaned Show in Professions does nothing")
-    assertTrue(c.got.SHOP_ADD == nil, "nor + Shopping list")
+    assertTrue(c.got.SHOP_ADD == nil, "nor Add to shopping list")
     assertFalse(NS.TreeNav.ShowInProfessions(I.dagger), "refused while stood down")
     c.done()
 end)
@@ -451,7 +451,7 @@ test("tree nav: Show in Professions is absent while a linked or guild profession
     c.done()
 end)
 
-test("tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned", function()
+test("tree nav: a Recipe tree item root offers Add to tracker and Add to shopping list on its maker while it is learned", function()
     -- red under: an item root's menu missing the rows its action bar acts on
     local c = setup()
     local NS = c.NS

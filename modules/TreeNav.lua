@@ -11,7 +11,7 @@ local addonName, NS = ...
 -- marks (round 3 R4, pending the owner).
 --
 -- THE MENU (TreeNav.MenuRows, opened by a right-click through LibKa0s-Widgets' ContextMenu at the
--- pointer): Show where it's used · Show in Professions · Link to chat · + Shopping list · Track.
+-- pointer): Show where it's used · Show in Professions · Link to chat · Add to shopping list · Add to tracker.
 -- Show in Professions is offered only for a known recipe, with C_TradeSkillUI.OpenRecipe present,
 -- out of combat and while C.NAV.SHOW_IN_PROFESSIONS holds (the kill switch, plan D9); it is the one
 -- documented selection call (NS.Compat.OpenRecipe) and nothing else. Shopping and tracking are
@@ -124,7 +124,7 @@ function TN.IsRecipeRow(node)
     return node.depth == -1 or node.root == true
 end
 
---- The recipe `node`'s Track and + Shopping list act on, or nil, as the action bar does: a recipe root
+--- The recipe `node`'s Add to tracker and Add to shopping list act on, or nil, as the action bar does: a recipe root
 --- always; an item root's maker only while learned.
 --- @return number|nil
 function TN.Action(node)
@@ -166,9 +166,9 @@ function TN.MenuRows(node, view)
                         onClick = function() TN.Link(node) end }
     if TN.IsRecipeRow(node) then
         local id = TN.Action(node)
-        rows[#rows + 1] = { value = "shop", label = L["+ Shopping list"], disabled = id == nil,
+        rows[#rows + 1] = { value = "shop", label = L["Add to shopping list"], disabled = id == nil,
                             onClick = function() send(NS.MSG.SHOP_ADD, id) end }
-        rows[#rows + 1] = { value = "track", label = L["Track"], disabled = id == nil,
+        rows[#rows + 1] = { value = "track", label = L["Add to tracker"], disabled = id == nil,
                             onClick = function() send(NS.MSG.TRACK_ADD, id) end }
     end
     return rows

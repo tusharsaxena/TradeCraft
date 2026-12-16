@@ -68,7 +68,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   (342 px folded) is the player's own way to keep it on a narrow screen.
 - The Recipe tree's fold mark draws the declared `chevron-left` (open) and `chevron-right` (folded):
   the mockup's split-pane icon is not in the LibKa0s icon catalog, so the chevrons stand in, pending
-  the owner's ruling (round 3 R2). With the pane folded the `+ Shopping list` button reads `+ List`.
+  the owner's ruling (round 3 R2). With the pane folded the `Add to shopping list` button reads `Add to list`.
 - `transfer` stays declared on CLAUDE.md's icons line and shipped under `libs/` after the Recipe
   tree's swap mark went (round 3 R2) and the used-in window with its own swap mark retired (R4):
   nothing draws it now, but pruning `media/icons` is a `libs/` edit, left to the next re-vendor.

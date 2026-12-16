@@ -287,7 +287,7 @@ Total.
 - tree model: a mat root is one band with no children, keyed m<id>
 - tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them
 
-### test_tree_view.lua (17)
+### test_tree_view.lua (18)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -300,6 +300,7 @@ Total.
 - tree view: fullDB never, the base load deferred by combat redraws the tree
 - tree view: a view opened in combat and closed before it ends loads when it is shown again
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
+- tree view: every Add to button's longest face fits its width at 6 px a character plus 16 (R9-TC2)
 - tree view: a limited vendor line carries its stock
 - tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing
 - tree view: a recipe root's craft counts lead its card, not the one-line status
@@ -410,7 +411,7 @@ Total.
 - tree chrome: the footer is the library Footer, the roll-up left and v<version> right
 - tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
 - tree chrome: the Footer's pixel watch stops at our window (LibKa0s#132)
-- tree chrome: the action bar holds Track ×N and + Shopping list, no stepper, sending TRACK_ADD and SHOP_ADD
+- tree chrome: the action bar holds Add to tracker ×N and Add to shopping list, no stepper, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
 ### test_tree_fold.lua (9)
@@ -434,12 +435,12 @@ Total.
 - tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
 - tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled
 - tree nav: Shift-click links to chat and opens nothing
-- tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, + Shopping list, Track
+- tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, Add to shopping list, Add to tracker
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
 - tree nav: test mode acts on nothing through the menu or Ctrl-click
 - tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
 - tree nav: Show in Professions is absent while a linked or guild profession is open
-- tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
+- tree nav: a Recipe tree item root offers Add to tracker and Add to shopping list on its maker while it is learned
 - tree rows: a reagent's Ctrl-click selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's Ctrl-click opens the mat view of its made item
 - tree rows: folded, a reagent's Ctrl-click and the mat view unfold the right pane and show the Used in list
 - mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line
@@ -734,7 +735,7 @@ Total.
 - shopping window: its title bar drags it, never locked, and the drop is remembered per character
 - shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant
 - shopping window: movable and clamped on screen from its build
-- shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list
+- shopping: SHOP_ADD (every Add to shopping list) adds the recipe and opens the list
 - shopping window: each row's − + × under the pointer change the need and remove
 - shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden
 - shopping: SHOP_ADD that adds nothing opens no list
@@ -1077,7 +1078,7 @@ Total.
 | test_recipe_list_tip.lua | 15 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
-| test_tree_view.lua | 17 |
+| test_tree_view.lua | 18 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 26 |
@@ -1121,4 +1122,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **871** |
+| **Total** | **872** |

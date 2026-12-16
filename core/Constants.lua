@@ -101,16 +101,18 @@ C.ICONS_PENDING = {}
 -- accent edge at its left (modules/TreeRows.lua, round 4; the window redo's go column and its ↗ mark
 -- went with round 4 too); and the least width
 -- a detail line keeps for its name, so a long right-hand value and note are cut before the name is
--- (modules/TreeView.lua). Round 3 R2: the `+ Shopping list` button's width while the right pane is
--- folded away (it reads `+ List`). Round 4: the right pane's hairline (the window border's width
+-- (modules/TreeView.lua). Round 3 R2: the `Add to shopping list` button's width while the right pane is
+-- folded away (it reads `Add to list`). Round 9 (R9-TC2) renamed the buttons and sized them at
+-- 6 px a character of the longest face plus 16 px (`Add to tracker ×99`, `Add to shopping list`,
+-- `Add to list`), the small button font's widest run, so no face is cut. Round 4: the right pane's hairline (the window border's width
 -- and color) between the panes, SPLIT_GAP px clear each side; R2's 2 px black divider is gone.
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14,
-    LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112,
+    LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 124, SHOP_W = 136,
     QTY_MAX = 99, PAD = 6, GAP = 4, SPLIT_GAP = 8,
     -- COL_HAVE_WIDE: the Have column with room for the bank/alts chip (TradeCraft #1, #3).
     COL_SOURCE = 72, COL_HAVE = 56, COL_HAVE_WIDE = 88, ACTION_H = 26, HEADER_H = 20, SEL_EDGE = 3, NAME_MIN_W = 120,
-    SHOP_W_FOLDED = 60, HAIRLINE_W = 1, CTL = 14, CTL_ART = 9, CTL_GAP = 2,
+    SHOP_W_FOLDED = 82, HAIRLINE_W = 1, CTL = 14, CTL_ART = 9, CTL_GAP = 2,
 }
 -- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px. The body is
 -- 1 px in from each side (the chrome's BodyWidth), so the folded pane draws 328 px with PAD each side.
@@ -242,11 +244,12 @@ C.RECIPE_LIST = {
 -- slot's Name (the Name is 36 px high and centered in the 50 px slot, so -6 puts the badge across
 -- the slot's bottom 1..13 px: inside the slot, overlapping the bottom 6 px of Name's box, which a
 -- three-line name can reach; smoke row BADGES-1); the fallback offsets from the
--- slot's bottom-left when it has no Name (the Name sits 46 px in); the two buttons' size, their gap
--- below the block they hang under (the Reagents block or Auctionator's frame) and between them.
+-- slot's bottom-left when it has no Name (the Name sits 46 px in); the two buttons' size (SHOP_W fits
+-- `Add to shopping list` by C.TREE's rule, R9-TC2), their gap below the block they hang under (the
+-- Reagents block or Auctionator's frame) and between them.
 C.BADGES = {
     H = 12, PAD = 2, DROP = -6, X = 46, Y = 1,
-    TREE_W = 92, SHOP_W = 112, BTN_H = 20, BTN_GAP = 6, BTN_SPACING = 6,
+    TREE_W = 92, SHOP_W = 136, BTN_H = 20, BTN_GAP = 6, BTN_SPACING = 6,
 }
 
 -- The category order (the design spec's §6.2, the plan's Global Constraints): the mats bar's
