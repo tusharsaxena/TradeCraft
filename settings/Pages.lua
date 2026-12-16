@@ -57,6 +57,15 @@ local function listRows()
     M.bool("list.elsewhere", P.list.elsewhere, L["Count the bank and alts"], elsewhereTip,
         M.with(at, { disabledIf = function() return NS.Holdings:Source() == nil end,
                      onChange = function() NS.Holdings:Changed(); listChanged() end }))
+    -- Who styles the recipe rows beside EllesmereUI's restyle (R9-TC4, modules/ProfessionChoice.lua):
+    -- live only while EllesmereUI could restyle the window; a change writes its Profession Tabs
+    -- option and offers a reload where it changed.
+    M.pick("profession.owner", P.profession.owner,
+        M.choices{ "ask", L["Ask when the window opens"], "tradecraft", L["TradeCraft"], "ellesmere", L["EllesmereUI"] },
+        L["Profession window"],
+        L["Who styles the Professions window's recipe rows while EllesmereUI's profession restyle is installed. TradeCraft: its craftable count, name color and profit; EllesmereUI's Profession Tabs option goes off (account-wide, after a reload). EllesmereUI: its recipe icons, difficulty dot and skill-up chance; TradeCraft paints no rows but keeps its row tooltip, badges, tree, shopping list and tracker."],
+        M.with(at, { disabledIf = function() return not NS.Compat.EllesmereProfessionsAvailable() end,
+                     onChange = function(v) NS.ProfessionChoice.Apply(v) end }))
 end
 
 local function treeRows()

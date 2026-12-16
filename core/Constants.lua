@@ -46,6 +46,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
 --   follower   the Recipe tree's 1x1 follower (modules/RecipeTree.lua), parented to ProfessionsFrame
 --              so its OnShow / OnHide track the host; it draws nothing
+--   T6 dialog  the profession window chooser (modules/ProfessionChooser.lua, R9-TC4), DIALOG, toplevel,
+--              clamped: a question the player answers, over the Professions window and the tree
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
@@ -53,7 +55,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 C.LAYERS = {
     -- TRACKER (round 5b, the owner): the tracker HUD at HIGH, over the Recipe tree; an accepted
     -- deviation from frame-layering-§1's T1 (docs/ARCHITECTURE.md, Documented deviations).
-    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH", TRACKER = "HIGH" },
+    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH", TRACKER = "HIGH", DIALOG = "DIALOG" },
     LEVEL  = { CONTENT = 2, SLOT_TEXT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
@@ -106,6 +108,18 @@ C.ICONS_PENDING = {}
 -- 6 px a character of the longest face plus 16 px (`Add to tracker ×99`, `Add to shopping list`,
 -- `Add to list`), the small button font's widest run, so no face is cut. Round 4: the right pane's hairline (the window border's width
 -- and color) between the panes, SPLIT_GAP px clear each side; R2's 2 px black divider is gone.
+-- The profession window chooser (modules/ProfessionChooser.lua, R9-TC4): its name, width, padding, the
+-- gap between its two cards, a card's width and height, the intro's and footer line's heights, a
+-- preview row's height, where a TradeCraft sample row's name starts (room for a two-digit pip left of
+-- it, as the pip sits over the client's SkillUps column), and EllesmereUI's row as its DecorateRow lays it out
+-- (EUI_BlizzardSkin_ProfessionTabs.lua:564-584): the 14 px icon 2 px right of SkillUps, the name
+-- 4 px on, the 34 px chance at RIGHT -4 and the 6 px dot 4 px left of it; the buttons' size.
+C.CHOOSER = {
+    NAME = "TradeCraftProfessionChooser", W = 640, PAD = 14, GAP = 12, CARD_W = 300, CARD_H = 318,
+    INTRO_H = 44, FOOT_H = 16, ROW_H = 20, LABEL_X = 30, EUI_ICON_X = 19, EUI_ICON = 14, EUI_NAME_GAP = 4,
+    EUI_PCT_W = 34, EUI_PCT_PAD = 4, EUI_DOT = 6, EUI_DOT_GAP = 4, BTN_W = 150, BTN_H = 22, CARD_PAD = 10,
+}
+
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14,
     LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 124, SHOP_W = 136,

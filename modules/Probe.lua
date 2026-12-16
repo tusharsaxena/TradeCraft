@@ -176,6 +176,13 @@ function PR.Lines()
     -- R9-TC3 (forever-probes P16): whether the recipe rows step aside for EllesmereUI's restyle.
     out[#out + 1] = ("  %s: %s"):format(L["EllesmereUI profession restyle"],
         NS.Compat.EllesmereProfessions() and L["on"] or L["off"])
+    -- R9-TC4 (forever-probes P16): the profile's choice, whether EllesmereUI could restyle the window
+    -- and its Profession Tabs option as stored now (a change waits for a reload).
+    local PC = NS.ProfessionChoice
+    out[#out + 1] = ("  %s: %s"):format(L["Profession window choice"], L["%s, rows %s, EllesmereUI available %s, Profession Tabs %s"]:format(
+        PC and PC.Owner() or "missing", PC and PC.RowMode() or "missing",
+        NS.Compat.EllesmereProfessionsAvailable() and L["yes"] or L["no"],
+        NS.Compat.EllesmereTabs() and L["on"] or L["off"]))
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

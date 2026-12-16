@@ -11,6 +11,7 @@ globals = {
   "StaticPopupDialogs",          -- the reset confirmations (settings/General.lua, settings/Pages.lua)
   "BINDING_HEADER_TRADECRAFT",   -- the key binding's category title (modules/RecipeTree.lua)
   "UISpecialFrames",             -- Escape closes the Recipe tree window (modules/RecipeTree.lua)
+  "EllesmereUIDB",               -- EllesmereUI's Profession Tabs option, the profile's choice (R9-TC4, Compat.SetEllesmereTabs)
 }
 
 read_globals = {
@@ -26,7 +27,9 @@ read_globals = {
   "ScrollBoxListMixin",          -- the row initializer's event, for its stand-down unregister
   "Menu",                        -- the recipe row's right-click entries (R9-TC1, Compat.ModifyMenu)
   -- EllesmereUI's profession restyle, read only (R9-TC3, Compat.EllesmereProfessions)
-  "EllesmereUI", "EllesmereUIDB", "EUI_CLIENT_BLOCKED",
+  "EllesmereUI", "EUI_CLIENT_BLOCKED",
+  -- the reload the Profession Tabs change waits for (R9-TC4, Compat.ReloadUI)
+  "ReloadUI",
   -- the reagent badges (the plan's M4): the post-hook, the form's callback event, Auctionator's
   -- frame under the reagents (read, never written) and the detail line's map reads
   "hooksecurefunc", "EventRegistry", "IsAltKeyDown", "IsShiftKeyDown", "IsControlKeyDown",
@@ -105,6 +108,8 @@ files["modules/MatsBarSlot.lua"]  = { ignore = { "212/self" } }
 files["modules/ReagentBadges.lua"] = { ignore = { "212/self" } }
 -- the dispatched OnCardZoneChanged and OnCardSourceChanged
 files["modules/RecipeCard.lua"]   = { ignore = { "212/self" } }
+-- the dispatched OnChoiceRegen
+files["modules/ProfessionChoice.lua"] = { ignore = { "212/self" } }
 -- NS.RecipeFacts:Get / :MakersOf / :Invalidate / :Version
 files["modules/RecipeFacts.lua"]  = { ignore = { "212/self" } }
 -- NS.RecipeList:Hook / :Attach / :IsAttached / :Repaint / :SetFilter / :IsFilterOn, and OnRecipeListSource

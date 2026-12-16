@@ -190,6 +190,7 @@ local function reloadProfile()
     NS.Waypoint:ApplySettings()
     NS.Tracker.Refresh()        -- its lock mark reads tracker.locked from the new profile
     NS.ShoppingWindow.ApplyFold()   -- shop.minimized from the new profile (MIN-TC)
+    NS.ProfessionChoice.ProfileChanged()   -- the new profile's profession.owner written back (R9-TC4)
     if NS.Helpers and NS.Helpers.RefreshAllPanels then NS.Helpers.RefreshAllPanels() end
     NS.MaybeShowSkinPicker()
 end
@@ -224,5 +225,6 @@ function addon:OnEnable()
         runAll(NS.STAND_UP)
     end
     NS.MatsBar.ApplySettings()
+    NS.ProfessionChoice.Login()   -- EllesmereUI's restyle read for the session, the choice written back (R9-TC4)
     NS.MaybeShowSkinPicker()
 end

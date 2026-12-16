@@ -28,6 +28,11 @@ NS.defaults = {
         -- `elsewhere`: count the bank and alts through Loot History or Syndicator (TradeCraft #1, #3;
         -- modules/Holdings.lua), on by default; nothing without one of them.
         list = { pips = true, filterMode = "dim", elsewhere = true },
+        -- Who styles the Professions window's recipe rows while EllesmereUI's profession restyle could
+        -- run too (R9-TC4, modules/ProfessionChoice.lua): "ask" (the chooser opens the first time the
+        -- window does), "tradecraft" (EllesmereUI's Profession Tabs option kept off) or "ellesmere"
+        -- (it kept on; TradeCraft stops painting the rows). Per profile, written back at every login.
+        profession = { owner = "ask" },
         -- The Recipe tree (the plan's M5): docked beside the Professions window, how deep sub-recipes
         -- expand, when ForeverDB_Full loads ("tree": on the tree's first open, out of combat; or
         -- "never"), the predicted yield, and Alt+click on an item link opening it (v0.1.0); whether the

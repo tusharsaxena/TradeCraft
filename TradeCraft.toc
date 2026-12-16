@@ -173,6 +173,12 @@ modules\Shopping.lua
 modules\ShoppingWindow.lua
 modules\TrackerRows.lua
 modules\Tracker.lua
+# LOAD-BEARING: NS.ProfessionChoice (who styles the recipe rows beside EllesmereUI, R9-TC4) defines its
+# reload popup in StaticPopupDialogs and appends an NS.FEATURE_EVENTS row, its handler on NS.addon and a
+# stand-down step at FILE SCOPE, so it follows core\TradeCraft.lua. NS.ProfessionChooser (its window)
+# is conventional, built on first need.
+modules\ProfessionChoice.lua
+modules\ProfessionChooser.lua
 # Conventional: NS.Probe, `/tc probe`'s report, read at call time.
 modules\Probe.lua
 # Conventional: the DebugLog descriptor asks for its sections at RUN time.

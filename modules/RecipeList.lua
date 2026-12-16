@@ -123,7 +123,8 @@ local job, slice          -- the filter's running pass and its pending AceTimer 
 local gen = 0             -- the pass generation: a timer from an older one returns at once
 local waits = 0           -- how often this pass has waited for the list to be ready
 local count               -- the last finished pass's count, nil while none is current
-local euiOn = false       -- EllesmereUI's profession restyle (R9-TC3), read on each repaint and the list's show
+local euiOn = false       -- EllesmereUI's restyle draws and TradeCraft steps aside (R9-TC3), read on each repaint
+local bare = false        -- EllesmereUI styles the rows (the profile chose it, R9-TC4): TradeCraft paints none
 
 -- ── brackets and reads ──────────────────────────────────────────────────────────────────────
 
@@ -430,7 +431,7 @@ end
 
 -- The tooltip's title: the row's name, then its pip when one shows, fitted to `inner`.
 local function tipTitle(row, d, tip, inner)
-    local e = d.pip:IsShown() and d.pip.eval or nil
+    local e = (d.pip:IsShown() or bare) and d.pip.eval or nil
     local name = (row.Label and row.Label:GetText()) or L["Unknown"]
     local suffix = (e and pipStyle(e)) and L["%s (%s)"]:format("", pipText(e)) or ""
     return RL.Fit(name, suffix, inner, measurer(tipLine(tip, 1), "GameTooltipHeaderText"))
@@ -646,7 +647,9 @@ end
 -- ── the row decoration ──────────────────────────────────────────────────────────────────────
 
 -- Our holder over the row, the dim (left edge to the Label's right end) and the pip left of the Label.
-local function decorate(row)
+-- `sample` (the chooser's preview, R9-TC4) keeps the row out of `deco`: no poll, repaint or
+-- stand-down ever reaches it.
+local function decorate(row, sample)
     local label = row.Label
     local holder = CreateFrame("Frame", nil, row)
     holder:SetAllPoints(row)
@@ -677,7 +680,7 @@ local function decorate(row)
     hint:Hide()
     local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, profit = profit,
                 hint = hint, label = label, pipEui = false }
-    deco[row] = d
+    if not sample then deco[row] = d end
     return d
 end
 
@@ -755,7 +758,8 @@ paintName = function(row, d)
     local label = row.Label
     showCount(row, d, not (running() and d.holder:IsShown() and d.pip:IsShown()))
     if not (label and type(label.SetTextColor) == "function") then return end
-    local token = running() and d.holder:IsShown() and d.recipeID and RL.DiffToken(d.recipeID)
+    -- R9-TC4: never with EllesmereUI styling the rows (its SetLabelFontColors hook paints the name).
+    local token = not bare and running() and d.holder:IsShown() and d.recipeID and RL.DiffToken(d.recipeID)
     if not token then return restoreName(row, d) end
     local cur = labelColor(label)
     if not same(cur, d.ours) then d.host = cur end   -- the client's color, not one we painted
@@ -816,11 +820,13 @@ end
 
 local function showPip(d, e)
     local tokens = pipStyle(e)
-    if not tokens or NS.GetSetting("list.pips") ~= true then
+    -- R9-TC4: with EllesmereUI styling the rows the pip is not drawn, but the tooltip's title keeps it.
+    d.pip.eval, d.pip.recipeID = (bare and tokens) and e or nil, d.recipeID
+    if not tokens or bare or NS.GetSetting("list.pips") ~= true then
         d.pip:Hide()
         return
     end
-    d.pip.eval, d.pip.recipeID = e, d.recipeID
+    d.pip.eval = e
     pinFont(d.text)
     d.text:SetText(pipText(e))
     tintText(d.text, RL.PipToken(d.recipeID, e))
@@ -836,7 +842,7 @@ end
 local function showProfit(d)
     -- R9-TC3: under EllesmereUI's restyle its dot and chance column hold the row's right; the profit
     -- stays in the row's tooltip (and EllesmereUI's own Most profitable list).
-    local p = not euiOn and NS.GetSetting("list.pips") == true and NS.RecipeCard.Profit(d.recipeID) or nil
+    local p = not (euiOn or bare) and NS.GetSetting("list.pips") == true and NS.RecipeCard.Profit(d.recipeID) or nil
     if not (p and p.best) then
         d.profit:SetText("")   -- the hint anchors on it: no width while hidden
         d.profit:Hide()
@@ -850,7 +856,7 @@ end
 -- The owned-crafts hint (RL.Owned): `<marks>×N` in tc.elsewhere, with pips on and a source.
 local function showHint(d)
     local owned, marks
-    if NS.GetSetting("list.pips") == true then owned, marks = RL.Owned(d.recipeID) end
+    if not bare and NS.GetSetting("list.pips") == true then owned, marks = RL.Owned(d.recipeID) end
     if not owned then
         d.hint:Hide()
         return
@@ -901,6 +907,35 @@ local function paintRow(row, data)
     d.holder:Show()
     skillUpsMouse(row, d, false)
     paintName(row, d)
+end
+
+--- Paint a sample row as TradeCraft paints a recipe row (R9-TC4, the chooser's preview): `row` is a
+--- Button with a `Label`, `s` = { eval (a Craft evaluation), token (the difficulty token), profit
+--- (copper per craft, or nil) }. The same decoration, pip, profit and name paint as a real row, in
+--- the skin's colors; the row stays out of the list's side table. Answers the decoration.
+--- @return table
+function RL.PaintSample(row, s)
+    local d = rawget(row, "__tcSample") or decorate(row, true)
+    rawset(row, "__tcSample", d)
+    local tokens = pipStyle(s.eval) or SHOWN.partial
+    pinFont(d.text)
+    d.text:SetText(pipText(s.eval))
+    tintText(d.text, s.token or tokens.fg)
+    tintFill(d.bg, tokens.bg)
+    d.pip:SetWidth(math.max(LIST.PIP_MIN_W, (NS.Compat.TextWidth(d.text, true) or 0) + 2 * LIST.PIP_PAD))
+    d.pip:Show()
+    if s.profit then
+        d.profit:SetText(NS.TreeCard.Coins(s.profit))
+        tintText(d.profit, s.profit < 0 and "sem.danger" or "text.body")
+        d.profit:Show()
+    else
+        d.profit:Hide()
+    end
+    d.dim:Hide()
+    d.hint:Hide()
+    if d.label and s.token then tintText(d.label, s.token) end
+    d.holder:Show()
+    return d
 end
 
 -- The ScrollBox's initializer. The live ScrollUtil wrapper calls back (owner, frame, elementData),
@@ -1061,6 +1096,8 @@ local function onListShow()
     RL:Repaint()
     restartPass()
     arm()
+    -- R9-TC4: the first open of the window on a profile that has not chosen asks who styles the rows.
+    if running() and NS.ProfessionChoice then NS.ProfessionChoice.MaybeAsk() end
 end
 
 --- Hang on the open recipe list: the row initializer, the chip, the list's OnShow. Once; true when
@@ -1080,6 +1117,7 @@ function RL:Hook()
     buildWatcher(l)
     arm()
     if type(l.HookScript) == "function" then l:HookScript("OnShow", onListShow) end
+    if listShown() and NS.ProfessionChoice then NS.ProfessionChoice.MaybeAsk() end   -- hooked while open
     NS.Debug("List", "recipe list attached")
     return true
 end
@@ -1164,7 +1202,8 @@ local function repaintRows() box:ForEachFrame(paintRow) end
 --- rows are skipped while the list is hidden; its OnShow repaints them.
 function RL:Repaint()
     if not box or not running() then return end
-    euiOn = NS.Compat.EllesmereProfessions()
+    local mode = NS.ProfessionChoice and NS.ProfessionChoice.RowMode() or "tradecraft"
+    euiOn, bare = mode == "aside", mode == "bare"
     paintChip()
     if not listShown() then return end
     bracket("rows", repaintRows)

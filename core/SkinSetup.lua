@@ -278,6 +278,8 @@ function NS.MaybeShowSkinPicker()
         return nil
     end
     if NS.Compat.InCombatLockdown() then return nil end
+    -- R9-TC4: the profession window chooser goes first; its close offers this picker again.
+    if NS.ProfessionChoice and NS.ProfessionChoice.Holding() then return nil end
     return O.SkinPicker(pickerSpec())
 end
 

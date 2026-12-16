@@ -101,6 +101,14 @@ Kit.skinValues = {
         { file = "modules/TreeCardBar.lua", substring = "base:SetColorTexture(1, 1, 1, 1)",
           why = "the white base of the bar's gloss, shade and needle glow, tinted by its gradient in the tc.barGlossHi / tc.barGlossLo / tc.barNeedleGlow tokens",
           category = "white base for tinting" },
+        -- R9-TC4: the chooser's EllesmereUI preview copies EllesmereUI's own colors (its difficulty
+        -- dots and muted chance, EUI_BlizzardSkin_ProfessionTabs.lua), which follow no Ka0s skin
+        { file = "modules/ProfessionChooser.lua", substring = "local EUI_DIFF = {",
+          why = "EllesmereUI's difficulty dot colors, copied so its preview shows its look, not a Ka0s skin's",
+          cause = "R9-TC4" },
+        { file = "modules/ProfessionChooser.lua", substring = "local EUI_MUTED = {",
+          why = "EllesmereUI's muted gray for its chance column, copied for the same preview",
+          cause = "R9-TC4" },
     },
 }
 
@@ -127,6 +135,9 @@ Kit.skinSwitch = {
             if NS.IsTestMode() then NS.ToggleTestMode() end
             NS.RecipeTree.Hide()
         end },
+        { name = "the profession window chooser", build = function()
+            return NS.ProfessionChooser.Show()
+        end, reset = function() NS.ProfessionChooser.Hide(true) end },
         { name = "the shopping window", build = function()
             NS.ShoppingWindow.Show({})
             return NS.ShoppingWindow.Frame()
@@ -163,6 +174,8 @@ Kit.run{
         -- the recipe-list pips and the Have mats filter (the plan's M3), on the data core's fixture
         "test_recipe_list",
         "test_recipe_list_tip",
+        -- who styles the recipe rows beside EllesmereUI's restyle, and its chooser (round 9, R9-TC4)
+        "test_profession_choice",
         -- the reagent source badges and the schematic's two buttons (the plan's M4)
         "test_reagent_badges",
         -- the Recipe tree: its model, its view (the plan's M5) and its one window, docked or floating
