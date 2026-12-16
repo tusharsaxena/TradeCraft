@@ -273,4 +273,6 @@ has no caller, and its spell-load wait, `Compat.OnSpellLoad`, was deleted by Lib
   name 4 px past it, a 34 px chance at the row's `RIGHT -4` and a 6 px dot 4 px left of it.
 - **Safe default:** anything missing or erroring reads `off`, and the rows keep TradeCraft's own
   layout (the profit at the right, the pip left of the name).
+- **Answer (owner, 2026-12-16, Forever, `/tc probe` after a reload):** `EllesmereUI profession restyle: on`
+  with the owner's EllesmereUI install. The row layout itself is ROWS-22's to confirm.
 - **Result:**
