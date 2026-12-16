@@ -134,8 +134,8 @@ test("migration: waypoint.arrow = false folds into waypoint.provider = chat, the
     } }
     iNS.addon:OnInitialize()
     local p = _G.TradeCraftDB.profiles
-    assertEqual(iNS.SCHEMA_VERSION, 5, "the code's target is 5")
-    assertEqual(iNS.db.global.schemaVersion, 5, "stamped 5")
+    assertTrue(iNS.SCHEMA_VERSION >= 5, "the code's target is 5 or later")
+    assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION, "stamped at the target")
     assertEqual(p.Off.waypoint.provider, "chat", "arrow off: chat only")
     assertEqual(p.Off.waypoint.arrow, nil, "the old key retired")
     assertEqual(p.On.waypoint.provider, nil, "arrow on: the default (TomTom, else the arrow)")
@@ -149,5 +149,30 @@ test("migration: waypoint.arrow = false folds into waypoint.provider = chat, the
     iNS.SetByPath("waypoint.provider", "arrow")   -- the player's choice after the step
     iNS:RunMigrations()
     assertEqual(iNS.GetSetting("waypoint.provider"), "arrow", "a second run leaves the player's choice")
+    _G.TradeCraftDB = nil
+end)
+
+test("migration: every profile reads profession.owner ask after the update, a stray value is dropped, and the runner stamps 6 (R9-TC4)", function()
+    -- red under: an existing profile never asked who styles the recipe rows, or an unknown stored value
+    -- reaching the chooser's gate
+    local iNS = T.newAddon()
+    _G.TradeCraftDB = { global = { schemaVersion = 5 }, profiles = {
+        Old   = { list = { pips = true } },
+        Stray = { profession = { owner = "skillet" } },
+        Chose = { profession = { owner = "ellesmere" } },
+    } }
+    iNS.addon:OnInitialize()
+    local p = _G.TradeCraftDB.profiles
+    assertEqual(iNS.SCHEMA_VERSION, 6, "the code's target is 6")
+    assertEqual(iNS.db.global.schemaVersion, 6, "stamped 6")
+    assertEqual(p.Stray.profession.owner, nil, "a stray value dropped")
+    assertEqual(p.Chose.profession.owner, "ellesmere", "a choice kept")
+    iNS.db:SetProfile("Old")
+    assertEqual(iNS.GetSetting("profession.owner"), "ask", "an existing profile is asked")
+    iNS.db:SetProfile("Stray")
+    assertEqual(iNS.GetSetting("profession.owner"), "ask")
+    iNS:RunMigrations()
+    iNS.db:SetProfile("Chose")
+    assertEqual(iNS.GetSetting("profession.owner"), "ellesmere", "a second run leaves the choice")
     _G.TradeCraftDB = nil
 end)

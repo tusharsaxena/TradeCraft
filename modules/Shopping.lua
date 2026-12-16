@@ -1,6 +1,6 @@
 local _, NS = ...
 -- modules/Shopping.lua — NS.Shopping, the vendor shopping list (the plan's M7, the design's §6.6):
--- the per-character list (db.char.shopping) the "+ Shopping list" buttons feed, and the match
+-- the per-character list (db.char.shopping) the "Add to shopping list" buttons feed, and the match
 -- against the open merchant that NS.ShoppingWindow shows.
 --
 -- ADD (SHOP_ADD from the reagent badges' button, the Recipe tree's footer and its row menu, recipeID
@@ -312,7 +312,7 @@ end
 
 local target = NS.NewBusTarget()
 if target then
-    -- Every `+ Shopping list` (the reagent badges, the Recipe tree's action bar, its row menu) adds and
+    -- Every `Add to shopping list` (the reagent badges, the Recipe tree's action bar, its row menu) adds and
     -- opens the list (round 5): beside the merchant at a vendor, else where it was last dropped. An add
     -- that put nothing new on it (the bags hold it all, nothing is a vendor mat) only prints; one that
     -- waits on combat opens the list when it lands.

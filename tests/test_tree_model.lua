@@ -240,7 +240,7 @@ end)
 
 test("tree model: an unlearned sub-recipe's mats are not to buy or gather, its item is", function()
     -- red under: the roll-up and the tracker's leaves looking through a maker the player has not
-    -- learned, so the footer lists mats its own "+ Shopping list" then refuses to add
+    -- learned, so the footer lists mats its own "Add to shopping list" then refuses to add
     local c = setup()
     local root = c.NS.TreeModel:Build({ recipeID = I.enchant }, 1)
     local r = c.NS.TreeModel:Rollup(root)

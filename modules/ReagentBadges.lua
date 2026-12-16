@@ -1,6 +1,6 @@
 local addonName, NS = ...
 -- modules/ReagentBadges.lua — NS.ReagentBadges, the source badge on each reagent of the Professions
--- window's recipe details, and the "Recipe tree ›" and "+ Shopping list" buttons under them (the plan's
+-- window's recipe details, and the "Recipe tree ›" and "Add to shopping list" buttons under them (the plan's
 -- M4, the design's §6.3).
 --
 -- HOW IT HANGS ON. Attach() waits for Blizzard_Professions (EventUtil.ContinueOnAddOnLoaded), then
@@ -315,7 +315,7 @@ local function buildButtons()
     treeBtn = makeButton(L["Recipe tree ›"], B.TREE_W, function()
         if current and running() then NS.bus:SendMessage(NS.MSG.TREE_TOGGLE, current) end
     end)
-    shopBtn = makeButton(L["+ Shopping list"], B.SHOP_W, function()
+    shopBtn = makeButton(L["Add to shopping list"], B.SHOP_W, function()
         if current and running() then NS.bus:SendMessage(NS.MSG.SHOP_ADD, current, 1) end
     end)
     shopBtn:SetPoint("LEFT", treeBtn, "RIGHT", B.BTN_SPACING, 0)
@@ -476,7 +476,7 @@ function RB.Current() return current end
 --- Whether the first-use ForeverDB load waits for the fight to end (diagnostics).
 function RB.LoadPending() return loadPending end
 
---- The "Recipe tree ›" and "+ Shopping list" buttons, nil until attached.
+--- The "Recipe tree ›" and "Add to shopping list" buttons, nil until attached.
 function RB.Buttons() return treeBtn, shopBtn end
 
 --- A slot's badge (our side table's entry), nil for a slot never badged. Read-only.

@@ -33,7 +33,7 @@ local addonName, NS = ...
 -- HIGH (LAYERS.STRATA.TRACKER, an accepted deviation from T1's MEDIUM), toplevel so a click lifts
 -- it, and raised again by the tree's window each time that shows (TR.Raise).
 --
--- TRACK_ADD (the Recipe tree footer's "Track ×N", recipeID and qty) tracks a recipe, or sets the count
+-- TRACK_ADD (the Recipe tree footer's "Add to tracker ×N", recipeID and qty) tracks a recipe, or sets the count
 -- of one already tracked. CRAFTABLE is NS.Craft:Possible's answer: the crafts possible with known
 -- sub-recipes included reach N. The toast fires once on the edge into craftable (`done`, kept
 -- with the entry so a reload does not repeat it) and is armed again when the recipe falls short.

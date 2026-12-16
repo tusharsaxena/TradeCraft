@@ -46,6 +46,8 @@ C.MINIMAP_PATH = "global.minimap.shown"
 --   (One window kind, so the single WINDOW key holds HIGH: frame-layering-§1, T4's two keys.)
 --   follower   the Recipe tree's 1x1 follower (modules/RecipeTree.lua), parented to ProfessionsFrame
 --              so its OnShow / OnHide track the host; it draws nothing
+--   T6 dialog  the profession window chooser (modules/ProfessionChooser.lua, R9-TC4), DIALOG, toplevel,
+--              clamped: a question the player answers, over the Professions window and the tree
 -- Library- and Blizzard-owned tiers this addon relies on (frame-layering-§6): the debug console
 -- and perf panel DIALOG, toplevel; the copy window FULLSCREEN; the skin picker and menus
 -- FULLSCREEN_DIALOG; the Settings panel HIGH; GameTooltip TOOLTIP; the tracker's toast HIGH (T5,
@@ -53,7 +55,7 @@ C.MINIMAP_PATH = "global.minimap.shown"
 C.LAYERS = {
     -- TRACKER (round 5b, the owner): the tracker HUD at HIGH, over the Recipe tree; an accepted
     -- deviation from frame-layering-§1's T1 (docs/ARCHITECTURE.md, Documented deviations).
-    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH", TRACKER = "HIGH" },
+    STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH", TRACKER = "HIGH", DIALOG = "DIALOG" },
     LEVEL  = { CONTENT = 2, SLOT_TEXT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
@@ -101,16 +103,30 @@ C.ICONS_PENDING = {}
 -- accent edge at its left (modules/TreeRows.lua, round 4; the window redo's go column and its ↗ mark
 -- went with round 4 too); and the least width
 -- a detail line keeps for its name, so a long right-hand value and note are cut before the name is
--- (modules/TreeView.lua). Round 3 R2: the `+ Shopping list` button's width while the right pane is
--- folded away (it reads `+ List`). Round 4: the right pane's hairline (the window border's width
+-- (modules/TreeView.lua). Round 3 R2: the `Add to shopping list` button's width while the right pane is
+-- folded away (it reads `Add to list`). Round 9 (R9-TC2) renamed the buttons and sized them at
+-- 6 px a character of the longest face plus 16 px (`Add to tracker ×99`, `Add to shopping list`,
+-- `Add to list`), the small button font's widest run, so no face is cut. Round 4: the right pane's hairline (the window border's width
 -- and color) between the panes, SPLIT_GAP px clear each side; R2's 2 px black divider is gone.
+-- The profession window chooser (modules/ProfessionChooser.lua, R9-TC4): its name, width, padding, the
+-- gap between its two cards, a card's width and height, the intro's and footer line's heights, a
+-- preview row's height, where a TradeCraft sample row's name starts (room for a two-digit pip left of
+-- it, as the pip sits over the client's SkillUps column), and EllesmereUI's row as its DecorateRow lays it out
+-- (EUI_BlizzardSkin_ProfessionTabs.lua:564-584): the 14 px icon 2 px right of SkillUps, the name
+-- 4 px on, the 34 px chance at RIGHT -4 and the 6 px dot 4 px left of it; the buttons' size.
+C.CHOOSER = {
+    NAME = "TradeCraftProfessionChooser", W = 640, PAD = 14, GAP = 12, CARD_W = 300, CARD_H = 318,
+    INTRO_H = 44, FOOT_H = 16, ROW_H = 20, LABEL_X = 30, EUI_ICON_X = 19, EUI_ICON = 14, EUI_NAME_GAP = 4,
+    EUI_PCT_W = 34, EUI_PCT_PAD = 4, EUI_DOT = 6, EUI_DOT_GAP = 4, BTN_W = 150, BTN_H = 22, CARD_PAD = 10,
+}
+
 C.TREE = {
     ROW_H = 20, INDENT = 14, TOGGLE = 14, ICON = 16, ROWS_MIN = 14,
-    LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 92, SHOP_W = 112,
+    LINE_H = 16, LINES_MIN = 18, BTN_H = 20, TRACK_W = 124, SHOP_W = 136,
     QTY_MAX = 99, PAD = 6, GAP = 4, SPLIT_GAP = 8,
     -- COL_HAVE_WIDE: the Have column with room for the bank/alts chip (TradeCraft #1, #3).
     COL_SOURCE = 72, COL_HAVE = 56, COL_HAVE_WIDE = 88, ACTION_H = 26, HEADER_H = 20, SEL_EDGE = 3, NAME_MIN_W = 120,
-    SHOP_W_FOLDED = 60, HAIRLINE_W = 1, CTL = 14, CTL_ART = 9, CTL_GAP = 2,
+    SHOP_W_FOLDED = 82, HAIRLINE_W = 1, CTL = 14, CTL_ART = 9, CTL_GAP = 2,
 }
 -- The Recipe tree folded (round 3 R2): its tree pane and C.TREE.PAD each side, 342 px. The body is
 -- 1 px in from each side (the chrome's BodyWidth), so the folded pane draws 328 px with PAD each side.
@@ -210,8 +226,8 @@ C.TRACKER = {
 }
 
 -- The recipe list's decorations (modules/RecipeList.lua): the pip's height, its text's side padding
--- and its gap to the row's label (the pip sits LEFT of the label, clear of the right edge where
--- SkillUpForever draws); the Have mats chip's size, its rise above the Filter dropdown's top (the
+-- and its gap to the row's label (the pip sits LEFT of the label, clear of the right edge another
+-- addon may draw on; under EllesmereUI's profession restyle it moves right, EUI_PIP_RIGHT below); the Have mats chip's size, its rise above the Filter dropdown's top (the
 -- dropdown sits 9 px under the list's top, so 13 leaves the chip 4 px clear of the list) and its gap
 -- above the list when there is no dropdown; the delay before the filter's full pass starts (past the
 -- data core's 0.2 s debounces), how often the pass waits that long again for a list that is not ready
@@ -230,6 +246,14 @@ C.RECIPE_LIST = {
     -- a line's left and right; the row's profit PROFIT_PAD in from its right edge.
     TIP_SAMPLE = "Undermine Clam Chowder (0/3)", TIP_MIN_W = 220, TIP_INSET = 10, TIP_GAP = 12,
     PROFIT_PAD = 6, HINT_GAP = 4,   -- HINT_GAP: one space between the recipe's name and the owned-crafts hint (#1, #3)
+    -- R9-TC3 (the owner's ruling B, step aside): under EllesmereUI's profession restyle the pip's right
+    -- edge stands EUI_PIP_RIGHT px in from the row's right, 1 px left of the 50 px EllesmereUI keeps
+    -- for its difficulty dot and chance column (EUI_BlizzardSkin_ProfessionTabs.lua:528 RIGHT_W; the
+    -- chance 34 px at RIGHT -4, the 6 px dot 4 px left of it). EllesmereUI fits the name to end at
+    -- least 69 px from the right (FitRowLabel :555-561: the label starts at 37 px, SkillUps at -9
+    -- and 26 wide, its icon 2 px on and 14 wide, the name 4 px on; 106 px plus the hidden `[N]`
+    -- count's width taken from the room), so a pip of PIP_MIN_W (18) fits the 19 px between.
+    EUI_PIP_RIGHT = 51,
     -- TC-37: the row tooltip's hover poll, in seconds between ticks (20 a second while the list shows).
     HOVER_POLL = 0.05,
     -- 2026-12-14 TC-39: the poll reads each shown row's name color every NAME_RECHECK seconds and paints
@@ -242,11 +266,12 @@ C.RECIPE_LIST = {
 -- slot's Name (the Name is 36 px high and centered in the 50 px slot, so -6 puts the badge across
 -- the slot's bottom 1..13 px: inside the slot, overlapping the bottom 6 px of Name's box, which a
 -- three-line name can reach; smoke row BADGES-1); the fallback offsets from the
--- slot's bottom-left when it has no Name (the Name sits 46 px in); the two buttons' size, their gap
--- below the block they hang under (the Reagents block or Auctionator's frame) and between them.
+-- slot's bottom-left when it has no Name (the Name sits 46 px in); the two buttons' size (SHOP_W fits
+-- `Add to shopping list` by C.TREE's rule, R9-TC2), their gap below the block they hang under (the
+-- Reagents block or Auctionator's frame) and between them.
 C.BADGES = {
     H = 12, PAD = 2, DROP = -6, X = 46, Y = 1,
-    TREE_W = 92, SHOP_W = 112, BTN_H = 20, BTN_GAP = 6, BTN_SPACING = 6,
+    TREE_W = 92, SHOP_W = 136, BTN_H = 20, BTN_GAP = 6, BTN_SPACING = 6,
 }
 
 -- The category order (the design spec's §6.2, the plan's Global Constraints): the mats bar's

@@ -701,3 +701,194 @@ test("recipe list: every pip draws in one pinned font and size, ×N and a/b alik
     rawset(_G, "GameFontHighlightSmall", realFont)
     c.fake.restore()
 end)
+
+-- ── the row's right-click menu (R9-TC1) ─────────────────────────────────────────────────────
+
+-- Menu.ModifyMenu as Blizzard_Menu/Menu.lua:2767 takes it: a tag and a callback, kept per tag; the
+-- recipe row's menu is MenuUtil.CreateContextMenu(button, ...) with rootDescription:SetTag(
+-- "MENU_PROFESSIONS_RECIPE_LIST_FAVORITE") (Blizzard_ProfessionsRecipeList.lua:64-65), and every
+-- callback for the tag is run with (ownerRegion, rootDescription) after the game's own entries.
+local function fakeMenu(c)
+    local M = { byTag = {} }
+    c.m.Menu = { ModifyMenu = function(tag, fn)
+        M.byTag[tag] = M.byTag[tag] or {}
+        table.insert(M.byTag[tag], fn)
+    end }
+    -- open the menu on `owner`: a root with the game's own Set Favorite, then every registered callback
+    function M.open(owner)
+        local root = { calls = {} }
+        function root:CreateButton(text, onClick)
+            local b = { text = text, onClick = onClick, enabled = true }
+            b.SetEnabled = function(btn, on) btn.enabled = on end
+            self.calls[#self.calls + 1] = b
+            return b
+        end
+        function root:CreateDivider() self.calls[#self.calls + 1] = { divider = true } end
+        root:CreateButton("Set Favorite", function() end)
+        for _, fn in ipairs(M.byTag[c.NS.RecipeList.MENU_TAG] or {}) do fn(owner, root) end
+        return root.calls
+    end
+    return M
+end
+
+-- A recipe row as the ScrollBox hands it to the menu: the frame, its GetElementData the node.
+local function menuRow(P, recipeID)
+    local frame, data = P.make(recipeID)
+    rawset(frame, "GetElementData", function() return data end)
+    P.init(frame, data)
+    return frame
+end
+
+local function captureBus(c)
+    local got = {}
+    local target = c.NS.NewBusTarget()
+    for _, msg in ipairs({ "SHOP_ADD", "TRACK_ADD" }) do
+        target:RegisterMessage(c.NS.MSG[msg], function(_, ...)
+            got[msg] = got[msg] or {}
+            table.insert(got[msg], { ... })
+        end)
+    end
+    return got
+end
+
+test("recipe list: the row's right-click menu gains a divider, Add to shopping list and Add to tracker after the game's own", function()
+    -- red under: a recipe row whose menu is the game's alone (R9-TC1, the owner: the two actions on
+    -- the recipe list's right-click), or our entries above the game's
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local M = fakeMenu(c)
+    assertTrue(NS.RecipeList.HookMenu(), "hooked")
+    assertTrue(NS.RecipeList.HookMenu(), "again: still hooked")
+    assertEqual(#(M.byTag["MENU_PROFESSIONS_RECIPE_LIST_FAVORITE"] or {}), 1, "one callback on the recipe row's tag, once")
+    local got = captureBus(c)
+    local calls = M.open(menuRow(P, I.dagger))
+    assertEqual(#calls, 4, "the game's entry, a divider and our two")
+    assertEqual(calls[1].text, "Set Favorite", "the game's own first")
+    assertTrue(calls[2].divider == true, "then a divider")
+    assertEqual(calls[3].text, L["Add to shopping list"])
+    assertEqual(calls[4].text, L["Add to tracker"])
+    assertTrue(calls[3].enabled and calls[4].enabled, "a learned recipe: both live")
+    calls[3].onClick()
+    calls[4].onClick()
+    assertEqual(got.SHOP_ADD[1][1], I.dagger, "SHOP_ADD the row's recipe")
+    assertEqual(got.SHOP_ADD[1][2], 1, "one craft")
+    assertEqual(got.TRACK_ADD[1][1], I.dagger, "TRACK_ADD the row's recipe")
+    assertEqual(got.TRACK_ADD[1][2], 1, "one craft")
+    c.fake.restore()
+end)
+
+test("recipe list: the row menu's two entries are gray on an unlearned recipe and send nothing", function()
+    -- red under: an unlearned recipe offered to the shopping list or the tracker (the Recipe tree's
+    -- rule: only a learned recipe is added)
+    local c, P = setup()
+    local NS = c.NS
+    local M = fakeMenu(c)
+    NS.RecipeList.HookMenu()
+    local got = captureBus(c)
+    P.unlearned[I.potion] = true
+    local calls = M.open(menuRow(P, I.potion))
+    assertEqual(#calls, 4, "still offered")
+    assertFalse(calls[3].enabled, "Add to shopping list disabled")
+    assertFalse(calls[4].enabled, "Add to tracker disabled")
+    calls[3].onClick()
+    calls[4].onClick()
+    assertTrue(got.SHOP_ADD == nil and got.TRACK_ADD == nil, "nothing sent")
+    c.fake.restore()
+end)
+
+test("recipe list: the row menu adds nothing on a header, a linked view or while stood down, and its pick after a stand-down sends nothing", function()
+    -- red under: entries on a category header, on a linked or guild profession, or a stood-down addon
+    -- still writing the shopping list
+    local c, P = setup()
+    local NS = c.NS
+    local M = fakeMenu(c)
+    NS.RecipeList.HookMenu()
+    local got = captureBus(c)
+    assertEqual(#M.open(menuRow(P, nil)), 1, "a header: the game's alone")
+    P.linked = true
+    assertEqual(#M.open(menuRow(P, I.dagger)), 1, "a linked view: the game's alone")
+    P.linked = false
+    local calls = M.open(menuRow(P, I.dagger))
+    NS.SetByPath("enabled", false)
+    calls[3].onClick()
+    assertTrue(got.SHOP_ADD == nil, "a pick after the stand-down sends nothing")
+    assertEqual(#M.open(menuRow(P, I.dagger)), 1, "stood down: the game's alone")
+    NS.SetByPath("enabled", true)
+    assertEqual(#M.open(menuRow(P, I.dagger)), 4, "back")
+    c.fake.restore()
+end)
+
+test("recipe list: without Menu.ModifyMenu the row menu is left alone and nothing errors", function()
+    -- red under: a client with no Blizzard_Menu (or an older one) erroring at the hook
+    local c = setup()
+    c.m.Menu = nil
+    assertFalse(c.NS.RecipeList.HookMenu(), "not hooked")
+    c.m.Menu = {}
+    assertFalse(c.NS.RecipeList.HookMenu(), "a Menu with no ModifyMenu: not hooked")
+    c.fake.restore()
+end)
+
+-- ── beside EllesmereUI's profession restyle (R9-TC3) ────────────────────────────────────────
+
+-- EllesmereUI's restyle (EllesmereUIBlizzardSkin, Frames/EUI_BlizzardSkin_ProfessionTabs.lua) drawing
+-- this session or not, as Compat.EllesmereProfessions answers; the list's next repaint reads it, and
+-- with the profile unanswered the rows step aside. Its reads and the choice are
+-- tests/test_profession_choice.lua's.
+local function eui(c, on)
+    c.NS.Compat.EllesmereProfessions = function() return on end
+    c.NS.RecipeList:Repaint()
+end
+
+test("recipe list: under EllesmereUI's profession restyle the row draws no profit, and its tooltip still has it", function()
+    -- red under: TradeCraft's profit drawn over EllesmereUI's difficulty dot and chance column at the
+    -- row's right (round 9, the owner's ruling B: step aside)
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local restore = prices(c, 1, 500)
+    eui(c, true)
+    local row = P.row(I.dagger)
+    local d = NS.RecipeList.Deco(row)
+    assertFalse(d.profit:IsShown(), "no profit on the row")
+    assertEqual(d.profit:GetText(), "", "and no width")
+    local lines = {}
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real = Tip.ShowLines
+    Tip.ShowLines = function(_, _, l) lines = l or {} end
+    P.pointer = row
+    P.tick()
+    Tip.ShowLines = real
+    local seen = false
+    for _, ln in ipairs(lines) do
+        if type(ln) == "table" and (ln.left == L["Auction profit"] or ln.left == L["Vendor profit"]) then seen = true end
+    end
+    assertTrue(seen, "the row tooltip keeps the profit lines")
+    eui(c, false)
+    P.init(row, P.rows[#P.rows].data)
+    assertTrue(d.profit:IsShown(), "without the restyle the profit is back")
+    restore()
+    c.fake.restore()
+end)
+
+test("recipe list: under EllesmereUI's restyle the pip stands at the row's right, clear of the skill-up mark and EllesmereUI's icon", function()
+    -- red under: the pip left of the label, where EllesmereUI's 14 px recipe icon now sits right of
+    -- the client's SkillUps mark, covering the icon and half the mark (round 9, ruling B)
+    local c, P = setup()
+    local NS = c.NS
+    local LIST = NS.Constants.RECIPE_LIST
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    local d = NS.RecipeList.Deco(row)
+    local pt, rel, rp, x = d.pip:GetPoint(1)
+    assertTrue(pt == "RIGHT" and rel == row.Label and rp == "LEFT" and x == -LIST.PIP_GAP, "without it: left of the label")
+    eui(c, true)
+    P.init(row, P.rows[#P.rows].data)
+    pt, rel, rp, x = d.pip:GetPoint(1)
+    assertTrue(pt == "RIGHT" and rel == d.holder and rp == "RIGHT", "with it: on the row's right (our holder is the row's size)")
+    assertEqual(x, -LIST.EUI_PIP_RIGHT, "left of EllesmereUI's dot and chance column")
+    assertTrue(d.pip:IsShown(), "still drawn")
+    eui(c, false)
+    P.init(row, P.rows[#P.rows].data)
+    pt, rel, rp, x = d.pip:GetPoint(1)
+    assertTrue(pt == "RIGHT" and rel == row.Label and rp == "LEFT" and x == -LIST.PIP_GAP, "back left of the label")
+    c.fake.restore()
+end)

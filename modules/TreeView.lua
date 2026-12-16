@@ -13,7 +13,7 @@ local addonName, NS = ...
 -- until the footer", an equal gap both sides; R2's 2 px black divider and the pane's own darker fill
 -- went with it: the pane sits on the window's fill, as the tree pane does); and it can be folded away (View:SetDetailShown, the Recipe
 -- tree's fold mark): folded, the rows take the width, the selection still moves, nothing is painted
--- in the right pane, and the `+ Shopping list` button reads `+ List`.
+-- in the right pane, and the `Add to shopping list` button reads `Add to list`.
 -- Right, the detail pane: the host's painter (opts.detail) or, without one, the selected node's
 -- sources (the default pane: kept for a host with no detail painter; since round 3 R4 retired the
 -- second tree window nothing in the addon uses it, only tests/test_tree_view.lua reaches it), grouped by kind with the best first: the makers, the vendors (NS.Classify:RankVendors:
@@ -21,8 +21,8 @@ local addonName, NS = ...
 -- from the base ForeverDB carries "~" (the glyph-safe stand-in for the design's "≈"; ForeverDB_Full's
 -- rates carry none). The Recipe tree's painter is the recipe card (modules/TreeCard.lua, v0.2.0's M5),
 -- which paints its lines through the same pooled line list (TV.PaintLines) and carries the recipe's
--- craft counts under its name. In the host's action bar (opts.actionBar): "Track xN" (TRACK_ADD) and
--- "+ Shopping list" (SHOP_ADD); round 4 took the qty stepper off the bar (the owner: "remove this
+-- craft counts under its name. In the host's action bar (opts.actionBar): "Add to tracker ×N" (TRACK_ADD) and
+-- "Add to shopping list" (SHOP_ADD); round 4 took the qty stepper off the bar (the owner: "remove this
 -- from the recipe tree window"), View:SetQty still scales the whole tree. The
 -- roll-up goes to the host's status line (opts.onStatus, the chrome's Footer). A held reagent is
 -- collapsed by default and a short one open; the root always is. A mat root (the mat view, round 3
@@ -478,16 +478,16 @@ local function send(view, msg)
     if id and running() then NS.bus:SendMessage(msg, id, n) end
 end
 
--- Track xN and + Shopping list right, in the host's action bar (none without one).
+-- Add to tracker ×N and Add to shopping list right, in the host's action bar (none without one).
 local function buildActions(view)
     local bar = view.actionBar
     if not bar then return end
     local A = { frame = bar }
-    A.shop = actionButton(view, L["+ Shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end,
-        L["+ Shopping list"], L["Add this recipe's vendor reagents to the shopping list; it opens beside a vendor who sells them."])
+    A.shop = actionButton(view, L["Add to shopping list"], TREE.SHOP_W, function() send(view, NS.MSG.SHOP_ADD) end,
+        L["Add to shopping list"], L["Add this recipe's vendor reagents to the shopping list; it opens beside a vendor who sells them."])
     A.shop:SetPoint("RIGHT", bar, "RIGHT", 0, 0)
-    A.track = actionButton(view, L["Track ×%d"]:format(1), TREE.TRACK_W, function() send(view, NS.MSG.TRACK_ADD) end,
-        L["Track"], L["Track this recipe: the tracker shows its reagents and your progress until you can craft it."])
+    A.track = actionButton(view, L["Add to tracker ×%d"]:format(1), TREE.TRACK_W, function() send(view, NS.MSG.TRACK_ADD) end,
+        L["Add to tracker"], L["Track this recipe: the tracker shows its reagents and your progress until you can craft it."])
     A.track:SetPoint("RIGHT", A.shop, "LEFT", -TREE.GAP, 0)
     view.actions = A
 end
@@ -534,7 +534,7 @@ local function paintActions(view)
     local A = view.actions
     if A then
         local id, n = rootAction(view)
-        A.track.Text:SetText(L["Track ×%d"]:format(n or view.qty))
+        A.track.Text:SetText(L["Add to tracker ×%d"]:format(n or view.qty))
         A.track:SetEnabled(id ~= nil)
         A.shop:SetEnabled(id ~= nil)
     end
@@ -740,11 +740,11 @@ function View:PaintDetail()
     self.detail(self, self.srcPane, node)
 end
 
--- The `+ Shopping list` button's face for the pane: `+ List` at C.TREE.SHOP_W_FOLDED while it is off.
+-- The `Add to shopping list` button's face for the pane: `Add to list` at C.TREE.SHOP_W_FOLDED while it is off.
 local function fitShop(view)
     local shop = view.actions and view.actions.shop
     if not shop then return end
-    shop.Text:SetText(view.detailShown and L["+ Shopping list"] or L["+ List"])
+    shop.Text:SetText(view.detailShown and L["Add to shopping list"] or L["Add to list"])
     shop:SetWidth(view.detailShown and TREE.SHOP_W or TREE.SHOP_W_FOLDED)
 end
 

@@ -243,3 +243,39 @@ has no caller, and its spell-load wait, `Compat.OnSpellLoad`, was deleted by Lib
 - **Safe default:** each read is existence-checked and secret-guarded, falling back to
   `C_Item.GetItemInfo`'s third answer (cached items only) and the client's `ITEM_QUALITY_COLORS`.
 - **Result:**
+
+### P15. The recipe row's right-click menu
+
+- **Run:** right-click a recipe you know in the Professions window's list, then `/tc probe`; smoke
+  rows ROWS-20 and ROWS-21.
+- **Read:** the `Recipe row menu` line (`hooked, N menus seen`).
+- **The code assumes** (`modules/RecipeList.lua`, R9-TC1) the row's menu is built by
+  `MenuUtil.CreateContextMenu` with the tag `MENU_PROFESSIONS_RECIPE_LIST_FAVORITE`, as Gethe/wow-ui-source's
+  `forever` branch (28a0b34, 1.60.1 build 71427) shows at
+  `Blizzard_ProfessionsTemplates/Blizzard_ProfessionsRecipeList.lua:62-65`, opened only for a learned
+  recipe in local crafting mode (:63), and that `Menu.ModifyMenu` (`Blizzard_Menu/Menu.lua:2767`)
+  runs our callback after the game's entries with the row as the owner.
+- **Safe default:** without `Menu.ModifyMenu` nothing is registered (`not hooked`) and the menu is
+  the game's alone. `hooked, 0 menus seen` after a right-click means the client's tag differs: the
+  menu stays the game's alone, with no error.
+- **Result:** owner, 2026-12-16, Forever: `Recipe row menu: hooked, 2 menus seen` after two right-clicks; both entries showed under Set Favorite and both worked. The tag `MENU_PROFESSIONS_RECIPE_LIST_FAVORITE` holds on Forever.
+
+### P16. EllesmereUI's profession restyle
+
+- **Run:** with EllesmereUI installed, open a profession, then `/tc probe`; smoke rows ROWS-22 and
+  ROWS-23, CHOOSE-1..8.
+- **Read:** the `EllesmereUI profession restyle` line (`on` or `off`), against what the window shows
+  (EllesmereUI's recipe icons and its chance column on the rows), and (R9-TC4) the `Profession window
+  choice` line: the profile's choice, the row mode (`tradecraft`, `aside`, `bare`), whether EllesmereUI
+  is available and its Profession Tabs option as stored now (after a pick, before the reload, it
+  differs from the restyle line).
+- **The code assumes** (`core/Compat.lua` `EllesmereProfessions`, R9-TC3) the restyle runs exactly
+  when EllesmereUIBlizzardSkin is loaded and the gates its
+  `Frames/EUI_BlizzardSkin_ProfessionTabs.lua` reads at file scope (:1-35) are open, and that its row
+  layout is the vendored file's `DecorateRow` (:564-620): a 14 px icon 2 px right of `SkillUps`, the
+  name 4 px past it, a 34 px chance at the row's `RIGHT -4` and a 6 px dot 4 px left of it.
+- **Safe default:** anything missing or erroring reads `off`, and the rows keep TradeCraft's own
+  layout (the profit at the right, the pip left of the name).
+- **Answer (owner, 2026-12-16, Forever, `/tc probe` after a reload):** `EllesmereUI profession restyle: on`
+  with the owner's EllesmereUI install. The row layout itself is ROWS-22's to confirm.
+- **Result:**

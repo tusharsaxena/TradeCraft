@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 5
+NS.SCHEMA_VERSION = 6
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -26,6 +26,9 @@ NS.SCHEMA_VERSION = 5
 -- `waypoint.provider` pick. A stored false (the arrow off: one chat line) becomes "chat"; a stored
 -- true or none takes the default ("tomtom": TomTom's arrow, TradeCraft's without TomTom). The old key
 -- is retired. A provider already stored is left as it is.
+-- 5 -> 6 (owner feedback round 9, R9-TC4): `profession.owner` arrives with the default "ask", so every
+-- existing profile is asked once (AceDB supplies the default; nothing is stored). A stored value that
+-- is not one of ask / tradecraft / ellesmere is dropped back to the default.
 local SENTINEL = "@skin"   -- LibKa0s-Skin-1.0's FROM_SKIN, read here only to retire it
 
 local function foldOrientation(_, profile)
@@ -57,12 +60,20 @@ local function foldWaypointArrow(_, profile)
     wp.arrow = nil
 end
 
+local OWNERS = { ask = true, tradecraft = true, ellesmere = true }
+
+local function checkOwner(_, profile)
+    local pr = type(profile) == "table" and profile.profession
+    if type(pr) == "table" and pr.owner ~= nil and not OWNERS[pr.owner] then pr.owner = nil end
+end
+
 local STEPS = {
     { to = 1, run = function() end },   -- 0 -> 1: pre-versioning, a no-op
     { to = 2, perProfile = true, run = foldOrientation },
     { to = 3, perProfile = true, run = dropMatsPoint },
     { to = 4, perProfile = true, run = resetTreeOpen },
     { to = 5, perProfile = true, run = foldWaypointArrow },
+    { to = 6, perProfile = true, run = checkOwner },
 }
 
 function NS:InitDB()

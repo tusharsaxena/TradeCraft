@@ -875,7 +875,7 @@ test("recipe card: every section head and row explains itself in a tooltip on ho
 end)
 
 test("recipe card: the header's craft counts and the action buttons explain themselves on hover", function()
-    -- red under: the Craft now line, Track or + Shopping list with no tooltip (round 5d)
+    -- red under: the Craft now line, Add to tracker or Add to shopping list with no tooltip (round 5d)
     local c = setup()
     local NS = c.NS
     NS.RecipeTree.ShowRecipe(MIXED)
@@ -892,7 +892,7 @@ test("recipe card: the header's craft counts and the action buttons explain them
     local A = view:Actions()
     A.track:__fire("OnEnter")
     A.shop:__fire("OnEnter")
-    assertTrue(seen[A.track] ~= nil and seen[A.shop] ~= nil, "Track and + Shopping list explained")
+    assertTrue(seen[A.track] ~= nil and seen[A.shop] ~= nil, "Add to tracker and Add to shopping list explained")
     Tip.ShowLines = real
     c.done()
 end)

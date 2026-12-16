@@ -509,7 +509,7 @@ local function surfacesOf(TC, r1, s1)
         { "the recipe list's pip", listDeco and listDeco.holder },
         { "the Have mats chip", TC.RecipeList.Chip() },
         { "the reagent badge", badgeDeco and badgeDeco.holder },
-        { "the Recipe tree button", treeBtn }, { "the + Shopping list button", shopBtn },
+        { "the Recipe tree button", treeBtn }, { "the Add to shopping list button", shopBtn },
         { "the Recipe tree (docked)", TC.RecipeTree.Frame() }, { "the mats bar", TC.MatsBar.Frame() },
         { "the shopping window", TC.ShoppingWindow.Frame() }, { "the tracker", TC.Tracker.Frame() },
         { "the waypoint arrow", TC.Waypoint:Arrow():Frame() },

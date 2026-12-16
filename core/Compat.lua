@@ -43,6 +43,78 @@ function Compat.AddOnLoaded(name)
     return loaded == true or loaded == 1
 end
 
+-- Whether one of EllesmereUI's own gate functions holds its restyle back: pcall'd, called as
+-- EllesmereUI.PadGamepadUI() is (no self); an error or a secret answer counts as held back.
+local function euiHeld(E, key)
+    local fn = E[key]
+    if type(fn) ~= "function" then return false end
+    local ok, v = pcall(fn)
+    return not ok or Compat.IsSecret(v) or v == true
+end
+
+--- Whether EllesmereUI could restyle the profession window (R9-TC4): its EllesmereUIBlizzardSkin addon
+--- loaded and every gate its Frames/EUI_BlizzardSkin_ProfessionTabs.lua reads at file scope (:1-35)
+--- open but its Profession Tabs option: not EUI_CLIENT_BLOCKED, EllesmereUIDB.reskinProfessions not
+--- false (the card at Blizz Default), not PadGamepadUI(), not BlizzWindowSkinsKilled(). A profile
+--- that chose TradeCraft turned Profession Tabs off and still reads this true. Live reads, no writes;
+--- false on anything missing or erroring.
+--- @return boolean
+function Compat.EllesmereProfessionsAvailable()
+    local E = EllesmereUI
+    if type(E) ~= "table" or EUI_CLIENT_BLOCKED == true then return false end
+    if not Compat.AddOnLoaded("EllesmereUIBlizzardSkin") then return false end
+    local db = EllesmereUIDB
+    if type(db) ~= "table" or db.reskinProfessions == false then return false end
+    return not (euiHeld(E, "PadGamepadUI") or euiHeld(E, "BlizzWindowSkinsKilled"))
+end
+
+--- EllesmereUI's Profession Tabs option as stored now (EllesmereUIDB.professionTabs: nil or true on,
+--- false off; account-wide, read by EllesmereUI at file scope, so a change waits for a reload).
+--- @return boolean
+function Compat.EllesmereTabs()
+    local db = EllesmereUIDB
+    return not (type(db) == "table" and db.professionTabs == false)
+end
+
+--- Write EllesmereUI's Profession Tabs option (R9-TC4, the owner's ruling): off stores false, on
+--- clears the key (EllesmereUI's default, on). The one write TradeCraft makes to another addon's
+--- SavedVariables, made only from the profile's choice; never reskinProfessions. True when it changed.
+--- @param on boolean
+--- @return boolean
+function Compat.SetEllesmereTabs(on)
+    local db = EllesmereUIDB
+    if type(db) ~= "table" or Compat.EllesmereTabs() == (on == true) then return false end
+    if on then db.professionTabs = nil else db.professionTabs = false end
+    return true
+end
+
+local euiSession   -- whether EllesmereUI's restyle runs this session, read once (Compat.CaptureEllesmere)
+
+--- Read, once a session, whether EllesmereUI's restyle runs: available, and Profession Tabs on as the
+--- session began. Called at login (OnEnable) before the profile's choice is written back, so a write
+--- this session (which waits for a reload) does not change it. Answers the reading.
+--- @return boolean
+function Compat.CaptureEllesmere()
+    euiSession = Compat.EllesmereProfessionsAvailable() and Compat.EllesmereTabs()
+    return euiSession
+end
+
+--- Whether EllesmereUI's profession restyle is drawing this session (R9-TC3, R9-TC4): the login
+--- reading (read now if login has not run).
+--- @return boolean
+function Compat.EllesmereProfessions()
+    if euiSession == nil then return Compat.CaptureEllesmere() end
+    return euiSession
+end
+
+--- Reload the interface (ReloadUI), for the Profession Tabs change; false without the API.
+--- @return boolean
+function Compat.ReloadUI()
+    if type(ReloadUI) ~= "function" then return false end
+    ReloadUI()
+    return true
+end
+
 --- InCombatLockdown() as a plain boolean (false without the API).
 --- @return boolean
 function Compat.InCombatLockdown()
@@ -241,6 +313,16 @@ function Compat.ContinueOnAddOnLoaded(addon, fn)
     if type(EU) ~= "table" or type(EU.ContinueOnAddOnLoaded) ~= "function" then return false end
     EU.ContinueOnAddOnLoaded(addon, fn)
     return true
+end
+
+--- Add `fn(owner, rootDescription)` to every menu the game builds with the tag `tag`
+--- (Menu.ModifyMenu, Blizzard_Menu/Menu.lua:2767; its callbacks run after the game's own entries).
+--- Additive: each call adds one more callback, so call it once. False without the API.
+--- @return boolean
+function Compat.ModifyMenu(tag, fn)
+    local M = Menu
+    if type(M) ~= "table" or type(M.ModifyMenu) ~= "function" then return false end
+    return (pcall(M.ModifyMenu, tag, fn))
 end
 
 --- Enum.CraftingReagentType.Basic, the slot type a recipe's required reagents carry (1 when the

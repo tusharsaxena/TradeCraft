@@ -12,14 +12,15 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..34 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33); minimize while floating, Hide details / Show details (TREE-34) |
+| TREE-1..35 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33); minimize while floating, Hide details / Show details (TREE-34); round 9: the Add to buttons' names and widths (TREE-35) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..20 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20) |
 | BAR-1..30 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
-| ROWS-1..19 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19) |
+| ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
+| CHOOSE-1..8 | Profession window chooser | Beside EllesmereUI's profession restyle (R9-TC4): asked at the window's first open, × until the next session, Use TradeCraft and its reload, Use EllesmereUI and TradeCraft's bare rows, combat, the settings row, per profile written back, without EllesmereUI |
 | BADGES-1..8 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8) |
 | PANEL-1..4 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row; each feature page's tab name (PANEL-3); General's Window tab (PANEL-4) |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
@@ -31,7 +32,7 @@ free number in its theme, and a retired number is never reused.
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..5 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5) |
 | SHOP-1..17 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17) |
-| TRACK-1..10 | Tracker | Track xN, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10) |
+| TRACK-1..10 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10) |
 | WAY-1..6 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
 | FADE-1..6 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98) |
 
@@ -86,8 +87,8 @@ plan's M4, and CARD with its M5.
   Containers, each by chance with the best first; without ForeverDB_Full loaded the rates carry `~`.
   A sub-recipe you have not learned says "not learned". Result:
 - **TREE-8. Action bar and roll-up.** In the action bar above the Footer, click + twice → the counts
-  scale to three crafts and the button reads Track ×3; click - down to 1 → it stops at 1. Click Track
-  ×N → the tracker opens on the recipe (TRACK-1); + Shopping list → one chat line and the vendor mats
+  scale to three crafts and the button reads Add to tracker ×3; click - down to 1 → it stops at 1. Click
+  Add to tracker ×N → the tracker opens on the recipe (TRACK-1); Add to shopping list → one chat line and the vendor mats
   on the list (SHOP-1). The Footer's left line reads what is left to gather and to buy (with the
   vendor cost); the crafts now and after sub-crafts lead the right pane while no reagent is selected.
   Result:
@@ -249,9 +250,9 @@ plan's M4, and CARD with its M5.
   left edge where it was (docked: still against the Professions window; floating: not moved); the
   mark turns to a right chevron and its tooltip reads `Show the details pane`. Folded, the title
   `TradeCraft - Recipe Tree` sits at the left and is cut short with an ellipsis before the marks,
-  never under them, and the shopping button reads `+ List`. Click a reagent row while folded → it is
-  selected and the pane stays folded. Click the fold mark again → 820 px, the title centered, `+
-  Shopping list` back, and the card shows the reagent you selected. Fold it, `/reload` and open the
+  never under them, and the shopping button reads `Add to list`. Click a reagent row while folded → it is
+  selected and the pane stays folded. Click the fold mark again → 820 px, the title centered, `Add to
+  shopping list` back, and the card shows the reagent you selected. Fold it, `/reload` and open the
   tree → it is still folded. Log in a second character → its tree opens unfolded (the fold is kept
   per character); switch, copy or reset the profile on the first character → its fold is unchanged.
   Result:
@@ -266,8 +267,8 @@ plan's M4, and CARD with its M5.
   and the selection still read apart (the edge marks the selection). Select the recipe's band → a
   gold wash and no edge (round 4: a band takes no edge). Result:
 - **TREE-31. No qty stepper** (Recipe Tree round 4). Open a recipe → the action bar at the bottom
-  holds `Track ×1` and `+ Shopping list` at the right and nothing at its left (no `-`, count or `+`).
-  Click Track → the tracker takes one craft; `+ Shopping list` → the list takes one craft and opens
+  holds `Add to tracker ×1` and `Add to shopping list` at the right and nothing at its left (no `-`, count or `+`).
+  Click Add to tracker → the tracker takes one craft; `Add to shopping list` → the list takes one craft and opens
   (round 5). Result:
 - **TREE-32. The tracker mark** (round 5). Track a recipe, close the tracker with its close mark →
   the tracker mark (a checklist icon) on the Recipe tree's title bar, right of the shop mark, reads
@@ -283,12 +284,19 @@ plan's M4, and CARD with its M5.
   mark) → a minimize mark (a dash) appears between the lock and the gear, the same size as the
   others; hover it → "Minimize window". Click it → the window folds to its title bar where it stands
   (the title bar does not move) and the mark turns to a plus ("Expand window"); the panes, the
-  column header, Track and + Shopping list and the Footer are gone. Drag the folded window and
+  column header, Add to tracker and Add to shopping list and the Footer are gone. Drag the folded window and
   `/reload` → it comes back folded where you left it. Expand it → it is its full height again, its
   top where the folded bar was. Fold it, then dock it → it docks at full height with no minimize
   mark; undock → it folds again. Hover the details fold chevron → "Hide details"; click it → the
   details pane folds and the tooltip reads "Show details". Switch to another profile → the floating
-  tree expands; back → it folds. No Lua error. Result:
+  tree expands; back → it folds. No Lua error. Result: pass (owner-marked 2026-12-16)
+- **TREE-35. The Add to buttons** (owner feedback round 9, R9-TC2). Select a recipe → under the
+  reagents the buttons read `Recipe tree ›` and `Add to shopping list`; open the Recipe tree on it →
+  its action bar reads `Add to tracker ×1` and `Add to shopping list` → every face is whole, with no
+  ellipsis and no letter under the button's edge. Fold the right pane → the shopping button reads `Add to list`, whole. Right-click a recipe
+  row in the tree → the menu's last two rows read `Add to shopping list` and `Add to tracker`. With
+  an empty shopping list open it with `/tc shop` → it says `The shopping list is empty. Use Add to
+  shopping list on a recipe to add its mats.` Try a second skin → still whole. Result: pass (owner-marked 2026-12-16)
 
 ## Mats bar
 
@@ -489,7 +497,7 @@ plan's M4, and CARD with its M5.
   border's Use class color → the edge draws in your class's color. Point at Backdrop color → its tooltip
   says it is not read while Use class color is on, except for its opacity; the swatch is never grayed
   by it. Switch skins → the class colors stay. Untick both → the colors go back to what the skin's
-  boxes and the swatches say. Result:
+  boxes and the swatches say. Result: pass (owner-marked 2026-12-16)
 
 ## Mats tree
 
@@ -520,7 +528,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **NAV-4. The row menu** (rewritten in round 3 R4). Right-click a row → a skinned menu at the
   pointer: Show where it's used (as Ctrl-click; on an enchant's band disabled, with the tooltip `This
   row has no item`), Show in Professions (only on a recipe you know), Link to chat, and on a recipe
-  row + Shopping list and Track (also on a Recipe
+  row Add to shopping list and Add to tracker (also on a Recipe
   tree item root, `/tc tree <item>`, live only while its maker is learned). Each does what it says;
   the menu closes on a pick or a click outside. With the menu open, press Escape (or `/tc hide`, or
   close the Professions window under the docked tree) → the menu closes with the window. In test
@@ -658,7 +666,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   still sits under it. Result:
 - **CARD-16. Tooltips on the card** (round 5d). Point at each section head (Skill, Skill-up chance,
   Gathered, Cost, Profit / Loss), the skill bar, every row under them, the `Craft now` line under the
-  title, Track and + Shopping list, and on a reagent the Sources and Used in tabs → each shows a
+  title, Add to tracker and Add to shopping list, and on a reagent the Sources and Used in tabs → each shows a
   tooltip saying what it is; a cost row gives the unit price, the count and the price's source.
   Result: pass (owner, WoW Forever, 2026-12-07).
 - **CARD-17. The list's scroll bar** (round 5d). Select a reagent with many sources (Earthroot) →
@@ -669,7 +677,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   and scanned, open the Recipe tree on a recipe with a reagent no vendor sells (Elixir of Wisdom's
   Mageroyal) → its Cost row's small note before the price reads `AH`, not `Auctionator`; a vendor
   reagent's note still reads `vendor`. Hover the AH row → the tooltip's `Price from` reads `AH` and a
-  line under it says the AH price is Auctionator's last scan. Result:
+  line under it says the AH price is Auctionator's last scan. Result: pass (owner-marked 2026-12-16)
 - **CARD-19. The reagent header's two lines** (owner feedback round 8, R8-TC2). With ForeverDB
   installed and Auctionator scanned, open the Recipe tree on Elixir of Wisdom and click Mageroyal →
   under its name, line 1 reads teal `Gathered · Herb · AH <coins>` (the whole line teal, the price in
@@ -678,13 +686,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   `Vendor · <coins>`, no AH. Click a crafted reagent → blue `Made by X` (with `not learned` when it
   is); a mat-bar slot's mat view → line 2 `held N`. Switch the skin → the lines recolor. `/tc test`
   and click Copper Ore → `Gathered · Mining · AH <coins>` with the sample price. Hover the two lines →
-  the tooltip says where it comes from and that AH is Auctionator's scan. Result:
+  the tooltip says where it comes from and that AH is Auctionator's scan. Result: pass (owner-marked 2026-12-16)
 - **CARD-20. The header sits up under the title bar** (owner feedback round 8, R8-TC2). Open the
   Recipe tree on any recipe → the right pane's icon and name sit level with the left pane's column
   header (`Reagent  Source  Have`), just under the title bar, with no empty band above them; the
   Sources and Used in tabs and the recipe card's first section follow straight under the icon, nothing
   overlaps, and the hairline between the panes is unchanged. Fold and unfold the details pane, and
-  float and dock the window → the same. Result:
+  float and dock the window → the same. Result: pass (owner-marked 2026-12-16)
 
 ## Probe
 
@@ -759,7 +767,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   pointer still shows the client's highlight, and its name keeps its difficulty color after the
   pointer leaves. A long name the client cuts short shows the TradeCraft tooltip, not the client's
   name tooltip. 2026-12-13 TC-37: `/tc probe` with the window open shows `Recipe row hover poll: armed`
-  (ROWS-17 checks the click). Result:
+  (ROWS-17 checks the click). Result: pass (owner-marked 2026-12-16)
 - **ROWS-8. The pip's difficulty color** (round 5). On a profession with recipes across the skill
   bands, the pip's number reads in the recipe's band color at your skill (Mageweave Bandage yellow
   when it is yellow in the list): orange, yellow, green, gray, the same colors as the card's skill
@@ -846,6 +854,80 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   reagent so the list updates → the names stay in their colors. Hover a row → the client's hover color
   shows as before; move off → its color comes back. `/tc disable` → every name in the client's own
   color again. Result: passed (owner, 2026-12-14)
+- **ROWS-20. Add to shopping list and Add to tracker on the row's right-click** (owner feedback round
+  9, R9-TC1). Open a profession and right-click a recipe you know with a vendor mat you lack → the
+  game's menu shows its own Set Favorite (or Unfavorite) first, then a divider, then **Add to shopping
+  list** and **Add to tracker**, in the game's menu look. Click Add to shopping list → one chat line
+  and the recipe's vendor mats on the list, which opens (SHOP-1, SHOP-11). Right-click it again, click
+  Add to tracker → the tracker opens with the recipe at ×1 (TRACK-1). Set Favorite still works from
+  the same menu. A left-click on the row still selects it and nothing else changes. `/tc probe` →
+  `Recipe row menu: hooked, N menus seen` with N at least 2 (forever-probes P15). No Lua error, and
+  `/console taintLog 1` then a craft logs no TradeCraft taint. Result: pass (owner, 2026-12-16: the menu, both clicks and `hooked, 2 menus seen`; the taint log was not reported)
+- **ROWS-21. The row menu where it must not act** (R9-TC1). Right-click a recipe you have not learned
+  → the game opens no menu (it offers one only on a learned recipe), or, if this client opens one,
+  Add to shopping list and Add to tracker are gray and do nothing. Right-click a category header →
+  no TradeCraft entries. Open a linked or guild profession and right-click a recipe → the game's
+  menu alone, if any. `/tc disable`, right-click a known recipe → the game's Set Favorite alone;
+  `/tc enable` → the two entries are back. Result: pass (owner-marked 2026-12-16)
+- **ROWS-22. Beside EllesmereUI's profession restyle** (owner feedback round 9, R9-TC3, ruling B;
+  since R9-TC4 the look while a profile has not answered the chooser, or until the reload after Use
+  TradeCraft, CHOOSE-3). With EllesmereUI installed and its Professions card skinned, close the
+  chooser with × and look at the rows → each recipe row
+  shows EllesmereUI's recipe icon and, at its right, its difficulty dot and chance; TradeCraft draws
+  **no profit** on the row, and its count box (`×N`, `a/b`) stands at the row's right just left of
+  the dot, covering neither the game's skill-up mark on the row's left (it shows whole) nor
+  EllesmereUI's icon nor its dot or chance. Point at a recipe → TradeCraft's row tooltip still lists
+  `Auction profit` / `Vendor profit`. Look at a long name and at a recipe with a wide count (`×12`,
+  `1/3`) → record any overlap with the name's end. `/tc probe` → `EllesmereUI profession restyle:
+  on` (forever-probes P16). The SKILL UP panel under the recipe is EllesmereUI's. No Lua error.
+  Result: pass (owner-marked 2026-12-16)
+- **ROWS-23. Without EllesmereUI's restyle** (R9-TC3). Set EllesmereUI's Professions card to Blizz
+  Default (it reloads), or disable EllesmereUI → the rows are TradeCraft's as before: the profit
+  right-aligned at the row's right (ROWS-11) and the count box left of the name. `/tc probe` →
+  `EllesmereUI profession restyle: off`. Result: pass (owner-marked 2026-12-16)
+
+## Profession window chooser
+
+The owner's round 9 choice (R9-TC4): TradeCraft or EllesmereUI styles the recipe rows, per profile.
+Each check starts with EllesmereUI installed, its Professions card skinned, and a profile that has
+not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe list page).
+
+- **CHOOSE-1. Asked at the first open, not at login.** Log in → no chooser (the skin picker may
+  show, as INSTALL-3). Open a profession → the chooser opens over the window: title `TradeCraft`,
+  the line on why it asks, two cards side by side, each with an `Elixirs` header and four sample
+  rows, its three bullets and its button, and the footer line `Change it later: TradeCraft settings,
+  Recipe list, "Profession window".` The TradeCraft card's rows wear its count boxes, difficulty
+  colored names and profits in the current skin; the EllesmereUI card's rows show item icons,
+  quality-colored names, a colored dot and a gray chance. Record the look. Result: pass (owner-marked 2026-12-16)
+- **CHOOSE-2. × asks again next session, not on every open.** Close the chooser with × (or Escape)
+  → it closes; any skin picker that was waiting shows now. Close and reopen the profession → no
+  chooser. `/reload`, open a profession → it asks again. Result: pass (owner-marked 2026-12-16)
+- **CHOOSE-3. Use TradeCraft.** Press **Use TradeCraft** → the chooser closes and a popup asks to
+  reload (Reload / Later). Press **Later** → the rows stay as ROWS-22 (no profit, the count box at the
+  right) for the session. `/tc probe` → `Profession window choice: tradecraft, rows aside,
+  EllesmereUI available yes, Profession Tabs off`. `/reload` → EllesmereUI's recipe icons, chance,
+  SKILL UP panel, profession tabs and side lists are gone; the rows are TradeCraft's (count box left
+  of the name, difficulty colored name, profit at the right, as ROWS-23); `/tc probe` → `rows
+  tradecraft`. Result: pass (owner, 2026-12-16: "working as expected"; screenshot after the reload shows TradeCraft's rows, no EllesmereUI icons, chance or SKILL UP panel; the Later step and the probe lines were not reported)
+- **CHOOSE-4. Use EllesmereUI.** On a fresh profile press **Use EllesmereUI** → no reload popup; the
+  rows are EllesmereUI's alone: no count box, no profit, the name in EllesmereUI's quality color with
+  no flicker back to a difficulty color, no `×N` hint after the name. Point at a recipe → TradeCraft's
+  row tooltip still shows (title with its count, Auction or Vendor profit, the reagents). The Have mats
+  chip still dims rows; right-click a known recipe → Add to shopping list and Add to tracker still
+  there; the reagent badges, the Recipe tree, the shopping list and the tracker work. `/tc probe` →
+  `ellesmere, rows bare`. Result: pass (owner-marked 2026-12-16)
+- **CHOOSE-5. Combat.** On an unanswered profile, open a profession in combat (a training dummy) →
+  no chooser; leave combat → it opens. Result: pass (owner-marked 2026-12-16)
+- **CHOOSE-6. The settings row.** TradeCraft settings → Recipe list → **Profession window**: Ask when
+  the window opens / TradeCraft / EllesmereUI. Switch EllesmereUI → TradeCraft → the reload popup;
+  TradeCraft → EllesmereUI → the reload popup again (Profession Tabs back on). Set EllesmereUI's
+  Professions card to Blizz Default (it reloads) → the row is grayed and no chooser opens. Result: pass (owner-marked 2026-12-16)
+- **CHOOSE-7. Per profile, written back.** Profile A at TradeCraft (reloaded), profile B at
+  EllesmereUI. Switch to B → the reload popup; reload → EllesmereUI's restyle is back. Switch to A →
+  the popup; reload → it is off again. Log in on a character whose profile is unanswered → asked at
+  its first open. Result: pass (owner-marked 2026-12-16)
+- **CHOOSE-8. Without EllesmereUI.** Disable EllesmereUI → no chooser ever, the Profession window row
+  grayed, the rows TradeCraft's; `/tc probe` → `EllesmereUI available no`. Result: pass (owner-marked 2026-12-16)
 
 ## Reagent badges
 
@@ -865,11 +947,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   the report; the tags show without vendor prices. End the fight → the load runs and the tags
   repaint. Hover tags before any recipe has loaded it → nothing loads. Result:
 - **BADGES-3. Beside Auctionator and ItemTree.** With Auctionator enabled, select a recipe → its To
-  Craft / Profit lines sit under the reagents and the Recipe tree › and + Shopping list buttons sit
+  Craft / Profit lines sit under the reagents and the Recipe tree › and Add to shopping list buttons sit
   under them, overlapping nothing; with ItemTree enabled its View in ItemTree button is untouched.
   Without Auctionator the buttons sit right under the reagents. Record where each sits. Result:
 - **BADGES-4. Buttons and taint.** Click Recipe tree › → the docked tree uncollapses on the recipe (the
-  window with Dock off); + Shopping list → one chat line and the recipe's vendor mats on the list. No
+  window with Dock off); Add to shopping list → one chat line and the recipe's vendor mats on the list. No
   Lua error, and `/tc debug on` shows no `[Badges]` error. Turn on taint logging (`/console taintLog 1`), change a reagent allocation
   (quality or optional reagent), then craft the recipe → the Create button works as before, no
   `ADDON_ACTION_BLOCKED`, and `Logs/taint.log` names no TradeCraft entry. Record `/tc probe`'s
@@ -890,14 +972,14 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   value. Pick a gathered mat Auctionator has never scanned (or disable Auctionator and `/reload`) →
   the tag reads `Gathered · <kind>` alone, with no placeholder. With a long kind (`Mob drop`) and a
   three-coin price, record whether the tag still fits inside the reagent's 180 px box and clears the
-  name above it (BADGES-1's overlap check). Result:
+  name above it (BADGES-1's overlap check). Result: pass (owner-marked 2026-12-16)
 - **BADGES-8. The AH mark** (owner feedback round 8, R8-TC1). With ForeverDB installed and
   Auctionator enabled and scanned, open Alchemy and select Elixir of Wisdom → Mageroyal and
   Briarthorn read teal `Gathered · Herb · AH <coins>`; Empty Vial still reads orchid `Vendor · <coins>`
   with no `AH`. A gathered mat Auctionator never scanned → `Gathered · Herb` alone. `/tc test` → each
   gathered tag reads `TEST · Gathered · <kind> · AH <coins>`, the vendor tag `TEST · Vendor · <coins>`.
   Record whether the longest tag (`Mob drop` with three coins) still fits the reagent's 180 px box.
-  Result:
+  Result: pass (owner-marked 2026-12-16)
 
 ## Panel
 
@@ -910,12 +992,12 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   feature page → Recipe list's one tab reads Recipe list, Recipe tree's reads Recipe tree (with Window,
   What it shows and Sources under it), Shopping and tracker's reads Shopping and tracker (Shopping list,
   Tracker), and Mats bar's and Tooltips' first tabs read General, each led by the page's switch. Every
-  row is where it was. Result:
+  row is where it was. Result: pass (owner-marked 2026-12-16)
 - **PANEL-4. General's Window tab** (FF-2, LibKa0s#98). Open General → its tabs read Master controls,
   Window, Skin, Keybindings. Window holds Fade windows and displays (ticked), Fade-in duration (s) and
   Fade-out duration (s) (both 0.2, a 0 to 1 slider in 0.05 steps), each with its tooltip. Untick the
   fade → both sliders gray out; tick it → they come back. Switch to another profile and back → each
-  keeps its own values. Result:
+  keeps its own values. Result: pass (owner-marked 2026-12-16)
 
 ## Profile
 
@@ -991,7 +1073,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Used in tabs, the mats bar and a flyout, the tracker, the shopping window, the *Ready to craft* toast,
   the waypoint arrow, and the TradeCraft block on Mild Spices', Copper Ore's and Copper Bar's tooltips
   → none of them shows your character's name or realm anywhere (a screenshot of test mode is safe to
-  share). `/tc test` again. Result:
+  share). `/tc test` again. Result: pass (owner-marked 2026-12-16)
 - **TEST-6. A folded window keeps its marker** (the 2026-12-14 test-sim re-look's TS-1; since FF-3
   the fold's own marker, LibKa0s WidgetsHeader 6). At a vendor, open the shopping list and fold it with
   its minimize mark, then `/tc test` → the folded list shows no amber band and its title bar reads
@@ -1002,7 +1084,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   fold it with its minimize mark, then `/tc test` → it stays folded with `TEST` before its title;
   `/tc test` off → still folded, no word. Fold the tracker with its minimize mark, then `/tc test` → the folded
   tracker keeps its amber band on its top edge and its title stays `TradeCraft - Tracker`, with no
-  `TEST` (TS-3). `/tc test` off. Result:
+  `TEST` (TS-3). `/tc test` off. Result: pass (owner-marked 2026-12-16)
 - **TEST-7. The reagent badges in test mode** (the 2026-12-14 test-sim re-look's TS-2). With
   ForeverDB installed and Auctionator off (or never scanned), open Cooking, select Herb Baked Egg and
   `/tc test` → every reagent tag now leads with `TEST ·`: Small Egg reads teal `TEST · Gathered ·
@@ -1012,7 +1094,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   three coins: record whether the tag stays inside the reagent's 180 px box and clears the name
   above it (BADGES-7's width check, about 30 px wider with the tag). Hover a tag → its tooltip still
   names the real source. `/tc test` off → the tags go back to their live text at once, with no
-  `TEST`. Result:
+  `TEST`. Result: pass (owner-marked 2026-12-16)
 
 ## Diagnostics
 
@@ -1033,13 +1115,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   capture from `/tc perf`'s panel and finish it → the report leads with a `client:` line reading WoW
   Forever and the interface number (16001), and its `who:` line names your full name with your
   surname and the realm's ruleset in brackets (for example `who: Name Surname (PvP), level 48 ...`),
-  not `Name-` with an empty realm. Result:
+  not `Name-` with an empty realm. Result: pass (owner-marked 2026-12-16)
 - **DIAG-5. The console folds** (LibKa0s v1.133.0's DebugLogWindow 6, LK-139, the RV133-TC re-vendor).
   `/tc debug` → the console's title bar reads Copy, Clear, a minimize mark, the gear and the close,
   the minimize mark drawn (not a bare dash glyph). Click it → the console folds to its title bar,
   which stays where it was; the log, the scrollbar, the footer and the resize grip are gone. Click
   again → it is back at the height it had. Close and reopen it in the same session → still folded;
-  `/reload` → it opens expanded. No Lua error. Result:
+  `/reload` → it opens expanded. No Lua error. Result: pass (owner-marked 2026-12-16)
 
 ## Degraded
 
@@ -1083,12 +1165,12 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **TOOLTIP-5. A gathered item's AH price** (owner feedback round 8, R8-TC1). With Auctionator
   enabled and scanned, point at Mageroyal in the bags after opening the Recipe tree once → the teal
   Gathered line ends in ` · AH <coins>`; a vendor good (Empty Vial) carries no AH part. Disable
-  Auctionator and `/reload` → the Gathered line has no AH part and no placeholder. Result:
+  Auctionator and `/reload` → the Gathered line has no AH part and no placeholder. Result: pass (owner-marked 2026-12-16)
 
 ## Shopping list
 
-- **SHOP-1. Adding.** On a recipe needing a vendor mat you lack (a vial, a thread), click "+ Shopping
-  list" in the recipe details, then "+ Shopping list" in the Recipe tree footer at ×3 → chat says
+- **SHOP-1. Adding.** On a recipe needing a vendor mat you lack (a vial, a thread), click "Add to
+  shopping list" in the recipe details, then "Add to shopping list" in the Recipe tree footer at ×3 → chat says
   "Shopping list: +n for <recipe>." each time; the counts add up; a recipe with no vendor mats says
   "Nothing to buy from a vendor"; in combat the add says it waits until combat ends. Result:
 - **SHOP-2. The window.** Visit a vendor selling a listed mat → "TradeCraft - Shopping List" opens
@@ -1132,13 +1214,13 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   (untick one: it follows) and its right line `v<version>`; above its rule the action bar reads "Buy
   missing mats" on the left, then Later and "Buy N items" on the right, none of them over the rule or
   cut off. Result:
-- **SHOP-11. Dragging, and the buttons open it** (round 5). Away from a vendor click `+ Shopping
-  list` under the reagents → the mats are added and the list opens. Drag it by its title bar (no
+- **SHOP-11. Dragging, and the buttons open it** (round 5). Away from a vendor click `Add to
+  shopping list` under the reagents → the mats are added and the list opens. Drag it by its title bar (no
   lock stops it, Recipe tree locked or not) and close it; open it with `/tc shop` → it opens where it
   was dropped; `/reload` → still there. Drag it partly off the screen → it stays on screen. Visit a
   vendor selling something on it → it opens beside the vendor's window, not at the dropped spot. The
-  Recipe tree's `+ Shopping list` and a row menu's + Shopping list open it too. Close it; with the
-  vendor mats already in your bags click `+ Shopping list` → a chat line says your bags hold them and
+  Recipe tree's `Add to shopping list` and a row menu's Add to shopping list open it too. Close it; with the
+  vendor mats already in your bags click `Add to shopping list` → a chat line says your bags hold them and
   the list stays closed. Click it in combat → it says it waits; when the fight ends the mats are added
   and the list opens. Result:
 - **SHOP-12. The row controls** (round 5). Point at a row → `−`, `+` and `×` appear left of Need,
@@ -1176,11 +1258,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   combat → it folds. Switch to another profile → it expands; back → it folds. Away from a vendor,
   folded, drag its band low on the screen and `/reload`, then `/tc shop` → it opens folded with its
   band where you dropped it; expand → the band stays put (TC-M6REV; the same holds for a folded tracker
-  and a folded floating Recipe tree). No Lua error. Result:
+  and a folded floating Recipe tree). No Lua error. Result: pass (owner-marked 2026-12-16)
 
 ## Tracker
 
-- **TRACK-1. Track xN.** In the Recipe tree footer set ×2 and click "Track ×2" → the tracker opens:
+- **TRACK-1. Add to tracker ×N.** In the Recipe tree footer set ×2 and click "Add to tracker ×2" → the tracker opens:
   a header band "<recipe>" with "×2" at its right, and one row per leaf mat: its name, then a bar
   with "have / need" centered in it. Track it again at ×3 → the count becomes 3, no second entry.
   Fold its band, untrack it and track it again → it comes back open. Result:
@@ -1221,7 +1303,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   the mark → the tracker folds to its title band (the band does not move), every recipe band and
   bar gone, and the mark turns to a plus. Track a third recipe, or loot a mat → it stays folded.
   `/reload` → it comes back folded, its band where the full list's top would be. Expand → the bands
-  and bars are back. Lock it, fold and expand it → the lock holds. No Lua error. Result:
+  and bars are back. Lock it, fold and expand it → the lock holds. No Lua error. Result: pass (owner-marked 2026-12-16)
 
 ## Waypoints
 
@@ -1239,20 +1321,20 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   arrow and its map pin point at the vendor's nearest spot, titled with the vendor's name, and no
   TradeCraft arrow shows; chat says `Waypoint set: <npc> (<zone>, x, y), shown by TomTom.`, whose
   numbers match the map's cursor coordinates there. Click a source only on another continent → TomTom
-  takes it, with no "not on this continent" line. Result:
+  takes it, with no "not on this continent" line. Result: pass (owner-marked 2026-12-16)
 - **WAY-5. TradeCraft's arrow and the set line** (R8-TC3). Disable TomTom and `/reload` (Show
   waypoints with still on TomTom) → a vendor line's click draws TradeCraft's arrow and chat says
   `Waypoint set: <npc> (<zone>, x, y), shown by TradeCraft's arrow.` With TomTom enabled again, pick
   TradeCraft's arrow → a click draws our arrow, not TomTom's, and names TradeCraft's arrow. `/tc test`
   with TomTom loaded and the pick on TomTom → no sample arrow; on TradeCraft's arrow → the sample arrow
-  under its strip (TEST-3). Result:
+  under its strip (TEST-3). Result: pass (owner-marked 2026-12-16)
 - **WAY-6. Show waypoints with, and the old setting** (R8-TC3). Recipe tree > Recipe tree > Sources
   shows **Show waypoints with** (TomTom, TradeCraft's arrow, Chat only) where Show the waypoint arrow
   was; hover it → the tooltip says TomTom when installed, otherwise TradeCraft's arrow. Pick Chat only
   with our arrow up → the arrow hides; a click writes one line `<npc>: <zone> (x, y)` and draws
   nothing. On a profile that had Show the waypoint arrow unticked before the update, the pick reads
   Chat only after it; on one that had it ticked, TomTom. The page's Defaults tooltip names Show
-  waypoints with. Result:
+  waypoints with. Result: pass (owner-marked 2026-12-16)
 
 ## Fade
 
@@ -1261,25 +1343,25 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
 
 - **FADE-1. The shopping list.** Talk to a vendor with something on the list → the window fades in
   beside the merchant; close it with its close mark → it fades out. Close it and, while it fades, run
-  `/tc shop` → it comes back from where it was, never blinking out. Escape closes it at once. Result:
+  `/tc shop` → it comes back from where it was, never blinking out. Escape closes it at once. Result: pass (owner-marked 2026-12-16)
 - **FADE-2. The tracker.** Track a recipe → the tracker fades in. `/tc track` → it fades out;
   `/tc track` twice quickly → the second press brings it back mid-fade. Untrack the last recipe → it
-  fades out. Result:
+  fades out. Result: pass (owner-marked 2026-12-16)
 - **FADE-3. The Recipe tree.** Floating: `/tc toggle` → the tree fades in; again → it fades out;
   twice quickly → it comes back mid-fade. Close it with its close mark and open the Professions window
   again → it stays closed (the close is remembered). Docked: open the Professions window → the tree
   fades in beside it; close the Professions window → the tree goes with it. Close the docked tree's
   close mark and close the Professions window before the fade ends → next time the tree stays closed.
-  No Lua error. Result:
+  No Lua error. Result: pass (owner-marked 2026-12-16)
 - **FADE-4. The mats bar.** With mats in the bags, set Master controls' Opacity to 60% and unlock →
   the bar fades in to 60%, not to full; lock it with nothing to show → it fades out. With Faded opacity
   (%) below 100 on the Mats bar page, point at the bar and away → its hover fade still works after a
-  fade-in. Enter combat with Visibility *Out of combat* → it fades out. Result:
+  fade-in. Enter combat with Visibility *Out of combat* → it fades out. Result: pass (owner-marked 2026-12-16)
 - **FADE-5. 0 s and the switch off.** Set Fade-in duration to 0 → every window above shows at once
   and still fades out; Fade-out to 0 → hides at once. Untick Fade windows and displays → every window
-  and the bar show and hide at once. Result:
+  and the bar show and hide at once. Result: pass (owner-marked 2026-12-16)
 - **FADE-6. The library's windows.** `/tc debug` → the debug console fades in and out with the tab's
-  durations; with the fade off it shows and hides at once. Result:
+  durations; with the fade off it shows and hides at once. Result: pass (owner-marked 2026-12-16)
 
 ## Pending sign-off
 
@@ -1317,5 +1399,9 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
 | PANEL-4, FADE-1..6 | the window fade (2026-12-15, FF-2, branch `feat/2026-12-15-fade-fold-marker`) | the General > Window tab and every window's and display's fade-in, fade-out and reversal (LibKa0s v1.134.0's WidgetsFade) have only the headless suite behind them; the fade's look and the docked tree closing with its host mid-fade are unverified on WoW Forever; each owes a sign-off |
 | TREE-34, SHOP-17, TRACK-10, DIAG-5 | the M6 minimize rollout (2026-12-14, MIN-TC and RV133-TC, branch `feat/2026-12-13-issue-batch`) | the stock minimize mark and its fold on the floating Recipe tree, the shopping list and the tracker (the title fitted left of the marks on the two narrow windows), the details fold's new tooltips, and the debug console's fold from LibKa0s v1.133.0 have only the headless suite behind them; whether the minimize and expand art draw from the pruned icon set on WoW Forever is unverified; each owes a sign-off |
 | BADGES-8, TOOLTIP-5, CARD-18 | owner feedback round 8 (2026-12-15, R8-TC1, branch `feat/2026-12-15-owner-feedback-r8`) | the `AH` mark on the gathered badge, the item tooltip's Gathered line and the Cost rows' note (one helper, NS.Prices.SourceText) have only the headless suite behind them; each owes a sign-off |
+| ROWS-20, ROWS-21 | owner feedback round 9 (2026-12-16, R9-TC1, branch `feat/2026-12-16-owner-feedback-r9`) | the two entries added to the game's recipe row menu through `Menu.ModifyMenu` on the tag `MENU_PROFESSIONS_RECIPE_LIST_FAVORITE` (read from WoW Forever 1.60.1's UI source, never run) have only the headless suite behind them; whether the callback fires, its owner is the row, and the entries draw and act on WoW Forever are unverified (forever-probes P15); each owes a sign-off |
+| ROWS-22, ROWS-23 | owner feedback round 9 (2026-12-16, R9-TC3, branch `feat/2026-12-16-owner-feedback-r9`) | the detection of EllesmereUI's profession restyle (its gates read from the installed file, never run), the hidden row profit and the pip at the row's right 51 px in, measured from EllesmereUI's `DecorateRow` source, have only the headless suite behind them; each owes a sign-off |
+| CHOOSE-1..8 | owner feedback round 9 (2026-12-16, R9-TC4, branch `feat/2026-12-16-owner-feedback-r9`) | the chooser, its previews (EllesmereUI's an imitation of its `DecorateRow` from the installed file), the writes to EllesmereUI's Profession Tabs option and the reload, the bare rows under EllesmereUI's quality color and the write-back at login and on a profile change have only the headless suite behind them |
+| TREE-35 | owner feedback round 9 (2026-12-16, R9-TC2, branch `feat/2026-12-16-owner-feedback-r9`) | the renamed buttons (Add to shopping list, Add to tracker ×N, Add to list folded) and their wider faces (C.TREE.TRACK_W 124, SHOP_W 136, SHOP_W_FOLDED 82; C.BADGES.SHOP_W 136) are sized by a 6 px-a-character rule, not measured on WoW Forever; owes a sign-off |
 | CARD-19, CARD-20 | owner feedback round 8 (2026-12-15, R8-TC2, branch `feat/2026-12-15-owner-feedback-r8`) | the reagent header's source line in its kind's token with its price, the tinted need line and the header's rise into the column header strip (`paneRise`) have only the headless suite behind them; each owes a sign-off |
 | WAY-4..6, TEST-3 | owner feedback round 8 (2026-12-15, R8-TC3, branch `feat/2026-12-15-owner-feedback-r8`) | the provider pick, TomTom's `AddWaypoint` from TradeCraft (its title and `from`), the arrow fallback, the set line in chat, the sample arrow only under the arrow provider and the schema 5 migration have only the headless suite behind them; TomTom on WoW Forever is unverified; each owes a sign-off |

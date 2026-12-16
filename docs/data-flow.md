@@ -122,6 +122,41 @@ and unregistered by the stand-down.
   most 8 times, the chip reading plain "Have mats" meanwhile), then runs as AceTimer slices of at
   most 2 ms (`filter` brackets). A new trigger cancels the running pass rather than stacking a
   second, and each pass carries a generation, so a timer from an older pass returns at once.
+- **The row's right-click menu (R9-TC1).** The row's clicks stay the game's (TC-37). Its right-click
+  menu is the game's own, built by `MenuUtil.CreateContextMenu` and tagged
+  `MENU_PROFESSIONS_RECIPE_LIST_FAVORITE` (`RL.MENU_TAG`; WoW Forever 1.60.1's
+  `Blizzard_ProfessionsRecipeList.lua:65`). `Attach` registers `RL.OnRowMenu` on that tag once
+  (`RL.HookMenu`, through `Compat.ModifyMenu`; no undo, so gated). After the game's Set Favorite it
+  adds a divider, **Add to shopping list** (`SHOP_ADD(recipeID, 1)`) and **Add to tracker**
+  (`TRACK_ADD(recipeID, 1)`), the recipe read from the row (`recipeOf`). A recipe not learned gets
+  both disabled (the game opens this menu only on a learned recipe in local crafting mode, so that
+  is a guard); a header, a linked or guild view and a stood-down addon get nothing, and a pick after
+  the stand-down sends nothing. `/tc probe`'s `Recipe row menu` line counts the menus seen
+  (forever-probes P15).
+- **Beside EllesmereUI's profession restyle (R9-TC3, R9-TC4).** Two Compat reads:
+  `EllesmereProfessionsAvailable()` (live: EllesmereUIBlizzardSkin loaded, not `EUI_CLIENT_BLOCKED`,
+  `EllesmereUIDB.reskinProfessions` not false, neither `EllesmereUI.PadGamepadUI()` nor
+  `BlizzWindowSkinsKilled()`) and `EllesmereProfessions()` (available and `professionTabs` not false,
+  read once at login by `CaptureEllesmere`, before the choice is written back, so a write waits for
+  the reload as EllesmereUI's own read does). `RL:Repaint` takes `NS.ProfessionChoice.RowMode()`:
+  `tradecraft` (the restyle not drawing: TradeCraft's rows), `aside` (drawing and the profile
+  unanswered or TradeCraft's: no profit, the pip `RIGHT` on our holder at
+  `-C.RECIPE_LIST.EUI_PIP_RIGHT` (51), re-anchored only on a change) or `bare` (the profile chose
+  EllesmereUI: no pip, profit, hint or name color; `d.pip.eval` kept for the tooltip's title, the
+  holder kept for the dim and the tooltip).
+- **The choice (R9-TC4).** `profession.owner`: the list's `OnShow` (and a hook while it shows) calls
+  `ProfessionChoice.MaybeAsk()`, which shows `NS.ProfessionChooser` when standing up, available, the
+  profile at `ask` and not closed this session; in combat it sets a pending flag that
+  `OnChoiceRegen` (`PLAYER_REGEN_ENABLED`) clears by asking again. The chooser takes the skin picker
+  down unanswered (`NS.HideSkinPicker`) and `MaybeShowSkinPicker` refuses while it is up
+  (`ProfessionChoice.Holding`); its close offers the picker again. A card's button writes the pick
+  through `NS.SetByPath`, whose row `onChange` is `ProfessionChoice.Apply(v)`: `tradecraft` writes
+  `EllesmereUIDB.professionTabs = false`, `ellesmere` clears it, each only when it changes and only
+  while available, then `StaticPopup_Show("TRADECRAFT_PROFESSION_RELOAD")` (Reload calls
+  `ReloadUI`; Later keeps the session), then `RL:Repaint()`. `OnEnable` runs
+  `ProfessionChoice.Login()` (capture, then apply) and the profile reload runs `ProfileChanged()`
+  (chooser down quietly, the session's × forgotten, apply). `/tc probe` reads the profile's choice,
+  the row mode, availability and Profession Tabs (forever-probes P16).
 
 ## The reagent badges (the plan's M4)
 
@@ -157,7 +192,7 @@ and unregistered by the stand-down.
   its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
   It reads `Classify:Sources`, which never loads anything, so a hover never loads ForeverDB; with
   no sources it says "Source needs ForeverDB".
-- **Buttons.** "Recipe tree ›" sends `TREE_TOGGLE(recipeID)` and "+ Shopping list" `SHOP_ADD(recipeID, 1)`;
+- **Buttons.** "Recipe tree ›" sends `TREE_TOGGLE(recipeID)` and "Add to shopping list" `SHOP_ADD(recipeID, 1)`;
   the Recipe tree (M5) and the shopping list (M7) receive them.
 
 ## The Recipe tree (the plan's M5)
@@ -206,8 +241,8 @@ and unregistered by the stand-down.
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
   while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
   recipe card* below), whose reagent card lists the sources in its Sources tab (round 3 R3). The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
-  right). The chrome's action bar holds "Track xN" (`TRACK_ADD(recipeID, crafts)`) and "+ Shopping
-  list" (`SHOP_ADD(recipeID, crafts)`); round 4 took the qty stepper off it, and `View:SetQty`
+  right). The chrome's action bar holds "Add to tracker ×N" (`TRACK_ADD(recipeID, crafts)`) and "Add to
+  shopping list" (`SHOP_ADD(recipeID, crafts)`); round 4 took the qty stepper off it, and `View:SetQty`
   (1..99, 1 at every open) still scales the tree: a recipe root sends that count; an item root
   (whose count is in items) sends its maker at
   ceil(qty / madeMin) crafts, and neither button acts while that maker is not learned. A source
@@ -386,8 +421,8 @@ and unregistered by the stand-down.
   where it's used (disabled with "This row has no item" on an enchant root), Show in Professions (a
   learned recipe, the API present, out of combat, no linked or guild profession open,
   `C.NAV.SHOW_IN_PROFESSIONS`; `C_TradeSkillUI.OpenRecipe` only, refused in combat with one line),
-  link to chat, then on a recipe row (the root, a recipe or an item with a maker) + Shopping list and
-  Track, live where the action bar acts. The shared menu outlives the window, so the window's hide and
+  link to chat, then on a recipe row (the root, a recipe or an item with a maker) Add to shopping list
+  and Add to tracker, live where the action bar acts. The shared menu outlives the window, so the window's hide and
   the stand-down close it (`NS.TreeNav.CloseMenu`), and a pick after the stand-down does nothing.
   Without the library the menu stub answers nil and a right-click does nothing.
 - **Test mode** (any static sample) acts on nothing through these moves (`NS.TreeNav.Live`): no

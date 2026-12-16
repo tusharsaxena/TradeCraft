@@ -220,10 +220,26 @@ test("tree view: an item root's action bar sends crafts of its maker, and refuse
     c.learn(I.potion)
     view:SetQty(5)
     assertTrue(foot.track:IsEnabled(), "learned")
-    assertEqual(foot.track.Text:GetText(), NS.L["Track ×%d"]:format(3), "5 potions at 2 a craft: 3 crafts")
+    assertEqual(foot.track.Text:GetText(), NS.L["Add to tracker ×%d"]:format(3), "5 potions at 2 a craft: 3 crafts")
     foot.track:__fire("OnClick")
     assertEqual(c.got.TRACK_ADD[1][1], I.potion, "the maker")
     assertEqual(c.got.TRACK_ADD[1][2], 3, "in crafts")
+    c.done()
+end)
+
+test("tree view: every Add to button's longest face fits its width at 6 px a character plus 16 (R9-TC2)", function()
+    -- red under: a renamed label grown past its button (the text cut by the button's edge)
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local TREE, B = NS.Constants.TREE, NS.Constants.BADGES
+    local function fits(label, width, what)
+        local n = select(2, label:gsub("[^\128-\191]", ""))   -- characters, not bytes (the × is two)
+        assertTrue(n * 6 + 16 <= width, what .. ": " .. label .. " in " .. width .. " px")
+    end
+    fits(L["Add to tracker ×%d"]:format(TREE.QTY_MAX), TREE.TRACK_W, "the tracker button")
+    fits(L["Add to shopping list"], TREE.SHOP_W, "the shopping button")
+    fits(L["Add to list"], TREE.SHOP_W_FOLDED, "the folded shopping button")
+    fits(L["Add to shopping list"], B.SHOP_W, "the schematic's shopping button")
     c.done()
 end)
 

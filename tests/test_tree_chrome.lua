@@ -545,7 +545,7 @@ test("tree chrome: the Footer's pixel watch stops at our window (LibKa0s#132)", 
     c.done()
 end)
 
-test("tree chrome: the action bar holds Track ×N and + Shopping list, no stepper, sending TRACK_ADD and SHOP_ADD", function()
+test("tree chrome: the action bar holds Add to tracker ×N and Add to shopping list, no stepper, sending TRACK_ADD and SHOP_ADD", function()
     -- red under: the stepper back on the bar (round 4, the owner: "remove this from the recipe tree
     -- window"), messages without the qty, or the buttons left in a host-built footer
     local c = setup()
@@ -562,7 +562,7 @@ test("tree chrome: the action bar holds Track ×N and + Shopping list, no steppe
     view:SetQty(3)
     assertEqual(view:Qty(), 3)
     assertEqual(rowFor(view, I.bar).node.need, 6, "SetQty still scales the tree")
-    assertEqual(act.track.Text:GetText(), NS.L["Track ×%d"]:format(3))
+    assertEqual(act.track.Text:GetText(), NS.L["Add to tracker ×%d"]:format(3))
     act.track:__fire("OnClick")
     act.shop:__fire("OnClick")
     assertEqual(c.got.TRACK_ADD[1][1], I.dagger, "TRACK_ADD(recipeID, qty)")

@@ -45,7 +45,7 @@ Total.
 - locale: no key names a Mats tree (retired in round 3 R4)
 - locale: no format key is filled with empty strings to borrow its literal text
 
-### test_database.lua (8)
+### test_database.lua (9)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -55,6 +55,7 @@ Total.
 - migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3
 - migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps the target
 - migration: waypoint.arrow = false folds into waypoint.provider = chat, the old key is retired, and the runner stamps 5 (R8-TC3)
+- migration: every profile reads profession.owner ask after the update, a stray value is dropped, and the runner stamps 6 (R9-TC4)
 
 ### test_bus.lua (5)
 
@@ -174,7 +175,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (35)
+### test_recipe_list.lua (41)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -211,6 +212,12 @@ Total.
 - recipe list: with Loot History, a hint right after the name reads the crafts from everything owned, its icons saying where
 - recipe list: the client's [N] count after the name is hidden while our pip shows, and given back
 - recipe list: every pip draws in one pinned font and size, ×N and a/b alike
+- recipe list: the row's right-click menu gains a divider, Add to shopping list and Add to tracker after the game's own
+- recipe list: the row menu's two entries are gray on an unlearned recipe and send nothing
+- recipe list: the row menu adds nothing on a header, a linked view or while stood down, and its pick after a stand-down sends nothing
+- recipe list: without Menu.ModifyMenu the row menu is left alone and nothing errors
+- recipe list: under EllesmereUI's profession restyle the row draws no profit, and its tooltip still has it
+- recipe list: under EllesmereUI's restyle the pip stands at the row's right, clear of the skill-up mark and EllesmereUI's icon
 
 ### test_recipe_list_tip.lua (15)
 
@@ -229,6 +236,21 @@ Total.
 - recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text
 - recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-places only where it can
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
+
+### test_profession_choice.lua (12)
+
+- compat: EllesmereUI available, its Profession Tabs option and the session's restyle are three reads
+- compat: Profession Tabs writes false for off and clears the key for on, and never touches reskinProfessions
+- choice: no EllesmereUI, its card at Blizz Default, or its skin addon not loaded never asks
+- choice: the window's first open asks once; × leaves ask and quiets it for the session, a pick never asks again
+- choice: a show in combat waits for the fight's end
+- choice: the skin picker waits behind the chooser and comes back when it closes
+- choice: Use TradeCraft turns Profession Tabs off, offers a reload, and the rows step aside until it
+- choice: Use EllesmereUI leaves its option on, needs no reload, and TradeCraft paints no row but keeps the tooltip's pip and the dim
+- choice: the login writes the profile's choice back in both directions and offers a reload
+- settings: the Profession window row is live only with EllesmereUI available, and a change applies it
+- chooser: two cards, each with a live four-row preview under its header, its bullets and its button
+- choice: the stand-down takes the chooser down without answering it
 
 ### test_reagent_badges.lua (30)
 
@@ -287,7 +309,7 @@ Total.
 - tree model: a mat root is one band with no children, keyed m<id>
 - tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them
 
-### test_tree_view.lua (17)
+### test_tree_view.lua (18)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -300,6 +322,7 @@ Total.
 - tree view: fullDB never, the base load deferred by combat redraws the tree
 - tree view: a view opened in combat and closed before it ends loads when it is shown again
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
+- tree view: every Add to button's longest face fits its width at 6 px a character plus 16 (R9-TC2)
 - tree view: a limited vendor line carries its stock
 - tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing
 - tree view: a recipe root's craft counts lead its card, not the one-line status
@@ -410,7 +433,7 @@ Total.
 - tree chrome: the footer is the library Footer, the roll-up left and v<version> right
 - tree chrome: the Footer's pixel watch never reaches ProfessionsFrame (TC-07 retired)
 - tree chrome: the Footer's pixel watch stops at our window (LibKa0s#132)
-- tree chrome: the action bar holds Track ×N and + Shopping list, no stepper, sending TRACK_ADD and SHOP_ADD
+- tree chrome: the action bar holds Add to tracker ×N and Add to shopping list, no stepper, sending TRACK_ADD and SHOP_ADD
 - tree chrome: the test strip docks under the title bar and pushes the column header down
 
 ### test_tree_fold.lua (9)
@@ -434,12 +457,12 @@ Total.
 - tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
 - tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled
 - tree nav: Shift-click links to chat and opens nothing
-- tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, + Shopping list, Track
+- tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, Add to shopping list, Add to tracker
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
 - tree nav: test mode acts on nothing through the menu or Ctrl-click
 - tree nav: a window's hide closes its row menu; a stood-down menu row does nothing
 - tree nav: Show in Professions is absent while a linked or guild profession is open
-- tree nav: a Recipe tree item root offers Track and + Shopping list on its maker while it is learned
+- tree nav: a Recipe tree item root offers Add to tracker and Add to shopping list on its maker while it is learned
 - tree rows: a reagent's Ctrl-click selects it and opens its Used in tab; on the already-selected reagent it switches to Used in; the recipe root's Ctrl-click opens the mat view of its made item
 - tree rows: folded, a reagent's Ctrl-click and the mat view unfold the right pane and show the Used in list
 - mats bar: the mat view opens floating with the Professions window closed and docked with it open; in combat it opens with nothing protected; stood down it refuses with one line
@@ -734,7 +757,7 @@ Total.
 - shopping window: its title bar drags it, never locked, and the drop is remembered per character
 - shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant
 - shopping window: movable and clamped on screen from its build
-- shopping: SHOP_ADD (every + Shopping list) adds the recipe and opens the list
+- shopping: SHOP_ADD (every Add to shopping list) adds the recipe and opens the list
 - shopping window: each row's − + × under the pointer change the need and remove
 - shopping window: a row released under the pointer (× on the last row, Escape) comes back with its controls hidden
 - shopping: SHOP_ADD that adds nothing opens no list
@@ -1029,7 +1052,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (14)
+### test_skin_switch.lua (16)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -1039,6 +1062,8 @@ Total.
 - skin switch: the Recipe tree window in test mode changes with the Scope ignored
 - skin switch: the mats bar in test mode changes
 - skin switch: the mats bar in test mode changes with the Scope ignored
+- skin switch: the profession window chooser changes
+- skin switch: the profession window chooser changes with the Scope ignored
 - skin switch: the shopping window changes
 - skin switch: the shopping window changes with the Scope ignored
 - skin switch: the tracker changes
@@ -1064,7 +1089,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 10 |
 | test_locale.lua | 9 |
-| test_database.lua | 8 |
+| test_database.lua | 9 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_holdings.lua | 17 |
@@ -1073,11 +1098,12 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 35 |
+| test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
+| test_profession_choice.lua | 12 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
-| test_tree_view.lua | 17 |
+| test_tree_view.lua | 18 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 26 |
@@ -1117,8 +1143,8 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 14 |
+| test_skin_switch.lua | 16 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **871** |
+| **Total** | **893** |

@@ -502,7 +502,7 @@ local function build()
     f.footer, f.body = chrome.footer, chrome.body
     f.empty = f.body:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     f.empty:SetPoint("TOPLEFT", f.body, "TOPLEFT", TREE.PAD, 0)
-    f.empty:SetText(L["The shopping list is empty. Add mats with + Shopping list."])
+    f.empty:SetText(L["The shopping list is empty. Use Add to shopping list on a recipe to add its mats."])
     NS.Skin.Text(f.empty, "muted")
     buildActions(f)
     rows = Pool.New()

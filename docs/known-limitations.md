@@ -68,7 +68,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   (342 px folded) is the player's own way to keep it on a narrow screen.
 - The Recipe tree's fold mark draws the declared `chevron-left` (open) and `chevron-right` (folded):
   the mockup's split-pane icon is not in the LibKa0s icon catalog, so the chevrons stand in, pending
-  the owner's ruling (round 3 R2). With the pane folded the `+ Shopping list` button reads `+ List`.
+  the owner's ruling (round 3 R2). With the pane folded the `Add to shopping list` button reads `Add to list`.
 - `transfer` stays declared on CLAUDE.md's icons line and shipped under `libs/` after the Recipe
   tree's swap mark went (round 3 R2) and the used-in window with its own swap mark retired (R4):
   nothing draws it now, but pruning `media/icons` is a `libs/` edit, left to the next re-vendor.
@@ -100,6 +100,31 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   keep the right edge free for SkillUpForever, and the owner rules on moving it once smoke row
   ROWS-1 records what WoW Forever draws there. Their fit, beside SkillUpForever, is smoke rows
   ROWS-1 and ROWS-4.
+- **EllesmereUI's profession restyle** also draws on the recipe rows (round 9): EllesmereUIBlizzardSkin's
+  `Frames/EUI_BlizzardSkin_ProfessionTabs.lua` `DecorateRow` (:564-620) adds a 14 px recipe icon
+  right of the row's `SkillUps` mark, moves the name onto it, colors it by item quality and draws a
+  difficulty dot and a 34 px chance column in the 50 px it keeps at the row's right. The two cannot
+  both style a row, so the player picks one per profile (R9-TC4, `profession.owner`): a chooser opens
+  the first time the Professions window does while EllesmereUI could restyle it (not at login, never
+  in combat), and the Recipe list page's **Profession window** row changes it later.
+  **TradeCraft** turns EllesmereUI's **Profession Tabs** option off (`EllesmereUIDB.professionTabs`,
+  account-wide: its recipe icons, skill-up chance, SKILL UP panel, profession tabs and its Most
+  profitable and Unlearned lists go with it) and needs a reload, since EllesmereUI reads it when it
+  loads. **EllesmereUI** leaves that option on and TradeCraft paints no row (no count box, profit,
+  name color or owned hint); the row tooltip (with profit), the Have mats chip and dim, the row menu
+  entries, the reagent badges and buttons, the Recipe tree, the shopping list and the tracker stay.
+  The option is account-wide and the choice per profile, so each login and profile change writes
+  the profile's choice back and offers a reload when it changed it. Until that reload, and while a
+  profile has not answered, TradeCraft steps aside as R9-TC3 did: no profit on the row and the pip at
+  the row's right, 51 px in (a pip wider than 18 px can reach the end of a name EllesmereUI cut to
+  its room). Closing the chooser with × asks again at the next session's first open. TradeCraft never
+  writes EllesmereUI's Professions card (`reskinProfessions`); at Blizz Default nothing is asked. The
+  chooser's EllesmereUI preview is TradeCraft's imitation of `DecorateRow`, not EllesmereUI's frames.
+  The docked Recipe tree beside EllesmereUI's side lists is unverified. Smoke rows ROWS-22..23 and
+  CHOOSE-1..8. SkillUpForever's own placement is unchanged (ROWS-4).
+- The **SKILL UP** panel under the recipe in the details pane (the chance of a skill point with the
+  orange / yellow / green / gray breakpoints) is EllesmereUI's, not TradeCraft's; TradeCraft's skill
+  bar is on the Recipe tree's card and in the recipe row's tooltip.
 - The reagent badges and their buttons are placed by Retail's layout (wow-ui-source@7e99107): each
   badge across its slot's bottom 1..13 px, overlapping the bottom 6 px of the reagent name's box (a
   three-line name can touch it), the buttons under Auctionator's frame
