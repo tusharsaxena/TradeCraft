@@ -1042,8 +1042,9 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden, Goldshire, then Used in 7 of your recipes;
   the bar's Spice slot shows the item tooltip with its need and hint lines and no block. Point at
   Copper Ore and Copper Bar (in a bag, or on an item link) → each block leads with the marker, then
-  Gathered · Mining node · Mining 1 · Elwynn Forest in the gathered badge color, and Crafted · Made
-  by Smelt Copper in the crafted badge color, each over a Used in line (TS-8).
+  Gathered · Mining node · Mining 1 · Elwynn Forest · AH 1g 23s 45c (in coins; the 2026-12-16
+  re-look's TS-3) in the gathered badge color, and Crafted · Made by Smelt Copper in the crafted
+  badge color, each over a Used in line (TS-8).
   Click Tin Bar in the tree → its reagent card shows the header, the `Sources 1` and `Used in 1`
   tabs and Tin Bar's own sample lists (Smelt Tin under Crafted; Smelt Bronze under Used in) with no
   hint line. Unfold Copper Bar and click Copper Ore → `Sources 3` and `Used in 1` (a Kobold Tunneler
@@ -1053,7 +1054,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   nothing (round 3 R3; the test-sim re-look's TS-1).
   `/tc test` again → the tracker hides, the toast goes, and the tooltip loses the sample lines and
   the marker.
-  Result: pass (owner-marked 2026-12-10)
+  Result:
 - **TEST-2. The shopping window** (the test-sim re-look's TS-5). With the shopping list closed and
   nothing on it, `/tc test` → the TradeCraft - Shopping List window opens where you last dropped it
   (the screen's center on a fresh install), under an amber band reading "Test mode: the shopping list
@@ -1106,7 +1107,9 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **TEST-8. Round 8's surfaces in test mode** (the 2026-12-16 test-sim re-look's TS-2). `/tc test` →
   in the Recipe tree click Weak Flux → its reagent card's header reads `Vendor · 2c` in coins, in the
   vendor color, matching its row's `2c` and the Footer's `To buy: 3 (6c)`, never `2s 50c`. Click
-  Copper Ore → its header reads `Gathered · Mining · AH 1g 23s 45c` in coins (unchanged). `/tc test` off.
+  Copper Ore → its header reads `Gathered · Mining · AH 1g 23s 45c` in coins (unchanged). Point at
+  Copper Ore in a bag → the TradeCraft block's second line ends `· AH 1g 23s 45c` in the same coins,
+  with Auctionator off or never scanned too (TS-3); the line wraps whole, nothing cut. `/tc test` off.
   Result:
 
 ## Diagnostics

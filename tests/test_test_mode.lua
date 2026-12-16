@@ -508,6 +508,24 @@ test("test mode: the gathered and crafted sample items' tooltip blocks carry the
     NS.ToggleTestMode()
 end)
 
+test("test mode: the gathered tooltip sample carries the AH price as the live line does (R8-TC1), with no Auctionator read", function()
+    -- red under: a Copper Ore sample line with no " · AH <coins>" (the 2026-12-16 test-sim re-look's
+    -- TS-3), a price other than the badges' and the header's sample, or a sample that reads Auctionator
+    local NS = T.enableAddon()
+    local L = NS.L
+    local auction = NS.Prices.Auction
+    NS.Prices.Auction = function() error("a sample read Auctionator") end
+    NS.ToggleTestMode()
+    local line = NS.Tooltip.Lines(2770, {})[2].text
+    local ah = NS.Prices.AHText(NS.TestMode.BadgePrice("gathered"))
+    assertTrue(ah ~= nil, "the badges' gathered sample price")
+    assertEqual(line:sub(-#(" · " .. ah)), " · " .. ah, "ends with · AH <coins>: " .. line)
+    assertTrue(line:find(L["Gathered · %s"]:format(L["Mining node"]), 1, true) == 1, "still the gathered line first")
+    assertEqual(#NS.Tooltip.Lines(2840, {}), 3, "the crafted sample unchanged")
+    NS.ToggleTestMode()
+    NS.Prices.Auction = auction
+end)
+
 test("test mode: the composed row declares default = false itself (OptionsComposeMaster 2)", function()
     -- red under: LibKa0s-Options-1.0's OptionsComposeMaster minor 1, whose Test mode row carried no
     -- default, so Reset all settings never reached it (options-ui-§15) and the host had to patch
