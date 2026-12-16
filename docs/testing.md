@@ -77,6 +77,22 @@ the stand-up). The counts live in
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
 
+### Suite order and `--jobs`
+
+`lua tests/run.lua --jobs N` (or `--jobs auto`) fans the suites out to N child runs, each with
+`--shard I/N`. Every shard loads every suite file, so what a suite publishes at load time is there,
+but runs only its own contiguous slice of the `suites` list in `tests/run.lua`. `auto` picks N from
+the machine, so the slice boundaries move from one machine to the next, and **every suite has to
+stand on its own**: it may not lean on state an earlier suite left behind, and it must not leave
+behind state a later one would trip on. A suite that needs a setting, a fake or a shown window sets
+it up itself and puts back what it changed; one that needs a clean or enabled addon builds it through
+`T.newAddon`, `T.bootAddon` or `T.enableAddon`. No helper is needed today: every suite here already
+stands alone.
+
+To check one suite alone, run it as its own shard: `lua tests/run.lua --shard I/N`, where N is the
+number of entries in that `suites` list and I the suite's place in it. The green gate's `--jobs auto`
+line is what catches a new order dependency.
+
 ## Lint
 
 ```sh
@@ -93,6 +109,7 @@ All of these, green, before every commit (testing-§4):
 
 ```sh
 KA0S_KIT_CLIENT=forever lua tests/run.lua          # 0 failed
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto  # sharded: every suite stands on its own
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .  # 0 warnings / 0 errors
 python3 tools/seeds/test_matcats.py                # the category seed's gate (offline)
 ```
