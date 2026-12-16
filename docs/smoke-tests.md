@@ -1096,16 +1096,17 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   `/tc test` off → still folded, no word. Fold the tracker with its minimize mark, then `/tc test` → the folded
   tracker keeps its amber band on its top edge and its title stays `TradeCraft - Tracker`, with no
   `TEST` (TS-3). `/tc test` off. Result: pass (owner-marked 2026-12-16)
-- **TEST-7. The reagent badges in test mode** (the 2026-12-14 test-sim re-look's TS-2). With
-  ForeverDB installed and Auctionator off (or never scanned), open Cooking, select Herb Baked Egg and
-  `/tc test` → every reagent tag now leads with `TEST ·`: Small Egg reads teal `TEST · Gathered ·
-  <kind> ·` and 1g 23s 45c in the gold, silver and copper coin icons; Mild Spices reads orchid
-  `TEST · Vendor ·` and 2s 50c in coins; a crafted reagent (select a recipe taking a bar) reads blue
-  `TEST · Crafted`. Pick a recipe with a `Mob drop` reagent → `TEST · Gathered · Mob drop ·` and the
+- **TEST-7. The reagent badges in test mode** (the 2026-12-14 test-sim re-look's TS-2; reworded for
+  R8-TC1's `AH` by the 2026-12-16 re-look's TS-6). With ForeverDB installed and Auctionator off (or
+  never scanned), open Cooking, select Herb Baked Egg and `/tc test` → every reagent tag now leads with
+  `TEST ·`: Small Egg reads teal `TEST · Gathered · <kind> · AH` and 1g 23s 45c in the gold, silver and
+  copper coin icons; Mild Spices reads orchid `TEST · Vendor ·` and 2s 50c in coins, with no `AH` (a
+  vendor tag never carries it); a crafted reagent (select a recipe taking a bar) reads blue
+  `TEST · Crafted`. Pick a recipe with a `Mob drop` reagent → `TEST · Gathered · Mob drop · AH` and the
   three coins: record whether the tag stays inside the reagent's 180 px box and clears the name
   above it (BADGES-7's width check, about 30 px wider with the tag). Hover a tag → its tooltip still
   names the real source. `/tc test` off → the tags go back to their live text at once, with no
-  `TEST`. Result: pass (owner-marked 2026-12-16)
+  `TEST`. Result:
 - **TEST-8. Round 8's surfaces in test mode** (the 2026-12-16 test-sim re-look's TS-2). `/tc test` →
   in the Recipe tree click Weak Flux → its reagent card's header reads `Vendor · 2c` in coins, in the
   vendor color, matching its row's `2c` and the Footer's `To buy: 3 (6c)`, never `2s 50c`. Click

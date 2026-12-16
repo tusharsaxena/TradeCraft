@@ -39,5 +39,5 @@ After each fix: `KA0S_KIT_CLIENT=forever ~/.claude/dev-copilot/bin/ka0s-bounded 
 | TS-3 | TS2-3 | Done | TS2-3 | `test_test_mode`: the gathered tooltip sample's AH case, seen red (no AH); TEST-8's tooltip line; TEST-1's Copper Ore clause reworded, its Result cleared |
 | TS-4 | TS2-4 | Done | TS2-4 | `test_waypoint`: an arrow already built stays dark under Chat only and TomTom loaded; pins existing behavior, seen red under the guard-removed `ShowSample` mutation (in a scratch copy). Phase 1 missed that the R8-TC3 case already pinned the never-built path (`test_waypoint:338-349`); the new case adds the built-arrow path. TEST-3 reworded, its Result cleared |
 | TS-5 | TS2-5 | Done | TS2-5 | `test_fade`: test mode's shows and hides through the fader; pins existing behavior, seen red under a test-mode show around the fader (in a scratch copy); FADE-7 |
-| TS-6 | TS2-6 | Pending | | |
+| TS-6 | TS2-6 | Done | TS2-6 | TEST-7 expects `AH` on the gathered tags and none on the vendor tag; its Result cleared. Smoke only, no case |
 | TS-7 | TS2-7 | Pending | | |
