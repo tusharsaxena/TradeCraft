@@ -163,7 +163,7 @@ opened that window, so nothing was aliased, removed or added (pinned by `tests/t
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
 the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
 ForeverDB load deferred from combat; the Recipe tree's deferred first-open loads; the shopping-list
-adds refused in combat),
+adds refused in combat; the profession window chooser held back by combat),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
 `GET_ITEM_INFO_RECEIVED` (the hovered mats-bar slot's item tooltip refills when its item arrives),
 `MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo and the recipe card's kept gathered zones drop), `BAG_UPDATE_DELAYED` (the bag
@@ -185,7 +185,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 ## Known Limitations
 
 The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
-or a smoke row confirms them, and only 25 smoke checks have passed in the client (2026-12-07 and 2026-12-10). The full list is in
+or a smoke row confirms them, and 65 smoke checks have passed in the client (2026-12-07 to 2026-12-16; 140 are pending). The full list is in
 [known-limitations.md](known-limitations.md).
 
 ## Documentation map
@@ -243,7 +243,7 @@ own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run
 `docs/investigations/`. The kit's US-English gate skips the same stores itself (kit revision 73), so
 this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/settings-rework/2026-12-09/`,
-`docs/test-sim/2026-12-09/`, `docs/test-sim/2026-12-14/`, `docs/superpowers/` and
+`docs/test-sim/2026-12-09/`, `docs/test-sim/2026-12-14/`, `docs/test-sim/2026-12-16/`, `docs/superpowers/` and
 `docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
 ## Documented deviations

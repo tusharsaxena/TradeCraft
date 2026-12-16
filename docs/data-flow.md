@@ -22,7 +22,7 @@ under pcall) to every handler of a shared event.
 | Event | Handler | Module |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder, `bar.show` "out of combat only" and the combat alpha) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
-| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Recipe tree's deferred first-open loads, if a tree with a root is still open), then `OnShoppingRegen` (the shopping-list adds refused in combat, each replayed once) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua`, `modules/Shopping.lua` |
+| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Recipe tree's deferred first-open loads, if a tree with a root is still open), then `OnShoppingRegen` (the shopping-list adds refused in combat, each replayed once), then `OnChoiceRegen` (the profession window chooser a combat start held back asks again, R9-TC4) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua`, `modules/Shopping.lua`, `modules/ProfessionChoice.lua` |
 | `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
@@ -548,12 +548,20 @@ sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Or
 Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
 previews once (`Toast:Preview`, its line led by the test marker); the shopping window opens (if it was
 closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
-waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`);
+waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`),
+only while the resolved provider is TradeCraft's arrow (Chat only, and TomTom while TomTom is loaded,
+draw no sample, even on an arrow already built: the 2026-12-16 re-look's TS-4);
 and the item tooltip block on Mild Spices, Copper Ore and Copper Bar reads `NS.TestMode.TooltipLines`
-(the test marker, then the vendor, gathered or crafted line, then used-in). The Professions window's
-reagent badges keep each slot's real kind and subtype but lead with `TEST · ` and draw
-`NS.TestMode.BadgePrice`'s invented coins (a gathered mat 1g 23s 45c, a vendor mat 2s 50c) in place of
-Auctionator's and ForeverDB's prices (the 2026-12-14 test-sim re-look's TS-2). Off, combat or *Reset all
+(the test marker, then the vendor, gathered or crafted line, then used-in; Copper Ore's gathered line
+ends ` · AH <coins>` at `BadgePrice("gathered")`, as the live line does since R8-TC1: TS-3). The
+Professions window's reagent badges keep each slot's real kind and subtype but lead with `TEST · ` and
+draw `NS.TestMode.BadgePrice`'s invented coins (a gathered mat `AH` 1g 23s 45c, a vendor mat 2s 50c) in
+place of Auctionator's and ForeverDB's prices (the 2026-12-14 test-sim re-look's TS-2). A sample reagent
+card's header prices its node through `NS.Prices.SourceText` with `sample`: a gathered node at
+`BadgePrice`, a vendor node that carries its own `price` (the tree sample's Weak Flux, 2c) at that
+price through `opts.price`, as its row and the Footer read it (TS-2). Test mode's shows and hides go
+through the fader (FF-2) like any other: the shopping list, the tracker and the mats bar fade in and
+out, and the Recipe tree it opened fades in and goes at once (its quiet `NS.HideNow`) (TS-5). Off, combat or *Reset all
 settings*: the windows test mode opened close (a shopping window the player had open goes back to
 their list), the bar goes back to its real model, the tracker to the tracked recipes (or hides), the
 toast preview and the arrow's sample go, and the tooltip memo is dropped. `TEST_MODE_CHANGED` is sent

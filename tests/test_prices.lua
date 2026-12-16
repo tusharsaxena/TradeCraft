@@ -187,6 +187,8 @@ test("prices: SourceText words a reagent's source with its price: gathered as AH
     assertEqual(text, L["%s · %s"]:format(herb, L["AH %s"]:format("<coins " .. NS.TestMode.BadgePrice("gathered") .. ">")), "the sample price")
     assertEqual((NS.Prices.SourceText("vendor", nil, F.blade, { sample = true })),
         L["Vendor · %s"]:format("<coins " .. NS.TestMode.BadgePrice("vendor") .. ">"))
+    assertEqual((NS.Prices.SourceText("vendor", nil, F.blade, { sample = true, price = 2 })),
+        L["Vendor · %s"]:format("<coins 2>"), "opts.price wins over the sample's and the live price (TS-2)")
     assertEqual(reads, 0, "a sample never reads Auctionator")
     assertEqual((NS.Prices.SourceText("gathered", "herb", I.herb, { money = NS.Format.Money })),
         L["%s · %s"]:format(herb, L["AH %s"]:format(NS.Format.Money(89))), "opts.money formats the price")

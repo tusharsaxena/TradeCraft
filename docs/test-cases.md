@@ -237,7 +237,7 @@ Total.
 - recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-places only where it can
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
 
-### test_profession_choice.lua (12)
+### test_profession_choice.lua (13)
 
 - compat: EllesmereUI available, its Profession Tabs option and the session's restyle are three reads
 - compat: Profession Tabs writes false for off and clears the key for on, and never touches reskinProfessions
@@ -250,6 +250,7 @@ Total.
 - choice: the login writes the profile's choice back in both directions and offers a reload
 - settings: the Profession window row is live only with EllesmereUI available, and a change applies it
 - chooser: two cards, each with a live four-row preview under its header, its bullets and its button
+- chooser: the card previews sit under an amber PREVIEW strip under the title band, and nothing is covered
 - choice: the stand-down takes the chooser down without answering it
 
 ### test_reagent_badges.lua (30)
@@ -654,7 +655,7 @@ Total.
 - mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
 - mats bar page: Defaults confirms first, names the curated lists, and refuses in combat (options-ui-§13)
 
-### test_waypoint.lua (18)
+### test_waypoint.lua (19)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
@@ -673,6 +674,7 @@ Total.
 - waypoint: a provider other than the arrow clears an arrow already up
 - waypoint: a profile switch to one with Chat only clears the arrow
 - test mode: the waypoint arrow shows its sample under a strip, and off hides it, a real target waiting under it
+- test mode: the waypoint sample shows only while the arrow shows waypoints: an arrow already built stays dark under Chat only and under TomTom loaded (R8-TC3)
 - test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
 ### test_tooltip.lua (21)
@@ -820,7 +822,7 @@ Total.
 - minimize: a window dropped expanded still saves the point the client gave it
 - minimize: every minimized row is a profile bool drawn by no control, default false
 
-### test_fade.lua (10)
+### test_fade.lua (11)
 
 - fade: the General page's Window tab carries the three rows, after Master controls and before the skin
 - fade: the owner's config is the profile's Window tab, read at every show and hide
@@ -832,6 +834,7 @@ Total.
 - fade: a docked Recipe tree closing with the Professions window mid-fade keeps the player's close
 - fade: the stand-down takes the Recipe tree down at once, writing nothing
 - fade: the mats bar fades in to its opacity and out when it is no longer wanted; a lock press mid-fade reverses
+- fade: test mode fades the shopping list, the tracker and the mats bar in and out, and the test-opened Recipe tree in; its hide lands at once (FF-2's quiet hide)
 
 ### test_probe.lua (8)
 
@@ -844,7 +847,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (24)
+### test_test_mode.lua (26)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -859,6 +862,7 @@ Total.
 - test mode: a sample item's tooltip block reads the mockup's lines
 - test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
 - test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
+- test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price
 - test mode: each reagent row's card lists that reagent's own sample sources and recipes
 - test mode: every sample Used in recipe takes the item it is listed under
 - test mode: the reagent sample's zones are the client's map names
@@ -867,6 +871,7 @@ Total.
 - test mode: a four-digit category total reaches the button's count
 - test mode: the Ready to craft toast previews once with a test marker, and off removes it
 - test mode: the gathered and crafted sample items' tooltip blocks carry their badge tokens
+- test mode: the gathered tooltip sample carries the AH price as the live line does (R8-TC1), with no Auctionator read
 - test mode: the composed row declares default = false itself (OptionsComposeMaster 2)
 - test mode: Reset all settings ends it
 - test mode: never draws the player's real name or realm (LibKa0s#138)
@@ -1100,7 +1105,7 @@ Total.
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
-| test_profession_choice.lua | 12 |
+| test_profession_choice.lua | 13 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 18 |
@@ -1118,15 +1123,15 @@ Total.
 | test_matsbar_layout.lua | 19 |
 | test_matsbar_look.lua | 15 |
 | test_matsbar_items.lua | 15 |
-| test_waypoint.lua | 18 |
+| test_waypoint.lua | 19 |
 | test_tooltip.lua | 21 |
 | test_shopping.lua | 36 |
 | test_shopping_window.lua | 24 |
 | test_tracker.lua | 28 |
 | test_minimize.lua | 21 |
-| test_fade.lua | 10 |
+| test_fade.lua | 11 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 24 |
+| test_test_mode.lua | 26 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 12 |
@@ -1147,4 +1152,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **893** |
+| **Total** | **898** |

@@ -310,6 +310,23 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     NS.ToggleTestMode()
 end)
 
+test("test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price", function()
+    -- red under: the header pricing a sample node with NS.TestMode.BadgePrice("vendor") (2s 50c) beside
+    -- a row and a Footer that read 2c (the 2026-12-16 test-sim re-look's TS-2; R8-TC2)
+    local NS = T.enableAddon()
+    local L = NS.L
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    local row = rowOf(view, 2880)
+    assertEqual(row.node.price, 2, "the sample's Weak Flux carries its own price")
+    view:Select(row.node.key)
+    local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    local line = plain(NS.TreeCard.HeadLines(view)[2])
+    assertEqual(line, L["Vendor · %s"]:format(NS.Format.Coins(2)), "the row's own price, in coins")
+    assertTrue(line:find(NS.Format.Coins(NS.TestMode.BadgePrice("vendor")), 1, true) == nil, "not the badges' sample price")
+    NS.ToggleTestMode()
+end)
+
 test("test mode: each reagent row's card lists that reagent's own sample sources and recipes", function()
     -- red under: one sample list set handed to every reagent row (TreeCard read ReagentLists() with no
     -- item, so Tin Bar's card listed Copper Ore's Kobold Tunneler and two Copper Veins)
@@ -489,6 +506,24 @@ test("test mode: the gathered and crafted sample items' tooltip blocks carry the
     assertEqual(bar[2].text, "Crafted · Made by Smelt Copper")
     assertEqual(#ore .. "," .. #bar, "3,3", "the marker and the two lines each")
     NS.ToggleTestMode()
+end)
+
+test("test mode: the gathered tooltip sample carries the AH price as the live line does (R8-TC1), with no Auctionator read", function()
+    -- red under: a Copper Ore sample line with no " · AH <coins>" (the 2026-12-16 test-sim re-look's
+    -- TS-3), a price other than the badges' and the header's sample, or a sample that reads Auctionator
+    local NS = T.enableAddon()
+    local L = NS.L
+    local auction = NS.Prices.Auction
+    NS.Prices.Auction = function() error("a sample read Auctionator") end
+    NS.ToggleTestMode()
+    local line = NS.Tooltip.Lines(2770, {})[2].text
+    local ah = NS.Prices.AHText(NS.TestMode.BadgePrice("gathered"))
+    assertTrue(ah ~= nil, "the badges' gathered sample price")
+    assertEqual(line:sub(-#(" · " .. ah)), " · " .. ah, "ends with · AH <coins>: " .. line)
+    assertTrue(line:find(L["Gathered · %s"]:format(L["Mining node"]), 1, true) == 1, "still the gathered line first")
+    assertEqual(#NS.Tooltip.Lines(2840, {}), 3, "the crafted sample unchanged")
+    NS.ToggleTestMode()
+    NS.Prices.Auction = auction
 end)
 
 test("test mode: the composed row declares default = false itself (OptionsComposeMaster 2)", function()

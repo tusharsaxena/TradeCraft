@@ -350,6 +350,28 @@ test("test mode: the waypoint arrow shows its sample under a strip, and off hide
     c.done()
 end)
 
+test("test mode: the waypoint sample shows only while the arrow shows waypoints: an arrow already built stays dark under Chat only and under TomTom loaded (R8-TC3)", function()
+    -- red under: a ShowSample with its provider guard removed (core/WaypointSetup.lua W:ShowSample), so
+    -- an arrow built earlier under TradeCraft's arrow draws the sample after the player picked Chat only
+    -- or TomTom (the 2026-12-16 test-sim re-look's TS-4; the case above covers the arrow never built)
+    for _, pick in ipairs({ "chat", "tomtom" }) do
+        local c = setup()
+        local NS, W = c.NS, c.NS.Waypoint
+        assertTrue(W:To(GNOLL), pick .. ": a real target first, under the arrow")
+        local a = W:Arrow()
+        assertTrue(a ~= nil, pick .. ": the arrow is built")
+        if pick == "tomtom" then tomtom(c.m) else NS.SetByPath("waypoint.provider", "chat") end
+        assertTrue(W.Provider() ~= "arrow", pick .. ": the arrow no longer shows waypoints")
+        assertTrue(NS.ToggleTestMode(), pick .. ": test mode on")
+        assertFalse(W:ShowSample(), pick .. ": ShowSample answers no sample")
+        assertFalse(a:SampleShown(), pick .. ": the built arrow draws no sample")
+        local strip = W:Strip()
+        assertTrue(strip == nil or not strip:IsShown(), pick .. ": and no strip")
+        NS.ToggleTestMode()
+        c.done()
+    end
+end)
+
 test("test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it", function()
     -- red under: a host strip the stand-down forgets (the arrow's Suspend hides its own sampleStrip;
     -- WaypointArrow 4), or a strip built anew on each sample (two marks on one frame)

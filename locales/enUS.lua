@@ -153,6 +153,7 @@ L["Needs a UI reload"] = true
 L["No reload"] = true
 L["One craft fewer"] = true
 L["One more craft"] = true
+L["PREVIEW: the cards show sample recipes, not yours."] = true   -- the chooser's marker (TS-1)
 L["Profession window"] = true
 L["Profession window choice"] = true
 L["Recipe icon, name in item quality color, difficulty dot and skill-up chance"] = true

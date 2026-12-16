@@ -308,7 +308,9 @@ end
 -- redo's R3 (no brand, no recipe names, no held line). Copper Ore (gathered, from a Copper Vein in
 -- Elwynn Forest, the zone by uiMapID as the reagent lists read it) and Copper Bar (crafted by Smelt
 -- Copper) join it (the test-sim re-look's TS-8), both on the bar and in the tree sample, so each badge
--- color can be seen. Every count is INVENTED.
+-- color can be seen. Every count is INVENTED. Copper Ore's line ends " · AH <coins>" as the live one does
+-- since R8-TC1, at the badges' sample price (BadgePrice), never read from Auctionator (TS-3 of the
+-- 2026-12-16 test-sim re-look).
 local TOOLTIP = {
     [2678] = { kind = "vendor", price = 9, sellers = 85, vendor = "Tharynn Bouden", zone = "Goldshire", usedIn = 7 },
     [2770] = { kind = "gathered", skill = 1, map = ELWYNN, usedIn = 4 },
@@ -320,7 +322,9 @@ local function firstLine(s)
     if s.kind == "gathered" then
         local where = L["%s · %s"]:format(L["Mining node"], L["%s %d"]:format(L["Mining"], s.skill))
         where = L["%s · %s"]:format(where, NS.Compat.MapName(s.map[1]) or s.map[2])
-        return L["Gathered · %s"]:format(where), "tc.badgeGathered"
+        local text = L["Gathered · %s"]:format(where)
+        local ah = NS.Prices.AHText(TMODE.BadgePrice("gathered"))
+        return ah and L["%s · %s"]:format(text, ah) or text, "tc.badgeGathered"
     elseif s.kind == "crafted" then
         return L["%s · %s"]:format(L["Crafted"], L["Made by %s"]:format(s.maker)), "tc.badgeCrafted"
     end

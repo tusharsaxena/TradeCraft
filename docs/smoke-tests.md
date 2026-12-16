@@ -20,13 +20,13 @@ free number in its theme, and a retired number is never reused.
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
-| CHOOSE-1..8 | Profession window chooser | Beside EllesmereUI's profession restyle (R9-TC4): asked at the window's first open, × until the next session, Use TradeCraft and its reload, Use EllesmereUI and TradeCraft's bare rows, combat, the settings row, per profile written back, without EllesmereUI |
+| CHOOSE-1..9 | Profession window chooser | Beside EllesmereUI's profession restyle (R9-TC4): asked at the window's first open, × until the next session, Use TradeCraft and its reload, Use EllesmereUI and TradeCraft's bare rows, combat, the settings row, per profile written back, without EllesmereUI; the PREVIEW strip over the sample cards (CHOOSE-9) |
 | BADGES-1..8 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8) |
 | PANEL-1..4 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row; each feature page's tab name (PANEL-3); General's Window tab (PANEL-4) |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..7 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7) |
+| TEST-1..8 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8) |
 | DIAG-1..5 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -34,7 +34,7 @@ free number in its theme, and a retired number is never reused.
 | SHOP-1..17 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17) |
 | TRACK-1..10 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10) |
 | WAY-1..6 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
-| FADE-1..6 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98) |
+| FADE-1..7 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7) |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
 plan's M4, and CARD with its M5.
@@ -928,6 +928,14 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   its first open. Result: pass (owner-marked 2026-12-16)
 - **CHOOSE-8. Without EllesmereUI.** Disable EllesmereUI → no chooser ever, the Profession window row
   grayed, the rows TradeCraft's; `/tc probe` → `EllesmereUI available no`. Result: pass (owner-marked 2026-12-16)
+- **CHOOSE-9. The chooser says its rows are samples** (the 2026-12-16 test-sim re-look's TS-1). Open a
+  profession on an unanswered profile → under the chooser's title band an amber band reads
+  `PREVIEW: the cards show sample recipes, not yours.`, full width, with the intro line, both cards and
+  the footer below it and nothing covered. Right-click the band → no menu (it has no end mark; × closes
+  the chooser). Under a second skin (pick it, `/reload`, set the Profession window row back to Ask)
+  → the band takes that skin's test-strip color. Both cards' four rows read the client's
+  item names and icons: Elixir of the Mongoose, Elixir of Giants, Elixir of Superior Defense, Elixir
+  of Brute Force (no fallback potion icon on the EllesmereUI card). Result:
 
 ## Reagent badges
 
@@ -1034,8 +1042,9 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Vendor · 9c · 85 sellers · Nearest: Tharynn Bouden, Goldshire, then Used in 7 of your recipes;
   the bar's Spice slot shows the item tooltip with its need and hint lines and no block. Point at
   Copper Ore and Copper Bar (in a bag, or on an item link) → each block leads with the marker, then
-  Gathered · Mining node · Mining 1 · Elwynn Forest in the gathered badge color, and Crafted · Made
-  by Smelt Copper in the crafted badge color, each over a Used in line (TS-8).
+  Gathered · Mining node · Mining 1 · Elwynn Forest · AH 1g 23s 45c (in coins; the 2026-12-16
+  re-look's TS-3) in the gathered badge color, and Crafted · Made by Smelt Copper in the crafted
+  badge color, each over a Used in line (TS-8).
   Click Tin Bar in the tree → its reagent card shows the header, the `Sources 1` and `Used in 1`
   tabs and Tin Bar's own sample lists (Smelt Tin under Crafted; Smelt Bronze under Used in) with no
   hint line. Unfold Copper Bar and click Copper Ore → `Sources 3` and `Used in 1` (a Kobold Tunneler
@@ -1045,7 +1054,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   nothing (round 3 R3; the test-sim re-look's TS-1).
   `/tc test` again → the tracker hides, the toast goes, and the tooltip loses the sample lines and
   the marker.
-  Result: pass (owner-marked 2026-12-10)
+  Result:
 - **TEST-2. The shopping window** (the test-sim re-look's TS-5). With the shopping list closed and
   nothing on it, `/tc test` → the TradeCraft - Shopping List window opens where you last dropped it
   (the screen's center on a fresh install), under an amber band reading "Test mode: the shopping list
@@ -1055,15 +1064,17 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   unchanged. Drag the window by its title → it moves. `/tc test` again → the window closes and
   `/tc shop` shows your own (empty) list. Open your own list first, then `/tc test` on and off → the
   sample replaces it under the band, and your list comes back with no band. Result: pass (owner-marked 2026-12-10)
-- **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6). With the arrow row on (Recipe tree >
-  Recipe tree > Sources), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
+- **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6; reworded for R8-TC3 by the 2026-12-16
+  re-look's TS-4). With Recipe tree > Recipe tree > Sources > Show waypoints with on TradeCraft's
+  arrow (or on TomTom with TomTom disabled), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
   labeled Waypoint) with one amber band on its edge (the arrow's own since LibKa0s v1.130.0) reading
   "Test mode: the waypoint arrow shows a sample target."; `/tc disable` → the arrow and its band go;
   `/tc enable`, `/tc test` → the band is back, still only one; drag it → it moves, unless its menu's lock is on; its right-click menu's Share in chat and Show on
   map are disabled, and Clear waypoint ends test mode (the bar's, tree's and tracker's samples go
   too). `/tc test` again, click a creature on a mat card's Sources tab (a real target), then `/tc test`
-  → the sample covers it; `/tc test` off → the arrow points at the real target, with no band. With the
-  arrow row off, `/tc test` shows no arrow. Result: pass (owner-marked 2026-12-10)
+  → the sample covers it; `/tc test` off → the arrow points at the real target, with no band. Pick
+  Chat only, or TomTom with TomTom enabled, then `/tc test` → no arrow and no band, even with an arrow
+  already drawn earlier this session. Result:
 - **TEST-4. Reset all settings ends test mode** (the test-sim re-look's TS-11). `/tc test`, then
   General > Reset all settings and confirm → the samples go, the Test mode box reads unticked, and the
   windows test mode opened close; the first-run skin picker then opens, its own preview showing the
@@ -1085,16 +1096,24 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   `/tc test` off → still folded, no word. Fold the tracker with its minimize mark, then `/tc test` → the folded
   tracker keeps its amber band on its top edge and its title stays `TradeCraft - Tracker`, with no
   `TEST` (TS-3). `/tc test` off. Result: pass (owner-marked 2026-12-16)
-- **TEST-7. The reagent badges in test mode** (the 2026-12-14 test-sim re-look's TS-2). With
-  ForeverDB installed and Auctionator off (or never scanned), open Cooking, select Herb Baked Egg and
-  `/tc test` → every reagent tag now leads with `TEST ·`: Small Egg reads teal `TEST · Gathered ·
-  <kind> ·` and 1g 23s 45c in the gold, silver and copper coin icons; Mild Spices reads orchid
-  `TEST · Vendor ·` and 2s 50c in coins; a crafted reagent (select a recipe taking a bar) reads blue
-  `TEST · Crafted`. Pick a recipe with a `Mob drop` reagent → `TEST · Gathered · Mob drop ·` and the
+- **TEST-7. The reagent badges in test mode** (the 2026-12-14 test-sim re-look's TS-2; reworded for
+  R8-TC1's `AH` by the 2026-12-16 re-look's TS-6). With ForeverDB installed and Auctionator off (or
+  never scanned), open Cooking, select Herb Baked Egg and `/tc test` → every reagent tag now leads with
+  `TEST ·`: Small Egg reads teal `TEST · Gathered · <kind> · AH` and 1g 23s 45c in the gold, silver and
+  copper coin icons; Mild Spices reads orchid `TEST · Vendor ·` and 2s 50c in coins, with no `AH` (a
+  vendor tag never carries it); a crafted reagent (select a recipe taking a bar) reads blue
+  `TEST · Crafted`. Pick a recipe with a `Mob drop` reagent → `TEST · Gathered · Mob drop · AH` and the
   three coins: record whether the tag stays inside the reagent's 180 px box and clears the name
   above it (BADGES-7's width check, about 30 px wider with the tag). Hover a tag → its tooltip still
   names the real source. `/tc test` off → the tags go back to their live text at once, with no
-  `TEST`. Result: pass (owner-marked 2026-12-16)
+  `TEST`. Result:
+- **TEST-8. Round 8's surfaces in test mode** (the 2026-12-16 test-sim re-look's TS-2). `/tc test` →
+  in the Recipe tree click Weak Flux → its reagent card's header reads `Vendor · 2c` in coins, in the
+  vendor color, matching its row's `2c` and the Footer's `To buy: 3 (6c)`, never `2s 50c`. Click
+  Copper Ore → its header reads `Gathered · Mining · AH 1g 23s 45c` in coins (unchanged). Point at
+  Copper Ore in a bag → the TradeCraft block's second line ends `· AH 1g 23s 45c` in the same coins,
+  with Auctionator off or never scanned too (TS-3); the line wraps whole, nothing cut. `/tc test` off.
+  Result:
 
 ## Diagnostics
 
@@ -1362,6 +1381,12 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
   and the bar show and hide at once. Result: pass (owner-marked 2026-12-16)
 - **FADE-6. The library's windows.** `/tc debug` → the debug console fades in and out with the tab's
   durations; with the fade off it shows and hides at once. Result: pass (owner-marked 2026-12-16)
+- **FADE-7. Test mode fades** (the 2026-12-16 test-sim re-look's TS-5). With the shopping list, the
+  tracker and the Recipe tree closed, `/tc test` → the shopping window, the tracker, the mats bar and
+  the Recipe tree each fade in, with their amber bands. `/tc test` off → the shopping window, the
+  tracker and the mats bar fade out; the Recipe tree test mode opened goes at once, with no fade (its
+  quiet hide), and opening the Professions window afterwards still opens the tree as before (the hide
+  was not read as your close). No Lua error. Result:
 
 ## Pending sign-off
 
@@ -1405,3 +1430,4 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
 | TREE-35 | owner feedback round 9 (2026-12-16, R9-TC2, branch `feat/2026-12-16-owner-feedback-r9`) | the renamed buttons (Add to shopping list, Add to tracker ×N, Add to list folded) and their wider faces (C.TREE.TRACK_W 124, SHOP_W 136, SHOP_W_FOLDED 82; C.BADGES.SHOP_W 136) are sized by a 6 px-a-character rule, not measured on WoW Forever; owes a sign-off |
 | CARD-19, CARD-20 | owner feedback round 8 (2026-12-15, R8-TC2, branch `feat/2026-12-15-owner-feedback-r8`) | the reagent header's source line in its kind's token with its price, the tinted need line and the header's rise into the column header strip (`paneRise`) have only the headless suite behind them; each owes a sign-off |
 | WAY-4..6, TEST-3 | owner feedback round 8 (2026-12-15, R8-TC3, branch `feat/2026-12-15-owner-feedback-r8`) | the provider pick, TomTom's `AddWaypoint` from TradeCraft (its title and `from`), the arrow fallback, the set line in chat, the sample arrow only under the arrow provider and the schema 5 migration have only the headless suite behind them; TomTom on WoW Forever is unverified; each owes a sign-off |
+| CHOOSE-9, TEST-1, TEST-3, TEST-7, TEST-8, FADE-7 | the test and sim mode re-look (2026-12-16, `docs/test-sim/2026-12-16/`, TS-1 to TS-6, branch `feat/2026-12-16-pre-release`) | CHOOSE-9 (the chooser's PREVIEW strip, TS-1), TEST-8 (the sample reagent header's vendor price and the gathered tooltip sample's `AH`, TS-2, TS-3) and FADE-7 (test mode's fades, TS-5) are new; TEST-1 (Copper Ore's tooltip line gains `· AH`, TS-3), TEST-3 (the provider pick in place of the retired arrow row, TS-4) and TEST-7 (`AH` on the gathered tags, TS-6) were reworded and their Results cleared; each has only the headless suite behind it and owes a sign-off |

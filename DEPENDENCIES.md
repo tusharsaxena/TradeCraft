@@ -18,7 +18,11 @@ marked as such rather than listed as a requirement.
   `CLAUDE.md` provenance line).
 - **Optional: EllesmereUI.** A third-party addon, not required and not vendored. `## OptionalDeps:`
   also names it so it loads first when installed; with it present, the General page's Skin source
-  can take this addon's look from EllesmereUI instead of a Ka0s skin (`core/SkinSetup.lua`).
+  can take this addon's look from EllesmereUI instead of a Ka0s skin (`core/SkinSetup.lua`). When
+  its profession restyle (the EllesmereUIBlizzardSkin addon) is loaded, TradeCraft asks which of the
+  two styles the recipe rows and writes EllesmereUI's Profession Tabs option
+  (`EllesmereUIDB.professionTabs`) from that choice (R9-TC4, `core/Compat.lua`'s
+  `EllesmereProfessionsAvailable` and `SetEllesmereTabs`, `modules/ProfessionChoice.lua`).
 
 - **Optional: ForeverDB.** The WoW Forever data addon TradeCraft reads drop sources and vendors
   from, through LibKa0s-ForeverDB-1.0 (`core/ForeverDBSetup.lua`). Never loaded at login, at file

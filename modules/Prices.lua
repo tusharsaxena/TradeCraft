@@ -77,7 +77,9 @@ end
 --- price), "Crafted", "Unknown". `opts.sample` (test mode) prices gathered and vendor reagents with
 --- NS.TestMode.BadgePrice and reads neither Auctionator nor ForeverDB; `opts.note` stands in for the
 --- crafted and unknown words (the Recipe tree's row note); `opts.money` formats the price
---- (NS.Format.Coins by default); `opts.src` is the item's sources when the caller already read them.
+--- (NS.Format.Coins by default); `opts.src` is the item's sources when the caller already read them;
+--- `opts.price` is a vendor price the caller already holds (a test-mode sample node's own, TS-2 of the
+--- 2026-12-16 test-sim re-look), and wins over the sample's and the live price.
 --- @param kind string|nil "gathered" | "vendor" | "crafted" | anything else (unknown)
 --- @param sub string|nil a gathered item's subtype (NS.Classify:Primary's)
 --- @param itemID number|nil
@@ -95,7 +97,9 @@ function Prices.SourceText(kind, sub, itemID, opts)
         return ah and L["%s · %s"]:format(text, ah) or text, token
     elseif kind == "vendor" then
         local price
-        if opts.sample then price = NS.TestMode.BadgePrice(kind) else price = Prices.Vendor(itemID, opts.src) end
+        if type(opts.price) == "number" then price = opts.price
+        elseif opts.sample then price = NS.TestMode.BadgePrice(kind)
+        else price = Prices.Vendor(itemID, opts.src) end
         return type(price) == "number" and L["Vendor · %s"]:format(money(price)) or L["Vendor"], token
     elseif kind == "crafted" then
         return opts.note or L["Crafted"], token

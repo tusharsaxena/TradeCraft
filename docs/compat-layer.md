@@ -97,6 +97,13 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `SetGradient(tex, orientation, top, bottom)` | `tex:SetGradient` with two `CreateColor` colors, else `SetGradientAlpha` with the eight numbers, under pcall (the skill bar's gloss, round 3 R1); answers whether one drew | `false` |
 | `Triangle(tex, dir)` | `tex:SetVertexOffset` on two corners, cutting the texture into a triangle pointing `"UP"` or `"DOWN"`, under pcall; else the declared `chevron-up` / `chevron-down` art, square | `false` (the art drawn) |
 | `SpellIcon(spellID)` | `C_Spell.GetSpellTexture` under pcall, secret-guarded (the recipe card's header for an enchant, which makes no item) | `nil` |
+| `ModifyMenu(tag, fn)` | `Menu.ModifyMenu(tag, fn)` under pcall: `fn(owner, rootDescription)` runs after the game's own entries of every menu with that tag (the recipe row's Add to shopping list and Add to tracker, R9-TC1); additive, so it is called once | `false` |
+| `EllesmereProfessionsAvailable()` | whether EllesmereUI could restyle the profession window (R9-TC4): `EllesmereUI` a table and `EUI_CLIENT_BLOCKED` not true, the EllesmereUIBlizzardSkin addon loaded (`AddOnLoaded`), `EllesmereUIDB.reskinProfessions` not false, and neither `EllesmereUI.PadGamepadUI()` nor `BlizzWindowSkinsKilled()` holding it back (each pcall'd; an error or a secret answer counts as held back); live reads, no writes | `false` |
+| `EllesmereTabs()` | EllesmereUI's Profession Tabs option as stored (`EllesmereUIDB.professionTabs`: nil or true on, false off; account-wide, read by EllesmereUI when it loads) | `true` |
+| `SetEllesmereTabs(on)` | writes `EllesmereUIDB.professionTabs` (off stores false, on clears the key), the one write TradeCraft makes to another addon's SavedVariables, made only from the profile's choice; answers whether it changed | `false` |
+| `CaptureEllesmere()` | once a session, at login before the profile's choice is written back: whether EllesmereUI's restyle runs (`EllesmereProfessionsAvailable()` and `EllesmereTabs()`) | `false` |
+| `EllesmereProfessions()` | that session reading (R9-TC3, R9-TC4), taken now if login has not run | `false` |
+| `ReloadUI()` | `ReloadUI`, for the Profession Tabs change; answers whether it ran | `false` |
 
 The table runs in the order the reads arrived: the data core's (the plan's M2) from `PlainNumber`
 to `BasicReagentType`, the recipe list's (M3), the reagent badges' and their pcall-guarded field
@@ -104,7 +111,8 @@ reads (M4), the Recipe tree's (M5, from `ItemName` to `MerchantOpen`), the map r
 (M6, `BagItems` to `InsertLink`), the extras' (M7: world positions, the merchant, the money) and
 v0.2.0's (the Recipe tree's frame time and strata, M2; Show in Professions, M4; the recipe card's
 thresholds, skill, Use text, sell price and Auctionator price, M5), then the bank and alt counts'
-two data addons and round 3's paint reads (the gradient, the triangle, the spell icon). `PlainBool`,
+two data addons, round 3's paint reads (the gradient, the triangle, the spell icon) and round 9's
+(the recipe row's menu hook, EllesmereUI's profession restyle reads and its one write, the reload). `PlainBool`,
 the text measures, the quality reads and `EdgeColumn` sit beside their kin.
 `MapWorldPos` and `PlayerWorldPos` repeat LibKa0s-WaypointArrow-1.0's own reads so the waypoint stub
 (library absent) still picks a spot. The trade-skill and merchant reads are Retail's shapes, assumed
