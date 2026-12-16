@@ -1,0 +1,8 @@
+TS2 independent review (2026-12-16): PASS, no fixes needed.
+- Gate (Forever, the only roster client): lua tests/run.lua 898 passed/0 failed/1 skipped (899); --jobs auto same (16 shards); luacheck 0/0 in 133 files.
+- Render path: TS-1 strip on the chooser frame itself; TS-2 opts.price via TreeCard.reagentHead -> HeadLines; TS-3 TestMode.firstLine -> Tooltip.Lines; no bus or SavedVariables.
+- Mutation checks: reverting TS-2 or TS-3 data, dropping the chooser strip's Show, or removing ShowSample's provider guard each turns its new case red.
+- Marker: chooser has no fold/minimize; strip shown on every show, skinned by owner via library; test-mode surfaces already marked (FF-3).
+- Deterministic constants; no sample people added; Forever-only, no gating needed; no libs/ or tests/_kit/ edits.
+- Smoke: CHOOSE-9, TEST-8, FADE-7 new with blank Results; TEST-1/3/7 reworded with Results cleared; index + Pending sign-off row present.
+- Docs: test-cases.md matches --list output; README badge 898; eol CRLF intact; largest file 1309 lines (under the 1500 cap).
