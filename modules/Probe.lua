@@ -173,6 +173,9 @@ function PR.Lines()
     for _, row in ipairs(PR.RecipeRows()) do out[#out + 1] = row end
     out[#out + 1] = ("  %s: %s"):format(L["Recipe row hover poll"], hoverPoll())
     out[#out + 1] = ("  %s: %s"):format(L["Recipe row menu"], rowMenu())
+    -- R9-TC3 (forever-probes P16): whether the recipe rows step aside for EllesmereUI's restyle.
+    out[#out + 1] = ("  %s: %s"):format(L["EllesmereUI profession restyle"],
+        NS.Compat.EllesmereProfessions() and L["on"] or L["off"])
     local names = {}
     for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
     table.sort(names)

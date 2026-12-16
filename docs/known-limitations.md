@@ -100,6 +100,22 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   keep the right edge free for SkillUpForever, and the owner rules on moving it once smoke row
   ROWS-1 records what WoW Forever draws there. Their fit, beside SkillUpForever, is smoke rows
   ROWS-1 and ROWS-4.
+- The right-hand overlap the owner saw on the recipe rows (round 9) is **EllesmereUI's profession
+  restyle**, not SkillUpForever (not installed): EllesmereUIBlizzardSkin's
+  `Frames/EUI_BlizzardSkin_ProfessionTabs.lua` `DecorateRow` (:564-620) adds a 14 px recipe icon
+  right of the row's `SkillUps` mark, moves the name onto it, and draws a difficulty dot and a
+  34 px chance column in the 50 px it keeps at the row's right. While that restyle is on
+  (`NS.Compat.EllesmereProfessions`: its addon loaded and its own gates open, read when the list
+  repaints, so on its show; its toggle reloads the UI) TradeCraft steps aside (R9-TC3, the owner's
+  ruling B): no profit on the row (the row's tooltip keeps `Auction profit` and `Vendor profit`,
+  and EllesmereUI's own Most profitable list ranks the rest), and the pip stands at the row's
+  right, 51 px in, left of EllesmereUI's column, covering neither the mark nor its icon. A pip
+  wider than 18 px (`×12`, `1/3`) can reach into the last few pixels of a name EllesmereUI cut to
+  its room, and a locked recipe (EllesmereUI keeps no column then) can run its name under the pip;
+  smoke rows ROWS-22 and ROWS-23. SkillUpForever's own placement is unchanged (ROWS-4).
+- The **SKILL UP** panel under the recipe in the details pane (the chance of a skill point with the
+  orange / yellow / green / gray breakpoints) is EllesmereUI's, not TradeCraft's; TradeCraft's skill
+  bar is on the Recipe tree's card and in the recipe row's tooltip.
 - The reagent badges and their buttons are placed by Retail's layout (wow-ui-source@7e99107): each
   badge across its slot's bottom 1..13 px, overlapping the bottom 6 px of the reagent name's box (a
   three-line name can touch it), the buttons under Auctionator's frame

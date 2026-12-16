@@ -259,3 +259,18 @@ has no caller, and its spell-load wait, `Compat.OnSpellLoad`, was deleted by Lib
   the game's alone. `hooked, 0 menus seen` after a right-click means the client's tag differs: the
   menu stays the game's alone, with no error.
 - **Result:**
+
+### P16. EllesmereUI's profession restyle
+
+- **Run:** with EllesmereUI installed, open a profession, then `/tc probe`; smoke rows ROWS-22 and
+  ROWS-23.
+- **Read:** the `EllesmereUI profession restyle` line (`on` or `off`), against what the window shows
+  (EllesmereUI's recipe icons and its chance column on the rows).
+- **The code assumes** (`core/Compat.lua` `EllesmereProfessions`, R9-TC3) the restyle runs exactly
+  when EllesmereUIBlizzardSkin is loaded and the gates its
+  `Frames/EUI_BlizzardSkin_ProfessionTabs.lua` reads at file scope (:1-35) are open, and that its row
+  layout is the vendored file's `DecorateRow` (:564-620): a 14 px icon 2 px right of `SkillUps`, the
+  name 4 px past it, a 34 px chance at the row's `RIGHT -4` and a 6 px dot 4 px left of it.
+- **Safe default:** anything missing or erroring reads `off`, and the rows keep TradeCraft's own
+  layout (the profit at the right, the pip left of the name).
+- **Result:**

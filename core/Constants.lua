@@ -212,8 +212,8 @@ C.TRACKER = {
 }
 
 -- The recipe list's decorations (modules/RecipeList.lua): the pip's height, its text's side padding
--- and its gap to the row's label (the pip sits LEFT of the label, clear of the right edge where
--- SkillUpForever draws); the Have mats chip's size, its rise above the Filter dropdown's top (the
+-- and its gap to the row's label (the pip sits LEFT of the label, clear of the right edge another
+-- addon may draw on; under EllesmereUI's profession restyle it moves right, EUI_PIP_RIGHT below); the Have mats chip's size, its rise above the Filter dropdown's top (the
 -- dropdown sits 9 px under the list's top, so 13 leaves the chip 4 px clear of the list) and its gap
 -- above the list when there is no dropdown; the delay before the filter's full pass starts (past the
 -- data core's 0.2 s debounces), how often the pass waits that long again for a list that is not ready
@@ -232,6 +232,14 @@ C.RECIPE_LIST = {
     -- a line's left and right; the row's profit PROFIT_PAD in from its right edge.
     TIP_SAMPLE = "Undermine Clam Chowder (0/3)", TIP_MIN_W = 220, TIP_INSET = 10, TIP_GAP = 12,
     PROFIT_PAD = 6, HINT_GAP = 4,   -- HINT_GAP: one space between the recipe's name and the owned-crafts hint (#1, #3)
+    -- R9-TC3 (the owner's ruling B, step aside): under EllesmereUI's profession restyle the pip's right
+    -- edge stands EUI_PIP_RIGHT px in from the row's right, 1 px left of the 50 px EllesmereUI keeps
+    -- for its difficulty dot and chance column (EUI_BlizzardSkin_ProfessionTabs.lua:528 RIGHT_W; the
+    -- chance 34 px at RIGHT -4, the 6 px dot 4 px left of it). EllesmereUI fits the name to end at
+    -- least 69 px from the right (FitRowLabel :555-561: the label starts at 37 px, SkillUps at -9
+    -- and 26 wide, its icon 2 px on and 14 wide, the name 4 px on; 106 px plus the hidden `[N]`
+    -- count's width taken from the room), so a pip of PIP_MIN_W (18) fits the 19 px between.
+    EUI_PIP_RIGHT = 51,
     -- TC-37: the row tooltip's hover poll, in seconds between ticks (20 a second while the list shows).
     HOVER_POLL = 0.05,
     -- 2026-12-14 TC-39: the poll reads each shown row's name color every NAME_RECHECK seconds and paints

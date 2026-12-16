@@ -43,6 +43,30 @@ function Compat.AddOnLoaded(name)
     return loaded == true or loaded == 1
 end
 
+-- Whether one of EllesmereUI's own gate functions holds its restyle back: pcall'd, called as
+-- EllesmereUI.PadGamepadUI() is (no self); an error or a secret answer counts as held back.
+local function euiHeld(E, key)
+    local fn = E[key]
+    if type(fn) ~= "function" then return false end
+    local ok, v = pcall(fn)
+    return not ok or Compat.IsSecret(v) or v == true
+end
+
+--- Whether EllesmereUI's profession restyle is on (R9-TC3): its EllesmereUIBlizzardSkin addon loaded
+--- and the gates its Frames/EUI_BlizzardSkin_ProfessionTabs.lua reads at file scope (:1-35) open:
+--- not EUI_CLIENT_BLOCKED, EllesmereUIDB.professionTabs and .reskinProfessions not false, not
+--- PadGamepadUI(), not BlizzWindowSkinsKilled(). Its toggle reloads the UI, so a read when the
+--- recipe list shows is current. Reads only; false on anything missing or erroring.
+--- @return boolean
+function Compat.EllesmereProfessions()
+    local E = EllesmereUI
+    if type(E) ~= "table" or EUI_CLIENT_BLOCKED == true then return false end
+    if not Compat.AddOnLoaded("EllesmereUIBlizzardSkin") then return false end
+    local db = EllesmereUIDB
+    if type(db) ~= "table" or db.professionTabs == false or db.reskinProfessions == false then return false end
+    return not (euiHeld(E, "PadGamepadUI") or euiHeld(E, "BlizzWindowSkinsKilled"))
+end
+
 --- InCombatLockdown() as a plain boolean (false without the API).
 --- @return boolean
 function Compat.InCombatLockdown()

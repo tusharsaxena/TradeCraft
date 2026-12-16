@@ -133,6 +133,15 @@ and unregistered by the stand-down.
   is a guard); a header, a linked or guild view and a stood-down addon get nothing, and a pick after
   the stand-down sends nothing. `/tc probe`'s `Recipe row menu` line counts the menus seen
   (forever-probes P15).
+- **Beside EllesmereUI's profession restyle (R9-TC3).** `RL:Repaint` (and so the list's `OnShow`)
+  reads `Compat.EllesmereProfessions()`: EllesmereUIBlizzardSkin loaded, not `EUI_CLIENT_BLOCKED`,
+  `EllesmereUIDB.professionTabs` and `.reskinProfessions` not false, and neither
+  `EllesmereUI.PadGamepadUI()` nor `BlizzWindowSkinsKilled()` (the gates its file reads at load).
+  On, a row's paint draws no profit (the tooltip keeps the profit lines) and anchors the pip
+  `RIGHT` on our holder at `-C.RECIPE_LIST.EUI_PIP_RIGHT` (51), left of EllesmereUI's dot and chance
+  column, clear of the `SkillUps` mark and EllesmereUI's recipe icon; off, the profit at `RIGHT
+  -PROFIT_PAD` and the pip left of the label as before. The pip is re-anchored only on a change.
+  `/tc probe` reads `EllesmereUI profession restyle: on|off` (forever-probes P16).
 
 ## The reagent badges (the plan's M4)
 

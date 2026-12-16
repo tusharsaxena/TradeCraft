@@ -25,6 +25,8 @@ read_globals = {
   "ProfessionsFrame", "ScrollUtil", "EventUtil",
   "ScrollBoxListMixin",          -- the row initializer's event, for its stand-down unregister
   "Menu",                        -- the recipe row's right-click entries (R9-TC1, Compat.ModifyMenu)
+  -- EllesmereUI's profession restyle, read only (R9-TC3, Compat.EllesmereProfessions)
+  "EllesmereUI", "EllesmereUIDB", "EUI_CLIENT_BLOCKED",
   -- the reagent badges (the plan's M4): the post-hook, the form's callback event, Auctionator's
   -- frame under the reagents (read, never written) and the detail line's map reads
   "hooksecurefunc", "EventRegistry", "IsAltKeyDown", "IsShiftKeyDown", "IsControlKeyDown",

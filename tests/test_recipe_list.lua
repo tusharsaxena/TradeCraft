@@ -827,3 +827,105 @@ test("recipe list: without Menu.ModifyMenu the row menu is left alone and nothin
     assertFalse(c.NS.RecipeList.HookMenu(), "a Menu with no ModifyMenu: not hooked")
     c.fake.restore()
 end)
+
+-- ── beside EllesmereUI's profession restyle (R9-TC3) ────────────────────────────────────────
+
+-- EllesmereUI's restyle (EllesmereUIBlizzardSkin, Frames/EUI_BlizzardSkin_ProfessionTabs.lua) on or
+-- off, as Compat.EllesmereProfessions answers; the list's next repaint reads it.
+local function eui(c, on)
+    c.NS.Compat.EllesmereProfessions = function() return on end
+    c.NS.RecipeList:Repaint()
+end
+
+test("recipe list: under EllesmereUI's profession restyle the row draws no profit, and its tooltip still has it", function()
+    -- red under: TradeCraft's profit drawn over EllesmereUI's difficulty dot and chance column at the
+    -- row's right (round 9, the owner's ruling B: step aside)
+    local c, P = setup()
+    local NS, L = c.NS, c.NS.L
+    local restore = prices(c, 1, 500)
+    eui(c, true)
+    local row = P.row(I.dagger)
+    local d = NS.RecipeList.Deco(row)
+    assertFalse(d.profit:IsShown(), "no profit on the row")
+    assertEqual(d.profit:GetText(), "", "and no width")
+    local lines = {}
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local real = Tip.ShowLines
+    Tip.ShowLines = function(_, _, l) lines = l or {} end
+    P.pointer = row
+    P.tick()
+    Tip.ShowLines = real
+    local seen = false
+    for _, ln in ipairs(lines) do
+        if type(ln) == "table" and (ln.left == L["Auction profit"] or ln.left == L["Vendor profit"]) then seen = true end
+    end
+    assertTrue(seen, "the row tooltip keeps the profit lines")
+    eui(c, false)
+    P.init(row, P.rows[#P.rows].data)
+    assertTrue(d.profit:IsShown(), "without the restyle the profit is back")
+    restore()
+    c.fake.restore()
+end)
+
+test("recipe list: under EllesmereUI's restyle the pip stands at the row's right, clear of the skill-up mark and EllesmereUI's icon", function()
+    -- red under: the pip left of the label, where EllesmereUI's 14 px recipe icon now sits right of
+    -- the client's SkillUps mark, covering the icon and half the mark (round 9, ruling B)
+    local c, P = setup()
+    local NS = c.NS
+    local LIST = NS.Constants.RECIPE_LIST
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    local row = P.row(I.dagger)
+    local d = NS.RecipeList.Deco(row)
+    local pt, rel, rp, x = d.pip:GetPoint(1)
+    assertTrue(pt == "RIGHT" and rel == row.Label and rp == "LEFT" and x == -LIST.PIP_GAP, "without it: left of the label")
+    eui(c, true)
+    P.init(row, P.rows[#P.rows].data)
+    pt, rel, rp, x = d.pip:GetPoint(1)
+    assertTrue(pt == "RIGHT" and rel == d.holder and rp == "RIGHT", "with it: on the row's right (our holder is the row's size)")
+    assertEqual(x, -LIST.EUI_PIP_RIGHT, "left of EllesmereUI's dot and chance column")
+    assertTrue(d.pip:IsShown(), "still drawn")
+    eui(c, false)
+    P.init(row, P.rows[#P.rows].data)
+    pt, rel, rp, x = d.pip:GetPoint(1)
+    assertTrue(pt == "RIGHT" and rel == row.Label and rp == "LEFT" and x == -LIST.PIP_GAP, "back left of the label")
+    c.fake.restore()
+end)
+
+test("compat: EllesmereUI's profession restyle reads active only with its skin addon loaded and its own gates open", function()
+    -- red under: the restyle taken as on with EllesmereUI loaded but its Professions card at Blizz
+    -- Default, window skins off or the gamepad style (EUI_BlizzardSkin_ProfessionTabs.lua:1-35)
+    local c = setup()
+    local Compat, m = c.NS.Compat, c.m
+    local loaded = { EllesmereUIBlizzardSkin = true }
+    m.C_AddOns = m.C_AddOns or {}
+    local realLoaded = m.C_AddOns.IsAddOnLoaded
+    m.C_AddOns.IsAddOnLoaded = function(name) return loaded[name] == true end
+    local pad, killed = false, false
+    m.EllesmereUI = { PadGamepadUI = function() return pad end, BlizzWindowSkinsKilled = function() return killed end }
+    m.EllesmereUIDB = {}
+    assertTrue(Compat.EllesmereProfessions(), "loaded, defaults: on")
+    m.EllesmereUIDB.professionTabs = false
+    assertFalse(Compat.EllesmereProfessions(), "the option off")
+    m.EllesmereUIDB.professionTabs, m.EllesmereUIDB.reskinProfessions = nil, false
+    assertFalse(Compat.EllesmereProfessions(), "the card at Blizz Default")
+    m.EllesmereUIDB.reskinProfessions = nil
+    pad = true
+    assertFalse(Compat.EllesmereProfessions(), "the gamepad style")
+    pad, killed = false, true
+    assertFalse(Compat.EllesmereProfessions(), "window skins off")
+    killed = false
+    m.EllesmereUI.PadGamepadUI = function() error("boom") end
+    assertFalse(Compat.EllesmereProfessions(), "an erroring gate reads off, with no error")
+    m.EllesmereUI.PadGamepadUI = function() return false end
+    m.EUI_CLIENT_BLOCKED = true
+    assertFalse(Compat.EllesmereProfessions(), "the client gate blocked it")
+    m.EUI_CLIENT_BLOCKED = nil
+    loaded.EllesmereUIBlizzardSkin = false
+    assertFalse(Compat.EllesmereProfessions(), "the skin addon not loaded")
+    loaded.EllesmereUIBlizzardSkin = true
+    m.EllesmereUI = nil
+    assertFalse(Compat.EllesmereProfessions(), "no EllesmereUI")
+    m.EllesmereUIDB = nil
+    m.C_AddOns.IsAddOnLoaded = realLoaded
+    c.fake.restore()
+end)

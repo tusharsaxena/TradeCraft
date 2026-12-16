@@ -31,10 +31,16 @@ local addonName, NS = ...
 -- the stand-down. Our post-hooked OnLeave paints it again after the client's own. Round 5d adds the
 -- alpha of the row's `Count` (the client's `[N]` after the name), 0 while our pip shows, kept and
 -- given back the same way (showCount).
--- The pip sits LEFT of the row's Label, clear of the right edge where SkillUpForever draws its text;
--- the Have mats dim is our own texture from the row's left edge to the Label's right end, so the
--- right edge (SkillUpForever's numbers, Blizzard's skill-up mark) stays readable and the row's own
--- alpha is never set. A header row (no recipeInfo) and a linked or guild view carry no pip. Round 5b
+-- The pip sits LEFT of the row's Label, clear of the right edge another addon may draw on (the plan
+-- named SkillUpForever; the owner's install shows EllesmereUI's profession restyle there); the Have
+-- mats dim is our own texture from the row's left edge to the Label's right end, so the right edge
+-- stays readable and the row's own alpha is never set. R9-TC3 (the owner's ruling B, step aside):
+-- while EllesmereUI's restyle is on (NS.Compat.EllesmereProfessions, read on each repaint and so on
+-- the list's show) it puts a 14 px recipe icon right of the client's SkillUps mark, moves the Label
+-- onto that icon, and draws a difficulty dot and a chance column at the row's right
+-- (EUI_BlizzardSkin_ProfessionTabs.lua:564-620); the row then draws no profit (the tooltip keeps it)
+-- and the pip stands at the row's right, C.RECIPE_LIST.EUI_PIP_RIGHT in, left of that column, so it
+-- covers neither the mark nor the icon. Without the restyle nothing changes. A header row (no recipeInfo) and a linked or guild view carry no pip. Round 5b
 -- (the owner: "show the prefix for all recipe rows"): a recipe with reagents and none in the bags
 -- shows `0/N`, a recipe not learned shows its pip too, and the Have mats dim and count still take only
 -- a learned recipe in a counted state.
@@ -117,6 +123,7 @@ local job, slice          -- the filter's running pass and its pending AceTimer 
 local gen = 0             -- the pass generation: a timer from an older one returns at once
 local waits = 0           -- how often this pass has waited for the list to be ready
 local count               -- the last finished pass's count, nil while none is current
+local euiOn = false       -- EllesmereUI's profession restyle (R9-TC3), read on each repaint and the list's show
 
 -- ── brackets and reads ──────────────────────────────────────────────────────────────────────
 
@@ -669,7 +676,7 @@ local function decorate(row)
     hint:SetJustifyH("LEFT")
     hint:Hide()
     local d = { holder = holder, dim = dim, pip = pip, bg = bg, text = text, profit = profit,
-                hint = hint, label = label }
+                hint = hint, label = label, pipEui = false }
     deco[row] = d
     return d
 end
@@ -792,6 +799,21 @@ local function pinFont(fs)
     fs:SetFont(face, LIST.PIP_FONT_SIZE, type(flags) == "string" and flags or "")
 end
 
+-- The pip's place (R9-TC3): left of the label as built, or, under EllesmereUI's restyle (its recipe
+-- icon right of the client's SkillUps mark, the label moved onto that icon), at the row's right left
+-- of its dot and chance column, so neither the mark nor the icon is covered. Re-anchored only on a
+-- change.
+local function placePip(d)
+    if d.pipEui == euiOn or not d.label then return end
+    d.pipEui = euiOn
+    d.pip:ClearAllPoints()
+    if euiOn then
+        d.pip:SetPoint("RIGHT", d.holder, "RIGHT", -LIST.EUI_PIP_RIGHT, 0)   -- the holder is the row's size
+    else
+        d.pip:SetPoint("RIGHT", d.label, "LEFT", -LIST.PIP_GAP, 0)
+    end
+end
+
 local function showPip(d, e)
     local tokens = pipStyle(e)
     if not tokens or NS.GetSetting("list.pips") ~= true then
@@ -805,13 +827,16 @@ local function showPip(d, e)
     tintFill(d.bg, tokens.bg)
     local w = NS.Compat.TextWidth(d.text, true) or 0
     d.pip:SetWidth(math.max(LIST.PIP_MIN_W, w + 2 * LIST.PIP_PAD))
+    placePip(d)
     d.pip:Show()
 end
 
 -- The row's profit per craft (NS.RecipeCard.Profit's best: the auction house's, else the vendor's), a
 -- loss in `sem.danger`; nothing without a sale price, with a reagent unpriced, or with pips off.
 local function showProfit(d)
-    local p = NS.GetSetting("list.pips") == true and NS.RecipeCard.Profit(d.recipeID) or nil
+    -- R9-TC3: under EllesmereUI's restyle its dot and chance column hold the row's right; the profit
+    -- stays in the row's tooltip (and EllesmereUI's own Most profitable list).
+    local p = not euiOn and NS.GetSetting("list.pips") == true and NS.RecipeCard.Profit(d.recipeID) or nil
     if not (p and p.best) then
         d.profit:SetText("")   -- the hint anchors on it: no width while hidden
         d.profit:Hide()
@@ -1139,6 +1164,7 @@ local function repaintRows() box:ForEachFrame(paintRow) end
 --- rows are skipped while the list is hidden; its OnShow repaints them.
 function RL:Repaint()
     if not box or not running() then return end
+    euiOn = NS.Compat.EllesmereProfessions()
     paintChip()
     if not listShown() then return end
     bracket("rows", repaintRows)

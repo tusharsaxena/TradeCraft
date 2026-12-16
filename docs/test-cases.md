@@ -174,7 +174,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (39)
+### test_recipe_list.lua (42)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -215,6 +215,9 @@ Total.
 - recipe list: the row menu's two entries are gray on an unlearned recipe and send nothing
 - recipe list: the row menu adds nothing on a header, a linked view or while stood down, and its pick after a stand-down sends nothing
 - recipe list: without Menu.ModifyMenu the row menu is left alone and nothing errors
+- recipe list: under EllesmereUI's profession restyle the row draws no profit, and its tooltip still has it
+- recipe list: under EllesmereUI's restyle the pip stands at the row's right, clear of the skill-up mark and EllesmereUI's icon
+- compat: EllesmereUI's profession restyle reads active only with its skin addon loaded and its own gates open
 
 ### test_recipe_list_tip.lua (15)
 
@@ -1078,7 +1081,7 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 39 |
+| test_recipe_list.lua | 42 |
 | test_recipe_list_tip.lua | 15 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
@@ -1126,4 +1129,4 @@ Total.
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **876** |
+| **Total** | **879** |
