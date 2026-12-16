@@ -26,7 +26,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..7 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7) |
+| TEST-1..8 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8) |
 | DIAG-1..5 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -1103,6 +1103,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   above it (BADGES-7's width check, about 30 px wider with the tag). Hover a tag → its tooltip still
   names the real source. `/tc test` off → the tags go back to their live text at once, with no
   `TEST`. Result: pass (owner-marked 2026-12-16)
+- **TEST-8. Round 8's surfaces in test mode** (the 2026-12-16 test-sim re-look's TS-2). `/tc test` →
+  in the Recipe tree click Weak Flux → its reagent card's header reads `Vendor · 2c` in coins, in the
+  vendor color, matching its row's `2c` and the Footer's `To buy: 3 (6c)`, never `2s 50c`. Click
+  Copper Ore → its header reads `Gathered · Mining · AH 1g 23s 45c` in coins (unchanged). `/tc test` off.
+  Result:
 
 ## Diagnostics
 

@@ -35,7 +35,7 @@ After each fix: `KA0S_KIT_CLIENT=forever ~/.claude/dev-copilot/bin/ka0s-bounded 
 | Fix | Item | Status | Commit | Notes |
 |---|---|---|---|---|
 | TS-1 | TS2-1 | Done | TS2-1 | `test_profession_choice`: the PREVIEW strip case, seen red (no strip); CHOOSE-9 |
-| TS-2 | TS2-2 | Pending | | |
+| TS-2 | TS2-2 | Done | TS2-2 | `test_test_mode`: Weak Flux's header case, seen red (2s 50c); `test_prices`: `opts.price` wins, seen red; TEST-8 |
 | TS-3 | TS2-3 | Pending | | |
 | TS-4 | TS2-4 | Pending | | |
 | TS-5 | TS2-5 | Pending | | |

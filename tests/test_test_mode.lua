@@ -310,6 +310,23 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     NS.ToggleTestMode()
 end)
 
+test("test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price", function()
+    -- red under: the header pricing a sample node with NS.TestMode.BadgePrice("vendor") (2s 50c) beside
+    -- a row and a Footer that read 2c (the 2026-12-16 test-sim re-look's TS-2; R8-TC2)
+    local NS = T.enableAddon()
+    local L = NS.L
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    local row = rowOf(view, 2880)
+    assertEqual(row.node.price, 2, "the sample's Weak Flux carries its own price")
+    view:Select(row.node.key)
+    local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    local line = plain(NS.TreeCard.HeadLines(view)[2])
+    assertEqual(line, L["Vendor · %s"]:format(NS.Format.Coins(2)), "the row's own price, in coins")
+    assertTrue(line:find(NS.Format.Coins(NS.TestMode.BadgePrice("vendor")), 1, true) == nil, "not the badges' sample price")
+    NS.ToggleTestMode()
+end)
+
 test("test mode: each reagent row's card lists that reagent's own sample sources and recipes", function()
     -- red under: one sample list set handed to every reagent row (TreeCard read ReagentLists() with no
     -- item, so Tin Bar's card listed Copper Ore's Kobold Tunneler and two Copper Veins)

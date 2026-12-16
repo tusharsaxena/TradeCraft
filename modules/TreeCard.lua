@@ -256,10 +256,12 @@ end
 -- A reagent card's header (R8-TC2): the node's icon and name, then its source with its price in its
 -- kind's token (NS.Prices.SourceText; a crafted or unknown node's row note), then the need line.
 -- `have` and `need` are the card's (the sample node's own in test mode, `sample`, priced by
--- NS.TestMode, never read live).
+-- NS.TestMode, never read live; a sample node that carries its own price, the tree sample's Weak Flux,
+-- is priced by it, as its row and the Footer are: TS-2 of the 2026-12-16 test-sim re-look).
 local function reagentHead(node, name, have, need, sample)
     local note = node.note ~= "" and node.note or nil
-    local text, token = NS.Prices.SourceText(node.kind, node.sub, node.itemID, { sample = sample, note = note })
+    local price = sample and tonumber(node.price) or nil
+    local text, token = NS.Prices.SourceText(node.kind, node.sub, node.itemID, { sample = sample, note = note, price = price })
     local title = name or node.name or L["Unknown"]
     return { icon = node.icon or NS.TreeModel.PLACEHOLDER_ICON, title = title, itemID = node.itemID,
              tint(token, text), needLine(node, have, need), subTip = { title,
