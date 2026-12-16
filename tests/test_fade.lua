@@ -267,3 +267,38 @@ test("fade: the mats bar fades in to its opacity and out when it is no longer wa
         assertTrue(near(MB.Frame():GetAlpha(), 0.4), "a shown bar takes an opacity change at once")
     end)
 end)
+
+-- ── test mode ───────────────────────────────────────────────────────────────────────────────
+
+test("fade: test mode fades the shopping list, the tracker and the mats bar in and out, and the test-opened Recipe tree in; its hide lands at once (FF-2's quiet hide)", function()
+    -- red under: a test-mode show or hide that goes around the fader (a bare Show or Hide on a routed
+    -- surface; preview-mode, "A display fades in and out", names a test mode starting it), or a
+    -- test-opened tree whose hide fades, so its late Hide reads as the player's close (the 2026-12-16
+    -- test-sim re-look's TS-5)
+    local NS = T.enableAddon()
+    live(NS, function(W)
+        assertTrue(NS.ToggleTestMode(), "on")
+        local frames = {
+            { "the shopping list", NS.ShoppingWindow.Frame() },
+            { "the tracker", NS.Tracker.Frame() },
+            { "the mats bar", NS.MatsBar.Frame() },
+            { "the Recipe tree", NS.RecipeTree.Frame() },
+        }
+        for _, e in ipairs(frames) do
+            assertTrue(e[2] ~= nil and e[2]:IsShown(), e[1] .. ": shown at once")
+            assertEqual(W.FadeIsFading(e[2]), "in", e[1] .. ": fading in")
+        end
+        W.FadeStep(1)
+        assertFalse(NS.ToggleTestMode(), "off")
+        for i = 1, 3 do
+            local e = frames[i]
+            assertEqual(W.FadeIsFading(e[2]), "out", e[1] .. ": fading out")
+            assertTrue(e[2]:IsShown(), e[1] .. ": still on screen while it fades")
+        end
+        local tree = frames[4][2]
+        assertEqual(W.FadeIsFading(tree), nil, "the Recipe tree: no fade-out")
+        assertFalse(tree:IsShown(), "the Recipe tree: hidden at once (NS.HideNow)")
+        W.FadeStep(1)
+        for i = 1, 3 do assertFalse(frames[i][2]:IsShown(), frames[i][1] .. ": hidden after the fade-out") end
+    end)
+end)

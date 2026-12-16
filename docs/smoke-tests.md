@@ -34,7 +34,7 @@ free number in its theme, and a retired number is never reused.
 | SHOP-1..17 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17) |
 | TRACK-1..10 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10) |
 | WAY-1..6 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
-| FADE-1..6 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98) |
+| FADE-1..7 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7) |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
 plan's M4, and CARD with its M5.
@@ -1380,6 +1380,12 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
   and the bar show and hide at once. Result: pass (owner-marked 2026-12-16)
 - **FADE-6. The library's windows.** `/tc debug` → the debug console fades in and out with the tab's
   durations; with the fade off it shows and hides at once. Result: pass (owner-marked 2026-12-16)
+- **FADE-7. Test mode fades** (the 2026-12-16 test-sim re-look's TS-5). With the shopping list, the
+  tracker and the Recipe tree closed, `/tc test` → the shopping window, the tracker, the mats bar and
+  the Recipe tree each fade in, with their amber bands. `/tc test` off → the shopping window, the
+  tracker and the mats bar fade out; the Recipe tree test mode opened goes at once, with no fade (its
+  quiet hide), and opening the Professions window afterwards still opens the tree as before (the hide
+  was not read as your close). No Lua error. Result:
 
 ## Pending sign-off
 
