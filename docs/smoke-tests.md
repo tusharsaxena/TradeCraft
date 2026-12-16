@@ -1064,15 +1064,17 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   unchanged. Drag the window by its title → it moves. `/tc test` again → the window closes and
   `/tc shop` shows your own (empty) list. Open your own list first, then `/tc test` on and off → the
   sample replaces it under the band, and your list comes back with no band. Result: pass (owner-marked 2026-12-10)
-- **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6). With the arrow row on (Recipe tree >
-  Recipe tree > Sources), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
+- **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6; reworded for R8-TC3 by the 2026-12-16
+  re-look's TS-4). With Recipe tree > Recipe tree > Sources > Show waypoints with on TradeCraft's
+  arrow (or on TomTom with TomTom disabled), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
   labeled Waypoint) with one amber band on its edge (the arrow's own since LibKa0s v1.130.0) reading
   "Test mode: the waypoint arrow shows a sample target."; `/tc disable` → the arrow and its band go;
   `/tc enable`, `/tc test` → the band is back, still only one; drag it → it moves, unless its menu's lock is on; its right-click menu's Share in chat and Show on
   map are disabled, and Clear waypoint ends test mode (the bar's, tree's and tracker's samples go
   too). `/tc test` again, click a creature on a mat card's Sources tab (a real target), then `/tc test`
-  → the sample covers it; `/tc test` off → the arrow points at the real target, with no band. With the
-  arrow row off, `/tc test` shows no arrow. Result: pass (owner-marked 2026-12-10)
+  → the sample covers it; `/tc test` off → the arrow points at the real target, with no band. Pick
+  Chat only, or TomTom with TomTom enabled, then `/tc test` → no arrow and no band, even with an arrow
+  already drawn earlier this session. Result:
 - **TEST-4. Reset all settings ends test mode** (the test-sim re-look's TS-11). `/tc test`, then
   General > Reset all settings and confirm → the samples go, the Test mode box reads unticked, and the
   windows test mode opened close; the first-run skin picker then opens, its own preview showing the
