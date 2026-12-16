@@ -908,7 +908,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   EllesmereUI available yes, Profession Tabs off`. `/reload` → EllesmereUI's recipe icons, chance,
   SKILL UP panel, profession tabs and side lists are gone; the rows are TradeCraft's (count box left
   of the name, difficulty colored name, profit at the right, as ROWS-23); `/tc probe` → `rows
-  tradecraft`. Result:
+  tradecraft`. Result: pass (owner, 2026-12-16: "working as expected"; screenshot after the reload shows TradeCraft's rows, no EllesmereUI icons, chance or SKILL UP panel; the Later step and the probe lines were not reported)
 - **CHOOSE-4. Use EllesmereUI.** On a fresh profile press **Use EllesmereUI** → no reload popup; the
   rows are EllesmereUI's alone: no count box, no profit, the name in EllesmereUI's quality color with
   no flicker back to a difficulty color, no `×N` hint after the name. Point at a recipe → TradeCraft's
