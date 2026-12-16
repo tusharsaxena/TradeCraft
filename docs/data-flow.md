@@ -133,15 +133,30 @@ and unregistered by the stand-down.
   is a guard); a header, a linked or guild view and a stood-down addon get nothing, and a pick after
   the stand-down sends nothing. `/tc probe`'s `Recipe row menu` line counts the menus seen
   (forever-probes P15).
-- **Beside EllesmereUI's profession restyle (R9-TC3).** `RL:Repaint` (and so the list's `OnShow`)
-  reads `Compat.EllesmereProfessions()`: EllesmereUIBlizzardSkin loaded, not `EUI_CLIENT_BLOCKED`,
-  `EllesmereUIDB.professionTabs` and `.reskinProfessions` not false, and neither
-  `EllesmereUI.PadGamepadUI()` nor `BlizzWindowSkinsKilled()` (the gates its file reads at load).
-  On, a row's paint draws no profit (the tooltip keeps the profit lines) and anchors the pip
-  `RIGHT` on our holder at `-C.RECIPE_LIST.EUI_PIP_RIGHT` (51), left of EllesmereUI's dot and chance
-  column, clear of the `SkillUps` mark and EllesmereUI's recipe icon; off, the profit at `RIGHT
-  -PROFIT_PAD` and the pip left of the label as before. The pip is re-anchored only on a change.
-  `/tc probe` reads `EllesmereUI profession restyle: on|off` (forever-probes P16).
+- **Beside EllesmereUI's profession restyle (R9-TC3, R9-TC4).** Two Compat reads:
+  `EllesmereProfessionsAvailable()` (live: EllesmereUIBlizzardSkin loaded, not `EUI_CLIENT_BLOCKED`,
+  `EllesmereUIDB.reskinProfessions` not false, neither `EllesmereUI.PadGamepadUI()` nor
+  `BlizzWindowSkinsKilled()`) and `EllesmereProfessions()` (available and `professionTabs` not false,
+  read once at login by `CaptureEllesmere`, before the choice is written back, so a write waits for
+  the reload as EllesmereUI's own read does). `RL:Repaint` takes `NS.ProfessionChoice.RowMode()`:
+  `tradecraft` (the restyle not drawing: TradeCraft's rows), `aside` (drawing and the profile
+  unanswered or TradeCraft's: no profit, the pip `RIGHT` on our holder at
+  `-C.RECIPE_LIST.EUI_PIP_RIGHT` (51), re-anchored only on a change) or `bare` (the profile chose
+  EllesmereUI: no pip, profit, hint or name color; `d.pip.eval` kept for the tooltip's title, the
+  holder kept for the dim and the tooltip).
+- **The choice (R9-TC4).** `profession.owner`: the list's `OnShow` (and a hook while it shows) calls
+  `ProfessionChoice.MaybeAsk()`, which shows `NS.ProfessionChooser` when standing up, available, the
+  profile at `ask` and not closed this session; in combat it sets a pending flag that
+  `OnChoiceRegen` (`PLAYER_REGEN_ENABLED`) clears by asking again. The chooser takes the skin picker
+  down unanswered (`NS.HideSkinPicker`) and `MaybeShowSkinPicker` refuses while it is up
+  (`ProfessionChoice.Holding`); its close offers the picker again. A card's button writes the pick
+  through `NS.SetByPath`, whose row `onChange` is `ProfessionChoice.Apply(v)`: `tradecraft` writes
+  `EllesmereUIDB.professionTabs = false`, `ellesmere` clears it, each only when it changes and only
+  while available, then `StaticPopup_Show("TRADECRAFT_PROFESSION_RELOAD")` (Reload calls
+  `ReloadUI`; Later keeps the session), then `RL:Repaint()`. `OnEnable` runs
+  `ProfessionChoice.Login()` (capture, then apply) and the profile reload runs `ProfileChanged()`
+  (chooser down quietly, the session's × forgotten, apply). `/tc probe` reads the profile's choice,
+  the row mode, availability and Profession Tabs (forever-probes P16).
 
 ## The reagent badges (the plan's M4)
 

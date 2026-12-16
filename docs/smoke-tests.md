@@ -20,6 +20,7 @@ free number in its theme, and a retired number is never reused.
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
+| CHOOSE-1..8 | Profession window chooser | Beside EllesmereUI's profession restyle (R9-TC4): asked at the window's first open, × until the next session, Use TradeCraft and its reload, Use EllesmereUI and TradeCraft's bare rows, combat, the settings row, per profile written back, without EllesmereUI |
 | BADGES-1..8 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8) |
 | PANEL-1..4 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row; each feature page's tab name (PANEL-3); General's Window tab (PANEL-4) |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
@@ -868,8 +869,10 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   no TradeCraft entries. Open a linked or guild profession and right-click a recipe → the game's
   menu alone, if any. `/tc disable`, right-click a known recipe → the game's Set Favorite alone;
   `/tc enable` → the two entries are back. Result:
-- **ROWS-22. Beside EllesmereUI's profession restyle** (owner feedback round 9, R9-TC3, ruling B).
-  With EllesmereUI installed and its Professions card skinned, open a profession → each recipe row
+- **ROWS-22. Beside EllesmereUI's profession restyle** (owner feedback round 9, R9-TC3, ruling B;
+  since R9-TC4 the look while a profile has not answered the chooser, or until the reload after Use
+  TradeCraft, CHOOSE-3). With EllesmereUI installed and its Professions card skinned, close the
+  chooser with × and look at the rows → each recipe row
   shows EllesmereUI's recipe icon and, at its right, its difficulty dot and chance; TradeCraft draws
   **no profit** on the row, and its count box (`×N`, `a/b`) stands at the row's right just left of
   the dot, covering neither the game's skill-up mark on the row's left (it shows whole) nor
@@ -882,6 +885,49 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Default (it reloads), or disable EllesmereUI → the rows are TradeCraft's as before: the profit
   right-aligned at the row's right (ROWS-11) and the count box left of the name. `/tc probe` →
   `EllesmereUI profession restyle: off`. Result:
+
+## Profession window chooser
+
+The owner's round 9 choice (R9-TC4): TradeCraft or EllesmereUI styles the recipe rows, per profile.
+Each check starts with EllesmereUI installed, its Professions card skinned, and a profile that has
+not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe list page).
+
+- **CHOOSE-1. Asked at the first open, not at login.** Log in → no chooser (the skin picker may
+  show, as INSTALL-3). Open a profession → the chooser opens over the window: title `TradeCraft`,
+  the line on why it asks, two cards side by side, each with an `Elixirs` header and four sample
+  rows, its three bullets and its button, and the footer line `Change it later: TradeCraft settings,
+  Recipe list, "Profession window".` The TradeCraft card's rows wear its count boxes, difficulty
+  colored names and profits in the current skin; the EllesmereUI card's rows show item icons,
+  quality-colored names, a colored dot and a gray chance. Record the look. Result:
+- **CHOOSE-2. × asks again next session, not on every open.** Close the chooser with × (or Escape)
+  → it closes; any skin picker that was waiting shows now. Close and reopen the profession → no
+  chooser. `/reload`, open a profession → it asks again. Result:
+- **CHOOSE-3. Use TradeCraft.** Press **Use TradeCraft** → the chooser closes and a popup asks to
+  reload (Reload / Later). Press **Later** → the rows stay as ROWS-22 (no profit, the count box at the
+  right) for the session. `/tc probe` → `Profession window choice: tradecraft, rows aside,
+  EllesmereUI available yes, Profession Tabs off`. `/reload` → EllesmereUI's recipe icons, chance,
+  SKILL UP panel, profession tabs and side lists are gone; the rows are TradeCraft's (count box left
+  of the name, difficulty colored name, profit at the right, as ROWS-23); `/tc probe` → `rows
+  tradecraft`. Result:
+- **CHOOSE-4. Use EllesmereUI.** On a fresh profile press **Use EllesmereUI** → no reload popup; the
+  rows are EllesmereUI's alone: no count box, no profit, the name in EllesmereUI's quality color with
+  no flicker back to a difficulty color, no `×N` hint after the name. Point at a recipe → TradeCraft's
+  row tooltip still shows (title with its count, Auction or Vendor profit, the reagents). The Have mats
+  chip still dims rows; right-click a known recipe → Add to shopping list and Add to tracker still
+  there; the reagent badges, the Recipe tree, the shopping list and the tracker work. `/tc probe` →
+  `ellesmere, rows bare`. Result:
+- **CHOOSE-5. Combat.** On an unanswered profile, open a profession in combat (a training dummy) →
+  no chooser; leave combat → it opens. Result:
+- **CHOOSE-6. The settings row.** TradeCraft settings → Recipe list → **Profession window**: Ask when
+  the window opens / TradeCraft / EllesmereUI. Switch EllesmereUI → TradeCraft → the reload popup;
+  TradeCraft → EllesmereUI → the reload popup again (Profession Tabs back on). Set EllesmereUI's
+  Professions card to Blizz Default (it reloads) → the row is grayed and no chooser opens. Result:
+- **CHOOSE-7. Per profile, written back.** Profile A at TradeCraft (reloaded), profile B at
+  EllesmereUI. Switch to B → the reload popup; reload → EllesmereUI's restyle is back. Switch to A →
+  the popup; reload → it is off again. Log in on a character whose profile is unanswered → asked at
+  its first open. Result:
+- **CHOOSE-8. Without EllesmereUI.** Disable EllesmereUI → no chooser ever, the Profession window row
+  grayed, the rows TradeCraft's; `/tc probe` → `EllesmereUI available no`. Result:
 
 ## Reagent badges
 
@@ -1355,6 +1401,7 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
 | BADGES-8, TOOLTIP-5, CARD-18 | owner feedback round 8 (2026-12-15, R8-TC1, branch `feat/2026-12-15-owner-feedback-r8`) | the `AH` mark on the gathered badge, the item tooltip's Gathered line and the Cost rows' note (one helper, NS.Prices.SourceText) have only the headless suite behind them; each owes a sign-off |
 | ROWS-20, ROWS-21 | owner feedback round 9 (2026-12-16, R9-TC1, branch `feat/2026-12-16-owner-feedback-r9`) | the two entries added to the game's recipe row menu through `Menu.ModifyMenu` on the tag `MENU_PROFESSIONS_RECIPE_LIST_FAVORITE` (read from WoW Forever 1.60.1's UI source, never run) have only the headless suite behind them; whether the callback fires, its owner is the row, and the entries draw and act on WoW Forever are unverified (forever-probes P15); each owes a sign-off |
 | ROWS-22, ROWS-23 | owner feedback round 9 (2026-12-16, R9-TC3, branch `feat/2026-12-16-owner-feedback-r9`) | the detection of EllesmereUI's profession restyle (its gates read from the installed file, never run), the hidden row profit and the pip at the row's right 51 px in, measured from EllesmereUI's `DecorateRow` source, have only the headless suite behind them; each owes a sign-off |
+| CHOOSE-1..8 | owner feedback round 9 (2026-12-16, R9-TC4, branch `feat/2026-12-16-owner-feedback-r9`) | the chooser, its previews (EllesmereUI's an imitation of its `DecorateRow` from the installed file), the writes to EllesmereUI's Profession Tabs option and the reload, the bare rows under EllesmereUI's quality color and the write-back at login and on a profile change have only the headless suite behind them |
 | TREE-35 | owner feedback round 9 (2026-12-16, R9-TC2, branch `feat/2026-12-16-owner-feedback-r9`) | the renamed buttons (Add to shopping list, Add to tracker ×N, Add to list folded) and their wider faces (C.TREE.TRACK_W 124, SHOP_W 136, SHOP_W_FOLDED 82; C.BADGES.SHOP_W 136) are sized by a 6 px-a-character rule, not measured on WoW Forever; owes a sign-off |
 | CARD-19, CARD-20 | owner feedback round 8 (2026-12-15, R8-TC2, branch `feat/2026-12-15-owner-feedback-r8`) | the reagent header's source line in its kind's token with its price, the tinted need line and the header's rise into the column header strip (`paneRise`) have only the headless suite behind them; each owes a sign-off |
 | WAY-4..6, TEST-3 | owner feedback round 8 (2026-12-15, R8-TC3, branch `feat/2026-12-15-owner-feedback-r8`) | the provider pick, TomTom's `AddWaypoint` from TradeCraft (its title and `from`), the arrow fallback, the set line in chat, the sample arrow only under the arrow provider and the schema 5 migration have only the headless suite behind them; TomTom on WoW Forever is unverified; each owes a sign-off |

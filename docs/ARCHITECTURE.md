@@ -62,6 +62,9 @@ Every surface the two designs name ships, in five layers:
 - **The Professions window** (M3, M4): a mats pip on each recipe row, the Have mats filter and Add
   to shopping list and Add to tracker on the row's right-click menu (`NS.RecipeList`, R9-TC1); a source badge on each reagent of the selected recipe, its best source on hover,
   and the "Recipe tree ›" and "Add to shopping list" buttons under them (`NS.ReagentBadges`).
+  Beside EllesmereUI's profession restyle, a per-profile choice of who styles the recipe rows
+  (`NS.ProfessionChoice`, `profession.owner`, R9-TC4) asked once through a chooser
+  (`NS.ProfessionChooser`), written back to EllesmereUI's Profession Tabs option at login.
 - **The Recipe tree and the mats bar** (M5, M6): a recipe or an item expanded into its reagents and
   their sub-recipes with the roll-up of what is left to gather and buy (`NS.TreeModel`), drawn by one
   view (`NS.TreeView`) in one window, the Recipe tree (`NS.RecipeTree`, v0.2.0's M2), a child of
@@ -295,6 +298,13 @@ persisted position) are not owed in full, and no deviation row is needed:
   with round 3 R4; its drop point is dropped by the store's 2 -> 3 step.)
 
 If the owner reads the tracker as a standalone window, that becomes a Documented deviations row.
+
+The **profession window chooser** (`modules/ProfessionChooser.lua`, R9-TC4) is a one-time question,
+like the library's skin picker, not a primary window: DIALOG strata (frame-layering-§1, the T6 row in
+`NS.Constants.LAYERS`' header), toplevel, clamped, closed by its × and Escape (UISpecialFrames),
+dragged by its title bar and centered on each show, with no saved position and no settings mark (its
+footer names the settings row). Its skin picker ordering follows AuraMaster's preset picker: the
+chooser first, the picker after it closes.
 
 **Window strata (frame-layering-§1, T4).** The Recipe tree window and the shopping window are windows
 opened on demand, so both are `HIGH` (`LAYERS.STRATA.WINDOW`; one window kind, one key), the owner's

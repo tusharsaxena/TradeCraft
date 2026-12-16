@@ -14,7 +14,7 @@ Nothing is read from any other addon's SavedVariables (library-stack-§6).
 ```
 TradeCraftDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (4)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (6)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
   char
     known = {}                   -- the learned-recipe cache (modules/Known.lua):
@@ -48,6 +48,11 @@ TradeCraftDB
     list    = { pips = true, filterMode = "dim",
                 elsewhere = true }   -- count the bank and alts through Ka0s Loot History or Syndicator
                                      --   (modules/Holdings.lua, issues #1 and #3); nothing without one
+    profession = { owner = "ask" }  -- who styles the recipe rows beside EllesmereUI's profession restyle
+                                     --   (R9-TC4, modules/ProfessionChoice.lua): ask, tradecraft or
+                                     --   ellesmere; written back to EllesmereUIDB.professionTabs (the one
+                                     --   key of another addon's store TradeCraft writes) at each login
+                                     --   and profile change
     tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
                 open = true,     -- whether the docked tree comes back with the Professions window:
                                  --   a bool row with skipRender (no panel control), written through
@@ -222,7 +227,7 @@ entry each). Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi`
 
 ## Migrations
 
-`core/Database.lua`'s runner, five steps (`NS.SCHEMA_VERSION` 5): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
+`core/Database.lua`'s runner, six steps (`NS.SCHEMA_VERSION` 6): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
 stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
 `"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
 stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
@@ -259,3 +264,8 @@ into the `waypoint.provider` pick. A stored `false` (the arrow off, a chat line 
 `"chat"`; a stored `true`, or nothing stored, takes the default `"tomtom"` (TomTom's waypoint, our
 arrow without TomTom). The old key is removed; a provider already stored is left as it is, and a
 second run changes nothing.
+
+5 → 6 (owner feedback round 9, R9-TC4, every stored profile): `profession.owner` arrives with the
+default `"ask"`, so every existing profile is asked once (AceDB supplies the default; nothing is
+stored). A stored value that is not `ask`, `tradecraft` or `ellesmere` is dropped back to the
+default; a stored choice is left as it is, and a second run changes nothing.

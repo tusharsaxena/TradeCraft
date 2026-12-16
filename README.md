@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-879%2F879_passing-green)
+![Tests](https://img.shields.io/badge/Tests-893%2F893_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -70,6 +70,12 @@ TradeCraft also counts your bank and your other characters. A pale blue `×N` af
 many you could make from everything you own, with a bank or alts icon saying where the rest sits.
 Right-click a recipe you know and the game's menu also offers **Add to shopping list** and **Add to
 tracker**, under Set Favorite.
+
+With **EllesmereUI** installed, which also restyles the recipe rows, TradeCraft asks once per profile
+the first time you open a profession: **Use TradeCraft** (its marks, name colors and profits; EllesmereUI's
+Profession Tabs option is turned off, after a reload) or **Use EllesmereUI** (its icons, dots and
+skill-up chances; TradeCraft stops drawing on the rows but keeps its tooltip, badges, tree, shopping
+list and tracker). Change it later with Profession window on the Recipe list page.
 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb` (or Mining,
 Skinning and so on), with its auction house value marked `AH` (`Gathered · Herb · AH 89c`, in coins) when Auctionator has scanned it,
@@ -158,6 +164,7 @@ Everything else is on the addon's page under Settings → AddOns, and `/tc help`
 | Why does Have mats dim recipes instead of hiding them? | Hiding rows means changing Blizzard's recipe list, which is not yet known to be safe on WoW Forever. Until it is, both choices dim. |
 | Where do the prices come from? | A mat's price is the cheapest vendor's from ForeverDB, else its auction price from Auctionator once you have scanned the auction house. The auction profit is what a sale nets after the auction house's 5% cut. Without Auctionator the card says "No auction data", and a mat with no price at all leaves the profit out. |
 | Why is the skill bar missing? | It needs the recipe's skill levels and your skill in that profession. Recipes the bundled data does not know have no levels, and a guild or linked profession never shows a bar. |
+| Why does it ask about EllesmereUI? | EllesmereUI and TradeCraft both draw on the recipe rows and would overlap, so you pick one per profile. Use TradeCraft turns off EllesmereUI's Profession Tabs option (it applies after a reload); Use EllesmereUI needs no reload. Change it with Profession window on the Recipe list page. |
 | Can it craft or queue recipes for me? | No. It shows what you need and leaves crafting to the Professions window. |
 
 ## Troubleshooting

@@ -54,6 +54,12 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   screen. The pip colors are skin owner tokens (`tc.pip*`, `core/SkinSetup.lua`), drawn by the
   chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
   the session.
+- **Profession window** (`profession.owner`, R9-TC4, the same tab): Ask when the window opens /
+  TradeCraft / EllesmereUI, who styles the recipe rows beside EllesmereUI's profession restyle;
+  grayed unless EllesmereUI could restyle the window (`NS.Compat.EllesmereProfessionsAvailable`).
+  A change writes EllesmereUI's Profession Tabs option (TradeCraft: off; EllesmereUI: on) and offers
+  a reload where it changed (`TRADECRAFT_PROFESSION_RELOAD`); the first open of the window on an
+  unanswered profile asks it through the chooser (`modules/ProfessionChooser.lua`).
 
 ## Recipe tree
 

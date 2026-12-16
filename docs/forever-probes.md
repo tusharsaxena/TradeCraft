@@ -263,9 +263,12 @@ has no caller, and its spell-load wait, `Compat.OnSpellLoad`, was deleted by Lib
 ### P16. EllesmereUI's profession restyle
 
 - **Run:** with EllesmereUI installed, open a profession, then `/tc probe`; smoke rows ROWS-22 and
-  ROWS-23.
+  ROWS-23, CHOOSE-1..8.
 - **Read:** the `EllesmereUI profession restyle` line (`on` or `off`), against what the window shows
-  (EllesmereUI's recipe icons and its chance column on the rows).
+  (EllesmereUI's recipe icons and its chance column on the rows), and (R9-TC4) the `Profession window
+  choice` line: the profile's choice, the row mode (`tradecraft`, `aside`, `bare`), whether EllesmereUI
+  is available and its Profession Tabs option as stored now (after a pick, before the reload, it
+  differs from the restyle line).
 - **The code assumes** (`core/Compat.lua` `EllesmereProfessions`, R9-TC3) the restyle runs exactly
   when EllesmereUIBlizzardSkin is loaded and the gates its
   `Frames/EUI_BlizzardSkin_ProfessionTabs.lua` reads at file scope (:1-35) are open, and that its row

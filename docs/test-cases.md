@@ -45,7 +45,7 @@ Total.
 - locale: no key names a Mats tree (retired in round 3 R4)
 - locale: no format key is filled with empty strings to borrow its literal text
 
-### test_database.lua (8)
+### test_database.lua (9)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -55,6 +55,7 @@ Total.
 - migration: a stored tree.matsPoint is dropped, every other tree key survives, and the runner stamps 3
 - migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps the target
 - migration: waypoint.arrow = false folds into waypoint.provider = chat, the old key is retired, and the runner stamps 5 (R8-TC3)
+- migration: every profile reads profession.owner ask after the update, a stray value is dropped, and the runner stamps 6 (R9-TC4)
 
 ### test_bus.lua (5)
 
@@ -174,7 +175,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (42)
+### test_recipe_list.lua (41)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -217,7 +218,6 @@ Total.
 - recipe list: without Menu.ModifyMenu the row menu is left alone and nothing errors
 - recipe list: under EllesmereUI's profession restyle the row draws no profit, and its tooltip still has it
 - recipe list: under EllesmereUI's restyle the pip stands at the row's right, clear of the skill-up mark and EllesmereUI's icon
-- compat: EllesmereUI's profession restyle reads active only with its skin addon loaded and its own gates open
 
 ### test_recipe_list_tip.lua (15)
 
@@ -236,6 +236,21 @@ Total.
 - recipe list: the row tooltip spaces its header and its bar, the bar as wide as the tooltip's text
 - recipe list: the row tooltip skips a forbidden GameTooltip, widens and re-places only where it can
 - recipe list: the row tooltip prefixes each reagent's bank and alts counts and closes on the owned crafts
+
+### test_profession_choice.lua (12)
+
+- compat: EllesmereUI available, its Profession Tabs option and the session's restyle are three reads
+- compat: Profession Tabs writes false for off and clears the key for on, and never touches reskinProfessions
+- choice: no EllesmereUI, its card at Blizz Default, or its skin addon not loaded never asks
+- choice: the window's first open asks once; × leaves ask and quiets it for the session, a pick never asks again
+- choice: a show in combat waits for the fight's end
+- choice: the skin picker waits behind the chooser and comes back when it closes
+- choice: Use TradeCraft turns Profession Tabs off, offers a reload, and the rows step aside until it
+- choice: Use EllesmereUI leaves its option on, needs no reload, and TradeCraft paints no row but keeps the tooltip's pip and the dim
+- choice: the login writes the profile's choice back in both directions and offers a reload
+- settings: the Profession window row is live only with EllesmereUI available, and a change applies it
+- chooser: two cards, each with a live four-row preview under its header, its bullets and its button
+- choice: the stand-down takes the chooser down without answering it
 
 ### test_reagent_badges.lua (30)
 
@@ -1037,7 +1052,7 @@ Total.
 - skin values: no typed value outside the kit's categories and the host's rows
 - skin values: the check is falsifiable, a planted value of each shape is reported
 
-### test_skin_switch.lua (14)
+### test_skin_switch.lua (16)
 
 - skin switch: the check is falsifiable, a surface that redraws a literal is reported
 - skin switch: the check is falsifiable, a bar whose texture never moves is reported
@@ -1047,6 +1062,8 @@ Total.
 - skin switch: the Recipe tree window in test mode changes with the Scope ignored
 - skin switch: the mats bar in test mode changes
 - skin switch: the mats bar in test mode changes with the Scope ignored
+- skin switch: the profession window chooser changes
+- skin switch: the profession window chooser changes with the Scope ignored
 - skin switch: the shopping window changes
 - skin switch: the shopping window changes with the Scope ignored
 - skin switch: the tracker changes
@@ -1072,7 +1089,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 10 |
 | test_locale.lua | 9 |
-| test_database.lua | 8 |
+| test_database.lua | 9 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_holdings.lua | 17 |
@@ -1081,8 +1098,9 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 21 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 42 |
+| test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
+| test_profession_choice.lua | 12 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 18 |
@@ -1125,8 +1143,8 @@ Total.
 | test_layout_cap.lua | 13 |
 | test_lizard_sighted.lua | 8 |
 | test_skin_values.lua | 3 |
-| test_skin_switch.lua | 14 |
+| test_skin_switch.lua | 16 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
 | Skipped | 1 |
-| **Total** | **879** |
+| **Total** | **893** |
