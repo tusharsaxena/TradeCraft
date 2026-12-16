@@ -4,6 +4,7 @@
 
 ```sh
 KA0S_KIT_CLIENT=forever lua tests/run.lua        # serial
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto # sharded (see Suite order and --jobs below)
 KA0S_KIT_CLIENT=forever lua tests/run.lua --list # the case inventory, written to docs/test-cases.md
 ```
 
