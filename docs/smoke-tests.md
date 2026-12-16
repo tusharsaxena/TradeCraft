@@ -296,7 +296,7 @@ plan's M4, and CARD with its M5.
   ellipsis and no letter under the button's edge. Fold the right pane → the shopping button reads `Add to list`, whole. Right-click a recipe
   row in the tree → the menu's last two rows read `Add to shopping list` and `Add to tracker`. With
   an empty shopping list open it with `/tc shop` → it says `The shopping list is empty. Use Add to
-  shopping list on a recipe to add its mats.` Try a second skin → still whole. Result:
+  shopping list on a recipe to add its mats.` Try a second skin → still whole. Result: pass (owner-marked 2026-12-16)
 
 ## Mats bar
 
@@ -868,7 +868,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Add to shopping list and Add to tracker are gray and do nothing. Right-click a category header →
   no TradeCraft entries. Open a linked or guild profession and right-click a recipe → the game's
   menu alone, if any. `/tc disable`, right-click a known recipe → the game's Set Favorite alone;
-  `/tc enable` → the two entries are back. Result:
+  `/tc enable` → the two entries are back. Result: pass (owner-marked 2026-12-16)
 - **ROWS-22. Beside EllesmereUI's profession restyle** (owner feedback round 9, R9-TC3, ruling B;
   since R9-TC4 the look while a profile has not answered the chooser, or until the reload after Use
   TradeCraft, CHOOSE-3). With EllesmereUI installed and its Professions card skinned, close the
@@ -880,11 +880,11 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   `Auction profit` / `Vendor profit`. Look at a long name and at a recipe with a wide count (`×12`,
   `1/3`) → record any overlap with the name's end. `/tc probe` → `EllesmereUI profession restyle:
   on` (forever-probes P16). The SKILL UP panel under the recipe is EllesmereUI's. No Lua error.
-  Result:
+  Result: pass (owner-marked 2026-12-16)
 - **ROWS-23. Without EllesmereUI's restyle** (R9-TC3). Set EllesmereUI's Professions card to Blizz
   Default (it reloads), or disable EllesmereUI → the rows are TradeCraft's as before: the profit
   right-aligned at the row's right (ROWS-11) and the count box left of the name. `/tc probe` →
-  `EllesmereUI profession restyle: off`. Result:
+  `EllesmereUI profession restyle: off`. Result: pass (owner-marked 2026-12-16)
 
 ## Profession window chooser
 
@@ -898,10 +898,10 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   rows, its three bullets and its button, and the footer line `Change it later: TradeCraft settings,
   Recipe list, "Profession window".` The TradeCraft card's rows wear its count boxes, difficulty
   colored names and profits in the current skin; the EllesmereUI card's rows show item icons,
-  quality-colored names, a colored dot and a gray chance. Record the look. Result:
+  quality-colored names, a colored dot and a gray chance. Record the look. Result: pass (owner-marked 2026-12-16)
 - **CHOOSE-2. × asks again next session, not on every open.** Close the chooser with × (or Escape)
   → it closes; any skin picker that was waiting shows now. Close and reopen the profession → no
-  chooser. `/reload`, open a profession → it asks again. Result:
+  chooser. `/reload`, open a profession → it asks again. Result: pass (owner-marked 2026-12-16)
 - **CHOOSE-3. Use TradeCraft.** Press **Use TradeCraft** → the chooser closes and a popup asks to
   reload (Reload / Later). Press **Later** → the rows stay as ROWS-22 (no profit, the count box at the
   right) for the session. `/tc probe` → `Profession window choice: tradecraft, rows aside,
@@ -915,19 +915,19 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   row tooltip still shows (title with its count, Auction or Vendor profit, the reagents). The Have mats
   chip still dims rows; right-click a known recipe → Add to shopping list and Add to tracker still
   there; the reagent badges, the Recipe tree, the shopping list and the tracker work. `/tc probe` →
-  `ellesmere, rows bare`. Result:
+  `ellesmere, rows bare`. Result: pass (owner-marked 2026-12-16)
 - **CHOOSE-5. Combat.** On an unanswered profile, open a profession in combat (a training dummy) →
-  no chooser; leave combat → it opens. Result:
+  no chooser; leave combat → it opens. Result: pass (owner-marked 2026-12-16)
 - **CHOOSE-6. The settings row.** TradeCraft settings → Recipe list → **Profession window**: Ask when
   the window opens / TradeCraft / EllesmereUI. Switch EllesmereUI → TradeCraft → the reload popup;
   TradeCraft → EllesmereUI → the reload popup again (Profession Tabs back on). Set EllesmereUI's
-  Professions card to Blizz Default (it reloads) → the row is grayed and no chooser opens. Result:
+  Professions card to Blizz Default (it reloads) → the row is grayed and no chooser opens. Result: pass (owner-marked 2026-12-16)
 - **CHOOSE-7. Per profile, written back.** Profile A at TradeCraft (reloaded), profile B at
   EllesmereUI. Switch to B → the reload popup; reload → EllesmereUI's restyle is back. Switch to A →
   the popup; reload → it is off again. Log in on a character whose profile is unanswered → asked at
-  its first open. Result:
+  its first open. Result: pass (owner-marked 2026-12-16)
 - **CHOOSE-8. Without EllesmereUI.** Disable EllesmereUI → no chooser ever, the Profession window row
-  grayed, the rows TradeCraft's; `/tc probe` → `EllesmereUI available no`. Result:
+  grayed, the rows TradeCraft's; `/tc probe` → `EllesmereUI available no`. Result: pass (owner-marked 2026-12-16)
 
 ## Reagent badges
 
