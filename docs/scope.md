@@ -5,7 +5,9 @@
 TradeCraft answers three questions at WoW Forever's Professions window: what does this recipe need,
 where do I get it, and what mats am I holding?
 
-- the recipe list's mats pips and a Have mats filter;
+- the recipe list's mats pips and a Have mats filter, with Add to shopping list and Add to tracker on
+  a recipe row's right-click menu, and, beside EllesmereUI's profession restyle, a per-profile choice
+  of which addon styles the recipe rows;
 - a source badge on each reagent in the schematic, with its best source on hover;
 - the Recipe tree: a recipe's reagents, sub-recipes down to four levels, and each item's sources
   (vendor, crafted, gathered, dropped) from LibKa0s-Recipes-1.0 and, when installed, ForeverDB,

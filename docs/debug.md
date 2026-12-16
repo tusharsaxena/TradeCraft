@@ -63,10 +63,15 @@ pieces (`ScrollUtil.AddInitializedFrameCallback`, `EventUtil.ContinueOnAddOnLoad
 event, counted once by the event dispatcher, `OnFeatureEvent` in `core/TradeCraft.lua`), plus the
 tooltip's post call (`TooltipDataProcessor.AddTooltipPostCall`, `Enum.TooltipDataType.Item`), the
 merchant window and the addon-loaded read the diagnostics report uses. It reads presence only, and
-one state of ours: `Recipe row hover poll`, whether the recipe row tooltip's hover poll is armed and
+four states of ours: `Recipe row hover poll`, whether the recipe row tooltip's hover poll is armed and
 the recipe under the pointer as its last tick saw it (`armed, hovered recipe 2330`; `stopped` while
 the Professions list is closed or the addon stood down; 2026-12-13 TC-37, which replaced TC-35's
-`Frame.SetPropagateMouseMotion` read when the row's cover went).
+`Frame.SetPropagateMouseMotion` read when the row's cover went); `Recipe row menu`, whether
+`Menu.ModifyMenu` took the row menu's callback and how many recipe row menus it has seen
+(`hooked, 2 menus seen`; R9-TC1, [forever-probes.md](forever-probes.md) P15); `EllesmereUI profession
+restyle`, `on` or `off` for this session (R9-TC3, P16); and `Profession window choice`, the profile's
+`profession.owner`, the rows' mode, whether EllesmereUI could restyle the window and its Profession
+Tabs option as stored now (R9-TC4, P16).
 
 The report goes through `NS.DebugLog:Report` (debug-logging-§15): it lands under a `/tc probe`
 header whether or not logging is on, the console opens if it is hidden, chat gets exactly one
