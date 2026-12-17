@@ -799,6 +799,42 @@ function Compat.InsertLink(link)
     return false
 end
 
+-- ── the auction house's search box (owner feedback 2026-12-18) ─────────────────────────────
+-- Which AH UI WoW Forever ships is unverified, so both are read: the modern AuctionHouseFrame's
+-- SearchBar (SearchBox + StartSearch) and the legacy AuctionFrame's BrowseName +
+-- AuctionFrameBrowse_Search. Nothing is hooked or replaced: text set on a box and the frame's own
+-- search started, as a player typing would. Neither is protected.
+
+local function visible(f)
+    return type(f) == "table" and type(f.IsVisible) == "function" and f:IsVisible() == true
+end
+
+--- Whether an auction house window is open (modern or legacy).
+--- @return boolean
+function Compat.AuctionHouseOpen()
+    return visible(AuctionHouseFrame) or visible(AuctionFrame)
+end
+
+--- Put `name` in the open AH's search box and start its search. False when no AH search box is
+--- visible (the AH closed, or another addon's tab on top of it) or with no name.
+--- @param name string
+--- @return boolean
+function Compat.AuctionSearch(name)
+    if type(name) ~= "string" or name == "" then return false end
+    local bar = visible(AuctionHouseFrame) and AuctionHouseFrame.SearchBar
+    if visible(bar) and visible(bar.SearchBox) and type(bar.SearchBox.SetText) == "function" then
+        bar.SearchBox:SetText(name)
+        if type(bar.StartSearch) == "function" then pcall(bar.StartSearch, bar) end
+        return true
+    end
+    if visible(BrowseName) and type(BrowseName.SetText) == "function" then
+        BrowseName:SetText(name)
+        if type(AuctionFrameBrowse_Search) == "function" then pcall(AuctionFrameBrowse_Search) end
+        return true
+    end
+    return false
+end
+
 -- ── the extras' reads (the plan's M7): world positions ─────────────────────────────────────
 
 local function xyOf(pos)

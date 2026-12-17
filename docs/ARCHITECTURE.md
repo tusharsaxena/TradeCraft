@@ -44,6 +44,10 @@ The bank and alt counts (issues #1 and #3: read from Ka0s Loot History or Syndic
 here) are [docs/superpowers/specs/2026-12-06-bank-alt-counts-design.md](superpowers/specs/2026-12-06-bank-alt-counts-design.md).
 The 2026-12-07 review sweep (the standards audit and the WoW review, collated and fixed) follows
 [docs/superpowers/plans/2026-12-07-review-sweep.md](superpowers/plans/2026-12-07-review-sweep.md).
+The richer *Ready to craft* toast that opens its recipe, and Shift-click into the open auction house's
+search box (owner feedback 2026-12-18) are
+[docs/superpowers/specs/2026-12-18-toast-ah-search-design.md](superpowers/specs/2026-12-18-toast-ah-search-design.md),
+built from [docs/superpowers/plans/2026-12-18-toast-ah-search.md](superpowers/plans/2026-12-18-toast-ah-search.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.

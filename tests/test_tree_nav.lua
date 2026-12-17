@@ -292,6 +292,82 @@ test("tree nav: Shift-click links to chat and opens nothing", function()
     c.done()
 end)
 
+-- ── the auction house (owner feedback 2026-12-18): Shift-click searches the open AH ───────────
+
+-- A shown frame stand-in: IsShown / IsVisible answer `shown`.
+local function shownFrame(shown, extra)
+    local f = extra or {}
+    f.IsShown = function() return shown end
+    f.IsVisible = function() return shown end
+    return f
+end
+
+-- The modern AH (AuctionHouseFrame.SearchBar), shown, its box and search recorded on `ah`.
+local function modernAH(c, boxShown)
+    local ah = { text = nil, searches = 0 }
+    local box = shownFrame(boxShown ~= false, { SetText = function(_, t) ah.text = t end })
+    local bar = shownFrame(boxShown ~= false, { SearchBox = box, StartSearch = function() ah.searches = ah.searches + 1 end })
+    c.m.AuctionHouseFrame = shownFrame(true, { SearchBar = bar })
+    return ah
+end
+
+test("tree nav: Shift-click with the auction house open puts the item's name in its search box and searches", function()
+    -- red under: a Shift-click that links to chat while the AH is open (the owner's report)
+    local c, P = setup()
+    local NS = c.NS
+    local ah = modernAH(c)
+    NS.RecipeTree.ShowRecipe(I.dagger)
+    P.shift = true
+    rowFor(NS.RecipeTree.View(), I.herb).select:__fire("OnClick", "LeftButton")
+    P.shift = false
+    assertEqual(ah.text, NS.Compat.ItemName(I.herb), "the herb's name in the AH search box")
+    assertEqual(ah.searches, 1, "and the search runs")
+    assertEqual(#c.links, 0, "nothing linked to chat")
+    c.done()
+end)
+
+test("tree nav: Shift-click on the legacy auction house fills BrowseName and searches", function()
+    -- red under: a search that reads only the modern AH frame
+    local c = setup()
+    local NS = c.NS
+    local got, searched = nil, 0
+    c.m.AuctionFrame = shownFrame(true)
+    c.m.BrowseName = shownFrame(true, { SetText = function(_, t) got = t end })
+    c.m.AuctionFrameBrowse_Search = function() searched = searched + 1 end
+    assertTrue(NS.TreeNav.LinkItem(I.herb), "answered")
+    assertEqual(got, NS.Compat.ItemName(I.herb), "the name in BrowseName")
+    assertEqual(searched, 1, "the browse search runs")
+    assertEqual(#c.links, 0, "nothing linked to chat")
+    c.done()
+end)
+
+test("tree nav: AH open with no Blizzard search box visible falls to the chat link quietly", function()
+    -- red under: an 'Open the chat box' line while Auctionator's Shopping tab (which hooks the link) is on top
+    local c = setup()
+    local NS = c.NS
+    modernAH(c, false)
+    local printed = {}
+    NS.Print = function(s) printed[#printed + 1] = s end
+    c.m.ChatEdit_InsertLink = function() return false end
+    NS.TreeNav.LinkItem(I.herb)
+    assertEqual(#printed, 0, "no line while the AH is open")
+    c.done()
+end)
+
+test("tree nav: AH open and the item not cached: the loading line, no search", function()
+    -- red under: a search for a nil name
+    local c = setup()
+    local NS = c.NS
+    local ah = modernAH(c)
+    c.m.C_Item.GetItemNameByID = function() return nil end
+    local printed = {}
+    NS.Print = function(s) printed[#printed + 1] = s end
+    assertFalse(NS.TreeNav.LinkItem(I.herb), "not searched")
+    assertEqual(ah.text, nil, "the box untouched")
+    assertEqual(printed[1], NS.L["Item %d is still loading. Shift-click it again in a moment."]:format(I.herb), "the loading line")
+    c.done()
+end)
+
 -- ── the menu ────────────────────────────────────────────────────────────────────────────────
 
 test("tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, Add to shopping list, Add to tracker", function()

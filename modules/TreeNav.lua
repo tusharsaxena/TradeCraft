@@ -72,20 +72,31 @@ end
 
 -- ── linking, Show in Professions, shopping and tracking ─────────────────────────────────────
 
---- `itemID`'s link into the open chat box (Shift-click). Says why when it cannot: the item is not
---- cached yet (its data is asked for), or no chat box is open.
+local function loading(itemID)
+    Compat.RequestItem(itemID)
+    NS.Print(L["Item %d is still loading. Shift-click it again in a moment."]:format(itemID))
+    return false
+end
+
+--- Shift-click on `itemID`. With the auction house open, its name goes into the AH's search box and
+--- the search runs (owner feedback 2026-12-18); else its link into the open chat box. Says why when
+--- it cannot: the item is not cached yet (its data is asked for), or no chat box is open. With the AH
+--- open but none of its search boxes visible (another addon's tab on top), the link goes the chat
+--- way, which such an addon hooks, and no line is printed.
 --- @param itemID number
 --- @return boolean
 function TN.LinkItem(itemID)
     if type(itemID) ~= "number" then return false end
-    local link = Compat.ItemLink(itemID)
-    if not link then
-        Compat.RequestItem(itemID)
-        NS.Print(L["Item %d is still loading. Shift-click it again in a moment."]:format(itemID))
-        return false
+    local ah = Compat.AuctionHouseOpen()
+    if ah then
+        local name = Compat.ItemName(itemID)
+        if not name then return loading(itemID) end
+        if Compat.AuctionSearch(name) then return true end
     end
+    local link = Compat.ItemLink(itemID)
+    if not link then return loading(itemID) end
     if Compat.InsertLink(link) then return true end
-    NS.Print(L["Open the chat box to link %s."]:format(link))
+    if not ah then NS.Print(L["Open the chat box to link %s."]:format(link)) end
     return false
 end
 
