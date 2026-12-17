@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261217-222606`](20261217-222606/) | `75a808e` | clean | 2.0.0 → 2.1.0 | 0/0 | 133 | 898/1/899 | pass | 31931 | 4101 | 7.3 | 2.5 | 15 | 0 | **green** |
 | [`20261210-234344`](20261210-234344/) | `cb806d4` | clean | 0.2.0 → 2.0.0 | 0/0 | 127 | 816/1/817 | pass | 28989 | 3727 | 7.3 | 2.6 | 15 | 0 | **green** |
 | [`20261209-220036`](20261209-220036/) | `fca9994` | clean | 0.2.0 | 0/0 | 127 | 812/1/813 | pass | 28834 | 3703 | 7.3 | 2.6 | 15 | 0 | **green** |
 | [`20261209-192220`](20261209-192220/) | `881fdbd` | clean | 0.2.0 | 0/0 | 127 | 812/1/813 | pass | 28817 | 3697 | 7.3 | 2.6 | 19 | 3 | **green** |
@@ -46,18 +47,18 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 ## Test suite
 
-**817 cases** — 816 passed, 0 failed, 1 skipped. The generated inventory
-[`20261210-234344/test-cases.md`](20261210-234344/test-cases.md) is the authority on which cases existed at this run;
+**899 cases** — 898 passed, 0 failed, 1 skipped. The generated inventory
+[`20261217-222606/test-cases.md`](20261217-222606/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Moved **813 → 817** since the previous run.
+Moved **817 → 899** since the previous run.
 
 **1 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
 
 ## Lint
 
-**0 warnings / 0 errors over 127 files** (`luacheck .`).
+**0 warnings / 0 errors over 133 files** (`luacheck .`).
 
 Read that figure with its scope attached: `.luacheckrc` excludes 6 path(s) from it — `libs/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`, `_dev/`, `tests/_kit/` —
 so nothing under them is in the count above. A `0/0` that never moves is partly a statement about
@@ -67,48 +68,48 @@ to whoever thinks to open `.luacheckrc`.
 ## Perf
 
 **30 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261210-234344/perf.json`](20261210-234344/perf.json).
+[`20261217-222606/perf.json`](20261217-222606/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `api/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `treeRefreshOff` | 1000 | 0.87432 | 108.0 | 11408.4 |
-| `treeRefreshOn` | 1000 | 0.75461 | 110.0 | 11345.2 |
-| `barRefreshOff` | 1000 | 0.41305 | 8.0 | 16980.3 |
-| `barRefreshOn` | 1000 | 0.39642 | 10.0 | 17005.5 |
-| `settingsRead` | 10000 | 0.00105 | 0.0 | 0.0 |
-| `bagStormOff` | 200 | 2.38716 | 214.0 | 40163.5 |
-| `bagStormOn` | 200 | 2.06943 | 224.0 | 39074.5 |
-| `treeBuild4Off` | 500 | 0.87024 | 90.0 | 3794.9 |
-| `treeBuild4On` | 500 | 0.86602 | 92.0 | 3792.4 |
-| `barRefresh200Off` | 200 | 2.06373 | 208.0 | 108738.5 |
-| `barRefresh200On` | 200 | 2.01806 | 216.0 | 108739.2 |
-| `barRelayout200Off` | 200 | 3.77021 | 150.0 | 16594.8 |
-| `barRelayout200On` | 200 | 4.62167 | 152.0 | 15505.9 |
-| `tooltipRefillOff` | 2000 | 0.13650 | 40.0 | 1040.3 |
-| `tooltipRefillOn` | 2000 | 0.14170 | 50.0 | 1040.3 |
-| `haveMatsPassOff` | 50 | 0.40848 | 440.0 | 33036.8 |
-| `haveMatsPassOn` | 50 | 0.46848 | 446.0 | 33036.8 |
-| `rowsOff` | 50 | 13.08896 | 3800.0 | 379735.8 |
-| `rowsOn` | 50 | 14.17602 | 3800.0 | 377326.6 |
-| `rowsHoldingsOff` | 50 | 22.89960 | 4200.0 | 489376.0 |
-| `rowsHoldingsOn` | 50 | 19.75626 | 4200.0 | 492629.5 |
-| `rowsHoldingsMissOff` | 20 | 38.25700 | 4207.0 | 299840.2 |
-| `rowsHoldingsMissOn` | 20 | 40.76695 | 4211.0 | 295088.5 |
-| `rowsFdbOff` | 50 | 12.49082 | 4400.0 | 26614.6 |
-| `rowsFdbOn` | 50 | 11.38572 | 4400.0 | 29187.7 |
-| `rowsFdbMissOff` | 20 | 40.10860 | 6390.0 | 242610.0 |
-| `rowsFdbMissOn` | 20 | 33.69640 | 6390.0 | 246184.3 |
-| `recipeIndexBuild` | 5 | 14.88060 | 0.0 | 1137797.4 |
-| `bracketOff` | 100000 | 0.00009 | 0.0 | 0.0 |
-| `bracketAbsent` | 100000 | 0.00002 | 0.0 | 0.0 |
+| `treeRefreshOff` | 1000 | 0.48993 | 108.0 | 10167.8 |
+| `treeRefreshOn` | 1000 | 0.44383 | 110.0 | 10158.0 |
+| `barRefreshOff` | 1000 | 0.25190 | 8.0 | 15922.5 |
+| `barRefreshOn` | 1000 | 0.24879 | 10.0 | 15922.5 |
+| `settingsRead` | 10000 | 0.00046 | 0.0 | 0.0 |
+| `bagStormOff` | 200 | 1.34390 | 214.0 | 38838.7 |
+| `bagStormOn` | 200 | 1.44950 | 224.0 | 37750.4 |
+| `treeBuild4Off` | 500 | 0.64518 | 90.0 | 2354.1 |
+| `treeBuild4On` | 500 | 0.53965 | 92.0 | 2345.4 |
+| `barRefresh200Off` | 200 | 1.37796 | 208.0 | 108738.9 |
+| `barRefresh200On` | 200 | 1.30723 | 216.0 | 108739.6 |
+| `barRelayout200Off` | 200 | 2.53132 | 151.0 | 12998.2 |
+| `barRelayout200On` | 200 | 2.53589 | 153.0 | 13078.9 |
+| `tooltipRefillOff` | 2000 | 0.08869 | 40.0 | 1040.3 |
+| `tooltipRefillOn` | 2000 | 0.08888 | 50.0 | 1040.3 |
+| `haveMatsPassOff` | 50 | 0.28024 | 440.0 | 33036.8 |
+| `haveMatsPassOn` | 50 | 0.26298 | 446.0 | 33036.8 |
+| `rowsOff` | 50 | 8.05004 | 3800.0 | 435555.6 |
+| `rowsOn` | 50 | 8.12688 | 3800.0 | 433014.6 |
+| `rowsHoldingsOff` | 50 | 13.13900 | 4200.0 | 81903.0 |
+| `rowsHoldingsOn` | 50 | 11.75300 | 4200.0 | 83303.1 |
+| `rowsHoldingsMissOff` | 20 | 23.71170 | 4207.0 | 438620.8 |
+| `rowsHoldingsMissOn` | 20 | 23.90090 | 4211.0 | 434290.4 |
+| `rowsFdbOff` | 50 | 7.83126 | 4400.0 | 82749.1 |
+| `rowsFdbOn` | 50 | 7.08560 | 4400.0 | 85184.1 |
+| `rowsFdbMissOff` | 20 | 19.14025 | 6390.0 | 485309.2 |
+| `rowsFdbMissOn` | 20 | 21.83750 | 6390.0 | 494090.7 |
+| `recipeIndexBuild` | 5 | 8.36200 | 0.0 | 1137797.4 |
+| `bracketOff` | 100000 | 0.00006 | 0.0 | 0.0 |
+| `bracketAbsent` | 100000 | 0.00001 | 0.0 | 0.0 |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261210-234344`](20261210-234344/) — **this run's measurement, not its diff.** Max CCN **15** across 3727
-functions, **0** of them warned on; 1 file(s) in the 1000–1500 band and 0 over the 1500 cap
+Current as of [`20261217-222606`](20261217-222606/) — **this run's measurement, not its diff.** Max CCN **15** across 4101
+functions, **0** of them warned on; 2 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
 Every row below is generated from this run's own `lizard` output. **The `Disposition` column is
@@ -127,7 +128,8 @@ None.
 
 | Band | File | LOC | Disposition |
 |---|---|---|---|
-| 1000–1500 (on notice) | `modules/RecipeList.lua` | 1072 | **Peel next** (carried from review 2026-12-07, plan G4; 1072 LOC, unchanged since the previous run): split the row tooltip (THE ROW'S TOOLTIP: `tipTarget` to `rowLeave`, its bar, width and holdings helpers) into its own module. The file was at 1024 after the C05 `rowEnter` extraction (review 2026-12-07, plan G4) and has grown to 1072 since (TC-34 re-hook guard, the settings rework); still under the cap, the peel is still owed |
+| 1000–1500 (on notice) | `core/Compat.lua` | 1133 | **Newly crossed** (998 LOC at the 2.0.0 release run): the EllesmereUI profession reads and write and ReloadUI (R9-TC3, R9-TC4), TomTom's waypoint (R8-TC3) and the row-menu hook (R9-TC1) added the lines. **Peel next**: move the other-addon reads (EllesmereUI, TomTom, Loot History, Syndicator, Auctionator) into a Compat family file loaded after this one, as `core/CompatMerchant.lua` was split out; 367 LOC under the cap |
+| 1000–1500 (on notice) | `modules/RecipeList.lua` | 1315 | **Peel next** (carried from review 2026-12-07, plan G4, and from the 2.0.0 release run; grew 1072 → 1315 this cycle: the hover poll and SkillUps mouse fixes (TC-37, TC-38), the name colors (TC-39), the row menu (R9-TC1) and the EllesmereUI row modes (R9-TC3, R9-TC4)): split the row tooltip (THE ROW'S TOOLTIP: `tipTarget` to `rowLeave`, its bar, width and holdings helpers) into its own module. 185 LOC under the cap; second release run carrying the peel, so it is owed before the next one |
 
 `lizard` counts every `and`/`or` short-circuit as a decision, so in Lua a run of
 `t.k = rec.k or D.k` defaulting lines scores high with no visible branching at all: a large CCN
