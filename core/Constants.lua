@@ -223,6 +223,9 @@ C.TRACKER = {
     NAME = "TradeCraftTracker", WIDTH = 310, BAND_H = 26, LEAF_H = 36, BAR_H = 14, INSET = 8, LABEL_TOP = 4,
     BAR_BOTTOM = 5, CHEVRON = 14, BAND_PAD = 6, GAP = 6,
     TOAST = "TradeCraftTrackerToast",
+    -- the Ready to craft card (modules/TrackerToast.lua, owner feedback 2026-12-18): its width, height
+    -- and the made item's icon
+    TOAST_W = 360, TOAST_H = 72, TOAST_ICON = 40,
 }
 
 -- The recipe list's decorations (modules/RecipeList.lua): the pip's height, its text's side padding

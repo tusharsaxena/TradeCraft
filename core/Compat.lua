@@ -996,6 +996,31 @@ function Compat.ProfessionSkill(recipeID)
     return openSkill()
 end
 
+--- The name of `recipeID`'s profession: C_TradeSkillUI.GetProfessionInfoByRecipeID's professionName,
+--- else C_TradeSkillUI.GetTradeSkillDisplayName(skillLine); a plain non-empty string, or nil (the
+--- Ready to craft card leaves it out). Under pcall: neither read is verified on WoW Forever.
+--- @param recipeID number
+--- @param skillLine number|nil
+--- @return string|nil
+function Compat.ProfessionName(recipeID, skillLine)
+    local api = C_TradeSkillUI
+    if type(api) ~= "table" then return nil end
+    local function plain(s)
+        if Compat.IsSecret(s) or type(s) ~= "string" or s == "" then return nil end
+        return s
+    end
+    if type(recipeID) == "number" and type(api.GetProfessionInfoByRecipeID) == "function" then
+        local ok, info = pcall(api.GetProfessionInfoByRecipeID, recipeID)
+        local name = ok and type(info) == "table" and not Compat.IsSecret(info) and plain(info.professionName)
+        if name then return name end
+    end
+    if type(skillLine) == "number" and type(api.GetTradeSkillDisplayName) == "function" then
+        local ok, name = pcall(api.GetTradeSkillDisplayName, skillLine)
+        return ok and plain(name) or nil
+    end
+    return nil
+end
+
 --- An item's Use text: C_Item.GetItemSpell's spell, then C_Spell.GetSpellDescription, a non-empty
 --- plain string; nil without. The spell id comes second, so a caller can wait on a description
 --- the client has not loaded yet; without C_Spell.GetSpellDescription there is nothing to wait for,
