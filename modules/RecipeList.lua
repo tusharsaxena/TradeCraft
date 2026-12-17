@@ -562,14 +562,20 @@ end
 
 -- One tick: the row under the pointer gets the tooltip, the one it left its leave; while it stays,
 -- the tooltip is taken back from the client, and the row left last tick has its name painted again.
-local function pollHover()
-    local row = hoveredRow()
+-- pollHover's first step: the row left last tick, if the pointer is not back on it, has its name
+-- painted again (unless its tooltip is still up).
+local function repaintLeft(row)
     local left = leftRow
     leftRow = nil
     if left and left ~= row then
         local d = deco[left]
         if d and not d.tipOn then paintName(left, d) end
     end
+end
+
+local function pollHover()
+    local row = hoveredRow()
+    repaintLeft(row)
     local d = row and deco[row]
     if row ~= hovered or (d and d.recipeID ~= hoveredID) then
         local prev = hovered
