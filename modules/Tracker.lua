@@ -4,7 +4,8 @@ local addonName, NS = ...
 -- (NS.TreeModel:Leaves: what is gathered, bought, or a crafted reagent already held), in a small list
 -- that moves by its title band and locks (the `tracker.locked` row, written through NS.SetByPath from
 -- the title band's lock mark), and one toast (LibKa0s-Toast-1.0) when a tracked recipe becomes
--- craftable.
+-- craftable: its card and click are NS.TrackerToast's (modules/TrackerToast.lua, 2026-12-18). A Shift
+-- left-click on a mat row links it, or searches the open auction house for it (NS.TreeNav.LinkItem).
 --
 -- THE KA0S HUD LOOK (the window redo's R4, spec 7): the title band `TradeCraft - Tracker` with its
 -- marks lock · settings · close (NS.TreeChrome.BuildHud; the settings mark opens the Shopping and
@@ -102,28 +103,11 @@ end
 
 -- ── the toast ───────────────────────────────────────────────────────────────────────────────
 
---- A toast's line for `payload`: "Ready to craft: <recipe> ×N", led by the test marker for test mode's
---- preview.
---- @param payload table { recipeID, qty, name (the English stand-in), test }
---- @return string
-function TR.ToastText(payload)
-    local text = L["Ready to craft: %s ×%d"]:format(recipeName(payload.recipeID, payload.name), payload.qty)
-    if payload.test then text = L["%s · %s"]:format(L["Test mode: sample data"], text) end
-    return text
-end
+--- The one-line form of the toast (NS.TrackerToast.Text; kept here for the suites and the chat
+--- fallback). The card itself is modules/TrackerToast.lua's.
+TR.ToastText = NS.TrackerToast.Text
 
-local function buildToast(f, payload)
-    if not f.line then
-        f.line = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        f.line:SetPoint("LEFT", f, "LEFT", 12, 0)
-        f.line:SetPoint("RIGHT", f, "RIGHT", -28, 0)
-        NS.Skin.Text(f.line, "body")
-    end
-    f.line:SetText(TR.ToastText(payload))
-    return nil, 40
-end
-
-local toast = Toast and Toast:New({ owner = addonName, name = TRK.TOAST, build = buildToast })
+local toast = NS.TrackerToast.Object()
 
 --- The toast instance (LibKa0s-Toast-1.0), or nil without the library.
 function TR:ToastObject() return toast end
@@ -263,7 +247,13 @@ local BAND_CONTROLS = {
 }
 
 local function newBand() return NS.TrackerRows.NewBand(frame, onBandClick, BAND_CONTROLS) end
-local function newLeaf() return NS.TrackerRows.NewLeaf(frame) end
+-- A Shift left-click on a mat row: its link, or the open auction house's search (NS.TreeNav.LinkItem).
+local function onLeafShiftClick(row)
+    local info = lineInfo[row]
+    if info and info.itemID then NS.TreeNav.LinkItem(info.itemID) end
+end
+
+local function newLeaf() return NS.TrackerRows.NewLeaf(frame, onLeafShiftClick) end
 
 -- One recipe's band and, unless it is folded, a row per leaf, from `y`; answers the y under them.
 local function layEntry(entry, y)

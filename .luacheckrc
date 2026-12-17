@@ -36,6 +36,9 @@ read_globals = {
   "ProfessionsRecipeSchematicFormMixin", "AuctionatorCraftingInfoProfessionsFrame", "C_Map",
   -- the Recipe tree (the plan's M5): the Alt+click hook leaves the merchant's own buttons alone
   "MerchantFrame",
+  -- Shift-click into the open auction house's search box (Compat.AuctionSearch, 2026-12-18): the
+  -- modern AH and the legacy one, read and their own search started, never hooked
+  "AuctionHouseFrame", "AuctionFrame", "BrowseName", "AuctionFrameBrowse_Search",
   -- the Recipe tree (v0.2.0's M2): the Escape rule's frame time (core/Compat.lua Compat.FrameTime)
   "GetTime",
   -- the mats bar (the plan's M6): the bag scan and the Shift+click chat link

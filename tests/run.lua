@@ -206,6 +206,7 @@ Kit.run{
         "test_shopping",
         "test_shopping_window",
         "test_tracker",
+        "test_tracker_toast",
         -- the stock minimize mark and its fold on the titled windows (MIN-TC)
         "test_minimize",
         -- the window fade (FF-2, LibKa0s#98): the Window tab and every window and display through the fader

@@ -630,3 +630,22 @@ test("test mode: the shopping window opens on its sample list under its strip, b
     assertFalse(SW.Frame().strip:IsShown(), "with no strip")
     c.done()
 end)
+
+test("shopping: a Shift left-click on a row links (or AH-searches) its item; a plain click does nothing", function()
+    -- red under: rows that take no Shift-click (the owner, 2026-12-18: Shift-click at the AH)
+    local c = setup({ items = { { id = F.ore } } })
+    local NS = c.NS
+    local got = {}
+    NS.TreeNav.LinkItem = function(id) got[#got + 1] = id return true end
+    NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local ore = c.row(F.ore)
+    ore:__fire("OnMouseUp", "LeftButton")
+    assertEqual(#got, 0, "a plain click does nothing")
+    c.m.IsShiftKeyDown = function() return true end
+    ore:__fire("OnMouseUp", "LeftButton")
+    c.m.IsShiftKeyDown = function() return false end
+    assertEqual(#got, 1, "a Shift left-click links")
+    assertEqual(got[1], F.ore, "the row's item")
+    c.done()
+end)

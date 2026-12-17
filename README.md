@@ -122,7 +122,9 @@ recipes use it. Hold Shift to see every source. **Add to shopping list** puts th
 are missing on a list, and when you talk to a vendor who sells one, the shopping list opens beside
 them: tick what you want and click Buy. `/tc shop` opens it any time. **Add to tracker** puts the
 recipe on the tracker, a small window with a bar per mat, and a toast tells you once when you can
-craft it. `/tc track` shows or hides the tracker. The shopping list and the tracker both fold to
+craft it, with the item, your skill and its difficulty; click the toast to open the recipe in your
+profession. `/tc track` shows or hides the tracker. At the auction house, Shift-click any item
+TradeCraft shows to search for it. The shopping list and the tracker both fold to
 their title bar with the minimize mark.
 
 To see everything before you have anything to show, type `/tc test` (or tick Test mode on the

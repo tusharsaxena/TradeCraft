@@ -634,3 +634,28 @@ test("tracker: drawn above the Recipe tree, docked or floating", function()
     assertTrue(raised >= 1, "a tree that shows lifts the tracker back over it")
     c.done()
 end)
+
+test("tracker: a Shift left-click on a mat row links (or AH-searches) that mat; a plain click does nothing", function()
+    -- red under: mat rows that take no click (the owner, 2026-12-18: Shift-click at the AH)
+    local c = setup()
+    local NS = c.NS
+    local got = {}
+    NS.TreeNav.LinkItem = function(id) got[#got + 1] = id return true end
+    NS.Tracker:Add(I.dagger, 1)
+    local row, item
+    for _, r in ipairs(NS.Tracker.Rows()) do
+        local info = NS.Tracker.Info(r)
+        if info.kind == "leaf" and not row then row, item = r, info.itemID end
+    end
+    assertTrue(row ~= nil, "a mat row")
+    row:__fire("OnMouseUp", "LeftButton")
+    assertEqual(#got, 0, "a plain click does nothing")
+    c.m.IsShiftKeyDown = function() return true end
+    row:__fire("OnMouseUp", "RightButton")
+    assertEqual(#got, 0, "a Shift right-click does nothing")
+    row:__fire("OnMouseUp", "LeftButton")
+    c.m.IsShiftKeyDown = function() return false end
+    assertEqual(#got, 1, "a Shift left-click links")
+    assertEqual(got[1], item, "that row's mat")
+    c.done()
+end)

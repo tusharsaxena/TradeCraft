@@ -366,6 +366,14 @@ L["Probe: what this client offers TradeCraft"] = true
 L["Profession skill"] = true
 L["Profiles"] = true
 L["Ready to craft: %s ×%d"] = true
+-- the Ready to craft card (modules/TrackerToast.lua, owner feedback 2026-12-18)
+L["Ready to craft"] = true
+L["no skill-up"] = true
+L["%s skill-up"] = true
+L["Opens when combat ends"] = true
+L["Click to open in %s"] = true
+L["Professions"] = true
+L["TradeCraft could not open %s in Professions."] = true
 L["Reagent"] = true
 L["Reagent slot fields"] = true
 L["Reagents"] = true

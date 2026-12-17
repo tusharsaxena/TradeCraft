@@ -172,6 +172,7 @@ modules\Tooltip.lua
 modules\Shopping.lua
 modules\ShoppingWindow.lua
 modules\TrackerRows.lua
+modules\TrackerToast.lua
 modules\Tracker.lua
 # LOAD-BEARING: NS.ProfessionChoice (who styles the recipe rows beside EllesmereUI, R9-TC4) defines its
 # reload popup in StaticPopupDialogs and appends an NS.FEATURE_EVENTS row, its handler on NS.addon and a
