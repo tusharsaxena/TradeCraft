@@ -72,6 +72,24 @@ function Prices.AHText(copper, money)
     return L["AH %s"]:format((money or NS.Format.Coins)(copper))
 end
 
+-- SourceText's gathered line: the subtype, then the sample's or the live auction price when known.
+local function gatheredText(sub, itemID, opts, money)
+    local text = L["Gathered · %s"]:format(NS.Format.SubLabel(sub))
+    local price
+    if opts.sample then price = NS.TestMode.BadgePrice("gathered") else price = Prices.Auction(itemID) end
+    local ah = Prices.AHText(price, money)
+    return ah and L["%s · %s"]:format(text, ah) or text
+end
+
+-- SourceText's vendor line: the caller's price, else the sample's, else the live vendor price.
+local function vendorText(itemID, opts, money)
+    local price
+    if type(opts.price) == "number" then price = opts.price
+    elseif opts.sample then price = NS.TestMode.BadgePrice("vendor")
+    else price = Prices.Vendor(itemID, opts.src) end
+    return type(price) == "number" and L["Vendor · %s"]:format(money(price)) or L["Vendor"]
+end
+
 --- A reagent's source in words with its price, and the kind's color token: "Gathered · Herb · AH 89c"
 --- (the auction price, when Auctionator has scanned it), "Vendor · 20c" (the best vendor's, never an AH
 --- price), "Crafted", "Unknown". `opts.sample` (test mode) prices gathered and vendor reagents with
@@ -90,17 +108,9 @@ function Prices.SourceText(kind, sub, itemID, opts)
     local money = opts.money or NS.Format.Coins
     local token = SOURCE_TOKEN[kind] or SOURCE_TOKEN.unknown
     if kind == "gathered" then
-        local text = L["Gathered · %s"]:format(NS.Format.SubLabel(sub))
-        local price
-        if opts.sample then price = NS.TestMode.BadgePrice(kind) else price = Prices.Auction(itemID) end
-        local ah = Prices.AHText(price, money)
-        return ah and L["%s · %s"]:format(text, ah) or text, token
+        return gatheredText(sub, itemID, opts, money), token
     elseif kind == "vendor" then
-        local price
-        if type(opts.price) == "number" then price = opts.price
-        elseif opts.sample then price = NS.TestMode.BadgePrice(kind)
-        else price = Prices.Vendor(itemID, opts.src) end
-        return type(price) == "number" and L["Vendor · %s"]:format(money(price)) or L["Vendor"], token
+        return vendorText(itemID, opts, money), token
     elseif kind == "crafted" then
         return opts.note or L["Crafted"], token
     end

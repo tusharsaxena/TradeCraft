@@ -159,6 +159,23 @@ local function rowMenu()
     return L["%s, %d menus seen"]:format(hooked and L["hooked"] or L["not hooked"], n)
 end
 
+-- R9-TC4: the profile's window choice, rows mode, EllesmereUI availability and Profession Tabs option.
+local function professionChoice()
+    local PC = NS.ProfessionChoice
+    return L["%s, rows %s, EllesmereUI available %s, Profession Tabs %s"]:format(
+        PC and PC.Owner() or "missing", PC and PC.RowMode() or "missing",
+        NS.Compat.EllesmereProfessionsAvailable() and L["yes"] or L["no"],
+        NS.Compat.EllesmereTabs() and L["on"] or L["off"])
+end
+
+-- The events seen so far, "EVENT xN" sorted, or "none".
+local function eventsSeen()
+    local names = {}
+    for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
+    table.sort(names)
+    return #names > 0 and table.concat(names, ", ") or L["none"]
+end
+
 --- The report's lines, in order (the suite reads them).
 --- @return table
 function PR.Lines()
@@ -178,15 +195,8 @@ function PR.Lines()
         NS.Compat.EllesmereProfessions() and L["on"] or L["off"])
     -- R9-TC4 (forever-probes P16): the profile's choice, whether EllesmereUI could restyle the window
     -- and its Profession Tabs option as stored now (a change waits for a reload).
-    local PC = NS.ProfessionChoice
-    out[#out + 1] = ("  %s: %s"):format(L["Profession window choice"], L["%s, rows %s, EllesmereUI available %s, Profession Tabs %s"]:format(
-        PC and PC.Owner() or "missing", PC and PC.RowMode() or "missing",
-        NS.Compat.EllesmereProfessionsAvailable() and L["yes"] or L["no"],
-        NS.Compat.EllesmereTabs() and L["on"] or L["off"]))
-    local names = {}
-    for event, n in pairs(seen) do names[#names + 1] = ("%s x%d"):format(event, n) end
-    table.sort(names)
-    out[#out + 1] = ("  %s: %s"):format(L["Events seen"], #names > 0 and table.concat(names, ", ") or L["none"])
+    out[#out + 1] = ("  %s: %s"):format(L["Profession window choice"], professionChoice())
+    out[#out + 1] = ("  %s: %s"):format(L["Events seen"], eventsSeen())
     return out
 end
 

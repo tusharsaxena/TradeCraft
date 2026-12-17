@@ -704,6 +704,41 @@ test("compat: Triangle cuts a color texture into a triangle where the client off
     c.done()
 end)
 
+-- The card header test's header rise and the bar line's full width (R8-TC2).
+local function assertHeaderRise(NS, CARD, view, head)
+    -- R8-TC2 (the owner: "too much gap above the icon and Item Name"): the header rises into the
+    -- strip beside the tree pane's column header band, so the lines start that much higher
+    local hp = { head:GetPoint(1) }
+    assertTrue(view.paneRise > 0 and hp[2] == view.srcPane and hp[5] == view.paneRise,
+        "the header rises by the view's paneRise")
+    assertEqual(NS.TreeCard.HeadInset(view), CARD.HEAD_H - view.paneRise, "the rest starts under the risen header")
+    local holder
+    for _, b in ipairs(view:LineButtons()) do if b.entry and b.entry.bar then holder = b end end
+    assertTrue(holder ~= nil, "the bar's line is painted")
+    local p1, p2 = { holder:GetPoint(1) }, { holder:GetPoint(2) }
+    assertTrue(p1[2] == view.srcPane and p1[4] == 0 and p2[2] == view.srcPane and p2[4] == 0,
+        "the bar's line spans the pane's full width, not beside the icon")
+end
+
+-- The card header test's reagent card: the node's icon, its kind, held and needed.
+local function assertReagentHeader(NS, L, m, view, head)
+    -- the reagent card: the node's icon, its kind, held and needed
+    rowFor(view, F.leather).select:__fire("OnClick")
+    local node = view:SelectedNode()
+    local word = NS.TreeRows.KindText(node)
+    local rc = NS.RecipeCard.Reagent(node)
+    assertEqual(head.title:GetText(), node.name, "the reagent's name")
+    local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
+    local source, token = NS.Prices.SourceText(node.kind, node.sub, node.itemID, { note = node.note })
+    assertEqual(head.sub[1]:GetText(), NS.SkinEscape(token, source), "line 1: the source, whole in its kind's token")
+    assertTrue(token ~= nil and word ~= nil, "a kind")
+    assertEqual(plain(head.sub[2]:GetText()), L["held %s · needed %s"]:format(rc.have, rc.need), "line 2: held and needed")
+    local numToken = rc.have >= rc.need and "tc.pipFull" or "tc.pipPartial"
+    assertTrue(head.sub[2]:GetText():find(NS.SkinEscape(numToken, tostring(rc.need)), 1, true) ~= nil,
+        "the numbers in the Have column's colors")
+    assertEqual(m.__paint(head.icon).texture, node.icon, "the reagent's icon")
+end
+
 test("card header: a 44 px icon left of the name and the craft counts on the recipe card, and the need line on the reagent card", function()
     -- red under: today's title line in the line list, an icon of another size, the bar beside the
     -- icon, or a reagent card with no kind on its need line
@@ -743,33 +778,8 @@ test("card header: a 44 px icon left of the name and the craft counts on the rec
     assertTrue(oneY < -2, "one sub-line: the name lowered toward the icon's middle")
     local first = view:LineButtons()[1]
     assertEqual(select(5, first:GetPoint(1)), -NS.TreeCard.HeadInset(view), "the line list starts under the header")
-    -- R8-TC2 (the owner: "too much gap above the icon and Item Name"): the header rises into the
-    -- strip beside the tree pane's column header band, so the lines start that much higher
-    local hp = { head:GetPoint(1) }
-    assertTrue(view.paneRise > 0 and hp[2] == view.srcPane and hp[5] == view.paneRise,
-        "the header rises by the view's paneRise")
-    assertEqual(NS.TreeCard.HeadInset(view), CARD.HEAD_H - view.paneRise, "the rest starts under the risen header")
-    local holder
-    for _, b in ipairs(view:LineButtons()) do if b.entry and b.entry.bar then holder = b end end
-    assertTrue(holder ~= nil, "the bar's line is painted")
-    local p1, p2 = { holder:GetPoint(1) }, { holder:GetPoint(2) }
-    assertTrue(p1[2] == view.srcPane and p1[4] == 0 and p2[2] == view.srcPane and p2[4] == 0,
-        "the bar's line spans the pane's full width, not beside the icon")
-    -- the reagent card: the node's icon, its kind, held and needed
-    rowFor(view, F.leather).select:__fire("OnClick")
-    local node = view:SelectedNode()
-    local word = NS.TreeRows.KindText(node)
-    local rc = NS.RecipeCard.Reagent(node)
-    assertEqual(head.title:GetText(), node.name, "the reagent's name")
-    local function plain(t) return (t:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")) end
-    local source, token = NS.Prices.SourceText(node.kind, node.sub, node.itemID, { note = node.note })
-    assertEqual(head.sub[1]:GetText(), NS.SkinEscape(token, source), "line 1: the source, whole in its kind's token")
-    assertTrue(token ~= nil and word ~= nil, "a kind")
-    assertEqual(plain(head.sub[2]:GetText()), L["held %s · needed %s"]:format(rc.have, rc.need), "line 2: held and needed")
-    local numToken = rc.have >= rc.need and "tc.pipFull" or "tc.pipPartial"
-    assertTrue(head.sub[2]:GetText():find(NS.SkinEscape(numToken, tostring(rc.need)), 1, true) ~= nil,
-        "the numbers in the Have column's colors")
-    assertEqual(m.__paint(head.icon).texture, node.icon, "the reagent's icon")
+    assertHeaderRise(NS, CARD, view, head)
+    assertReagentHeader(NS, L, m, view, head)
     c.done()
 end)
 

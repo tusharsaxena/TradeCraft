@@ -616,11 +616,18 @@ end
 -- not a side tab: forbidden, hidden, wider or taller than `maxSize`, not starting on the edge, or not
 -- hanging within the window's height (2026-12-13: another addon's frame high on the screen in line
 -- with the edge was read as the column's top tab, and the side button floated far above the window).
-local function columnEntry(kid, right, top, bottom, maxSize)
-    if Compat.Forbidden(kid) or not Compat.Shown(kid) then return nil end
+-- `kid`'s edges as plain numbers (left, right, top, bottom), or nil when any is missing or secret.
+local function plainBox(kid)
     local l, r = plainNumber(Compat.Call(kid, "GetLeft")), plainNumber(Compat.Call(kid, "GetRight"))
     local t, b = plainNumber(Compat.Call(kid, "GetTop")), plainNumber(Compat.Call(kid, "GetBottom"))
     if not (l and r and t and b) then return nil end
+    return l, r, t, b
+end
+
+local function columnEntry(kid, right, top, bottom, maxSize)
+    if Compat.Forbidden(kid) or not Compat.Shown(kid) then return nil end
+    local l, r, t, b = plainBox(kid)
+    if not l then return nil end
     local w, h = r - l, t - b
     if w <= 0 or h <= 0 or w > maxSize or h > maxSize then return nil end
     if l < right - EDGE_SLACK or l > right + COLUMN_REACH or r <= right then return nil end

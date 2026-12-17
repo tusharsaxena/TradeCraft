@@ -654,23 +654,28 @@ function RT.OnHostShown(shown)
     if shown and running() then NS.addon:ScheduleTimer(function() NS.TreeReopen.Update() end, 0) end
 end
 
+-- The host hid: the visit ends, and a docked tree goes down with it (see hostShown).
+local function hostHidden()
+    closedVisit = false   -- the visit is over: the next show docks the tree unless char.treeOpen is off
+    -- Escape closes the tree, then the host, in one frame: the host's close, not the player's,
+    -- so a close made this same frame is taken back (both times read, Compat.FrameTime).
+    local now = Compat.FrameTime()
+    if closedAt and now and closedAt == now then rememberOpen(true) end
+    closedAt = nil
+    if frame and NS.FadeIsFading(frame) == "out" then
+        -- THE FADE: the player's own close, still fading, lands now as the player's (char.treeOpen
+        -- written); the visit is over all the same.
+        NS.HideNow(frame)
+        closedVisit, closedAt = false, nil
+    elseif frame and frame:IsShown() and placed == "docked" then
+        quietly(function() NS.HideNow(frame) end)
+    end
+end
+
 hostShown = function(shown)
     if frame then paintMarks() end   -- the dock mark's tooltip follows the host on both edges
     if not shown then
-        closedVisit = false   -- the visit is over: the next show docks the tree unless char.treeOpen is off
-        -- Escape closes the tree, then the host, in one frame: the host's close, not the player's,
-        -- so a close made this same frame is taken back (both times read, Compat.FrameTime).
-        local now = Compat.FrameTime()
-        if closedAt and now and closedAt == now then rememberOpen(true) end
-        closedAt = nil
-        if frame and NS.FadeIsFading(frame) == "out" then
-            -- THE FADE: the player's own close, still fading, lands now as the player's (char.treeOpen
-            -- written); the visit is over all the same.
-            NS.HideNow(frame)
-            closedVisit, closedAt = false, nil
-        elseif frame and frame:IsShown() and placed == "docked" then
-            quietly(function() NS.HideNow(frame) end)
-        end
+        hostHidden()
         return
     end
     if not (running() and dockWanted()) then return end
