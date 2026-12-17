@@ -152,12 +152,20 @@ local function newBar(row)
     return bar
 end
 
---- A mat's row on `parent`: its name and its bar.
+--- A mat's row on `parent`: its name and its bar. With `onShiftClick(row)`, a Shift left-click on the
+--- row runs it (the tracker links the mat, or searches the open auction house for it).
 --- @param parent table
+--- @param onShiftClick function|nil
 --- @return table row
-function TRR.NewLeaf(parent)
+function TRR.NewLeaf(parent, onShiftClick)
     local row = CreateFrame("Frame", nil, parent)
     row:SetHeight(TRK.LEAF_H)
+    if onShiftClick then
+        row:EnableMouse(true)
+        row:SetScript("OnMouseUp", function(self, button)
+            if NS.TreeNav.IsShiftLeft(button) then onShiftClick(self) end
+        end)
+    end
     row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     row.label:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -TRK.LABEL_TOP)
     row.label:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, -TRK.LABEL_TOP)

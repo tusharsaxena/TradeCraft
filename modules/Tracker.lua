@@ -263,7 +263,13 @@ local BAND_CONTROLS = {
 }
 
 local function newBand() return NS.TrackerRows.NewBand(frame, onBandClick, BAND_CONTROLS) end
-local function newLeaf() return NS.TrackerRows.NewLeaf(frame) end
+-- A Shift left-click on a mat row: its link, or the open auction house's search (NS.TreeNav.LinkItem).
+local function onLeafShiftClick(row)
+    local info = lineInfo[row]
+    if info and info.itemID then NS.TreeNav.LinkItem(info.itemID) end
+end
+
+local function newLeaf() return NS.TrackerRows.NewLeaf(frame, onLeafShiftClick) end
 
 -- One recipe's band and, unless it is folded, a row per leaf, from `y`; answers the y under them.
 local function layEntry(entry, y)

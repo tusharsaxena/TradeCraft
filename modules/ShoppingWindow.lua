@@ -266,12 +266,20 @@ local function cell(r, rightOf, width)
     return fs
 end
 
+-- A Shift left-click on a row: its item's link, or the open auction house's search (owner feedback
+-- 2026-12-18, NS.TreeNav.LinkItem). Any other click on the row does nothing (the box is its own).
+local function onRowMouseUp(r, button)
+    local info = rowInfo[r]
+    if info and NS.TreeNav.IsShiftLeft(button) then NS.TreeNav.LinkItem(info.itemID) end
+end
+
 local function newRow()
     local r = CreateFrame("Frame", nil, frame.body)
     r:SetHeight(WIN.ROW_H)
     r:EnableMouse(true)
     r:SetScript("OnEnter", enterRow)
     r:SetScript("OnLeave", leaveRow)
+    r:SetScript("OnMouseUp", onRowMouseUp)
     r.check = CreateFrame("CheckButton", nil, r, "UICheckButtonTemplate")
     r.check:SetSize(WIN.CHECK, WIN.CHECK)
     r.check:SetPoint("LEFT", r, "LEFT", 0, 0)

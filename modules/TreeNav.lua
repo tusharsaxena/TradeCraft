@@ -72,6 +72,16 @@ end
 
 -- ── linking, Show in Professions, shopping and tracking ─────────────────────────────────────
 
+--- A Shift left-click alone (no Alt, no Ctrl): the click a tracker mat row and a shopping row answer
+--- with LinkItem (owner feedback 2026-12-18).
+--- @param button string
+--- @return boolean
+function TN.IsShiftLeft(button)
+    if button ~= "LeftButton" then return false end
+    local alt, shift, ctrl = Compat.Modifiers()
+    return shift and not alt and not ctrl
+end
+
 local function loading(itemID)
     Compat.RequestItem(itemID)
     NS.Print(L["Item %d is still loading. Shift-click it again in a moment."]:format(itemID))
