@@ -935,7 +935,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   the chooser). Under a second skin (pick it, `/reload`, set the Profession window row back to Ask)
   → the band takes that skin's test-strip color. Both cards' four rows read the client's
   item names and icons: Elixir of the Mongoose, Elixir of Giants, Elixir of Superior Defense, Elixir
-  of Brute Force (no fallback potion icon on the EllesmereUI card). Result:
+  of Brute Force (no fallback potion icon on the EllesmereUI card). Result: pass (owner-marked 2026-12-17)
 
 ## Reagent badges
 
@@ -1054,7 +1054,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   nothing (round 3 R3; the test-sim re-look's TS-1).
   `/tc test` again → the tracker hides, the toast goes, and the tooltip loses the sample lines and
   the marker.
-  Result:
+  Result: pass (owner-marked 2026-12-17)
 - **TEST-2. The shopping window** (the test-sim re-look's TS-5). With the shopping list closed and
   nothing on it, `/tc test` → the TradeCraft - Shopping List window opens where you last dropped it
   (the screen's center on a fresh install), under an amber band reading "Test mode: the shopping list
@@ -1074,7 +1074,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   too). `/tc test` again, click a creature on a mat card's Sources tab (a real target), then `/tc test`
   → the sample covers it; `/tc test` off → the arrow points at the real target, with no band. Pick
   Chat only, or TomTom with TomTom enabled, then `/tc test` → no arrow and no band, even with an arrow
-  already drawn earlier this session. Result:
+  already drawn earlier this session. Result: pass (owner-marked 2026-12-17)
 - **TEST-4. Reset all settings ends test mode** (the test-sim re-look's TS-11). `/tc test`, then
   General > Reset all settings and confirm → the samples go, the Test mode box reads unticked, and the
   windows test mode opened close; the first-run skin picker then opens, its own preview showing the
@@ -1106,14 +1106,14 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   three coins: record whether the tag stays inside the reagent's 180 px box and clears the name
   above it (BADGES-7's width check, about 30 px wider with the tag). Hover a tag → its tooltip still
   names the real source. `/tc test` off → the tags go back to their live text at once, with no
-  `TEST`. Result:
+  `TEST`. Result: pass (owner-marked 2026-12-17)
 - **TEST-8. Round 8's surfaces in test mode** (the 2026-12-16 test-sim re-look's TS-2). `/tc test` →
   in the Recipe tree click Weak Flux → its reagent card's header reads `Vendor · 2c` in coins, in the
   vendor color, matching its row's `2c` and the Footer's `To buy: 3 (6c)`, never `2s 50c`. Click
   Copper Ore → its header reads `Gathered · Mining · AH 1g 23s 45c` in coins (unchanged). Point at
   Copper Ore in a bag → the TradeCraft block's second line ends `· AH 1g 23s 45c` in the same coins,
   with Auctionator off or never scanned too (TS-3); the line wraps whole, nothing cut. `/tc test` off.
-  Result:
+  Result: pass (owner-marked 2026-12-17)
 
 ## Diagnostics
 
@@ -1386,7 +1386,7 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
   the Recipe tree each fade in, with their amber bands. `/tc test` off → the shopping window, the
   tracker and the mats bar fade out; the Recipe tree test mode opened goes at once, with no fade (its
   quiet hide), and opening the Professions window afterwards still opens the tree as before (the hide
-  was not read as your close). No Lua error. Result:
+  was not read as your close). No Lua error. Result: pass (owner-marked 2026-12-17)
 
 ## Pending sign-off
 
