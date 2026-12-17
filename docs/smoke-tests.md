@@ -31,8 +31,8 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..5 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5) |
-| SHOP-1..17 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17) |
-| TRACK-1..10 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10) |
+| SHOP-1..18 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18) |
+| TRACK-1..13 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13) |
 | WAY-1..6 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
 | FADE-1..7 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7) |
 
@@ -1278,6 +1278,10 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   folded, drag its band low on the screen and `/reload`, then `/tc shop` → it opens folded with its
   band where you dropped it; expand → the band stays put (TC-M6REV; the same holds for a folded tracker
   and a folded floating Recipe tree). No Lua error. Result: pass (owner-marked 2026-12-16)
+- **SHOP-18. Shift-click a row** (owner feedback 2026-12-18). With the auction house open, Shift-click a
+  shopping list row (`/tc shop`) → the item's name in the AH search box and the search runs. Away
+  from the AH with chat open → its link goes to chat. A plain click on the row (not the box) does
+  nothing; the checkbox still ticks. Result:
 
 ## Tracker
 
@@ -1323,6 +1327,27 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   bar gone, and the mark turns to a plus. Track a third recipe, or loot a mat → it stays folded.
   `/reload` → it comes back folded, its band where the full list's top would be. Expand → the bands
   and bars are back. Lock it, fold and expand it → the lock holds. No Lua error. Result: pass (owner-marked 2026-12-16)
+- **TRACK-11. The Ready to craft card** (owner feedback 2026-12-18, the mockup's variant A). Gather the
+  last mat of a tracked recipe → the toast is a card: the made item's icon in an edge of its quality
+  color, "Ready to craft" over the item's name in its quality color with ×N, a line "<Profession>
+  <skill> · <Orange|Yellow|Green|Gray> · <N>% skill-up" (gray reads "no skill-up"; the difficulty
+  word in its band color), and a muted "Click to open in <Profession>". Nothing overlaps the close
+  mark, nothing is cut off; check two skins. Note whether WoW Forever reads the profession's name
+  (if not, the line starts at the difficulty and the hint says "Professions"). `/tc test` → the
+  preview card's eyebrow leads with "Test mode: sample data". Result:
+- **TRACK-12. The card's click and hover.** Point at the card → the made item's game tooltip shows
+  and the card does not fade while the pointer is on it. Left-click it with the Professions window
+  closed → the window opens on that profession with the recipe selected, and the card closes. Do it
+  again with another profession's window open → it switches to the right profession. In combat →
+  one line "Show in Professions waits until combat ends.", the card stays and its hint reads "Opens
+  when combat ends". Right click or ✕ → it closes, nothing opens. In test mode a left drag moves the
+  preview and opens nothing. No Lua error. Result:
+- **TRACK-13. Shift-click at the auction house.** Open the auction house and Shift-click a mat row
+  on the tracker → its name is in the AH's search box and the search runs; nothing goes to chat.
+  The same from a Recipe tree row and a mats bar slot. With Auctionator's Shopping tab on top →
+  Auctionator searches it (no "Open the chat box" line). Close the AH, open chat and Shift-click a
+  tracker mat row → its link goes to chat. A plain click on a mat row does nothing. Note which AH
+  window WoW Forever shows (the modern search bar or the old Browse tab). Result:
 
 ## Waypoints
 
@@ -1431,3 +1456,4 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
 | CARD-19, CARD-20 | owner feedback round 8 (2026-12-15, R8-TC2, branch `feat/2026-12-15-owner-feedback-r8`) | the reagent header's source line in its kind's token with its price, the tinted need line and the header's rise into the column header strip (`paneRise`) have only the headless suite behind them; each owes a sign-off |
 | WAY-4..6, TEST-3 | owner feedback round 8 (2026-12-15, R8-TC3, branch `feat/2026-12-15-owner-feedback-r8`) | the provider pick, TomTom's `AddWaypoint` from TradeCraft (its title and `from`), the arrow fallback, the set line in chat, the sample arrow only under the arrow provider and the schema 5 migration have only the headless suite behind them; TomTom on WoW Forever is unverified; each owes a sign-off |
 | CHOOSE-9, TEST-1, TEST-3, TEST-7, TEST-8, FADE-7 | the test and sim mode re-look (2026-12-16, `docs/test-sim/2026-12-16/`, TS-1 to TS-6, branch `feat/2026-12-16-pre-release`) | CHOOSE-9 (the chooser's PREVIEW strip, TS-1), TEST-8 (the sample reagent header's vendor price and the gathered tooltip sample's `AH`, TS-2, TS-3) and FADE-7 (test mode's fades, TS-5) are new; TEST-1 (Copper Ore's tooltip line gains `· AH`, TS-3), TEST-3 (the provider pick in place of the retired arrow row, TS-4) and TEST-7 (`AH` on the gathered tags, TS-6) were reworded and their Results cleared; each has only the headless suite behind it and owes a sign-off |
+| TRACK-11..13, SHOP-18 | the toast and AH Shift-click (2026-12-18, branch `feat/2026-12-18-toast-ah-search`) | the card's layout under the skins, `C_TradeSkillUI.OpenRecipe` opening a closed Professions window, `GetProfessionInfoByRecipeID`'s `professionName` and which auction house window WoW Forever ships (the modern SearchBar or the legacy BrowseName) have only the headless suite behind them; all unverified on WoW Forever |

@@ -161,7 +161,10 @@ function TT.Build(f, payload)
     if not f.edge then buildParts(f) end
     local m = TT.Model(payload)
     f.tcModel = m
-    f.edge:SetColorTexture(m.qr or 0.6, m.qg or 0.6, m.qb or 0.6, 1)
+    -- the edge in the item's quality color; with no quality read, the skin's unknown gray
+    local r, g, b, a = m.qr, m.qg, m.qb, nil
+    if not r then r, g, b, a = NS.SkinColor("tc.badgeUnknown") end
+    if r then f.edge:SetColorTexture(r, g, b, a or 1) end
     f.icon:SetTexture(m.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     f.eyebrow:SetText(m.eyebrow)
     f.name:SetText(m.name)
