@@ -111,6 +111,7 @@ python3 -c "import PIL; print(PIL.__version__)"
 
 ```sh
 KA0S_KIT_CLIENT=forever lua tests/run.lua             # the suite — must be green (Forever profile only)
+KA0S_KIT_CLIENT=forever lua tests/run.lua --jobs auto # the same suite sharded — must be green too
 # every run above is bounded by the vendored kit on load (testing-§15); KA0S_KIT_GUARD=off only under a debugger
 ~/.claude/dev-copilot/bin/ka0s-bounded luacheck .     # must be 0 warnings / 0 errors
 python3 tools/seeds/test_matcats.py                   # the category seed's gate (offline)
