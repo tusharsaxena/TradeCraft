@@ -1281,7 +1281,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **SHOP-18. Shift-click a row** (owner feedback 2026-12-18). With the auction house open, Shift-click a
   shopping list row (`/tc shop`) → the item's name in the AH search box and the search runs. Away
   from the AH with chat open → its link goes to chat. A plain click on the row (not the box) does
-  nothing; the checkbox still ticks. Result:
+  nothing; the checkbox still ticks. Result: pass (owner-marked 2026-12-18)
 
 ## Tracker
 
@@ -1334,20 +1334,20 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   word in its band color), and a muted "Click to open in <Profession>". Nothing overlaps the close
   mark, nothing is cut off; check two skins. Note whether WoW Forever reads the profession's name
   (if not, the line starts at the difficulty and the hint says "Professions"). `/tc test` → the
-  preview card's eyebrow leads with "Test mode: sample data". Result:
+  preview card's eyebrow leads with "Test mode: sample data". Result: pass (owner-marked 2026-12-18)
 - **TRACK-12. The card's click and hover.** Point at the card → the made item's game tooltip shows
   and the card does not fade while the pointer is on it. Left-click it with the Professions window
   closed → the window opens on that profession with the recipe selected, and the card closes. Do it
   again with another profession's window open → it switches to the right profession. In combat →
   one line "Show in Professions waits until combat ends.", the card stays and its hint reads "Opens
   when combat ends". Right click or ✕ → it closes, nothing opens. In test mode a left drag moves the
-  preview and opens nothing. No Lua error. Result:
+  preview and opens nothing. No Lua error. Result: pass (owner-marked 2026-12-18)
 - **TRACK-13. Shift-click at the auction house.** Open the auction house and Shift-click a mat row
   on the tracker → its name is in the AH's search box and the search runs; nothing goes to chat.
   The same from a Recipe tree row and a mats bar slot. With Auctionator's Shopping tab on top →
   Auctionator searches it (no "Open the chat box" line). Close the AH, open chat and Shift-click a
   tracker mat row → its link goes to chat. A plain click on a mat row does nothing. Note which AH
-  window WoW Forever shows (the modern search bar or the old Browse tab). Result:
+  window WoW Forever shows (the modern search bar or the old Browse tab). Result: pass (owner-marked 2026-12-18)
 
 ## Waypoints
 
