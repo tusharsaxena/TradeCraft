@@ -52,7 +52,7 @@ test("classify: limited vendor does not win", function()
     -- red under: any vendor counted, limited stock or not
     local c = setup("present", function(d) d.vend[F.blade] = { F.vendor } end)
     c.NS.Classify:LoadSources()
-    assertEqual(primary(c, F.blade), "gathered/drop", "the vendor's stock is 5: the drop wins")
+    assertEqual(primary(c, F.blade), "gathered/drop", "the vendor's `vlim` stock is 2: the drop wins")
     c.done()
 end)
 
@@ -124,7 +124,9 @@ test("classify: Sources lists every source with its name, chance, price and stoc
     assertEqual(#by.vendor, 2)
     assertEqual(by.vendor[1].id, F.vendor)
     assertEqual(by.vendor[1].limited, true)
-    assertEqual(by.vendor[1].stock, 5)
+    -- ForeverDB 8 (LibKa0s#146): the limit is `vlim`'s count (the kit fixture's 2), never `vendx`'s
+    -- purchase stack (5)
+    assertEqual(by.vendor[1].stock, 2)
     assertEqual(by.vendor[1].price, 1400)
     assertEqual(by.vendor[2].limited, false)
     local skins = c.NS.Classify:Sources(F.leather)

@@ -64,6 +64,16 @@ if not lib then
             end
             return n
         end,
+        -- DebugLog 26 (LibKa0s v1.137.0): no console, so no report fills a step at a time and no
+        -- open is timed; the timer answers an inert one so a host bracket still runs.
+        CancelReport    = function() return 0 end,
+        OpenTimer       = function()
+            return { Mark = function() return nil end, Done = function() return nil end }
+        end,
+        TimingNote      = noop,
+        Timings         = function() return {} end,
+        TimingSection   = noop,
+        WatchLongFrames = noop,
         Serialize       = function(_, v)
             return { NS.SafeToString(type(v) == "table" and "<table>" or v) }
         end,
