@@ -35,6 +35,7 @@ free number in its theme, and a retired number is never reused.
 | TRACK-1..13 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13) |
 | WAY-1..6 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
 | FADE-1..7 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7) |
+| PERF-1..8 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
 plan's M4, and CARD with its M5.
@@ -92,11 +93,14 @@ plan's M4, and CARD with its M5.
   on the list (SHOP-1). The Footer's left line reads what is left to gather and to buy (with the
   vendor cost); the crafts now and after sub-crafts lead the right pane while no reagent is selected.
   Result:
-- **TREE-9. First open, ForeverDB_Full and combat.** With ForeverDB_Full installed and Load
-  ForeverDB_Full set to When the Recipe tree first opens, `/reload`, open a profession and select a recipe → one
-  hitch, then `/tc diagnostics` reads `foreverDB: ... full=loaded`. `/reload`, start a fight, open the
-  tree → no hitch and `loadPending=true`; end the fight → the load runs and the tree repaints. Set it
-  to Never → the full data never loads. Result:
+- **TREE-9. First open, ForeverDB_Full and combat** (reworded by the perf-loads run, PL-R-TradeCraft
+  SCHED). With ForeverDB_Full installed and Load ForeverDB_Full set to When the Recipe tree first
+  opens, `/reload`, open a profession and select a recipe → the tree opens with no hitch in its own
+  frame; ForeverDB_Full loads a moment later, and the tree repaints with drop rates. `/tc diagnostics`
+  then reads `foreverDB: ... full=loaded` and a `ForeverDB load:` line with `Full <ms> ms +<MB> MB
+  (use)`. `/reload`, start a fight and open the tree → no load, reagents with no source read `Loading
+  sources…`, and `loadPending=true`. End the fight → the load runs a moment after, not in the fight's
+  last frame, and the tree repaints. Set it to Never → the full data never loads. Result:
 - **TREE-10. Alt+click.** Alt+click an item link in chat or a bag item → the standalone window opens
   on that item. Shift+click the link with the chat box open → it is inserted into chat and no window
   opens; Shift+Alt+click → the same; Ctrl+click → the dressing room only. At a merchant, Alt+click
@@ -949,11 +953,13 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   (a vendor and zone, a drop with its chance, a node, a skinned creature, a container, or the recipe
   that makes it). Change the recipe → the tags follow; change the allocation → they stay put
   and the buttons keep their place. Switch the skin → the tags recolor at once. Result:
-- **BADGES-2. First-use load and combat.** `/reload`, open a profession, then `/tc diagnostics` →
-  `foreverDB: loaded=false` until you select a recipe, `true` after. `/reload` again, start a fight,
-  open the profession and select a recipe → no hitch and `reagent badges: ... loadPending=true` in
-  the report; the tags show without vendor prices. End the fight → the load runs and the tags
-  repaint. Hover tags before any recipe has loaded it → nothing loads. Result:
+- **BADGES-2. First-use load and combat** (reworded by the perf-loads run, PL-R-TradeCraft SCHED).
+  `/reload` and open a profession within two seconds, before the idle load → selecting a recipe is no
+  hitch; the tags show without vendor prices for a moment, then repaint with them. `/reload` again,
+  start a fight, open the profession and select a recipe → no hitch, `reagent badges: ...
+  loadPending=true` in `/tc diagnostics`, and a tag's tooltip reads `Loading sources…`. End the fight
+  → the load runs a moment after and the tags repaint. Hover tags before anything loaded it →
+  nothing loads. Result:
 - **BADGES-3. Beside Auctionator and ItemTree.** With Auctionator enabled, select a recipe → its To
   Craft / Profit lines sit under the reagents and the Recipe tree › and Add to shopping list buttons sit
   under them, overlapping nothing; with ItemTree enabled its View in ItemTree button is untouched.
@@ -1174,10 +1180,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **TOOLTIP-2. Shift.** Hold Shift over the same mat → the badge, then every source listed under it
   (vendors cheapest and nearest first, then drops and nodes by chance, "+N more" past twelve). Turn
   Shift detail off on the page → Shift changes nothing. Result:
-- **TOOLTIP-3. Before ForeverDB and in combat.** After `/reload`, without opening the tree or a
-  recipe, point at a mat → "Sources: open the Recipe tree" and no hitch (ForeverDB is not loaded:
-  `/tc diag` shows it unloaded). In combat → only "Crafted" (if crafted) and used-in; no error.
-  Result:
+- **TOOLTIP-3. Before ForeverDB and in combat** (reworded by the perf-loads run: ForeverDB now loads
+  idle about five seconds after the loading screen). Right after `/reload`, within two seconds and
+  without opening the tree or a recipe, point at a mat → "Sources: open the Recipe tree" and no hitch
+  (`/tc diag` shows ForeverDB unloaded); ten seconds later it shows it loaded, with nothing opened.
+  In combat → only "Crafted" (if crafted) and used-in; no error. Result:
 - **TOOLTIP-4. Beside other addons and disable.** With Auctionator or another tooltip addon on,
   point at a mat in bags, the AH and a chat link → one TradeCraft block each time, never doubled,
   no error. Turn the tooltip off on the page, or `/tc disable` → no block. Result:
@@ -1191,7 +1198,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **SHOP-1. Adding.** On a recipe needing a vendor mat you lack (a vial, a thread), click "Add to
   shopping list" in the recipe details, then "Add to shopping list" in the Recipe tree footer at ×3 → chat says
   "Shopping list: +n for <recipe>." each time; the counts add up; a recipe with no vendor mats says
-  "Nothing to buy from a vendor"; in combat the add says it waits until combat ends. Result:
+  "Nothing to buy from a vendor". Before ForeverDB is loaded (within two seconds of a `/reload`) the
+  add says "Loading ForeverDB: the shopping list adds it next." and the +n line follows a moment
+  later; in combat before the load it says it waits until combat ends and lands after the fight; with
+  ForeverDB loaded an add in combat lands at once (reworded by the perf-loads run, PL-R-TradeCraft
+  SCHED). Result:
 - **SHOP-2. The window.** Visit a vendor selling a listed mat → "TradeCraft - Shopping List" opens
   beside the merchant window: one ticked row per sold item (the item and the recipes it is for, its
   Need and its Price), the rest grayed "not sold here", Later and "Buy N items" in the action bar above
@@ -1413,6 +1424,48 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
   quiet hide), and opening the Professions window afterwards still opens the tree as before (the hide
   was not read as your close). No Lua error. Result: pass (owner-marked 2026-12-17)
 
+## Perf and loads
+
+The perf-loads run (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`, PL-R-TradeCraft,
+2026-12-20). The owner's budgets: a window's first open within 50 ms, a transition and any later frame
+within 16 ms. ForeverDB loads idle after the loading screen, once a session, shared with every addon.
+
+- **PERF-1. The idle load and its diagnostics line.** `/reload` and open nothing. Wait ten seconds,
+  then `/tc diagnostics` → `foreverDB: present=true loaded=true` and a `ForeverDB load:` line reading
+  `moment=idle (<n> hosts); base <ms> ms +<MB> MB (idle)` (ForeverDB_Full: `not loaded`). Note the
+  ms and MB. There is no hitch when the loading screen ends; the one load hitch lands about five
+  seconds later. Result:
+- **PERF-2. A first open before the idle load.** `/reload` and open a profession within two seconds →
+  the Professions window and the docked Recipe tree open with no hitch of their own. Reagents with no
+  source read `Loading sources…` for a moment, then the tree and the badges repaint with sources. Then
+  ForeverDB_Full loads on a later frame (with Load ForeverDB_Full on When the Recipe tree first
+  opens). `/tc diagnostics` shows `base ... (use)` and `Full ... (use)`. Result:
+- **PERF-3. Combat.** `/reload`, start a fight within two seconds and open the Recipe tree on a recipe
+  → no load in combat, and `Loading sources…` shows. End the fight → the base loads a moment after
+  (not in the fight's last frame), and the tree repaints. No Lua error. Result:
+- **PERF-4. The shopping list's queued add.** `/reload`, and within two seconds click Add to shopping
+  list on a recipe needing a vendor mat → chat says "Loading ForeverDB: the shopping list adds it
+  next.", then "Shopping list: +n for <recipe>." a moment later, and the list opens. Result:
+- **PERF-5. The TIMING lines.** `/tc debug on`, then open the Recipe tree (`/tc toggle` on a recipe),
+  visit a vendor with something on the shopping list, and track a recipe → the debug console shows
+  `Recipe tree open (first): <ms> ms (…) heap <+MB> MB`, `Shopping list open (first): …` and
+  `Tracker open (first): …`. Note each ms; none should say `over the 50 ms budget`. Close and reopen
+  the tree → `Recipe tree open:` without `(first)`. Loot a mat with the tracker up → no `Tracker open`
+  line. `/tc diagnostics` → its timing section lists each label with its count, first, last and
+  largest ms. Result:
+- **PERF-6. The tracker's in-place repaint.** Track five or more recipes that share mats. Loot, move
+  and bank mats → each bar and its `have / need` follow the bags; the bands keep their order and
+  place; a band fold and unfold, Track, the − + × controls and untracking the last recipe all still
+  lay the list right. With logging on, no `long frame:` line appears while looting. Result:
+- **PERF-7. The recipe index's idle warm.** `/reload`, wait ten seconds, start a fight and point at a
+  mat used by a recipe → the tooltip's used-in line shows (the index was warmed idle). `/reload`,
+  start a fight within two seconds and point at it → no used-in line yet, and no error (the combat
+  fallback). Result:
+- **PERF-8. The long-frame watch.** With `/tc debug on`, play normally for a few minutes: open and
+  close the Professions window, the tree, the shopping list and the tracker. Any `long frame: <ms>
+  ms (last work: …)` line names a frame over 100 ms. Note each one and the work it names; a line whose
+  last work is TradeCraft's open is a finding. Result:
+
 ## Pending sign-off
 
 | ID | Origin | Why it is owed |
@@ -1457,3 +1510,4 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
 | WAY-4..6, TEST-3 | owner feedback round 8 (2026-12-15, R8-TC3, branch `feat/2026-12-15-owner-feedback-r8`) | the provider pick, TomTom's `AddWaypoint` from TradeCraft (its title and `from`), the arrow fallback, the set line in chat, the sample arrow only under the arrow provider and the schema 5 migration have only the headless suite behind them; TomTom on WoW Forever is unverified; each owes a sign-off |
 | CHOOSE-9, TEST-1, TEST-3, TEST-7, TEST-8, FADE-7 | the test and sim mode re-look (2026-12-16, `docs/test-sim/2026-12-16/`, TS-1 to TS-6, branch `feat/2026-12-16-pre-release`) | CHOOSE-9 (the chooser's PREVIEW strip, TS-1), TEST-8 (the sample reagent header's vendor price and the gathered tooltip sample's `AH`, TS-2, TS-3) and FADE-7 (test mode's fades, TS-5) are new; TEST-1 (Copper Ore's tooltip line gains `· AH`, TS-3), TEST-3 (the provider pick in place of the retired arrow row, TS-4) and TEST-7 (`AH` on the gathered tags, TS-6) were reworded and their Results cleared; each has only the headless suite behind it and owes a sign-off |
 | TRACK-11..13, SHOP-18 | the toast and AH Shift-click (2026-12-18, branch `feat/2026-12-18-toast-ah-search`) | the card's layout under the skins, `C_TradeSkillUI.OpenRecipe` opening a closed Professions window, `GetProfessionInfoByRecipeID`'s `professionName` and which auction house window WoW Forever ships (the modern SearchBar or the legacy BrowseName) have only the headless suite behind them; all unverified on WoW Forever |
+| PERF-1..8, TREE-9, BADGES-2, SHOP-1, TOOLTIP-3 | the perf-loads run (2026-12-20, PL-R-TradeCraft SCHED, STEP + IDLE, CACHE and MEASURE; branch `feat/2026-12-19-perf-loads-windows`) | PERF-1..8 are new. TREE-9, BADGES-2, SHOP-1 and TOOLTIP-3 were reworded and their Results cleared. LibKa0s-ForeverDB-1.0's scheduler (the idle load, RequestLoad on the next safe frame, the base and Full in frames of their own), the shopping list's queued add, the recipe index's idle warm, the tracker's in-place repaint and the TIMING lines have only the headless suite behind them. The real load ms and MB, and whether any open goes over its budget in the client, are the owner's to read; each owes a sign-off |

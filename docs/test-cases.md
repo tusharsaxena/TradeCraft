@@ -141,7 +141,7 @@ Total.
 - craft: the batched simulation crafts as the unit one did with two makers
 - craft: the real recipe table evaluates every recipe within budget
 
-### test_classify.lua (21)
+### test_classify.lua (25)
 
 - classify: crafted beats an unlimited vendor
 - classify: limited vendor does not win
@@ -151,8 +151,11 @@ Total.
 - classify: mob drop, and a container
 - classify: fishing via category seed
 - classify: Sources lists every source with its name, chance, price and stock
-- classify: nothing loads ForeverDB but LoadSources (a hover never loads)
-- classify: LoadSources refuses in combat and loads nothing
+- classify: nothing loads ForeverDB but the scheduler (a hover never loads)
+- classify: RequestSources asks, never loads in its own frame, and FDB_LOADED follows once
+- classify: RequestSources in combat waits for the fight's end and loads on a later frame
+- classify: RequestSources(true) asks for ForeverDB_Full in a frame of its own
+- classify: the wish is idle at the stand-up and withdrawn at the stand-down
 - classify: ForeverDB missing → item-class fallback, Sources nil
 - classify: ForeverDB loadfails → item-class fallback, Sources nil
 - classify: ForeverDB reshaped → item-class fallback, Sources nil
@@ -164,6 +167,7 @@ Total.
 - classify: only an unlimited vendor is vendor
 - classify: only a limited vendor is still vendor (it is the one source)
 - classify: an unlimited vendor beats a mob drop
+- classify: no open path calls a ForeverDB load directly (only the scheduler loads)
 
 ### test_matcats.lua (7)
 
@@ -265,8 +269,8 @@ Total.
 - reagent badges: only Basic slots carry a badge
 - reagent badges: pool enumerate guarded by pcall
 - reagent badges: re-anchors below Auctionator frame when present
-- reagent badges: no load in combat; deferred
-- reagent badges: the first selected recipe loads ForeverDB, a hover never does
+- reagent badges: no load in combat; asked, loaded a frame after the fight, then repainted
+- reagent badges: a shown recipe asks for ForeverDB and never loads it in its frame; a hover never asks
 - reagent badges: detail line names the best source
 - reagent badges: a rare drop reads <0.1%, never 0%
 - reagent badges: the vendor named is the nearest one on the player's map
@@ -316,12 +320,12 @@ Total.
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
 - tree view: select lists the node's sources, grouped by kind, best first
 - tree view: missing preset shows needs-ForeverDB note
-- tree view: no Full load in combat
-- tree view: the first open loads Full out of combat; fullDB never loads only the base
+- tree view: no load in combat; the base and Full load on frames after the fight ends
+- tree view: the first open loads nothing in its frame, then the base and Full in frames of their own; fullDB never asks only for the base
 - tree view: an open window that was never given a root loads nothing
 - tree window: Alt+click on an item link opens the tree on it, Shift (chat insert) never does
 - tree view: fullDB never, the base load deferred by combat redraws the tree
-- tree view: a view opened in combat and closed before it ends loads when it is shown again
+- tree view: a view opened in combat and closed before it ends still gets its load
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
 - tree view: every Add to button's longest face fits its width at 6 px a character plus 16 (R9-TC2)
 - tree view: a limited vendor line carries its stock
@@ -449,7 +453,7 @@ Total.
 - recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
 - tree chrome: folded without the library's marks, the title stops at the fallback close button
 
-### test_tree_nav.lua (19)
+### test_tree_nav.lua (23)
 
 - tree rows: a plain click on a band folds and unfolds it; Ctrl-click, Shift-click and right-click keep their meanings
 - tree rows: a plain click on the root band shows the recipe card and folds nothing; its chevron folds it
@@ -458,6 +462,10 @@ Total.
 - tree rows: a 40-character name truncates before Source; a six-level chain indents and folds
 - tree nav: Ctrl-click and the menu's first row show where a row's item is used; a node with no item has it disabled
 - tree nav: Shift-click links to chat and opens nothing
+- tree nav: Shift-click with the auction house open puts the item's name in its search box and searches
+- tree nav: Shift-click on the legacy auction house fills BrowseName and searches
+- tree nav: AH open with no Blizzard search box visible falls to the chat link quietly
+- tree nav: AH open and the item not cached: the loading line, no search
 - tree nav: the right-click menu offers Show where it's used, Show in Professions, Link to chat, Add to shopping list, Add to tracker
 - tree nav: Show in Professions calls only C_TradeSkillUI.OpenRecipe, refuses in combat with one line, and is absent without the API
 - tree nav: test mode acts on nothing through the menu or Ctrl-click
@@ -677,7 +685,7 @@ Total.
 - test mode: the waypoint sample shows only while the arrow shows waypoints: an arrow already built stays dark under Chat only and under TomTom loaded (R8-TC3)
 - test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
-### test_tooltip.lua (21)
+### test_tooltip.lua (22)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
@@ -695,21 +703,23 @@ Total.
 - tooltip: ForeverDB missing, failing or reshaped falls back and raises nothing
 - tooltip: refills of one item build its lines once, ranking the vendors once
 - tooltip: no first recipe-index build inside combat
+- tooltip: the recipe index warms in the idle slot after the loading screen, never on the stand-up's next frame
 - tooltip: library-absent fallback skips comparison tooltips
 - tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft block, then the need line, then one hint line
 - tooltip: without TooltipBlock our own surfaces get no block either
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
 
-### test_shopping.lua (36)
+### test_shopping.lua (37)
 
 - shopping only vendor leaves
 - shopping: a gathered herb some vendor also sells is not to buy
 - shopping: adds merge, each recipe named once
 - shopping: SHOP_ADD from the tree footer or a badge button adds through the bus
-- shopping: an add is where the player asked, so it may load ForeverDB, never in combat
-- shopping: an add refused in combat lands when combat ends
-- shopping: an add waiting on combat is dropped by the stand-down
+- shopping: an add before ForeverDB loads asks for it, queues the add and never loads in the click's frame
+- shopping: an add in combat before ForeverDB loads lands after the fight, once
+- shopping: with ForeverDB loaded, an add in combat lands at once
+- shopping: an add waiting on the load is dropped by the stand-down
 - shopping: Remove and Clear
 - merchant match caps at available
 - BuyMerchantItem never called without click
@@ -740,7 +750,7 @@ Total.
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (24)
+### test_shopping_window.lua (25)
 
 - shopping: titled TradeCraft - Shopping List; minimize, settings then close, the title fitted clear of them
 - shopping: the column header reads Item / Need / Price
@@ -766,8 +776,9 @@ Total.
 - shopping window: a drop anchored to another frame saves a point against the screen
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
 - test mode: the shopping window opens on its sample list under its strip, buys nothing, and off takes it down
+- shopping: a Shift left-click on a row links (or AH-searches) its item; a plain click does nothing
 
-### test_tracker.lua (28)
+### test_tracker.lua (30)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -797,6 +808,19 @@ Total.
 - tracker: a Track, − or + lays the list out once
 - tracker: a drop anchored to another frame saves a point against the screen
 - tracker: drawn above the Recipe tree, docked or floating
+- tracker: a Shift left-click on a mat row links (or AH-searches) that mat; a plain click does nothing
+- tracker: a recheck that moved nothing repaints no line; a moved bar repaints in place; one build per state
+
+### test_tracker_toast.lua (8)
+
+- tracker toast: the card reads icon, quality name ×N, profession and skill, difficulty, chance and the click hint
+- tracker toast: a gray recipe says no skill-up; a partial chance reads as a percent
+- tracker toast: with no skill read the difficulty part drops out and the profession stays
+- tracker toast: in combat the hint says it opens when combat ends
+- tracker toast: a left click opens the recipe in Professions and closes the toast
+- tracker toast: in combat the click waits (TreeNav's line) and the toast stays; a failed open says so
+- tracker toast: test mode's preview never opens anything on a left click (a left drag places it)
+- tracker toast: hovering the card shows the made item's tooltip
 
 ### test_minimize.lua (21)
 
@@ -977,16 +1001,18 @@ Total.
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
-### test_diagnostics.lua (8)
+### test_diagnostics.lua (10)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
 - diagnostics: the data section reads ForeverDB's state without loading it
+- diagnostics: each ForeverDB load's time and memory, and this addon's idle wish (performance-§14)
 - diagnostics sections
 - diagnostics: the caches and the recipe table are read, never built
 - diagnostics: an index another module built reads count=unknown, never 'not built'
 - diagnostics: the report reconciles no shopping entry, hooks no Holdings source and arms no timer
 - debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand
+- diagnostics: the tree, shopping list and tracker opens write TIMING lines and the timing section counts them
 
 ### test_diagnostics_contract.lua (9)
 
@@ -1087,6 +1113,12 @@ Total.
 - toc paths: every core/modules/settings path a TOC comment names exists
 - toc paths: the check is falsifiable, a planted stale path fails and a live one passes
 
+### test_foreverdb_loads.lua (3)
+
+- foreverdb loads: no addon code loads ForeverDB, ForeverDB_Full or ForeverDB_Locales itself
+- foreverdb loads: every allowlist row has a path, a reason and a load to excuse
+- foreverdb loads: the check is falsifiable, a planted load is flagged and a comment is not
+
 ## Totals
 
 | Suite | Cases |
@@ -1101,7 +1133,7 @@ Total.
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
-| test_classify.lua | 21 |
+| test_classify.lua | 25 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
@@ -1114,7 +1146,7 @@ Total.
 | test_tree_reopen.lua | 26 |
 | test_tree_chrome.lua | 18 |
 | test_tree_fold.lua | 9 |
-| test_tree_nav.lua | 19 |
+| test_tree_nav.lua | 23 |
 | test_recipe_card.lua | 26 |
 | test_recipe_card_layout.lua | 24 |
 | test_reagent_card.lua | 17 |
@@ -1124,10 +1156,11 @@ Total.
 | test_matsbar_look.lua | 15 |
 | test_matsbar_items.lua | 15 |
 | test_waypoint.lua | 19 |
-| test_tooltip.lua | 21 |
-| test_shopping.lua | 36 |
-| test_shopping_window.lua | 24 |
-| test_tracker.lua | 28 |
+| test_tooltip.lua | 22 |
+| test_shopping.lua | 37 |
+| test_shopping_window.lua | 25 |
+| test_tracker.lua | 30 |
+| test_tracker_toast.lua | 8 |
 | test_minimize.lua | 21 |
 | test_fade.lua | 11 |
 | test_probe.lua | 8 |
@@ -1141,7 +1174,7 @@ Total.
 | test_lintconfig.lua | 2 |
 | test_docs.lua | 15 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 8 |
+| test_diagnostics.lua | 10 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1151,5 +1184,6 @@ Total.
 | test_skin_switch.lua | 16 |
 | test_client_globals.lua | 3 |
 | test_toc_paths.lua | 2 |
+| test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **898** |
+| **Total** | **924** |

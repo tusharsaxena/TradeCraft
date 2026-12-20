@@ -14,7 +14,7 @@ marked as such rather than listed as a requirement.
   so Retail does not list the addon (toc-file-§3, clients-§9).
 - **Nothing else.** Every library is vendored under `libs/` and committed (library-stack), so the
   player installs no separate library addon. `## OptionalDeps:` names the vendored libs for load
-  ordering, not as things to download. LibKa0s is vendored from its v1.135.0 tag (the root
+  ordering, not as things to download. LibKa0s is vendored from its v1.137.0 tag (the root
   `CLAUDE.md` provenance line).
 - **Optional: EllesmereUI.** A third-party addon, not required and not vendored. `## OptionalDeps:`
   also names it so it loads first when installed; with it present, the General page's Skin source
@@ -25,14 +25,21 @@ marked as such rather than listed as a requirement.
   `EllesmereProfessionsAvailable` and `SetEllesmereTabs`, `modules/ProfessionChoice.lua`).
 
 - **Optional: ForeverDB.** The WoW Forever data addon TradeCraft reads drop sources and vendors
-  from, through LibKa0s-ForeverDB-1.0 (`core/ForeverDBSetup.lua`). Never loaded at login, at file
-  load or from a tooltip (clients-§11): the first recipe selected in a session loads it for the
-  reagent badges, or the Recipe tree's first open, out of combat either way. Without it the badges
-  fall back to the recipe table and the item class, the tree shows recipes and counts with "Source
-  needs ForeverDB", and nothing errors.
-- **Optional: ForeverDB_Full.** ForeverDB's uncapped companion: drop rates and map spots. Loaded
-  only on the Recipe tree's first open, out of combat, unless the Load ForeverDB_Full setting says
-  Never (`tree.fullDB`).
+  from, through LibKa0s-ForeverDB-1.0 (`core/ForeverDBSetup.lua`). Without it the badges fall back
+  to the recipe table and the item class, the tree shows recipes and counts with "Source needs
+  ForeverDB", and nothing errors. When it loads is the *Large data* row below.
+- **Optional: ForeverDB_Full.** ForeverDB's uncapped companion: drop rates and map spots. When it
+  loads is the *Large data* row below.
+- **Large data** (performance-§14). Both load through LibKa0s-ForeverDB-1.0's scheduler alone
+  (`modules/Classify.lua`: `ScheduleLoad` at every stand-up, `RequestLoad` where the player asked),
+  never in combat, never in the frame of an open, a hover, a key or a tooltip, never by
+  TradeCraft's own `LoadAddOn` (the kit's `test_foreverdb_loads` and `tests/test_classify.lua` hold
+  it). Each load's ms and MB are in `/tc diagnostics` (the `ForeverDB load:` line).
+
+  | Data | Size on disk | Memory once loaded | Load moment (setting) | Combat |
+  |---|---|---|---|---|
+  | ForeverDB | about 12 MB | about 128 MB (the owner's 2026-12-18 read) | idle, about five seconds after the loading screen, once a session, shared with every addon; sooner, on the next safe frame, when a recipe is shown, the Recipe tree opens on a root or a shopping-list add is made first (no setting) | waits for the fight's end, loads on a frame after it |
+  | ForeverDB_Full | about 20 MB of Lua | about 210 MB (the library's 2026-12-18 figure) | asked for by the Recipe tree's first open on a root, loaded on a later frame than the base's and the open's; Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens, or Never) | waits for the fight's end, loads on a frame after it |
 - **Optional: Auctionator.** A third-party addon, not required and not vendored. The recipe card
   (v0.2.0) reads its auction prices only through its public API, `Auctionator.API.v1`
   (`GetAuctionPriceByItemID`, `core/Compat.lua`), when the card paints, and stores nothing. Without
