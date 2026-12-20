@@ -90,6 +90,34 @@ the first bag scan), and the order alternates scenario by scenario:
 **Compare within one run.** `--iters n` runs every scenario n times; `tests/test_perf.lua` runs it
 once with `--iters 1` inside the gate, as a smoke of the runner and the pin, never as a timing.
 
+**Frame budgets (performance-§13).** Before that table, `tests/perf.lua` runs `tests/perf_budgets.lua`:
+36 checks through the kit's `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run
+exits 1 when any is over. Wall clock (the largest iteration, or the largest step) is held to the owner's
+budgets times the kit's machine factor of 2: a first open 50 ms, a transition, a repaint or any other
+frame 16 ms, one step of stepped work 5 ms. The deterministic figures are held strictly to the file's
+`CEIL` rows, the largest of fifteen runs plus about 2%: bytes allocated (gross, the collector
+stopped), client API calls, frames created, and per check the rows painted, ForeverDB loads, AceGUI
+widgets or report lines. The budgets run first on the fresh Lua state and never take `--iters`, because
+a check's bytes depend on what the one state ran before it (compiled chunks and interned strings are
+shared by every instance).
+
+| Surface | Checks |
+|---|---|
+| Recipe tree | `treeFirstOpen` (frame, chrome, panes and the first root over a five-deep chain), `treeRepaint`, `treeHide`, `treeReopen`, `treeSelect` (a reagent and the root in turn), `treeUsedInTab` (a reagent 150 recipes use) and `treeSourcesTab`, `treeNodeFold`, `treeQty`, `treeDetailsFold`, `treeFloat`, `treeDock`, `treeMinimize`, `treeMatView`, `treeBagRebuild` (the rebuild a bag change makes while it is open) |
+| Shopping list | `shopAddFirst` (the first add), `shopFirstOpen` (on `MERCHANT_SHOW`), `shopRepaint`, `shopReopen` |
+| Tracker | `trackerFirstOpen` (the first Track builds the HUD), `trackerAdd`, `trackerRecheck11` (a bag change with 11 recipes tracked), `trackerRepaint`, `trackerBandFold` |
+| Chooser, mats bar | `chooserFirstOpen`; `flyoutFirstOpen`, `flyoutReopen`, `barRelayout200` (the grid over 200 held items) |
+| Settings | the Mats bar page's two host-built tabs: `settingsItemsFirst` (first draw), `settingsOrderTab`, `settingsItemsTab` |
+| Reports, test mode | `reportDiagnostics` (`/tc diagnostics`, which walks the saved variables), `reportProbe` (`/tc probe`); `testModeStart` (`/tc test`; there is no simulator) |
+| Stepped, index | `haveMatsPass` (the Have mats pass, a slice a frame, on a clock that reads 0.1 ms more at every client call, so the slice count is the same on every run); `recipeIndexWarm` (the recipe index build the tooltip's warm makes in one frame today) |
+
+Two figures are recorded for the perf-loads run's step 3 (Ka0sAddonsCommonTasks
+`docs/2026-12-19-PERF_LOADS_WINDOWS/`): `treeFirstOpen` loads ForeverDB twice (the base and Full) and
+`shopAddFirst` once, in the open's or the click's frame, and the ForeverDB load scheduler takes both
+to zero. `testModeStart` measures about 16 ms offline (163 frames on its first start) and
+`reportDiagnostics` writes 108 lines in one frame, over the library's `REPORT_SYNC_LINES` (100). Both
+are within the limit and on the watch list.
+
 ## Data addons
 
 What the two optional data addons cost (clients-§11). TradeCraft never loads either at login, at

@@ -1,0 +1,386 @@
+-- tests/perf_budgets.lua — the frame-budget scenarios (performance-§13, LibKa0s#149), run by
+-- tests/perf.lua after its orientation table: `dofile("tests/perf_budgets.lua")(ctx)` answers the
+-- number of checks over budget. Every check goes through the kit's tests/_kit/perf_budget.lua, so each
+-- prints one `budget:` line (the shape run-automated-tests.sh reads into its record).
+--
+-- WHAT IS JUDGED HOW. Wall clock (`ms`, the largest iteration; for stepped work the largest step) is
+-- held to the owner's budgets times the kit's machine factor (2): a first open 50 ms, a transition or
+-- a repaint 16 ms, any other frame 16 ms, one step 5 ms. The deterministic figures are held strictly
+-- to CEIL below, the figures measured when the scenarios were added plus about 2%: bytes allocated
+-- (gross, the collector stopped), client API calls (`api`, every function the mock publishes), frames
+-- created (`frames`), and per check the rows painted (`rows`), ForeverDB loads (`fdbLoads`, the base's
+-- and Full's LoadAddOn calls), AceGUI widgets (`widgets`) or report lines (`lines`). A figure that has
+-- to grow moves its CEIL row in the same commit, and the commit says why.
+--
+-- WHAT IS COVERED (01_AUDIT / inputs/audit/TradeCraft.md, "Windows and transitions"):
+--   Recipe tree   first open (frame, chrome, panes and the first root; the ForeverDB mock's two loads
+--                 land here today, `fdbLoads` = 2, which PL-R-TradeCraft step 3 takes to the scheduler),
+--                 full repaint, hide, reopen, row select (reagent and root in turn), the card's Used in
+--                 tab over a reagent 150 recipes use and back to Sources, a node fold, a quantity change,
+--                 the details fold, float, dock, minimize, the mat view (Used in, pinned) and the rebuild
+--                 a bag change makes while it is open
+--   Shopping      the first add (the base ForeverDB loads in its frame today), first open on
+--                 MERCHANT_SHOW, repaint, reopen
+--   Tracker       the first Track (the HUD's build), a Track, the recheck every bag change makes with 11
+--                 recipes tracked, a full repaint, a band fold
+--   Chooser       first open (two cards and their sample rows)
+--   Mats bar      the full relayout over 200 held items (grid), the flyout's first open and a reopen
+--   Settings      the Mats bar page's two host-built tabs: Items on its first draw, then Order, then
+--                 Items again (the schema-composed pages are the library's)
+--   Reports       `/tc diagnostics` (walks the saved variables) and `/tc probe`
+--   Test mode     its start (`/tc test`); TradeCraft ships no simulator
+--   Stepped       the Have mats filter's full pass over 200 learned recipes, a slice a frame, on a
+--                 deterministic clock (each client call reads 0.1 ms on, so SLICE_MS = 2 cuts a slice
+--                 after a fixed count of recipes and `steps` is the same on every run)
+--   Index         LibKa0s-Recipes-1.0's index build over the real WoW Forever table, one frame today
+--                 (the tooltip's warm), as a frame check
+-- Every id a fixture invents is in 990000..990999; no ForeverDB row is copied (the kit's mock and its
+-- invented rows only).
+--
+-- `ctx` is perf.lua's: T (enableAddon), Core, FDBK, PB, and its
+-- fixture helpers heldSlots, bagFake, categorize, passRecipes, vendorData, mapFake, professions, HELD.
+
+-- THE CEILINGS, one row per check: the largest of fifteen runs (2026-12-20, KA0S_KIT_CLIENT=forever,
+-- one of them with --iters 1) plus about 2%. Bytes round up to the next 100 and API calls up; the discrete counts (frames, rows,
+-- fdbLoads, widgets, lines, steps) take the 2% rounded down, so a small count is held exactly (the
+-- tree's first open may load ForeverDB twice today and never three times). Bytes take one of two values
+-- run to run on a few checks (treeReopen and treeQty about 4% apart, trackerRecheck11 2%: an order
+-- that depends on where the allocator put a table), so their row is the larger value plus 2%; every
+-- other figure is exact.
+local CEIL = {
+    treeFirstOpen      = { bytes = 1264900, api = 642, frames = 70, rows = 11, fdbLoads = 2 },
+    treeRepaint        = { bytes = 130600, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
+    treeHide           = { bytes = 12200, api = 0, frames = 0, fdbLoads = 0 },
+    treeReopen         = { bytes = 145000, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
+    treeSelect         = { bytes = 288100, api = 227, frames = 12, fdbLoads = 0 },
+    treeUsedInTab      = { bytes = 943200, api = 168, frames = 4, rows = 6, fdbLoads = 0 },
+    treeSourcesTab     = { bytes = 24500, api = 23, frames = 0, rows = 3, fdbLoads = 0 },
+    treeNodeFold       = { bytes = 40200, api = 92, frames = 0, rows = 11, fdbLoads = 0 },
+    treeQty            = { bytes = 143200, api = 209, frames = 0, rows = 11, fdbLoads = 0 },
+    treeDetailsFold    = { bytes = 44300, api = 96, frames = 0, fdbLoads = 0 },
+    treeFloat          = { bytes = 127100, api = 190, frames = 0, fdbLoads = 0 },
+    treeDock           = { bytes = 128500, api = 190, frames = 0, fdbLoads = 0 },
+    treeMinimize       = { bytes = 16800, api = 3, frames = 0, fdbLoads = 0 },
+    treeMatView        = { bytes = 340700, api = 135, frames = 0, rows = 1, fdbLoads = 0 },
+    treeBagRebuild     = { bytes = 268700, api = 401, frames = 0, rows = 11, fdbLoads = 0 },
+    shopAddFirst       = { bytes = 21000, api = 35, frames = 0, fdbLoads = 1 },
+    shopFirstOpen      = { bytes = 461500, api = 164, frames = 29, rows = 2, fdbLoads = 0 },
+    shopRepaint        = { bytes = 12100, api = 30, frames = 0, rows = 2, fdbLoads = 0 },
+    shopReopen         = { bytes = 8100, api = 23, frames = 0, rows = 2, fdbLoads = 0 },
+    trackerFirstOpen   = { bytes = 435900, api = 207, frames = 27, rows = 7 },
+    trackerAdd         = { bytes = 227200, api = 164, frames = 8, rows = 37 },
+    trackerRecheck11   = { bytes = 162000, api = 151, frames = 0, rows = 37 },
+    trackerRepaint     = { bytes = 112000, api = 107, frames = 0, rows = 37 },
+    trackerBandFold    = { bytes = 113000, api = 110, frames = 0, rows = 37 },
+    reportDiagnostics  = { bytes = 398200, api = 195, frames = 16, lines = 110 },
+    reportProbe        = { bytes = 58800, api = 76, frames = 0, lines = 75 },
+    chooserFirstOpen   = { bytes = 459600, api = 157, frames = 32 },
+    testModeStart      = { bytes = 5893900, api = 1354, frames = 166 },
+    flyoutFirstOpen    = { bytes = 834300, api = 490, frames = 62, rows = 15 },
+    flyoutReopen       = { bytes = 26900, api = 14, frames = 0, rows = 15 },
+    barRelayout200     = { bytes = 340600, api = 156, frames = 0 },
+    settingsItemsFirst = { bytes = 1460500, api = 139, frames = 7, widgets = 135 },
+    settingsOrderTab   = { bytes = 1251800, api = 135, frames = 44, widgets = 5 },
+    settingsItemsTab   = { bytes = 1357400, api = 124, frames = 0, widgets = 134 },
+    haveMatsPass       = { bytes = 411300, api = 865, frames = 0, steps = 10 },
+    recipeIndexWarm    = { bytes = 3249100, api = 0, frames = 0, rows = 2543 },
+}
+
+return function(ctx)
+    local T, Core, FDBK, PB = ctx.T, ctx.Core, ctx.FDBK, ctx.PB
+    local HELD = ctx.HELD
+    local B = PB.new()
+    -- tests/shopping_env.lua and tests/matsbar_env.lua read the suite's T from _G at load
+    _G.TC_TEST = _G.TC_TEST or T
+
+    local function spec(name, extra)
+        local s = extra or {}
+        s.ceilings = CEIL[name]
+        return s
+    end
+
+    -- Count frames and client calls on an instance's mock (after every fake that replaces a client
+    -- table is in, so the counting wraps the live one). Answers the counters a check samples.
+    local function instrument(m, fdb)
+        local made = 0
+        local create = m.CreateFrame
+        m.CreateFrame = function(...) made = made + 1 return create(...) end
+        local api = PB.countCalls(m)
+        local k = { api = api.count, frames = function() return made end }
+        if fdb then k.fdbLoads = function() return fdb.loads + fdb.fullLoads end end
+        return k
+    end
+
+    -- ── fixtures ────────────────────────────────────────────────────────────────────────────
+    -- A chain five recipes deep (spells 990900..990904, each making 990850+i from two of the next
+    -- level's item and one held mat), and 150 recipes (spells 990100..990249) that each use the hub
+    -- mat 990600: the Used in tab's and the mat view's worst case in the audit.
+    local ROOT, HUB, CRAFTED = 990900, 990600, 990851
+    local function treeRecipes()
+        local out = {}
+        for i = 0, 4 do
+            out[990900 + i] = { skillLine = 186, made = 990850 + i, madeMin = 1, madeMax = 1, name = "Chain " .. i,
+                reagents = { [990850 + i + 1] = 2, [990600 + i] = 1 } }
+        end
+        for i = 0, 149 do
+            out[990100 + i] = { skillLine = 186, min = 1, yellow = 10, gray = 20, made = 990800 + (i % 50),
+                madeMin = 1, madeMax = 1, name = "Hub User " .. i,
+                reagents = { [HUB] = 2, [990601 + (i % 50)] = 1 } }
+        end
+        return out
+    end
+    local function learnAll(c)
+        for i = 0, 4 do c.learn(990900 + i) end
+        for i = 0, 149 do c.learn(990100 + i) end
+    end
+    local function holdAll(c)
+        for i = 1, HELD do c.bags[990599 + i] = 1 + (i % 20) end
+    end
+
+    -- ── the Recipe tree ─────────────────────────────────────────────────────────────────────
+    do
+        local Env = dofile("tests/tree_env.lua")
+        local c = Env.setup(T, { recipes = treeRecipes(), full = "present" })
+        c.fdb.restore()
+        c.fdb = FDBK.install(c.m, { preset = "present", client = "forever", full = "present",
+            data = ctx.vendorData() })
+        ctx.mapFake(c.m)
+        learnAll(c)
+        holdAll(c)
+        c.m.__fireTimers()
+        local NS = c.NS
+        local RT, Card = NS.RecipeTree, NS.TreeCard
+        local k = instrument(c.m, c.fdb)
+        local function rows() return #RT.View():Rows() end
+
+        B:open("treeFirstOpen", function() RT.ShowRecipe(ROOT); return rows() end,
+            spec("treeFirstOpen", { counters = k }))
+        local view = RT.View()
+        assert(Env.rowFor(view, HUB) and Env.rowFor(view, CRAFTED), "the tree lists the hub and the crafted reagent")
+        B:repaint("treeRepaint", function() RT.Refresh(); return rows() end,
+            spec("treeRepaint", { iters = 10, counters = k }))
+        B:frame("treeHide", function() RT.Hide() end, spec("treeHide", { iters = 10, counters = k,
+            setup = function() if not RT.IsShown() then RT.Show() end end }))
+        B:frame("treeReopen", function() RT.Show(); return rows() end, spec("treeReopen", { iters = 10,
+            counters = k, setup = function() if RT.IsShown() then RT.Hide() end end }))
+        if not RT.IsShown() then RT.Show() end
+
+        local n = 0
+        B:transition("treeSelect", function()
+            n = n + 1
+            local row = n % 2 == 1 and Env.rowFor(view, HUB) or view:Rows()[1]
+            row.select:__fire("OnClick")
+        end, spec("treeSelect", { iters = 10, counters = k }))
+
+        local function cardRows() return #NS.TreeCardList.Rows(view.cardList) end
+        B:transition("treeUsedInTab", function() Card.SetTab(view, "usedIn"); return cardRows() end,
+            spec("treeUsedInTab", { iters = 10, counters = k, setup = function()
+                Card.SetTab(view, "sources")
+                view:Rows()[1].select:__fire("OnClick")
+                Env.rowFor(view, HUB).select:__fire("OnClick")   -- a fresh select drops the card's cache
+            end }))
+        B:transition("treeSourcesTab", function() Card.SetTab(view, "sources"); return cardRows() end,
+            spec("treeSourcesTab", { iters = 10, counters = k,
+                setup = function() Card.SetTab(view, "usedIn") end }))
+
+        B:transition("treeNodeFold", function()
+            view:Toggle(Env.rowFor(view, CRAFTED).node.key)
+            return rows()
+        end, spec("treeNodeFold", { iters = 10, counters = k }))
+        n = 0
+        B:transition("treeQty", function()
+            n = n + 1
+            view:SetQty(n % 2 == 1 and 5 or 1)
+            return rows()
+        end, spec("treeQty", { iters = 10, counters = k }))
+        view:SetQty(1)
+
+        B:transition("treeDetailsFold", function() RT.Fold() end, spec("treeDetailsFold", { iters = 10, counters = k }))
+        RT.Fold(false)
+        B:transition("treeFloat", function() RT.Float() end, spec("treeFloat", { iters = 10, counters = k,
+            setup = function() RT.Dock() end }))
+        B:transition("treeDock", function() RT.Dock() end, spec("treeDock", { iters = 10, counters = k,
+            setup = function() RT.Float() end }))
+        RT.Float()
+        B:transition("treeMinimize", function() RT.Minimize() end, spec("treeMinimize", { iters = 10, counters = k }))
+        RT.Minimize(false)
+        RT.Dock()
+
+        B:transition("treeMatView", function() RT.ShowUsedIn(HUB); return rows() end,
+            spec("treeMatView", { iters = 10, counters = k, setup = function() RT.ShowRecipe(ROOT) end }))
+        RT.ShowRecipe(ROOT)
+        B:frame("treeBagRebuild", function() c.bump(); return rows() end,
+            spec("treeBagRebuild", { iters = 10, counters = k }))
+        c.done()
+    end
+
+    -- ── the shopping list ───────────────────────────────────────────────────────────────────
+    do
+        local SE = dofile("tests/shopping_env.lua")
+        local F = FDBK.IDS
+        local c = SE.setup({ load = false, items = { { id = F.ore }, { id = F.blade, price = 500 } } })
+        local NS, SW = c.NS, c.NS.ShoppingWindow
+        local k = instrument(c.m, c.fdb)
+        B:frame("shopAddFirst", function() NS.Shopping:Add(SE.KIT, 2) end, spec("shopAddFirst", { counters = k }))
+        NS.Shopping:Add(SE.BLADE_KIT, 3)
+        NS.Shopping:Add(SE.CRATE, 4)
+        local function rows() return #SW.Rows() end
+        B:open("shopFirstOpen", function() c.M.open(); return rows() end, spec("shopFirstOpen", { counters = k }))
+        assert(SW.IsShown(), "the shopping list opens at the vendor")
+        B:repaint("shopRepaint", function() SW.Refresh(); return rows() end,
+            spec("shopRepaint", { iters = 10, counters = k }))
+        B:frame("shopReopen", function() SW.Show(); return rows() end, spec("shopReopen", { iters = 10,
+            counters = k, setup = function() SW.Hide() end }))
+        c.done()
+    end
+
+    -- ── the tracker ─────────────────────────────────────────────────────────────────────────
+    -- 11 recipes tracked (the audit's count): the chain's root and ten hub users. The same instance
+    -- then serves the reports, since it carries the most saved state.
+    do
+        local c = Core.new(T, { recipes = treeRecipes() })
+        local NS, TR = c.NS, c.NS.Tracker
+        learnAll(c)
+        holdAll(c)
+        c.m.__fireTimers()
+        local k = instrument(c.m)
+        local function rows() return #TR.Rows() end
+        B:open("trackerFirstOpen", function() TR:Add(ROOT, 2); return rows() end,
+            spec("trackerFirstOpen", { counters = k }))
+        for i = 0, 8 do TR:Add(990100 + i, 1 + (i % 3)) end
+        B:frame("trackerAdd", function() TR:Add(990109, 2); return rows() end, spec("trackerAdd", { iters = 10,
+            counters = k, setup = function() TR:Remove(990109) end }))
+        assert(#TR:List() == 11, "eleven recipes tracked")
+        B:frame("trackerRecheck11", function() c.bump(); return rows() end,
+            spec("trackerRecheck11", { iters = 10, counters = k }))
+        B:repaint("trackerRepaint", function() TR.Refresh(); return rows() end,
+            spec("trackerRepaint", { iters = 10, counters = k }))
+        local function firstBand()
+            for _, line in ipairs(TR.Rows()) do
+                local info = TR.Info(line)
+                if info and info.kind == "header" then return line end
+            end
+        end
+        B:transition("trackerBandFold", function() firstBand():__fire("OnClick", "LeftButton"); return rows() end,
+            spec("trackerBandFold", { iters = 10, counters = k }))
+
+        -- The reports: their line counts, from the verbs' own answers.
+        local lines = 0
+        local kr = { api = k.api, frames = k.frames, lines = function() return lines end }
+        B:frame("reportDiagnostics", function() lines = lines + (NS.DebugLog:RunDiagnostics() or 0) end,
+            spec("reportDiagnostics", { counters = kr }))
+        B:frame("reportProbe", function() lines = lines + (NS.Probe.Run() or 0) end,
+            spec("reportProbe", { counters = kr }))
+        c.fake.restore()
+    end
+
+    -- ── the profession window chooser and test mode's start ─────────────────────────────────
+    do
+        local NS, _, m = T.enableAddon()
+        local k = instrument(m)
+        B:open("chooserFirstOpen", function() NS.ProfessionChooser.Show() end, spec("chooserFirstOpen", { counters = k }))
+        NS.ProfessionChooser.Hide(true)
+    end
+    do
+        local NS, _, m = T.enableAddon()
+        local k = instrument(m)
+        B:frame("testModeStart", function() NS.ToggleTestMode() end, spec("testModeStart", { counters = k }))
+        assert(NS.IsTestMode(), "test mode is on")
+        NS.ToggleTestMode()
+    end
+
+    -- ── the mats bar: the grid's full relayout, the flyout ──────────────────────────────────
+    do
+        local slots = ctx.heldSlots()
+        local NS, _, m = T.enableAddon({ mock = function(mm) ctx.bagFake(mm, slots) end })
+        ctx.categorize(NS)
+        m.__fireEvent("BAG_UPDATE_DELAYED")
+        m.__fireTimers()
+        local k = instrument(m)
+        local BL = NS.MatsBarBar
+        local function slotsShown() return #BL.FlyoutSlots() end
+        local n = 0
+        local function enter()
+            n = n + 1
+            local icons = NS.MatsBar.Icons()
+            icons[1 + (n % 2)]:__fire("OnEnter")
+            return slotsShown()
+        end
+        B:open("flyoutFirstOpen", enter, spec("flyoutFirstOpen", { counters = k }))
+        assert(BL.Flyout() and BL.Flyout():IsShown(), "hover opens the flyout")
+        B:transition("flyoutReopen", enter, spec("flyoutReopen", { iters = 10, counters = k,
+            setup = function() BL.Close() end }))
+        BL.Close()
+        NS.SetByPath("bar.layout", "grid")
+        B:repaint("barRelayout200", function() NS.MatsBar.Refresh() end,
+            spec("barRelayout200", { iters = 10, counters = k }))
+    end
+
+    -- ── the Mats bar settings page's host-built tabs ────────────────────────────────────────
+    do
+        local ME = dofile("tests/matsbar_env.lua")
+        local Bm = ME.bags(ME.HELD)
+        local NS, m = Bm.NS, Bm.m
+        local always = {}
+        for _, id in ipairs(ME.HERBS) do always[id] = true end
+        NS.SetByPath("bar.always", always)
+        local AceGUI = m.LibStub("AceGUI-3.0")
+        local widgets, create = 0, AceGUI.Create
+        AceGUI.Create = function(self, ...) widgets = widgets + 1 return create(self, ...) end
+        local k = instrument(m)
+        k.widgets = function() return widgets end
+        local L = NS.L
+        B:open("settingsItemsFirst", function() ME.renderTab(Bm, L["Items"]) end,
+            spec("settingsItemsFirst", { counters = k }))
+        B:transition("settingsOrderTab", function() ME.renderTab(Bm, L["Order"]) end,
+            spec("settingsOrderTab", { iters = 10, counters = k }))
+        B:transition("settingsItemsTab", function() ME.renderTab(Bm, L["Items"]) end,
+            spec("settingsItemsTab", { iters = 10, counters = k }))
+        AceGUI.Create = create
+    end
+
+    -- ── stepped: the Have mats pass, a slice a frame on a deterministic clock ───────────────
+    do
+        local ids = {}
+        for i = 0, 199 do ids[#ids + 1] = 990100 + i end
+        local slots = ctx.heldSlots()
+        local c = Core.new(T, { recipes = ctx.passRecipes(), mock = function(m)
+            ctx.professions(m, ids)
+            ctx.bagFake(m, slots)
+        end })
+        local NS, m = c.NS, c.m
+        for i = 1, HELD do c.bags[990599 + i] = slots[i][2] end
+        for _, id in ipairs(ids) do c.learn(id) end
+        local tick = 0
+        m.debugprofilestop = function() tick = tick + 0.1 return tick end
+        local k = instrument(m)
+        local RL = NS.RecipeList
+        B:stepped("haveMatsPass", function()
+            m.__fireTimers()
+            return RL.Count() ~= nil
+        end, spec("haveMatsPass", { counters = k, start = function()
+            RL:SetFilter(false)
+            RL:SetFilter(true)
+        end }))
+        assert(RL.Count() ~= nil, "the pass ran to its end")
+        RL:SetFilter(false)
+        c.fake.restore()
+    end
+
+    -- ── the recipe index, built in one frame today (the tooltip's warm after login) ─────────
+    do
+        local c = Core.new(T)
+        c.fake.restore()
+        local R = c.NS.Recipes
+        local data = rawget(R, "__data")
+        local builder = type(data) == "table" and data.rows
+        local k = instrument(c.m)
+        B:frame("recipeIndexWarm", function()
+            rawset(R, "__built", nil)
+            data.rows = builder
+            return R.Count()
+        end, spec("recipeIndexWarm", { counters = k }))
+    end
+
+    return B:finish(true)
+end
