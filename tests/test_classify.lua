@@ -2,7 +2,7 @@
 -- source list and its mat category, with ForeverDB present, missing, failing to load or reshaped
 -- (the plan's M2; Review Focus 5's data half).
 local T = _G.TC_TEST
-local test, assertEqual, assertTrue, assertNil = T.test, T.assertEqual, T.assertTrue, T.assertNil
+local test, assertEqual, assertTrue, assertFalse, assertNil = T.test, T.assertEqual, T.assertTrue, T.assertFalse, T.assertNil
 local Core = dofile("tests/datacore_env.lua")
 local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
 local MR = dofile("tests/_kit/mock_recipes.lua")
@@ -196,6 +196,49 @@ test("classify: RequestSources(true) asks for ForeverDB_Full in a frame of its o
     assertEqual(c.fdb.loads, 1, "the base")
     assertEqual(c.fdb.fullLoads, 1, "then Full, on a later frame")
     assertEqual(c.NS.Classify:RequestSources(true), true)
+    c.fdb.restore()
+    c.fake.restore()
+end)
+
+-- PL-R-TradeCraft review: the library's FullStatus() still answers "available" after a failed Full
+-- load, so without a latch here every FDB_LOADED(false) redrew the tree, which asked again: a
+-- rebuild and a stepper hold every second frame while the tree stayed open.
+for _, preset in ipairs({ "loadfails", "reshaped" }) do
+    test("classify: a failed ForeverDB_Full load (" .. preset .. ") is asked for once a session", function()
+        -- red under: RequestSources(true) asking again after FDB_LOADED(false, ..., "full")
+        local c = Core.new(T)
+        c.fdb = FDBK.install(c.m, { preset = "present", client = "forever", full = preset })
+        local got = {}
+        c.NS.NewBusTarget():RegisterMessage(c.NS.MSG.FDB_LOADED, function(_, ok, _, which)
+            if which == "full" then got[#got + 1] = ok end
+        end)
+        assertEqual(c.NS.Classify:RequestSources(true), false)
+        for _ = 1, 4 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
+        assertEqual(#got, 1, "one FDB_LOADED for Full")
+        assertEqual(got[1], false, "it failed")
+        assertEqual(c.NS.Classify:RequestSources(true), false, "still nothing to read")
+        assertFalse(c.NS.Classify:FullLoading(), "and nothing on its way")
+        for _ = 1, 4 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
+        assertEqual(#got, 1, "no second ask, no second FDB_LOADED")
+        c.fdb.restore()
+        c.fake.restore()
+    end)
+end
+
+test("classify: FullLoading covers a Full load waiting for the fight's end", function()
+    -- red under: the tree's loadPending reading only the base request (a Full load queued for
+    -- combat's end reported as nothing pending)
+    local c = Core.new(T)
+    c.fdb = FDBK.install(c.m, { preset = "present", client = "forever", full = "present" })
+    c.NS.ForeverDB.Available()
+    c.m.inCombat = true
+    assertEqual(c.NS.Classify:RequestSources(true), false)
+    assertFalse(c.NS.Classify:SourcesLoading(), "the base is loaded")
+    assertTrue(c.NS.Classify:FullLoading(), "Full waits for the fight's end")
+    c.m.inCombat = false
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    for _ = 1, 3 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
+    assertFalse(c.NS.Classify:FullLoading(), "loaded")
     c.fdb.restore()
     c.fake.restore()
 end)

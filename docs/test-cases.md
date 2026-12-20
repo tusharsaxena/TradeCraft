@@ -141,7 +141,7 @@ Total.
 - craft: the batched simulation crafts as the unit one did with two makers
 - craft: the real recipe table evaluates every recipe within budget
 
-### test_classify.lua (28)
+### test_classify.lua (31)
 
 - classify: crafted beats an unlimited vendor
 - classify: limited vendor does not win
@@ -155,6 +155,9 @@ Total.
 - classify: RequestSources asks, never loads in its own frame, and FDB_LOADED follows once
 - classify: RequestSources in combat waits for the fight's end and loads on a later frame
 - classify: RequestSources(true) asks for ForeverDB_Full in a frame of its own
+- classify: a failed ForeverDB_Full load (loadfails) is asked for once a session
+- classify: a failed ForeverDB_Full load (reshaped) is asked for once a session
+- classify: FullLoading covers a Full load waiting for the fight's end
 - classify: the wish is idle at the stand-up and withdrawn at the stand-down
 - classify: ForeverDB missing → item-class fallback, Sources nil
 - classify: ForeverDB loadfails → item-class fallback, Sources nil
@@ -317,13 +320,15 @@ Total.
 - tree model: a mat root is one band with no children, keyed m<id>
 - tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them
 
-### test_tree_view.lua (18)
+### test_tree_view.lua (20)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
 - tree view: select lists the node's sources, grouped by kind, best first
 - tree view: missing preset shows needs-ForeverDB note
 - tree view: no load in combat; the base and Full load on frames after the fight ends
+- tree view: a failed ForeverDB_Full load is not asked for again by the open tree
+- tree view: loadPending is true while a Full load waits for the fight's end
 - tree view: the first open loads nothing in its frame, then the base and Full in frames of their own; fullDB never asks only for the base
 - tree view: an open window that was never given a root loads nothing
 - tree window: Alt+click on an item link opens the tree on it, Shift (chat insert) never does
@@ -688,7 +693,7 @@ Total.
 - test mode: the waypoint sample shows only while the arrow shows waypoints: an arrow already built stays dark under Chat only and under TomTom loaded (R8-TC3)
 - test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
-### test_tooltip.lua (22)
+### test_tooltip.lua (23)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
@@ -707,6 +712,7 @@ Total.
 - tooltip: refills of one item build its lines once, ranking the vendors once
 - tooltip: no first recipe-index build inside combat
 - tooltip: the recipe index warms in the idle slot after the loading screen, never on the stand-up's next frame
+- tooltip: a warm spent while stood down is queued again at the next stand-up
 - tooltip: library-absent fallback skips comparison tooltips
 - tooltip: TradeCraft's own surfaces get the item tooltip with no TradeCraft block, then the need line, then one hint line
 - tooltip: without TooltipBlock our own surfaces get no block either
@@ -1004,7 +1010,7 @@ Total.
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
-### test_diagnostics.lua (10)
+### test_diagnostics.lua (11)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
@@ -1016,6 +1022,7 @@ Total.
 - diagnostics: the report reconciles no shopping entry, hooks no Holdings source and arms no timer
 - debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand
 - diagnostics: the tree, shopping list and tracker opens write TIMING lines and the timing section counts them
+- diagnostics: a long report fills a step a frame and the stand-down stops it
 
 ### test_diagnostics_contract.lua (9)
 
@@ -1136,14 +1143,14 @@ Total.
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
-| test_classify.lua | 28 |
+| test_classify.lua | 31 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
 | test_profession_choice.lua | 13 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
-| test_tree_view.lua | 18 |
+| test_tree_view.lua | 20 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 26 |
@@ -1159,7 +1166,7 @@ Total.
 | test_matsbar_look.lua | 15 |
 | test_matsbar_items.lua | 15 |
 | test_waypoint.lua | 19 |
-| test_tooltip.lua | 22 |
+| test_tooltip.lua | 23 |
 | test_shopping.lua | 37 |
 | test_shopping_window.lua | 25 |
 | test_tracker.lua | 30 |
@@ -1177,7 +1184,7 @@ Total.
 | test_lintconfig.lua | 2 |
 | test_docs.lua | 15 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 10 |
+| test_diagnostics.lua | 11 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1189,4 +1196,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **927** |
+| **Total** | **934** |

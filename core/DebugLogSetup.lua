@@ -122,6 +122,10 @@ NS.DebugLog = lib:New({
     title     = NS.L["%s - %s"]:format(NS.Constants.BRAND_SHORT, NS.L["Debug"]),
     font      = NS.Constants.FONT_MONO,
     slash     = NS.SLASH,
+    -- performance-§13: a report past REPORT_SYNC_LINES (the diagnostics report runs to some 110
+    -- lines) writes its header in the verb's frame and the rest a step a frame; the stand-down calls
+    -- CancelReport (core/TradeCraft.lua NS.StandDown).
+    stepReports = true,
 
     -- The flag stays the addon's, session-only (debug-logging-§5).
     isEnabled  = function() return NS.State.debug == true end,

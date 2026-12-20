@@ -38,8 +38,8 @@ marked as such rather than listed as a requirement.
 
   | Data | Size on disk | Memory once loaded | Load moment (setting) | Combat |
   |---|---|---|---|---|
-  | ForeverDB | about 12 MB | about 128 MB (the owner's 2026-12-18 read) | idle, about five seconds after the loading screen, once a session, shared with every addon; sooner, on the next safe frame, when a recipe is shown, the Recipe tree opens on a root or a shopping-list add is made first (no setting) | waits for the fight's end, loads on a frame after it |
-  | ForeverDB_Full | about 20 MB of Lua | about 210 MB (the library's 2026-12-18 figure) | asked for by the Recipe tree's first open on a root, loaded on a later frame than the base's and the open's; Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens, or Never) | waits for the fight's end, loads on a frame after it |
+  | ForeverDB | about 17.5 MB | about 128 MB (the owner's 2026-12-18 read) | idle, about five seconds after the loading screen, once a session, shared with every addon; sooner, on the next safe frame, when a recipe is shown, the Recipe tree opens on a root or a shopping-list add is made first (no setting) | waits for the fight's end, loads on a frame after it |
+  | ForeverDB_Full | about 34 MB of Lua | about 210 MB (the library's 2026-12-18 figure) | asked for by the Recipe tree's first open on a root, loaded on a later frame than the base's and the open's; Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens, or Never) | waits for the fight's end, loads on a frame after it |
 - **Optional: Auctionator.** A third-party addon, not required and not vendored. The recipe card
   (v0.2.0) reads its auction prices only through its public API, `Auctionator.API.v1`
   (`GetAuctionPriceByItemID`, `core/Compat.lua`), when the card paints, and stores nothing. Without

@@ -98,8 +98,10 @@ plan's M4, and CARD with its M5.
   opens, `/reload`, open a profession and select a recipe → the tree opens with no hitch in its own
   frame; ForeverDB_Full loads a moment later, and the tree repaints with drop rates. `/tc diagnostics`
   then reads `foreverDB: ... full=loaded` and a `ForeverDB load:` line with `Full <ms> ms +<MB> MB
-  (use)`. `/reload`, start a fight and open the tree → no load, reagents with no source read `Loading
-  sources…`, and `loadPending=true`. End the fight → the load runs a moment after, not in the fight's
+  (use)`. `/reload`, start a fight within two seconds (before the idle load) and open the tree → no
+  load, reagents with no source read `Loading sources…`, and `loadPending=true`. Or, after the idle
+  load, start a fight and open the tree on a recipe for the first time → no load, and
+  `loadPending=true` while Full waits for the fight's end (reagents keep their base sources). End the fight → the load runs a moment after, not in the fight's
   last frame, and the tree repaints. Set it to Never → the full data never loads. Result:
 - **TREE-10. Alt+click.** Alt+click an item link in chat or a bag item → the standalone window opens
   on that item. Shift+click the link with the chat box open → it is inserted into chat and no window
@@ -956,7 +958,8 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **BADGES-2. First-use load and combat** (reworded by the perf-loads run, PL-R-TradeCraft SCHED).
   `/reload` and open a profession within two seconds, before the idle load → selecting a recipe is no
   hitch; the tags show without vendor prices for a moment, then repaint with them. `/reload` again,
-  start a fight, open the profession and select a recipe → no hitch, `reagent badges: ...
+  start a fight within two seconds (before the idle load), open the profession and select a recipe →
+  no hitch, `reagent badges: ...
   loadPending=true` in `/tc diagnostics`, and a tag's tooltip reads `Loading sources…`. End the fight
   → the load runs a moment after and the tags repaint. Hover tags before anything loaded it →
   nothing loads. Result:

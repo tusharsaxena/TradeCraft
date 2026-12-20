@@ -512,12 +512,24 @@ function TT.HideItem(el)
 end
 
 -- Build the recipe index out of combat, so a first hover in combat finds it built: the idle slot's
--- job (WhenIdle never runs it in combat; the guard is the belt).
+-- job (WhenIdle never runs it in combat; the guard is the belt). A key is spent once its job ran, so
+-- a job that ran while the addon was stood down (and built nothing) is queued again under a fresh
+-- key at the next stand-up; `warmQueued` keeps one job queued at a time.
 local IDLE_KEY = "Ka0s TradeCraft: recipe index"
+local warmQueued, warmRound = false, 0
 local function warm()
+    warmQueued = false
     if indexed or NS.IsStoodDown() or Compat.InCombatLockdown() then return end
     NS.Recipes.Count()
     indexed = true
+end
+
+-- The stand-up's warm: queued for the idle slot unless built or already queued.
+local function queueWarm(S)
+    if indexed or warmQueued then return end
+    local key = warmRound == 0 and IDLE_KEY or (IDLE_KEY .. " #" .. warmRound)
+    warmRound = warmRound + 1
+    warmQueued = S.WhenIdle(key, warm) == true
 end
 
 local target = NS.NewBusTarget()
@@ -537,7 +549,7 @@ NS.STAND_UP[#NS.STAND_UP + 1] = function()
     TT:Attach()
     local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
     if S and type(S.WhenIdle) == "function" then
-        S.WhenIdle(IDLE_KEY, warm)   -- once a session; a later stand-up queues nothing again
+        queueWarm(S)   -- once built, a later stand-up queues nothing
     else
         NS.addon:ScheduleTimer(warm, 0)
     end

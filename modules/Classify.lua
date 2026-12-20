@@ -57,11 +57,16 @@ end
 
 local HOST = NS.Constants.BRAND
 local asked = { base = false, full = false }   -- a request of ours is in flight, per load
+-- A ForeverDB_Full load that failed (not for combat), its reason: asked for once a session. The
+-- library's FullStatus() still answers "available" after a failed load (only LoadFull keeps the
+-- answer), so without this latch every FDB_LOADED(false) redrew the open tree, which asked again.
+local fullFailed = nil
 
 -- One FDB_LOADED per load this addon asked for, a frame after it (the scheduler's onDone).
 local function told(which)
     return function(ok, reason)
         asked[which] = false
+        if which == "full" and ok ~= true and reason ~= "combat" then fullFailed = tostring(reason) end
         NS.Debug("Data", "ForeverDB %s: %s %s", which, tostring(ok), tostring(reason))
         if NS.bus then NS.bus:SendMessage(NS.MSG.FDB_LOADED, ok == true, reason, which) end
     end
@@ -90,6 +95,7 @@ function Classify:RequestSources(full)
     local F, which = fdb(), full and "full" or "base"
     if full then
         if F.FullStatus() == "loaded" then return true end
+        if fullFailed then return false end   -- failed once this session: never asked again
     elseif sourcesReady() then
         return true
     end
@@ -106,6 +112,13 @@ end
 --- @return boolean
 function Classify:SourcesLoading()
     return asked.base == true and not fdb().IsLoaded()
+end
+
+--- Whether a ForeverDB_Full load this addon asked for is on its way (armed, or waiting for combat's
+--- end): the Recipe tree's loadPending (diagnostics) reads it with SourcesLoading.
+--- @return boolean
+function Classify:FullLoading()
+    return asked.full == true and fdb().FullStatus() ~= "loaded"
 end
 
 --- The note a reagent with no source reads before ForeverDB is readable: "Loading sources…" while a

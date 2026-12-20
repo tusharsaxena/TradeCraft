@@ -356,6 +356,23 @@ test("tooltip: the recipe index warms in the idle slot after the loading screen,
     c.done()
 end)
 
+-- PL-R-TradeCraft review: an idle job spent while the addon was stood down built nothing, and the
+-- spent key made every later stand-up's WhenIdle a no-op, so the index stayed unbuilt all session.
+test("tooltip: a warm spent while stood down is queued again at the next stand-up", function()
+    -- red under: one fixed WhenIdle key (spent with nothing built), so no later stand-up warms
+    local c = setup()
+    local NS = c.NS
+    NS.Lifecycle:Hold(NS.HOLD_PERF)   -- stood down before the idle moment
+    c.m.__fireEvent("PLAYER_ENTERING_WORLD")
+    c.m.__fireTimers()
+    c.m.__fireTimers()
+    assertFalse(NS.Tooltip.Indexed(), "a stood-down warm builds nothing")
+    NS.Lifecycle:Release(NS.HOLD_PERF)
+    for _ = 1, 4 do c.m.__now = (c.m.__now or 0) + 6; c.m.__fireTimers() end
+    assertTrue(NS.Tooltip.Indexed(), "the next stand-up warmed the index in the idle slot")
+    c.done()
+end)
+
 test("tooltip: library-absent fallback skips comparison tooltips", function()
     local c = setup({ noProcessor = true, skip = { "libs/LibKa0s/TooltipBlock.lua" } })
     local hook = c.m.GameTooltip:GetScript("OnTooltipSetItem")

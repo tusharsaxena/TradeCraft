@@ -157,6 +157,7 @@ function NS.StandDown()
     NS.State.testMode = false
     openedForTest, shopOpenedForTest = false, false
     runAll(NS.STAND_DOWN)
+    NS.DebugLog:CancelReport()   -- a long report still filling stops (performance-§13)
     NS.RecipeTree.StandDown()
     NS.TreeNav.CloseMenu()   -- the shared row menu, should a window's hide not have closed it
     NS.MatsBar.StandDown()

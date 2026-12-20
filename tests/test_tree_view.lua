@@ -133,6 +133,33 @@ test("tree view: no load in combat; the base and Full load on frames after the f
     c.done()
 end)
 
+-- PL-R-TradeCraft review: a Full load that failed is asked for once a session, so an open tree does
+-- not rebuild every second frame; loadPending covers a Full load waiting for the fight's end.
+test("tree view: a failed ForeverDB_Full load is not asked for again by the open tree", function()
+    -- red under: FDB_LOADED(false) redrawing the tree, the redraw asking for Full again, forever
+    local c = setup({ full = "reshaped" })
+    local m = c.m
+    c.NS.RecipeTree.ShowRecipe(I.dagger)
+    for _ = 1, 12 do m.__now = m.__now + 0.05; m.__fireTimers() end
+    local fulls = 0
+    for _, p in ipairs(c.got.FDB_LOADED or {}) do if p[3] == "full" then fulls = fulls + 1 end end
+    assertEqual(fulls, 1, "one FDB_LOADED for Full, then no more asks")
+    c.done()
+end)
+
+test("tree view: loadPending is true while a Full load waits for the fight's end", function()
+    -- red under: TV.LoadPending reading only the base request
+    local c = setup({ full = "present" })
+    local m = c.m
+    c.NS.ForeverDB.Available()
+    m.inCombat = true
+    c.NS.RecipeTree.ShowRecipe(I.dagger)
+    m.__fireTimers()
+    assertEqual(c.fdb.fullLoads, 0, "nothing in combat")
+    assertTrue(c.NS.TreeView.LoadPending(), "Full is on its way")
+    c.done()
+end)
+
 test("tree view: the first open loads nothing in its frame, then the base and Full in frames of their own; fullDB never asks only for the base", function()
     -- red under: a load in the open's frame (the audit's stacked 0.5-1.5 s first open), the base and
     -- Full sharing a frame, or Full loaded against the player's setting

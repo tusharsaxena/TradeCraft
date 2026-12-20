@@ -82,8 +82,11 @@ function TV.EnsureSources()
     if baseReady and NS.GetSetting("tree.fullDB") == "tree" then C_:RequestSources(true) end
 end
 
---- Whether a load the tree asked for is on its way (diagnostics).
-function TV.LoadPending() return NS.Classify:SourcesLoading() end
+--- Whether a load the tree asked for is on its way, the base's or ForeverDB_Full's (diagnostics).
+function TV.LoadPending()
+    local C_ = NS.Classify
+    return C_:SourcesLoading() or C_:FullLoading()
+end
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
 

@@ -126,8 +126,9 @@ PL-R-TradeCraft), before and after, ForeverDB mocked:
 The scenarios fire the loading screen before the tree's and the tracker's first opens, as the client
 does, so the idle work (the base load and the index warm) is out of those opens' frames.
 `testModeStart` measures about 16 ms offline (163 frames on its first start) and
-`reportDiagnostics` writes 110 lines in one frame, over the library's `REPORT_SYNC_LINES` (100). Both
-are within the limit and on the watch list.
+`reportDiagnostics` writes 110 lines in one frame, over the library's `REPORT_SYNC_LINES` (100): see
+the deviations below. The console sets `stepReports = true` (core/DebugLogSetup.lua), so a `D:Report`
+past 100 lines (a long `/tc probe`) fills a step a frame, and the stand-down calls `D:CancelReport()`.
 
 ## Deviations from the perf-loads fix list
 
@@ -136,6 +137,7 @@ not be finished in this addon, each with its reason (performance-§13/§14):
 
 | Item | What is left | Why | Re-check trigger |
 |---|---|---|---|
+| Report verbs (S-1) | `/tc diagnostics` writes its 110 to 112 lines in the verb's frame (`reportDiagnostics`, within the 16 ms frame budget offline). | LibKa0s-DebugLog-1.0's `RunDiagnostics` (v1.137.0) appends the whole report in the caller's frame whatever `stepReports` says; only `D:Report` fills in steps. The addon cannot step it without patching `libs/`. | A LibKa0s release whose `RunDiagnostics` honors `stepReports`: nothing to change here, the descriptor already sets it. |
 | STEP + IDLE (audit row 4, X-4) | The recipe index build is still one call: about 6.9 ms and 1.1 MB offline (`recipeIndexWarm`), estimated 10-20 ms in the client. It now runs in LibKa0s-Stepper-1.0's idle slot (`WhenIdle`: a few seconds after the loading screen, out of combat, never in a load's frame, once a session), no longer on the stand-up's next timer. | LibKa0s-Recipes-1.0 (v1.137.0, `docs/api/Recipes/version-2.1.1-docs.md`) has no stepped build: its index is built whole by the first lookup, so no host can cut it into 5 ms steps without patching `libs/`, which this repo never does. X-4 names it library work (PL-LK-147 measured it, and no stepped `PrepareIndexes` was added to Recipes). | A LibKa0s release with a stepped Recipes index build: drive it from the same idle job through `lib.Stepper`. |
 
 ## Data addons
@@ -151,11 +153,12 @@ ms and MB are in `/tc diagnostics` (the library's `ForeverDB load:` line), and
 
 | Addon | Size on disk | When it loads | Memory added |
 |---|---|---|---|
-| ForeverDB | about 12 MB (clients-§11) | idle, about five seconds after the loading screen, once a session, shared with every addon; sooner, on the next safe frame, when a recipe is shown, the Recipe tree opens on a root or a shopping-list add is made first | the owner measured about 128 MB in 0.5 s (2026-12-18); `/tc diagnostics` reads it per session |
-| ForeverDB_Full | about 20 MB of Lua in 7 files (Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH_ROUND3/03_SPEC.md` §1.4) | asked for by the first Recipe tree opened on a root, loaded on a later frame than the base's and the open's; `tree.fullDB = "never"` keeps it unloaded for good | the library's docs give about 210 MB in 0.85 s (2026-12-18); `/tc diagnostics` reads it per session |
+| ForeverDB | about 17.5 MB (the perf-loads audit, 2026-12-19; an installed copy reads 18 MB) | idle, about five seconds after the loading screen, once a session, shared with every addon; sooner, on the next safe frame, when a recipe is shown, the Recipe tree opens on a root or a shopping-list add is made first | the owner measured about 128 MB in 0.5 s (2026-12-18); `/tc diagnostics` reads it per session |
+| ForeverDB_Full | about 34 MB of Lua in 7 files (the perf-loads audit, 2026-12-19; an installed copy reads 34 MB) | asked for by the first Recipe tree opened on a root, loaded on a later frame than the base's and the open's; `tree.fullDB = "never"` keeps it unloaded for good | the library's docs give about 210 MB in 0.85 s (2026-12-18); `/tc diagnostics` reads it per session |
 
-Neither size was measured on an install from this repo; both are the figures the collection
-recorded. Every lookup answers from the base rows while Full is not loaded, so no feature needs it.
+Both sizes are the perf-loads audit's (Ka0sAddonsCommonTasks
+`docs/2026-12-19-PERF_LOADS_WINDOWS/inputs/audit/TradeCraft.md`), which an installed copy matches
+(`du`, 2026-12-20); the earlier 12 MB and 20 MB figures were low. Every lookup answers from the base rows while Full is not loaded, so no feature needs it.
 
 ## Capture
 

@@ -180,3 +180,23 @@ test("diagnostics: the tree, shopping list and tracker opens write TIMING lines 
     NS2.State.debug = false
     c.done()
 end)
+
+-- PL-R-TradeCraft review (performance-§13, "a long console report is written in steps"): a report
+-- past REPORT_SYNC_LINES (100), such as a long /tc probe, fills a step a frame, and the stand-down
+-- stops a fill still running. (The library's RunDiagnostics writes in the verb's frame whatever the
+-- descriptor says: docs/performance.md records it as a deviation.)
+test("diagnostics: a long report fills a step a frame and the stand-down stops it", function()
+    -- red under: no stepReports on the console (every line in the verb's frame), or no
+    -- CancelReport at the stand-down
+    local NS2, _, m = T.enableAddon{}
+    local D = NS2.DebugLog
+    local n = D:Report("Probe", "long", function(out)
+        for i = 1, 150 do out(("line %d"):format(i)) end
+    end)
+    assertTrue(n > 100, "the report is long: " .. tostring(n))
+    assertTrue(D.__reportPending() > 0, "the rest is still to write after the verb's frame")
+    m.__fireTimers()
+    NS2.SetByPath("enabled", false)
+    assertEqual(D.__reportPending(), 0, "the stand-down stopped the fill")
+    NS2.SetByPath("enabled", true)
+end)
