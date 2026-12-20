@@ -28,7 +28,7 @@ local function setup(opts)
     end })
     if opts.preset then
         c.fdb = FDBK.install(c.m, { preset = opts.preset, client = "forever" })
-        c.NS.Classify:LoadSources()
+        c.NS.ForeverDB.Available()
     end
     c.NS.MAT_CATEGORIES[I.herb] = "Herb"
     c.changed = 0

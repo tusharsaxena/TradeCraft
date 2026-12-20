@@ -88,7 +88,7 @@ test("prices: Unit prefers the best vendor, then the auction price", function()
     -- red under: the auction price winning over a vendor, or no fallback to the auction price
     local c = setup()
     local NS = c.NS
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     auctionator(c.m, function(_, id) return id == F.blade and 999 or (id == I.herb and 40 or nil) end)
     local vendor = NS.Prices.Vendor(F.blade)
     assertTrue(type(vendor) == "number" and vendor > 0, "the blade has a vendor price")
@@ -116,7 +116,7 @@ test("prices: Vendor reads ForeverDB's sources through Classify:BestVendor, only
     end
     assertTrue(NS.Prices.Vendor(F.blade) == nil, "ForeverDB not loaded: no price")
     assertEqual(c.fdb.loads, 0, "and nothing loaded it")
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     local price = NS.Prices.Vendor(F.blade)
     assertTrue(type(price) == "number", "loaded: the best vendor's price")
     assertTrue(#handed >= 1, "through BestVendor")
@@ -167,7 +167,7 @@ test("prices: SourceText words a reagent's source with its price: gathered as AH
         reads = reads + 1
         return (id == I.herb and 89) or (id == F.blade and 999) or nil
     end)
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     local herb = L["Gathered · %s"]:format(L["Herb"])
     local text, token = NS.Prices.SourceText("gathered", "herb", I.herb)
     assertEqual(text, L["%s · %s"]:format(herb, L["AH %s"]:format("<coins 89>")), "gathered: Gathered · Herb · AH <coins>")

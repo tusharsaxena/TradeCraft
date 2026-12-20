@@ -41,6 +41,23 @@ test("diagnostics: the data section reads ForeverDB's state without loading it",
     assertTrue(fake.loads == 0, "the report loaded ForeverDB " .. tostring(fake.loads) .. " time(s)")
 end)
 
+test("diagnostics: each ForeverDB load's time and memory, and this addon's idle wish (performance-§14)", function()
+    -- red under: no ScheduleLoad at the stand-up (the library prints no load line), or a load the
+    -- report cannot account for (PL-R-TradeCraft SCHED)
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local fake
+    local NS2, _, m = T.enableAddon{ mock = function(mm) fake = FDB.install(mm, { preset = "present", client = "forever" }) end }
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("ForeverDB load: moment=idle", 1, true) ~= nil, text)
+    NS2.Classify:RequestSources()
+    m.__fireTimers()
+    assertEqual(fake.loads, 1, "the scheduler loaded the base")
+    text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("base [%d]+ ms %+[%d.]+ MB %(use%)") ~= nil or text:find("base %+[%d.]+ MB %(use, no clock%)") ~= nil,
+        "the base load's time and memory:\n" .. text)
+    fake.restore()
+end)
+
 test("diagnostics sections", function()
     -- red under: a report without the design's sections (ForeverDB status, the recipe table's build,
     -- cache sizes, hooks attached, coexisting addons detected), or with them out of order

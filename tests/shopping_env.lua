@@ -81,7 +81,7 @@ local function setup(opts)
     local data = FDBK.fixture()
     if opts.edit then opts.edit(data) end
     c.fdb = FDBK.install(c.m, { preset = "present", client = "forever", data = data })
-    if opts.load ~= false then c.NS.Classify:LoadSources() end
+    if opts.load ~= false then c.NS.ForeverDB.Available() end
     c.NS.MAT_CATEGORIES[I.herb] = "Herb"
     c.changed = 0
     local target = c.NS.NewBusTarget()

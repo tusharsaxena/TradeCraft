@@ -45,6 +45,9 @@ local function setup(opts)
     opts = opts or {}
     opts.recipes = opts.recipes or recipes()
     local c, P = Env.setup(T, opts)
+    -- ForeverDB loaded up front, as the scheduler's idle load leaves it (the tree's first open only
+    -- asks for it since PL-R-TradeCraft SCHED); `opts.noFdb` leaves it unloaded.
+    if not opts.noFdb then c.NS.ForeverDB.Available() end
     c.m.C_TradeSkillUI = c.m.C_TradeSkillUI or {}
     local name = c.m.C_Item.GetItemNameByID
     c.m.C_Item.GetItemNameByID = function(id)

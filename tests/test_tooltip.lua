@@ -62,7 +62,7 @@ local function setup(opts)
     c.K = K
     if opts.preset then
         c.fdb = FDBK.install(c.m, { preset = opts.preset, client = "forever" })
-        if opts.load then c.NS.Classify:LoadSources() end
+        if opts.load then c.NS.ForeverDB.Available() end
     end
     c.NS.MAT_CATEGORIES[I.herb] = "Herb"
     -- The ore stands for a vendor good here (Weak Flux): a gathered category (Ore) would outrank

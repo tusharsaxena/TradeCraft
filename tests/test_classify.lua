@@ -43,7 +43,7 @@ test("classify: crafted beats an unlimited vendor", function()
     recipes[990801] = { skillLine = 186, min = 1, yellow = 1, gray = 2, made = F.ore, madeMin = 1, madeMax = 1,
                         reagents = { [I.herb] = 1 } }
     local c = setup("present", nil, recipes)
-    assertTrue(c.NS.Classify:LoadSources(), "ForeverDB loads on the explicit call")
+    assertTrue(c.NS.ForeverDB.Available(), "ForeverDB loads on the explicit call")
     assertEqual(primary(c, F.ore), "crafted/nil", "the owner's order: crafted outranks any vendor")
     c.done()
 end)
@@ -51,7 +51,7 @@ end)
 test("classify: limited vendor does not win", function()
     -- red under: any vendor counted, limited stock or not
     local c = setup("present", function(d) d.vend[F.blade] = { F.vendor } end)
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.blade), "gathered/drop", "the vendor's `vlim` stock is 2: the drop wins")
     c.done()
 end)
@@ -59,7 +59,7 @@ end)
 test("classify: crafted", function()
     -- red under: ByMade not read
     local c = setup("present")
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, I.bar), "crafted/nil")
     c.done()
 end)
@@ -72,7 +72,7 @@ test("classify: herb node via GatherNode, and a mining node", function()
         d.odrop[F.pebble] = { F.crate, 5000 }
         d.odrop[F.letter] = { F.boxA, 5000 }
     end)
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.pebble), "gathered/herb")
     assertEqual(primary(c, F.letter), "gathered/mining")
     c.done()
@@ -80,7 +80,7 @@ end)
 
 test("classify: skinning", function()
     local c = setup("present")
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.leather), "gathered/skinning")
     c.done()
 end)
@@ -90,7 +90,7 @@ test("classify: mob drop, and a container", function()
         d.drop[F.pebble] = { F.kobold, 100 }
         d.idrop[F.letter] = { F.coffer, 500 }
     end)
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.pebble), "gathered/drop")
     assertEqual(primary(c, F.letter), "gathered/container")
     c.done()
@@ -99,7 +99,7 @@ end)
 test("classify: fishing via category seed", function()
     -- red under: fishing read from anything but the category seed
     local c = setup("present")
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, RAW_SMALLFISH), "gathered/fishing")
     assertEqual(primary(c, F.pebble), "unknown/nil", "no source at all is unknown")
     c.done()
@@ -108,7 +108,7 @@ end)
 test("classify: Sources lists every source with its name, chance, price and stock", function()
     -- red under: a kind left out, a name not resolved, or vendorInfo not read
     local c = setup("present")
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     local list = c.NS.Classify:Sources(F.blade)
     local by = {}
     for _, s in ipairs(list) do
@@ -135,25 +135,80 @@ test("classify: Sources lists every source with its name, chance, price and stoc
     c.done()
 end)
 
-test("classify: nothing loads ForeverDB but LoadSources (a hover never loads)", function()
+test("classify: nothing loads ForeverDB but the scheduler (a hover never loads)", function()
     -- red under: Primary, Sources or Category making the first ForeverDB lookup
     local c = setup("present")
     c.classes[F.leather] = { 7, 6 }
     assertEqual(primary(c, F.leather), "gathered/skinning", "the item-class fallback answers")
     assertNil(c.NS.Classify:Sources(F.leather), "no sources before the load")
     c.NS.Classify:Category(F.leather)
+    c.m.__fireTimers()
     assertEqual(c.fdb.loads, 0, "nothing loaded ForeverDB")
     c.done()
 end)
 
-test("classify: LoadSources refuses in combat and loads nothing", function()
+-- PL-R-TradeCraft SCHED (performance-§14): an ask never loads in the caller's frame; the scheduler
+-- loads on a later frame, out of combat, and FDB_LOADED follows a frame after the load, once.
+test("classify: RequestSources asks, never loads in its own frame, and FDB_LOADED follows once", function()
+    -- red under: the old LoadSources (a load in the asking frame), a second ask arming a second
+    -- message, or no FDB_LOADED after the load
+    local c = setup("present")
+    local got = {}
+    c.NS.NewBusTarget():RegisterMessage(c.NS.MSG.FDB_LOADED, function(_, ...) got[#got + 1] = { ... } end)
+    assertEqual(c.NS.Classify:RequestSources(), false, "not readable yet")
+    assertEqual(c.NS.Classify:RequestSources(), false, "a second ask shares the first")
+    assertEqual(c.fdb.loads, 0, "nothing loaded in the asking frame")
+    assertTrue(c.NS.Classify:SourcesLoading(), "a load is on its way")
+    assertEqual(c.NS.Classify:NoSourcesNote(), c.NS.L["Loading sources…"], "the note says so")
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "the next frame loads the base")
+    c.m.__fireTimers()
+    assertEqual(#got, 1, "one FDB_LOADED for the two asks")
+    assertTrue(got[1][1] == true and got[1][3] == "base", "FDB_LOADED(true, nil, base)")
+    assertEqual(c.NS.Classify:RequestSources(), true, "readable now")
+    assertEqual(c.NS.Classify:NoSourcesNote(), c.NS.L["Source needs ForeverDB"])
+    c.done()
+end)
+
+test("classify: RequestSources in combat waits for the fight's end and loads on a later frame", function()
+    -- red under: a load in combat, or one in the PLAYER_REGEN_ENABLED handler's own frame
     local c = setup("present")
     c.m.inCombat = true
-    assertEqual(c.NS.Classify:LoadSources(), false)
-    assertEqual(c.fdb.loads, 0)
+    assertEqual(c.NS.Classify:RequestSources(), false)
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 0, "nothing in combat")
     c.m.inCombat = false
-    assertEqual(c.NS.Classify:LoadSources(), true)
-    assertEqual(c.fdb.loads, 1)
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(c.fdb.loads, 0, "nothing in the event's own frame")
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "a frame after it")
+    c.done()
+end)
+
+test("classify: RequestSources(true) asks for ForeverDB_Full in a frame of its own", function()
+    -- red under: the base and Full loaded in one frame (the audit's stacked first open)
+    local c = Core.new(T)
+    c.fdb = FDBK.install(c.m, { preset = "present", client = "forever", full = "present" })
+    assertEqual(c.NS.Classify:RequestSources(true), false)
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads + c.fdb.fullLoads, 1, "one load a frame")
+    for _ = 1, 3 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
+    assertEqual(c.fdb.loads, 1, "the base")
+    assertEqual(c.fdb.fullLoads, 1, "then Full, on a later frame")
+    assertEqual(c.NS.Classify:RequestSources(true), true)
+    c.fdb.restore()
+    c.fake.restore()
+end)
+
+test("classify: the wish is idle at the stand-up and withdrawn at the stand-down", function()
+    -- red under: no ScheduleLoad (the first open pays for the load), or a stood-down addon keeping
+    -- its idle wish
+    local c = setup("present")
+    local lib = c.NS.ForeverDB
+    c.NS.Classify.Schedule(true)
+    assertEqual(lib.LoadMoment(), "idle")
+    c.NS.Classify.Schedule(false)
+    assertEqual(lib.LoadMoment(), "never")
     c.done()
 end)
 
@@ -161,7 +216,9 @@ for _, preset in ipairs({ "missing", "loadfails", "reshaped" }) do
     test("classify: ForeverDB " .. preset .. " → item-class fallback, Sources nil", function()
         -- red under: an error, a Sources table, or a badge that needs ForeverDB (Review Focus 5)
         local c = setup(preset)
-        assertEqual(c.NS.Classify:LoadSources(), false, "the load reports failure")
+        assertEqual(c.NS.ForeverDB.Available(), false, "the load reports failure")
+        assertEqual(c.NS.Classify:RequestSources(), false, "an ask answers nothing to read")
+        assertEqual(c.NS.Classify:NoSourcesNote(), c.NS.L["Source needs ForeverDB"], "and nothing is loading")
         c.classes[F.leather] = { 7, 6 }
         c.classes[F.pebble] = { 7, 9 }
         c.classes[F.ore] = { 7, 7 }
@@ -192,7 +249,7 @@ test("classify: a loaded ForeverDB that does not place a seeded herb or ore stil
     -- red under: the category fallback applied only while ForeverDB is unloaded, so loading it turns
     -- a herb badge into "unknown"
     local c = setup("present")
-    assertTrue(c.NS.Classify:LoadSources(), "ForeverDB is readable")
+    assertTrue(c.NS.ForeverDB.Available(), "ForeverDB is readable")
     assertEqual(primary(c, PEACEBLOOM), "gathered/herb", "no rows at all: the Herb category")
     assertEqual(primary(c, COPPER_ORE), "gathered/mining", "no rows at all: the Ore category")
     c.done()
@@ -211,7 +268,7 @@ test("classify: a herb node plus a limited vendor is gathered", function()
         d.vend[F.pebble] = { F.vendor }
         d.vendx[F.vendor][F.pebble] = { p = 20, s = 4 }
     end)
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.pebble), "gathered/herb")
     c.done()
 end)
@@ -223,7 +280,7 @@ test("classify: a herb node plus an unlimited vendor is still gathered", functio
         d.odrop[F.pebble] = { F.crate, 5000 }
         d.vend[F.pebble] = { F.vendor }
     end)
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.pebble), "gathered/herb")
     c.done()
 end)
@@ -231,14 +288,14 @@ end)
 test("classify: a seeded herb with no node row and a vendor answers by its category", function()
     -- red under: the vendor checked before the Herb category (the in-game Peacebloom report)
     local c = setup("present", function(d) d.vend[PEACEBLOOM] = { F.vendor } end)
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, PEACEBLOOM), "gathered/herb")
     c.done()
 end)
 
 test("classify: only an unlimited vendor is vendor", function()
     local c = setup("present", function(d) d.vend[F.pebble] = { F.vendor } end)
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.pebble), "vendor/nil")
     c.done()
 end)
@@ -249,7 +306,7 @@ test("classify: only a limited vendor is still vendor (it is the one source)", f
         d.vend[F.pebble] = { F.vendor }
         d.vendx[F.vendor][F.pebble] = { p = 20, s = 4 }
     end)
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.pebble), "vendor/nil")
     c.done()
 end)
@@ -257,7 +314,7 @@ end)
 test("classify: an unlimited vendor beats a mob drop", function()
     -- red under: a stray drop row turning a vendor good (Empty Vial, Weak Flux) into "gathered"
     local c = setup("present")
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.blade), "vendor/nil", "dropped, and the trainer sells it without a stock")
     c.done()
 end)

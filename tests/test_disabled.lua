@@ -556,7 +556,7 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     local c = Core.new(T, { mock = function(m) professionsWindow(m, P) installSources(m, held) end })
     local TC, m = c.NS, c.m
     local fdb = FDBK.install(m, { preset = "present", client = "forever" })
-    TC.Classify:LoadSources()
+    TC.ForeverDB.Available()
     TC.MAT_CATEGORIES[I.ore] = "Ore"
     c.bags[I.ore] = 3
     c.learn(I.smelt)

@@ -13,13 +13,14 @@
 -- to grow moves its CEIL row in the same commit, and the commit says why.
 --
 -- WHAT IS COVERED (01_AUDIT / inputs/audit/TradeCraft.md, "Windows and transitions"):
---   Recipe tree   first open (frame, chrome, panes and the first root; the ForeverDB mock's two loads
---                 land here today, `fdbLoads` = 2, which PL-R-TradeCraft step 3 takes to the scheduler),
+--   Recipe tree   first open (frame, chrome, panes and the first root; `fdbLoads` = 0: since
+--                 PL-R-TradeCraft SCHED it only asks, and the scheduler loads the base and Full on later
+--                 frames, 2 in that frame before),
 --                 full repaint, hide, reopen, row select (reagent and root in turn), the card's Used in
 --                 tab over a reagent 150 recipes use and back to Sources, a node fold, a quantity change,
 --                 the details fold, float, dock, minimize, the mat view (Used in, pinned) and the rebuild
 --                 a bag change makes while it is open
---   Shopping      the first add (the base ForeverDB loads in its frame today), first open on
+--   Shopping      the first add (it asks and queues; the base loaded in its frame before SCHED), first open on
 --                 MERCHANT_SHOW, repaint, reopen
 --   Tracker       the first Track (the HUD's build), a Track, the recheck every bag change makes with 11
 --                 recipes tracked, a full repaint, a band fold
@@ -43,12 +44,12 @@
 -- THE CEILINGS, one row per check: the largest of fifteen runs (2026-12-20, KA0S_KIT_CLIENT=forever,
 -- one of them with --iters 1) plus about 2%. Bytes round up to the next 100 and API calls up; the discrete counts (frames, rows,
 -- fdbLoads, widgets, lines, steps) take the 2% rounded down, so a small count is held exactly (the
--- tree's first open may load ForeverDB twice today and never three times). Bytes take one of two values
+-- tree's first open loads ForeverDB in no frame of its own). Bytes take one of two values
 -- run to run on a few checks (treeReopen and treeQty about 4% apart, trackerRecheck11 2%: an order
 -- that depends on where the allocator put a table), so their row is the larger value plus 2%; every
 -- other figure is exact.
 local CEIL = {
-    treeFirstOpen      = { bytes = 1264900, api = 642, frames = 70, rows = 11, fdbLoads = 2 },
+    treeFirstOpen      = { bytes = 1201400, api = 570, frames = 70, rows = 11, fdbLoads = 0 },
     treeRepaint        = { bytes = 130600, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
     treeHide           = { bytes = 12200, api = 0, frames = 0, fdbLoads = 0 },
     treeReopen         = { bytes = 145000, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
@@ -63,7 +64,7 @@ local CEIL = {
     treeMinimize       = { bytes = 16800, api = 3, frames = 0, fdbLoads = 0 },
     treeMatView        = { bytes = 340700, api = 135, frames = 0, rows = 1, fdbLoads = 0 },
     treeBagRebuild     = { bytes = 268700, api = 401, frames = 0, rows = 11, fdbLoads = 0 },
-    shopAddFirst       = { bytes = 21000, api = 35, frames = 0, fdbLoads = 1 },
+    shopAddFirst       = { bytes = 1500, api = 10, frames = 0, fdbLoads = 0 },
     shopFirstOpen      = { bytes = 461500, api = 164, frames = 29, rows = 2, fdbLoads = 0 },
     shopRepaint        = { bytes = 12100, api = 30, frames = 0, rows = 2, fdbLoads = 0 },
     shopReopen         = { bytes = 8100, api = 23, frames = 0, rows = 2, fdbLoads = 0 },
@@ -155,6 +156,10 @@ return function(ctx)
 
         B:open("treeFirstOpen", function() RT.ShowRecipe(ROOT); return rows() end,
             spec("treeFirstOpen", { counters = k }))
+        -- the open only asked (PL-R-TradeCraft SCHED): the scheduler loads the base, then Full, on
+        -- frames of their own, and FDB_LOADED redraws the tree a frame after each
+        for _ = 1, 4 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
+        assert(c.fdb.loads == 1 and c.fdb.fullLoads == 1, "the scheduler loaded the base and Full after the open")
         local view = RT.View()
         assert(Env.rowFor(view, HUB) and Env.rowFor(view, CRAFTED), "the tree lists the hub and the crafted reagent")
         B:repaint("treeRepaint", function() RT.Refresh(); return rows() end,
@@ -218,10 +223,23 @@ return function(ctx)
     do
         local SE = dofile("tests/shopping_env.lua")
         local F = FDBK.IDS
-        local c = SE.setup({ load = false, items = { { id = F.ore }, { id = F.blade, price = 500 } } })
+        -- The first add, before ForeverDB is loaded: since PL-R-TradeCraft SCHED it only asks and
+        -- queues (no load in its frame); the base loads on the next frame and the add lands on the
+        -- one after. Its own instance, so the window's first open below is still a first open.
+        do
+            local a = SE.setup({ load = false, items = { { id = F.ore } } })
+            local ka = instrument(a.m, a.fdb)
+            B:frame("shopAddFirst", function() a.NS.Shopping:Add(SE.KIT, 2) end, spec("shopAddFirst", { counters = ka }))
+            a.m.__fireTimers()
+            a.m.__fireTimers()
+            assert(a.fdb.loads == 1 and #a.NS.Shopping:List() > 0, "the queued add landed after the scheduler's load")
+            a.done()
+        end
+        -- The window, with ForeverDB loaded as the scheduler's idle load leaves it.
+        local c = SE.setup({ items = { { id = F.ore }, { id = F.blade, price = 500 } } })
         local NS, SW = c.NS, c.NS.ShoppingWindow
         local k = instrument(c.m, c.fdb)
-        B:frame("shopAddFirst", function() NS.Shopping:Add(SE.KIT, 2) end, spec("shopAddFirst", { counters = k }))
+        NS.Shopping:Add(SE.KIT, 2)
         NS.Shopping:Add(SE.BLADE_KIT, 3)
         NS.Shopping:Add(SE.CRATE, 4)
         local function rows() return #SW.Rows() end

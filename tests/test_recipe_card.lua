@@ -143,11 +143,11 @@ end)
 test("recipe card: one source line per gathered reagent from ForeverDB; none for vendor or crafted reagents; none before ForeverDB loads", function()
     -- red under: a source line for a vendor or a crafted reagent, more than one per item, or
     -- ForeverDB loaded (or read) by the card before it was loaded
-    local c = setup()
+    local c = setup({ noFdb = true })
     local NS = c.NS
     assertEqual(#NS.RecipeCard.Recipe(MIXED).sources, 0, "before ForeverDB: none")
     assertEqual(c.fdb.loads, 0, "and nothing loaded")
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     assertEqual(NS.Classify:Primary(F.leather), "gathered", "precondition: the leather is gathered")
     local src = NS.RecipeCard.Recipe(MIXED).sources
     assertEqual(#src, 1, "one line")
@@ -282,7 +282,7 @@ test("recipe card: the reagent card shows held and needed in its header, its sou
     local NS, L = c.NS, c.NS.L
     c.learn(I.dagger)
     c.bags[F.blade] = 1
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     local to = {}
     NS.Waypoint.To = function(_, src) to[#to + 1] = src return true end
     NS.Waypoint.Pick = function(_, src) return { mapID = 9901, x = 0.5, y = 0.5, label = src.name } end
@@ -379,7 +379,7 @@ end)
 
 test("recipe card: building a card never loads ForeverDB", function()
     -- red under: a ForeverDB load out of the card's model (prices, sources, the reagent card)
-    local c = setup()
+    local c = setup({ noFdb = true })
     local NS = c.NS
     NS.RecipeCard.Recipe(I.dagger)
     NS.RecipeCard.Recipe(MIXED)
@@ -564,7 +564,7 @@ test("recipe card: RC.Profit is memoized per recipe until a price input moves", 
     local c = setup()
     local NS, m = c.NS, c.m
     NS.Compat.ItemSellPrice = function() return 30 end   -- the made item cached: the answer is final
-    assertTrue(NS.Classify:LoadSources(), "precondition: ForeverDB readable")
+    assertTrue(NS.ForeverDB.Available(), "precondition: ForeverDB readable")
     local reads, real = 0, NS.ForeverDB.ItemSources
     NS.ForeverDB.ItemSources = function(...) reads = reads + 1 return real(...) end
     local function fresh()

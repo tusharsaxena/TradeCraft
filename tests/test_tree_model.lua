@@ -183,7 +183,7 @@ test("tree model: rollup gather/buy totals", function()
             reagents = { [F.ore] = 3, [I.herb] = 2, [I.vial] = 1 } },
     }
     local c = setup({ recipes = recipes, preset = "present" })
-    c.NS.Classify:LoadSources()
+    c.NS.ForeverDB.Available()
     c.bags[I.vial] = 5
     local root = c.NS.TreeModel:Build({ recipeID = 990950 }, 2)
     local r = c.NS.TreeModel:Rollup(root)
@@ -207,7 +207,7 @@ test("tree model: vendor prices read the same through NS.Prices.Vendor", functio
     }
     local c = setup({ recipes = recipes, preset = "present" })
     local NS = c.NS
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     local asked = {}
     local vendor = NS.Prices.Vendor
     NS.Prices.Vendor = function(id)
@@ -448,7 +448,7 @@ test("tree model: with Loot History, the roll-up fetches what the bank and alts 
     }
     local c = setup({ recipes = recipes, preset = "present" })
     local NS = c.NS
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     c.m.LootHistory = { API = { v1 = {
         IsAvailable = function() return true end,
         HolderInfo = function(h) return { name = h, isCurrent = h == "Me" } end,

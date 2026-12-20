@@ -46,12 +46,13 @@ local addonName, NS = ...
 -- none. The pool walk, every slot method and every field read off a Blizzard frame are
 -- pcall-guarded, and a forbidden form or slot is left alone (client-quirks §4).
 --
--- FOREVERDB. The first recipe the player selects (an explicit action, with the window open) loads
--- the base ForeverDB addon through NS.Classify:LoadSources(), once a session. In combat the load is
--- refused and deferred to PLAYER_REGEN_ENABLED, and meanwhile the badges fall back to the recipe
--- table and the item's category. A badge's tooltip (its detail line) never loads anything. When
--- ForeverDB widens later (NS.MSG.FDB_LOADED) the recipe on screen is repainted, and a skin switch
--- recolors the badges (NS.SkinPaint).
+-- FOREVERDB. A recipe shown while the base ForeverDB is unloaded ASKS for it
+-- (NS.Classify:RequestSources; performance-§14): LibKa0s-ForeverDB-1.0's scheduler loads it on a
+-- later frame, out of combat, never in the schematic's Init frame (in combat it waits for the
+-- fight's end). Meanwhile the badges fall back to the recipe table and the item's category, and a
+-- detail line reads "Loading sources…". A badge's tooltip (its detail line) never asks. When
+-- ForeverDB widens (NS.MSG.FDB_LOADED, a frame after the load) the recipe on screen is repainted,
+-- and a skin switch recolors the badges (NS.SkinPaint).
 --
 -- TEST MODE (the 2026-12-14 test-sim re-look's TS-2): every badge leads with `TEST · ` and a gathered
 -- or vendor badge carries NS.TestMode.BadgePrice's invented coins in place of the live price; the
@@ -83,8 +84,6 @@ local requested = false   -- Attach() handed its hook to EventUtil and it has no
 local allocHooked = false -- the AllocationsModified callback is registered on `form`
 local treeBtn, shopBtn
 local current             -- the recipe the badges show
-local loadTried = false   -- the first-use ForeverDB load ran this session
-local loadPending = false -- it was refused in combat and waits for PLAYER_REGEN_ENABLED
 local slotNoted = false   -- the probe has a slot's fields
 local repaintQueued = false -- a coalesced AllocationsModified repaint waits for the next frame
 
@@ -184,7 +183,7 @@ end
 local function detailLine(d)
     if d.kind == "crafted" then return craftedLine(d.item) end
     local src = NS.Classify:Sources(d.item)
-    if not src then return L["Source needs ForeverDB"] end
+    if not src then return NS.Classify:NoSourcesNote() end
     if d.kind == "vendor" then return vendorLine(src) end
     return gatheredLine(src, d.sub)
 end
@@ -327,19 +326,12 @@ local function showButtons(on)
     shopBtn:SetShown(on)
 end
 
--- ── ForeverDB, on first use ─────────────────────────────────────────────────────────────────
+-- ── ForeverDB, asked for on first use ───────────────────────────────────────────────────────
 
--- The base ForeverDB load on the first recipe the player selects: once a session, never in combat
--- (deferred to PLAYER_REGEN_ENABLED instead).
+-- The base ForeverDB, asked for while a recipe is shown (a no-op once loaded or asked): the
+-- scheduler loads it on a later frame, and FDB_LOADED repaints.
 local function ensureSources()
-    if loadTried then return end
-    if Compat.InCombatLockdown() then
-        loadPending = true
-        return
-    end
-    loadTried, loadPending = true, false
-    local ok = NS.Classify:LoadSources()
-    NS.Debug("Badges", "ForeverDB sources %s", ok and "loaded" or "unavailable")
+    NS.Classify:RequestSources()
 end
 
 -- ── the refresh ─────────────────────────────────────────────────────────────────────────────
@@ -423,7 +415,7 @@ local function onAllocations()
     end)
 end
 
--- The recipe on screen again, once ForeverDB widened (FDB_LOADED) or the fight ended.
+-- The recipe on screen again, once ForeverDB widened (FDB_LOADED) or test mode moved.
 local function repaintVisible()
     if not (running() and form and current) or call(form, "IsVisible") ~= true then return end
     guarded("repaint", function() RB:Refresh(current) end)
@@ -473,8 +465,8 @@ function RB:IsAttached() return form ~= nil end
 --- The recipe the badges show, nil for none (diagnostics).
 function RB.Current() return current end
 
---- Whether the first-use ForeverDB load waits for the fight to end (diagnostics).
-function RB.LoadPending() return loadPending end
+--- Whether a ForeverDB load is on its way (diagnostics).
+function RB.LoadPending() return NS.Classify:SourcesLoading() end
 
 --- The "Recipe tree ›" and "Add to shopping list" buttons, nil until attached.
 function RB.Buttons() return treeBtn, shopBtn end
@@ -485,15 +477,9 @@ function RB.Deco(slot) return deco[slot] end
 -- ── wiring ──────────────────────────────────────────────────────────────────────────────────
 
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
-NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnBadgesRegen" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "TRADE_SKILL_DATA_SOURCE_CHANGED", "OnBadgesSource" }
 
--- The fight ended: the deferred first-use load, if the recipe details are still on screen.
-function NS.addon:OnBadgesRegen()
-    if loadPending then repaintVisible() end
-end
-
--- ForeverDB widened (ForeverDB_Full loaded by the Recipe tree): prices and kinds read before it are
+-- ForeverDB widened (the base or ForeverDB_Full loaded, a frame after the load): prices and kinds read before it are
 -- recomputed for the recipe on screen (ForeverDB's docs: a host refreshes what it read).
 local target = NS.NewBusTarget()
 if target then

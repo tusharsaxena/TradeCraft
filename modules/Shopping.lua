@@ -10,8 +10,11 @@ local _, NS = ...
 -- expanded (its mats are no use to a player who cannot make it). An entry keeps the summed need of
 -- every add (`need`); what is left to buy (`n`) is that need less what the bags hold, read again
 -- on every read, so one held stack counts once across every add that needs it. A gathered mat is
--- never listed. The click is where the player asked for sources, so the add may load ForeverDB
--- (NS.Classify:LoadSources); in combat it waits, and without ForeverDB nothing is a vendor mat.
+-- never listed. The click is where the player asked for sources, so an add made before the base
+-- ForeverDB is loaded ASKS for it (NS.Classify:RequestSources; performance-§14) and is queued with a
+-- chat line: LibKa0s-ForeverDB-1.0's scheduler loads it on a later frame, out of combat (in combat
+-- after the fight ends), and the queued adds land on the FDB_LOADED that follows, a frame after the
+-- load, never in the click's frame. Without ForeverDB nothing is a vendor mat, and the add says so.
 --
 -- RECONCILE (every read, BAGS_CHANGED and HOLDINGS_CHANGED): `n` = max(0, need - held), held being
 -- the bags plus, while NS.Holdings counts (TradeCraft #1, #3), the bank and the alts; that is what
@@ -115,14 +118,18 @@ local function vendorNeeds(node, acc)
     end
 end
 
-local deferred = {}   -- adds refused in combat, { recipeID, qty }, replayed when the fight ends
+local deferred = {}   -- adds made before ForeverDB was readable, { recipeID, qty }, replayed on FDB_LOADED
 
--- Why an add found nothing to list: combat (it waits, queued for PLAYER_REGEN_ENABLED), or no
--- ForeverDB (no vendor is known).
-local function refused(recipeID, qty)
-    if Compat.InCombatLockdown() then
+-- An add made before the base ForeverDB is readable: queued while the scheduler loads it (one chat
+-- line: combat's wait or the load's), or refused when ForeverDB cannot be had (no vendor is known).
+local function notReady(recipeID, qty)
+    if NS.Classify:SourcesLoading() then
         deferred[#deferred + 1] = { recipeID = recipeID, qty = qty }
-        NS.Print(L["Adding to the shopping list waits until combat ends."])
+        if Compat.InCombatLockdown() then
+            NS.Print(L["Adding to the shopping list waits until combat ends."])
+        else
+            NS.Print(L["Loading ForeverDB: the shopping list adds it next."])
+        end
     else
         NS.Print(L["The shopping list needs ForeverDB."])
     end
@@ -150,7 +157,7 @@ end
 --- @return integer
 function SH:Add(recipeID, qty)
     if type(recipeID) ~= "number" or NS.IsStoodDown() then return 0 end
-    if not NS.Classify:LoadSources() then return refused(recipeID, qty) end
+    if not NS.Classify:RequestSources() then return notReady(recipeID, qty) end
     -- every sub-recipe level, whatever the Recipe tree's display depth (tree.depth): a crafted
     -- reagent capped there would drop its vendor mats from the list
     local root = NS.TreeModel:Build({ recipeID = recipeID }, qty, { maxDepth = NS.Craft.MAX_DEPTH })
@@ -258,17 +265,22 @@ NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_SHOW", "OnShoppingMerchantShow" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_UPDATE", "OnShoppingMerchantUpdate" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "MERCHANT_CLOSED", "OnShoppingMerchantClosed" }
-NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnShoppingRegen" }
 
--- The fight ended: the adds it refused land now, each once (taken off the queue first, so one that
--- is refused again queues itself afresh).
-function NS.addon:OnShoppingRegen()
-    if #deferred == 0 then return end
+-- The base ForeverDB loaded (FDB_LOADED, a frame after the load): the queued adds land now, each
+-- once (taken off the queue first, so one that cannot land says why afresh). A failed load drops
+-- them with the one line that says ForeverDB is needed.
+local function onSourcesLoaded(_, ok, _, which)
+    if which == "full" or #deferred == 0 then return end
     local waiting = deferred
     deferred = {}
+    if NS.IsStoodDown() then return end
+    if ok ~= true then
+        NS.Print(L["The shopping list needs ForeverDB."])
+        return
+    end
     local added = 0
     for _, add in ipairs(waiting) do added = added + SH:Add(add.recipeID, add.qty) end
-    if added > 0 and not NS.IsStoodDown() then SH.Verb() end   -- the clicks' open, now they landed
+    if added > 0 then SH.Verb() end   -- the clicks' open, now they landed
 end
 
 local autoOpened = false    -- the window auto-opened (or was dismissed) this merchant visit
@@ -315,7 +327,7 @@ if target then
     -- Every `Add to shopping list` (the reagent badges, the Recipe tree's action bar, its row menu) adds and
     -- opens the list (round 5): beside the merchant at a vendor, else where it was last dropped. An add
     -- that put nothing new on it (the bags hold it all, nothing is a vendor mat) only prints; one that
-    -- waits on combat opens the list when it lands.
+    -- waits on the ForeverDB load opens the list when it lands (FDB_LOADED, below).
     target:RegisterMessage(NS.MSG.SHOP_ADD, function(_, recipeID, qty)
         if SH:Add(recipeID, qty) > 0 and not NS.IsStoodDown() then SH.Verb() end
     end)
@@ -326,6 +338,7 @@ if target then
     end
     target:RegisterMessage(NS.MSG.BAGS_CHANGED, function() bracket("shop", reconcileBags) end)
     target:RegisterMessage(NS.MSG.HOLDINGS_CHANGED, function() bracket("shop", reconcileBags) end)
+    target:RegisterMessage(NS.MSG.FDB_LOADED, onSourcesLoaded)
 end
 
 NS.STAND_DOWN = NS.STAND_DOWN or {}

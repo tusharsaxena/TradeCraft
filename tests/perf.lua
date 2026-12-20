@@ -361,7 +361,7 @@ local function rowsScenario(name, iters, withHoldings, miss, fdbMode)
     if fdbMode then
         mapFake(m)
         fdb = FDBK.install(m, { preset = "present", client = "forever", data = vendorData() })
-        assert(NS.Classify:LoadSources(), name .. ": ForeverDB readable")
+        assert(NS.ForeverDB.Available(), name .. ": ForeverDB readable")
         NS.Compat.ItemSellPrice = function() return 75 end   -- the made items cached
         local src = NS.Classify:Sources(990600)
         assert(src and #src >= 2, name .. ": a reagent's two vendors")

@@ -17,11 +17,16 @@ local _, NS = ...
 -- Earthroot, Peacebloom and Silverleaf badged "Vendor"). An unlimited vendor does outrank a mob drop
 -- or a container, so a vendor good with a stray drop row (Empty Vial, Weak Flux) stays "Vendor".
 --
--- NOTHING HERE LOADS ForeverDB. Its sources are read only once the base addon is loaded (by
--- Classify:LoadSources, which the Recipe tree and the reagent badges call where the player asked for
--- them, or by another addon); until then, and whenever ForeverDB is missing, fails to load or is
--- reshaped, Primary falls back to the recipe table and the item's category (Herb, Ore, Stone,
--- Leather and Fish count as gathered) and Sources answers nil. So a tooltip hover never loads it.
+-- NOTHING HERE LOADS ForeverDB. LibKa0s-ForeverDB-1.0's load scheduler does (performance-§14,
+-- LibKa0s#150): Classify.Schedule, at every stand-up, asks for the idle load a few seconds after the
+-- loading screen, out of combat, once a session shared with every other addon; Classify:RequestSources,
+-- which the Recipe tree, the reagent badges and the shopping list's add call where the player asked
+-- for sources, asks for the next safe frame. Neither loads in the caller's frame, and every load this
+-- addon asked for is followed, a frame later, by one FDB_LOADED(ok, reason, which). Its sources are
+-- read only once the base addon is loaded (by the scheduler or by another addon); until then, and
+-- whenever ForeverDB is missing, fails to load or is reshaped, Primary falls back to the recipe
+-- table and the item's category (Herb, Ore, Stone, Leather and Fish count as gathered) and Sources
+-- answers nil. So a tooltip hover never loads it.
 -- The same category fallback closes the ForeverDB path too: an item its rows do not place (no
 -- curated node, no rows at all) still answers by its category, so loading ForeverDB never turns a
 -- herb badge into "unknown".
@@ -46,12 +51,67 @@ local function sourcesReady()
     return (F.Available()) == true
 end
 
---- Load the base ForeverDB addon (its first lookup), where the player asked for sources. Refused in
---- combat (the load is a 12 MB hitch); answers whether sources can be read now.
+-- ── the load scheduler (LibKa0s-ForeverDB-1.0 8.2.1, performance-§14) ─────────────────────────
+
+local HOST = NS.Constants.BRAND
+local asked = { base = false, full = false }   -- a request of ours is in flight, per load
+
+-- One FDB_LOADED per load this addon asked for, a frame after it (the scheduler's onDone).
+local function told(which)
+    return function(ok, reason)
+        asked[which] = false
+        NS.Debug("Data", "ForeverDB %s: %s %s", which, tostring(ok), tostring(reason))
+        if NS.bus then NS.bus:SendMessage(NS.MSG.FDB_LOADED, ok == true, reason, which) end
+    end
+end
+
+--- This addon's wish (every stand-up; `false` at the stand-down): the base idle after the loading
+--- screen, ForeverDB_Full only when the Recipe tree asks (the tree.fullDB setting decides whether it
+--- asks). A stood-down addon withdraws it, so it never makes the idle load happen.
+--- @param on boolean
+function Classify.Schedule(on)
+    local F = fdb()
+    if type(F.ScheduleLoad) ~= "function" then return end
+    if on then
+        F.ScheduleLoad{ host = HOST, moment = "idle", full = "use" }
+    else
+        F.ScheduleLoad{ host = HOST, moment = "never", full = "never" }
+    end
+end
+
+--- Ask for the base ForeverDB (or, `full`, ForeverDB_Full) where the player asked for sources: never
+--- in this frame. Answers whether that data can be read now; when it cannot, the scheduler loads it
+--- on the next safe frame (out of combat) and FDB_LOADED follows a frame after the load.
+--- @param full boolean|nil
 --- @return boolean
-function Classify:LoadSources()
-    if NS.Compat.InCombatLockdown() then return false end
-    return (fdb().Available()) == true
+function Classify:RequestSources(full)
+    local F, which = fdb(), full and "full" or "base"
+    if full then
+        if F.FullStatus() == "loaded" then return true end
+    elseif sourcesReady() then
+        return true
+    end
+    if asked[which] or type(F.RequestLoad) ~= "function" then return false end
+    local ok, how = F.RequestLoad{ host = HOST, full = full and true or nil, onDone = told(which) }
+    asked[which] = ok == true and how ~= "loaded"
+    if ok and how == "loaded" then return true end
+    return false
+end
+
+--- Whether a base load this addon asked for is on its way (armed for a later frame or waiting for
+--- combat's end): the Recipe tree and the badges read "Loading sources…" meanwhile. Read per node
+--- in a model build, so it reads this file's own flag, never LoadStats' fresh tables.
+--- @return boolean
+function Classify:SourcesLoading()
+    return asked.base == true and not fdb().IsLoaded()
+end
+
+--- The note a reagent with no source reads before ForeverDB is readable: "Loading sources…" while a
+--- load is on its way, else "Source needs ForeverDB".
+--- @return string
+function Classify:NoSourcesNote()
+    if self:SourcesLoading() then return NS.L["Loading sources…"] end
+    return NS.L["Source needs ForeverDB"]
 end
 
 --- An item's mat category when it is a mat at all (in the seed, or a trade good), else nil: what
@@ -266,3 +326,10 @@ function Classify:Sources(itemID)
     for _, s in ipairs(fdb().SkinnedFrom(itemID)) do add(out, "skinning", s.id, s.name, s.chance) end
     return out
 end
+
+-- ── wiring: the wish at every stand-up, withdrawn at the stand-down ─────────────────────────────
+
+NS.STAND_UP = NS.STAND_UP or {}
+NS.STAND_UP[#NS.STAND_UP + 1] = function() Classify.Schedule(true) end
+NS.STAND_DOWN = NS.STAND_DOWN or {}
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() Classify.Schedule(false) end
