@@ -659,3 +659,40 @@ test("tracker: a Shift left-click on a mat row links (or AH-searches) that mat; 
     assertEqual(got[1], item, "that row's mat")
     c.done()
 end)
+
+-- PL-R-TradeCraft CACHE (audit row 5): a recheck that moved no tracked leaf repaints nothing, one that
+-- moved a bar repaints that line alone in place, and the model is built once per recipe per state.
+test("tracker: a recheck that moved nothing repaints no line; a moved bar repaints in place; one build per state", function()
+    -- red under: the old full relayout on every BAGS_CHANGED (both pools released and every band and
+    -- row painted again), or a TreeModel:Build per read rather than per state
+    local c = setup()
+    local NS = c.NS
+    NS.Tracker:Add(KIT, 1)
+    local rows = NS.Tracker.Rows()
+    local paints, realLeaf, realBand = 0, NS.TrackerRows.PaintLeaf, NS.TrackerRows.PaintBand
+    NS.TrackerRows.PaintLeaf = function(...) paints = paints + 1 return realLeaf(...) end
+    NS.TrackerRows.PaintBand = function(...) paints = paints + 1 return realBand(...) end
+    local builds, realBuild = 0, NS.TreeModel.Build
+    NS.TreeModel.Build = function(...) builds = builds + 1 return realBuild(...) end
+    NS.Tracker.Refresh()
+    NS.Tracker.Refresh()
+    assertEqual(builds, 0, "no state moved: the memo answers")
+    assertEqual(paints, 0, "and no line repaints")
+    c.bump()
+    assertEqual(builds, 1, "a bag change builds once")
+    assertEqual(paints, 0, "but moved no bar: nothing repaints")
+    c.bags[F.ore] = 2
+    c.bump()
+    assertEqual(paints, 1, "the ore's bar alone repaints")
+    local after = NS.Tracker.Rows()
+    assertEqual(#after, #rows, "the same lines")
+    for i = 1, #rows do assertTrue(after[i] == rows[i], "line " .. i .. " is the one laid") end
+    local ore
+    for _, ln in ipairs(after) do
+        local info = NS.Tracker.Info(ln)
+        if info.kind == "leaf" and info.itemID == F.ore then ore = info end
+    end
+    assertEqual(ore and ore.have, 2, "its line reads the new count")
+    NS.TrackerRows.PaintLeaf, NS.TrackerRows.PaintBand, NS.TreeModel.Build = realLeaf, realBand, realBuild
+    c.done()
+end)

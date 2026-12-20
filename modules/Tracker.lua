@@ -127,14 +127,30 @@ local function craftable(entry)
     return (NS.Craft:Possible(entry.recipeID) or 0) >= entry.qty
 end
 
---- One tracked recipe's leaves at its count: { { itemID, have, need, kind } } (NS.TreeModel:Leaves).
---- {} for a recipe that is not tracked.
+-- PL-R-TradeCraft CACHE (audit row 5): one model build per tracked recipe per state, shared by every
+-- read until something it reads moves: the count, the bags (Counts' generation), the bank and alts
+-- (Holdings'), the learned recipes (Known's version), the recipe facts (RecipeFacts'), whether
+-- ForeverDB is loaded (a leaf's kind) and tree.depth (the build's cap).
+local progressMemo = {}   -- recipeID -> { key, leaves }
+
+local function progressKey(qty)
+    return ("%d:%d:%d:%d:%d:%s:%s"):format(qty, NS.Counts:Generation(), NS.Holdings:Generation(),
+        NS.Known:Version(), NS.RecipeFacts:Version(), NS.ForeverDB.IsLoaded() and "f" or "-",
+        tostring(NS.GetSetting("tree.depth")))
+end
+
+--- One tracked recipe's leaves at its count: { { itemID, have, need, kind } } (NS.TreeModel:Leaves),
+--- memoized per state (above): a shared table, read only. {} for a recipe that is not tracked.
 --- @param recipeID number
 --- @return table
 function TR:Progress(recipeID)
     local entry = find(recipeID)
     if not entry then return {} end
-    return NS.TreeModel:Leaves(NS.TreeModel:Build({ recipeID = recipeID }, entry.qty))
+    local key, memo = progressKey(entry.qty), progressMemo[recipeID]
+    if memo and memo.key == key then return memo.leaves end
+    local got = NS.TreeModel:Leaves(NS.TreeModel:Build({ recipeID = recipeID }, entry.qty))
+    progressMemo[recipeID] = { key = key, leaves = got }
+    return got
 end
 
 --- Re-check every tracked recipe: the toast on the edge into craftable, re-armed when it falls short.
@@ -259,16 +275,19 @@ local function newLeaf() return NS.TrackerRows.NewLeaf(frame, onLeafShiftClick) 
 local function layEntry(entry, y)
     local band = Pool.Acquire(bands, newBand)
     local open = not folded[entry.recipeID]
-    NS.TrackerRows.PaintBand(band, recipeName(entry.recipeID, entry.name), entry.qty, open, entry.done)
-    lineInfo[band] = { kind = "header", recipeID = entry.recipeID }
+    local name = recipeName(entry.recipeID, entry.name)
+    NS.TrackerRows.PaintBand(band, name, entry.qty, open, entry.done)
+    lineInfo[band] = { kind = "header", recipeID = entry.recipeID, name = name, qty = entry.qty, done = entry.done }
     placeBand(band, y)
     shown[#shown + 1] = band
     y = y + TRK.BAND_H
     if not open then return y end
     for _, leaf in ipairs(entry.leaves or TR:Progress(entry.recipeID)) do
         local ln = Pool.Acquire(leaves, newLeaf)
-        NS.TrackerRows.PaintLeaf(ln, itemName(leaf.itemID), leaf.have, leaf.need)
-        lineInfo[ln] = { kind = "leaf", itemID = leaf.itemID, have = leaf.have, need = leaf.need, leafKind = leaf.kind }
+        local nm = itemName(leaf.itemID)
+        NS.TrackerRows.PaintLeaf(ln, nm, leaf.have, leaf.need)
+        lineInfo[ln] = { kind = "leaf", itemID = leaf.itemID, have = leaf.have, need = leaf.need, leafKind = leaf.kind,
+                         name = nm }
         place(ln, y)
         shown[#shown + 1] = ln
         y = y + TRK.LEAF_H
@@ -286,13 +305,75 @@ local function measure()
     return y
 end
 
+-- PL-R-TradeCraft CACHE (audit row 5): the list's shape, the bands and mat rows in order (test mode
+-- or not, each band open or folded, each row's item). A lay whose shape matches the last one laid
+-- repaints in place only the lines whose text or bar moved (repaintInPlace), as the mats bar's
+-- PF-TC-01 does: no pool release, no re-anchor, no height. `laidShape` is nil after a folded lay.
+local laidShape
+local shapeBuf = {}
+
+local function shape()
+    local n = 1
+    shapeBuf[1] = NS.IsTestMode() and "t" or "p"
+    for _, entry in ipairs(entries()) do
+        local open = not folded[entry.recipeID]
+        n = n + 1
+        shapeBuf[n] = (open and "o" or "c") .. entry.recipeID
+        if open then
+            for _, leaf in ipairs(entry.leaves or TR:Progress(entry.recipeID)) do
+                n = n + 1
+                shapeBuf[n] = leaf.itemID
+            end
+        end
+    end
+    for i = #shapeBuf, n + 1, -1 do shapeBuf[i] = nil end
+    return table.concat(shapeBuf, ",", 1, n)
+end
+
+-- The laid lines again, in the shape they were laid in: only a line whose text or bar moved repaints.
+-- The height is set again from the rows (one call; the chrome's band may have moved with a skin).
+local function repaintInPlace()
+    pending = {}
+    local i, y = 0, 0
+    for _, entry in ipairs(entries()) do
+        i, y = i + 1, y + TRK.BAND_H
+        local band = shown[i]
+        local info = lineInfo[band]
+        local name, open = recipeName(entry.recipeID, entry.name), not folded[entry.recipeID]
+        if info.name ~= name or info.qty ~= entry.qty or info.done ~= entry.done then
+            NS.TrackerRows.PaintBand(band, name, entry.qty, open, entry.done)
+            info.name, info.qty, info.done = name, entry.qty, entry.done
+        end
+        if open then
+            for _, leaf in ipairs(entry.leaves or TR:Progress(entry.recipeID)) do
+                i, y = i + 1, y + TRK.LEAF_H
+                local ln = shown[i]
+                local li, nm = lineInfo[ln], itemName(leaf.itemID)
+                if li.name ~= nm or li.have ~= leaf.have or li.need ~= leaf.need then
+                    NS.TrackerRows.PaintLeaf(ln, nm, leaf.have, leaf.need)
+                    li.name, li.have, li.need, li.leafKind = nm, leaf.have, leaf.need, leaf.kind
+                end
+            end
+        end
+    end
+    laidH = frame.chrome:HeightFor(y + TRK.INSET)
+    frame:SetHeight(laidH)
+end
+
 -- The bands and rows from the top, or none while the list is folded to its title band (MIN-TC); the
--- height from them, or the band's.
+-- height from them, or the band's. The same shape as the last lay repaints in place (above).
 local function lay()
+    local chrome = frame.chrome
+    if not chrome:IsFolded() then
+        local now = shape()
+        if now == laidShape then return repaintInPlace() end
+        laidShape = now
+    else
+        laidShape = nil
+    end
     Pool.ReleaseAll(bands)
     Pool.ReleaseAll(leaves)
     pending, shown = {}, {}
-    local chrome = frame.chrome
     if chrome:IsFolded() then
         laidH = chrome:HeightFor(measure() + TRK.INSET)
         frame:SetHeight(chrome:FoldedHeight())
@@ -516,6 +597,7 @@ NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     queued = false
     pending = {}
+    progressMemo, laidShape = {}, nil
     if frame then NS.FadeHide(frame) end
     if toast then toast:Clear() end
 end
