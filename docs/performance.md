@@ -118,6 +118,15 @@ to zero. `testModeStart` measures about 16 ms offline (163 frames on its first s
 `reportDiagnostics` writes 108 lines in one frame, over the library's `REPORT_SYNC_LINES` (100). Both
 are within the limit and on the watch list.
 
+## Deviations from the perf-loads fix list
+
+Items of Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/01_AUDIT.md` section 5 that could
+not be finished in this addon, each with its reason (performance-§13/§14):
+
+| Item | What is left | Why | Re-check trigger |
+|---|---|---|---|
+| STEP + IDLE (audit row 4, X-4) | The recipe index build is still one call: about 6.9 ms and 1.1 MB offline (`recipeIndexWarm`), estimated 10-20 ms in the client. It now runs in LibKa0s-Stepper-1.0's idle slot (`WhenIdle`: a few seconds after the loading screen, out of combat, never in a load's frame, once a session), no longer on the stand-up's next timer. | LibKa0s-Recipes-1.0 (v1.137.0, `docs/api/Recipes/version-2.1.1-docs.md`) has no stepped build: its index is built whole by the first lookup, so no host can cut it into 5 ms steps without patching `libs/`, which this repo never does. X-4 names it library work (PL-LK-147 measured it, and no stepped `PrepareIndexes` was added to Recipes). | A LibKa0s release with a stepped Recipes index build: drive it from the same idle job through `lib.Stepper`. |
+
 ## Data addons
 
 What the two optional data addons cost (clients-§11). TradeCraft never loads either at login, at

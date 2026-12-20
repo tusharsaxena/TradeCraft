@@ -20,8 +20,12 @@ local addonName, NS = ...
 -- Crafted and used-in): no source, vendor or spot read. A forbidden tooltip is never written and
 -- a secret item id never read (TooltipBlock's Writable and ItemID). An item that is no mat and no
 -- reagent of any recipe gets no block. The recipe index (LibKa0s-Recipes builds it lazily on the
--- first lookup) is warmed out of combat on the stand-up's next frame; until it is built, a combat
--- fill writes no used-in or Crafted line rather than build it in combat.
+-- first lookup) is warmed in LibKa0s-Stepper-1.0's idle slot (WhenIdle: a few seconds after the
+-- loading screen, out of combat, never in a load's frame, once a session; performance-§13/§14,
+-- PL-R-TradeCraft STEP + IDLE), never in the login frame or the one after it. The library builds it
+-- in one call (it has no stepped build; docs/performance.md records the deviation). Until it is
+-- built, a combat fill writes no used-in or Crafted line rather than build it in combat, and a
+-- hover out of combat builds it through its first lookup.
 --
 -- THE MEMO: the client refills a hovered tooltip about five times a second (TooltipBlock's docs),
 -- so the lines are kept per item, Shift, combat, ForeverDB-loaded, Shift-detail setting and test
@@ -507,7 +511,9 @@ function TT.HideItem(el)
     return ok and owned == true
 end
 
--- Build the recipe index out of combat, so a first hover in combat finds it built.
+-- Build the recipe index out of combat, so a first hover in combat finds it built: the idle slot's
+-- job (WhenIdle never runs it in combat; the guard is the belt).
+local IDLE_KEY = "Ka0s TradeCraft: recipe index"
 local function warm()
     if indexed or NS.IsStoodDown() or Compat.InCombatLockdown() then return end
     NS.Recipes.Count()
@@ -529,7 +535,12 @@ function NS.addon:OnTooltipZoneChanged() forget() end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     TT:Attach()
-    NS.addon:ScheduleTimer(warm, 0)
+    local S = LibStub and LibStub("LibKa0s-Stepper-1.0", true)
+    if S and type(S.WhenIdle) == "function" then
+        S.WhenIdle(IDLE_KEY, warm)   -- once a session; a later stand-up queues nothing again
+    else
+        NS.addon:ScheduleTimer(warm, 0)
+    end
 end
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()

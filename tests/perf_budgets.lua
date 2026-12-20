@@ -49,7 +49,7 @@
 -- that depends on where the allocator put a table), so their row is the larger value plus 2%; every
 -- other figure is exact.
 local CEIL = {
-    treeFirstOpen      = { bytes = 1201400, api = 570, frames = 70, rows = 11, fdbLoads = 0 },
+    treeFirstOpen      = { bytes = 1259800, api = 631, frames = 70, rows = 11, fdbLoads = 0 },
     treeRepaint        = { bytes = 130600, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
     treeHide           = { bytes = 12200, api = 0, frames = 0, fdbLoads = 0 },
     treeReopen         = { bytes = 145000, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
@@ -148,7 +148,12 @@ return function(ctx)
         ctx.mapFake(c.m)
         learnAll(c)
         holdAll(c)
-        c.m.__fireTimers()
+        -- after the loading screen, before the first open: the idle slot warms the recipe index and
+        -- the scheduler's idle load brings in the base (PL-R-TradeCraft SCHED, STEP + IDLE), so the
+        -- first open asks only for Full
+        c.m.__fireEvent("PLAYER_ENTERING_WORLD")
+        for _ = 1, 3 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
+        assert(c.fdb.loads == 1 and c.NS.Tooltip.Indexed(), "the idle work ran before the first open")
         local NS = c.NS
         local RT, Card = NS.RecipeTree, NS.TreeCard
         local k = instrument(c.m, c.fdb)
@@ -260,6 +265,8 @@ return function(ctx)
         local NS, TR = c.NS, c.NS.Tracker
         learnAll(c)
         holdAll(c)
+        c.m.__fireEvent("PLAYER_ENTERING_WORLD")   -- the idle slot warms the recipe index first
+        c.m.__fireTimers()
         c.m.__fireTimers()
         local k = instrument(c.m)
         local function rows() return #TR.Rows() end

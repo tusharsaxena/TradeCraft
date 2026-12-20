@@ -324,13 +324,35 @@ test("tooltip: no first recipe-index build inside combat", function()
     assertEqual(reads, 0, "no index read in combat before it is built")
     assertEqual(#lines, 0, "nothing to say yet: no block rather than an empty one")
     c.m.inCombat = false
-    c.m.__fireTimers()                          -- the stand-up's warm-up, out of combat now
+    c.m.__fireEvent("PLAYER_ENTERING_WORLD")   -- the idle slot's warm-up, out of combat now
+    c.m.__fireTimers()
+    c.m.__fireTimers()
+    assertTrue(c.NS.Tooltip.Indexed(), "the idle slot warmed the index")
     c.m.inCombat = true
     c.NS.Tooltip.Forget()
     reads = 0
     c.hover(I.herb)
     assertTrue(reads > 0, "read once the index is built")
     R.ByReagent, R.ByMade = realBy, realMade
+    c.done()
+end)
+
+-- PL-R-TradeCraft STEP + IDLE (performance-§13/§14): the warm is idle work, never in the login frame
+-- or the one after it.
+test("tooltip: the recipe index warms in the idle slot after the loading screen, never on the stand-up's next frame", function()
+    -- red under: the old ScheduleTimer(warm, 0) (the index built in the frame after login, 6.9 ms
+    -- offline and 1.1 MB), or no warm at all
+    local c = setup()
+    c.m.__fireTimers()
+    c.m.__fireTimers()
+    assertFalse(c.NS.Tooltip.Indexed(), "nothing built before the idle moment")
+    local S = c.m.LibStub("LibKa0s-Stepper-1.0")
+    assertEqual(S.IdleState("Ka0s TradeCraft: recipe index"), "queued", "queued for the idle slot")
+    c.m.__fireEvent("PLAYER_ENTERING_WORLD")
+    c.m.__fireTimers()   -- the idle moment's timer
+    c.m.__fireTimers()   -- the job's own frame
+    assertTrue(c.NS.Tooltip.Indexed(), "built in the idle slot")
+    assertEqual(S.IdleState("Ka0s TradeCraft: recipe index"), "done")
     c.done()
 end)
 

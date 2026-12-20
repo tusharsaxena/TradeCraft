@@ -83,7 +83,9 @@ test("diagnostics: the caches and the recipe table are read, never built", funct
     local text = flat(NS2.DebugLog:BuildDiagnostics())
     assertEqual(fake.builds, 0, "the report built the recipe index")
     assertTrue(text:find("tooltipWarm=false count=unknown", 1, true) ~= nil, text)
-    m.__fireTimers()   -- the stand-up's next frame: the tooltip warms the index out of combat
+    m.__fireEvent("PLAYER_ENTERING_WORLD")   -- the idle slot: the tooltip warms the index out of combat
+    m.__fireTimers()
+    m.__fireTimers()
     text = flat(NS2.DebugLog:BuildDiagnostics())
     assertTrue(text:find("tooltipWarm=true count=7", 1, true) ~= nil, "once warm, the count is read: " .. text)
     fake.restore()
