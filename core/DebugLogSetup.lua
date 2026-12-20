@@ -7,6 +7,19 @@ local addonName, NS = ...
 
 local lib = LibStub and LibStub("LibKa0s-DebugLog-1.0", true)
 
+--- An open or transition timer (DebugLog 26's OpenTimer; PL-R-TradeCraft MEASURE): `t:Done()` writes
+--- one TIMING line in the debug console (`<label>[ (first)]: <ms> ms ... heap <+MB> MB`, over its
+--- budget said so: an open 50 ms, a transition 16 ms) and keeps the counts the diagnostics' timing
+--- section reports. Inert without the library's timer.
+--- @param label string
+--- @param kind string "open" | "transition"
+--- @return table
+function NS.OpenTimer(label, kind)
+    local D = NS.DebugLog
+    if type(D.OpenTimer) == "function" then return D:OpenTimer(label, kind) end
+    return { Mark = function() return nil end, Done = function() return nil end }
+end
+
 if not lib then
     -- Degrade, never error: every member the addon calls. SetEnabled still flips OUR flag and says
     -- so; what is lost is the window, said once. No formatter, no color code.
@@ -144,6 +157,10 @@ NS.DebugLog = lib:New({
         TITLE_SUFFIX = "",   -- the title above already names the window (owner ruling 7)
     },
 })
+
+-- The long-frame watch (DebugLog 26, LibKa0s#149; performance-§13): a frame over 100 ms writes one
+-- `long frame:` line naming the last timed open. It runs only while logging is on.
+if type(NS.DebugLog.WatchLongFrames) == "function" then NS.DebugLog:WatchLongFrames(true) end
 
 NS.Debug         = NS.DebugLog.Debug
 NS.DebugOnce     = NS.DebugLog.DebugOnce

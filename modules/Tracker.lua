@@ -457,6 +457,9 @@ function TR.Refresh()
         return
     end
     local first = not frame
+    -- an open (the list was not on screen) is timed (NS.OpenTimer, 50 ms budget); a repaint of a list
+    -- already up is not, so a bag change writes no line
+    local timer = not TR.IsShown() and NS.OpenTimer("Tracker open", "open") or nil
     if first then build() end
     paintLock()
     frame.chrome:ApplyFold()
@@ -464,6 +467,7 @@ function TR.Refresh()
     if first then applyPoint() end   -- after the rows: a folded list stands by the top they give it
     NS.FadeShow(frame)   -- FF-2: fades in, or reverses a fade-out under way
     if frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
+    if timer then timer:Done() end
 end
 
 -- ── the surface ─────────────────────────────────────────────────────────────────────────────

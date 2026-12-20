@@ -453,8 +453,11 @@ function RT.IsAttached() return follower ~= nil end
 --- @return boolean shown
 function RT.Show(opts)
     if refused() then return false end
-    local f = ensureFrame()
     local wasShown = RT.IsShown()
+    -- one TIMING line per show (NS.OpenTimer): an open's budget is 50 ms, a re-show's (a new root
+    -- while open) 16 ms
+    local timer = NS.OpenTimer(wasShown and "Recipe tree show" or "Recipe tree open", wasShown and "transition" or "open")
+    local f = ensureFrame()
     local asked = not (opts and opts.quiet)
     if asked then testShown = false elseif not wasShown then testShown = true end
     place()   -- after testShown: the sample is laid out unfolded
@@ -464,6 +467,7 @@ function RT.Show(opts)
         rememberOpen(true)
     end
     RT.Refresh()
+    timer:Done()
     return true
 end
 

@@ -63,7 +63,7 @@ test("diagnostics sections", function()
     -- cache sizes, hooks attached, coexisting addons detected), or with them out of order
     local names = {}
     for i, s in ipairs(NS.Diagnostics.Sections()) do names[i] = s[1] end
-    assertEqual(table.concat(names, ","), "identity,settings,state,data,caches,integrations,coexisting,skin,rejected")
+    assertEqual(table.concat(names, ","), "identity,settings,state,data,caches,integrations,coexisting,skin,timing,rejected")
     local text = flat(NS.DebugLog:BuildDiagnostics())
     for _, needle in ipairs({ "recipes: library=", "build=", "tooltipWarm=", "caches: known=", "tooltip memo=",
                               "shopping=", "tracked=", "tooltip hook=", "coexisting: ", "TomTom=", "Auctionator=",
@@ -145,4 +145,38 @@ test("debug console: titled TradeCraft - Debug (owner ruling 7); the report's ma
     assertTrue(text:find("Ka0s TradeCraft", 1, true) ~= nil,
         "the diagnostics markers are settings/system text: they keep C.BRAND:\n" .. text)
     assertTrue(text:find("TradeCraft - Debug", 1, true) == nil, "and never the window title")
+end)
+
+-- PL-R-TradeCraft MEASURE (performance-§13, LibKa0s#149): the Recipe tree's, the shopping list's and the
+-- tracker's opens each write one TIMING line in the debug console, `(first)` on the first, and the
+-- diagnostics' timing section counts them.
+test("diagnostics: the tree, shopping list and tracker opens write TIMING lines and the timing section counts them", function()
+    -- red under: an open with no timer (the owner cannot read its first-open ms in game), a bag
+    -- change writing a line, or no timing section in the report
+    local Env = dofile("tests/tree_env.lua")
+    local c = Env.setup(T)
+    local NS2 = c.NS
+    NS2.State.debug = true
+    local D = NS2.DebugLog
+    NS2.RecipeTree.ShowRecipe(990001)
+    assertTrue(D:FindLine("Recipe tree open (first): ") ~= nil, "the tree's first open")
+    NS2.RecipeTree.Hide()
+    NS2.RecipeTree.Show()
+    assertTrue(D:FindLine("Recipe tree open: ") ~= nil, "a reopen, no longer first")
+    NS2.ShoppingWindow.Show({})
+    assertTrue(D:FindLine("Shopping list open (first): ") ~= nil, "the shopping list's open")
+    NS2.db.char = NS2.db.char or { tracked = {} }
+    NS2.Tracker:Add(990304, 1)
+    assertTrue(D:FindLine("Tracker open (first): ") ~= nil, "the tracker's open")
+    local n = #D.buffer
+    c.bump()
+    local wrote = false
+    for i = n + 1, #D.buffer do
+        if tostring(D.buffer[i]):find("Tracker open", 1, true) then wrote = true end
+    end
+    assertFalse(wrote, "a bag change repaints the tracker with no TIMING line")
+    local text = flat(D:BuildDiagnostics())
+    assertTrue(text:find("Recipe tree open: 2x", 1, true) ~= nil, "the timing section counts the tree's opens:\n" .. text)
+    NS2.State.debug = false
+    c.done()
 end)

@@ -318,3 +318,33 @@ test("classify: an unlimited vendor beats a mob drop", function()
     assertEqual(primary(c, F.blade), "vendor/nil", "dropped, and the trainer sells it without a stock")
     c.done()
 end)
+
+-- PL-R-TradeCraft MEASURE (performance-§14, S-6): no addon code makes a ForeverDB load itself. The
+-- kit's test_foreverdb_loads catches LoadAddOn; this holds the library's own load calls: no
+-- LoadSources (retired), no LoadFull, and Available() only behind IsLoaded() in Classify's reader.
+test("classify: no open path calls a ForeverDB load directly (only the scheduler loads)", function()
+    -- red under: a LoadFull, a LoadSources, or a bare Available() call in the addon's code
+    local files = {}
+    for _, f in ipairs(T.loadedAddonFiles) do
+        local path = f:gsub("\\", "/")
+        if not path:find("^libs/") and path:find("%.lua$") then files[#files + 1] = path end
+    end
+    assertTrue(#files > 30, "the TOC's own files were read")
+    local bad = {}
+    for _, path in ipairs(files) do
+        local fh = assert(io.open(path, "rb"))
+        local n = 0
+        for line in fh:lines() do
+            n = n + 1
+            local code = line:gsub("%-%-.*$", "")
+            if code:find("LoadSources%s*%(") or code:find("[%.:]LoadFull%s*%(") then
+                bad[#bad + 1] = path .. ":" .. n .. ": " .. line
+            elseif code:find("[%.:]Available%s*%(") and not code:find("EllesmereProfessionsAvailable", 1, true) then
+                local behindIsLoaded = path == "modules/Classify.lua" and code:find("return %(F%.Available%(%)%) == true")
+                if not behindIsLoaded then bad[#bad + 1] = path .. ":" .. n .. ": " .. line end
+            end
+        end
+        fh:close()
+    end
+    assertEqual(#bad, 0, "direct ForeverDB loads:\n" .. table.concat(bad, "\n"))
+end)
