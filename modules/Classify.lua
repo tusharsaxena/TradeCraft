@@ -7,7 +7,9 @@ local _, NS = ...
 --   2. a gathering profession: "gathered" with subtype herb or mining (an object source whose name
 --      is in the gathering-node list), skinning, fishing (the category seed says Fish), or, with no
 --      such row, the item's category (Herb, Ore, Stone, Leather, Fish);
---   3. an UNLIMITED vendor: "vendor" (ForeverDB's vendorInfo entry with no `vendx` stock);
+--   3. an UNLIMITED vendor: "vendor" (ForeverDB's vendorInfo entry with no `vlim` limit; from
+--      ForeverDB minor 8 a purchase stack, `vendx`'s `s` or `vp`'s second field, is never a limit,
+--      PL-TC-146 / LibKa0s#146);
 --   4. a mob drop or a container: "gathered" with subtype drop / container;
 --   5. a limited vendor and nothing else: "vendor" (it is the item's one source, so buying it is
 --      still the way to get it; the shopping list caps it at the stock);
@@ -136,7 +138,8 @@ function Classify:Category(itemID)
 end
 
 -- Whether `src` names a vendor without a stock limit (a pre-minor-5 shape, vendors without
--- vendorInfo, counts every vendor as unlimited).
+-- vendorInfo, counts every vendor as unlimited). `limited` is ForeverDB minor 8's: a `vlim` row
+-- alone, never the purchase stack (PL-TC-146).
 local function unlimitedVendor(src)
     local info = src.vendorInfo
     if type(info) ~= "table" then return #(src.vendors or {}) > 0 end
@@ -307,13 +310,16 @@ local function addVendors(out, src)
     local F = fdb()
     for _, v in ipairs(src.vendorInfo or {}) do
         out[#out + 1] = { kind = "vendor", id = v.id, name = nameOf(F.NPC(v.id)), price = v.price,
-                          limited = v.limited == true, stock = v.stock }
+                          limited = v.limited == true, stock = v.stock, restock = v.restock,
+                          stack = v.stack }
     end
 end
 
 --- Every source ForeverDB names for the item, { { kind, id, name, chance, price, limited, stock,
---- zone }, ... } (kind "drop" | "object" | "container" | "vendor" | "skinning"; zone is the Mats
---- tree's to fill from Spots). {} when ForeverDB is readable and names none; nil when it is not.
+--- restock, stack, zone }, ... } (a vendor's limited, stock and restock from ForeverDB's `vlim`,
+--- its stack the purchase stack, minor 8; kind "drop" | "object" | "container" | "vendor" |
+--- "skinning"; zone is the caller's to fill from Spots). {} when ForeverDB is readable and names
+--- none; nil when it is not.
 --- @param itemID number
 --- @return table|nil
 function Classify:Sources(itemID)

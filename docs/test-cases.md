@@ -141,7 +141,7 @@ Total.
 - craft: the batched simulation crafts as the unit one did with two makers
 - craft: the real recipe table evaluates every recipe within budget
 
-### test_classify.lua (25)
+### test_classify.lua (28)
 
 - classify: crafted beats an unlimited vendor
 - classify: limited vendor does not win
@@ -167,6 +167,9 @@ Total.
 - classify: only an unlimited vendor is vendor
 - classify: only a limited vendor is still vendor (it is the one source)
 - classify: an unlimited vendor beats a mob drop
+- classify: PL-TC-146 a vendor with a purchase stack and no vlim row is unlimited
+- classify: PL-TC-146 a vlim row limits a vendor whatever its stack, and its restock is kept
+- classify: PL-TC-146 a vp-only vendor's stack comes from vp's second field
 - classify: no open path calls a ForeverDB load directly (only the scheduler loads)
 
 ### test_matcats.lua (7)
@@ -1133,7 +1136,7 @@ Total.
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
-| test_classify.lua | 25 |
+| test_classify.lua | 28 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
@@ -1186,4 +1189,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **924** |
+| **Total** | **927** |

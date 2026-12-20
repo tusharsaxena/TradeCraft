@@ -35,7 +35,7 @@ test("shopping: a gathered herb some vendor also sells is not to buy", function(
     -- on the list (the in-game Earthroot / Peacebloom / Silverleaf report)
     local c = setup({ edit = function(d)
         d.vend[I.herb] = { F.vendor, F.trainer }
-        d.vendx[F.vendor][I.herb] = { p = 20, s = 4 }
+        d.vlim[F.vendor][I.herb] = { 4, 600 }   -- limited (ForeverDB 8: `vlim` alone); the trainer is not
     end })
     c.NS.Shopping:Add(KIT, 1)
     assertTrue(c.entry(F.ore) ~= nil, "the ore is still to buy")

@@ -266,7 +266,7 @@ test("classify: a herb node plus a limited vendor is gathered", function()
         d.obj[F.crate] = { "Fixture Bloom" }
         d.odrop[F.pebble] = { F.crate, 5000 }
         d.vend[F.pebble] = { F.vendor }
-        d.vendx[F.vendor][F.pebble] = { p = 20, s = 4 }
+        d.vlim[F.vendor][F.pebble] = { 4, 600 }   -- ForeverDB 8: only `vlim` limits a vendor
     end)
     c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.pebble), "gathered/herb")
@@ -304,7 +304,7 @@ test("classify: only a limited vendor is still vendor (it is the one source)", f
     -- red under: a limited-only item falling through to "unknown"
     local c = setup("present", function(d)
         d.vend[F.pebble] = { F.vendor }
-        d.vendx[F.vendor][F.pebble] = { p = 20, s = 4 }
+        d.vlim[F.vendor][F.pebble] = { 4, 600 }   -- ForeverDB 8: only `vlim` limits a vendor
     end)
     c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.pebble), "vendor/nil")
@@ -316,6 +316,60 @@ test("classify: an unlimited vendor beats a mob drop", function()
     local c = setup("present")
     c.NS.ForeverDB.Available()
     assertEqual(primary(c, F.blade), "vendor/nil", "dropped, and the trainer sells it without a stock")
+    c.done()
+end)
+
+-- ── PL-TC-146 (LibKa0s#146): ForeverDB minor 8's corrected vendorInfo ─────────────────────────────
+-- Minors 5 to 7 read `vendx`'s `s`, the purchase stack (200 arrows, 5 water a purchase), as a stock
+-- limit, so every vendor selling in stacks counted as limited. Minor 8 takes the limit from `vlim`
+-- alone and exposes the stack as `stack`; TradeCraft's unlimitedVendor reads `limited`, so the fix
+-- lands through the library, and these cases hold it.
+
+test("classify: PL-TC-146 a vendor with a purchase stack and no vlim row is unlimited", function()
+    -- red under: the stack read as a limit (ForeverDB minors 5 to 7), so a stack vendor loses to a drop
+    local c = setup("present", function(d)
+        d.vend[F.blade] = { F.vendor }
+        d.vlim[F.vendor][F.blade] = nil          -- the vendor's `vendx` stack (5) stays
+        d.vendx[F.vendor][F.blade].s = 200       -- an arrows-sized stack
+    end)
+    c.NS.ForeverDB.Available()
+    assertEqual(primary(c, F.blade), "vendor/nil", "a stack is no limit: the vendor beats the drop")
+    local v = c.NS.Classify:Sources(F.blade)
+    local vendor
+    for _, s in ipairs(v) do if s.kind == "vendor" then vendor = s end end
+    assertEqual(vendor.limited, false)
+    assertNil(vendor.stock, "no stock count without a vlim row")
+    assertEqual(vendor.stack, 200, "the purchase stack is exposed")
+    c.done()
+end)
+
+test("classify: PL-TC-146 a vlim row limits a vendor whatever its stack, and its restock is kept", function()
+    -- red under: the limit, the stack or the restock read from the wrong field, or not carried by Sources
+    local c = setup("present", function(d) d.vend[F.blade] = { F.vendor } end)
+    c.NS.ForeverDB.Available()
+    assertEqual(primary(c, F.blade), "gathered/drop", "a limited vendor does not outrank the drop")
+    local list = c.NS.Classify:Sources(F.blade)
+    local vendor
+    for _, s in ipairs(list) do if s.kind == "vendor" then vendor = s end end
+    assertEqual(vendor.limited, true)
+    assertEqual(vendor.stock, 2, "the vlim count")
+    assertEqual(vendor.restock, 3600, "the vlim restock seconds")
+    assertEqual(vendor.stack, 5, "vendx's s is the stack, not the stock")
+    c.done()
+end)
+
+test("classify: PL-TC-146 a vp-only vendor's stack comes from vp's second field", function()
+    -- red under: vp's stack read as a limit, or not exposed
+    local c = setup("present")
+    c.NS.ForeverDB.Available()
+    local list = c.NS.Classify:Sources(F.blade)
+    local trainer
+    for _, s in ipairs(list) do if s.kind == "vendor" and s.id == F.trainer then trainer = s end end
+    assertEqual(trainer.limited, false, "the trainer has no vlim row")
+    assertEqual(trainer.stack, 1, "vp[trainer][blade] = { 1200, 1 }")
+    assertNil(trainer.restock)
+    local ranked = c.NS.Classify:RankVendors(list)
+    assertEqual(ranked[1].src.id, F.trainer, "the unlimited trainer ranks before the limited vendor")
     c.done()
 end)
 
