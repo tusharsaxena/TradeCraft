@@ -35,7 +35,7 @@ test("shopping: a gathered herb some vendor also sells is not to buy", function(
     -- on the list (the in-game Earthroot / Peacebloom / Silverleaf report)
     local c = setup({ edit = function(d)
         d.vend[I.herb] = { F.vendor, F.trainer }
-        d.vendx[F.vendor][I.herb] = { p = 20, s = 4 }
+        d.vlim[F.vendor][I.herb] = { 4, 600 }   -- limited (ForeverDB 8: `vlim` alone); the trainer is not
     end })
     c.NS.Shopping:Add(KIT, 1)
     assertTrue(c.entry(F.ore) ~= nil, "the ore is still to buy")
@@ -62,41 +62,70 @@ test("shopping: SHOP_ADD from the tree footer or a badge button adds through the
     c.done()
 end)
 
-test("shopping: an add is where the player asked, so it may load ForeverDB, never in combat", function()
+-- PL-R-TradeCraft SCHED (performance-§14): an add before the base ForeverDB is loaded asks for it,
+-- says so in chat and is queued; it lands on the FDB_LOADED a frame after the load, never in the
+-- click's frame, and in combat the load waits for the fight's end.
+test("shopping: an add before ForeverDB loads asks for it, queues the add and never loads in the click's frame", function()
+    -- red under: the old LoadSources (the base loaded in the click's frame), the add dropped, or it
+    -- landing twice
     local c = setup({ load = false })
-    c.m.inCombat = true
     c.NS.Shopping:Add(KIT, 1)
-    assertEqual(c.fdb.loads, 0, "no load in combat")
-    assertEqual(#c.NS.Shopping:List(), 0, "no vendor known without ForeverDB")
-    c.m.inCombat = false
-    c.NS.Shopping:Add(KIT, 1)
-    assertEqual(c.entry(F.ore).n, 3, "loaded on the click, out of combat")
-    c.done()
-end)
-
-test("shopping: an add refused in combat lands when combat ends", function()
-    -- red under: the refused add dropped (the chat line promises it waits), or replayed twice
-    local c = setup()
-    c.m.inCombat = true
-    c.NS.Shopping:Add(KIT, 1)
-    assertEqual(#c.NS.Shopping:List(), 0, "nothing added in combat")
-    c.m.inCombat = false
-    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(c.entry(F.ore).n, 3, "the waiting add lands once the fight ends")
-    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(c.fdb.loads, 0, "nothing loads in the click's frame")
+    assertEqual(#c.NS.Shopping:List(), 0, "queued, not yet listed")
+    local printed = c.m.__printed()
+    assertTrue(tostring(printed[#printed]):find(c.NS.L["Loading ForeverDB: the shopping list adds it next."], 1, true) ~= nil,
+        tostring(printed[#printed]))
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "the next frame loads it")
+    assertEqual(#c.NS.Shopping:List(), 0, "nothing lands in the load's frame")
+    c.m.__fireTimers()
+    assertEqual(c.entry(F.ore).n, 3, "the queued add lands a frame after the load")
+    c.m.__fireTimers()
     assertEqual(c.entry(F.ore).n, 3, "and only once")
     c.done()
 end)
 
-test("shopping: an add waiting on combat is dropped by the stand-down", function()
-    -- red under: the queue surviving a disable and landing after the addon comes back
+test("shopping: an add in combat before ForeverDB loads lands after the fight, once", function()
+    -- red under: a load in combat or in the PLAYER_REGEN_ENABLED frame, the add dropped (the chat
+    -- line promises it waits), or replayed twice
+    local c = setup({ load = false })
+    c.m.inCombat = true
+    c.NS.Shopping:Add(KIT, 1)
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 0, "no load in combat")
+    assertEqual(#c.NS.Shopping:List(), 0, "nothing added in combat")
+    c.m.inCombat = false
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertEqual(#c.NS.Shopping:List(), 0, "nothing in the event's own frame")
+    c.m.__fireTimers()
+    c.m.__fireTimers()
+    assertEqual(c.entry(F.ore).n, 3, "the waiting add lands once the fight ends")
+    c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    c.m.__fireTimers()
+    assertEqual(c.entry(F.ore).n, 3, "and only once")
+    c.done()
+end)
+
+test("shopping: with ForeverDB loaded, an add in combat lands at once", function()
+    -- red under: the old combat refusal kept with nothing left to load
     local c = setup()
+    c.m.inCombat = true
+    c.NS.Shopping:Add(KIT, 1)
+    assertEqual(c.entry(F.ore).n, 3)
+    c.done()
+end)
+
+test("shopping: an add waiting on the load is dropped by the stand-down", function()
+    -- red under: the queue surviving a disable and landing after the addon comes back
+    local c = setup({ load = false })
     c.m.inCombat = true
     c.NS.Shopping:Add(KIT, 1)
     c.NS.SetByPath("enabled", false)
     c.m.inCombat = false
     c.NS.SetByPath("enabled", true)
     c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    c.m.__fireTimers()
+    c.m.__fireTimers()
     assertEqual(#c.NS.Shopping:List(), 0, "the stand-down cleared the waiting add")
     c.done()
 end)

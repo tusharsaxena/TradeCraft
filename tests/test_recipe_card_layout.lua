@@ -19,7 +19,7 @@ test("recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are
     stubSkill(NS, T100, 110)
     stubPrices(NS, UNITS, 30)
     stubUse(m, "Restores fixture health.")
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     local roles, text = {}, NS.Skin.Text
     NS.Skin.Text = function(fs, role)
         roles[fs] = role
@@ -71,7 +71,7 @@ test("recipe card: a section's rows stripe every other row as the card list's, t
     stubSkill(NS, T100, 110)
     stubPrices(NS, UNITS, 30)
     stubUse(m, "Restores fixture health.")
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     local rows = {}
     local listRow = NS.Skin.ListRow
     NS.Skin.ListRow = function(b, state, ...)
@@ -314,7 +314,7 @@ test("reagent card: the icon header, then the Sources and Used in tabs, with no 
     local c = setup()
     local NS, L = c.NS, c.NS.L
     c.learn(I.dagger)
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     NS.RecipeTree.ShowRecipe(MIXED)
     local view = NS.RecipeTree.View()
     rowFor(view, F.blade).select:__fire("OnClick")
@@ -856,7 +856,7 @@ test("recipe card: every section head and row explains itself in a tooltip on ho
     local NS, L = c.NS, c.NS.L
     stubSkill(NS, T100, 110)
     stubPrices(NS, UNITS, 30)
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     NS.RecipeTree.ShowRecipe(MIXED)
     local view = NS.RecipeTree.View()
     view.srcPane:__setGeom(390, 2000)

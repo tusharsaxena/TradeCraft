@@ -7,6 +7,19 @@ local addonName, NS = ...
 
 local lib = LibStub and LibStub("LibKa0s-DebugLog-1.0", true)
 
+--- An open or transition timer (DebugLog 26's OpenTimer; PL-R-TradeCraft MEASURE): `t:Done()` writes
+--- one TIMING line in the debug console (`<label>[ (first)]: <ms> ms ... heap <+MB> MB`, over its
+--- budget said so: an open 50 ms, a transition 16 ms) and keeps the counts the diagnostics' timing
+--- section reports. Inert without the library's timer.
+--- @param label string
+--- @param kind string "open" | "transition"
+--- @return table
+function NS.OpenTimer(label, kind)
+    local D = NS.DebugLog
+    if type(D.OpenTimer) == "function" then return D:OpenTimer(label, kind) end
+    return { Mark = function() return nil end, Done = function() return nil end }
+end
+
 if not lib then
     -- Degrade, never error: every member the addon calls. SetEnabled still flips OUR flag and says
     -- so; what is lost is the window, said once. No formatter, no color code.
@@ -64,6 +77,16 @@ if not lib then
             end
             return n
         end,
+        -- DebugLog 26 (LibKa0s v1.137.0): no console, so no report fills a step at a time and no
+        -- open is timed; the timer answers an inert one so a host bracket still runs.
+        CancelReport    = function() return 0 end,
+        OpenTimer       = function()
+            return { Mark = function() return nil end, Done = function() return nil end }
+        end,
+        TimingNote      = noop,
+        Timings         = function() return {} end,
+        TimingSection   = noop,
+        WatchLongFrames = noop,
         Serialize       = function(_, v)
             return { NS.SafeToString(type(v) == "table" and "<table>" or v) }
         end,
@@ -99,6 +122,10 @@ NS.DebugLog = lib:New({
     title     = NS.L["%s - %s"]:format(NS.Constants.BRAND_SHORT, NS.L["Debug"]),
     font      = NS.Constants.FONT_MONO,
     slash     = NS.SLASH,
+    -- performance-§13: a report past REPORT_SYNC_LINES (the diagnostics report runs to some 110
+    -- lines) writes its header in the verb's frame and the rest a step a frame; the stand-down calls
+    -- CancelReport (core/TradeCraft.lua NS.StandDown).
+    stepReports = true,
 
     -- The flag stays the addon's, session-only (debug-logging-§5).
     isEnabled  = function() return NS.State.debug == true end,
@@ -134,6 +161,10 @@ NS.DebugLog = lib:New({
         TITLE_SUFFIX = "",   -- the title above already names the window (owner ruling 7)
     },
 })
+
+-- The long-frame watch (DebugLog 26, LibKa0s#149; performance-§13): a frame over 100 ms writes one
+-- `long frame:` line naming the last timed open. It runs only while logging is on.
+if type(NS.DebugLog.WatchLongFrames) == "function" then NS.DebugLog:WatchLongFrames(true) end
 
 NS.Debug         = NS.DebugLog.Debug
 NS.DebugOnce     = NS.DebugLog.DebugOnce

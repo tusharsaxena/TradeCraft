@@ -15,6 +15,20 @@ return function()
     -- The combat state a case sets (`m.inCombat = true`, or the factory's `inCombat` opt).
     M.inCombat = false
     M.InCombatLockdown = function() return M.inCombat == true end
+    -- The kit's __fireEvent reaches AceEvent registrations only. LibKa0s-ForeverDB-1.0's load
+    -- scheduler and LibKa0s-Stepper-1.0's idle queue hear PLAYER_ENTERING_WORLD and
+    -- PLAYER_REGEN_ENABLED on raw frames of their own, so a case's fired event reaches those frames
+    -- too, when they are registered for it, after the addon's handlers (PL-R-TradeCraft SCHED).
+    local fireAce = M.__fireEvent
+    M.__fireEvent = function(event, ...)
+        local ran = fireAce(event, ...)
+        local fdb = M.LibStub and M.LibStub("LibKa0s-ForeverDB-1.0", true)
+        local st = M.LibStub and M.LibStub("LibKa0s-Stepper-1.0", true)
+        for _, f in ipairs({ fdb and fdb.__loadFrame, st and st.__idleFrame, st and st.__combatFrame }) do
+            if f and f.IsEventRegistered and f:IsEventRegistered(event) then f:__fire("OnEvent", event, ...) end
+        end
+        return ran
+    end
     M.YES, M.NO = "Yes", "No"
     M.StaticPopupDialogs = {}
     M.__popups = {}

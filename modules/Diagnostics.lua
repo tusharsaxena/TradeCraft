@@ -146,6 +146,11 @@ function NS.Diagnostics.Sections()
         { "integrations", integrations },
         { "coexisting", coexisting },
         { "skin", skin },
+        -- each timed open's count, first, last and largest ms (DebugLog 26; PL-R-TradeCraft MEASURE)
+        { "timing", function(out)
+            local fn = NS.DebugLog.TimingSection
+            if type(fn) == "function" then return fn(out) end
+        end },
         { "rejected", rejected },
     }
 end

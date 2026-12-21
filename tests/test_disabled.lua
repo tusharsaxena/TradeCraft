@@ -106,6 +106,16 @@ local function bringUp()
     local skinLib = M.LibStub("LibKa0s-Skin-1.0", true)
     local retry = skinLib and skinLib.__euiEventFrame
     if retry then retry:__fire("OnEvent", "PLAYER_LOGIN") end
+    -- LibKa0s v1.137.0: the ForeverDB load scheduler's frame and the stepper's idle frame are the
+    -- library's, and each hears PLAYER_ENTERING_WORLD until it first fires; the client fires it once,
+    -- before a player can reach the enabled toggle.
+    local fdbLib = M.LibStub("LibKa0s-ForeverDB-1.0", true)
+    local stepLib = M.LibStub("LibKa0s-Stepper-1.0", true)
+    for _, f in ipairs({ fdbLib and fdbLib.__loadFrame or false, stepLib and stepLib.__idleFrame or false }) do
+        if f and f.__frameEvents and f.__frameEvents.PLAYER_ENTERING_WORLD then
+            f:__fire("OnEvent", "PLAYER_ENTERING_WORLD")
+        end
+    end
     enable()
     NS.db.profile.skin.pickerSeen = true
     NS.addon:OnEnable()
@@ -546,7 +556,7 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     local c = Core.new(T, { mock = function(m) professionsWindow(m, P) installSources(m, held) end })
     local TC, m = c.NS, c.m
     local fdb = FDBK.install(m, { preset = "present", client = "forever" })
-    TC.Classify:LoadSources()
+    TC.ForeverDB.Available()
     TC.MAT_CATEGORIES[I.ore] = "Ore"
     c.bags[I.ore] = 3
     c.learn(I.smelt)

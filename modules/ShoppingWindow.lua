@@ -567,10 +567,13 @@ end
 function SW.Show(a, b)
     if NS.IsStoodDown() then return end
     local matches = (a == SW) and b or a
+    local open = not SW.IsShown()
+    local timer = NS.OpenTimer(open and "Shopping list open" or "Shopping list show", open and "open" or "transition")
     if not frame then build() end
     lay(entries(matches))
     place()   -- after the rows: a folded window stands by the top its rows give it
     NS.FadeShow(frame)   -- FF-2: fades in, or reverses a fade-out under way
+    timer:Done()
 end
 
 --- Re-read the list and the merchant (a buy, a list change) while the window is open.

@@ -7,7 +7,9 @@ local _, NS = ...
 --   2. a gathering profession: "gathered" with subtype herb or mining (an object source whose name
 --      is in the gathering-node list), skinning, fishing (the category seed says Fish), or, with no
 --      such row, the item's category (Herb, Ore, Stone, Leather, Fish);
---   3. an UNLIMITED vendor: "vendor" (ForeverDB's vendorInfo entry with no `vendx` stock);
+--   3. an UNLIMITED vendor: "vendor" (ForeverDB's vendorInfo entry with no `vlim` limit; from
+--      ForeverDB minor 8 a purchase stack, `vendx`'s `s` or `vp`'s second field, is never a limit,
+--      PL-TC-146 / LibKa0s#146);
 --   4. a mob drop or a container: "gathered" with subtype drop / container;
 --   5. a limited vendor and nothing else: "vendor" (it is the item's one source, so buying it is
 --      still the way to get it; the shopping list caps it at the stock);
@@ -17,11 +19,16 @@ local _, NS = ...
 -- Earthroot, Peacebloom and Silverleaf badged "Vendor"). An unlimited vendor does outrank a mob drop
 -- or a container, so a vendor good with a stray drop row (Empty Vial, Weak Flux) stays "Vendor".
 --
--- NOTHING HERE LOADS ForeverDB. Its sources are read only once the base addon is loaded (by
--- Classify:LoadSources, which the Recipe tree and the reagent badges call where the player asked for
--- them, or by another addon); until then, and whenever ForeverDB is missing, fails to load or is
--- reshaped, Primary falls back to the recipe table and the item's category (Herb, Ore, Stone,
--- Leather and Fish count as gathered) and Sources answers nil. So a tooltip hover never loads it.
+-- NOTHING HERE LOADS ForeverDB. LibKa0s-ForeverDB-1.0's load scheduler does (performance-§14,
+-- LibKa0s#150): Classify.Schedule, at every stand-up, asks for the idle load a few seconds after the
+-- loading screen, out of combat, once a session shared with every other addon; Classify:RequestSources,
+-- which the Recipe tree, the reagent badges and the shopping list's add call where the player asked
+-- for sources, asks for the next safe frame. Neither loads in the caller's frame, and every load this
+-- addon asked for is followed, a frame later, by one FDB_LOADED(ok, reason, which). Its sources are
+-- read only once the base addon is loaded (by the scheduler or by another addon); until then, and
+-- whenever ForeverDB is missing, fails to load or is reshaped, Primary falls back to the recipe
+-- table and the item's category (Herb, Ore, Stone, Leather and Fish count as gathered) and Sources
+-- answers nil. So a tooltip hover never loads it.
 -- The same category fallback closes the ForeverDB path too: an item its rows do not place (no
 -- curated node, no rows at all) still answers by its category, so loading ForeverDB never turns a
 -- herb badge into "unknown".
@@ -46,12 +53,80 @@ local function sourcesReady()
     return (F.Available()) == true
 end
 
---- Load the base ForeverDB addon (its first lookup), where the player asked for sources. Refused in
---- combat (the load is a 12 MB hitch); answers whether sources can be read now.
+-- ── the load scheduler (LibKa0s-ForeverDB-1.0 8.2.1, performance-§14) ─────────────────────────
+
+local HOST = NS.Constants.BRAND
+local asked = { base = false, full = false }   -- a request of ours is in flight, per load
+-- A ForeverDB_Full load that failed (not for combat), its reason: asked for once a session. The
+-- library's FullStatus() still answers "available" after a failed load (only LoadFull keeps the
+-- answer), so without this latch every FDB_LOADED(false) redrew the open tree, which asked again.
+local fullFailed = nil
+
+-- One FDB_LOADED per load this addon asked for, a frame after it (the scheduler's onDone).
+local function told(which)
+    return function(ok, reason)
+        asked[which] = false
+        if which == "full" and ok ~= true and reason ~= "combat" then fullFailed = tostring(reason) end
+        NS.Debug("Data", "ForeverDB %s: %s %s", which, tostring(ok), tostring(reason))
+        if NS.bus then NS.bus:SendMessage(NS.MSG.FDB_LOADED, ok == true, reason, which) end
+    end
+end
+
+--- This addon's wish (every stand-up; `false` at the stand-down): the base idle after the loading
+--- screen, ForeverDB_Full only when the Recipe tree asks (the tree.fullDB setting decides whether it
+--- asks). A stood-down addon withdraws it, so it never makes the idle load happen.
+--- @param on boolean
+function Classify.Schedule(on)
+    local F = fdb()
+    if type(F.ScheduleLoad) ~= "function" then return end
+    if on then
+        F.ScheduleLoad{ host = HOST, moment = "idle", full = "use" }
+    else
+        F.ScheduleLoad{ host = HOST, moment = "never", full = "never" }
+    end
+end
+
+--- Ask for the base ForeverDB (or, `full`, ForeverDB_Full) where the player asked for sources: never
+--- in this frame. Answers whether that data can be read now; when it cannot, the scheduler loads it
+--- on the next safe frame (out of combat) and FDB_LOADED follows a frame after the load.
+--- @param full boolean|nil
 --- @return boolean
-function Classify:LoadSources()
-    if NS.Compat.InCombatLockdown() then return false end
-    return (fdb().Available()) == true
+function Classify:RequestSources(full)
+    local F, which = fdb(), full and "full" or "base"
+    if full then
+        if F.FullStatus() == "loaded" then return true end
+        if fullFailed then return false end   -- failed once this session: never asked again
+    elseif sourcesReady() then
+        return true
+    end
+    if asked[which] or type(F.RequestLoad) ~= "function" then return false end
+    local ok, how = F.RequestLoad{ host = HOST, full = full and true or nil, onDone = told(which) }
+    asked[which] = ok == true and how ~= "loaded"
+    if ok and how == "loaded" then return true end
+    return false
+end
+
+--- Whether a base load this addon asked for is on its way (armed for a later frame or waiting for
+--- combat's end): the Recipe tree and the badges read "Loading sources…" meanwhile. Read per node
+--- in a model build, so it reads this file's own flag, never LoadStats' fresh tables.
+--- @return boolean
+function Classify:SourcesLoading()
+    return asked.base == true and not fdb().IsLoaded()
+end
+
+--- Whether a ForeverDB_Full load this addon asked for is on its way (armed, or waiting for combat's
+--- end): the Recipe tree's loadPending (diagnostics) reads it with SourcesLoading.
+--- @return boolean
+function Classify:FullLoading()
+    return asked.full == true and fdb().FullStatus() ~= "loaded"
+end
+
+--- The note a reagent with no source reads before ForeverDB is readable: "Loading sources…" while a
+--- load is on its way, else "Source needs ForeverDB".
+--- @return string
+function Classify:NoSourcesNote()
+    if self:SourcesLoading() then return NS.L["Loading sources…"] end
+    return NS.L["Source needs ForeverDB"]
 end
 
 --- An item's mat category when it is a mat at all (in the seed, or a trade good), else nil: what
@@ -76,7 +151,8 @@ function Classify:Category(itemID)
 end
 
 -- Whether `src` names a vendor without a stock limit (a pre-minor-5 shape, vendors without
--- vendorInfo, counts every vendor as unlimited).
+-- vendorInfo, counts every vendor as unlimited). `limited` is ForeverDB minor 8's: a `vlim` row
+-- alone, never the purchase stack (PL-TC-146).
 local function unlimitedVendor(src)
     local info = src.vendorInfo
     if type(info) ~= "table" then return #(src.vendors or {}) > 0 end
@@ -247,13 +323,16 @@ local function addVendors(out, src)
     local F = fdb()
     for _, v in ipairs(src.vendorInfo or {}) do
         out[#out + 1] = { kind = "vendor", id = v.id, name = nameOf(F.NPC(v.id)), price = v.price,
-                          limited = v.limited == true, stock = v.stock }
+                          limited = v.limited == true, stock = v.stock, restock = v.restock,
+                          stack = v.stack }
     end
 end
 
 --- Every source ForeverDB names for the item, { { kind, id, name, chance, price, limited, stock,
---- zone }, ... } (kind "drop" | "object" | "container" | "vendor" | "skinning"; zone is the Mats
---- tree's to fill from Spots). {} when ForeverDB is readable and names none; nil when it is not.
+--- restock, stack, zone }, ... } (a vendor's limited, stock and restock from ForeverDB's `vlim`,
+--- its stack the purchase stack, minor 8; kind "drop" | "object" | "container" | "vendor" |
+--- "skinning"; zone is the caller's to fill from Spots). {} when ForeverDB is readable and names
+--- none; nil when it is not.
 --- @param itemID number
 --- @return table|nil
 function Classify:Sources(itemID)
@@ -266,3 +345,10 @@ function Classify:Sources(itemID)
     for _, s in ipairs(fdb().SkinnedFrom(itemID)) do add(out, "skinning", s.id, s.name, s.chance) end
     return out
 end
+
+-- ── wiring: the wish at every stand-up, withdrawn at the stand-down ─────────────────────────────
+
+NS.STAND_UP = NS.STAND_UP or {}
+NS.STAND_UP[#NS.STAND_UP + 1] = function() Classify.Schedule(true) end
+NS.STAND_DOWN = NS.STAND_DOWN or {}
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() Classify.Schedule(false) end

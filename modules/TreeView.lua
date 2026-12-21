@@ -35,13 +35,14 @@ local addonName, NS = ...
 -- screen are painted (a row past the fit, after the pane shrank, is hidden). The source lines are
 -- pooled the same way and scroll by the mouse wheel on their own offset.
 --
--- FOREVERDB (the plan's M5 *First open*). The first time a view with a root is open, the base
--- ForeverDB is loaded (NS.Classify:LoadSources) and, while tree.fullDB is "tree", ForeverDB_Full
--- (NS.ForeverDB.LoadFull), once a session each. Never in combat (Review Focus 3): the load waits for
--- PLAYER_REGEN_ENABLED, then every open view rebuilds (through FDB_LOADED(ok, reason) when Full was
--- loaded, directly when only the base was). A view asks on every rebuild while its host is on
--- screen (a cheap no-op once loaded), so a view closed before the fight ended loads when it is shown
--- again. A view with no root loads nothing, and nothing here runs from a tooltip.
+-- FOREVERDB (the plan's M5 *First open*; performance-§14, PL-R-TradeCraft SCHED). A view with a root
+-- that finds the base ForeverDB unloaded, or ForeverDB_Full unloaded while tree.fullDB is "tree",
+-- ASKS for it (NS.Classify:RequestSources) and paints what it has: a reagent with no source reads
+-- "Loading sources…". LibKa0s-ForeverDB-1.0's scheduler loads it on a later frame, out of combat
+-- (in combat it waits for the fight's end and loads on a frame after it, never in the event), the
+-- base and Full each in a frame of its own; FDB_LOADED then rebuilds every open view. Nothing loads
+-- in an open's frame. A view asks on every rebuild while its host is on screen (a cheap no-op once
+-- loaded or asked). A view with no root asks for nothing, and nothing here runs from a tooltip.
 --
 -- REFRESHES. BAGS_CHANGED, KNOWN_CHANGED and FDB_LOADED rebuild every open view; a successful
 -- ITEM_DATA_LOAD_RESULT for an item a view is waiting on rebuilds that view once on the next frame
@@ -59,7 +60,6 @@ local Compat = NS.Compat
 local bracket = NS.PerfBracket   -- one `key` perf bracket (core/PerfSetup.lua)
 
 local views = {}                  -- every view Create made, in order
-local data = { base = false, full = false, pending = false }   -- the session's ForeverDB loads
 
 local View = {}
 View.__index = View
@@ -70,39 +70,23 @@ local function clampQty(n)
     return math.max(1, math.min(math.floor(tonumber(n) or 1), TREE.QTY_MAX))
 end
 
--- ── ForeverDB, on the first open ────────────────────────────────────────────────────────────
+-- ── ForeverDB, asked for on the first open ────────────────────────────────────────────────
 
 local refreshOpen   -- forward: the wiring below
 
-local function loadNow()
-    data.pending = false
-    local fresh = false
-    if not data.base then
-        data.base, fresh = true, true
-        NS.Classify:LoadSources()
-    end
-    if not data.full and NS.GetSetting("tree.fullDB") == "tree" then
-        data.full = true
-        local ok, reason = NS.ForeverDB.LoadFull()
-        NS.Debug("Tree", "ForeverDB_Full: %s %s", tostring(ok), tostring(reason))
-        NS.bus:SendMessage(NS.MSG.FDB_LOADED, ok == true, reason)   -- every open view rebuilds
-        return
-    end
-    if fresh then refreshOpen() end   -- the base alone: no FDB_LOADED, so redraw here
-end
-
---- The first open's loads (see the header): out of combat at once, else at PLAYER_REGEN_ENABLED.
+--- Ask for the sources a view with a root reads (see the header): the base, and Full while
+--- tree.fullDB is "tree". Never loads in this frame.
 function TV.EnsureSources()
-    if data.base and (data.full or NS.GetSetting("tree.fullDB") ~= "tree") then return end
-    if Compat.InCombatLockdown() then
-        data.pending = true
-        return
-    end
-    loadNow()
+    local C_ = NS.Classify
+    local baseReady = C_:RequestSources()
+    if baseReady and NS.GetSetting("tree.fullDB") == "tree" then C_:RequestSources(true) end
 end
 
---- Whether a load waits for the fight to end (diagnostics).
-function TV.LoadPending() return data.pending end
+--- Whether a load the tree asked for is on its way, the base's or ForeverDB_Full's (diagnostics).
+function TV.LoadPending()
+    local C_ = NS.Classify
+    return C_:SourcesLoading() or C_:FullLoading()
+end
 
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
 
@@ -222,7 +206,7 @@ function TV.SourcesFor(node)
     makerLines(out, node)
     local src = node.itemID and NS.Classify:Sources(node.itemID)
     if not src then
-        if node.kind ~= "crafted" then add(out, L["Source needs ForeverDB"]) end
+        if node.kind ~= "crafted" then add(out, NS.Classify:NoSourcesNote()) end
         return out
     end
     local before = #out
@@ -834,19 +818,7 @@ local function queueRefresh(view)
 end
 
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
-NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnTreeRegen" }
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnTreeItemData" }
-
--- The fight ended: the first open's loads, if one waited and a view with a root is still open.
-function NS.addon:OnTreeRegen()
-    if not data.pending then return end
-    for _, v in ipairs(views) do
-        if v.rootSpec and v:IsOpen() then
-            loadNow()
-            return
-        end
-    end
-end
 
 --- One repaint of `view`'s detail pane next frame (the card's late data), its lines built again. A
 --- late-data callback queues rather than repaints, so one the client runs at once cannot re-enter the
@@ -900,7 +872,6 @@ end
 
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    data.pending = false
     NS.TreeModel:ResetRequests()
     for _, v in ipairs(views) do v.queued, v.detailQueued, v.cardWaiting = false, false, nil end
 end

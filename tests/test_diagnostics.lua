@@ -41,12 +41,29 @@ test("diagnostics: the data section reads ForeverDB's state without loading it",
     assertTrue(fake.loads == 0, "the report loaded ForeverDB " .. tostring(fake.loads) .. " time(s)")
 end)
 
+test("diagnostics: each ForeverDB load's time and memory, and this addon's idle wish (performance-§14)", function()
+    -- red under: no ScheduleLoad at the stand-up (the library prints no load line), or a load the
+    -- report cannot account for (PL-R-TradeCraft SCHED)
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local fake
+    local NS2, _, m = T.enableAddon{ mock = function(mm) fake = FDB.install(mm, { preset = "present", client = "forever" }) end }
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("ForeverDB load: moment=idle", 1, true) ~= nil, text)
+    NS2.Classify:RequestSources()
+    m.__fireTimers()
+    assertEqual(fake.loads, 1, "the scheduler loaded the base")
+    text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("base [%d]+ ms %+[%d.]+ MB %(use%)") ~= nil or text:find("base %+[%d.]+ MB %(use, no clock%)") ~= nil,
+        "the base load's time and memory:\n" .. text)
+    fake.restore()
+end)
+
 test("diagnostics sections", function()
     -- red under: a report without the design's sections (ForeverDB status, the recipe table's build,
     -- cache sizes, hooks attached, coexisting addons detected), or with them out of order
     local names = {}
     for i, s in ipairs(NS.Diagnostics.Sections()) do names[i] = s[1] end
-    assertEqual(table.concat(names, ","), "identity,settings,state,data,caches,integrations,coexisting,skin,rejected")
+    assertEqual(table.concat(names, ","), "identity,settings,state,data,caches,integrations,coexisting,skin,timing,rejected")
     local text = flat(NS.DebugLog:BuildDiagnostics())
     for _, needle in ipairs({ "recipes: library=", "build=", "tooltipWarm=", "caches: known=", "tooltip memo=",
                               "shopping=", "tracked=", "tooltip hook=", "coexisting: ", "TomTom=", "Auctionator=",
@@ -66,7 +83,9 @@ test("diagnostics: the caches and the recipe table are read, never built", funct
     local text = flat(NS2.DebugLog:BuildDiagnostics())
     assertEqual(fake.builds, 0, "the report built the recipe index")
     assertTrue(text:find("tooltipWarm=false count=unknown", 1, true) ~= nil, text)
-    m.__fireTimers()   -- the stand-up's next frame: the tooltip warms the index out of combat
+    m.__fireEvent("PLAYER_ENTERING_WORLD")   -- the idle slot: the tooltip warms the index out of combat
+    m.__fireTimers()
+    m.__fireTimers()
     text = flat(NS2.DebugLog:BuildDiagnostics())
     assertTrue(text:find("tooltipWarm=true count=7", 1, true) ~= nil, "once warm, the count is read: " .. text)
     fake.restore()
@@ -126,4 +145,58 @@ test("debug console: titled TradeCraft - Debug (owner ruling 7); the report's ma
     assertTrue(text:find("Ka0s TradeCraft", 1, true) ~= nil,
         "the diagnostics markers are settings/system text: they keep C.BRAND:\n" .. text)
     assertTrue(text:find("TradeCraft - Debug", 1, true) == nil, "and never the window title")
+end)
+
+-- PL-R-TradeCraft MEASURE (performance-§13, LibKa0s#149): the Recipe tree's, the shopping list's and the
+-- tracker's opens each write one TIMING line in the debug console, `(first)` on the first, and the
+-- diagnostics' timing section counts them.
+test("diagnostics: the tree, shopping list and tracker opens write TIMING lines and the timing section counts them", function()
+    -- red under: an open with no timer (the owner cannot read its first-open ms in game), a bag
+    -- change writing a line, or no timing section in the report
+    local Env = dofile("tests/tree_env.lua")
+    local c = Env.setup(T)
+    local NS2 = c.NS
+    NS2.State.debug = true
+    local D = NS2.DebugLog
+    NS2.RecipeTree.ShowRecipe(990001)
+    assertTrue(D:FindLine("Recipe tree open (first): ") ~= nil, "the tree's first open")
+    NS2.RecipeTree.Hide()
+    NS2.RecipeTree.Show()
+    assertTrue(D:FindLine("Recipe tree open: ") ~= nil, "a reopen, no longer first")
+    NS2.ShoppingWindow.Show({})
+    assertTrue(D:FindLine("Shopping list open (first): ") ~= nil, "the shopping list's open")
+    NS2.db.char = NS2.db.char or { tracked = {} }
+    NS2.Tracker:Add(990304, 1)
+    assertTrue(D:FindLine("Tracker open (first): ") ~= nil, "the tracker's open")
+    local n = #D.buffer
+    c.bump()
+    local wrote = false
+    for i = n + 1, #D.buffer do
+        if tostring(D.buffer[i]):find("Tracker open", 1, true) then wrote = true end
+    end
+    assertFalse(wrote, "a bag change repaints the tracker with no TIMING line")
+    local text = flat(D:BuildDiagnostics())
+    assertTrue(text:find("Recipe tree open: 2x", 1, true) ~= nil, "the timing section counts the tree's opens:\n" .. text)
+    NS2.State.debug = false
+    c.done()
+end)
+
+-- PL-R-TradeCraft review (performance-§13, "a long console report is written in steps"): a report
+-- past REPORT_SYNC_LINES (100), such as a long /tc probe, fills a step a frame, and the stand-down
+-- stops a fill still running. (The library's RunDiagnostics writes in the verb's frame whatever the
+-- descriptor says: docs/performance.md records it as a deviation.)
+test("diagnostics: a long report fills a step a frame and the stand-down stops it", function()
+    -- red under: no stepReports on the console (every line in the verb's frame), or no
+    -- CancelReport at the stand-down
+    local NS2, _, m = T.enableAddon{}
+    local D = NS2.DebugLog
+    local n = D:Report("Probe", "long", function(out)
+        for i = 1, 150 do out(("line %d"):format(i)) end
+    end)
+    assertTrue(n > 100, "the report is long: " .. tostring(n))
+    assertTrue(D.__reportPending() > 0, "the rest is still to write after the verb's frame")
+    m.__fireTimers()
+    NS2.SetByPath("enabled", false)
+    assertEqual(D.__reportPending(), 0, "the stand-down stopped the fill")
+    NS2.SetByPath("enabled", true)
 end)

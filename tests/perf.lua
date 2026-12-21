@@ -191,6 +191,38 @@ local function professions(m, ids, inits)
     }
 end
 
+local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
+local function vendorData()
+    local D, F = FDBK.fixture(), FDBK.IDS
+    for id = 990600, 990799 do
+        D.vend[id] = { F.vendor, F.trainer }
+        D.vp[F.vendor][id] = { 20 + (id % 7), 1 }
+        D.vp[F.trainer] = D.vp[F.trainer] or {}
+        D.vp[F.trainer][id] = { 25 + (id % 5), 1 }
+    end
+    return D
+end
+local function mapFake(m)
+    m.CreateVector2D = function(x, y) return { x = x, y = y } end
+    m.C_Map = {
+        GetBestMapForUnit = function() return FDBK.IDS.mapA end,
+        GetPlayerMapPosition = function() return { GetXY = function() return 0.3, 0.4 end } end,
+        GetMapInfo = function(map) return { name = "Perf Map " .. map } end,
+    }
+end
+
+-- ── the frame budgets (performance-§13): tests/perf_budgets.lua, one `budget:` line a check ──
+-- First, and never shortened by --iters: a check's bytes depend on what the one Lua state ran before it
+-- (compiled chunks and interned strings are shared by every instance), so the budgets run on a fresh
+-- state in a fixed order and their deterministic figures are the same under every flag.
+
+local overBudget = dofile("tests/perf_budgets.lua")({
+    T = T, Core = Core, FDBK = FDBK, PB = dofile("tests/_kit/perf_budget.lua"), HELD = HELD,
+    heldSlots = heldSlots, bagFake = bagFake, categorize = categorize, passRecipes = passRecipes,
+    vendorData = vendorData, mapFake = mapFake, professions = professions,
+})
+print("")
+
 -- ── the scenarios ───────────────────────────────────────────────────────────────────────────
 
 -- The scaffold's two: the Recipe tree window and the mats bar on test mode's sample.
@@ -312,26 +344,6 @@ end
 -- before each repaint, so Craft:Owned's memo misses on every row.
 -- `fdb` ("warm" or "miss") installs the ForeverDB fake with every reagent sold by the fixture's two
 -- vendors and loads it; "miss" drops RC.Profit's memo before each repaint.
-local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
-local function vendorData()
-    local D, F = FDBK.fixture(), FDBK.IDS
-    for id = 990600, 990799 do
-        D.vend[id] = { F.vendor, F.trainer }
-        D.vp[F.vendor][id] = { 20 + (id % 7), 1 }
-        D.vp[F.trainer] = D.vp[F.trainer] or {}
-        D.vp[F.trainer][id] = { 25 + (id % 5), 1 }
-    end
-    return D
-end
-local function mapFake(m)
-    m.CreateVector2D = function(x, y) return { x = x, y = y } end
-    m.C_Map = {
-        GetBestMapForUnit = function() return FDBK.IDS.mapA end,
-        GetPlayerMapPosition = function() return { GetXY = function() return 0.3, 0.4 end } end,
-        GetMapInfo = function(map) return { name = "Perf Map " .. map } end,
-    }
-end
-
 local function rowsScenario(name, iters, withHoldings, miss, fdbMode)
     local ids = {}
     for i = 0, 199 do ids[#ids + 1] = 990100 + i end
@@ -349,7 +361,7 @@ local function rowsScenario(name, iters, withHoldings, miss, fdbMode)
     if fdbMode then
         mapFake(m)
         fdb = FDBK.install(m, { preset = "present", client = "forever", data = vendorData() })
-        assert(NS.Classify:LoadSources(), name .. ": ForeverDB readable")
+        assert(NS.ForeverDB.Available(), name .. ": ForeverDB readable")
         NS.Compat.ItemSellPrice = function() return 75 end   -- the made items cached
         local src = NS.Classify:Sources(990600)
         assert(src and #src >= 2, name .. ": a reagent's two vendors")
@@ -465,5 +477,9 @@ end
 
 if pinFailed then
     io.stderr:write("zero-overhead pin FAILED: " .. pinFailed .. "\n")
+    os.exit(1)
+end
+if overBudget > 0 then
+    io.stderr:write(("frame budgets: %d check(s) over (see the budget: lines)\n"):format(overBudget))
     os.exit(1)
 end

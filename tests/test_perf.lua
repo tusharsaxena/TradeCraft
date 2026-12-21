@@ -115,6 +115,14 @@ test("perf: tests/perf.lua runs the plan's scenarios", function()
                             "haveMatsPassOn", "bracketOff", "bracketAbsent" }) do
         assertTrue(json:find('"scenario":"' .. name .. '"', 1, true) ~= nil, "scenario " .. name .. " in:\n" .. text)
     end
+    -- the frame budgets (performance-§13, tests/perf_budgets.lua): a check per window open,
+    -- transition, repaint, report, test mode's start and stepped build, every one within its ceilings
+    for _, name in ipairs({ "treeFirstOpen", "treeSelect", "treeUsedInTab", "treeQty", "treeFloat", "treeMatView",
+                            "shopFirstOpen", "trackerRecheck11", "chooserFirstOpen", "flyoutFirstOpen",
+                            "settingsItemsFirst", "reportDiagnostics", "testModeStart", "haveMatsPass" }) do
+        assertTrue(text:find("budget: " .. name .. " %a+ ok ") ~= nil, "budget check " .. name .. " ok in:\n" .. text)
+    end
+    assertTrue(text:find("budget: %d+ checks, 0 over") ~= nil, "no budget check over in:\n" .. text)
 end)
 
 test("perf: the perf window reads TradeCraft - Perf (owner ruling 7)", function()

@@ -22,7 +22,7 @@ under pcall) to every handler of a shared event.
 | Event | Handler | Module |
 |---|---|---|
 | `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder, `bar.show` "out of combat only" and the combat alpha) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
-| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnBadgesRegen` (the deferred first-use ForeverDB load, if the recipe details still show), then `OnTreeRegen` (the Recipe tree's deferred first-open loads, if a tree with a root is still open), then `OnShoppingRegen` (the shopping-list adds refused in combat, each replayed once), then `OnChoiceRegen` (the profession window chooser a combat start held back asks again, R9-TC4) | `modules/MatsBar.lua`, `modules/ReagentBadges.lua`, `modules/TreeView.lua`, `modules/Shopping.lua`, `modules/ProfessionChoice.lua` |
+| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnChoiceRegen` (the profession window chooser a combat start held back asks again, R9-TC4). No ForeverDB load runs here: LibKa0s-ForeverDB-1.0's scheduler hears combat's end itself and loads on a later frame (PL-R-TradeCraft SCHED) | `modules/MatsBar.lua`, `modules/ProfessionChoice.lua` |
 | `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
@@ -62,9 +62,13 @@ and unregistered by the stand-down.
   `KNOWN_CHANGED`. `Evaluate` skips the simulation once the bags make one craft (the pip needs no
   more), so the tracker and the tree's action bar ask `NS.Craft:Possible(recipe)` instead: every craft
   possible with sub-crafts, memoized under the same key.
-- **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded, and loads it
-  only from `LoadSources()` (out of combat), which the Recipe tree and the reagent badges call where the
-  player asked for sources (the badges: the first recipe selected in a session). Otherwise the badge falls back to the recipe table and the item's mat
+- **Classification.** `NS.Classify` reads ForeverDB only while the base addon is loaded and never
+  loads it itself. `Classify.Schedule` asks LibKa0s-ForeverDB-1.0's scheduler for the idle load at every
+  stand-up (base idle, Full on use; `never` at the stand-down), and `Classify:RequestSources(full)`
+  asks for the next safe frame where the player asked for sources: the Recipe tree, the reagent badges,
+  the shopping list's add. A frame after each load it asked for, it sends `FDB_LOADED(ok, reason,
+  which)`. `SourcesLoading()` is true between an ask and the load, and `NoSourcesNote()` reads
+  "Loading sources…" then, "Source needs ForeverDB" otherwise. Until the base is loaded the badge falls back to the recipe table and the item's mat
   category, and `Sources` answers nil. A tooltip hover never loads it. `Primary` ranks crafted first,
   then gathered by a profession (a herb or mining node, skinning, or a Herb/Ore/Stone/Leather/Fish
   category), then an unlimited vendor, then a mob drop or container, then a limited-stock vendor only
@@ -182,9 +186,9 @@ and unregistered by the stand-down.
   frame (while it shows), the optional reagents (while they show) or the Reagents block, and once
   more on the next frame, since Auctionator builds its frame in its own `Init` hook.
 - **ForeverDB.** The first refresh with a recipe (the player selected it, with the window open)
-  calls `NS.Classify:LoadSources()` once a session. In combat it is refused and marked pending;
-  `PLAYER_REGEN_ENABLED` runs it and repaints if the recipe details still show. Until then the badges
-  fall back to the recipe table and the category. `NS.MSG.FDB_LOADED` (ForeverDB_Full loaded by the
+  calls `NS.Classify:RequestSources()`; the scheduler loads the base on a later safe frame (after
+  combat, in combat). Until then the badges fall back to the recipe table and the category, and the
+  detail line reads "Loading sources…". `NS.MSG.FDB_LOADED` (the base, or ForeverDB_Full asked by the
   Recipe tree) repaints the recipe on screen, so prices and kinds follow the wider data, and a skin
   switch recolors every badge (`NS.SkinPaint`).
 - **Detail line.** Hovering a badge shows its best source through LibKa0s-Tooltip-1.0: the vendor on
@@ -315,11 +319,12 @@ and unregistered by the stand-down.
   thresholds.
   Nothing is stored and nothing loads ForeverDB; the paint runs inside the `tree` bracket. Test mode's
   card is `NS.TestMode.CardSample()`.
-- **First open.** The first time a view with a root is open: `NS.Classify:LoadSources()` and, while
-  `tree.fullDB` is "tree", `NS.ForeverDB.LoadFull()`, then `FDB_LOADED(ok, reason)`; once a session.
-  With only the base loaded the open views are redrawn directly. In combat both wait for
-  `PLAYER_REGEN_ENABLED`. Every rebuild of a view on screen asks again (a no-op once loaded), so a
-  view closed before the fight ended loads when it is shown again. A view with no root loads nothing.
+- **First open.** A view with a root asks `NS.Classify:RequestSources()` (`TV.EnsureSources`) and,
+  once the base is in while `tree.fullDB` is "tree", `RequestSources(true)` for ForeverDB_Full. The
+  scheduler loads each on a later frame of its own, never the open's and never in combat, and each
+  `FDB_LOADED` redraws the open views. Until then a reagent with no source reads "Loading sources…".
+  Every rebuild of a view on screen asks again (a no-op once loaded or asked). A view with no root
+  asks nothing.
 - **One window, two placements** (v0.2.0's M2). `NS.RecipeTree` is one window, always a child of
   UIParent. Once Blizzard_Professions loads it builds a 1x1 follower frame parented to
   ProfessionsFrame. `Placement()` is "docked" while `tree.dock` is on and the follower is visible,
@@ -473,10 +478,10 @@ and unregistered by the stand-down.
   on its own (a `TOOLTIP_DATA_UPDATE` refresh re-runs the item fill and the post calls) appends them
   again from the same post call, still with no block. An uncached item reads "Loading item N" and is
   asked for once a session (`NS.TreeModel:Request`).
-- **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: `NS.Classify:LoadSources()` (the
-  click is where the player asked; in combat it says the add waits and queues it, replayed once on
-  `PLAYER_REGEN_ENABLED` and dropped by the stand-down; without ForeverDB that the list
-  needs it), then the recipe's tree at qty crafts, built to every sub-recipe level
+- **Shopping list.** `SHOP_ADD(recipeID, qty)` → `NS.Shopping:Add`: with ForeverDB not yet loaded it
+  asks `NS.Classify:RequestSources()` (the click is where the player asked), says so in chat ("Loading
+  ForeverDB: the shopping list adds it next.", or the combat line) and queues the add, replayed once
+  on `FDB_LOADED` and dropped by the stand-down; without ForeverDB it says the list needs it; then the recipe's tree at qty crafts, built to every sub-recipe level
   (`NS.Craft.MAX_DEPTH`, never the Recipe tree's display `tree.depth`, which would drop the vendor
   mats under a capped crafted reagent), and the GROSS need of its vendor leaves (a held or
   unlearned crafted reagent not looked through), summed into `char.shopping` by item (`need`, each

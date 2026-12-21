@@ -101,7 +101,7 @@ local function sourceItems(view, m)
         end
     end
     if m.status then
-        out[#out + 1] = { message = true, text = m.status == "noFdb" and L["Source needs ForeverDB"] or L["No source recorded"] }
+        out[#out + 1] = { message = true, text = m.status == "noFdb" and NS.Classify:NoSourcesNote() or L["No source recorded"] }
     end
     return out
 end

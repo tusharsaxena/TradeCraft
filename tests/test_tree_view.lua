@@ -63,7 +63,7 @@ test("tree view: select lists the node's sources, grouped by kind, best first", 
         reagents = { [F.blade] = 1 } }
     local c = setup({ recipes = recipes })
     local NS, L = c.NS, c.NS.L
-    NS.Classify:LoadSources()
+    NS.ForeverDB.Available()
     NS.RecipeTree.ShowRecipe(990950)
     local view = NS.RecipeTree.View()
     local row = rowFor(view, F.blade)
@@ -90,6 +90,8 @@ test("tree view: missing preset shows needs-ForeverDB note", function()
         local c = setup({ preset = preset })
         local NS, L = c.NS, c.NS.L
         assertTrue(pcall(NS.RecipeTree.ShowRecipe, I.dagger), preset .. ": opens")
+        c.m.__fireTimers()   -- a load asked for and failed: FDB_LOADED(false) redraws the tree
+        c.m.__fireTimers()
         local view = NS.RecipeTree.View()
         local herb = rowFor(view, I.herb)
         assertEqual(herb.node.note, L["Source needs ForeverDB"], preset .. ": the herb's note")
@@ -103,35 +105,84 @@ end)
 
 -- ── ForeverDB ───────────────────────────────────────────────────────────────────────────────
 
-test("tree view: no Full load in combat", function()
-    -- red under: LoadFull called in combat, no retry when the fight ends, or no FDB_LOADED after it
+-- PL-R-TradeCraft SCHED (performance-§14): the first open asks; LibKa0s-ForeverDB-1.0's scheduler
+-- loads the base and ForeverDB_Full on later frames, each in a frame of its own, never in the open's.
+
+test("tree view: no load in combat; the base and Full load on frames after the fight ends", function()
+    -- red under: LoadFull called in combat, a load in the PLAYER_REGEN_ENABLED frame, no retry when
+    -- the fight ends, or no FDB_LOADED after it
     local c = setup({ full = "present" })
     local NS, m = c.NS, c.m
     m.inCombat = true
     NS.RecipeTree.ShowRecipe(I.dagger)
+    m.__fireTimers()
     assertEqual(c.fdb.fullLoads, 0, "nothing loads in combat")
     assertEqual(c.fdb.loads, 0, "not even the base")
     assertTrue(c.got.FDB_LOADED == nil, "no FDB_LOADED yet")
     m.inCombat = false
     m.__fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(c.fdb.fullLoads, 1, "the fight ended: Full loads once")
+    assertEqual(c.fdb.loads + c.fdb.fullLoads, 0, "nothing in the event's own frame")
+    for _ = 1, 4 do m.__now = m.__now + 0.05; m.__fireTimers() end
+    assertEqual(c.fdb.loads, 1, "the base, a frame after the fight")
+    assertEqual(c.fdb.fullLoads, 1, "then Full, once")
     assertTrue(c.got.FDB_LOADED ~= nil and c.got.FDB_LOADED[1][1] == true, "FDB_LOADED(true)")
     NS.RecipeTree.Hide()
     NS.RecipeTree.ShowRecipe(I.potion)
+    m.__fireTimers()
     assertEqual(c.fdb.fullLoads, 1, "once a session")
     c.done()
 end)
 
-test("tree view: the first open loads Full out of combat; fullDB never loads only the base", function()
-    -- red under: LoadFull at file load or login, or Full loaded against the player's setting
+-- PL-R-TradeCraft review: a Full load that failed is asked for once a session, so an open tree does
+-- not rebuild every second frame; loadPending covers a Full load waiting for the fight's end.
+test("tree view: a failed ForeverDB_Full load is not asked for again by the open tree", function()
+    -- red under: FDB_LOADED(false) redrawing the tree, the redraw asking for Full again, forever
+    local c = setup({ full = "reshaped" })
+    local m = c.m
+    c.NS.RecipeTree.ShowRecipe(I.dagger)
+    for _ = 1, 12 do m.__now = m.__now + 0.05; m.__fireTimers() end
+    local fulls = 0
+    for _, p in ipairs(c.got.FDB_LOADED or {}) do if p[3] == "full" then fulls = fulls + 1 end end
+    assertEqual(fulls, 1, "one FDB_LOADED for Full, then no more asks")
+    c.done()
+end)
+
+test("tree view: loadPending is true while a Full load waits for the fight's end", function()
+    -- red under: TV.LoadPending reading only the base request
+    local c = setup({ full = "present" })
+    local m = c.m
+    c.NS.ForeverDB.Available()
+    m.inCombat = true
+    c.NS.RecipeTree.ShowRecipe(I.dagger)
+    m.__fireTimers()
+    assertEqual(c.fdb.fullLoads, 0, "nothing in combat")
+    assertTrue(c.NS.TreeView.LoadPending(), "Full is on its way")
+    c.done()
+end)
+
+test("tree view: the first open loads nothing in its frame, then the base and Full in frames of their own; fullDB never asks only for the base", function()
+    -- red under: a load in the open's frame (the audit's stacked 0.5-1.5 s first open), the base and
+    -- Full sharing a frame, or Full loaded against the player's setting
     local c = setup({ full = "present", noLoad = true })
+    local m = c.m
     assertEqual(c.fdb.fullLoads, 0, "nothing at login")
     c.NS.RecipeTree.ShowRecipe(I.dagger)
-    assertEqual(c.fdb.fullLoads, 1, "the tree's first open")
+    assertEqual(c.fdb.loads + c.fdb.fullLoads, 0, "nothing in the open's frame")
+    assertEqual(rowFor(c.NS.RecipeTree.View(), I.herb).node.note, c.NS.L["Loading sources…"], "the herb reads Loading sources…")
+    for i = 1, 4 do
+        local before = c.fdb.loads + c.fdb.fullLoads
+        m.__now = m.__now + 0.05
+        m.__fireTimers()
+        assertTrue(c.fdb.loads + c.fdb.fullLoads - before <= 1, "one load a frame at most (frame " .. i .. ")")
+    end
+    assertEqual(c.fdb.loads, 1, "the base")
+    assertEqual(c.fdb.fullLoads, 1, "and Full")
+    assertTrue(rowFor(c.NS.RecipeTree.View(), I.herb).node.note ~= c.NS.L["Loading sources…"], "and the tree is redrawn")
     c.done()
     local c2 = setup({ full = "present" })
     c2.NS.SetByPath("tree.fullDB", "never")
     c2.NS.RecipeTree.ShowRecipe(I.dagger)
+    for _ = 1, 4 do c2.m.__now = c2.m.__now + 0.05; c2.m.__fireTimers() end
     assertEqual(c2.fdb.fullLoads, 0, "never: Full stays unloaded")
     assertEqual(c2.fdb.loads, 1, "the base still loads for sources")
     c2.done()
@@ -176,24 +227,25 @@ end)
 -- ── review fixes (M5) ───────────────────────────────────────────────────────────────────────
 
 test("tree view: fullDB never, the base load deferred by combat redraws the tree", function()
-    -- red under: the base loaded at PLAYER_REGEN_ENABLED with nothing told to repaint
+    -- red under: the base loaded after the fight with nothing told to repaint
     local c = setup({ full = "present" })
     local NS, m, L = c.NS, c.m, c.NS.L
     NS.SetByPath("tree.fullDB", "never")
     m.inCombat = true
     NS.RecipeTree.ShowRecipe(I.dagger)
     local view = NS.RecipeTree.View()
-    assertEqual(rowFor(view, I.herb).node.note, L["Source needs ForeverDB"], "nothing loaded yet")
+    assertEqual(rowFor(view, I.herb).node.note, L["Loading sources…"], "nothing loaded yet: on its way")
     m.inCombat = false
     m.__fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(c.fdb.loads, 1, "the base loads once the fight ends")
-    assertTrue(rowFor(view, I.herb).node.note ~= L["Source needs ForeverDB"], "and the tree is redrawn")
+    m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "the base loads a frame after the fight ends")
+    m.__fireTimers()
+    assertTrue(rowFor(view, I.herb).node.note ~= L["Loading sources…"], "and the tree is redrawn")
     c.done()
 end)
 
-test("tree view: a view opened in combat and closed before it ends loads when it is shown again", function()
-    -- red under: the deferred load dropped because no view was open at PLAYER_REGEN_ENABLED, and a
-    -- reopen on the same root going through Refresh without asking for the loads
+test("tree view: a view opened in combat and closed before it ends still gets its load", function()
+    -- red under: the ask dropped because no view was open when the fight ended
     local c = setup({ full = "present" })
     local NS, m = c.NS, c.m
     m.inCombat = true
@@ -201,10 +253,11 @@ test("tree view: a view opened in combat and closed before it ends loads when it
     NS.RecipeTree.Hide()
     m.inCombat = false
     m.__fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(c.fdb.loads + c.fdb.fullLoads, 0, "nothing open: nothing loads yet")
+    m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "the base the open asked for loads after the fight")
     NS.RecipeTree.Show()
-    assertEqual(c.fdb.loads, 1, "the reopen loads the base")
-    assertEqual(c.fdb.fullLoads, 1, "and Full")
+    for _ = 1, 3 do m.__now = m.__now + 0.05; m.__fireTimers() end
+    assertEqual(c.fdb.fullLoads, 1, "and the reopen asks for Full")
     c.done()
 end)
 

@@ -90,19 +90,75 @@ the first bag scan), and the order alternates scenario by scenario:
 **Compare within one run.** `--iters n` runs every scenario n times; `tests/test_perf.lua` runs it
 once with `--iters 1` inside the gate, as a smoke of the runner and the pin, never as a timing.
 
+**Frame budgets (performance-§13).** Before that table, `tests/perf.lua` runs `tests/perf_budgets.lua`:
+36 checks through the kit's `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run
+exits 1 when any is over. Wall clock (the largest iteration, or the largest step) is held to the owner's
+budgets times the kit's machine factor of 2: a first open 50 ms, a transition, a repaint or any other
+frame 16 ms, one step of stepped work 5 ms. The deterministic figures are held strictly to the file's
+`CEIL` rows, the largest of fifteen runs plus about 2%: bytes allocated (gross, the collector
+stopped), client API calls, frames created, and per check the rows painted, ForeverDB loads, AceGUI
+widgets or report lines. The budgets run first on the fresh Lua state and never take `--iters`, because
+a check's bytes depend on what the one state ran before it (compiled chunks and interned strings are
+shared by every instance).
+
+| Surface | Checks |
+|---|---|
+| Recipe tree | `treeFirstOpen` (frame, chrome, panes and the first root over a five-deep chain), `treeRepaint`, `treeHide`, `treeReopen`, `treeSelect` (a reagent and the root in turn), `treeUsedInTab` (a reagent 150 recipes use) and `treeSourcesTab`, `treeNodeFold`, `treeQty`, `treeDetailsFold`, `treeFloat`, `treeDock`, `treeMinimize`, `treeMatView`, `treeBagRebuild` (the rebuild a bag change makes while it is open) |
+| Shopping list | `shopAddFirst` (the first add), `shopFirstOpen` (on `MERCHANT_SHOW`), `shopRepaint`, `shopReopen` |
+| Tracker | `trackerFirstOpen` (the first Track builds the HUD), `trackerAdd`, `trackerRecheck11` (a bag change with 11 recipes tracked), `trackerRepaint`, `trackerBandFold` |
+| Chooser, mats bar | `chooserFirstOpen`; `flyoutFirstOpen`, `flyoutReopen`, `barRelayout200` (the grid over 200 held items) |
+| Settings | the Mats bar page's two host-built tabs: `settingsItemsFirst` (first draw), `settingsOrderTab`, `settingsItemsTab` |
+| Reports, test mode | `reportDiagnostics` (`/tc diagnostics`, which walks the saved variables), `reportProbe` (`/tc probe`); `testModeStart` (`/tc test`; there is no simulator) |
+| Stepped, index | `haveMatsPass` (the Have mats pass, a slice a frame, on a clock that reads 0.1 ms more at every client call, so the slice count is the same on every run); `recipeIndexWarm` (the recipe index build, one call: the idle slot's warm since STEP + IDLE) |
+
+The perf-loads run's fixes (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`, step 3,
+PL-R-TradeCraft), before and after, ForeverDB mocked:
+
+| Item | Check | Before | After |
+|---|---|---|---|
+| SCHED | `treeFirstOpen` | 2 ForeverDB loads in the open's frame (the base and Full stacked; in game estimated 0.5-1.5 s) | 0: the open asks, and the scheduler loads each in a later frame of its own |
+| SCHED | `shopAddFirst` | 1 load in the click's frame, about 20,600 bytes | 0: the add is queued and lands a frame after the load; 1,468 bytes |
+| STEP + IDLE | the recipe index warm | the stand-up's next timer, the frame after login (6.9 ms, 1.1 MB offline) | LibKa0s-Stepper-1.0's idle slot, a few seconds after the loading screen, out of combat (still one call: see the deviations below) |
+| CACHE | `trackerRecheck11` | 148 API calls, about 158,600 bytes (a full relayout) | 44 calls, 119,441 bytes (the shape kept, lines repainted in place) |
+| CACHE | `trackerRepaint` | 104 calls, about 110,000 bytes | 0 calls, 3,931 bytes (the memo answers, nothing moved) |
+| MEASURE | the tree, shopping list and tracker opens | no in-game timing | one TIMING line each in `/tc debug`, the diagnostics' timing section, the long-frame watch |
+
+The scenarios fire the loading screen before the tree's and the tracker's first opens, as the client
+does, so the idle work (the base load and the index warm) is out of those opens' frames.
+`testModeStart` measures about 16 ms offline (163 frames on its first start) and
+`reportDiagnostics` writes 110 lines in one frame, over the library's `REPORT_SYNC_LINES` (100): see
+the deviations below. The console sets `stepReports = true` (core/DebugLogSetup.lua), so a `D:Report`
+past 100 lines (a long `/tc probe`) fills a step a frame, and the stand-down calls `D:CancelReport()`.
+
+## Deviations from the perf-loads fix list
+
+Items of Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/01_AUDIT.md` section 5 that could
+not be finished in this addon, each with its reason (performance-§13/§14):
+
+| Item | What is left | Why | Re-check trigger |
+|---|---|---|---|
+| Report verbs (S-1) | `/tc diagnostics` writes its 110 to 112 lines in the verb's frame (`reportDiagnostics`, within the 16 ms frame budget offline). | LibKa0s-DebugLog-1.0's `RunDiagnostics` (v1.137.0) appends the whole report in the caller's frame whatever `stepReports` says; only `D:Report` fills in steps. The addon cannot step it without patching `libs/`. | A LibKa0s release whose `RunDiagnostics` honors `stepReports`: nothing to change here, the descriptor already sets it. |
+| STEP + IDLE (audit row 4, X-4) | The recipe index build is still one call: about 6.9 ms and 1.1 MB offline (`recipeIndexWarm`), estimated 10-20 ms in the client. It now runs in LibKa0s-Stepper-1.0's idle slot (`WhenIdle`: a few seconds after the loading screen, out of combat, never in a load's frame, once a session), no longer on the stand-up's next timer. | LibKa0s-Recipes-1.0 (v1.137.0, `docs/api/Recipes/version-2.1.1-docs.md`) has no stepped build: its index is built whole by the first lookup, so no host can cut it into 5 ms steps without patching `libs/`, which this repo never does. X-4 names it library work (PL-LK-147 measured it, and no stepped `PrepareIndexes` was added to Recipes). | A LibKa0s release with a stepped Recipes index build: drive it from the same idle job through `lib.Stepper`. |
+
 ## Data addons
 
-What the two optional data addons cost (clients-§11). TradeCraft never loads either at login, at
-file load, in `OnInitialize` or `OnEnable`, or from a tooltip hover; both load on first use, out of
-combat, through `LibKa0s-ForeverDB-1.0`.
+What the two optional data addons cost (clients-§11, performance-§14). TradeCraft never loads either
+itself: LibKa0s-ForeverDB-1.0's load scheduler does, never in combat, never in the frame of an open,
+a hover, a key or a tooltip, and never in the login, loading-screen or combat's-end frame.
+`Classify.Schedule` asks at every stand-up for the idle load (`ScheduleLoad{ moment = "idle", full =
+"use" }`) and withdraws the wish at the stand-down. `Classify:RequestSources` asks for the next safe
+frame where the player asked for sources: the tree, the badges, the shopping list's add. Each load's
+ms and MB are in `/tc diagnostics` (the library's `ForeverDB load:` line), and
+`modules/Classify.lua` sends one `FDB_LOADED` a frame after every load it asked for.
 
 | Addon | Size on disk | When it loads | Memory added |
 |---|---|---|---|
-| ForeverDB | about 12 MB (clients-§11) | the first recipe selected (the reagent badges) or the first Recipe tree opened, through the adapter's `Available()` | unmeasured until an in-game capture records it |
-| ForeverDB_Full | about 20 MB of Lua in 7 files (Ka0sAddonsCommonTasks `docs/2026-11-25-ITEM_SEARCH_ROUND3/03_SPEC.md` §1.4) | the first Recipe tree opened in a session, through the adapter's `LoadFull()` alone; `tree.fullDB = "never"` keeps it unloaded for good | unmeasured until an in-game capture records it |
+| ForeverDB | about 17.5 MB (the perf-loads audit, 2026-12-19; an installed copy reads 18 MB) | idle, about five seconds after the loading screen, once a session, shared with every addon; sooner, on the next safe frame, when a recipe is shown, the Recipe tree opens on a root or a shopping-list add is made first | the owner measured about 128 MB in 0.5 s (2026-12-18); `/tc diagnostics` reads it per session |
+| ForeverDB_Full | about 34 MB of Lua in 7 files (the perf-loads audit, 2026-12-19; an installed copy reads 34 MB) | asked for by the first Recipe tree opened on a root, loaded on a later frame than the base's and the open's; `tree.fullDB = "never"` keeps it unloaded for good | the library's docs give about 210 MB in 0.85 s (2026-12-18); `/tc diagnostics` reads it per session |
 
-Neither size was measured on an install from this repo; both are the figures the collection
-recorded. Every lookup answers from the base rows while Full is not loaded, so no feature needs it.
+Both sizes are the perf-loads audit's (Ka0sAddonsCommonTasks
+`docs/2026-12-19-PERF_LOADS_WINDOWS/inputs/audit/TradeCraft.md`), which an installed copy matches
+(`du`, 2026-12-20); the earlier 12 MB and 20 MB figures were low. Every lookup answers from the base rows while Full is not loaded, so no feature needs it.
 
 ## Capture
 
@@ -120,8 +176,10 @@ list shows and the addon stands up, so a closed window costs nothing. Every reco
 `BAGS_CHANGED` per burst of `BAG_UPDATE_DELAYED`), a learned-recipe change, a setting, a test-mode or
 combat edge, a selected recipe, a merchant visit or a tooltip fill (memoized). A tree draws only while
 it is open, the recipe list's rows and Have mats pass run only while the list is shown, and the
-tooltip in combat keeps to its cheap lines. ForeverDB is loaded at most twice a session, each out of
-combat and each where the player asked for sources: the base on the first recipe selected (the
-reagent badges) or the first tree opened, ForeverDB_Full on the first tree opened (unless
-`tree.fullDB` is "never"). A tooltip hover never loads it. In-game captures live in
+tooltip in combat keeps to its cheap lines. ForeverDB is loaded at most twice a session, by the
+library's scheduler, each out of combat and in a frame of its own: the base idle after the loading
+screen (or on the next safe frame after a recipe, a tree or an add asked first), ForeverDB_Full
+after the first tree opened asked for it (unless `tree.fullDB` is "never"). A tooltip hover never
+loads it. The recipe index is warmed in the idle slot, and the tracker repaints in place when its
+shape is unchanged (*Data addons* above, *Frame budgets*). In-game captures live in
 [perf-analysis/README.md](perf-analysis/README.md); none has been taken.

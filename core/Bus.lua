@@ -71,7 +71,8 @@ NS.MSG = Bus.Catalog(addonName, {
     -- modules/Shopping.lua (the plan's M7), when an entry is added or removed, or the bags lowered
     -- what is left to buy; the shopping window repaints on it. No payload.
     SHOP_CHANGED      = "Ka0s_TradeCraft_ShopChanged",
-    -- modules/TreeView.lua, after the Recipe tree's LoadFull() answered. Payload: ok (boolean), reason.
+    -- modules/Classify.lua, a frame after a ForeverDB load this addon asked LibKa0s-ForeverDB-1.0's
+    -- scheduler for (RequestLoad's onDone). Payload: ok (boolean), reason, which ("base" | "full").
     FDB_LOADED        = "Ka0s_TradeCraft_ForeverDBLoaded",
     -- modules/ReagentBadges.lua, the schematic's "Recipe tree ›" button (the plan's M4); the Recipe tree
     -- (modules/RecipeTree.lua RT.ToggleFromButton) shows that recipe, or hides when it already

@@ -130,8 +130,9 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   three-line name can touch it), the buttons under Auctionator's frame
   when it shows, else under the optional reagents or the Reagents block. Their fit on WoW Forever,
   beside Auctionator and ItemTree, is smoke rows BADGES-1 and BADGES-3.
-- The first recipe selected in a session loads the base ForeverDB addon (some 12 MB, a short hitch),
-  out of combat; in combat it waits for the fight to end. A badge's best source is its tooltip, not
+- The base ForeverDB addon (some 17.5 MB) loads through LibKa0s-ForeverDB-1.0's scheduler, idle a
+  few seconds after the loading screen, or on the next safe frame after the first recipe selected
+  before that; in combat it waits for the fight to end. A badge's best source is its tooltip, not
   a line of text, because the slot has no room for one.
 - The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
   closed repaints nothing and starts no pass; reopening it repaints and passes again.

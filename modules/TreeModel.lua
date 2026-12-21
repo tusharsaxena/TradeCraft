@@ -37,7 +37,8 @@ local _, NS = ...
 -- users for the status line (`usedCount`, `usedKnown`). It rolls up nothing.
 --
 -- Nothing here loads ForeverDB: Primary and Sources read it only while it is loaded, and without it
--- a node that is not crafted reads "Source needs ForeverDB" (Review Focus 5). A vendor's price is
+-- a node that is not crafted reads "Source needs ForeverDB", or "Loading sources…" while a load this
+-- addon asked for is on its way (Review Focus 5; NS.Classify:NoSourcesNote). A vendor's price is
 -- NS.Prices.Vendor's (modules/Prices.lua, v0.2.0's M5), read at call time.
 
 NS.TreeModel = NS.TreeModel or {}
@@ -114,7 +115,7 @@ end
 -- The note of a node that is not crafted: its source kind, or why there is none.
 local function sourceNote(node)
     local src = NS.Classify:Sources(node.itemID)
-    if not src then return L["Source needs ForeverDB"] end
+    if not src then return NS.Classify:NoSourcesNote() end
     if node.kind == "vendor" then
         local price = NS.Prices.Vendor(node.itemID, src)
         return price and L["Vendor · %s"]:format(NS.Format.Money(price)) or L["Vendor"]

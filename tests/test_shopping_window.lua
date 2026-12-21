@@ -539,12 +539,15 @@ test("shopping: SHOP_ADD that adds nothing opens no list", function()
     c.bags[F.ore] = 3                 -- the bags hold all the kit needs
     c.NS.bus:SendMessage(c.NS.MSG.SHOP_ADD, KIT, 1)
     assertFalse(c.NS.ShoppingWindow.IsShown(), "nothing left to buy: no list")
-    c.bags[F.ore] = 0
+    c.done()
+    c = setup({ load = false })       -- ForeverDB not loaded yet: the add waits on its load
     c.m.inCombat = true
     c.NS.bus:SendMessage(c.NS.MSG.SHOP_ADD, KIT, 1)
     assertFalse(c.NS.ShoppingWindow.IsShown(), "waiting on combat: no list yet")
     c.m.inCombat = false
     c.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    c.m.__fireTimers()
+    c.m.__fireTimers()
     assertTrue(c.NS.ShoppingWindow.IsShown(), "the add lands after the fight, and the list opens then")
     c.done()
 end)

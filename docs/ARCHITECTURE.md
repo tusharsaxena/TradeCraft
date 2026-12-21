@@ -165,9 +165,9 @@ opened that window, so nothing was aliased, removed or added (pinned by `tests/t
 ## Event Subscriptions
 
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
-the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the reagent badges' first-use
-ForeverDB load deferred from combat; the Recipe tree's deferred first-open loads; the shopping-list
-adds refused in combat; the profession window chooser held back by combat),
+the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the profession window chooser held back by combat; no
+ForeverDB load runs here since the perf-loads run: LibKa0s-ForeverDB-1.0's scheduler hears combat's
+end itself and loads on a later frame, `docs/performance.md` *Data addons*),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
 `GET_ITEM_INFO_RECEIVED` (the hovered mats-bar slot's item tooltip refills when its item arrives),
 `MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo and the recipe card's kept gathered zones drop), `BAG_UPDATE_DELAYED` (the bag

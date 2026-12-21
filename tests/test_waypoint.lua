@@ -41,7 +41,7 @@ local function setup(opts)
     local c = Core.new(T, { mock = function(m) maps(m, P) end })
     c.P = P
     c.fdb = FDBK.install(c.m, { preset = "present", client = "forever" })
-    if opts.load ~= false then c.NS.Classify:LoadSources() end
+    if opts.load ~= false then c.NS.ForeverDB.Available() end
     function c.done()
         c.fdb.restore()
         c.fake.restore()

@@ -108,7 +108,9 @@ local function professions(m, opts)
 end
 
 -- A fresh instance with the fake SchematicForm and the ForeverDB fake under `preset` (`edit(data)`
--- changes the database first).
+-- changes the database first). ForeverDB is loaded up front, as the scheduler's idle load leaves it
+-- (`opts.noLoad` leaves it unloaded, for the cases about asking for it; a case started in combat
+-- cannot load it).
 local function setup(opts)
     opts = opts or {}
     local P
@@ -119,6 +121,7 @@ local function setup(opts)
     local data = FDBK.fixture()
     if opts.edit then opts.edit(data) end
     c.fdb = FDBK.install(c.m, { preset = opts.preset or "present", client = "forever", data = data })
+    if not opts.noLoad then c.NS.ForeverDB.Available() end
     c.NS.MAT_CATEGORIES[I.herb] = "Herb"
     c.P = P
     function c.done()
@@ -350,37 +353,50 @@ test("reagent badges: re-anchors below Auctionator frame when present", function
     c.done()
 end)
 
-test("reagent badges: no load in combat; deferred", function()
-    -- red under: LoadSources called in combat, or the first use forgotten after the fight
+test("reagent badges: no load in combat; asked, loaded a frame after the fight, then repainted", function()
+    -- red under: a load in combat or in the PLAYER_REGEN_ENABLED frame, the ask forgotten after the
+    -- fight, or no repaint once ForeverDB widened (PL-R-TradeCraft SCHED)
     local c, P = setup({ inCombat = true })
     local m, L = c.m, c.NS.L
     local ore = P.slot(F.ore)
+    P.form.IsVisible = function() return true end
     P.select(I.dagger)
+    m.__fireTimers()
     assertEqual(c.fdb.loads, 0, "nothing loads in combat")
     assertTrue(badge(c, ore) ~= L["Vendor · %s"]:format("60c"), "the badge falls back meanwhile")
-    m.InCombatLockdown = function() return false end
+    m.inCombat = false
     m.__fireEvent("PLAYER_REGEN_ENABLED")
-    assertEqual(c.fdb.loads, 1, "the load runs once the fight ends")
+    assertEqual(c.fdb.loads, 0, "nothing in the event's own frame")
+    m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "the load runs a frame after the fight ends")
+    m.__fireTimers()
     assertEqual(badge(c, ore), L["Vendor · %s"]:format("60c"), "and the badges repaint with sources")
-    m.__fireEvent("PLAYER_REGEN_ENABLED")
     P.select(I.dagger)
+    m.__fireTimers()
     assertEqual(c.fdb.loads, 1, "once a session")
     c.done()
 end)
 
-test("reagent badges: the first selected recipe loads ForeverDB, a hover never does", function()
-    -- red under: a load from the badge's tooltip (in combat or out of it), or from a stand-up with no
-    -- recipe chosen
-    local c, P = setup({ inCombat = true })
+test("reagent badges: a shown recipe asks for ForeverDB and never loads it in its frame; a hover never asks", function()
+    -- red under: a load in the schematic's Init frame (the audit's first-open hitch), or an ask or a
+    -- load from the badge's tooltip
+    local c, P = setup({ noLoad = true })
+    local F_ = c.NS.ForeverDB
+    local asks, real = 0, F_.RequestLoad
+    F_.RequestLoad = function(...) asks = asks + 1 return real(...) end
     local slot = P.slot(I.bar)
     P.select(I.dagger)
+    assertEqual(asks, 1, "the selection asks")
+    assertEqual(c.fdb.loads, 0, "nothing loads in its frame")
     detail(c, slot)
-    assertEqual(c.fdb.loads, 0, "the hover in combat did not load it")
-    c.m.InCombatLockdown = function() return false end
+    assertEqual(asks, 1, "the hover does not ask")
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "the next frame loads it, once")
     detail(c, slot)
-    assertEqual(c.fdb.loads, 0, "nor a hover out of combat, ForeverDB still unloaded")
     P.select(I.dagger)
-    assertEqual(c.fdb.loads, 1, "the next selection out of combat does, once")
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "and never again")
+    F_.RequestLoad = real
     c.done()
 end)
 
