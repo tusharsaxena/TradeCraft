@@ -125,19 +125,20 @@ PL-R-TradeCraft), before and after, ForeverDB mocked:
 
 The scenarios fire the loading screen before the tree's and the tracker's first opens, as the client
 does, so the idle work (the base load and the index warm) is out of those opens' frames.
-`testModeStart` measures about 16 ms offline (163 frames on its first start) and
-`reportDiagnostics` writes 110 lines in one frame, over the library's `REPORT_SYNC_LINES` (100): see
-the deviations below. The console sets `stepReports = true` (core/DebugLogSetup.lua), so a `D:Report`
-past 100 lines (a long `/tc probe`) fills a step a frame, and the stand-down calls `D:CancelReport()`.
+`testModeStart` measures about 16 ms offline (163 frames on its first start). The console sets
+`stepReports = true` (core/DebugLogSetup.lua), so a `D:Report` past the library's `REPORT_SYNC_LINES`
+(100; a long `/tc probe`) fills a step a frame, and since LibKa0s#154 (DebugLogDiagnostics 19,
+v1.138.0) so does `/tc diagnostics`: `reportDiagnostics` (some 110 lines) is the verb's frame, which
+gathers every section, writes the head and queues the rest, saying "N lines written, M to come" in
+chat. The stand-down calls `D:CancelReport()`.
 
 ## Deviations from the perf-loads fix list
 
 Items of Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/01_AUDIT.md` section 5 that could
-not be finished in this addon, each with its reason (performance-§13/§14):
-
-| Item | What is left | Why | Re-check trigger |
-|---|---|---|---|
-| Report verbs (S-1) | `/tc diagnostics` writes its 110 to 112 lines in the verb's frame (`reportDiagnostics`, within the 16 ms frame budget offline). | LibKa0s-DebugLog-1.0's `RunDiagnostics` (v1.137.0) appends the whole report in the caller's frame whatever `stepReports` says; only `D:Report` fills in steps. The addon cannot step it without patching `libs/`. | A LibKa0s release whose `RunDiagnostics` honors `stepReports`: nothing to change here, the descriptor already sets it. |
+not be finished in this addon (performance-§13/§14): none remain. The two recorded here, the report
+verbs' unstepped `/tc diagnostics` (S-1) and the one-call recipe index warm (STEP + IDLE, X-4), were
+both library work; LibKa0s v1.138.0 shipped them (LibKa0s#154 and #158), and IR-R-TradeCraft
+retired both rows (Ka0sAddonsCommonTasks `docs/2026-12-21-IS_REDESIGN_LK140/`).
 
 ## Data addons
 
