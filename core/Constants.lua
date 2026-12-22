@@ -59,7 +59,7 @@ C.LAYERS = {
     LEVEL  = { CONTENT = 2, SLOT_TEXT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
--- The Mats bar page's category order (settings/Pages.lua), a LibKa0s-Widgets-1.0 ReorderList: a row's
+-- The Mats bar page's category order (settings/PageMatsBar.lua), a LibKa0s-Widgets-1.0 ReorderPool: a row's
 -- box height, the stride from one row's top to the next (the drop arithmetic's step), the gap between
 -- the handle's gutter and the label, and that gutter's width when the library is absent.
 C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }

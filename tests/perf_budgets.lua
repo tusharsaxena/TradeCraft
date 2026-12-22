@@ -90,7 +90,10 @@ local CEIL = {
     flyoutReopen       = { bytes = 26900, api = 14, frames = 0, rows = 15 },
     barRelayout200     = { bytes = 340600, api = 156, frames = 0 },
     settingsItemsFirst = { bytes = 1460500, api = 139, frames = 7, widgets = 135 },
-    settingsOrderTab   = { bytes = 1251800, api = 135, frames = 44, widgets = 5 },
+    -- IR-R-TradeCraft (LibKa0s#161): the Order tab on the library's ReorderPool, its rows made once;
+    -- measured 798730 bytes (the ceiling was 1251800 on ReorderList, rebuilt every render) and 45 frames (the
+    -- pool's own frame over the host's, then each row's frame, handle and box), API 134.
+    settingsOrderTab   = { bytes = 814800, api = 135, frames = 45, widgets = 5 },
     settingsItemsTab   = { bytes = 1357400, api = 124, frames = 0, widgets = 134 },
     haveMatsPass       = { bytes = 411300, api = 865, frames = 0, steps = 10 },
     recipeIndexWarm    = { bytes = 3249100, api = 0, frames = 0, rows = 2543 },
@@ -378,6 +381,15 @@ return function(ctx)
             spec("settingsItemsFirst", { counters = k }))
         B:transition("settingsOrderTab", function() ME.renderTab(Bm, L["Order"]) end,
             spec("settingsOrderTab", { iters = 10, counters = k }))
+        -- LibKa0s#161: the Order tab's ReorderPool made its rows on the first render only; a repaint
+        -- builds no row and binds every category's row once (the migration guide's step 7)
+        local pool = Bm.NS.Helpers.__panelFor("bar").tcOrder.list
+        local st0 = pool:Stats()
+        ME.renderTab(Bm, L["Order"])
+        local st1 = pool:Stats()
+        assert(st1.built == st0.built and st1.binds - st0.binds == st1.count and st1.count > 0,
+            ("the Order tab's repaint built %d rows and bound %d of %d"):format(st1.built - st0.built,
+                st1.binds - st0.binds, st1.count))
         B:transition("settingsItemsTab", function() ME.renderTab(Bm, L["Items"]) end,
             spec("settingsItemsTab", { iters = 10, counters = k }))
         AceGUI.Create = create

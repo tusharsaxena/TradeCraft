@@ -377,7 +377,7 @@ function MB.UnhideItem(itemID)
 end
 
 --- Move the category at place `from` of bar.order to place `to` (the Mats bar page's drag list,
---- LibKa0s-Widgets-1.0 ReorderList's onMove), writing the whole order through the seam. Answers
+--- LibKa0s-Widgets-1.0 ReorderPool's onMove), writing the whole order through the seam. Answers
 --- whether it moved: a drop where it started, or a place outside the list, writes nothing.
 --- @param from number
 --- @param to number
