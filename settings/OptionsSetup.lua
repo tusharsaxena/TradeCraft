@@ -86,6 +86,12 @@ if not lib then
     }) do
         H[name] = function() end
     end
+    -- OptionsTabbed 6 (v1.139.0): with no library no body is kept, so nothing is hung (O.KeepOwn) and a
+    -- deferred fill simply runs now (O.KeepDefer, the library's own answer outside a kept body).
+    H.KeepOwn            = function() return false end
+    H.KeepDefer          = function()
+        return function(fn) if type(fn) == "function" then fn() end return true end, function() end, false
+    end
     H.RefuseInCombat     = function() return false end   -- no library, no combat lock to answer
     H.ResolveId          = function() return nil end
     H.UnnamedCandidates  = function() return nil end
