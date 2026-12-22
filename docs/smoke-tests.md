@@ -309,8 +309,9 @@ plan's M4, and CARD with its M5.
   trimmed: no gray or black rim at any edge, nothing cut into the art itself. Point at a reagent held on
   the bank or an alt → the bank and alt marks are trimmed the same. Track a recipe and finish a craft →
   the toast's icon is trimmed. With EllesmereUI's profession restyle installed, the chooser's card
-  icons are trimmed. The Recipe tree's side tab on the Professions window keeps the client's look (its
-  art is not cropped, as its neighbors' are not). Try a second skin → still trimmed. Result:
+  icons are trimmed. The Recipe tree's side tab on the Professions window keeps the client's tab frame,
+  and its Ability_Repair art is trimmed too (the owner's R10: all game icon art; review fix). Try a
+  second skin → still trimmed. Result:
 - **TREE-37. Titles whole on every window** (IR-R-TradeCraft; LibKa0s#140 bounds a title between its
   bar's controls). Open the Recipe tree, the shopping list and the tracker → each title reads whole,
   centered, with no ellipsis and nothing under a mark. Fold the Recipe tree's right pane → its title

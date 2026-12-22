@@ -80,6 +80,7 @@ end)
 local SITES = {
     { "modules/ProfessionChooser.lua", "NS.CropIcon(icon)" },
     { "modules/TreeReopen.lua", "NS.SetIcon(b.art, WIN.SIDE_ICON)" },
+    { "modules/TreeReopen.lua", "NS.SetIcon(b.Icon, WIN.SIDE_ICON)" },
     { "modules/TreeCardList.lua", "NS.SetIcon(b.icon, item.used.icon or NS.TreeModel.PLACEHOLDER_ICON)" },
     { "modules/TreeRows.lua", "NS.SetIcon(row.icon, node.icon or NS.TreeModel.PLACEHOLDER_ICON)" },
     { "modules/ShoppingWindow.lua", "NS.SetIcon(r.icon," },
