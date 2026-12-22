@@ -7,8 +7,9 @@
 -- (tests/_kit/mock_foreverdb.lua): the gnoll stands at (0.5, 0.25) and (0.123, 0.877) on map A, the
 -- crate at (1, 0) on map B. Every id is invented (990000+).
 --
--- R8-TC3: the provider pick (`waypoint.provider`, TomTom / TradeCraft's arrow / Chat only) and its
--- pure W.Resolve; TomTom is a fake C_AddOns plus a fake TomTom global recording AddWaypoint.
+-- R8-TC3: the provider pick (`waypoint.provider`); since LibKa0s#141 (the owner's R14) the library's one
+-- shared list (Automatic / TomTom / TradeCraft's arrow / Chat only), its Resolve, its TomTom adapter and
+-- its one chat line; TomTom is a fake C_AddOns plus a fake TomTom global recording AddWaypoint.
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 local Core = dofile("tests/datacore_env.lua")
@@ -170,7 +171,8 @@ end)
 test("waypoint: stub when library missing", function()
     -- red under: NS.Waypoint nil (the tree's source click would raise) or a To that errors
     local NS, _, m = T.enableAddon({
-        skip = { "libs/LibKa0s/WaypointArrow.lua", "libs/LibKa0s/WaypointArrowSettings.lua" },
+        skip = { "libs/LibKa0s/WaypointArrow.lua", "libs/LibKa0s/WaypointArrowSettings.lua",
+            "libs/LibKa0s/WaypointArrowProvider.lua" },
     })
     assertFalse(NS.Waypoint.available, "no library")
     assertEqual(NS.Waypoint:Arrow(), nil)
@@ -182,18 +184,16 @@ test("waypoint: stub when library missing", function()
     NS.SetByPath("enabled", true)
 end)
 
-test("waypoint: Chat only says where in one chat line and builds no arrow", function()
-    -- red under: an arrow built (or targeted) while the row says Chat only, or no line naming the spot
+test("waypoint: Chat only writes the one shared set line and builds no arrow (LibKa0s#141)", function()
+    -- red under: an arrow built (or targeted) while the row says Chat only, or a line of its own shape
     local c = setup()
     c.NS.SetByPath("waypoint.provider", "chat")
     local before = #c.m.__printed()
     assertTrue(c.NS.Waypoint:To(GNOLL), "the spot was found")
     local out = c.m.__printed()
     assertEqual(#out, before + 1, "one chat line")
-    local line = out[#out]
-    assertTrue(line:find("Fixture Gnoll", 1, true) ~= nil, line)
-    assertTrue(line:find("Fixture Map " .. F.mapA, 1, true) ~= nil, "names the map: " .. line)
-    assertTrue(line:find("12.3, 87.7", 1, true) ~= nil, "and the spot in map percent: " .. line)
+    local want = setLine(c, "Fixture Gnoll", "Fixture Map " .. F.mapA, 12.3, 87.7, "Chat only")
+    assertTrue(out[#out]:sub(-#want) == want, "the shared set line naming Chat only: " .. out[#out])
     assertEqual(c.NS.Waypoint:Arrow(), nil, "no arrow built")
     c.NS.SetByPath("waypoint.provider", "arrow")
     assertTrue(c.NS.Waypoint:To(GNOLL))
@@ -201,25 +201,39 @@ test("waypoint: Chat only says where in one chat line and builds no arrow", func
     c.done()
 end)
 
-test("waypoint: Resolve picks TomTom, the arrow or chat from the choice and what is loaded (R8-TC3)", function()
-    -- red under: TomTom chosen but not loaded with no arrow fallback, the arrow chosen with TomTom
-    -- loaded handed to TomTom, chat ever drawing anything, or an unknown choice not read as the default
+test("waypoint: the library's shared list, Resolve and TomTom adapter; no copy of its own (LibKa0s#141, R14)", function()
+    -- red under: TradeCraft's own Resolve or Compat TomTom adapter still in use, the old "tomtom"
+    -- default, or a row that does not offer the shared four in the shared order
     local c = setup()
-    local W = c.NS.Waypoint
-    local cases = {
-        { "tomtom", true,  true,  "tomtom" }, { "tomtom", false, true,  "arrow" },
-        { "tomtom", true,  false, "tomtom" }, { "tomtom", false, false, "chat" },
-        { "arrow",  true,  true,  "arrow" },  { "arrow",  false, true,  "arrow" },
-        { "arrow",  true,  false, "tomtom" }, { "arrow",  false, false, "chat" },
-        { "chat",   true,  true,  "chat" },   { "chat",   false, false, "chat" },
-        { "bogus",  true,  true,  "tomtom" }, { nil,      false, true,  "arrow" },
-    }
-    for _, k in ipairs(cases) do
-        assertEqual(W.Resolve(k[1], k[2], k[3]), k[4],
-            ("%s, tomtom=%s, arrow=%s"):format(tostring(k[1]), tostring(k[2]), tostring(k[3])))
-    end
-    assertEqual(W.DEFAULT_PROVIDER, "tomtom")
-    assertEqual(c.NS.GetSetting("waypoint.provider"), "tomtom", "TomTom by default")
+    local NS, W = c.NS, c.NS.Waypoint
+    local WA = c.m.LibStub("LibKa0s-WaypointArrow-1.0")
+    assertEqual(W.Resolve, nil, "no Resolve of its own")
+    assertEqual(NS.Compat.TomTom, nil, "no TomTom adapter of its own")
+    assertEqual(NS.Compat.AddTomTomWaypoint, nil)
+    assertEqual(W.DEFAULT_PROVIDER, WA.DEFAULT_PROVIDER, "the shared default")
+    assertEqual(NS.GetSetting("waypoint.provider"), "auto", "Automatic by default")
+    assertEqual(W.Provider(), "arrow", "Automatic without TomTom: the arrow")
+    local row
+    for _, r in ipairs(NS.Schema) do if r.path == "waypoint.provider" then row = r end end
+    assertTrue(row ~= nil, "the row")
+    local vals = {}
+    for i, v in ipairs(row.values) do vals[i] = v.value .. "=" .. v.text end
+    assertEqual(table.concat(vals, ","),
+        "auto=Automatic,tomtom=TomTom,arrow=" .. NS.L["TradeCraft's arrow"] .. ",chat=Chat only", "the shared four")
+    assertEqual(row.default, "auto")
+    assertTrue(row.validate("auto") and row.validate("chat") and not row.validate("pin"), "validated on the list")
+    c.done()
+    -- TomTom by its folder name: a TomTom global with no TomTom folder loaded is not TomTom
+    c = setup()
+    local calls = {}
+    c.m.TomTom = { AddWaypoint = function() calls[#calls + 1] = true return 1 end }
+    assertEqual(c.NS.Waypoint.Provider(), "arrow", "an impostor global is not TomTom")
+    assertTrue(c.NS.Waypoint:To(GNOLL))
+    assertEqual(#calls, 0, "never handed a waypoint")
+    c.done()
+    c = setup()
+    tomtom(c.m)
+    assertEqual(c.NS.Waypoint.Provider(), "tomtom", "Automatic with TomTom loaded: TomTom")
     c.done()
 end)
 
@@ -228,7 +242,7 @@ test("waypoint: with TomTom loaded the default hands the spot to TomTom, draws n
     -- or no chat line naming TomTom
     local c = setup()
     local calls = tomtom(c.m)
-    assertTrue(c.NS.Compat.TomTom(), "TomTom loaded")
+    assertEqual(c.NS.Waypoint.Provider(), "tomtom", "TomTom loaded")
     local before = #c.m.__printed()
     assertTrue(c.NS.Waypoint:To(GNOLL), "a waypoint set")
     assertEqual(#calls, 1, "one TomTom waypoint")

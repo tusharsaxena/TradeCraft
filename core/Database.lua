@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- The defaults tree is defaults/Profile.lua's NS.defaults, read at InitDB time.
 
 -- The runner's target: the highest step's `to`.
-NS.SCHEMA_VERSION = 6
+NS.SCHEMA_VERSION = 7
 
 -- Each step is idempotent against a fresh default profile. A profile-scoped step sets
 -- `perProfile = true` and runs for every stored profile. A step is handed (sv, profile, from): `from`
@@ -29,6 +29,11 @@ NS.SCHEMA_VERSION = 6
 -- 5 -> 6 (owner feedback round 9, R9-TC4): `profession.owner` arrives with the default "ask", so every
 -- existing profile is asked once (AceDB supplies the default; nothing is stored). A stored value that
 -- is not one of ask / tradecraft / ellesmere is dropped back to the default.
+-- 6 -> 7 (LibKa0s#141, the owner's R14): `waypoint.provider` moves onto LibKa0s-WaypointArrow-1.0's one
+-- shared list (auto / tomtom / arrow / chat) through its MigrateProvider and the "TradeCraft" map:
+-- tomtom, arrow and chat keep their meaning; a value off the list becomes "auto"; nothing saved stays
+-- unsaved, so the new shared default ("auto", which resolves as the old "tomtom" did) stands. Without
+-- the library a value already on the list is kept, anything else becomes "auto".
 local SENTINEL = "@skin"   -- LibKa0s-Skin-1.0's FROM_SKIN, read here only to retire it
 
 local function foldOrientation(_, profile)
@@ -61,6 +66,19 @@ local function foldWaypointArrow(_, profile)
 end
 
 local OWNERS = { ask = true, tradecraft = true, ellesmere = true }
+local SHARED = { auto = true, tomtom = true, arrow = true, chat = true }
+
+local function sharedProvider(_, profile)
+    local wp = type(profile) == "table" and profile.waypoint
+    if type(wp) ~= "table" or wp.provider == nil then return end
+    local WA = LibStub and LibStub("LibKa0s-WaypointArrow-1.0", true)
+    if WA and type(WA.MigrateProvider) == "function" then
+        local v = WA.MigrateProvider(wp.provider, "TradeCraft")
+        if v ~= nil then wp.provider = v end
+    elseif not SHARED[wp.provider] then
+        wp.provider = "auto"
+    end
+end
 
 local function checkOwner(_, profile)
     local pr = type(profile) == "table" and profile.profession
@@ -74,6 +92,7 @@ local STEPS = {
     { to = 4, perProfile = true, run = resetTreeOpen },
     { to = 5, perProfile = true, run = foldWaypointArrow },
     { to = 6, perProfile = true, run = checkOwner },
+    { to = 7, perProfile = true, run = sharedProvider },
 }
 
 function NS:InitDB()

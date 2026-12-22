@@ -143,7 +143,7 @@ test("migration: waypoint.arrow = false folds into waypoint.provider = chat, the
     assertEqual(p.Chose.waypoint.provider, "arrow", "a stored provider is left as it is")
     assertEqual(p.Fresh.waypoint, nil, "a fresh profile untouched")
     iNS.db:SetProfile("On")
-    assertEqual(iNS.GetSetting("waypoint.provider"), "tomtom", "the default reads tomtom")
+    assertEqual(iNS.GetSetting("waypoint.provider"), "auto", "the default reads the shared auto (step 7)")
     iNS.db:SetProfile("Off")
     assertEqual(iNS.GetSetting("waypoint.provider"), "chat")
     iNS.SetByPath("waypoint.provider", "arrow")   -- the player's choice after the step
@@ -163,8 +163,8 @@ test("migration: every profile reads profession.owner ask after the update, a st
     } }
     iNS.addon:OnInitialize()
     local p = _G.TradeCraftDB.profiles
-    assertEqual(iNS.SCHEMA_VERSION, 6, "the code's target is 6")
-    assertEqual(iNS.db.global.schemaVersion, 6, "stamped 6")
+    assertTrue(iNS.SCHEMA_VERSION >= 6, "the code's target is 6 or later")
+    assertEqual(iNS.db.global.schemaVersion, iNS.SCHEMA_VERSION, "stamped at the target")
     assertEqual(p.Stray.profession.owner, nil, "a stray value dropped")
     assertEqual(p.Chose.profession.owner, "ellesmere", "a choice kept")
     iNS.db:SetProfile("Old")
@@ -174,5 +174,35 @@ test("migration: every profile reads profession.owner ask after the update, a st
     iNS:RunMigrations()
     iNS.db:SetProfile("Chose")
     assertEqual(iNS.GetSetting("profession.owner"), "ellesmere", "a second run leaves the choice")
+    _G.TradeCraftDB = nil
+end)
+
+test("migration: waypoint.provider moves onto the library's shared list, and the runner stamps 7 (LibKa0s#141, R14)", function()
+    -- red under: no step 7, a stored TomTom / arrow / Chat only pick changed, a value off the shared list
+    -- kept (it would read as nothing in the row), or an unset pick written (the shared default stands)
+    local iNS = T.newAddon()
+    _G.TradeCraftDB = { global = { schemaVersion = 6 }, profiles = {
+        TomTom = { waypoint = { provider = "tomtom" } },
+        Arrow  = { waypoint = { provider = "arrow" } },
+        Chat   = { waypoint = { provider = "chat" } },
+        Stray  = { waypoint = { provider = "pin" } },
+        Unset  = { waypoint = {} },
+        Fresh  = {},
+    } }
+    iNS.addon:OnInitialize()
+    local p = _G.TradeCraftDB.profiles
+    assertEqual(iNS.SCHEMA_VERSION, 7, "the code's target is 7")
+    assertEqual(iNS.db.global.schemaVersion, 7, "stamped 7")
+    assertEqual(p.TomTom.waypoint.provider, "tomtom", "TomTom kept")
+    assertEqual(p.Arrow.waypoint.provider, "arrow", "the arrow kept")
+    assertEqual(p.Chat.waypoint.provider, "chat", "Chat only kept")
+    assertEqual(p.Stray.waypoint.provider, "auto", "off the list: the shared default")
+    assertEqual(p.Unset.waypoint.provider, nil, "nothing saved: nothing written")
+    assertEqual(p.Fresh.waypoint, nil, "a fresh profile untouched")
+    iNS.db:SetProfile("Unset")
+    assertEqual(iNS.GetSetting("waypoint.provider"), "auto", "the shared default")
+    iNS.db:SetProfile("Chat")
+    iNS:RunMigrations()
+    assertEqual(iNS.GetSetting("waypoint.provider"), "chat", "a second run changes nothing")
     _G.TradeCraftDB = nil
 end)

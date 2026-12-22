@@ -25,6 +25,23 @@ local L = NS.L
 local P = NS.defaults.profile
 local M = NS.Settings.RowMakers
 
+local PROVIDER_TIP = L["Who shows a source's nearest spot when you click it in the Recipe tree. Automatic and TomTom: TomTom's arrow when TomTom is loaded, otherwise TradeCraft's arrow. TradeCraft's arrow: TradeCraft's own, else TomTom's. Chat only: no arrow. Every waypoint set says so in one chat line."]
+
+-- The `waypoint.provider` row: the library's ProviderRow (LibKa0s#141) when WaypointArrow carries it,
+-- else the same four choices in our words (a library-absent load, where only Chat only can draw).
+local function providerRow(base)
+    local WA = LibStub and LibStub("LibKa0s-WaypointArrow-1.0", true)
+    local row = WA and type(WA.ProviderRow) == "function" and WA.ProviderRow({
+        path = "waypoint.provider", default = P.waypoint.provider, arrowLabel = L["TradeCraft's arrow"] })
+    if not row then
+        return M.pick("waypoint.provider", P.waypoint.provider,
+            M.choices{ "auto", L["Automatic"], "tomtom", L["TomTom"], "arrow", L["TradeCraft's arrow"],
+                "chat", L["Chat only"] },
+            L["Show waypoints with"], PROVIDER_TIP, base)
+    end
+    return M.pick(row.path, row.default, row.values, row.label, PROVIDER_TIP, base)
+end
+
 -- A Recipe tree change re-places the window and rebuilds its tree.
 local function treeChanged()
     NS.RecipeTree.ApplySettings()
@@ -93,12 +110,10 @@ local function treeRows()
         L["When the full ForeverDB loads for drop rates and spots: on the Recipe tree's first open, out of combat, or never. A tooltip never loads it."], sources)
     -- What a source click in the tree does (modules/TreeCardList.lua, core/WaypointSetup.lua): TomTom's
     -- waypoint, our arrow, or a chat line (R8-TC3: this pick replaced the arrow switch, schema 5). On
-    -- this page since the settings rework (it was Shopping and tracker > Waypoints).
-    M.pick("waypoint.provider", P.waypoint.provider,
-        M.choices{ "tomtom", L["TomTom"], "arrow", L["TradeCraft's arrow"], "chat", L["Chat only"] },
-        L["Show waypoints with"],
-        L["Who shows a source's nearest spot when you click it in the Recipe tree. TomTom: TomTom's arrow when TomTom is installed, otherwise TradeCraft's arrow. TradeCraft's arrow: TradeCraft's own. Chat only: a chat line names the map and the spot. Every waypoint set says so in chat."],
-        M.with(sources, { onChange = function() NS.Waypoint:ApplySettings() end }))
+    -- this page since the settings rework (it was Shopping and tracker > Waypoints). Since LibKa0s#141
+    -- (R14) the row is the library's shared one (WaypointArrow's ProviderRow: Automatic, TomTom, our
+    -- arrow, Chat only, default Automatic), in this schema's row shape with our own tooltip.
+    providerRow(M.with(sources, { onChange = function() NS.Waypoint:ApplySettings() end }))
     -- The two per-character rows below are drawn by no control: declared last with no subgroup, so
     -- neither draws a heading nor splits a subsection's run (LibKa0s OptionsFlow's startSubgroup).
     -- Whether the right pane is folded away (round 3 R2): the fold mark writes it (modules/RecipeTree.lua,
