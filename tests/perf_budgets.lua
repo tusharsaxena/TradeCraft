@@ -58,19 +58,24 @@ local CEIL = {
     treeSourcesTab     = { bytes = 24500, api = 23, frames = 0, rows = 3, fdbLoads = 0 },
     treeNodeFold       = { bytes = 40200, api = 92, frames = 0, rows = 11, fdbLoads = 0 },
     treeQty            = { bytes = 143200, api = 209, frames = 0, rows = 11, fdbLoads = 0 },
-    treeDetailsFold    = { bytes = 44300, api = 96, frames = 0, fdbLoads = 0 },
+    -- 44300 -> 47900 and trackerRecheck11 121900 -> 125400 at the LibKa0s v1.138.0 re-vendor: ForeverDB 10
+    -- (LibKa0s#157) builds ItemSources by kind, which a whole answer (modules/Classify.lua) pays for in
+    -- bytes; measured 43404 -> 46956 and 119441 -> 122929, the API counts unmoved.
+    treeDetailsFold    = { bytes = 47900, api = 96, frames = 0, fdbLoads = 0 },
     treeFloat          = { bytes = 127100, api = 190, frames = 0, fdbLoads = 0 },
     treeDock           = { bytes = 128500, api = 190, frames = 0, fdbLoads = 0 },
     treeMinimize       = { bytes = 16800, api = 3, frames = 0, fdbLoads = 0 },
     treeMatView        = { bytes = 340700, api = 140, frames = 0, rows = 1, fdbLoads = 0 },
     treeBagRebuild     = { bytes = 268700, api = 401, frames = 0, rows = 11, fdbLoads = 0 },
-    shopAddFirst       = { bytes = 1500, api = 10, frames = 0, fdbLoads = 0 },
+    -- 1500 -> 1700 at the LibKa0s v1.138.0 re-vendor: ForeverDBLoad 2 (LibKa0s#155) keeps each RequestLoad
+    -- waiter with its host so WithdrawLoad can find it; measured 1476 -> 1620 bytes, the API count unmoved.
+    shopAddFirst       = { bytes = 1700, api = 10, frames = 0, fdbLoads = 0 },
     shopFirstOpen      = { bytes = 461500, api = 164, frames = 29, rows = 2, fdbLoads = 0 },
     shopRepaint        = { bytes = 12100, api = 30, frames = 0, rows = 2, fdbLoads = 0 },
     shopReopen         = { bytes = 9400, api = 26, frames = 0, rows = 2, fdbLoads = 0 },
     trackerFirstOpen   = { bytes = 435900, api = 207, frames = 27, rows = 7 },
     trackerAdd         = { bytes = 167000, api = 164, frames = 8, rows = 37 },
-    trackerRecheck11   = { bytes = 121900, api = 45, frames = 0, rows = 37 },
+    trackerRecheck11   = { bytes = 125400, api = 45, frames = 0, rows = 37 },
     trackerRepaint     = { bytes = 4100, api = 0, frames = 0, rows = 37 },
     trackerBandFold    = { bytes = 50400, api = 110, frames = 0, rows = 37 },
     reportDiagnostics  = { bytes = 412300, api = 195, frames = 17, lines = 112 },

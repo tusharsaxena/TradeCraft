@@ -59,6 +59,10 @@ NS.ForeverDB = FDB or {
     PrepareIndexes     = function() return false, "missing" end,
     PrepareIndexesStep = function() return false, "missing" end,
     IndexStatus   = function() return {} end,
+    -- 9.3.2 / 10 (LibKa0s v1.138.0): as the Degradation section of
+    -- docs/api/ForeverDB/version-10.3.2-docs.md answers them library-absent.
+    IndexReady    = function() return false, "missing" end,
+    ItemSourceCounts = none,
     Services      = none,
     Rare          = none,
     Money         = none,
@@ -72,4 +76,6 @@ NS.ForeverDB = FDB or {
     LoadMoment    = function() return "never" end,
     LoadStats     = function() return {} end,
     LoadLine      = function() return "ForeverDB load: nothing asked, nothing loaded" end,
+    -- 9.2.2 (LibKa0s v1.138.0): with no library there is no waiter to withdraw.
+    WithdrawLoad  = none,
 }

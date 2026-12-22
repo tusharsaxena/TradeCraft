@@ -33,6 +33,11 @@
 --             in its own call, as it always did: the scheduler adds a moment, it takes none away.
 --   NEVER     No timer for this host, and its RequestLoad refuses with "never".
 --
+-- A host that stands down before its ask ran (its feature turned off) calls WithdrawLoad(host): its
+-- waiters leave, keyed by the host, and when no waiter and no idle wish remain the armed load (or
+-- the one waiting for combat's end) is canceled and its hold released. Its ScheduleLoad wish stays;
+-- a host changes that with ScheduleLoad (LibKa0s#155).
+--
 -- What each load cost (ms through debugprofilestop, MB through collectgarbage("count") before and
 -- after, and which moment asked) is kept by ForeverDB.lua; LoadStats() answers it with the wishes,
 -- and LoadLine() is the one line a host's /x diagnostics prints (DebugLogDiagnostics prints it on
@@ -47,9 +52,9 @@
 local lib = LibStub and LibStub("LibKa0s-ForeverDB-1.0", true)
 if not lib or type(lib.__fdbKit) ~= "table" or type(lib.__fdbKit.loadCosts) ~= "function" then return end
 
-local LOAD_MINOR = 1
+local LOAD_MINOR = 2
 -- Minor 1 (PL-LK-150, LibKa0s#150): ScheduleLoad, RequestLoad, LoadMoment, LoadStats, LoadLine and
--- LOAD_DELAY.
+-- LOAD_DELAY. Minor 2 (IR-LK-155, LibKa0s#155): WithdrawLoad; each waiter is kept with its host.
 if lib.__loadMinor and lib.__loadMinor >= LOAD_MINOR
   and lib.__loadShellMinor == lib.MINOR then return end
 lib.__loadMinor      = LOAD_MINOR
@@ -73,7 +78,15 @@ local function fresh()
 end
 
 -- The shared state survives a newer minor's load, so a wish one copy took is seen by the other.
+-- Minor 1 kept each waiter as its bare callback; from minor 2 a waiter is `{ host, fn }` (fn nil
+-- for an ask with no onDone), so a minor-1 waiter is carried over with no host: never withdrawn.
 lib.__loadState = lib.__loadState or fresh()
+for _, which in ipairs({ "base", "full" }) do
+  local list = lib.__loadState.waiters[which]
+  for i, w in ipairs(list) do
+    if type(w) == "function" then list[i] = { fn = w } end
+  end
+end
 
 local function state() return lib.__loadState end
 
@@ -171,7 +184,9 @@ local function tell(which, ok, reason)
   s.waiters[which] = {}
   if #list == 0 then return end
   local function run()
-    for _, fn in ipairs(list) do call(fn, ok, reason) end
+    for _, w in ipairs(list) do
+      if w.fn then call(w.fn, ok, reason) end
+    end
   end
   if not newTimer(0, run) then run() end
 end
@@ -395,13 +410,71 @@ function lib.RequestLoad(d)
   if r then return false, r end
   if ready(which) then return true, "loaded" end
   local list = s.waiters[which]
-  if d.onDone then list[#list + 1] = d.onDone end
+  list[#list + 1] = { host = d.host, fn = d.onDone }
   local how = arm(which, "use")
   if not how then
-    if d.onDone then list[#list] = nil end
+    list[#list] = nil
     return false, "timer"
   end
   return true, how
+end
+
+--- Cancel `which`'s armed load, or the one waiting for combat's end, releasing its hold: whether
+--- there was one.
+local function disarm(which)
+  local s = state()
+  local a = s.armed[which]
+  if a then
+    s.armed[which] = nil
+    if a.timer then a.timer:Cancel() end
+    release(which)
+    return true
+  end
+  if s.waiting[which] then
+    s.waiting[which] = nil
+    local f = lib.__loadFrame
+    if f and not s.waiting.base and not s.waiting.full then f:UnregisterEvent("PLAYER_REGEN_ENABLED") end
+    return true
+  end
+  return false
+end
+
+--- Whether the idle moment still wants `which`: its own load was armed (or waits for combat's end)
+--- by the idle moment, or a host's ScheduleLoad wish for it is "idle". The base counts a Full idle
+--- wish too, since Full's idle load chains on the base's (afterBase).
+local function idleWants(which)
+  local s = state()
+  local a = s.armed[which]
+  if (a and a.via == "idle") or s.waiting[which] == "idle" then return true end
+  if which == "base" then return wantsIdle() end
+  return lib.LoadMoment(true) == "idle"
+end
+
+--- Withdraw host `host`'s pending RequestLoad asks, base and Full, when it stands down before the
+--- load ran (its feature turned off): its waiters leave and are never told. When no waiter remains
+--- on a load and the idle moment does not want it (idleWants), the armed load (or the one waiting
+--- for combat's end) is canceled and its stepper hold released. The host's ScheduleLoad wish is
+--- kept. Answers `withdrawn, canceled`: whether the host had a pending ask, and whether a load was
+--- canceled. Raises unless `host` is a non-empty string, the key RequestLoad's `host` gave.
+--- @param host string
+--- @return boolean withdrawn, boolean canceled
+function lib.WithdrawLoad(host)
+  if type(host) ~= "string" or host == "" then
+    error(MAJOR .. ".WithdrawLoad requires the host's name, the key its RequestLoad gave", 2)
+  end
+  local s = state()
+  local withdrawn, canceled = false, false
+  for _, which in ipairs({ "base", "full" }) do
+    local list, kept = s.waiters[which], {}
+    for _, w in ipairs(list) do
+      if w.host == host then withdrawn = true else kept[#kept + 1] = w end
+    end
+    if #kept < #list then
+      s.waiters[which] = kept
+      if #kept == 0 and not idleWants(which) and disarm(which) then canceled = true end
+    end
+  end
+  return withdrawn, canceled
 end
 
 --- The strongest wish over every host: "idle", "use" or "never" for the base (`full` false), "use"

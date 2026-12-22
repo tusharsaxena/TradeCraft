@@ -28,6 +28,7 @@ libs\AceGUI-3.0\AceGUI-3.0.xml
 libs\AceConfig-3.0\AceConfig-3.0.xml
 # ONE line: the .xml is itself the file list (library-stack-§7). After Ace3.
 libs\LibKa0s\LibKa0s.xml
+libs\LibKa0s\LibKa0sForever.xml
 libs\LibSharedMedia-3.0\lib.xml
 # The launcher's two libraries (launcher-§1); conventional, resolved at Register time.
 libs\LibDataBroker-1.1\LibDataBroker-1.1.lua

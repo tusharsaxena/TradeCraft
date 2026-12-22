@@ -28,4 +28,8 @@ NS.Recipes = R or {
     ByMade     = empty,
     GatherNode = none,
     Count      = function() return 0 end,
+    -- 3 (LibKa0s v1.138.0): no data file is a built index, as the library answers one.
+    IndexStep     = function() return true, nil end,
+    IndexReady    = function() return true, nil end,
+    StartIndexing = none,
 }

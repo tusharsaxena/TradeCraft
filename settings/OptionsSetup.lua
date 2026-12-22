@@ -82,6 +82,7 @@ if not lib then
         "SetRenderer", "SetChromeHeight", "TabStrip", "PageHeader", "RenderTabbedSchema",
         "ChoiceGrid", "IdInput", "IdList", "SelectTab", "NavRail", "LabelFont", "HideSkinPicker",
         "RefreshScalars", "SideTabs", "ForgetTabs",
+        "KeepProbe",   -- OptionsTabbed 5 (v1.138.0): with no kept bodies there is nothing to probe
     }) do
         H[name] = function() end
     end

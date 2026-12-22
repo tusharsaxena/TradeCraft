@@ -32,7 +32,10 @@
 -- 5 to 7 took `vendx`'s `s`, the purchase stack, for a stock limit. Minor 8 also (LibKa0s#150) measures
 -- the base load as LoadFull measures Full's, raises LibKa0s-Stepper-1.0's frame skip after either
 -- load, and publishes both costs to ForeverDBLoad.lua, the load scheduler, a secondary file on this
--- major: when the load happens is that file's, how it happens stays here.
+-- major: when the load happens is that file's, how it happens stays here. Minor 9 (LibKa0s#155):
+-- FullStatus() answers "failed" once LoadFull() kept a failed load, where it answered "available".
+-- Minor 10 (LibKa0s#157): ItemSources(id, { kinds }) builds only the kinds asked, and
+-- ItemSourceCounts(id) counts them without building a row, for a host's lazy tabs.
 --
 -- ForeverDB is an OPTIONAL runtime dependency. A host lists it in `## OptionalDeps` (and MAY list it
 -- under `.pkgmeta`'s `optional-dependencies`), never in `## Dependencies`: no player needs it
@@ -74,7 +77,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 8
+local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 10
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -541,17 +544,62 @@ local function vendorInfoFor(npcID, itemID, full)
   }
 end
 
---- ItemSources' `vendors`, its `vendorInfo` and whether the `vend` row was Full's (minor 5).
-local function vendorsFor(itemID, full)
+--- ItemSources' `vendors`, its `vendorInfo` (each only when wanted, minor 10) and whether the
+--- `vend` row was Full's (minor 5).
+local function vendorsFor(itemID, full, wantIds, wantInfo)
   local list, fromFull = sourceRow("vend", itemID, full)
-  local ids, info = {}, {}
+  local ids, info = wantIds and {} or nil, wantInfo and {} or nil
   for _, n in ipairs(list or {}) do
     if id(n) then
-      ids[#ids + 1] = n
-      info[#info + 1] = vendorInfoFor(n, itemID, full)
+      if ids then ids[#ids + 1] = n end
+      if info then info[#info + 1] = vendorInfoFor(n, itemID, full) end
     end
   end
   return ids, info, fromFull
+end
+
+-- ItemSources' kinds (minor 10, LibKa0s#157), and the table each row kind reads.
+local SOURCE_KINDS = { "creatures", "objects", "items", "vendors", "vendorInfo" }
+local KIND_ROW = { creatures = "drop", objects = "odrop", items = "idrop" }
+local IS_KIND = { creatures = true, objects = true, items = true, vendors = true, vendorInfo = true }
+
+--- The set `opts.kinds` asks for (an array of names or a set; unknown names skipped), or nil: all.
+local function askedKinds(opts)
+  local kinds = type(opts) == "table" and opts.kinds or nil
+  if type(kinds) ~= "table" then return nil end
+  local want = {}
+  for k, v in pairs(kinds) do
+    local name = (type(k) == "number" and v) or (v == true and k) or nil
+    if IS_KIND[name] then want[name] = true end
+  end
+  return want
+end
+
+--- `out` finished: `origin`, `worldMinLevel`, and nil when no kind it holds has a row (a count above
+--- 0) and there is no world drop. Shared by ItemSources and ItemSourceCounts.
+local function finish(out, itemID, fromFull)
+  out.origin = fromFull and "full" or "base"
+  local world = tbl("world")
+  out.worldMinLevel = world and num(world[itemID]) or nil
+  if out.worldMinLevel then return out end
+  for _, kind in ipairs(SOURCE_KINDS) do
+    local v = out[kind]
+    if v and (type(v) == "table" and #v or v) > 0 then return out end
+  end
+  return nil
+end
+
+--- How many entries of table `name`'s row for the item ItemSources would keep (pairs whose source
+--- is an id when `paired`, else ids), and whether the row was Full's. Builds and sorts nothing.
+local function countRow(name, itemID, full, paired)
+  local list, fromFull = sourceRow(name, itemID, full)
+  local n = 0
+  if paired then
+    for i = 1, #(list or {}) - 1, 2 do if id(list[i]) then n = n + 1 end end
+  else
+    for _, v in ipairs(list or {}) do if id(v) then n = n + 1 end end
+  end
+  return n, fromFull
 end
 
 --- Where an item comes from: a new table `{ creatures, objects, items, vendors, vendorInfo,
@@ -576,23 +624,50 @@ end
 --- many one purchase gives). Each entry is Full's first. `price` is VendorPriceAt's. `vendors` keeps
 --- its id form, because hosts index it.
 ---
+--- Minor 10 (LibKa0s#157): `opts.kinds` (an array of SOURCE_KINDS names, or a set) builds only
+--- those kinds, each exactly the whole answer's; a kind not asked is ABSENT and its table unread.
+--- `origin` speaks for the asked kinds; nil when none has a row and there is no world drop.
+---
 --- @param itemID number
+--- @param opts table|nil `{ kinds = { name, ... } | { [name] = true } }`
 --- @return table|nil
-function lib.ItemSources(itemID)
+function lib.ItemSources(itemID, opts)
   itemID = id(itemID)
   if not itemID or not lib.Available() then return nil end
-  local full, out, fromFull = fullLoaded(), {}, {}
-  out.creatures, fromFull[1] = sources("drop", itemID, full)
-  out.objects, fromFull[2] = sources("odrop", itemID, full)
-  out.items, fromFull[3] = sources("idrop", itemID, full)
-  out.vendors, out.vendorInfo, fromFull[4] = vendorsFor(itemID, full)
-  out.origin = (fromFull[1] or fromFull[2] or fromFull[3] or fromFull[4]) and "full" or "base"
-  local world = tbl("world")
-  out.worldMinLevel = world and num(world[itemID]) or nil
-  if #out.creatures + #out.objects + #out.items + #out.vendors == 0 and not out.worldMinLevel then
-    return nil
+  local want = askedKinds(opts)
+  local full, out, fromFull = fullLoaded(), {}, false
+  for kind, name in pairs(KIND_ROW) do
+    if not want or want[kind] then
+      local rows, f = sources(name, itemID, full)
+      out[kind], fromFull = rows, fromFull or f
+    end
   end
-  return out
+  local wantIds, wantInfo = not want or want.vendors, not want or want.vendorInfo
+  if wantIds or wantInfo then
+    local f
+    out.vendors, out.vendorInfo, f = vendorsFor(itemID, full, wantIds, wantInfo)
+    fromFull = fromFull or f
+  end
+  return finish(out, itemID, fromFull)
+end
+
+--- Each kind's count, the length ItemSources(itemID)'s array would have, with its `worldMinLevel`
+--- and `origin`; nil exactly when ItemSources(itemID) is (minor 10, LibKa0s#157). Builds no row,
+--- sorts nothing, reads no `vendx`, `vp` or `vlim` entry: a host's tab labels.
+---
+--- @param itemID number
+--- @return table|nil
+function lib.ItemSourceCounts(itemID)
+  itemID = id(itemID)
+  if not itemID or not lib.Available() then return nil end
+  local full, out, fromFull = fullLoaded(), {}, false
+  for kind, name in pairs(KIND_ROW) do
+    local n, f = countRow(name, itemID, full, true)
+    out[kind], fromFull = n, fromFull or f
+  end
+  local n, f = countRow("vend", itemID, full, false)
+  out.vendors, out.vendorInfo = n, n
+  return finish(out, itemID, fromFull or f)
 end
 
 --- An item's vendors alone: a new table `{ vendors, vendorInfo, origin }`, or nil when the id is
@@ -609,7 +684,7 @@ end
 function lib.ItemVendors(itemID)
   itemID = id(itemID)
   if not itemID or not lib.Available() then return nil end
-  local vendors, info, fromFull = vendorsFor(itemID, fullLoaded())
+  local vendors, info, fromFull = vendorsFor(itemID, fullLoaded(), true, true)
   if #vendors == 0 then return nil end
   return { vendors = vendors, vendorInfo = info, origin = fromFull and "full" or "base" }
 end
@@ -1090,12 +1165,16 @@ function lib.SearchItems(query, limit)
   if type(query) ~= "string" then return out end
   query = query:match("^%s*(.-)%s*$")
   if #query < SEARCH_MIN then return out end
-  local index = nameIndexFor()
-  if not index then return out end
+  local stepped, index = false, nil
+  local hook = lib.__itemNamesIndex   -- ForeverDBCreatures.lua minor 3's `itemNames` (LibKa0s#156)
+  if hook then stepped, index = hook() end
+  if not stepped then index = nameIndexFor() end
+  if not (index or stepped) then return out end
   limit = searchLimit(limit)
   local exact = query:find("^%d+$") and id(tonumber(query)) or nil
   local first = exact and searchRow(exact)
   if first then out[1] = first end
+  if not index then return out end
   return fillRows(index, query:lower(), limit, exact, out, searchRow)
 end
 
@@ -1273,13 +1352,16 @@ end
 --- global is a table), `"available"` (installed and loadable), `"missing"`, `"disabled"`,
 --- `"client"` (not WoW Forever) or `"base"` (the base ForeverDB is not available: not installed,
 --- a dependency the client reports missing or disabled, or an Available() that already answered
---- false). Never loads anything, never calls Available().
+--- false); from minor 9 `"failed"` once LoadFull() tried and kept a failure (the client's load
+--- reason, or `"reshaped"`; a combat refusal is never kept, so never "failed"). Never loads
+--- anything, never calls Available().
 ---
 --- @return string
 function lib.FullStatus()
   if not isForever() then return "client" end
   local A = addons()
   if loadedNow(A, FULL) and type(ForeverDBFull) == "table" then return "loaded" end
+  if fullCached and not fullCached[1] then return "failed" end
   local refusal = fullRefusal(A)
   if refusal == "missing" then return "missing" end
   if refusal == "base" or not exists(A) or (cached and not cached[1]) then return "base" end
@@ -1365,5 +1447,6 @@ lib.__fdbKit = {
   byChance = byChance, actors = actors, preQuests = preQuests, questIndexFor = questIndexFor,
   matches = matches, fillRows = fillRows, searchLimit = searchLimit, SEARCH_MIN = SEARCH_MIN, availableNow = availableNow,
   CHANCE_SCALE = CHANCE_SCALE, loadCosts = function() return baseCost, fullCost end,
+  nameIndexNow = function(items) return nameIndex and nameIndex.src == items and nameIndex or nil end,
   QX = { RACES = 1, CLASSES = 2, CREATURES = 8, OBJECTS = 9, ITEMS = OBJECTIVES },
 }

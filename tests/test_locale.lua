@@ -135,7 +135,7 @@ end)
 test("locale: every enUS key is still read by the addon's or the library's files", function()
     local parts = {}
     local readers = addonFiles()
-    for _, rel in ipairs(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml")) do readers[#readers + 1] = rel end
+    for _, rel in ipairs(Loader.libKa0sFiles()) do readers[#readers + 1] = rel end
     for _, rel in ipairs(readers) do
         local f = assert(io.open(rel, "r"))
         parts[#parts + 1] = f:read("*a")

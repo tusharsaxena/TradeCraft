@@ -39,6 +39,14 @@
 -- for older tables) or as unavailable before one. `drops` and `skins` keep one packed number per
 -- entry (packPair) rather than three slots, a third of the memory, with every answer unchanged.
 --
+-- ITEM NAMES (minor 3, LibKa0s#156). The shell's SearchItems name index over `item` (some 45 ms in
+-- one frame offline) is `itemNames` here, built by the same stepped name index as `npcNames`. Before
+-- a host steps, SearchItems is exactly the shell's: it builds its own index on first use (in combat
+-- too, as it always has), and reads this one only when PrepareIndexes built it for the `item` table
+-- read now; a build here takes the shell's index over when it is current, so there is never a second
+-- copy. Once a host steps, SearchItems answers from the stepped index alone (the digits query's id
+-- row first, as SearchNPCs does), and IndexReady("itemNames") says when that index is there.
+--
 -- Depends on the ForeverDB shell (ForeverDB.lua minor 7's `lib.__fdbKit`) and on nothing else; a
 -- payload without this file has the shell's members and none of these. `debugprofilestop` is read
 -- bare at call time, to measure a build and to bound a step.
@@ -46,13 +54,17 @@
 local lib = LibStub and LibStub("LibKa0s-ForeverDB-1.0", true)
 if not lib or type(lib.__fdbKit) ~= "table" then return end
 
-local CREATURES_MINOR = 2
+local CREATURES_MINOR = 3
 -- Minor 1: DropsOf, QuestsOf, SearchNPCs, SearchQuests, VendorItems, Services, Rare, Money,
 -- ItemPrice, Trains, SkinsInto, QuestInfo, PrepareIndexes, PrepareIndexesStep and IndexStatus
 -- (NS-LK-01 and NS-FIX-2, ItemSearch#10; unreleased between them, so one minor).
 -- Minor 2 (PL-LK-R of Ka0sAddonsCommonTasks docs/2026-12-19-PERF_LOADS_WINDOWS/): a stepped build
 -- sorts the name indexes' ids in runs it merges a tick an entry, and steps the shell's item ->
 -- quests index, so neither holds a step of its own (some 7 ms each, over the owner's 5 ms a step).
+-- Minor 3 (LibKa0s#156, IR-LK-156 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/): the
+-- item-name index joins the stepped builds as `itemNames`, the shell's SearchItems reads it through
+-- the private `lib.__itemNamesIndex` once a host has stepped, and IndexReady(name) says whether a
+-- lookup over an index answers from a whole one now (a host's "Indexing...").
 -- Paired on the SHELL's minor as well as this file's own, as CalloutRoute.lua is.
 if lib.__creaturesMinor and lib.__creaturesMinor >= CREATURES_MINOR
   and lib.__creaturesShellMinor == lib.MINOR then return end
@@ -321,6 +333,13 @@ local function nameIndex(t)
   return { ids = order, names = names, lens = lens }, #order
 end
 
+--- The shell's own SearchItems index for `items` when it is built for that table, else nil (a shell
+--- before minor 9 publishes no `nameIndexNow`, and its SearchItems never reads `itemNames`).
+local function shellNameIndex(items)
+  local now = kit.nameIndexNow
+  return now and now(items) or nil
+end
+
 --- `fn(item, chance, fromFull)` over one creature's packed entries (reversePairs), `chance` nil for
 --- unknown.
 local function eachEntry(flat, fn)
@@ -337,8 +356,17 @@ local INDEXES = {
     build = function(keys) return nameIndex(keys[1]) end },
   questTitles = { keys = function() return { tbl("quest") or false } end,
     build = function(keys) return nameIndex(keys[1]) end },
+  -- The shell's own index for this `item` table when it has one (SearchItems built it before a host
+  -- stepped), else a stepped build of the same shape.
+  itemNames = { keys = function() return { tbl("item") or false } end,
+    build = function(keys)
+      local have = shellNameIndex(keys[1])
+      if have then return have, #have.ids end
+      return nameIndex(keys[1])
+    end },
 }
-local INDEX_ORDER = { "drops", "skins", "vendors", "quests", "npcNames", "questTitles" }
+-- itemNames first: the search box is what a player meets first, so it waits on no reverse index.
+local INDEX_ORDER = { "itemNames", "drops", "skins", "vendors", "quests", "npcNames", "questTitles" }
 
 --- Whether any of an index's tables is there.
 local function anyTable(keys)
@@ -534,8 +562,8 @@ function lib.PrepareIndexesStep(budgetMs)
 end
 
 --- What each index build cost: a new `{ [name] = { built, current, pending, ms, kb, rows, origin,
---- steps } }` with one entry per index (`drops`, `skins`, `vendors`, `quests`, `npcNames`,
---- `questTitles`), for a host's diagnostics, and a second value, a new `{ pending, stepping }`.
+--- steps } }` with one entry per index (`itemNames` from minor 3, `drops`, `skins`, `vendors`,
+--- `quests`, `npcNames`, `questTitles`), for a host's diagnostics, and a second value, a new `{ pending, stepping }`.
 --- `built` is whether it is built now; `current` whether that build read the tables read now;
 --- `pending` whether a stepped rebuild of it is in progress. `ms` (when the client has
 --- debugprofilestop), `kb` (the Lua heap it added), `rows`, `origin` (`"full"` when that build read
@@ -559,6 +587,49 @@ function lib.IndexStatus()
   end
   local pending = loaded and (next(now) ~= nil or questsStale()) or false
   return out, { pending = pending, stepping = stepping }
+end
+
+--- Whether a lookup over index `name` answers from a whole index now: `ready, reason` (exactly two
+--- values), for a host's "Indexing..." note (minor 3, LibKa0s#156).
+---
+--- `true, nil` when the index is built (once a host has stepped, even one built for older tables,
+--- which is what the lookups answer from), or when none of its tables is there (a lookup answers at
+--- once, empty). `false, "pending"` once a host has stepped and before the steps built it: show
+--- "Indexing..." and search again when this answers true, which a host checks after each
+--- PrepareIndexesStep. `false, "unbuilt"` before a host steps and before a build: the next lookup
+--- builds it in one go. `false, "unknown"` for a name IndexStatus does not list, and `false, <reason>`
+--- when ForeverDB cannot be read without a load (`"unloaded"`, `"client"`, `"missing"`, ...). Never
+--- loads or builds.
+---
+--- @param name string
+--- @return boolean ready, string|nil reason
+function lib.IndexReady(name)
+  local def = type(name) == "string" and INDEXES[name] or nil
+  if not def then return false, "unknown" end
+  local ok, reason = kit.availableNow()
+  if not ok then return false, reason end
+  local keys = def.keys()
+  if not anyTable(keys) then return true, nil end
+  local have = built[name]
+  if stepping then
+    if have then return true, nil end
+    return false, "pending"
+  end
+  if (have and sameKeys(have.keys, keys)) or (name == "itemNames" and shellNameIndex(keys[1])) then
+    return true, nil
+  end
+  return false, "unbuilt"
+end
+
+--- The shell's SearchItems asks this which item-name index to read (private, not a member):
+--- `true, index|nil` once a host has stepped (the stepped `itemNames`, nil before its first build) or
+--- when PrepareIndexes built it for the `item` table read now; `false` otherwise, and the shell
+--- builds and reads its own, as before minor 3.
+function lib.__itemNamesIndex()
+  if stepping then return true, indexFor("itemNames") end
+  local have = built.itemNames
+  if have and lib.Available() and sameKeys(have.keys, INDEXES.itemNames.keys()) then return true, have.data end
+  return false
 end
 
 -- -- drops, skins and stock ------------------------------------------------------------------------
