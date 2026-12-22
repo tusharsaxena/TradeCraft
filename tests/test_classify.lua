@@ -200,9 +200,9 @@ test("classify: RequestSources(true) asks for ForeverDB_Full in a frame of its o
     c.fake.restore()
 end)
 
--- PL-R-TradeCraft review: the library's FullStatus() still answers "available" after a failed Full
--- load, so without a latch here every FDB_LOADED(false) redrew the tree, which asked again: a
--- rebuild and a stepper hold every second frame while the tree stayed open.
+-- PL-R-TradeCraft review: a failed Full load must not be asked for again, or every FDB_LOADED(false)
+-- redraws the tree, which asks again. Since LibKa0s#155 (ForeverDB 9) FullStatus() answers "failed"
+-- after it, and Classify reads that rather than a latch of its own.
 for _, preset in ipairs({ "loadfails", "reshaped" }) do
     test("classify: a failed ForeverDB_Full load (" .. preset .. ") is asked for once a session", function()
         -- red under: RequestSources(true) asking again after FDB_LOADED(false, ..., "full")
@@ -216,8 +216,12 @@ for _, preset in ipairs({ "loadfails", "reshaped" }) do
         for _ = 1, 4 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
         assertEqual(#got, 1, "one FDB_LOADED for Full")
         assertEqual(got[1], false, "it failed")
+        assertEqual(c.NS.ForeverDB.FullStatus(), "failed", "the library says failed (LibKa0s#155)")
         assertEqual(c.NS.Classify:RequestSources(true), false, "still nothing to read")
         assertFalse(c.NS.Classify:FullLoading(), "and nothing on its way")
+        local failed, reason = c.NS.Classify:FullFailed()
+        assertTrue(failed, "Classify reads the failure")
+        assertTrue(type(reason) == "string" and reason ~= "", "with its reason: " .. tostring(reason))
         for _ = 1, 4 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
         assertEqual(#got, 1, "no second ask, no second FDB_LOADED")
         c.fdb.restore()
@@ -241,6 +245,50 @@ test("classify: FullLoading covers a Full load waiting for the fight's end", fun
     assertFalse(c.NS.Classify:FullLoading(), "loaded")
     c.fdb.restore()
     c.fake.restore()
+end)
+
+test("classify: FullFailed reads the library's \"failed\" even for a load another addon asked for (LibKa0s#155)", function()
+    -- red under: a latch of Classify's own (only its own onDone set it), so a Full load another host's
+    -- ask made fail left the tree offering it again
+    local c = Core.new(T)
+    c.fdb = FDBK.install(c.m, { preset = "present", client = "forever", full = "loadfails" })
+    c.NS.ForeverDB.Available()
+    assertFalse((c.NS.Classify:FullFailed()), "nothing tried yet")
+    c.NS.ForeverDB.LoadFull()   -- another addon's load
+    assertEqual(c.NS.ForeverDB.FullStatus(), "failed")
+    assertTrue((c.NS.Classify:FullFailed()), "failed, whoever asked")
+    assertEqual(c.NS.Classify:RequestSources(true), false, "never asked again")
+    assertEqual(c.fdb.fullLoads, 1, "no second load")
+    c.fdb.restore()
+    c.fake.restore()
+end)
+
+test("classify: the stand-down withdraws a pending load request; the stand-up asks afresh (LibKa0s#155)", function()
+    -- red under: a stood-down TradeCraft keeping its RequestLoad waiter, so the armed load still runs
+    -- (12 MB) and its FDB_LOADED lands on a stood-down addon
+    local c = setup("present")
+    local got = {}
+    c.NS.NewBusTarget():RegisterMessage(c.NS.MSG.FDB_LOADED, function(_, ...) got[#got + 1] = { ... } end)
+    local lib = c.NS.ForeverDB
+    local withdrew = {}
+    local real = lib.WithdrawLoad
+    lib.WithdrawLoad = function(host) withdrew[#withdrew + 1] = host return real(host) end
+    assertEqual(c.NS.Classify:RequestSources(), false, "asked")
+    assertTrue(c.NS.Classify:SourcesLoading(), "on its way")
+    c.NS.SetByPath("enabled", false)
+    assertEqual(#withdrew, 1, "withdrawn once at the stand-down")
+    assertEqual(withdrew[1], c.NS.Constants.BRAND, "under the host name it asked with")
+    assertFalse(c.NS.Classify:SourcesLoading(), "nothing on its way any more")
+    c.m.__fireTimers()
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 0, "the armed load was canceled")
+    assertEqual(#got, 0, "no FDB_LOADED")
+    c.NS.SetByPath("enabled", true)
+    assertEqual(c.NS.Classify:RequestSources(), false, "the stand-up asks afresh")
+    c.m.__fireTimers()
+    assertEqual(c.fdb.loads, 1, "and the load comes")
+    lib.WithdrawLoad = real
+    c.done()
 end)
 
 test("classify: the wish is idle at the stand-up and withdrawn at the stand-down", function()

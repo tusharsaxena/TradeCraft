@@ -57,16 +57,17 @@ end
 
 local HOST = NS.Constants.BRAND
 local asked = { base = false, full = false }   -- a request of ours is in flight, per load
--- A ForeverDB_Full load that failed (not for combat), its reason: asked for once a session. The
--- library's FullStatus() still answers "available" after a failed load (only LoadFull keeps the
--- answer), so without this latch every FDB_LOADED(false) redrew the open tree, which asked again.
-local fullFailed = nil
+-- A ForeverDB_Full load that failed: never asked for again this session, or every FDB_LOADED(false)
+-- would redraw the open tree, which would ask again. Since LibKa0s#155 (ForeverDB 9) the library's
+-- FullStatus() answers "failed" after it, whoever asked; `fullReason` keeps the reason our own ask
+-- was told (the diagnostics line names it), and also stands for "failed" under a library older than 9.
+local fullReason = nil
 
 -- One FDB_LOADED per load this addon asked for, a frame after it (the scheduler's onDone).
 local function told(which)
     return function(ok, reason)
         asked[which] = false
-        if which == "full" and ok ~= true and reason ~= "combat" then fullFailed = tostring(reason) end
+        if which == "full" and ok ~= true and reason ~= "combat" then fullReason = tostring(reason) end
         NS.Debug("Data", "ForeverDB %s: %s %s", which, tostring(ok), tostring(reason))
         if NS.bus then NS.bus:SendMessage(NS.MSG.FDB_LOADED, ok == true, reason, which) end
     end
@@ -86,6 +87,14 @@ function Classify.Schedule(on)
     end
 end
 
+--- Whether ForeverDB_Full failed to load this session (FullStatus "failed", LibKa0s#155), and why when
+--- our own ask was told: Full will not load, so nothing offers it again.
+--- @return boolean, string|nil
+function Classify:FullFailed()
+    if fdb().FullStatus() == "failed" then return true, fullReason or "failed" end
+    return fullReason ~= nil, fullReason
+end
+
 --- Ask for the base ForeverDB (or, `full`, ForeverDB_Full) where the player asked for sources: never
 --- in this frame. Answers whether that data can be read now; when it cannot, the scheduler loads it
 --- on the next safe frame (out of combat) and FDB_LOADED follows a frame after the load.
@@ -95,7 +104,7 @@ function Classify:RequestSources(full)
     local F, which = fdb(), full and "full" or "base"
     if full then
         if F.FullStatus() == "loaded" then return true end
-        if fullFailed then return false end   -- failed once this session: never asked again
+        if self:FullFailed() then return false end   -- failed this session: never asked again
     elseif sourcesReady() then
         return true
     end
@@ -346,9 +355,27 @@ function Classify:Sources(itemID)
     return out
 end
 
--- ── wiring: the wish at every stand-up, withdrawn at the stand-down ─────────────────────────────
+--- The stand-down's withdraw (LibKa0s#155, ForeverDB load 2): our pending RequestLoad waiters, base and
+--- Full, come off the scheduler (WithdrawLoad under the host name they were asked under), so a load no
+--- one else waits for is canceled and no FDB_LOADED reaches a stood-down addon. Nothing is told, so the
+--- in-flight flags are cleared here; the stand-up asks afresh where it needs to. Answers whether a
+--- request was withdrawn.
+--- @return boolean
+function Classify.Withdraw()
+    local F = fdb()
+    local had = asked.base or asked.full
+    asked.base, asked.full = false, false
+    if type(F.WithdrawLoad) ~= "function" then return had end
+    local ok, withdrawn = pcall(F.WithdrawLoad, HOST)
+    return ok and withdrawn == true or had
+end
+
+-- ── wiring: the wish at every stand-up, withdrawn (with any pending ask) at the stand-down ────────
 
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function() Classify.Schedule(true) end
 NS.STAND_DOWN = NS.STAND_DOWN or {}
-NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function() Classify.Schedule(false) end
+NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
+    Classify.Schedule(false)
+    Classify.Withdraw()
+end

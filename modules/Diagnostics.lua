@@ -72,6 +72,12 @@ local function data(out)
     status = type(status) == "table" and status or {}
     out:add(TAG, "foreverDB: present=%s loaded=%s", status.present, read(FDB.IsLoaded))
     out:add(TAG, "foreverDB: full=%s fullDB=%s", read(FDB.FullStatus), NS.GetSetting("tree.fullDB"))
+    -- LibKa0s#155: a failed Full load is not offered again this session; say so, and why
+    local okF, failed, reason = pcall(NS.Classify.FullFailed, NS.Classify)
+    if okF and failed then
+        out:add(TAG, "foreverDB: ForeverDB_Full failed to load this session (%s); the Recipe tree will not ask again",
+            tostring(reason))
+    end
     local recipes = LibStub and LibStub("LibKa0s-Recipes-1.0", true)
     local warm = NS.Tooltip.Indexed()
     out:add(TAG, "recipes: library=%s build=%s tooltipWarm=%s count=%s", recipes and "LibKa0s-Recipes-1.0" or "absent",

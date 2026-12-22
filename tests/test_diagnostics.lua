@@ -200,3 +200,18 @@ test("diagnostics: a long report fills a step a frame and the stand-down stops i
     assertEqual(D.__reportPending(), 0, "the stand-down stopped the fill")
     NS2.SetByPath("enabled", true)
 end)
+
+test("diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)", function()
+    -- red under: full=available after the failure (the tree offering it again), or no reason
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local fake
+    local NS2, _, m = T.enableAddon{ mock = function(mm)
+        fake = FDB.install(mm, { preset = "present", client = "forever", full = "loadfails" })
+    end }
+    NS2.Classify:RequestSources(true)
+    for _ = 1, 4 do m.__now = (m.__now or 0) + 0.05; m.__fireTimers() end
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("foreverDB: full=failed", 1, true) ~= nil, text)
+    assertTrue(text:find("ForeverDB_Full failed to load this session (", 1, true) ~= nil, "the reason line:\n" .. text)
+    fake.restore()
+end)
