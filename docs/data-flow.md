@@ -441,13 +441,15 @@ and unregistered by the stand-down.
   `MapWorldPos`, `NS.Compat.MapWorldPos` in the stub; one probe per map, a map on another instance
   skipped whole) and takes the nearest on the player's instance (`PlayerWorldPos`); with none there, the first spot
   of the lowest map, flagged `far`. `To(source)` hands it to the provider `W.Provider()` resolves
-  (R8-TC3: `W.Resolve` over the `waypoint.provider` row, whether TomTom is loaded,
-  `NS.Compat.TomTom`, and whether the library is): TomTom's `AddWaypoint`
-  (`NS.Compat.AddTomTomWaypoint`, x and y 0..1, our arrow cleared; a raise falls back to the arrow),
+  (LibKa0s#141, the library's shared list, WaypointArrowProvider 1: `P.Resolve` over the
+  `waypoint.provider` row (Automatic, TomTom, Waypoint arrow or Chat only), whether TomTom is loaded
+  (`P.TomTomLoaded`), and whether the arrow is): TomTom's `AddWaypoint` through
+  `P.AddTomTomWaypoint` (x and y 0..1, our arrow cleared; a refusal falls back to the arrow),
   LibKa0s-WaypointArrow-1.0's arrow (built on the first target; the far notice on another
-  continent), or, Chat only, one chat line naming the label, the map's name and the spot in map
-  percent. Every waypoint set writes one line, "Waypoint set: <title> (<zone>, x, y), shown by
-  <provider>." (ItemSearch's wording); no spot says why in one line. `ApplySettings`, from the row's
+  continent), or, Chat only, one chat line. Every waypoint set writes one line through `P.SetLine`,
+  "Waypoint set: <title> (<zone>, x, y), shown by <provider>." (the library's wording, shared with
+  Item Search); no spot says why in one line. Without the provider surface (a library older than
+  v1.138.0) every waypoint is a chat line. `ApplySettings`, from the row's
   onChange and every profile reload, clears an arrow already up when the provider is not the arrow. The stand-down suspends the
   arrow, the stand-up resumes it.
 - **Item tooltip.** One Item post call (LibKa0s-TooltipBlock-1.0's `HookType` through

@@ -14,7 +14,7 @@ Nothing is read from any other addon's SavedVariables (library-stack-§6).
 ```
 TradeCraftDB
   global
-    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (6)
+    schemaVersion = 0            -- default 0; the runner raises it to NS.SCHEMA_VERSION (7)
     minimap = { hide = false }   -- LibDBIcon's own table (launcher-§3); LibDBIcon adds minimapPos
   char
     known = {}                   -- the learned-recipe cache (modules/Known.lua):
@@ -89,7 +89,7 @@ TradeCraftDB
                 show = "always",      -- always, nocombat, hover (with the Master controls' visibility)
                 combatAlpha = 1,      -- alpha in combat
                 slotBorder = "skin",  -- skin (the HUD edge), quality, category
-                iconZoom = 7,         -- percent off each side
+                iconZoom = 8,         -- percent off each side, 8 to 25 (8 is the library's ICON_CROP)
                 counts = true, countPoint = "BOTTOMRIGHT",  -- BOTTOMRIGHT, BOTTOMLEFT, TOPRIGHT, TOPLEFT, CENTER
                 labels = true, labelText = "name", labelPoint = "below", labelSize = 10,
                 accents = false,      -- category names in their category's accent
@@ -107,7 +107,7 @@ TradeCraftDB
     shop    = { autoOpen = true, minimized = false }   -- minimized (MIN-TC): folded to its title bar
     tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
                 minimized = false }                    -- minimized (MIN-TC): folded to its title band
-    waypoint = { provider = "tomtom" }            -- "tomtom" | "arrow" | "chat" (R8-TC3; was arrow = true)
+    waypoint = { provider = "auto" }              -- "auto" | "tomtom" | "arrow" | "chat" (LibKa0s#141; was "tomtom")
     general = { fade = true, fadeIn = 0.2, fadeOut = 0.2 }   -- General > Window (FF-2): the window fade
     skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
@@ -139,7 +139,7 @@ character, `char.shopPoint` (round 5: modules/ShoppingWindow.lua's title-bar dra
 list opens away from a vendor). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
 engine): `NS.MatsBar.MoveCategoryTo(from, to)` writes the whole order from the Mats bar page's drag list
-(LibKa0s-Widgets-1.0 ReorderList, options-ui-§18), and
+(LibKa0s-Widgets-1.0 ReorderPool, LibKa0s#161, options-ui-§18), and
 `NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the Items
 tab's Never show list. The window redo's R6 adds `bar.mode` (a `pick` row) and three more `map` rows,
 `bar.always`, `bar.catOf` and `bar.custom`, each written only through `NS.MatsBarItems` (modules/
@@ -227,7 +227,7 @@ entry each). Round 3 R1's colors (the skill bar's `tc.barOuter`, `tc.barGlossHi`
 
 ## Migrations
 
-`core/Database.lua`'s runner, six steps (`NS.SCHEMA_VERSION` 6): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
+`core/Database.lua`'s runner, seven steps (`NS.SCHEMA_VERSION` 7): 0 → 1, a no-op, 1 → 2 (the window redo's R5, every
 stored profile): `bar.orientation` is folded into `bar.grow`, `"horizontal"` → `"right"` and
 `"vertical"` → `"down"` (with `bar.wrapGrow = "right"`, across it), and the old key is removed. AceDB
 stores no value equal to its default, so a horizontal bar usually has nothing stored and takes the
@@ -269,3 +269,13 @@ second run changes nothing.
 default `"ask"`, so every existing profile is asked once (AceDB supplies the default; nothing is
 stored). A stored value that is not `ask`, `tradecraft` or `ellesmere` is dropped back to the
 default; a stored choice is left as it is, and a second run changes nothing.
+
+6 → 7 (IR-R-TradeCraft, LibKa0s#141, every stored profile): `waypoint.provider` moves onto the
+library's shared list (`auto`, `tomtom`, `arrow`, `chat`; WaypointArrowProvider 1). The default is now
+`"auto"` (TomTom while it is loaded, else the arrow). The step runs the library's
+`MigrateProvider(old, "TradeCraft")`, which keeps a stored pick already on the list and maps anything
+else to `"auto"`; without the library a value on the list is kept and anything else becomes `"auto"`.
+A stored `"tomtom"` stays `"tomtom"`, and with TomTom absent it still resolves to the arrow. A second
+run changes nothing. `bar.iconZoom`'s default moved from 7 to 8 with the 0.08 crop: no step, since
+AceDB keeps no stored default and a stored value below 8 is drawn at 8 (`NS.IconFloor`), the stored
+number left as it is.
