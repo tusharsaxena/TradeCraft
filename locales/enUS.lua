@@ -236,7 +236,7 @@ L["How many buttons stand in a line before the bar starts another. 0 never wraps
 L["How many items open as one column. More than that open in rows."] = true
 L["How many items stand in each row once a category holds more than one column does."] = true
 L["How many levels of sub-recipes the Recipe tree expands."] = true
-L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge."] = true
+L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge. 8% is the least."] = true
 L["How opaque the bar is in combat. 100% does not change it."] = true
 L["How opaque the bar is while you are not pointing at it or its open flyout. 100% does not fade."] = true
 L["How the grid orders the items in each category's row."] = true

@@ -155,15 +155,13 @@ function H:Owned(itemID)
 end
 
 --- The inline icon for "bank" or "alts" (C.HOLDINGS), `size` px square (C.HOLDINGS.ICON when nil),
---- trimmed as Loot History draws its own.
+--- cropped as all game icon art is (NS.IconText: 8..92 of 100, skinning-§11).
 --- @param kind string
 --- @param size number|nil
 --- @return string
 function H.Mark(kind, size)
     local HC = NS.Constants.HOLDINGS
-    local s = size or HC.ICON
-    local path = kind == "bank" and HC.BANK_ICON or HC.ALT_ICON
-    return ("|T%s:%d:%d:0:0:64:64:%d:%d:%d:%d|t"):format(path, s, s, HC.TRIM, 64 - HC.TRIM, HC.TRIM, 64 - HC.TRIM)
+    return NS.IconText(kind == "bank" and HC.BANK_ICON or HC.ALT_ICON, size or HC.ICON)
 end
 
 --- The marks for where `items`' (a list of itemIDs) holdings elsewhere are: the bank's, the alts',

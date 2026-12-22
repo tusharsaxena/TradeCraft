@@ -222,7 +222,7 @@ local function paintPlain(list, b, item)
     local fixed = layCells(b, b.cells, cols)
     local cells, tokens
     if item.used then
-        b.icon:SetTexture(item.used.icon or NS.TreeModel.PLACEHOLDER_ICON)
+        NS.SetIcon(b.icon, item.used.icon or NS.TreeModel.PLACEHOLDER_ICON)
         b.icon:Show()
         useName(b, "plain", item.text, CL.PAD + CL.ICON + 4, fixed + CL.PAD)
         cells, tokens = usedCells(item)

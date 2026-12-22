@@ -165,7 +165,7 @@ function TT.Build(f, payload)
     local r, g, b, a = m.qr, m.qg, m.qb, nil
     if not r then r, g, b, a = NS.SkinColor("tc.badgeUnknown") end
     if r then f.edge:SetColorTexture(r, g, b, a or 1) end
-    f.icon:SetTexture(m.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+    NS.SetIcon(f.icon, m.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     f.eyebrow:SetText(m.eyebrow)
     f.name:SetText(m.name)
     f.detail:SetText(m.detail or "")

@@ -178,9 +178,9 @@ C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
 
 -- The bank and alt counts' icons (TradeCraft #1, #3; modules/Holdings.lua, NS.Holdings.Mark): the
 -- bank is Ka0s Loot History's own default bank icon (its C.TIP_ICONS bank entry), the alts a game
--- icon of the same style; both drawn trimmed (TRIM of 64 off each edge), ICON px square inline.
+-- icon of the same style; both ICON px square inline, cropped by the library (NS.IconText, 0.08).
 C.HOLDINGS = { BANK_ICON = "Interface\\Icons\\INV_Box_02", ALT_ICON = "Interface\\Icons\\INV_Misc_GroupNeedMore",
-               ICON = 12, TRIM = 5 }
+               ICON = 12 }
 
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
@@ -189,7 +189,8 @@ C.HOLDINGS = { BANK_ICON = "Interface\\Icons\\INV_Box_02", ALT_ICON = "Interface
 -- skin's HUD size), the flyout (headerless and hintless since v0.2.0's M7): the most mats it shows as
 -- one column, its columns past that (rows of four), its padding and its gap to the button it opens
 -- from, the hover grace before a flyout closes (seconds), the grid's label column, and the default
--- icon zoom (percent off each side, the library's own 0.07). PAD, LABEL_SIZE, FLY_COLUMN_MAX,
+-- icon zoom (percent off each side, the library's ICON_CROP of 0.08; a lower stored value draws
+-- floored at it, NS.IconFloor). PAD, LABEL_SIZE, FLY_COLUMN_MAX,
 -- FLY_COLS, FLY_GAP, FLY_GRACE and ZOOM are the defaults of the Mats bar page's rows (the window
 -- redo's R5: bar.padding, bar.labelSize, bar.flyColumnMax, bar.flyCols, bar.flyGap,
 -- bar.flyCloseDelay, bar.iconZoom), read by defaults/Profile.lua. The items (the window redo's R6,
@@ -198,7 +199,7 @@ C.HOLDINGS = { BANK_ICON = "Interface\\Icons\\INV_Box_02", ALT_ICON = "Interface
 C.MATS_BAR = {
     NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_PAD = 2, COUNT_SIZE = 12, LABEL_SIZE = 10,
     FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
-    GRID_LABEL_W = 72, ZOOM = 7,
+    GRID_LABEL_W = 72, ZOOM = 8,
     CUSTOM_MAX = 12, NAME_MAX = 24, HINT_H = 20, HINT_INSET = 8,
 }
 

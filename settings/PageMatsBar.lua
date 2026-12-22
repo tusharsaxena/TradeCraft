@@ -206,9 +206,9 @@ local function slotRows(on)
     M.pick("bar.slotBorder", P.bar.slotBorder,
         M.choices{ "skin", L["The skin's edge"], "quality", L["Item quality"], "category", L["Category"] },
         L["Slot border"], L["The color of each icon's edge: the skin's HUD edge, the item's quality, or its category's accent."], slot)
-    M.slider("bar.iconZoom", P.bar.iconZoom, 0, 25, 1, L["Icon zoom (%)"],
-        L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge."],
-        M.with(slot, { validate = M.wholeIn(0, 25) }))
+    M.slider("bar.iconZoom", P.bar.iconZoom, 8, 25, 1, L["Icon zoom (%)"],
+        L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge. 8% is the least."],
+        M.with(slot, { validate = M.wholeIn(8, 25) }))
     M.bool("bar.counts", P.bar.counts, L["Show counts"], L["Write how many you hold on each icon."], slot)
     M.pick("bar.countPoint", P.bar.countPoint,
         M.choices{ "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],

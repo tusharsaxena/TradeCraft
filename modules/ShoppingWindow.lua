@@ -218,7 +218,7 @@ end
 
 local function paintRow(r, info)
     r.name:SetText(itemName(info.itemID))
-    r.icon:SetTexture(Compat.ItemIcon(info.itemID) or NS.TreeModel.PLACEHOLDER_ICON)
+    NS.SetIcon(r.icon, Compat.ItemIcon(info.itemID) or NS.TreeModel.PLACEHOLDER_ICON)
     r.need:SetText(tostring(needOf(info)))
     if info.sold then
         r.note:SetText(recipeNames(info["for"]))

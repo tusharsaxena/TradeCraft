@@ -460,7 +460,7 @@ function TR.Paint(view, row, node, i)
     local open = view:IsExpanded(node.key)
     row.chevron:SetTexture(NS.Icon(open and "chevron-down" or "chevron-right"))
     row.toggle:SetShown(#(node.children or {}) > 0)
-    row.icon:SetTexture(node.icon or NS.TreeModel.PLACEHOLDER_ICON)
+    NS.SetIcon(row.icon, node.icon or NS.TreeModel.PLACEHOLDER_ICON)
     if TR.IsBand(view, node) then TR.PaintBand(row, node, depth) else paintPlain(row, node) end
     TR.FitName(view, row)
     paintCells(view, row, node)

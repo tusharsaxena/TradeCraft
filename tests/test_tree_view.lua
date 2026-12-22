@@ -441,3 +441,13 @@ test("tree view: the Have cell reads every node shape, the chip's marks bank fir
     assertEqual(CT({ have = 3, need = 3, bank = 2, alts = 5 }), "3/3", "covered: no chip")
     c.done()
 end)
+
+test("tree view: a node row's item icon is game icon art, cropped 0.08 a side (skinning-§11)", function()
+    -- red under: the row's icon drawn whole (IR-R-TradeCraft, the owner's R10)
+    local c = setup()
+    c.NS.RecipeTree.ShowRecipe(I.dagger)
+    local row = rowFor(c.NS.RecipeTree.View(), I.bar)
+    local tc = { row.icon:GetTexCoord() }   -- UL, LL, UR, LR
+    assertEqual(("%.2f,%.2f,%.2f,%.2f"):format(tc[1], tc[7], tc[2], tc[8]), "0.08,0.92,0.08,0.92", "cropped")
+    c.done()
+end)

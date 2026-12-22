@@ -314,7 +314,7 @@ test("mats bar: a repaint re-styles a slot only when its look changed; a skin sw
 end)
 
 test("mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size", function()
-    -- red under: the one black HUD edge whatever bar.slotBorder says, the library's fixed 0.07 zoom
+    -- red under: the one black HUD edge whatever bar.slotBorder says, the library's 0.08 crop (ICON_CROP)
     -- (which only tightens), a count fixed at the bottom right, a label fixed under the slot at
     -- C.MATS_BAR.LABEL_SIZE, or a category edge that keeps the old skin's color after a switch
     local fonts = {}
@@ -345,9 +345,12 @@ test("mats bar: slot border by quality, category or skin; icon zoom trims the te
     NS.SetByPath("bar.iconZoom", 10)
     local l, t = herb().icon:GetTexCoord()
     assertEqual(l .. "," .. t, "0.1,0.1", "zoom 10%: a tenth off each side")
-    NS.SetByPath("bar.iconZoom", 0)
+    NS.db.profile.bar.iconZoom = 0   -- a value saved before the slider's 8% floor (R11)
+    NS.MatsBar.Refresh()
     l, t = herb().icon:GetTexCoord()
-    assertEqual(l .. "," .. t, "0,0", "zoom 0: the whole art (the zoom loosens too)")
+    assertEqual(l .. "," .. t, "0.08,0.08", "zoom 0: floored at the library's crop at draw time (R11)")
+    assertEqual(NS.db.profile.bar.iconZoom, 0, "the stored value is left alone")
+    NS.SetByPath("bar.iconZoom", NS.Constants.MATS_BAR.ZOOM)
     NS.SetByPath("bar.countPoint", "TOPLEFT")
     local point, rel, relPoint = herb().count:GetPoint(1)
     assertTrue(point == "TOPLEFT" and rel == herb() and relPoint == "TOPLEFT", "the count at the top left")

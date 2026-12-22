@@ -53,15 +53,19 @@ local CEIL = {
     treeRepaint        = { bytes = 130600, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
     treeHide           = { bytes = 12200, api = 0, frames = 0, fdbLoads = 0 },
     treeReopen         = { bytes = 145000, api = 194, frames = 0, rows = 11, fdbLoads = 0 },
-    treeSelect         = { bytes = 288100, api = 227, frames = 12, fdbLoads = 0 },
+    -- IR-R-TradeCraft (icon crop, skinning-§11): every tree and shopping row's item icon now goes through
+    -- the library's SetIcon / CropIcon (its IsIconArt and secret guards), which the bare SetTexture never
+    -- paid; measured treeSelect 291490, treeNodeFold 42850, treeDetailsFold 50476, shopRepaint 12417 and
+    -- shopReopen 9803 bytes (ceilings were 288100 / 40200 / 47900 / 12100 / 9400), the API counts unmoved.
+    treeSelect         = { bytes = 297400, api = 227, frames = 12, fdbLoads = 0 },
     treeUsedInTab      = { bytes = 943200, api = 168, frames = 4, rows = 6, fdbLoads = 0 },
     treeSourcesTab     = { bytes = 24500, api = 23, frames = 0, rows = 3, fdbLoads = 0 },
-    treeNodeFold       = { bytes = 40200, api = 92, frames = 0, rows = 11, fdbLoads = 0 },
+    treeNodeFold       = { bytes = 43800, api = 92, frames = 0, rows = 11, fdbLoads = 0 },
     treeQty            = { bytes = 143200, api = 209, frames = 0, rows = 11, fdbLoads = 0 },
     -- 44300 -> 47900 and trackerRecheck11 121900 -> 125400 at the LibKa0s v1.138.0 re-vendor: ForeverDB 10
     -- (LibKa0s#157) builds ItemSources by kind, which a whole answer (modules/Classify.lua) pays for in
     -- bytes; measured 43404 -> 46956 and 119441 -> 122929, the API counts unmoved.
-    treeDetailsFold    = { bytes = 47900, api = 96, frames = 0, fdbLoads = 0 },
+    treeDetailsFold    = { bytes = 51500, api = 96, frames = 0, fdbLoads = 0 },
     treeFloat          = { bytes = 127100, api = 190, frames = 0, fdbLoads = 0 },
     treeDock           = { bytes = 128500, api = 190, frames = 0, fdbLoads = 0 },
     treeMinimize       = { bytes = 16800, api = 3, frames = 0, fdbLoads = 0 },
@@ -71,8 +75,8 @@ local CEIL = {
     -- waiter with its host so WithdrawLoad can find it; measured 1476 -> 1620 bytes, the API count unmoved.
     shopAddFirst       = { bytes = 1700, api = 10, frames = 0, fdbLoads = 0 },
     shopFirstOpen      = { bytes = 461500, api = 164, frames = 29, rows = 2, fdbLoads = 0 },
-    shopRepaint        = { bytes = 12100, api = 30, frames = 0, rows = 2, fdbLoads = 0 },
-    shopReopen         = { bytes = 9400, api = 26, frames = 0, rows = 2, fdbLoads = 0 },
+    shopRepaint        = { bytes = 12700, api = 30, frames = 0, rows = 2, fdbLoads = 0 },
+    shopReopen         = { bytes = 10000, api = 26, frames = 0, rows = 2, fdbLoads = 0 },
     trackerFirstOpen   = { bytes = 435900, api = 207, frames = 27, rows = 7 },
     trackerAdd         = { bytes = 167000, api = 164, frames = 8, rows = 37 },
     trackerRecheck11   = { bytes = 125400, api = 45, frames = 0, rows = 37 },

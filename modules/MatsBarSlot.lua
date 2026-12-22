@@ -491,8 +491,9 @@ end
 function SL.Paint(b, itemID, n, look, slot)
     b:SetSize(look.size, look.size)
     b.icon:SetTexture((NS.MatsBar.ItemLook(itemID)))
-    local z = look.zoom or 0
-    b.icon:SetTexCoord(z, 1 - z, z, 1 - z)
+    -- the player's zoom, floored at the library's crop at draw time (R11): a stored 0..7% draws at
+    -- 8%, a looser one stands, and nothing saved is rewritten
+    NS.CropIcon(b.icon, NS.IconFloor(look.zoom))
     b.count:SetText(look.counts and tostring(n) or "")
     b.icon:SetDesaturated((tonumber(n) or 0) <= 0)   -- an Always show item none of is held
     b.label:SetText("")
