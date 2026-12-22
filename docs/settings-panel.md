@@ -71,8 +71,9 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   - *What it shows*: Sub-recipe depth (`tree.depth`, 1 to 4; the Recipe tree's display only, the
     shopping list always reads every level), Show predicted yield (`tree.showPredicted`).
   - *Sources*: Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never), Show
-    waypoints with (`waypoint.provider`, R8-TC3, a pick that replaced the `waypoint.arrow` switch:
-    TomTom, TomTom's waypoint while TomTom is loaded, else TradeCraft's arrow; TradeCraft's arrow; or
+    waypoints with (`waypoint.provider`, R8-TC3, a pick that replaced the `waypoint.arrow` switch;
+    since LibKa0s#141 the library's shared list and labels, `WA.ProviderRow`: Automatic, the default,
+    TomTom's waypoint while TomTom is loaded, else TradeCraft's arrow; TomTom; Waypoint arrow; or
     Chat only, a source click naming the spot's map and position in one chat line; on this page since
     the settings rework, because it changes what a source click in the tree does).
   - The player's close and open of the tree are remembered in `char.treeOpen` (round 5d), and
@@ -138,7 +139,7 @@ the same tail.
     dimmed meanwhile. The border block is written by hand, not composed by `O.BorderGroup` (a register
     row in docs/ARCHITECTURE.md). A color is dimmed while its switch is off.
   - *Slots*: Slot border (`bar.slotBorder`: the skin's HUD edge, item quality, or the category's
-    accent), Icon zoom (%) (`bar.iconZoom`, 0 to 25 off each side), Show counts (`bar.counts`),
+    accent), Icon zoom (%) (`bar.iconZoom`, 8 to 25 off each side: 8 is the library's `ICON_CROP`, the least, and a smaller stored value draws at 8), Show counts (`bar.counts`),
     Count position (`bar.countPoint`: a corner or the center), Show category names (`bar.labels`),
     Label text (`bar.labelText`: the name, or a short name for Elemental, Enchant and Leather), Label
     position (`bar.labelPoint`: below or above the slot), Label size (`bar.labelSize`, 6 to 16, scaled
@@ -178,9 +179,9 @@ the same tail.
     Remove it and add it again under a new Move it to. O.IdList has no per-entry dropdown.
 - **Order** (tab, the page's own render): Category order, its note (drawn with `gapBelow`, the row gap above the list, LibKa0s#127), a drag list with one row per category, the
   player's own among the built-in ones by their names (a row more is made when one is added)
-  (`bar.order`, shared by both layouts; LibKa0s-Widgets-1.0's ReorderList draws the handle, the row
-  box and the drag, options-ui-§18, and a drop writes the whole order through the seam; its controller
-  is canceled before each render).
+  (`bar.order`, shared by both layouts; LibKa0s-Widgets-1.0's ReorderPool, LibKa0s#161, owns the rows,
+  the handle, the row box and the drag, options-ui-§18, and a drop writes the whole order through the
+  seam; the list is built once and each render rebinds its rows, building none).
 
 The page's Defaults button resets every tab, the player's own lists included: LibKa0s's page reset
 has no per-row veto. So its tooltip leads with them: Always show, Never show, the mats moved to another

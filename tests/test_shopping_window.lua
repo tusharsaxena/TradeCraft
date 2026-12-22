@@ -652,3 +652,13 @@ test("shopping: a Shift left-click on a row links (or AH-searches) its item; a p
     assertEqual(got[1], F.ore, "the row's item")
     c.done()
 end)
+
+test("shopping: a row's item icon is game icon art, cropped 0.08 a side (skinning-§11)", function()
+    -- red under: the row's icon drawn whole (IR-R-TradeCraft, the owner's R10)
+    local c = setup({ items = { { id = F.ore } } })
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local tc = { c.row(F.ore).icon:GetTexCoord() }   -- UL, LL, UR, LR
+    assertEqual(("%.2f,%.2f,%.2f,%.2f"):format(tc[1], tc[7], tc[2], tc[8]), "0.08,0.92,0.08,0.92", "cropped")
+    c.done()
+end)

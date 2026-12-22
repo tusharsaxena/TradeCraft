@@ -13,7 +13,7 @@ end
 
 test("loadorder: the runner loads exactly the TOC's files and the library XML's files", function()
     assertEqual(table.concat(T.loadedAddonFiles, ","), table.concat(Loader.tocFiles("TradeCraft.toc"), ","))
-    assertEqual(table.concat(T.loadedLibFiles, ","), table.concat(Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml"), ","))
+    assertEqual(table.concat(T.loadedLibFiles, ","), table.concat(Loader.libKa0sFiles(), ","))
 end)
 
 test("loadorder: the binding's button and NS.BINDINGS load before the General page that reads them", function()

@@ -127,7 +127,8 @@ end
 
 -- The host's look: one more tab of the side-tab strip, from the strip's own template, its icon
 -- filling the tab's interior as the profession tabs' do (an unsized template Icon draws nothing).
--- No NS.Skin call reaches it (the accepted deviation, docs/ARCHITECTURE.md). Nil without the template.
+-- No NS.Skin call reaches it (the accepted deviation, docs/ARCHITECTURE.md); its game icon still takes
+-- the library's 0.08 crop like every other (R10, skinning-§11). Nil without the template.
 local function buildSideTab(pf)
     local ok, b = pcall(CreateFrame, "CheckButton", nil, pf, WIN.SIDE_TEMPLATE)
     if not (ok and b) then return nil end
@@ -136,7 +137,7 @@ local function buildSideTab(pf)
         b:Hide()   -- a frame without the template's Icon: not the strip's tab
         return nil
     end
-    b.Icon:SetTexture(WIN.SIDE_ICON)
+    NS.SetIcon(b.Icon, WIN.SIDE_ICON)
     if type(b.SetFillToInterior) == "function" then
         b:SetFillToInterior(true)
     else
@@ -153,8 +154,7 @@ local function buildKa0s(pf)
     local b = CreateFrame("Button", nil, pf)
     b.art = b:CreateTexture(nil, "ARTWORK")
     b.art:SetAllPoints(b)
-    b.art:SetTexture(WIN.SIDE_ICON)
-    b.art:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    NS.SetIcon(b.art, WIN.SIDE_ICON)
     NS.Skin.IconBorder(b.art)
     b.hot = b:CreateTexture(nil, "HIGHLIGHT")
     b.hot:SetAllPoints(b)

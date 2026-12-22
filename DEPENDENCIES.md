@@ -14,7 +14,7 @@ marked as such rather than listed as a requirement.
   so Retail does not list the addon (toc-file-§3, clients-§9).
 - **Nothing else.** Every library is vendored under `libs/` and committed (library-stack), so the
   player installs no separate library addon. `## OptionalDeps:` names the vendored libs for load
-  ordering, not as things to download. LibKa0s is vendored from its v1.137.0 tag (the root
+  ordering, not as things to download. LibKa0s is vendored from its v1.138.0 tag (the root
   `CLAUDE.md` provenance line).
 - **Optional: EllesmereUI.** A third-party addon, not required and not vendored. `## OptionalDeps:`
   also names it so it loads first when installed; with it present, the General page's Skin source
@@ -53,9 +53,10 @@ marked as such rather than listed as a requirement.
   Without either, every count is the bags alone.
 
 - **Optional: TomTom.** A third-party waypoint addon, not required and not vendored. While it is
-  loaded, a source's waypoint in the Recipe tree goes to TomTom's `AddWaypoint` (R8-TC3,
-  `core/Compat.lua`'s `TomTom` and `AddTomTomWaypoint`, under pcall) unless Show waypoints with says
-  otherwise; without it, TradeCraft's own arrow (LibKa0s-WaypointArrow-1.0) shows it.
+  loaded, a source's waypoint in the Recipe tree goes to TomTom's `AddWaypoint` (LibKa0s#141,
+  LibKa0s-WaypointArrow-1.0's provider surface, `TomTomLoaded` and `AddTomTomWaypoint`, under pcall)
+  unless Show waypoints with says otherwise; without it, TradeCraft's own arrow
+  (LibKa0s-WaypointArrow-1.0) shows it.
 
 All seven (EllesmereUI, ForeverDB, ForeverDB_Full, Auctionator, LootHistory, Syndicator, TomTom) are
 `## OptionalDeps:` names (load order only); none is a `## Dependencies` line, and each is read only

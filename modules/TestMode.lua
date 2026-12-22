@@ -342,7 +342,7 @@ function TMODE.TooltipLines(itemID)
     if not s then return nil end
     local text, token = firstLine(s)
     return {
-        { text = L["Test mode: sample data"], token = "gtip.muted" },
+        { text = L["Test mode: sample data"], token = "gtip.muted", role = "note" },
         { text = text, token = token, kind = s.kind },
         { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" },
     }

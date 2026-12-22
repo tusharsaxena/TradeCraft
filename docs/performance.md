@@ -109,7 +109,7 @@ shared by every instance).
 | Chooser, mats bar | `chooserFirstOpen`; `flyoutFirstOpen`, `flyoutReopen`, `barRelayout200` (the grid over 200 held items) |
 | Settings | the Mats bar page's two host-built tabs: `settingsItemsFirst` (first draw), `settingsOrderTab`, `settingsItemsTab` |
 | Reports, test mode | `reportDiagnostics` (`/tc diagnostics`, which walks the saved variables), `reportProbe` (`/tc probe`); `testModeStart` (`/tc test`; there is no simulator) |
-| Stepped, index | `haveMatsPass` (the Have mats pass, a slice a frame, on a clock that reads 0.1 ms more at every client call, so the slice count is the same on every run); `recipeIndexWarm` (the recipe index build, one call: the idle slot's warm since STEP + IDLE) |
+| Stepped, index | `haveMatsPass` (the Have mats pass, a slice a frame, on a clock that reads 0.1 ms more at every client call, so the slice count is the same on every run); `recipeIndexWarm` (the recipe index build in one call: a first lookup's sync fallback); `recipeIndexSteps` (the idle slot's warm since LibKa0s#158: Recipes 3's `IndexStep` on the wall clock, 2 or 3 steps, the largest about 5.1 ms offline) |
 
 The perf-loads run's fixes (Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/`, step 3,
 PL-R-TradeCraft), before and after, ForeverDB mocked:
@@ -118,27 +118,27 @@ PL-R-TradeCraft), before and after, ForeverDB mocked:
 |---|---|---|---|
 | SCHED | `treeFirstOpen` | 2 ForeverDB loads in the open's frame (the base and Full stacked; in game estimated 0.5-1.5 s) | 0: the open asks, and the scheduler loads each in a later frame of its own |
 | SCHED | `shopAddFirst` | 1 load in the click's frame, about 20,600 bytes | 0: the add is queued and lands a frame after the load; 1,468 bytes |
-| STEP + IDLE | the recipe index warm | the stand-up's next timer, the frame after login (6.9 ms, 1.1 MB offline) | LibKa0s-Stepper-1.0's idle slot, a few seconds after the loading screen, out of combat (still one call: see the deviations below) |
+| STEP + IDLE | the recipe index warm | the stand-up's next timer, the frame after login (6.9 ms, 1.1 MB offline) | LibKa0s-Stepper-1.0's idle slot, a few seconds after the loading screen, out of combat; since LibKa0s#158 (IR-R-TradeCraft) the job starts Recipes 3's stepped build (`StartIndexing`: a step a frame within the 5 ms step budget, paused in combat, canceled at the stand-down), so no frame builds the whole index |
 | CACHE | `trackerRecheck11` | 148 API calls, about 158,600 bytes (a full relayout) | 44 calls, 119,441 bytes (the shape kept, lines repainted in place) |
 | CACHE | `trackerRepaint` | 104 calls, about 110,000 bytes | 0 calls, 3,931 bytes (the memo answers, nothing moved) |
 | MEASURE | the tree, shopping list and tracker opens | no in-game timing | one TIMING line each in `/tc debug`, the diagnostics' timing section, the long-frame watch |
 
 The scenarios fire the loading screen before the tree's and the tracker's first opens, as the client
 does, so the idle work (the base load and the index warm) is out of those opens' frames.
-`testModeStart` measures about 16 ms offline (163 frames on its first start) and
-`reportDiagnostics` writes 110 lines in one frame, over the library's `REPORT_SYNC_LINES` (100): see
-the deviations below. The console sets `stepReports = true` (core/DebugLogSetup.lua), so a `D:Report`
-past 100 lines (a long `/tc probe`) fills a step a frame, and the stand-down calls `D:CancelReport()`.
+`testModeStart` measures about 16 ms offline (163 frames on its first start). The console sets
+`stepReports = true` (core/DebugLogSetup.lua), so a `D:Report` past the library's `REPORT_SYNC_LINES`
+(100; a long `/tc probe`) fills a step a frame, and since LibKa0s#154 (DebugLogDiagnostics 19,
+v1.138.0) so does `/tc diagnostics`: `reportDiagnostics` (some 110 lines) is the verb's frame, which
+gathers every section, writes the head and queues the rest, saying "N lines written, M to come" in
+chat. The stand-down calls `D:CancelReport()`.
 
 ## Deviations from the perf-loads fix list
 
 Items of Ka0sAddonsCommonTasks `docs/2026-12-19-PERF_LOADS_WINDOWS/01_AUDIT.md` section 5 that could
-not be finished in this addon, each with its reason (performance-§13/§14):
-
-| Item | What is left | Why | Re-check trigger |
-|---|---|---|---|
-| Report verbs (S-1) | `/tc diagnostics` writes its 110 to 112 lines in the verb's frame (`reportDiagnostics`, within the 16 ms frame budget offline). | LibKa0s-DebugLog-1.0's `RunDiagnostics` (v1.137.0) appends the whole report in the caller's frame whatever `stepReports` says; only `D:Report` fills in steps. The addon cannot step it without patching `libs/`. | A LibKa0s release whose `RunDiagnostics` honors `stepReports`: nothing to change here, the descriptor already sets it. |
-| STEP + IDLE (audit row 4, X-4) | The recipe index build is still one call: about 6.9 ms and 1.1 MB offline (`recipeIndexWarm`), estimated 10-20 ms in the client. It now runs in LibKa0s-Stepper-1.0's idle slot (`WhenIdle`: a few seconds after the loading screen, out of combat, never in a load's frame, once a session), no longer on the stand-up's next timer. | LibKa0s-Recipes-1.0 (v1.137.0, `docs/api/Recipes/version-2.1.1-docs.md`) has no stepped build: its index is built whole by the first lookup, so no host can cut it into 5 ms steps without patching `libs/`, which this repo never does. X-4 names it library work (PL-LK-147 measured it, and no stepped `PrepareIndexes` was added to Recipes). | A LibKa0s release with a stepped Recipes index build: drive it from the same idle job through `lib.Stepper`. |
+not be finished in this addon (performance-§13/§14): none remain. The two recorded here, the report
+verbs' unstepped `/tc diagnostics` (S-1) and the one-call recipe index warm (STEP + IDLE, X-4), were
+both library work; LibKa0s v1.138.0 shipped them (LibKa0s#154 and #158), and IR-R-TradeCraft
+retired both rows (Ka0sAddonsCommonTasks `docs/2026-12-21-IS_REDESIGN_LK140/`).
 
 ## Data addons
 

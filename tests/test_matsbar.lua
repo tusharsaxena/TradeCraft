@@ -693,33 +693,42 @@ test("mats bar: MoveCategoryTo moves one category to a new place and writes the 
     assertEqual(MB.Order()[1], "Cloth")
 end)
 
-test("mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam", function()
-    -- red under: paired Move up / Move down buttons (anti-pattern #75), a drop that skips the seam,
-    -- or a controller not canceled before the next render (its handles left on recycled widgets)
+test("mats bar page: the category order is a pooled drag list (options-ui-§18, LibKa0s#161), a drop writes through the seam", function()
+    -- red under: paired Move up / Move down buttons (anti-pattern #75), a drop that skips the seam, a
+    -- ReorderList controller rebuilt (and its rows) on every render, or a repaint that makes frames
     local B = bags(HELD)
     local L = B.NS.L
     local W = B.NS.Widgets
-    local real, made = W.ReorderList, {}
-    W.ReorderList = function(opts)
-        local list = real(opts)
-        made[#made + 1] = { list = list, opts = opts }
-        return list
+    local realList, lists = W.ReorderList, 0
+    W.ReorderList = function(...) lists = lists + 1 return realList(...) end
+    local realPool, made = W.ReorderPool, {}
+    W.ReorderPool = function(parent, opts)
+        local rl = realPool(parent, opts)
+        made[#made + 1] = { list = rl, opts = opts }
+        return rl
     end
     local view = renderListsTab(B)
     assertEqual(view.button(L["Move up"], 1), nil, "no up/down buttons")
-    assertEqual(#made, 1, "one controller for the render")
-    local first = made[1]
-    assertEqual(#first.list.rows, #B.NS.Constants.CATEGORIES, "one row per category")
-    assertEqual(#first.list.handles, #B.NS.Constants.CATEGORIES, "each with the library's handle")
-    first.opts.onMove(5, 4)
+    assertEqual(lists, 0, "no ReorderList controller")
+    assertEqual(#made, 1, "one pooled list")
+    local rl = made[1].list
+    local n = #B.NS.Constants.CATEGORIES
+    assertEqual(rl:Stats().count, n, "one row per category")
+    assertEqual(rl:Stats().built, n, "each made once, with the library's handle")
+    assertTrue(rl:RowFor(1).handle ~= nil, "a handle on the row")
+    assertFalse(rl:IsDragging(), "no drag in flight (the documented read)")
+    made[1].opts.onMove(5, 4)
     B.m.__fireTimers()
     local order = B.NS.GetSetting("bar.order")
     assertEqual(order[4], "Cloth", "the drop moved Cloth one place up")
     assertEqual(order[5], "Stone")
+    assertTrue(B.NS.Settings.MatsBarPage.OrderRows()[4]:find(L["Cloth"], 1, true) ~= nil, "the rows rebound")
+    local binds = rl:Stats().binds
     renderListsTab(B)
-    W.ReorderList = real
-    assertTrue(first.list.dead, "the next render canceled the old controller")
-    assertEqual(#first.list.handles, 0, "and took its handles back")
+    W.ReorderPool, W.ReorderList = realPool, realList
+    assertEqual(#made, 1, "the next render reuses the list")
+    assertEqual(rl:Stats().built, n, "and makes no row")
+    assertEqual(rl:Stats().binds, binds + n, "it binds every row again")
 end)
 
 test("mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back", function()

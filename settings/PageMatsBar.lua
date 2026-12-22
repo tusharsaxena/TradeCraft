@@ -206,9 +206,9 @@ local function slotRows(on)
     M.pick("bar.slotBorder", P.bar.slotBorder,
         M.choices{ "skin", L["The skin's edge"], "quality", L["Item quality"], "category", L["Category"] },
         L["Slot border"], L["The color of each icon's edge: the skin's HUD edge, the item's quality, or its category's accent."], slot)
-    M.slider("bar.iconZoom", P.bar.iconZoom, 0, 25, 1, L["Icon zoom (%)"],
-        L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge."],
-        M.with(slot, { validate = M.wholeIn(0, 25) }))
+    M.slider("bar.iconZoom", P.bar.iconZoom, 8, 25, 1, L["Icon zoom (%)"],
+        L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge. 8% is the least."],
+        M.with(slot, { validate = M.wholeIn(8, 25) }))
     M.bool("bar.counts", P.bar.counts, L["Show counts"], L["Write how many you hold on each icon."], slot)
     M.pick("bar.countPoint", P.bar.countPoint,
         M.choices{ "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
@@ -304,20 +304,22 @@ end
 
 -- ── the category order: a drag list (options-ui-§18) ────────────────────────────────────────
 --
--- LibKa0s-Widgets-1.0's ReorderList owns the handle, the row box, the drag, the insertion line and
--- the index arithmetic; this page owns each row's label. THE HOST IS BUILT ONCE (a raw frame with
--- one row per category; a row more is made when the player adds a category of their own, and a row
--- past the order's length is hidden) and re-parented onto a fresh AceGUI placeholder on each render; the
--- placeholder's own OnRelease parks it again (options-ui-§19). The controller lives for one render
--- and is canceled at the top of the next, before the page clears (options-ui-§18's shipped-bug
--- lesson), since its handles and boxes sit on the host's rows. Without the library the rows draw
--- with no handle and no box: the accepted degradation.
+-- LibKa0s-Widgets-1.0's ReorderPool (LibKa0s#161, WidgetsReorderPool 1) owns the rows, their handles,
+-- the row boxes, the drag, the insertion line and the index arithmetic; this page dresses each row
+-- once (its label, `create`) and names its category on every repaint (`bind`). THE HOST AND THE LIST
+-- ARE BUILT ONCE (a raw frame holding the pool, which grows when the player adds a category of their
+-- own and hides a row past the order's length) and the host is re-parented onto a fresh AceGUI
+-- placeholder on each render; the placeholder's own OnRelease parks it again (options-ui-§19). A
+-- render only Refreshes the list: no row is made, and the pool's rows are its own, so no controller
+-- has to be canceled before the page clears (ReorderList's Cancel dance is gone); hiding the host
+-- ends a drag in flight. Without the pool (a library-absent load, or one older than v1.138.0) the rows
+-- draw with no handle and no box: the accepted degradation.
 
 local ORDER = NS.Constants.ORDER_LIST
 
 local function orderWidgets()
     local W = NS.Widgets
-    return type(W.ReorderList) == "function" and W or nil
+    return type(W.ReorderPool) == "function" and W or nil
 end
 
 local function gutter()
@@ -327,74 +329,80 @@ end
 
 local drawn = {}   -- the Order tab's row labels as last painted (the suites' read)
 
--- Rows on the host up to `n`, each made once.
-local function ensureRows(t, n)
-    for i = #t.rows + 1, n do
+local function makeLabel(row)
+    row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    row.label:SetPoint("LEFT", row, "LEFT", gutter() + ORDER.LABEL_GAP, 0)
+    row.label:SetJustifyH("LEFT")
+    NS.Skin.Text(row.label, "body")
+end
+
+-- Name row `i` for the bar's order (a custom category by its own name), as "<i>. <name>"; answers the
+-- category's key, nil past the order's end.
+local function nameRow(row, i, order)
+    local key = order[i]
+    row.key = key
+    if key then
+        drawn[i] = L["%d. %s"]:format(i, NS.MatsBarItems.Label(key))
+        row.label:SetText(drawn[i])
+    end
+    return key
+end
+
+-- The pooled list: one row per category in the bar's order; a drop writes the whole order through
+-- the seam and rebinds the rows.
+local function buildPool(W, t)
+    local rl
+    rl = W.ReorderPool(t.host, {
+        stride = ORDER.STRIDE, rowHeight = ORDER.ROW_H, owner = addonName,
+        handleIcon = NS.Icon("move"),
+        handleTooltip = L["Drag to reorder"],
+        count = function() return #NS.MatsBar.Order() end,
+        create = function(row) makeLabel(row) end,
+        bind = function(row, i)
+            local key = nameRow(row, i, t.order or NS.MatsBar.Order())
+            return key and { ghostText = NS.MatsBarItems.Label(key) } or nil
+        end,
+        onMove = function(from, to)
+            if NS.MatsBar.MoveCategoryTo(from, to) then t.paint() end
+        end,
+    })
+    return rl
+end
+
+-- Without the pool: plain rows on the host, made once each, no handle and no box.
+local function plainRows(t, order)
+    for i = #t.rows + 1, #order do
         local row = CreateFrame("Frame", nil, t.host)
         row:SetHeight(ORDER.ROW_H)
         row:SetPoint("TOPLEFT", t.host, "TOPLEFT", 0, -(i - 1) * ORDER.STRIDE)
         row:SetPoint("TOPRIGHT", t.host, "TOPRIGHT", 0, -(i - 1) * ORDER.STRIDE)
-        row.label = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        row.label:SetPoint("LEFT", row, "LEFT", gutter() + ORDER.LABEL_GAP, 0)
-        row.label:SetJustifyH("LEFT")
-        NS.Skin.Text(row.label, "body")
+        makeLabel(row)
         t.rows[i] = row
     end
+    for i, row in ipairs(t.rows) do row:SetShown(nameRow(row, i, order) ~= nil) end
 end
 
 local function buildOrderHost(ctx)
     local host = CreateFrame("Frame", nil, ctx.panel)
     host:Hide()
     local t = { host = host, rows = {} }
-    ensureRows(t, #NS.Constants.CATEGORIES)
+    -- Each row names its category in the bar's order; answers how many rows show.
+    function t.paint()
+        local order = NS.MatsBar.Order()
+        drawn, t.order = {}, order
+        if t.list then t.list:Refresh() else plainRows(t, order) end
+        t.order = nil
+        return #order
+    end
+    local W = orderWidgets()
+    if W then t.list = buildPool(W, t) end
     return t
 end
 
--- Each row names its category (a custom one by its own name) and its place, in the bar's order; a
--- row past the order's end is hidden.
-local function paintOrder(t)
-    local order = NS.MatsBar.Order()
-    ensureRows(t, #order)
-    drawn = {}
-    for i, row in ipairs(t.rows) do
-        local key = order[i]
-        row.key = key
-        row:SetShown(key ~= nil)
-        if key then
-            drawn[i] = L["%d. %s"]:format(i, NS.MatsBarItems.Label(key))
-            row.label:SetText(drawn[i])
-        end
-    end
-    return #order
-end
-
--- One controller for this render over the rows; a drop writes the whole order and repaints them.
-local function attachOrder(t)
-    local W = orderWidgets()
-    if not W then return nil end
-    local list = W.ReorderList({
-        stride = ORDER.STRIDE, owner = addonName,
-        handleIcon = NS.Icon("move"),
-        handleTooltip = L["Drag to reorder"],
-        onMove = function(from, to)
-            if NS.MatsBar.MoveCategoryTo(from, to) then paintOrder(t) end
-        end,
-    })
-    for _, row in ipairs(t.rows) do
-        if row.key then list:AddRow(row, { ghostText = NS.MatsBarItems.Label(row.key), height = ORDER.ROW_H }) end
-    end
-    list:Finish(t.host)
-    return list
-end
-
---- Stop this render's drag, give the controller's handles and boxes back, and park the host off
---- its placeholder. The page's renderer runs it before it clears; the placeholder's OnRelease
---- runs it too.
+--- Park the host off its placeholder (hiding it ends a drag in flight; the list and its rows are
+--- kept for the next render). The page's renderer runs it before it clears; the placeholder's
+--- OnRelease runs it too.
 local function parkOrder(ctx)
-    if ctx.tcOrderList then
-        ctx.tcOrderList:Cancel()
-        ctx.tcOrderList = nil
-    end
     local t = ctx.tcOrder
     if not t then return end
     t.host:Hide()
@@ -407,7 +415,6 @@ local function orderList(ctx, scroll)
     local holder = NS.AceGUI:Create("SimpleGroup")
     holder:SetLayout(nil)
     holder:SetFullWidth(true)
-    holder:SetHeight(ORDER.STRIDE * #NS.MatsBar.Order() + 4)
     scroll:AddChild(holder)
     local t = ctx.tcOrder or buildOrderHost(ctx)
     ctx.tcOrder = t
@@ -418,8 +425,8 @@ local function orderList(ctx, scroll)
     t.host:ClearAllPoints()
     t.host:SetAllPoints(holder.frame)
     t.host:Show()
-    paintOrder(t)
-    ctx.tcOrderList = attachOrder(t)
+    local n = t.paint()
+    holder:SetHeight((t.list and t.list:Height() or ORDER.STRIDE * n) + 4)
 end
 
 -- The Order tab: the category order (the drag list above).

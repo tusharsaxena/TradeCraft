@@ -327,6 +327,7 @@ test("tooltip: no first recipe-index build inside combat", function()
     c.m.__fireEvent("PLAYER_ENTERING_WORLD")   -- the idle slot's warm-up, out of combat now
     c.m.__fireTimers()
     c.m.__fireTimers()
+    c.m.__fireTimers()   -- the stepped build's step (LibKa0s#158)
     assertTrue(c.NS.Tooltip.Indexed(), "the idle slot warmed the index")
     c.m.inCombat = true
     c.NS.Tooltip.Forget()
@@ -350,7 +351,8 @@ test("tooltip: the recipe index warms in the idle slot after the loading screen,
     assertEqual(S.IdleState("Ka0s TradeCraft: recipe index"), "queued", "queued for the idle slot")
     c.m.__fireEvent("PLAYER_ENTERING_WORLD")
     c.m.__fireTimers()   -- the idle moment's timer
-    c.m.__fireTimers()   -- the job's own frame
+    c.m.__fireTimers()   -- the job's own frame: it starts the stepped build (LibKa0s#158)
+    c.m.__fireTimers()   -- the build's step, a frame of its own
     assertTrue(c.NS.Tooltip.Indexed(), "built in the idle slot")
     assertEqual(S.IdleState("Ka0s TradeCraft: recipe index"), "done")
     c.done()
@@ -479,5 +481,99 @@ test("tooltip: a fill is one tooltip bracket", function()
     P.on = false
     P.Note = realNote
     assertTrue((seen.tooltip or 0) >= 1, "tooltip was never reached")
+    c.done()
+end)
+
+test("tooltip: the block is written by the library's line roles, a badge keeping its meaning color (LibKa0s#142)", function()
+    -- red under: AppendRows with a token per line (no roles), a badge that lost its kind's color, or the
+    -- Shift list and its overflow in the body role
+    local c = setup({ preset = "present", load = true })
+    local B = c.m.LibStub("LibKa0s-TooltipBlock-1.0").__blockMeta.__index
+    local real, got = B.AppendRoles, {}
+    B.AppendRoles = function(self, tip, rows, opts, n)
+        got = {}
+        for i = 1, n do
+            local r = rows[i]
+            got[i] = { role = r.role, left = r.left, lt = r.lt, colored = r.lr ~= nil }
+        end
+        return real(self, tip, rows, opts, n)
+    end
+    c.NS.MAT_CATEGORIES[F.blade] = "Parts"
+    c.hover(F.ore)
+    assertTrue(#got >= 1, "written through AppendRoles")
+    assertEqual(got[1].role, "row", "line 1 is a row")
+    assertTrue(got[1].colored, "the vendor badge keeps its meaning color")
+    assertEqual(got[1].lt, nil, "no per-line token over the role")
+    c.K.shift = true
+    c.NS.Tooltip.Forget()
+    c.hover(F.blade)
+    local subrows = 0
+    for i = 2, #got do if got[i].role == "subrow" then subrows = subrows + 1 end end
+    assertEqual(subrows, #got - 1, "every listed source is a subrow")
+    B.AppendRoles = real
+    c.done()
+    c = setup()
+    B = c.m.LibStub("LibKa0s-TooltipBlock-1.0").__blockMeta.__index
+    real = B.AppendRoles
+    B.AppendRoles = function(self, tip, rows, opts, n)
+        got = {}
+        for i = 1, n do got[i] = { role = rows[i].role, left = rows[i].left } end
+        return real(self, tip, rows, opts, n)
+    end
+    c.hover(I.herb)
+    assertEqual(got[1].left, L(c, "Sources: open the Recipe tree"))
+    assertEqual(got[1].role, "note", "where to look is a note")
+    B.AppendRoles = real
+    c.done()
+end)
+
+test("tooltip: the idle warm builds the recipe index stepped, never in the job's frame, and the stand-down cancels it (LibKa0s#158)", function()
+    -- red under: the old one-call warm (NS.Recipes.Count in the idle job's frame: 6.9 ms offline, the
+    -- recorded performance.md deviation), or a stepper left running on a stood-down addon
+    local c = setup()
+    local R = c.NS.Recipes
+    local starts, counts = {}, 0
+    local realStart, realCount = R.StartIndexing, R.Count
+    R.StartIndexing = function(d) starts[#starts + 1] = d return realStart(d) end
+    R.Count = function(...) counts = counts + 1 return realCount(...) end
+    c.m.__fireEvent("PLAYER_ENTERING_WORLD")
+    local frames = 0
+    while #starts == 0 and frames < 4 do c.m.__fireTimers(); frames = frames + 1 end
+    assertEqual(#starts, 1, "the warm starts the library's stepped build")
+    assertEqual(counts, 0, "no one-call build in the job's frame")
+    assertTrue(starts[1].lifecycle == c.NS.Lifecycle, "held by the addon's lifecycle latch")
+    assertEqual((R.IndexReady()), false, "not built in the job's frame")
+    c.m.__fireTimers()
+    assertTrue((R.IndexReady()), "built by the steps")
+    assertTrue(c.NS.Tooltip.Indexed(), "and the tooltip knows")
+    R.StartIndexing, R.Count = realStart, realCount
+    c.done()
+    -- the stand-down cancels a build under way; the stand-up goes on with it
+    c = setup()
+    R = c.NS.Recipes
+    local made
+    realStart = R.StartIndexing
+    R.StartIndexing = function(d) made = realStart(d) return made end
+    c.m.__fireEvent("PLAYER_ENTERING_WORLD")
+    frames = 0
+    while made == nil and frames < 4 do c.m.__fireTimers(); frames = frames + 1 end
+    assertTrue(made ~= nil and made:IsRunning(), "a build under way")
+    c.NS.SetByPath("enabled", false)
+    assertFalse(made:IsRunning(), "canceled at the stand-down")
+    c.NS.SetByPath("enabled", true)
+    for _ = 1, 4 do c.m.__now = (c.m.__now or 0) + 6; c.m.__fireTimers() end
+    assertTrue(c.NS.Tooltip.Indexed(), "the next stand-up's warm finished it")
+    R.StartIndexing = realStart
+    c.done()
+end)
+
+test("tooltip: a combat fill reads the index another addon's build made ready (IndexReady, LibKa0s#158)", function()
+    -- red under: only our own warm counting as built, so a combat hover says nothing though the
+    -- shared index is whole
+    local c = setup({ inCombat = true })
+    c.NS.Recipes.Count()   -- another host built it
+    c.learn(I.dagger)
+    local lines = c.hover(I.herb)
+    assertTrue(#lines > 0, "the used-in line from the ready index")
     c.done()
 end)

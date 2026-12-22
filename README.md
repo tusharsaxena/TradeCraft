@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-934%2F934_passing-green)
+![Tests](https://img.shields.io/badge/Tests-951%2F951_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -141,9 +141,9 @@ right-click menu turns the addon, the mats bar, test mode and the Recipe tree on
 disable` switches the whole addon off until `/tc enable`.
 
 A source's waypoint goes to TomTom when you have it installed, otherwise to TradeCraft's own arrow,
-and a chat line says where it was set. To change that, use **Show waypoints with** on the Recipe
-tree page: TomTom, TradeCraft's arrow, or Chat only, which names the map and the spot in chat and
-draws no arrow.
+and one chat line says where it was set and what shows it. To change that, use **Show waypoints
+with** on the Recipe tree page: Automatic (the default, which works as described above), TomTom,
+TradeCraft's arrow, or Chat only, which writes the same chat line and draws no arrow.
 
 Windows and the mats bar fade in when they open and out when they close. The General page's Window
 tab turns the fade off or sets how long it takes each way.

@@ -45,7 +45,7 @@ Total.
 - locale: no key names a Mats tree (retired in round 3 R4)
 - locale: no format key is filled with empty strings to borrow its literal text
 
-### test_database.lua (9)
+### test_database.lua (10)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -56,6 +56,7 @@ Total.
 - migration: a v0.2.0 tree.open = false (a remembered close) is reset to the default, once, and the runner stamps the target
 - migration: waypoint.arrow = false folds into waypoint.provider = chat, the old key is retired, and the runner stamps 5 (R8-TC3)
 - migration: every profile reads profession.owner ask after the update, a stray value is dropped, and the runner stamps 6 (R9-TC4)
+- migration: waypoint.provider moves onto the library's shared list, and the runner stamps 7 (LibKa0s#141, R14)
 
 ### test_bus.lua (5)
 
@@ -141,7 +142,7 @@ Total.
 - craft: the batched simulation crafts as the unit one did with two makers
 - craft: the real recipe table evaluates every recipe within budget
 
-### test_classify.lua (31)
+### test_classify.lua (33)
 
 - classify: crafted beats an unlimited vendor
 - classify: limited vendor does not win
@@ -158,6 +159,8 @@ Total.
 - classify: a failed ForeverDB_Full load (loadfails) is asked for once a session
 - classify: a failed ForeverDB_Full load (reshaped) is asked for once a session
 - classify: FullLoading covers a Full load waiting for the fight's end
+- classify: FullFailed reads the library's "failed" even for a load another addon asked for (LibKa0s#155)
+- classify: the stand-down withdraws a pending load request; the stand-up asks afresh (LibKa0s#155)
 - classify: the wish is idle at the stand-up and withdrawn at the stand-down
 - classify: ForeverDB missing → item-class fallback, Sources nil
 - classify: ForeverDB loadfails → item-class fallback, Sources nil
@@ -320,7 +323,7 @@ Total.
 - tree model: a mat root is one band with no children, keyed m<id>
 - tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them
 
-### test_tree_view.lua (20)
+### test_tree_view.lua (21)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -342,6 +345,7 @@ Total.
 - tree view: scrolled to the end, a line list whose lines carry a gap fills the pane to its last line
 - tree view: the Have cell of a short node carries the bank and alts chip; the footer counts what to fetch
 - tree view: the Have cell reads every node shape, the chip's marks bank first, absent counts as 0
+- tree view: a node row's item icon is game icon art, cropped 0.08 a side (skinning-§11)
 
 ### test_slash.lua (8)
 
@@ -399,9 +403,10 @@ Total.
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 - recipe tree: a drop anchored to another frame saves a point against the screen
 
-### test_tree_reopen.lua (26)
+### test_tree_reopen.lua (27)
 
 - tree reopen: built from LargeSideTabButtonTemplate as the Professions window's child, Ability_Repair filling it
+- tree reopen: the side tab's Ability_Repair is cropped 0.08 like every game icon (R10, skinning-§11)
 - tree reopen: stays while the tree is open, checked; a click toggles the tree
 - tree reopen: without the template it falls back to the Ka0s look
 - tree reopen: a tab another addon adds where ours stands moves ours on the recheck, never under it
@@ -609,7 +614,7 @@ Total.
 - mats bar settings: every row the bar's switch dims names it, with its location off the General tab
 - mats bar settings: the page's Defaults tooltip leads with the player's lists it resets
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
-- mats bar page: the category order is a drag list (options-ui-§18), a drop writes through the seam
+- mats bar page: the category order is a pooled drag list (options-ui-§18, LibKa0s#161), a drop writes through the seam
 - mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
 - layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
 
@@ -671,6 +676,15 @@ Total.
 - mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
 - mats bar page: Defaults confirms first, names the curated lists, and refuses in combat (options-ui-§13)
 
+### test_icon_crop.lua (6)
+
+- icon crop: the seam publishes the library's crop, its floor, CropIcon, SetIcon and IconText
+- icon crop: the library-absent arm crops the same 0.08 (feature-detected fallback)
+- icon crop: the bank and alt marks are inline markup cropped 8..92 of 100, not 5..59 of 64
+- icon crop: the mats bar's zoom defaults to 8% and draws floored at the crop; nothing saved moves
+- icon crop: every icon-art site calls the seam; no hand-written crop is left (anti-pattern #140)
+- icon crop: the tracker toast's item icon is cropped
+
 ### test_waypoint.lua (19)
 
 - waypoint: nearest spot on the player's continent
@@ -682,8 +696,8 @@ Total.
 - waypoint: To on a source with no spot says so and sets nothing
 - waypoint: the stand-down suspends the arrow and the stand-up resumes it
 - waypoint: stub when library missing
-- waypoint: Chat only says where in one chat line and builds no arrow
-- waypoint: Resolve picks TomTom, the arrow or chat from the choice and what is loaded (R8-TC3)
+- waypoint: Chat only writes the one shared set line and builds no arrow (LibKa0s#141)
+- waypoint: the library's shared list, Resolve and TomTom adapter; no copy of its own (LibKa0s#141, R14)
 - waypoint: with TomTom loaded the default hands the spot to TomTom, draws no arrow and says so in one chat line (R8-TC3)
 - waypoint: TomTom chosen but not loaded draws the arrow and names it in chat; the arrow chosen with TomTom loaded draws the arrow (R8-TC3)
 - waypoint: TomTom raising falls back to the arrow (R8-TC3)
@@ -693,7 +707,7 @@ Total.
 - test mode: the waypoint sample shows only while the arrow shows waypoints: an arrow already built stays dark under Chat only and under TomTom loaded (R8-TC3)
 - test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
-### test_tooltip.lua (23)
+### test_tooltip.lua (26)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
@@ -718,6 +732,9 @@ Total.
 - tooltip: without TooltipBlock our own surfaces get no block either
 - tooltip: tooltip.enabled off leaves our own surfaces' lines in place
 - tooltip: a fill is one tooltip bracket
+- tooltip: the block is written by the library's line roles, a badge keeping its meaning color (LibKa0s#142)
+- tooltip: the idle warm builds the recipe index stepped, never in the job's frame, and the stand-down cancels it (LibKa0s#158)
+- tooltip: a combat fill reads the index another addon's build made ready (IndexReady, LibKa0s#158)
 
 ### test_shopping.lua (37)
 
@@ -759,7 +776,7 @@ Total.
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (25)
+### test_shopping_window.lua (26)
 
 - shopping: titled TradeCraft - Shopping List; minimize, settings then close, the title fitted clear of them
 - shopping: the column header reads Item / Need / Price
@@ -786,6 +803,7 @@ Total.
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
 - test mode: the shopping window opens on its sample list under its strip, buys nothing, and off takes it down
 - shopping: a Shift left-click on a row links (or AH-searches) its item; a plain click does nothing
+- shopping: a row's item icon is game icon art, cropped 0.08 a side (skinning-§11)
 
 ### test_tracker.lua (30)
 
@@ -1010,7 +1028,7 @@ Total.
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 
-### test_diagnostics.lua (11)
+### test_diagnostics.lua (13)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
@@ -1023,6 +1041,8 @@ Total.
 - debug console: titled TradeCraft - Debug (owner ruling 7); the report's markers keep the full brand
 - diagnostics: the tree, shopping list and tracker opens write TIMING lines and the timing section counts them
 - diagnostics: a long report fills a step a frame and the stand-down stops it
+- diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)
+- diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)
 
 ### test_diagnostics_contract.lua (9)
 
@@ -1136,24 +1156,24 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 10 |
 | test_locale.lua | 9 |
-| test_database.lua | 9 |
+| test_database.lua | 10 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_holdings.lua | 17 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
-| test_classify.lua | 31 |
+| test_classify.lua | 33 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
 | test_profession_choice.lua | 13 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
-| test_tree_view.lua | 20 |
+| test_tree_view.lua | 21 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
-| test_tree_reopen.lua | 26 |
+| test_tree_reopen.lua | 27 |
 | test_tree_chrome.lua | 18 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 23 |
@@ -1165,10 +1185,11 @@ Total.
 | test_matsbar_layout.lua | 19 |
 | test_matsbar_look.lua | 15 |
 | test_matsbar_items.lua | 15 |
+| test_icon_crop.lua | 6 |
 | test_waypoint.lua | 19 |
-| test_tooltip.lua | 23 |
+| test_tooltip.lua | 26 |
 | test_shopping.lua | 37 |
-| test_shopping_window.lua | 25 |
+| test_shopping_window.lua | 26 |
 | test_tracker.lua | 30 |
 | test_tracker_toast.lua | 8 |
 | test_minimize.lua | 21 |
@@ -1184,7 +1205,7 @@ Total.
 | test_lintconfig.lua | 2 |
 | test_docs.lua | 15 |
 | test_disabled.lua | 11 |
-| test_diagnostics.lua | 11 |
+| test_diagnostics.lua | 13 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1196,4 +1217,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **934** |
+| **Total** | **951** |

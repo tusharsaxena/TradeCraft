@@ -183,8 +183,8 @@ end)
 
 -- PL-R-TradeCraft review (performance-§13, "a long console report is written in steps"): a report
 -- past REPORT_SYNC_LINES (100), such as a long /tc probe, fills a step a frame, and the stand-down
--- stops a fill still running. (The library's RunDiagnostics writes in the verb's frame whatever the
--- descriptor says: docs/performance.md records it as a deviation.)
+-- stops a fill still running. Since LibKa0s#154 (DebugLogDiagnostics 19) /tc diagnostics goes
+-- through the same fill (the case after this one).
 test("diagnostics: a long report fills a step a frame and the stand-down stops it", function()
     -- red under: no stepReports on the console (every line in the verb's frame), or no
     -- CancelReport at the stand-down
@@ -199,4 +199,45 @@ test("diagnostics: a long report fills a step a frame and the stand-down stops i
     NS2.SetByPath("enabled", false)
     assertEqual(D.__reportPending(), 0, "the stand-down stopped the fill")
     NS2.SetByPath("enabled", true)
+end)
+
+test("diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)", function()
+    -- red under: RunDiagnostics writing all its 110-odd lines in the verb's frame (the S-1 deviation
+    -- docs/performance.md recorded until v1.138.0), or a fill that drops lines
+    local NS2, _, m = T.enableAddon{}
+    local D = NS2.DebugLog
+    D:Clear()
+    local before = #m.__printed()
+    local n = D:RunDiagnostics()
+    assertTrue((n or 0) > 100, "the report is past REPORT_SYNC_LINES: " .. tostring(n))
+    local pending = D.__reportPending()
+    assertTrue(pending > 0, "lines queued after the verb's frame")
+    local said = false
+    for i = before + 1, #m.__printed() do
+        if tostring(m.__printed()[i]):find("to come", 1, true) then said = true end
+    end
+    assertTrue(said, "chat says lines are still to come")
+    local written = #D.buffer
+    for _ = 1, 50 do
+        if D.__reportPending() == 0 then break end
+        m.__fireTimers()
+    end
+    assertEqual(D.__reportPending(), 0, "the fill finished")
+    assertEqual(#D.buffer - written, pending, "every queued line written")
+    D:Clear()
+end)
+
+test("diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)", function()
+    -- red under: full=available after the failure (the tree offering it again), or no reason
+    local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+    local fake
+    local NS2, _, m = T.enableAddon{ mock = function(mm)
+        fake = FDB.install(mm, { preset = "present", client = "forever", full = "loadfails" })
+    end }
+    NS2.Classify:RequestSources(true)
+    for _ = 1, 4 do m.__now = (m.__now or 0) + 0.05; m.__fireTimers() end
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("foreverDB: full=failed", 1, true) ~= nil, text)
+    assertTrue(text:find("ForeverDB_Full failed to load this session (", 1, true) ~= nil, "the reason line:\n" .. text)
+    fake.restore()
 end)

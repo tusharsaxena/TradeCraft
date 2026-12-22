@@ -13,7 +13,7 @@ Loader.addonName = "TradeCraft"
 
 -- The vendored library, read out of LibKa0s.xml in XML order (the TOC reaches it through that one
 -- .xml, which tocFiles cannot see); a short hand list would test stubs and stay green.
-local LIB_FILES = Loader.xmlFiles("libs/LibKa0s/LibKa0s.xml")
+local LIB_FILES = Loader.libKa0sFiles()
 -- The addon's own files come from the TOC, so the runner cannot drift from what the client loads.
 local ADDON_FILES = Loader.tocFiles("TradeCraft.toc")
 
@@ -200,6 +200,8 @@ Kit.run{
         "test_matsbar_layout",
         "test_matsbar_look",
         "test_matsbar_items",
+        -- game icon art cropped 0.08 through the library (IR-R-TradeCraft, skinning-§11)
+        "test_icon_crop",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker
         "test_waypoint",
         "test_tooltip",

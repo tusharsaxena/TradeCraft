@@ -92,8 +92,6 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `SyndicatorAPI()` | `Syndicator.API` (with `GetInventoryInfoByItemID`) while its `IsReady()` answers true, and `Syndicator.CallbackRegistry` | `nil` |
 | `AuctionatorLoaded()` | whether `Auctionator.API.v1.GetAuctionPriceByItemID` is a function (Item Search's `core/CompatSearch.lua` shape) | `false` |
 | `AuctionPrice(itemID)` | `Auctionator.API.v1.GetAuctionPriceByItemID(C.PRICES.AUCTION_CALLER, id)` under pcall, a positive plain number only; read, never stored | `nil` |
-| `TomTom()` | whether TomTom is loaded (`AddOnLoaded("TomTom")`) and its global's `AddWaypoint` is a function (R8-TC3) | `false` |
-| `AddTomTomWaypoint(mapID, x, y, title)` | `TomTom:AddWaypoint(mapID, x, y, { title, from = "TradeCraft" })` under pcall, x and y 0..1, plain numbers only; answers whether TomTom took it (ItemSearch's `core/CompatSearch.lua` shape) | `false` |
 | `SetGradient(tex, orientation, top, bottom)` | `tex:SetGradient` with two `CreateColor` colors, else `SetGradientAlpha` with the eight numbers, under pcall (the skill bar's gloss, round 3 R1); answers whether one drew | `false` |
 | `Triangle(tex, dir)` | `tex:SetVertexOffset` on two corners, cutting the texture into a triangle pointing `"UP"` or `"DOWN"`, under pcall; else the declared `chevron-up` / `chevron-down` art, square | `false` (the art drawn) |
 | `SpellIcon(spellID)` | `C_Spell.GetSpellTexture` under pcall, secret-guarded (the recipe card's header for an enchant, which makes no item) | `nil` |

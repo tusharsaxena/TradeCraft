@@ -43,6 +43,18 @@ test("tree reopen: built from LargeSideTabButtonTemplate as the Professions wind
     c.done()
 end)
 
+test("tree reopen: the side tab's Ability_Repair is cropped 0.08 like every game icon (R10, skinning-§11)", function()
+    -- red under: the template look drawing the game icon whole (anti-pattern #140; IR-R-TradeCraft review)
+    local c, P = setup()
+    local NS = c.NS
+    openHost(c, P)
+    local t = tab(NS)
+    assertEqual(NS.TreeReopen.Look(), "sidetab", "precondition: the template look")
+    local u = { t.Icon:GetTexCoord() }
+    assertEqual(("%.2f,%.2f,%.2f,%.2f"):format(u[1], u[7], u[2], u[8]), "0.08,0.92,0.08,0.92", "cropped 0.08 a side")
+    c.done()
+end)
+
 test("tree reopen: stays while the tree is open, checked; a click toggles the tree", function()
     -- red under: a button that goes away when the tree opens (round 5, the owner), or one whose
     -- checked state does not follow the tree
