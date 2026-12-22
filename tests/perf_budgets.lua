@@ -94,6 +94,11 @@ local CEIL = {
     settingsItemsTab   = { bytes = 1357400, api = 124, frames = 0, widgets = 134 },
     haveMatsPass       = { bytes = 411300, api = 865, frames = 0, steps = 10 },
     recipeIndexWarm    = { bytes = 3249100, api = 0, frames = 0, rows = 2543 },
+    -- IR-R-TradeCraft (LibKa0s#158): the warm's stepped build on the wall clock, so its step count is
+    -- the one figure here that is not exact: 2 or 3 steps measured (largest 5.05-5.14 ms, inside the
+    -- 5 ms step budget's factor), held at 10 so a slower machine's extra steps pass; bytes 3124784
+    -- measured.
+    recipeIndexSteps   = { bytes = 3187300, api = 0, frames = 0, steps = 10 },
 }
 
 return function(ctx)
@@ -162,6 +167,11 @@ return function(ctx)
         -- first open asks only for Full
         c.m.__fireEvent("PLAYER_ENTERING_WORLD")
         for _ = 1, 3 do c.m.__now = c.m.__now + 0.05; c.m.__fireTimers() end
+        -- the warm's stepped build (LibKa0s#158) takes frames of its own
+        for _ = 1, 20 do
+            if c.NS.Tooltip.Indexed() then break end
+            c.m.__now = c.m.__now + 0.05; c.m.__fireTimers()
+        end
         assert(c.fdb.loads == 1 and c.NS.Tooltip.Indexed(), "the idle work ran before the first open")
         local NS = c.NS
         local RT, Card = NS.RecipeTree, NS.TreeCard
@@ -401,7 +411,9 @@ return function(ctx)
         c.fake.restore()
     end
 
-    -- ── the recipe index, built in one frame today (the tooltip's warm after login) ─────────
+    -- ── the recipe index: the one-call build (a lookup's sync fallback, out of combat) and, since
+    -- LibKa0s#158 (IR-R-TradeCraft), the tooltip's idle warm, stepped (Recipes 3's IndexStep, each step
+    -- within the 5 ms step budget) ─────────────────────────────────────────────────────────────────
     do
         local c = Core.new(T)
         c.fake.restore()
@@ -414,6 +426,19 @@ return function(ctx)
             data.rows = builder
             return R.Count()
         end, spec("recipeIndexWarm", { counters = k }))
+        -- the library's step clock is the client's debugprofilestop: here the wall clock, so a step
+        -- yields at its budget as it does in the client (the mock's own answers no time passing)
+        local realClock = c.m.debugprofilestop
+        c.m.debugprofilestop = function() return os.clock() * 1000 end
+        B:stepped("recipeIndexSteps", function(budget)
+            return (R.IndexStep(budget))
+        end, spec("recipeIndexSteps", { counters = k, start = function()
+            rawset(R, "__built", nil)
+            rawset(R, "__job", nil)
+            data.rows = builder
+        end }))
+        c.m.debugprofilestop = realClock
+        assert(R.IndexReady(), "the stepped build ran to its end")
     end
 
     return B:finish(true)

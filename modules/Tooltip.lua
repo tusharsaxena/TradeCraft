@@ -22,10 +22,13 @@ local addonName, NS = ...
 -- reagent of any recipe gets no block. The recipe index (LibKa0s-Recipes builds it lazily on the
 -- first lookup) is warmed in LibKa0s-Stepper-1.0's idle slot (WhenIdle: a few seconds after the
 -- loading screen, out of combat, never in a load's frame, once a session; performance-§13/§14,
--- PL-R-TradeCraft STEP + IDLE), never in the login frame or the one after it. The library builds it
--- in one call (it has no stepped build; docs/performance.md records the deviation). Until it is
--- built, a combat fill writes no used-in or Crafted line rather than build it in combat, and a
--- hover out of combat builds it through its first lookup.
+-- PL-R-TradeCraft STEP + IDLE), never in the login frame or the one after it. The idle job starts the
+-- library's STEPPED build (Recipes 3's StartIndexing, LibKa0s#158: a step a frame within the 5 ms step
+-- budget, paused in combat, held by the addon's lifecycle latch) and builds nothing in its own frame;
+-- the stand-down cancels a build under way and the next stand-up's warm goes on from where it was.
+-- Until the index is ready (ours or another addon's build, IndexReady), a combat fill writes no used-in
+-- or Crafted line rather than build it in combat, and a hover out of combat finishes it through its
+-- first lookup (the library's sync fallback, from where the steps were).
 --
 -- THE MEMO: the client refills a hovered tooltip about five times a second (TooltipBlock's docs),
 -- so the lines are kept per item, Shift, combat, ForeverDB-loaded, Shift-detail setting and test
@@ -67,7 +70,16 @@ local MEMO_MAX = 64      -- memo entries kept before the memo starts over
 local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafted = "tc.badgeCrafted" }
 
 local mode = "none"      -- how the hook is attached: "processor", "script" or "none"
-local indexed = false    -- the recipe index was read out of combat (so it is built)
+local indexed = false    -- the recipe index is built (read out of combat, or the steps finished)
+local indexer = nil      -- the stepped build under way (a LibKa0s-Stepper-1.0 stepper), or nil
+
+-- Whether the recipe index answers without building: ours, or another addon's build (IndexReady).
+local function ready()
+    if indexed then return true end
+    local R = NS.Recipes
+    if type(R.IndexReady) == "function" and (R.IndexReady()) == true then indexed = true end
+    return indexed
+end
 
 -- ── the lines (each { text, token[, kind[, role]] }) ────────────────────────────────────────
 
@@ -183,7 +195,7 @@ end
 -- Line 1 (and, with Shift, every source under it). In combat, or before ForeverDB is loaded, only
 -- what the recipe table knows: Crafted, else (out of combat) where to look.
 local function sourceRows(rows, itemID, opts)
-    local crafted = (not opts.combat or indexed) and #NS.RecipeFacts:MakersOf(itemID) > 0
+    local crafted = (not opts.combat or ready()) and #NS.RecipeFacts:MakersOf(itemID) > 0
     local src = not opts.combat and NS.Classify:Sources(itemID)
     if not src then
         if crafted then
@@ -225,7 +237,7 @@ function TT.Lines(itemID, opts)
     opts = opts or {}
     local cat = NS.Classify:MatCategory(itemID)
     -- in combat, the recipe index only once it is built (never a first build inside combat)
-    local users = (not opts.combat or indexed) and NS.Recipes.ByReagent(itemID) or {}
+    local users = (not opts.combat or ready()) and NS.Recipes.ByReagent(itemID) or {}
     if not opts.combat then indexed = true end
     if not cat and #users == 0 then return nil end
     local rows = {}
@@ -532,8 +544,15 @@ local IDLE_KEY = "Ka0s TradeCraft: recipe index"
 local warmQueued, warmRound = false, 0
 local function warm()
     warmQueued = false
-    if indexed or NS.IsStoodDown() or Compat.InCombatLockdown() then return end
-    NS.Recipes.Count()
+    if ready() or indexer or NS.IsStoodDown() or Compat.InCombatLockdown() then return end
+    local R = NS.Recipes
+    indexer = type(R.StartIndexing) == "function" and R.StartIndexing({
+        name = "TradeCraft recipes", lifecycle = NS.Lifecycle,
+        onDone = function() indexer, indexed = nil, true end,
+        debug = function(tag, msg) NS.Debug("Tooltip", "%s %s", tostring(tag), tostring(msg)) end,
+    }) or nil
+    if indexer or ready() then return end
+    R.Count()   -- no Stepper major: the one-call build, as before LibKa0s#158
     indexed = true
 end
 
@@ -572,4 +591,7 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     forget()
     extrasFor = setmetatable({}, { __mode = "k" })
     if block then block:ReleaseAll() end
+    -- a stepped build under way stops here; the next stand-up's warm goes on from where it was
+    if indexer then indexer:Cancel() end
+    indexer = nil
 end
