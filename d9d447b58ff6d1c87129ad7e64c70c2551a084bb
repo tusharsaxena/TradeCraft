@@ -1,0 +1,6 @@
+IR-R-TradeCraft review fixes. Lenses: correctness, standards compliance (skinning-§11 / anti-pattern #140, R10, R14), docs drift.
+F1 modules/TreeReopen.lua:139 side tab Icon uncropped: CONFIRMED (R10/R18 cover all game icon art; host template is not on 03_SPEC §1.2). Fixed: NS.SetIcon(b.Icon, WIN.SIDE_ICON); test 'tree reopen: the side tab's Ability_Repair is cropped 0.08' red then green; SITES entry added.
+F2 core/WaypointSetup.lua:72 TomTom lost without the library: NOT A DEFECT. LibKa0s is vendored and TOC-loaded and v1.138.0 carries the provider surface, so the stub is unreachable in a shipped build.
+F3 README.md:143 waypoint paragraph stale: CONFIRMED. Fixed: Automatic listed as the default, the shared chat line described.
+F4 docs/ARCHITECTURE.md:268 crop exemption with no ruling: CONFIRMED (same root as F1). Fixed: the row no longer claims a crop exemption; TREE-36 smoke text updated.
+Gate: forever suite 951 passed / 0 failed / 1 skipped; luacheck 0/0; perf.lua exit 0; largest Lua file 1315 lines.
