@@ -403,9 +403,10 @@ Total.
 - recipe tree: Compat.FrameStrata reads a frame's strata, MEDIUM when it cannot
 - recipe tree: a drop anchored to another frame saves a point against the screen
 
-### test_tree_reopen.lua (26)
+### test_tree_reopen.lua (27)
 
 - tree reopen: built from LargeSideTabButtonTemplate as the Professions window's child, Ability_Repair filling it
+- tree reopen: the side tab's Ability_Repair is cropped 0.08 like every game icon (R10, skinning-§11)
 - tree reopen: stays while the tree is open, checked; a click toggles the tree
 - tree reopen: without the template it falls back to the Ka0s look
 - tree reopen: a tab another addon adds where ours stands moves ours on the recheck, never under it
@@ -1172,7 +1173,7 @@ Total.
 | test_tree_view.lua | 21 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
-| test_tree_reopen.lua | 26 |
+| test_tree_reopen.lua | 27 |
 | test_tree_chrome.lua | 18 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 23 |
@@ -1216,4 +1217,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **950** |
+| **Total** | **951** |
