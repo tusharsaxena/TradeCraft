@@ -481,3 +481,46 @@ test("tooltip: a fill is one tooltip bracket", function()
     assertTrue((seen.tooltip or 0) >= 1, "tooltip was never reached")
     c.done()
 end)
+
+test("tooltip: the block is written by the library's line roles, a badge keeping its meaning color (LibKa0s#142)", function()
+    -- red under: AppendRows with a token per line (no roles), a badge that lost its kind's color, or the
+    -- Shift list and its overflow in the body role
+    local c = setup({ preset = "present", load = true })
+    local B = c.m.LibStub("LibKa0s-TooltipBlock-1.0").__blockMeta.__index
+    local real, got = B.AppendRoles, {}
+    B.AppendRoles = function(self, tip, rows, opts, n)
+        got = {}
+        for i = 1, n do
+            local r = rows[i]
+            got[i] = { role = r.role, left = r.left, lt = r.lt, colored = r.lr ~= nil }
+        end
+        return real(self, tip, rows, opts, n)
+    end
+    c.NS.MAT_CATEGORIES[F.blade] = "Parts"
+    c.hover(F.ore)
+    assertTrue(#got >= 1, "written through AppendRoles")
+    assertEqual(got[1].role, "row", "line 1 is a row")
+    assertTrue(got[1].colored, "the vendor badge keeps its meaning color")
+    assertEqual(got[1].lt, nil, "no per-line token over the role")
+    c.K.shift = true
+    c.NS.Tooltip.Forget()
+    c.hover(F.blade)
+    local subrows = 0
+    for i = 2, #got do if got[i].role == "subrow" then subrows = subrows + 1 end end
+    assertEqual(subrows, #got - 1, "every listed source is a subrow")
+    B.AppendRoles = real
+    c.done()
+    c = setup()
+    B = c.m.LibStub("LibKa0s-TooltipBlock-1.0").__blockMeta.__index
+    real = B.AppendRoles
+    B.AppendRoles = function(self, tip, rows, opts, n)
+        got = {}
+        for i = 1, n do got[i] = { role = rows[i].role, left = rows[i].left } end
+        return real(self, tip, rows, opts, n)
+    end
+    c.hover(I.herb)
+    assertEqual(got[1].left, L(c, "Sources: open the Recipe tree"))
+    assertEqual(got[1].role, "note", "where to look is a note")
+    B.AppendRoles = real
+    c.done()
+end)

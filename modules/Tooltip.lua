@@ -10,7 +10,7 @@ local addonName, NS = ...
 -- THE HOOK is LibKa0s-TooltipBlock-1.0's: one post call for Enum.TooltipDataType.Item through
 -- TooltipDataProcessor (registered once, ever; the client cannot remove it, so the body gates on
 -- the stand-down and tooltip.enabled), the block's re-entry guard, its mark (one write per tooltip
--- fill) and its AppendRows (never SetOwner, never Show). Where the client has no
+-- fill) and its AppendRoles (never SetOwner, never Show). Where the client has no
 -- TooltipDataProcessor, a GameTooltip OnTooltipSetItem HookScript does the same work (the plan's
 -- conservative fallback; `/tc probe` reports which the client offers).
 --
@@ -69,9 +69,16 @@ local TOKEN = { gathered = "tc.badgeGathered", vendor = "tc.badgeVendor", crafte
 local mode = "none"      -- how the hook is attached: "processor", "script" or "none"
 local indexed = false    -- the recipe index was read out of combat (so it is built)
 
--- ── the lines (each { text, token[, kind] }) ─────────────────────────────────────────────────
+-- ── the lines (each { text, token[, kind[, role]] }) ────────────────────────────────────────
 
-local function add(rows, text, token, kind) rows[#rows + 1] = { text = text, token = token or "gtip.body", kind = kind } end
+-- THE ROLES (LibKa0s#142, the owner's R16; TooltipBlock Roles 1): every line is written in one of the
+-- library's line roles, never a token of its own. The badge and best-spot line and "Used in N" are
+-- `row`s (a badge keeps its kind's color as a meaning color over the role), each source Shift lists
+-- is a `subrow`, and where to look, the "+N more" overflow and test mode's mark are `note`s (a step
+-- smaller, in the footer tone). `token` stays for the library-absent writer's record.
+local function add(rows, text, token, kind, role)
+    rows[#rows + 1] = { text = text, token = token or "gtip.body", kind = kind, role = role }
+end
 
 -- A gathered item's auction price as the badges word it, " · AH <coins>" (R8-TC1, NS.Prices.AHText),
 -- appended to `text`; `text` alone while Auctionator has no scan of it.
@@ -165,8 +172,8 @@ local function everySource(rows, src, ranked)
     for _, s in ipairs(src) do if s.kind ~= "vendor" then rest[#rest + 1] = s end end
     table.sort(rest, byChance)
     for _, s in ipairs(rest) do list[#list + 1] = sourceText(s) end
-    for i = 1, math.min(#list, MAX_SOURCES) do add(rows, "  " .. list[i]) end
-    if #list > MAX_SOURCES then add(rows, L["+%d more"]:format(#list - MAX_SOURCES), "gtip.muted") end
+    for i = 1, math.min(#list, MAX_SOURCES) do add(rows, "  " .. list[i], nil, nil, "subrow") end
+    if #list > MAX_SOURCES then add(rows, L["+%d more"]:format(#list - MAX_SOURCES), "gtip.muted", nil, "note") end
 end
 
 local function badgeRow(rows, kind, text)
@@ -182,7 +189,7 @@ local function sourceRows(rows, itemID, opts)
         if crafted then
             badgeRow(rows, "crafted", L["Crafted"])
         elseif not opts.combat then
-            add(rows, L["Sources: open the Recipe tree"], "gtip.muted")
+            add(rows, L["Sources: open the Recipe tree"], "gtip.muted", nil, "note")
         end
         return
     end
@@ -229,7 +236,13 @@ end
 
 -- ── writing ─────────────────────────────────────────────────────────────────────────────────
 
-local scratch = {}   -- reused AppendRows rows
+local scratch = {}   -- reused AppendRoles rows
+
+-- A line with no role of its own: a muted one is a note, anything else a row.
+local function roleOf(line)
+    if line.role then return line.role end
+    return line.token == "gtip.muted" and "note" or "row"
+end
 
 local function toRows(lines)
     for i, line in ipairs(lines) do
@@ -237,7 +250,7 @@ local function toRows(lines)
         scratch[i] = row
         local r, g, b
         if line.kind then r, g, b = NS.SkinColor(line.token) end
-        row.left, row.lt, row.lr, row.lg, row.lb = line.text, line.token, r, g, b
+        row.role, row.left, row.lt, row.lr, row.lg, row.lb = roleOf(line), line.text, nil, r, g, b
     end
     return scratch, #lines
 end
@@ -328,7 +341,7 @@ local function write(tip, itemID)
     if not lines then return false end
     if block then
         local rows, n = toRows(lines)
-        block:AppendRows(tip, rows, nil, n)
+        block:AppendRoles(tip, rows, nil, n)
         block:Mark(tip, itemID)
     else
         plainWrite(tip, lines, itemID)
