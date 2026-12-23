@@ -95,13 +95,19 @@ local CEIL = {
     -- pool's own frame over the host's, then each row's frame, handle and box), API 134.
     settingsOrderTab   = { bytes = 814800, api = 135, frames = 45, widgets = 5 },
     settingsItemsTab   = { bytes = 1357400, api = 124, frames = 0, widgets = 134 },
-    haveMatsPass       = { bytes = 411300, api = 865, frames = 0, steps = 10 },
-    recipeIndexWarm    = { bytes = 3249100, api = 0, frames = 0, rows = 2543 },
+    -- LN-AD-TradeCraft (LibKa0s-Stepper-1.0 minor 2's Announce): TradeCraft is an Announce host from
+    -- OnEnable, so the recipe index job these scenarios build (the pass's lookups reach it through the
+    -- sync fallback) is announced as load-time work, as it is in the client once a login: the
+    -- announcer's one event frame (made at its first job), its clock and combat reads and its
+    -- next-frame timer. Measured: haveMatsPass 413448 bytes and 1 frame; recipeIndexWarm 6 API calls
+    -- and 1 frame; recipeIndexSteps 2 API calls.
+    haveMatsPass       = { bytes = 421700, api = 865, frames = 1, steps = 10 },
+    recipeIndexWarm    = { bytes = 3249100, api = 6, frames = 1, rows = 2543 },
     -- IR-R-TradeCraft (LibKa0s#158): the warm's stepped build on the wall clock, so its step count is
     -- the one figure here that is not exact: 2 or 3 steps measured (largest 5.05-5.14 ms, inside the
     -- 5 ms step budget's factor), held at 10 so a slower machine's extra steps pass; bytes 3124784
     -- measured.
-    recipeIndexSteps   = { bytes = 3187300, api = 0, frames = 0, steps = 10 },
+    recipeIndexSteps   = { bytes = 3187300, api = 2, frames = 0, steps = 10 },
 }
 
 return function(ctx)

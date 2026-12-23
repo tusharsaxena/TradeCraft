@@ -6,7 +6,7 @@ login; each page body builds on its first show.
 | Page | Covers |
 |---|---|
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
-| General | Master controls (for the mats bar), the skin, the Show window key binding |
+| General | Master controls (for the mats bar, and the load-time indexing notice in chat), the skin, the Show window key binding |
 | Recipe list | Recipe list: the mats pips, the Have mats filter and the bank and alt counts |
 | Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, slots), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
@@ -32,6 +32,10 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Master controls** (tab), composed by `H.MasterControls`: Enable Ka0s TradeCraft, when the mats bar
   shows (visibility), Scale, Opacity, Lock frame (the mats bar), Test mode, Debug console, Minimap
   button, Reset position (the mats bar back to the center), Reset all settings. No Sim mode row.
+  After the canonical rows, the host's one extra (options-ui-§16): Announce load-time indexing in chat
+  (`announceLoad`, on; LN-AD-TradeCraft, `core/AnnounceSetup.lua`). Its tooltip says it prints a line
+  when load-time indexing starts and another when it is done, with each part's time, and that the
+  work shared by Ka0s addons (the ForeverDB load, the recipe index) is announced once, by one addon.
 - **Window** (tab; FF-2, LibKa0s#98): the library's three fade rows, `H.FadeRows{ base = "general" }`
   with this addon's locale words: Fade windows and displays (`general.fade`, on), Fade-in duration (s)
   and Fade-out duration (s) (`general.fadeIn` / `general.fadeOut`, 0.2; 0 to 1 in 0.05 steps, 0 = no

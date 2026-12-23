@@ -215,6 +215,8 @@ Kit.run{
         "test_fade",
         "test_probe",
         "test_test_mode",
+        -- the load-time indexing notice (LN-AD-TradeCraft, LibKa0s-Stepper-1.0 minor 2's Announce)
+        "test_announce",
         "test_launcher",
         "test_keybinds",
         "test_skinsetup",

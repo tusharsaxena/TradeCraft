@@ -927,6 +927,17 @@ Total.
 - test mode: Reset all settings ends it
 - test mode: never draws the player's real name or realm (LibKa0s#138)
 
+### test_announce.lua (8)
+
+- announce: OnEnable registers TradeCraft with the ForeverDB load and the recipe index as its shared jobs
+- announce: the host prints through the addon's own chat printer
+- announce: the setting is a General > Master controls row, a bool defaulting on
+- announce: enabled() reads off while the setting is off
+- announce: stood down reads off and unhosts; the stand-up hosts again
+- announce: perf-held reads off
+- announce: test mode reads off
+- announce: an older winning Stepper copy with no Announce is left alone
+
 ### test_launcher.lua (5)
 
 - launcher: the object is the brand, the 128 px logo, registered once OnEnable runs
@@ -1196,6 +1207,7 @@ Total.
 | test_fade.lua | 11 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 26 |
+| test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 12 |
@@ -1217,4 +1229,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **951** |
+| **Total** | **959** |

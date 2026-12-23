@@ -22,6 +22,8 @@ NS.defaults = {
         scale      = 1,          -- the mats bar's scale (0.5 .. 2)
         alpha      = 1,          -- the mats bar's opacity (0 .. 1)
         locked     = true,       -- the mats bar cannot be dragged while true
+        -- The load-time indexing notice in chat (LN-AD-TradeCraft, core/AnnounceSetup.lua): on by default.
+        announceLoad = true,
         -- The recipe list's mats pips and the Have mats filter (the plan's M3, modules/RecipeList.lua).
         -- The filter dims by default, and "hide" dims too for now: hiding rows is unverified on WoW
         -- Forever (the plan's conservative defaults). Its on/off is session state (NS.State).
