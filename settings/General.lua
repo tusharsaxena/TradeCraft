@@ -58,6 +58,14 @@ local masterRows, masterTail = H.MasterControls({
     },
     onResetPosition  = function() NS.MatsBar.ResetPosition() end,
     onResetAll       = confirmResetAll,
+    -- The host's own row after the canonical ones (options-ui-§16): the load-time indexing notice
+    -- (LN-AD-TradeCraft, core/AnnounceSetup.lua), read by the library at each line it would print.
+    extra            = { {
+        path = "announceLoad", type = "bool", default = P.announceLoad, startsLine = true,
+        label = L["Announce load-time indexing in chat"],
+        tooltip = L["Print one line in chat when load-time indexing is done, with the time each part took. The work shared by Ka0s addons (the ForeverDB load, the recipe index) is announced once, by one addon."],
+        validate = function(v) return type(v) == "boolean" end,
+    } },
 })
 
 -- The reactions, also reached by a write-through on a hollow load (settings/Schema.lua announce).

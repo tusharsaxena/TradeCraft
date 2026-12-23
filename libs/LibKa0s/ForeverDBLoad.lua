@@ -38,6 +38,14 @@
 -- the one waiting for combat's end) is canceled and its hold released. Its ScheduleLoad wish stays;
 -- a host changes that with ScheduleLoad (LibKa0s#155).
 --
+-- THE LOAD-TIME NOTICE (minor 3). The load frame is the one place every scheduled load runs, so it is
+-- the seam for the owner's chat notice (LibKa0s-Stepper-1.0's Announce): the base load, at any moment
+-- this scheduler ran it (idle, or a host's RequestLoad), is the shared job "foreverdb"; ForeverDB_Full
+-- is "foreverdbFull" only when the idle moment loads it (a Full asked for by a window's open is not
+-- load-time work, so it says nothing). A load another addon or a lookup made outside this scheduler is
+-- not announced. Begin and End fall in the load's one frame, so a host's summary folds it in with no
+-- start line of its own. With no Announce host registered, nothing is read but the Active guard.
+--
 -- What each load cost (ms through debugprofilestop, MB through collectgarbage("count") before and
 -- after, and which moment asked) is kept by ForeverDB.lua; LoadStats() answers it with the wishes,
 -- and LoadLine() is the one line a host's /x diagnostics prints (DebugLogDiagnostics prints it on
@@ -52,9 +60,12 @@
 local lib = LibStub and LibStub("LibKa0s-ForeverDB-1.0", true)
 if not lib or type(lib.__fdbKit) ~= "table" or type(lib.__fdbKit.loadCosts) ~= "function" then return end
 
-local LOAD_MINOR = 2
+local LOAD_MINOR = 3
 -- Minor 1 (PL-LK-150, LibKa0s#150): ScheduleLoad, RequestLoad, LoadMoment, LoadStats, LoadLine and
 -- LOAD_DELAY. Minor 2 (IR-LK-155, LibKa0s#155): WithdrawLoad; each waiter is kept with its host.
+-- Minor 3 (LN-LK-01 of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/): the load frame announces
+-- the base load ("foreverdb") and an idle ForeverDB_Full load ("foreverdbFull") through
+-- LibKa0s-Stepper-1.0's Announce, once for every host (THE LOAD-TIME NOTICE).
 if lib.__loadMinor and lib.__loadMinor >= LOAD_MINOR
   and lib.__loadShellMinor == lib.MINOR then return end
 lib.__loadMinor      = LOAD_MINOR
@@ -118,6 +129,14 @@ local function stepper()
   return nil
 end
 
+--- The live announcer when a host is registered, else nil (Stepper minor 2's Announce).
+local function announcer()
+  local S = stepper()
+  local A = S and S.Announce
+  if type(A) == "table" and type(A.Active) == "function" and A:Active() then return A end
+  return nil
+end
+
 local function hold(which)
   local S = stepper()
   if S and type(S.Hold) == "function" then S.Hold(HOLD[which]) end
@@ -150,6 +169,27 @@ end
 local function ready(which)
   if which == "full" then return lib.FullStatus() == "loaded" end
   return (kit.availableNow()) == true
+end
+
+--- The Announce job a load of `which` at moment `via` is, or nil: the base at any moment, Full only
+--- at the idle one; nil when it is readable already (nothing will load).
+local function noticeJob(which, via)
+  if which == "base" then return (not ready("base")) and "foreverdb" or nil end
+  if via == "idle" and not ready("full") then return "foreverdbFull" end
+  return nil
+end
+
+--- Run `load` (lib.Available or lib.LoadFull) as the Announce job noticeJob names, when a host is
+--- registered: begun before, ended after a load that answered true, dropped after one that did not.
+local function noticed(which, via, load)
+  local A = announcer()
+  local job = A and noticeJob(which, via)
+  if job then A:Begin(nil, job) end
+  local ok, reason = load()
+  if job then
+    if ok then A:End(nil, job) else A:Drop(nil, job) end
+  end
+  return ok, reason
 end
 
 --- A host's callback, run so a raise reaches the error handler and costs no other host its call.
@@ -223,14 +263,15 @@ local function loadFrame(which)
     return arm(which, a.via)
   end
   if which == "full" and not ready("base") then
-    local ok, reason = lib.Available()
+    local ok, reason = noticed("base", a.via, lib.Available)
     lib.__loadVia = nil
     release(which)
     if not ok then return tell(which, false, reason == "combat" and "combat" or "base") end
     return arm(which, a.via)
   end
   local ok, reason
-  if which == "full" then ok, reason = lib.LoadFull() else ok, reason = lib.Available() end
+  if which == "full" then ok, reason = noticed("full", a.via, lib.LoadFull)
+  else ok, reason = noticed("base", a.via, lib.Available) end
   lib.__loadVia = nil
   release(which)
   if ok and which == "base" then s.baseAt = frameNow(); afterBase(a.via) end

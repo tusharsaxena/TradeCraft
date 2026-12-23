@@ -35,7 +35,7 @@ free number in its theme, and a retired number is never reused.
 | TRACK-1..13 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13) |
 | WAY-1..7 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
 | FADE-1..7 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7) |
-| PERF-1..9 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch |
+| PERF-1..10 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch; the load-time indexing notice in chat and its setting (PERF-10, LN-AD-TradeCraft) |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
 plan's M4, and CARD with its M5.
@@ -1538,6 +1538,12 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
   idle warm leaves no hitch. Point at a mat used by a known recipe → its Used in line shows. `/reload`
   and point at it within a second → no Used in line yet and no error; a few seconds later it shows. Start
   a fight right after a `/reload` → the build pauses in the fight and finishes after it. Result:
+- **PERF-10. The load-time indexing notice** (LN-AD-TradeCraft, LibKa0s v1.140.1). `/reload` with
+  Settings → General → Master controls → Announce load-time indexing in chat on → one
+  `Indexing done: ...` line with times in chat and no `Indexing: ...` start line, under the TradeCraft
+  prefix (or none if Item Search announced the shared work first; then switch the Item Search setting
+  off and `/reload`: TradeCraft announces it). Switch the setting off and `/reload` → no lines.
+  Result:
 
 ## Pending sign-off
 
@@ -1586,3 +1592,4 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | PERF-1..8, TREE-9, BADGES-2, SHOP-1, TOOLTIP-3 | the perf-loads run (2026-12-20, PL-R-TradeCraft SCHED, STEP + IDLE, CACHE and MEASURE; branch `feat/2026-12-19-perf-loads-windows`) | PERF-1..8 are new. TREE-9, BADGES-2, SHOP-1 and TOOLTIP-3 were reworded and their Results cleared. LibKa0s-ForeverDB-1.0's scheduler (the idle load, RequestLoad on the next safe frame, the base and Full in frames of their own), the shopping list's queued add, the recipe index's idle warm, the tracker's in-place repaint and the TIMING lines have only the headless suite behind them. The real load ms and MB, and whether any open goes over its budget in the client, are the owner's to read; each owes a sign-off |
 | BADGES-9 | PL-TC-146 (2026-12-20, LibKa0s#146, branch `feat/2026-12-19-perf-loads-windows`) | ForeverDB minor 8's vendorInfo, which takes the limit from `vlim` alone and exposes the purchase stack, has only the kit's invented fixture and the headless suite behind it; which real vendors WoW Forever's ForeverDB lists with a `vlim` row is unverified; owes a sign-off |
 | TREE-36, TREE-37, BAR-31, BAR-32, WAY-7, TOOLTIP-6, DIAG-6, DIAG-7, PANEL-5, PERF-9 | the Item Search redesign and LibKa0s #140+ run (2026-12-22, IR-R-TradeCraft on LibKa0s v1.138.0; Ka0sAddonsCommonTasks `docs/2026-12-21-IS_REDESIGN_LK140/`, branch `feat/2026-12-21-is-redesign-lk140`) | the 0.08 icon crop on every icon and the zoom floor, the title bounding (#140), the first-visit fill (#160), the shared waypoint provider list and its migration (#141), the tooltip line roles (#142), the stepped diagnostics (#154) and recipe index (#158), the Full failure and the withdrawn load (#155) and the pooled Order list (#161) have only the headless suite behind them |
+| PERF-10 | the load-time indexing notice (2026-12-23, LN-AD-TradeCraft on LibKa0s v1.140.0; Ka0sAddonsCommonTasks `docs/2026-12-23-LOAD_NOTICES/`, branch `feat/2026-12-23-load-notices`) | the Announce host, its shared jobs and the General > Master controls setting have only the headless suite behind them; which addon prints the shared ForeverDB load and recipe index first is decided in the client; owes a sign-off |

@@ -47,6 +47,15 @@
 -- copy. Once a host steps, SearchItems answers from the stepped index alone (the digits query's id
 -- row first, as SearchNPCs does), and IndexReady("itemNames") says when that index is there.
 --
+-- THE LOAD-TIME NOTICE (minor 4). PrepareIndexesStep is the one way any host steps these builds, so it
+-- is the seam for the owner's chat notice (LibKa0s-Stepper-1.0 minor 2's Announce, resolved at call
+-- time, no floor): the first step that finds work begins the shared job "creatures" (or
+-- "creaturesRebuild" when some index was already built, the rebuild after ForeverDB_Full came in), and
+-- the step that answers done ends it with the number of steps that did work. A step taken while no
+-- Announce host is registered reads nothing more than the Active guard; when Begin found no host to
+-- attribute the job to, the cycle is not retried until it is done. PrepareIndexes (one go) and a
+-- lookup's own build are not announced: neither is load-time work.
+--
 -- Depends on the ForeverDB shell (ForeverDB.lua minor 7's `lib.__fdbKit`) and on nothing else; a
 -- payload without this file has the shell's members and none of these. `debugprofilestop` is read
 -- bare at call time, to measure a build and to bound a step.
@@ -54,7 +63,7 @@
 local lib = LibStub and LibStub("LibKa0s-ForeverDB-1.0", true)
 if not lib or type(lib.__fdbKit) ~= "table" then return end
 
-local CREATURES_MINOR = 3
+local CREATURES_MINOR = 4
 -- Minor 1: DropsOf, QuestsOf, SearchNPCs, SearchQuests, VendorItems, Services, Rare, Money,
 -- ItemPrice, Trains, SkinsInto, QuestInfo, PrepareIndexes, PrepareIndexesStep and IndexStatus
 -- (NS-LK-01 and NS-FIX-2, ItemSearch#10; unreleased between them, so one minor).
@@ -65,6 +74,8 @@ local CREATURES_MINOR = 3
 -- item-name index joins the stepped builds as `itemNames`, the shell's SearchItems reads it through
 -- the private `lib.__itemNamesIndex` once a host has stepped, and IndexReady(name) says whether a
 -- lookup over an index answers from a whole one now (a host's "Indexing...").
+-- Minor 4 (LN-LK-01 of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/): the stepped build is
+-- announced through LibKa0s-Stepper-1.0's Announce (THE LOAD-TIME NOTICE).
 -- Paired on the SHELL's minor as well as this file's own, as CalloutRoute.lua is.
 if lib.__creaturesMinor and lib.__creaturesMinor >= CREATURES_MINOR
   and lib.__creaturesShellMinor == lib.MINOR then return end
@@ -127,9 +138,12 @@ local jobs = {}    -- [index name] = { keys, co, ms, kb, steps }: a stepped buil
 local questJob = nil     -- the shell's item -> quests index, stepped: { qx, co }
 local stepping = false   -- a host called PrepareIndexesStep: from then on no lookup builds
 local slice = nil        -- the running step's budget: { clock, deadline, quota, n, at }
+local notice = nil       -- the stepped cycle's Announce job key, false when no host took it, nil before
+local noticeSteps = 0    -- the steps that did work in the announced cycle
 
 function lib.__resetCreatures()
   built, costs, jobs, questJob, stepping, slice = {}, {}, {}, nil, false, nil
+  notice, noticeSteps = nil, 0
 end
 
 local floor = math.floor
@@ -536,6 +550,22 @@ local function runStep()
   return true
 end
 
+--- The live announcer when a host is registered, else nil (LibKa0s-Stepper-1.0 minor 2's Announce).
+local function announcer()
+  local S = LibStub("LibKa0s-Stepper-1.0", true)
+  local A = S and S.Announce
+  if type(A) == "table" and type(A.Active) == "function" and A:Active() then return A end
+  return nil
+end
+
+--- The first step of a cycle: when there is work, begin "creatures" (no index built yet) or
+--- "creaturesRebuild"; `notice` keeps the key, or false when Begin recorded nothing (no host took it).
+local function noticeBegin(A)
+  if #stale() == 0 and not questsStale() then return end
+  local key = next(built) ~= nil and "creaturesRebuild" or "creatures"
+  notice, noticeSteps = A:Begin(nil, key) == true and key or false, 0
+end
+
 --- Advance the index builds by one step of at most about `budgetMs` (default 4): `done, reason`
 --- (exactly two values).
 ---
@@ -554,10 +584,17 @@ function lib.PrepareIndexesStep(budgetMs)
   local ok, reason = kit.availableNow()
   if not ok then return false, reason end
   if kit.inCombat() then return false, "combat" end
+  local A = announcer()
+  if A and notice == nil then noticeBegin(A) end
   slice = newSlice(num(budgetMs) or 4)
   local done = runStep()
   slice = nil
-  if done then return true, nil end
+  if notice then noticeSteps = noticeSteps + 1 end
+  if done then
+    if notice and A then A:End(nil, notice, { steps = noticeSteps }) end
+    notice, noticeSteps = nil, 0
+    return true, nil
+  end
   return false, "pending"
 end
 
