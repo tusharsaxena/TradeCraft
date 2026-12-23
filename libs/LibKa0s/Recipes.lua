@@ -47,6 +47,13 @@
 -- and clears lib.__built / lib.__gatherBuilt, so a newer data file loaded after a lookup is indexed
 -- again. The kit's testkit/mock_recipes.lua installs its invented fixture through the same fields.
 --
+-- THE LOAD-TIME NOTICE (minor 4). The build is one shared job however many steppers advance it, and
+-- the sync fallback finishes the same job, so the job itself is the seam for the owner's chat notice:
+-- its creation begins the shared Announce job "recipes" (LibKa0s-Stepper-1.0 minor 2, resolved at
+-- call time, no floor) and its finish (lib.__built set) ends it with the steps it took; a job dropped
+-- (its data swapped) or raising is dropped unprinted. Two hosts' steppers, or a stepper and a lookup,
+-- therefore announce it once. With no Announce host registered, only the Active guard is read.
+--
 -- Depends on LibStub and LibKa0s-Core-1.0 (the floor, no member called). No frames, no events, no
 -- client API read here; the data files read LibKa0s-Compat-1.0 once at load. `debugprofilestop` is
 -- read bare at call time, to bound a step, and LibKa0s-Stepper-1.0 resolved (no floor) by
@@ -56,10 +63,12 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 3
+local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 4
 -- Minor 2 (LKA-20): an empty list is a fresh table each call.
 -- Minor 3 (LibKa0s#158, IR-LK-158 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/): the
 -- stepped index build, IndexStep, IndexReady and StartIndexing.
+-- Minor 4 (LN-LK-01 of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/): the index build is
+-- announced through LibKa0s-Stepper-1.0's Announce as the shared job "recipes" (THE LOAD-TIME NOTICE).
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -158,12 +167,30 @@ local function index(d)
   return { recipes = recipes, byReagent = byReagent, byMade = byMade, count = count }
 end
 
+--- The live announcer when a host is registered, else nil (LibKa0s-Stepper-1.0 minor 2's Announce).
+local function announcer()
+  local S = LibStub("LibKa0s-Stepper-1.0", true)
+  local A = S and S.Announce
+  if type(A) == "table" and type(A.Active) == "function" and A:Active() then return A end
+  return nil
+end
+
+local NOTICE = "recipes"
+
+--- Drop `job`'s notice unprinted, when it began one.
+local function noticeDrop(job)
+  if not job.announced then return end
+  job.announced = false
+  local A = announcer()
+  if A then A:Drop(nil, NOTICE) end
+end
+
 --- The build under way for the data registered now, or nil. A job for a data table no longer
 --- registered (a newer data file, or the kit's fake swapped in or out) is dropped.
 local function currentJob()
   local job = lib.__job
   if not job then return nil end
-  if job.data ~= lib.__data then lib.__job = nil; return nil end
+  if job.data ~= lib.__data then lib.__job = nil; noticeDrop(job); return nil end
   return job
 end
 
@@ -176,6 +203,8 @@ local function jobFor()
   job = { data = d, steps = 0 }
   job.co = coroutine.create(function() return index(d) end)
   lib.__job = job
+  local A = announcer()
+  job.announced = A ~= nil and A:Begin(nil, NOTICE) == true
   return job
 end
 
@@ -183,11 +212,16 @@ end
 local function advance(job)
   local ok, b = coroutine.resume(job.co)
   job.steps = job.steps + 1
-  if not ok then lib.__job, slice = nil, nil; error(b, 0) end
+  if not ok then lib.__job, slice = nil, nil; noticeDrop(job); error(b, 0) end
   if coroutine.status(job.co) ~= "dead" then return false end
   lib.__job = nil
   b.steps = job.steps
   lib.__built = b
+  if job.announced then
+    job.announced = false
+    local A = announcer()
+    if A then A:End(nil, NOTICE, { steps = job.steps }) end
+  end
   return true
 end
 
