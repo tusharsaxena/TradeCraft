@@ -63,7 +63,7 @@ local masterRows, masterTail = H.MasterControls({
     extra            = { {
         path = "announceLoad", type = "bool", default = P.announceLoad, startsLine = true,
         label = L["Announce load-time indexing in chat"],
-        tooltip = L["Print a line in chat when load-time indexing starts and another when it is done, with the time each part took. The work shared by Ka0s addons (the ForeverDB load, the recipe index) is announced once, by one addon."],
+        tooltip = L["Print one line in chat when load-time indexing is done, with the time each part took. The work shared by Ka0s addons (the ForeverDB load, the recipe index) is announced once, by one addon."],
         validate = function(v) return type(v) == "boolean" end,
     } },
 })

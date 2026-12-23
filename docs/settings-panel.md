@@ -33,8 +33,8 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   shows (visibility), Scale, Opacity, Lock frame (the mats bar), Test mode, Debug console, Minimap
   button, Reset position (the mats bar back to the center), Reset all settings. No Sim mode row.
   After the canonical rows, the host's one extra (options-ui-§16): Announce load-time indexing in chat
-  (`announceLoad`, on; LN-AD-TradeCraft, `core/AnnounceSetup.lua`). Its tooltip says it prints a line
-  when load-time indexing starts and another when it is done, with each part's time, and that the
+  (`announceLoad`, on; LN-AD-TradeCraft, `core/AnnounceSetup.lua`). Its tooltip says it prints one line
+  when load-time indexing is done (no start line since LibKa0s v1.140.1), with each part's time, and that the
   work shared by Ka0s addons (the ForeverDB load, the recipe index) is announced once, by one addon.
 - **Window** (tab; FF-2, LibKa0s#98): the library's three fade rows, `H.FadeRows{ base = "general" }`
   with this addon's locale words: Fade windows and displays (`general.fade`, on), Fade-in duration (s)

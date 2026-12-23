@@ -36,8 +36,8 @@ test("announce: the host prints through the addon's own chat printer", function(
     local NS, _, m = T.enableAddon()
     local got
     NS.Print = function(line) got = line end
-    hostOf(m).print("Indexing: recipes...")
-    assertEqual(got, "Indexing: recipes...")
+    hostOf(m).print("Indexing done: recipes 0.12 s")
+    assertEqual(got, "Indexing done: recipes 0.12 s")
 end)
 
 test("announce: the setting is a General > Master controls row, a bool defaulting on", function()

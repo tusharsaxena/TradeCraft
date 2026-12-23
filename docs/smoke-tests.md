@@ -1538,9 +1538,9 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
   idle warm leaves no hitch. Point at a mat used by a known recipe → its Used in line shows. `/reload`
   and point at it within a second → no Used in line yet and no error; a few seconds later it shows. Start
   a fight right after a `/reload` → the build pauses in the fight and finishes after it. Result:
-- **PERF-10. The load-time indexing notice** (LN-AD-TradeCraft, LibKa0s v1.140.0). `/reload` with
+- **PERF-10. The load-time indexing notice** (LN-AD-TradeCraft, LibKa0s v1.140.1). `/reload` with
   Settings → General → Master controls → Announce load-time indexing in chat on → one
-  `Indexing: ...` line and one `Indexing done: ...` line with times in chat, under the TradeCraft
+  `Indexing done: ...` line with times in chat and no `Indexing: ...` start line, under the TradeCraft
   prefix (or none if Item Search announced the shared work first; then switch the Item Search setting
   off and `/reload`: TradeCraft announces it). Switch the setting off and `/reload` → no lines.
   Result:
