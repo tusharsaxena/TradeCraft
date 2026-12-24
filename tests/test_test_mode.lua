@@ -435,14 +435,14 @@ test("test mode: the Herb flyout overflows into rows and shows a grayed mat at 0
     assertEqual(NS.MatsBarSlot.Info(herb).cat.key, "Herb", "precondition: Herb first")
     herb:__fire("OnEnter")
     local slots = NS.MatsBarBar.FlyoutSlots()
-    assertEqual(#slots, 8, "eight Herb mats in the flyout")
+    assertEqual(#slots, 10, "ten Herb mats in the flyout: seven in the bags, two away, one grayed")
     assertTrue(NS.MatsBarBar.FlyoutLayout(#slots).cols > 1, "past flyColumnMax: rows, not one column")
     local zero
     for _, sl in ipairs(slots) do
         local info = NS.MatsBarSlot.Info(sl)
-        if info.n == 0 then zero = info.itemID end
+        if info.n == 0 and sl.total:GetText() == "" then zero = info.itemID end
     end
-    assertEqual(zero, 3820, "Stranglekelp at 0, drawn as an Always show mat none of is held")
+    assertEqual(zero, 3820, "Stranglekelp at 0 with no total, drawn as an Always show mat none of is held")
     local enchant = {}
     for _, cat in ipairs(NS.MatsBar.Model()) do
         if cat.key == "Enchant" then for _, it in ipairs(cat.items) do enchant[it.itemID] = true end end
@@ -596,4 +596,74 @@ test("test mode: never draws the player's real name or realm (LibKa0s#138)", fun
     local seen = {}
     for _, leak in ipairs(leaks) do seen[#seen + 1] = leak.where .. ": " .. tostring(leak.text) end
     assertEqual(#leaks, 0, "no drawn string names the player:\n" .. table.concat(seen, "\n"))
+end)
+
+-- The account-wide mats bar's sample (MA-06, docs/superpowers/specs/2026-12-24-matsbar-account-design.md).
+test("test mode: the bar sample carries account totals, each category's account the sum of its items' totals", function()
+    -- red under: a sample in the bags-only shape (no item total, no category account), so test mode
+    -- never shows the account total or the away look on a character with no data source
+    local NS = T.newAddon()
+    local last = #NS.Constants.LOCATIONS + 1
+    for _, cat in ipairs(NS.TestMode.BarModel()) do
+        local sum = 0
+        for _, it in ipairs(cat.items) do
+            if it.grayed then
+                assertEqual(it.total, nil, "a grayed mat carries no total: " .. it.itemID)
+                assertEqual(it.rank, last, "and ranks after every location: " .. it.itemID)
+            else
+                assertTrue(type(it.total) == "number" and it.total >= it.n and it.total > 0,
+                    "item " .. it.itemID .. " totals at least its bags count")
+                assertTrue(type(it.rank) == "number" and it.rank >= 1 and it.rank < last, "item " .. it.itemID .. " ranked")
+                assertEqual(it.away == true, it.n == 0, "away exactly when none is in the bags: " .. it.itemID)
+                sum = sum + it.total
+            end
+        end
+        assertEqual(cat.account, sum, cat.key .. " account")
+    end
+end)
+
+test("test mode: Linen Cloth's slot and Cloth's button carry a top-corner total", function()
+    -- red under: no total in the sample (the second number never drawn in test mode)
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local cloth
+    for _, b in ipairs(NS.MatsBar.Icons()) do
+        if NS.MatsBarSlot.Info(b).cat.key == "Cloth" then cloth = b end
+    end
+    assertEqual(cloth.count:GetText(), "1216", "the bags count, as before")
+    assertEqual(cloth.total:GetText(), "1358", "the account total: Linen 1350, Wool 8")
+    assertEqual((cloth.total:GetPoint(1)), "TOPRIGHT", "mirrored over the default BOTTOMRIGHT count")
+    cloth:__fire("OnEnter")
+    local linen
+    for _, sl in ipairs(NS.MatsBarBar.FlyoutSlots()) do
+        if NS.MatsBarSlot.Info(sl).itemID == 2589 then linen = sl end
+    end
+    assertEqual(linen.count:GetText(), "1208", "Linen's bags count")
+    assertEqual(linen.total:GetText(), "1350", "and its account total")
+    NS.ToggleTestMode()
+end)
+
+test("test mode: the Herb flyout ranks two away mats after the bag mats, bank before alt", function()
+    -- red under: a sample with no away mat (the dimmed look never drawn in test mode) or with no
+    -- ranks (an away mat sorted in among the bag mats by count)
+    local NS = T.enableAddon()
+    NS.ToggleTestMode()
+    local herb = NS.MatsBar.Icons()[1]
+    herb:__fire("OnEnter")
+    local order, away = {}, {}
+    for i, sl in ipairs(NS.MatsBarBar.FlyoutSlots()) do
+        local info = NS.MatsBarSlot.Info(sl)
+        order[i] = info.itemID
+        if info.n == 0 and sl.total:GetText() ~= "" then away[#away + 1] = i end
+    end
+    assertEqual(#away, 2, "two away mats")
+    assertEqual(order[8] .. "," .. order[9], "3355,3356", "Wild Steelbloom (the bank) then Kingsblood (an alt's bags)")
+    assertEqual(away[1] .. "," .. away[2], "8,9", "after the seven bag mats")
+    assertEqual(order[10], 3820, "the grayed Stranglekelp last")
+    local shade = NS.Constants.MATS_BAR.AWAY_SHADE
+    local slots = NS.MatsBarBar.FlyoutSlots()
+    local vr = slots[8].icon:GetVertexColor()
+    assertEqual(vr, shade, "an away mat wears the away shade")
+    assertEqual(slots[8].total:GetText(), "6", "Wild Steelbloom: 6 in the bank")
+    NS.ToggleTestMode()
 end)

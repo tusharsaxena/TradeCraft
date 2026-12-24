@@ -85,7 +85,10 @@ local CEIL = {
     reportDiagnostics  = { bytes = 412300, api = 195, frames = 17, lines = 112 },
     reportProbe        = { bytes = 58800, api = 76, frames = 0, lines = 75 },
     chooserFirstOpen   = { bytes = 459600, api = 157, frames = 32 },
-    testModeStart      = { bytes = 5893900, api = 1354, frames = 166 },
+    -- 1354 -> 1497 API at MA-06 (the account-wide mats bar in test mode): the sample now carries account
+    -- totals, so each of the 13 sample category buttons sets its total's face and corner the first time it
+    -- shows one (MA-04 sets them only when shown); measured 1337 -> 1467, bytes and frames under their rows.
+    testModeStart      = { bytes = 5893900, api = 1497, frames = 166 },
     -- 834300 -> 856000 at MA-04 (the account-wide mats bar): every slot builds a second font string, the
     -- account total, so the flyout's 15 first-built slots pay for one more each; measured 821413 -> 839173
     -- bytes, the API count unmoved (the total's face, shade and gray are set only when shown).
