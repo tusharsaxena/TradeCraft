@@ -932,20 +932,22 @@ test("mats bar: a category's account total is the sum of its items' totals", fun
     assertEqual(B.cat("Cloth").account, 8)
 end)
 
--- Count the lays of one layout module across `fn`.
-local function lays(NS, module, fn)
-    local real, n = NS[module].Lay, 0
-    NS[module].Lay = function(...)
+-- Count the calls to one layout module's function `name` ("Lay" when nil) across `fn`.
+local function lays(NS, module, fn, name)
+    name = name or "Lay"
+    local real, n = NS[module][name], 0
+    NS[module][name] = function(...)
         n = n + 1
         return real(...)
     end
     fn()
-    NS[module].Lay = real
+    NS[module][name] = real
     return n
 end
 
 test("mats bar: HOLDINGS_CHANGED rescans, and recounts in place while the shape holds (Review Focus 4)", function()
-    -- red under: a bar that follows BAGS_CHANGED alone, or a memo keyed on the bag generation alone
+    -- red under: a bar that follows BAGS_CHANGED alone, a memo keyed on the bag generation alone, or
+    -- the laid counts leaving the totals out (a total-only change never recounting the slots)
     local held = { [H2] = { Alt = { bank = 3 } } }
     local B = account({ { H1, 5 }, { CLOTH, 8 } }, held)
     local NS, MB = B.NS, B.NS.MatsBar
@@ -954,7 +956,11 @@ test("mats bar: HOLDINGS_CHANGED rescans, and recounts in place while the shape 
     MB.Refresh()
     assertTrue(B.slotFor(H2) ~= nil, "the alt's mat is on the grid")
     held[H2].Alt.bank = 4
-    assertEqual(lays(NS, "MatsBarGrid", function() B.holdingsChanged() end), 0, "a new total, same shape: no lay")
+    local recounts
+    assertEqual(lays(NS, "MatsBarGrid", function()
+        recounts = lays(NS, "MatsBarGrid", function() B.holdingsChanged() end, "Recount")
+    end), 0, "a new total, same shape: no lay")
+    assertEqual(recounts, 1, "a new total, same shape: the slots recounted in place")
     assertEqual(itemOf(B, "Herb", H2).total, 4, "the model took the new total")
     held[H3] = { Alt = { mail = 1 } }
     assertEqual(lays(NS, "MatsBarGrid", function() B.holdingsChanged() end), 1, "a new mat lays the grid again")
