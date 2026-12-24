@@ -1,0 +1,6 @@
+ML-REV review (2026-12-24) of c9270d0..7cb5566, ML-01..ML-04.
+Verdict: PASS after one fix (6493483).
+Checked: total resolves like the count (FollowColor class > hud.text > swatch, tc.matsTotal retired); both Font blocks and places reach category buttons, flyout slots (Reconcile re-opens on every lay), grid slots and test mode; shared slot border/background on every slot, quality and category still win the color; flyOwnLook off resolves through the bar's rows; skin switch drops looks/slotCache per repainted slot and backdrops repaint through rowsFor; ApplySettings -> Restyle -> full paint; docs, smoke rows BAR-41..46 and the options-ui-16 deviation row accurate.
+Fixed: slot edge was a child of the counters' overlay, so a >2 px or styled edge drew over the numbers; now at LEVEL.SLOT_EDGE under the overlay (SLOT_TEXT 3), with a test. BAR-44 no longer says the slot background shows at Icon zoom 25.
+Residual: slot background is visible only on transparent icon art (owner decision: inset the icon when a fill is set?); LSM border styles on 46 px icons and Forever faces unverified in client.
+Gate: 1014 passed / 0 failed / 1 skipped (serial and --jobs auto), luacheck 0/0, test_matcats OK.
