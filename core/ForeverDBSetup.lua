@@ -78,4 +78,7 @@ NS.ForeverDB = FDB or {
     LoadLine      = function() return "ForeverDB load: nothing asked, nothing loaded" end,
     -- 9.2.2 (LibKa0s v1.138.0): with no library there is no waiter to withdraw.
     WithdrawLoad  = none,
+    -- 11.4.3.1 (LibKa0s v1.141.0): IsToy is false library-absent, as the Degradation section of
+    -- docs/api/ForeverDB/version-11.4.3.1-docs.md answers it.
+    IsToy         = function() return false end,
 }
