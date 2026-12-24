@@ -524,3 +524,48 @@ test("mats bar page: Defaults confirms first, names the curated lists, and refus
     assertEqual(NS.GetSetting("bar.catOf")[HERB_B], nil, "the category move is gone")
     assertEqual(MI.CategoryOf(HERB_B), "Herb", "and the mat is back in its own category")
 end)
+
+-- ── the account-wide bar's settings (MA-02) ─────────────────────────────────────────────────
+
+local function keysOf(list)
+    local out = {}
+    for i, e in ipairs(list) do out[i] = e.key end
+    return table.concat(out, ",")
+end
+
+test("mats bar: Locations lists the stored order with each tick, and repairs an old or partial list", function()
+    -- red under: a Locations that ignores bar.whereOrder, loses a tick, keeps an unknown key, or drops a
+    -- location an older or hand-edited list lacks
+    local B = bags(HELD)
+    local NS, MB = B.NS, B.NS.MatsBar
+    local LOC = NS.Constants.LOCATIONS
+    assertEqual(keysOf(MB.Locations()), table.concat(LOC, ","), "the default order")
+    for _, e in ipairs(MB.Locations()) do assertTrue(e.on == true, e.key .. " ticked by default") end
+    local order = { "altMail", "bags", "bank", "mail", "auctions", "altBags", "altBank", "altAuctions" }
+    assertTrue(NS.SetByPath("bar.whereOrder", order), "a new order stored through the seam")
+    assertTrue(NS.SetByPath("bar.where.bank", false), "Bank unticked through the seam")
+    local list = MB.Locations()
+    assertEqual(keysOf(list), table.concat(order, ","), "the stored order")
+    assertTrue(list[3].key == "bank" and list[3].on == false, "Bank reads unticked")
+    assertTrue(list[1].on == true, "the others stay ticked")
+    -- an older or hand-edited SavedVariables list, read past the seam's check
+    NS.db.profile.bar.whereOrder = { "mail", "guild", "bags", "mail" }
+    assertEqual(keysOf(MB.Locations()), "mail,bags,bank,auctions,altBags,altBank,altMail,altAuctions",
+        "unknown and repeated keys dropped, missing ones appended in the default order")
+    NS.db.profile.bar.whereOrder = "junk"
+    assertEqual(keysOf(MB.Locations()), table.concat(LOC, ","), "a non-list reads as the default order")
+end)
+
+test("mats bar: AccountActive needs the switch on and a source that can enumerate", function()
+    -- red under: an AccountActive that ignores bar.account, or answers true with no data source
+    local B = bags(HELD)
+    local NS, MB = B.NS, B.NS.MatsBar
+    assertTrue(NS.Holdings:AccountItems() == nil, "the fixture has neither Loot History nor Syndicator")
+    assertFalse(MB.AccountActive(), "no source: inactive, though the switch is on")
+    local saved = NS.Holdings.AccountItems
+    NS.Holdings.AccountItems = function() return {} end
+    assertTrue(MB.AccountActive(), "a source and the switch on: active")
+    assertTrue(NS.SetByPath("bar.account", false), "the switch off through the seam")
+    assertFalse(MB.AccountActive(), "the switch off: inactive, though a source answers")
+    NS.Holdings.AccountItems = saved
+end)

@@ -15,6 +15,20 @@ local function categoryOrder()
     return out
 end
 
+-- The mats bar's account locations (core/Constants.lua C.LOCATIONS): every one ticked, and their
+-- priority order, a fresh list in the default order.
+local function locationsOn()
+    local out = {}
+    for _, key in ipairs(NS.Constants.LOCATIONS) do out[key] = true end
+    return out
+end
+
+local function locationOrder()
+    local out = {}
+    for i, key in ipairs(NS.Constants.LOCATIONS) do out[i] = key end
+    return out
+end
+
 NS.defaults = {
     profile = {
         enabled    = true,       -- the Enable Ka0s TradeCraft row (slash `enable` / `disable`)
@@ -66,7 +80,11 @@ NS.defaults = {
         -- R6, modules/MatsBarItems.lua): what the bar shows (mode "held": every mat held less Never
         -- show; "always": only Always show), Always show (itemID = true: on the bar at 0, grayed), Never
         -- show (`hidden`, itemID = true; Alt+click adds), the category overrides (`catOf`, itemID =
-        -- category key) and the player's own categories (`custom`, { { key = "c1", name } }). Its drop point is drag-only state no control sets
+        -- category key) and the player's own categories (`custom`, { { key = "c1", name } }). The
+        -- account-wide mats (docs/superpowers/specs/2026-12-24-matsbar-account-design.md): `account`
+        -- (count the bank, mail, auctions and alts too, when Loot History or Syndicator answers), which
+        -- locations count (`where`, location key = true) and their priority (`whereOrder`, every key of
+        -- C.LOCATIONS once). Its drop point is drag-only state no control sets
         -- (`point`), written by modules/MatsBar.lua alone, with no default: it starts at the
         -- screen's center.
         bar = {
@@ -81,6 +99,7 @@ NS.defaults = {
             slotBorder = "skin", iconZoom = BAR.ZOOM, counts = true, countPoint = "BOTTOMRIGHT",
             labels = true, labelText = "name", labelPoint = "below", labelSize = BAR.LABEL_SIZE, accents = false,
             order = categoryOrder(), mode = "held", always = {}, hidden = {}, catOf = {}, custom = {},
+            account = true, where = locationsOn(), whereOrder = locationOrder(),
         },
         -- The General > Window tab (FF-2, LibKa0s#98): windows and displays fade in on show and out on
         -- hide, the durations in seconds (0 = no fade). LibKa0s-Widgets-1.0's fader reads this table at

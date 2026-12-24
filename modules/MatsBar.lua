@@ -113,6 +113,34 @@ function MB.Order()
     return out
 end
 
+--- The account locations in the player's priority order (bar.whereOrder), each { key, on } with its
+--- tick (bar.where.<key>; anything but false counts as ticked). The stored list is repaired on read
+--- as MB.Order repairs bar.order: unknown and repeated keys are dropped, and any key it lacks is
+--- appended in the default order (C.LOCATIONS), so an older or hand-edited list still lists all eight.
+--- @return table
+function MB.Locations()
+    local known, seen, out = {}, {}, {}
+    for _, key in ipairs(C.LOCATIONS) do known[key] = true end
+    local function add(key)
+        if known[key] and not seen[key] then
+            seen[key] = true
+            out[#out + 1] = { key = key, on = NS.GetSetting("bar.where." .. key) ~= false }
+        end
+    end
+    local stored = NS.GetSetting("bar.whereOrder")
+    for _, key in ipairs(type(stored) == "table" and stored or {}) do add(key) end
+    for _, key in ipairs(C.LOCATIONS) do add(key) end
+    return out
+end
+
+--- Whether the bar counts the whole account: Count the whole account is on (bar.account) and a data
+--- source can enumerate the account (NS.Holdings:AccountItems answers). Otherwise the bar is the bags
+--- only, exactly as before the account mode existed.
+--- @return boolean
+function MB.AccountActive()
+    return NS.GetSetting("bar.account") ~= false and NS.Holdings:AccountItems() ~= nil
+end
+
 local function byCount(a, b)
     if a.n ~= b.n then return a.n > b.n end
     return a.itemID < b.itemID

@@ -9,6 +9,9 @@ local _, NS = ...
 --                     and the overrides, each with its category
 --   My categories     bar.custom: a name box with Add and the categories with Remove; they join the
 --                     Order tab and the bar like the built-in ones
+--   Locations         bar.account (Count the whole account) and the account locations: a tick each
+--                     (bar.where.<key>, skipRender) and their priority (bar.whereOrder, a map row),
+--                     drawn by the Locations list (docs/superpowers/specs/2026-12-24-matsbar-account-design.md)
 --
 -- The three id lists are the library's O.IdList (the add box resolves a name, an id or a link through
 -- O.ResolveId and refuses an unknown name on its status line; it refuses a change in combat), in this
@@ -70,7 +73,40 @@ local function isCustom(v)
     return true
 end
 
+-- bar.whereOrder: every location key (core/Constants.lua C.LOCATIONS) exactly once, as a list. An
+-- older or hand-edited list stored past this check is repaired on read by NS.MatsBar.Locations.
+local LOCATION = {}
+for _, key in ipairs(NS.Constants.LOCATIONS) do LOCATION[key] = true end
+
+local function isWhereOrder(v)
+    if type(v) ~= "table" then return false end
+    local n, seen = 0, {}
+    for _ in pairs(v) do n = n + 1 end
+    if n ~= #v or n ~= #NS.Constants.LOCATIONS then return false end
+    for _, key in ipairs(v) do
+        if not LOCATION[key] or seen[key] then return false end
+        seen[key] = true
+    end
+    return true
+end
+
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
+
+-- Each location's label and its hint (the Locations list shows both; MA-05).
+local LOCATION_LABEL = {
+    bags = L["Bags"], bank = L["Bank"], mail = L["Mail"], auctions = L["Auctions"],
+    altBags = L["Alts' bags"], altBank = L["Alts' banks"], altMail = L["Alts' mail"], altAuctions = L["Alts' auctions"],
+}
+local LOCATION_TIP = {
+    bags = L["This character's bags."],
+    bank = L["This character's bank."],
+    mail = L["This character's mail, as of the last mailbox visit."],
+    auctions = L["This character's auctions, as of the last auction house visit."],
+    altBags = L["Your other characters' bags."],
+    altBank = L["Your other characters' banks."],
+    altMail = L["Your other characters' mail, as of each one's last mailbox visit."],
+    altAuctions = L["Your other characters' auctions, as of each one's last auction house visit."],
+}
 
 --- The Items tab's rows, in `on` (the page's group fields, the Items group and the bar-off dimming).
 local function rows(on)
@@ -85,6 +121,16 @@ local function rows(on)
         L["Mats the bar files under another category than their own."], on)
     M.map("bar.custom", P.bar.custom, isCustom, L["My categories"],
         L["Categories of your own, on the bar and the Order tab like the built-in ones."], on)
+    -- The account-wide mats (MA-02): the switch, drawn by this tab's Locations section, and the
+    -- Locations list's ticks and order, drawn by that list and never by the flow engine.
+    M.bool("bar.account", P.bar.account, L["Count the whole account"],
+        L["Show mats from your bank, mail, auctions and alts too, with the account total in each slot's corner. Needs Loot History or Syndicator."], on)
+    for _, key in ipairs(NS.Constants.LOCATIONS) do
+        M.bool("bar.where." .. key, P.bar.where[key], LOCATION_LABEL[key], LOCATION_TIP[key],
+            M.with(on, { skipRender = true }))
+    end
+    M.map("bar.whereOrder", P.bar.whereOrder, isWhereOrder, L["Locations"],
+        L["The order of the locations: each mat shows by the highest ticked location that holds it."], on)
 end
 
 -- ── the id lists ────────────────────────────────────────────────────────────────────────────
