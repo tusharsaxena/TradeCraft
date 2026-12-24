@@ -21,7 +21,9 @@ where do I get it, and what mats am I holding?
   separate used-in tree window retired in round 3 R4;
 - the mats bar: one icon per category of trade goods in your bags, with a flyout of each category's
   items, or a grid of them, in ConsumableMaster's macro-bar look, each slot showing the game's item
-  tooltip;
+  tooltip; with Ka0s Loot History or Syndicator, the mats the account holds elsewhere too (the bank,
+  mail, auctions and alts, picked and ordered by a Locations list), each slot showing its bags count
+  and the account total (the account-wide design, 2026-12-24);
 - item tooltip lines, a vendor shopping list that buys only on a click, and a craft tracker;
 - test mode, skins, the probe, diagnostics and the perf harness.
 
@@ -47,8 +49,9 @@ round 3), the recipe card and the bar's new look. What was built in which milest
 - **A simulator.** Test mode is the preview; there is no Sim mode.
 - **Record the bank or alts itself.** Bank and alt counts come only from Ka0s Loot History's or
   Syndicator's public API; TradeCraft captures nothing. The guild bank, the warband bank, equipped
-  gear and auction listings never count, and the pip, ready-to-craft, the mats bar and the recipe
-  card stay bags-only ([known-limitations.md](known-limitations.md)).
+  gear and auction listings never count for the recipe list, and the pip, ready-to-craft and the
+  recipe card stay bags-only; the mats bar's account mode counts mail and auctions as the data addon
+  last recorded them ([known-limitations.md](known-limitations.md)).
 - **Buy without a click, or in combat.** The shopping window calls `BuyMerchantItem` only inside its
   Buy button's click, out of combat; nothing buys on its own.
 - **Hide recipe rows.** The Have mats filter dims; hiding needs a write into Blizzard's recipe list

@@ -143,6 +143,14 @@ NS.SKIN_TOKENS = {
     ["tc.catFood"]      = { default = { 1.000, 0.553, 0.349, 1 } },
     ["tc.catMagic"]     = { default = { 0.702, 0.553, 1.000, 1 } },
     ["tc.catOther"]     = { default = { 0.620, 0.620, 0.620, 1 } },
+    -- MA-04 (the account-wide mats bar, modules/MatsBarSlot.lua): the 0 of a mat held only elsewhere
+    -- (the skin's unknown gray). The account total's gold (tc.matsTotal) is retired by ML-01: the total
+    -- draws in its own Font block's color, the count's hud.text by default.
+    ["tc.matsAway"]     = { default = { 0.600, 0.600, 0.600, 1 }, follow = "sem.unknown" },
+    -- ML-02: the mats bar slot's background while bar.slotBgFromSkin is on. Clear, and following no
+    -- library token, because the slots have never drawn a background: a fresh profile looks as it did,
+    -- and no library token names a slot's fill (bar.bg would stack a second shade under every icon).
+    ["tc.matsSlotBg"]   = { default = { 0, 0, 0, 0 } },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

@@ -522,3 +522,45 @@ test("mats bar: the grid keeps its slots through a bag change of counts alone", 
     assertEqual(lays(NS, "MatsBarGrid", function() B.bump() end), 1, "a row gone lays the grid again")
     assertEqual(B.slotFor(CLOTH), nil)
 end)
+
+-- ── the account total on the bar layout (MA-04, docs/superpowers/specs/2026-12-24-matsbar-account-design.md) ──
+
+test("mats bar: a category button shows the category's bags total and its account total; a category held only elsewhere is dimmed", function()
+    -- red under: a category button with one number, or its account total missing from a recount
+    local acct = { [HERB_A] = { Alt = { bank = 20 } }, [STONE] = { Alt = { mail = 4 } } }
+    local B = bags(HELD)
+    E.lootHistory(B, acct)
+    B.holdingsChanged()
+    local NS, MB = B.NS, B.NS.MatsBar
+    MB.Refresh()
+    local icons = MB.Icons()
+    local herb, stone
+    for _, b in ipairs(icons) do
+        local info = NS.MatsBarSlot.Info(b)
+        if info.cat.key == "Herb" then herb = b elseif info.cat.key == "Stone" then stone = b end
+    end
+    assertEqual(herb.count:GetText(), "45", "the category's bags total, as before")
+    assertEqual(herb.total:GetText(), "65", "and its account total: 35 + 30")
+    assertFalse(herb.icon:IsDesaturated())
+    assertTrue(stone ~= nil, "a category held only on an alt has its button")
+    assertEqual(stone.count:GetText(), "0")
+    assertEqual(stone.total:GetText(), "4")
+    assertFalse(stone.icon:IsDesaturated(), "dimmed, not desaturated")
+    local shade = NS.Constants.MATS_BAR.AWAY_SHADE
+    local vr, vg, vb = stone.icon:GetVertexColor()
+    assertEqual(table.concat({ vr, vg, vb }, ","), table.concat({ shade, shade, shade }, ","), "the icon darkened")
+    acct[HERB_A].Alt.bank = 25
+    assertEqual(lays(NS, "MatsBarBar", function() B.holdingsChanged() end), 0, "a new total, same shape: no lay")
+    assertTrue(MB.Icons()[1] == herb, "the same button")
+    assertEqual(herb.total:GetText(), "70", "the recount rewrites the account total")
+    assertEqual(herb.count:GetText(), "45", "and keeps the bags total")
+    herb:__fire("OnEnter")
+    local slot = B.slotFor(HERB_A)
+    assertEqual(slot.count:GetText(), "15", "the flyout slot's bags count")
+    assertEqual(slot.total:GetText(), "40", "and its account total")
+    B.slots[1][2] = 11
+    assertEqual(lays(NS, "MatsBarBar", function() B.bump() end), 0)
+    assertEqual(herb.count:GetText(), "46", "a bag change recounts the bags total")
+    assertEqual(herb.total:GetText(), "71", "and the account total")
+    assertEqual(B.slotFor(HERB_A).total:GetText(), "41", "the open flyout too")
+end)

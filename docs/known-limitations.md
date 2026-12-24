@@ -15,11 +15,15 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The mats bar's grid never wraps (Buttons before wrap and Wrap grows are hidden under it) and does
   not mirror: Bar grows Left lays it as Right, and Up as Down; it takes only whether the bar runs
   across or down (the window redo's R5).
-- The mats bar's item quality (Slot border Item quality, the flyout's By quality sort) reads
+- The mats bar's item quality (Slot border color Item quality, the flyout's By quality sort) reads
   `C_Item.GetItemQualityByID`, else `C_Item.GetItemInfo`'s third answer, and its color
   `C_Item.GetItemQualityColor`, else `ITEM_QUALITY_COLORS`; none is verified on WoW Forever
   ([forever-quirks.md](forever-quirks.md), `/tc probe`). With neither quality read, a quality edge
   never shows and the quality sort falls back to most held.
+- The mats bar's shared slot border (Look > Slots) draws over the library's 1 px HUD edge, never
+  instead of it: Border style None still leaves that 1 px edge (the look design,
+  ML-02). The bar's and the flyout's own border blocks offer no border style picker; at thickness 0
+  they follow the skin's bar border (a register row in [ARCHITECTURE.md](ARCHITECTURE.md)).
 - The mats bar's own categories (the window redo's R6) take the Other family's accent and keep their
   full name under Label text Short name; at most 12, each up to 24 letters. An Always show item's
   count is the bags' alone, so a mat in the bank still reads 0, grayed.
@@ -37,8 +41,13 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   either, counts are the bags alone. TradeCraft captures nothing itself (issues #1, #3). Loot History
   names a character without its realm on WoW Forever, so every character it knows counts; Syndicator
   is asked for the connected realms only. Equipped gear, auction listings, a guild bank and the
-  warband bank never count. The pip, the tracker's ready-to-craft, the mats bar and the recipe card
-  stay bags-only ("craft now"). The Recipe tree's wider Have column (the chip's room) is chosen when a
+  warband bank never count for the recipe list. The pip, the tracker's ready-to-craft and the recipe card
+  stay bags-only ("craft now"). The mats bar's account mode (Count the whole account, 2026-12-24)
+  counts this character's and the alts' mail and auctions too, but only as of each character's last
+  mailbox or auction house visit (the data addon's capture rule), so an expired or sold auction or
+  mail taken on another device shows until that character visits again; with Syndicator it needs a
+  build offering `GetAllCharacters` and `GetByCharacterFullName`, else the bar is bags-only. The guild
+  bank, the warband bank and equipped gear never count there either. The Recipe tree's wider Have column (the chip's room) is chosen when a
   view is built: after turning Count the bank and alts on or off, or installing a data addon, it
   takes effect on the next `/reload`. The alts icon (`INV_Misc_GroupNeedMore`) is unconfirmed on the
   WoW Forever client (smoke ROWS-12). On the shopping list the bank and alts only hide an entry:

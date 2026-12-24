@@ -206,3 +206,74 @@ test("schema: char.treeFolded is a char-scope bool row with a default, drawn by 
     assertEqual(iNS.GetSetting("char.treeFolded"), false, "a missing value reads the char default")
     c.fake.restore()
 end)
+
+-- ── the account-wide mats bar's rows (MA-02) ────────────────────────────────────────────────
+
+test("schema: the mats bar counts the whole account by default, every location ticked, in the default order", function()
+    -- red under: a missing bar.account / bar.where / bar.whereOrder default, a location off by
+    -- default, or a stored order that is not C.LOCATIONS
+    local P = NS.defaults.profile.bar
+    assertEqual(P.account, true, "bar.account is on by default")
+    assertEqual(table.concat(P.whereOrder, ","), table.concat(NS.Constants.LOCATIONS, ","),
+        "bar.whereOrder defaults to the location keys in order")
+    assertTrue(P.whereOrder ~= NS.Constants.LOCATIONS, "a copy, never the constant itself")
+    for _, key in ipairs(NS.Constants.LOCATIONS) do
+        assertEqual(P.where[key], true, key .. " is ticked by default")
+        local row = NS.FindSchemaRow("bar.where." .. key)
+        assertTrue(row ~= nil and row.type == "bool", "bar.where." .. key .. " is a bool row")
+        assertTrue(row.skipRender == true, "bar.where." .. key .. " is drawn by the Locations list, not the flow engine")
+    end
+    assertEqual(NS.FindSchemaRow("bar.account").type, "bool", "bar.account is a bool row")
+    local order = NS.FindSchemaRow("bar.whereOrder")
+    assertTrue(order ~= nil and order.type == "map" and order.skipRender == true, "bar.whereOrder is a map row")
+    assertEqual(order.page, "bar", "on the Mats bar page")
+end)
+
+test("schema: bar.whereOrder takes every location once and nothing else", function()
+    -- red under: a check that lets a duplicate, an unknown key, a missing key or a non-list through
+    local good = {}
+    for i, key in ipairs(NS.Constants.LOCATIONS) do good[i] = key end
+    local reversed = {}
+    for i = #good, 1, -1 do reversed[#reversed + 1] = good[i] end
+    assertTrue(NS.SetByPath("bar.whereOrder", reversed), "any order of the eight keys is stored")
+    assertEqual(NS.GetSetting("bar.whereOrder")[1], "altAuctions", "and read back")
+    local dup = { "bags", "bags", "mail", "auctions", "altBags", "altBank", "altMail", "altAuctions" }
+    assertFalse(NS.SetByPath("bar.whereOrder", dup), "a duplicate is refused")
+    local unknown = { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMail", "guild" }
+    assertFalse(NS.SetByPath("bar.whereOrder", unknown), "an unknown key is refused")
+    local missing = { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMail" }
+    assertFalse(NS.SetByPath("bar.whereOrder", missing), "a missing key is refused")
+    local extra = {}
+    for i, key in ipairs(good) do extra[i] = key end
+    extra.x = "bags"
+    assertFalse(NS.SetByPath("bar.whereOrder", extra), "a non-list is refused")
+    assertFalse(NS.SetByPath("bar.whereOrder", "bags"), "a non-table is refused")
+    assertEqual(NS.GetSetting("bar.whereOrder")[1], "altAuctions", "nothing refused was stored")
+    assertTrue(NS.SetByPath("bar.whereOrder", good), "restored")
+end)
+
+test("schema: each mats bar counter is a composed Font block with its place, defaults from the tree (ML-01)", function()
+    -- red under: a hand-written font block (options-ui-§16, anti-pattern #73), a leaf stored under the
+    -- composer's lower-case name (bar.countfontSize), a companion missing, or the place rows absent
+    local P = NS.defaults.profile.bar
+    local leaves = { "Font", "FontSize", "FontColor", "UseClassColorFont", "FontFlags", "FontShadow",
+        "FontFromSkin", "FontColorFromSkin", "FontShadowFromSkin" }
+    for _, who in ipairs({ "count", "total" }) do
+        for _, leaf in ipairs(leaves) do
+            local path = "bar." .. who .. leaf
+            local row = NS.FindSchemaRow(path)
+            assertTrue(row ~= nil, path .. " is a schema row")
+            assertTrue(NS.__schemaLib.SameValue(row.default, P[who .. leaf]), path .. ": its default is the tree's")
+            assertTrue(type(row.validate) == "function", path .. " carries a check")
+        end
+        for _, leaf in ipairs({ "X", "Y" }) do
+            local row = NS.FindSchemaRow("bar." .. who .. leaf)
+            assertTrue(row ~= nil and row.min == -20 and row.max == 20 and row.default == 0, "bar." .. who .. leaf .. ": a nudge, 0 by default")
+        end
+    end
+    assertEqual(NS.FindSchemaRow("bar.countFont").dialogControl, "Ka0sMedia_Font", "the composer's font picker")
+    assertEqual(NS.FindSchemaRow("bar.countFontColor").classColorSource, "player", "the bar is no unit's: the player's class")
+    assertEqual(P.countFontSize, NS.Constants.MATS_BAR.COUNT_SIZE, "the count at 12")
+    assertEqual(P.totalFontSize, NS.Constants.MATS_BAR.TOTAL_SIZE, "the total at 10")
+    assertEqual(NS.FindSchemaRow("bar.totalPoint").default, "auto", "the total mirrors the count by default")
+end)

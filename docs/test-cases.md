@@ -20,7 +20,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
 
-### test_schema.lua (10)
+### test_schema.lua (13)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -32,6 +32,9 @@ Total.
 - schema: a first tab is General only where it holds the page's switch, and the one-tab pages draw their subsections once each
 - schema: every schema row has defaults + enUS
 - schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
+- schema: the mats bar counts the whole account by default, every location ticked, in the default order
+- schema: bar.whereOrder takes every location once and nothing else
+- schema: each mats bar counter is a composed Font block with its place, defaults from the tree (ML-01)
 
 ### test_locale.lua (9)
 
@@ -76,7 +79,7 @@ Total.
 - counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
 - counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
 
-### test_holdings.lua (17)
+### test_holdings.lua (26)
 
 - holdings: with neither Loot History nor Syndicator, no source, nothing elsewhere, owned is the bags
 - holdings: Loot History counts this character's bank and the alts' bags, bank and mail; never equipped, auctions or the warband
@@ -95,6 +98,15 @@ Total.
 - settings: Count the bank and alts falls back to the fixed words with neither
 - settings: Count the bank and alts follows a source that becomes ready after the panel is built
 - settings: hovering Count the bank and alts arms no holdings bump
+- holdings: the location keys in their default order
+- holdings: AccountItems sums per location from Loot History
+- holdings: AccountItems ignores list.elsewhere (the recipe list's switch)
+- holdings: AccountItems skips the warband and an unreadable holder
+- holdings: AccountItems answers nil with no source, or a Loot History without Holdings
+- holdings: Syndicator enumerates when GetAllCharacters and GetByCharacterFullName both exist
+- holdings: Syndicator without enumeration, or with no current character, answers nil
+- holdings: AccountItems is cached per holdings generation and bags generation
+- holdings: a bag change merges the new bags into the account walk it has (MA-REV)
 
 ### test_known.lua (9)
 
@@ -577,7 +589,7 @@ Total.
 - prices: the sell price is nil for an uncached item or a raising read
 - prices: SourceText words a reagent's source with its price: gathered as AH coins, vendor never AH, test mode's sample with no Auctionator read (R8-TC1)
 
-### test_matsbar.lua (38)
+### test_matsbar.lua (47)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -617,8 +629,17 @@ Total.
 - mats bar page: the category order is a pooled drag list (options-ui-§18, LibKa0s#161), a drop writes through the seam
 - mats bar page: the Never show list on the Items tab shows each hidden mat and Remove brings it back
 - layers: every SetFrameLevel offset in core/, modules/ and settings/ names a LAYERS.LEVEL member
+- mats bar: account off or no source, the model is the bags-only one (Review Focus 1)
+- mats bar: account mats rank by the first location in the Locations order that holds them
+- mats bar: reordering Locations reorders the ranks
+- mats bar: an unticked location counts toward neither the total nor the rank
+- mats bar: with Bags unticked a bag mat still shows, ranked last, its bags count live (Review Focus 3)
+- mats bar: away is true only for a mat none of is in the bags but some is elsewhere
+- mats bar: Never show hides an account mat; Always show keeps one held nowhere grayed, with no total
+- mats bar: a category's account total is the sum of its items' totals
+- mats bar: HOLDINGS_CHANGED rescans, and recounts in place while the shape holds (Review Focus 4)
 
-### test_matsbar_layout.lua (19)
+### test_matsbar_layout.lua (20)
 
 - mats bar: bar layout, one button per held category with its top icon, total and label
 - mats bar: layout switch rebuilds without leaking frames (Pool)
@@ -639,8 +660,9 @@ Total.
 - mats bar: a bag change that keeps the bar's shape does not lay it again, and new counts land in place
 - mats bar: an open flyout takes a bag change's new stacks without the bar being laid again
 - mats bar: the grid keeps its slots through a bag change of counts alone
+- mats bar: a category button shows the category's bags total and its account total; a category held only elsewhere is dimmed
 
-### test_matsbar_look.lua (15)
+### test_matsbar_look.lua (37)
 
 - mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
 - mats bar: the bar's backdrop paints bar.bg and bar.border
@@ -657,8 +679,30 @@ Total.
 - mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size
 - mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
 - mats bar: an open flyout holds the bar's fade until it closes
+- mats bar: the account total sits in the corner mirrored from the count, in the count's color, hidden with counts off or no total (Review Focus 5)
+- mats bar: a mat held only elsewhere is dimmed, not desaturated, its 0 gray; one held nowhere is desaturated with no total
+- mats bar: the counters start on the skin, the count at 12 and the total at 10, both in hud.text (ML-01, Review Focus 1)
+- mats bar: a picked font, size, color, flags or shadow styles its own counter only (ML-01)
+- mats bar: the count's X and Y nudge it; the total mirrors on auto, or sits at a fixed point with its own nudge (ML-01)
+- mats bar: the Account total rows are dimmed while the account mode is off, the Bags count rows while counts are off (ML-01, Review Focus 3)
+- mats bar: a counter's face is set only when its look changed (ML-01, PF-TC-01)
+- schema: the slot look is a composed Border block and a composed background color pair, defaults from the tree (ML-02)
+- mats bar settings: the slot look's rows dim with what they govern (ML-02)
+- mats bar: at defaults every slot wears today's edge and no background (ML-02, Review Focus 1)
+- mats bar: the slot border's style, thickness and color apply to category, flyout and grid slots (ML-02)
+- mats bar: the slot's own edge sits over the library's HUD edge and under the counters (ML-REV)
+- mats bar: Item quality and Category still win the edge's color, the style and thickness the group's (ML-02, Review Focus 4)
+- mats bar: the slot border's and background's colors resolve class, then the skin, then the swatch (ML-02)
+- mats bar: a slot background insets the icon so it shows as a frame, past our own edge (ML-05)
+- mats bar: a skin switch repaints the slot edge and background; a repaint sets neither again (ML-02)
+- schema: the flyout's own look is a switch and a backdrop and border block mirroring the bar's, under Look > Flyout (ML-03)
+- mats bar: with its own look off the flyout wears the bar's backdrop and border byte for byte (ML-03, Review Focus 5)
+- mats bar: with its own look on the flyout draws its own fill, edge, thickness, class color and skin companions, the bar unchanged (ML-03)
+- mats bar settings: the flyout's own rows are dimmed while its own look is off (ML-03)
+- mats bar: a skin switch repaints the flyout's own look; a real skin style wins its border at thickness 0 (ML-03)
+- mats bar: a setting change repaints the open flyout's backdrop (ML-03)
 
-### test_matsbar_items.lua (15)
+### test_matsbar_items.lua (23)
 
 - mats bar items: an override moves an item to another category, built-in or custom
 - mats bar items: always-show items stay at count 0, grayed
@@ -675,6 +719,14 @@ Total.
 - mats bar: Mats bar settings follows combat while its menu is open
 - mats bar page: no note sits flush on the control under it, on any tab (LibKa0s#127)
 - mats bar page: Defaults confirms first, names the curated lists, and refuses in combat (options-ui-§13)
+- mats bar: Locations lists the stored order with each tick, and repairs an old or partial list
+- mats bar: AccountActive needs the switch on and a source that can enumerate
+- locations list: Moved is pure, and moves one entry
+- locations list: the Items tab leads with Locations: the switch, the help, then the list in the stored order
+- locations list: a move stores the whole order, a box stores its own location's tick
+- locations list: in combat a move and a box write nothing
+- locations list: rows dim while the account count is inactive, and the tooltip says why
+- locations list: the page's Park parks the list's host with the Order tab's
 
 ### test_icon_crop.lua (6)
 
@@ -898,7 +950,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (26)
+### test_test_mode.lua (30)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -926,6 +978,10 @@ Total.
 - test mode: the composed row declares default = false itself (OptionsComposeMaster 2)
 - test mode: Reset all settings ends it
 - test mode: never draws the player's real name or realm (LibKa0s#138)
+- test mode: the bar sample carries account totals, each category's account the sum of its items' totals
+- test mode: Count the whole account off samples the bags-only bar
+- test mode: Linen Cloth's slot and Cloth's button carry a top-corner total
+- test mode: the Herb flyout ranks two away mats after the bag mats, bank before alt
 
 ### test_announce.lua (8)
 
@@ -1165,12 +1221,12 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 9 |
-| test_schema.lua | 10 |
+| test_schema.lua | 13 |
 | test_locale.lua | 9 |
 | test_database.lua | 10 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
-| test_holdings.lua | 17 |
+| test_holdings.lua | 26 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
@@ -1192,10 +1248,10 @@ Total.
 | test_recipe_card_layout.lua | 24 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
-| test_matsbar.lua | 38 |
-| test_matsbar_layout.lua | 19 |
-| test_matsbar_look.lua | 15 |
-| test_matsbar_items.lua | 15 |
+| test_matsbar.lua | 47 |
+| test_matsbar_layout.lua | 20 |
+| test_matsbar_look.lua | 37 |
+| test_matsbar_items.lua | 23 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 19 |
 | test_tooltip.lua | 26 |
@@ -1206,7 +1262,7 @@ Total.
 | test_minimize.lua | 21 |
 | test_fade.lua | 11 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 26 |
+| test_test_mode.lua | 30 |
 | test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
@@ -1229,4 +1285,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **959** |
+| **Total** | **1015** |

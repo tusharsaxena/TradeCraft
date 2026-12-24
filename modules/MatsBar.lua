@@ -19,6 +19,21 @@ local addonName, NS = ...
 -- does not lay the bar again: it rewrites the counts in place, or does nothing when they are the same
 -- too (2026-12-10 perf capture, PF-TC-01). Every other refresh lays the bar from scratch.
 --
+-- THE ACCOUNT MODE (MA-03, docs/superpowers/specs/2026-12-24-matsbar-account-design.md): while
+-- MB.AccountActive (Count the whole account on, and NS.Holdings:AccountItems answering), the model is
+-- every item the account holds in a ticked location (bar.where, in the bar.whereOrder priority that
+-- MB.Locations reads), and the bags. Each item carries its live bags count (`n`, the slot's number as
+-- before), its `total` over the ticked locations, its `rank` (the place in the Locations order of the
+-- first ticked location holding any; a bag mat whose Bags row is unticked, or an Always show mat held
+-- nowhere, ranks after them all) and `away` (none in the bags, some elsewhere); each category its
+-- `account` (the sum of its items' totals). Items sort by rank, then as before, so a mat in the bags
+-- comes before one on an alt whatever the counts. "Held" is held anywhere: NS.MatsBarItems.Visible is
+-- asked with the larger of the bags and the total. Inactive, none of those fields exist and the model
+-- is the bags-only one, field for field (Review Focus 1). The memo keys on the holdings generation
+-- too, but only while active: Holdings bumps after every bag change, and an inactive bar must not
+-- scan twice for one. The bar follows HOLDINGS_CHANGED (an alt's mail scanned, a source come or gone)
+-- through the same recount-in-place path as a bag change, totals and away flags part of its counts.
+--
 -- THE LAYOUTS: bar.layout "bar" is modules/MatsBarBar.lua (one button per category and its flyout),
 -- "grid" modules/MatsBarGrid.lua (one row per category). Both draw from three LibKa0s-Pool-1.0
 -- pools held here (category buttons, item slots, grid labels): a rebuild releases every pool and
@@ -113,9 +128,55 @@ function MB.Order()
     return out
 end
 
+--- The account locations in the player's priority order (bar.whereOrder), each { key, on } with its
+--- tick (bar.where.<key>; anything but false counts as ticked). The stored list is repaired on read
+--- as MB.Order repairs bar.order: unknown and repeated keys are dropped, and any key it lacks is
+--- appended in the default order (C.LOCATIONS), so an older or hand-edited list still lists all eight.
+--- @return table
+function MB.Locations()
+    local known, seen, out = {}, {}, {}
+    for _, key in ipairs(C.LOCATIONS) do known[key] = true end
+    local function add(key)
+        if known[key] and not seen[key] then
+            seen[key] = true
+            out[#out + 1] = { key = key, on = NS.GetSetting("bar.where." .. key) ~= false }
+        end
+    end
+    local stored = NS.GetSetting("bar.whereOrder")
+    for _, key in ipairs(type(stored) == "table" and stored or {}) do add(key) end
+    for _, key in ipairs(C.LOCATIONS) do add(key) end
+    return out
+end
+
+--- Whether the bar counts the whole account: Count the whole account is on (bar.account) and a data
+--- source can enumerate the account (NS.Holdings:AccountItems answers). Otherwise the bar is the bags
+--- only, exactly as before the account mode existed.
+--- @return boolean
+function MB.AccountActive()
+    return NS.GetSetting("bar.account") ~= false and NS.Holdings:AccountItems() ~= nil
+end
+
+-- Most held first: the bags count, then the account total (nil outside the account mode), then the id.
 local function byCount(a, b)
     if a.n ~= b.n then return a.n > b.n end
+    local ta, tb = a.total or 0, b.total or 0
+    if ta ~= tb then return ta > tb end
     return a.itemID < b.itemID
+end
+
+-- The account rank's verdict on `a` before `b`: a boolean while both are ranked and the ranks
+-- differ, nil while they tie or the model has no ranks (the account mode off).
+local function byRank(a, b)
+    local ra, rb = a.rank, b.rank
+    if ra and rb and ra ~= rb then return ra < rb end
+    return nil
+end
+
+-- The rank, then most held: the model's own order and the "count" sort.
+local function byRankCount(a, b)
+    local r = byRank(a, b)
+    if r ~= nil then return r end
+    return byCount(a, b)
 end
 
 -- A sort key per item for `how`: its cached name ("name"; nil while loading) or its quality.
@@ -130,17 +191,20 @@ end
 
 --- A copy of `items` ({ itemID, n } each) in order `how`: "count" (most held first), "name" (an item
 --- whose name the client has not cached sorts after the named ones, by id) or "quality" (best first,
---- then most held). The grid's sort and the flyout's read it.
+--- then most held). In the account mode the items' rank comes before `how` (THE ACCOUNT MODE). The
+--- grid's sort and the flyout's read it.
 --- @return table
 function MB.SortItems(items, how)
     local out = {}
     for i, it in ipairs(items) do out[i] = it end
     if how ~= "name" and how ~= "quality" then
-        table.sort(out, byCount)
+        table.sort(out, byRankCount)
         return out
     end
     local k = keysFor(out, how)
     table.sort(out, function(a, b)
+        local r = byRank(a, b)
+        if r ~= nil then return r end
         local ka, kb = k[a.itemID], k[b.itemID]
         if how == "quality" then
             if ka ~= kb then return ka > kb end
@@ -174,31 +238,95 @@ local function bucketize(held)
     return buckets
 end
 
-local function scan()
-    local buckets = bucketize(Compat.BagItems())
+-- One account row's weight (THE ACCOUNT MODE): its bags count, its total over the ticked locations
+-- and its rank, the place in `locs` (MB.Locations) of the first ticked location holding any, else `last`.
+local function weigh(row, locs, last)
+    local total, rank = 0, last
+    for i, loc in ipairs(locs) do
+        local n = loc.on and row[loc.key] or 0
+        if n > 0 then
+            total = total + n
+            if i < rank then rank = i end
+        end
+    end
+    return row.bags or 0, total, rank
+end
+
+-- An account item into its category's bucket when the resolver shows it, held anywhere: asked with
+-- the larger of the bags and the total. A grayed one (Always show, held nowhere) carries no total.
+local function considerAccount(buckets, itemID, bags, total, rank)
+    local MI = NS.MatsBarItems
+    local shown, grayed = MI.Visible(itemID, math.max(bags, total))
+    if not shown then return end
+    local cat = MI.CategoryOf(itemID) or "Other"
+    buckets[cat] = buckets[cat] or {}
+    table.insert(buckets[cat], { itemID = itemID, n = bags, total = (not grayed) and total or nil, rank = rank,
+        away = bags == 0 and total > 0, grayed = grayed or nil })
+end
+
+-- The account mode's buckets from `acct` (NS.Holdings:AccountItems, the live bags in it): every item
+-- with some in the bags or in a ticked location, then every Always show item with neither.
+local function bucketizeAccount(acct)
+    local locs = MB.Locations()
+    local last = #locs + 1
+    local buckets, entered = {}, {}
+    for id, row in pairs(acct) do
+        local bags, total, rank = weigh(row, locs, last)
+        if bags > 0 or total > 0 then
+            entered[id] = true
+            considerAccount(buckets, id, bags, total, rank)
+        end
+    end
+    for id in pairs(NS.MatsBarItems.AlwaysIds()) do
+        if not entered[id] then considerAccount(buckets, id, 0, 0, last) end
+    end
+    return buckets
+end
+
+-- The model from the bags, or from `acct` in the account mode (each category's `account` then too).
+local function scan(acct)
+    local buckets = acct and bucketizeAccount(acct) or bucketize(Compat.BagItems())
     local out = {}
     for _, key in ipairs(MB.Order()) do
         local items = buckets[key]
         if items then
-            table.sort(items, byCount)
-            local total = 0
-            for _, it in ipairs(items) do total = total + it.n end
-            out[#out + 1] = { key = key, total = total, top = items[1], items = items }
+            table.sort(items, byRankCount)
+            local total, sum = 0, 0
+            for _, it in ipairs(items) do
+                total = total + it.n
+                sum = sum + (it.total or 0)
+            end
+            out[#out + 1] = { key = key, total = total, account = acct and sum or nil, top = items[1], items = items }
         end
     end
     return out
 end
 
---- The bar's model: shown categories in MB.Order, each { key, total, top = { itemID, n }, items },
---- the items NS.MatsBarItems shows (an Always show item none of is held at n 0, grayed) and empty
---- categories dropped (the plan's M6, the window redo's R6). Test mode's sample while test
---- mode is on. Scanned once per bag generation; a setting change scans again.
+--- The bar's model: shown categories in MB.Order, each { key, total, account, top = { itemID, n },
+--- items }, the items NS.MatsBarItems shows ({ itemID, n, total, rank, away, grayed }: an Always show
+--- item none of is held at n 0, grayed) and empty categories dropped (the plan's M6, the window
+--- redo's R6). `account`, `total`, `rank` and `away` only in THE ACCOUNT MODE. Test mode's sample
+--- while test mode is on. Scanned once per bag generation, and per holdings generation while the
+--- account mode is on; a setting change scans again.
 --- @return table
 function MB.Model()
     if NS.IsTestMode() then return NS.TestMode.BarModel() end
     local gen = NS.Counts:Generation()
-    if memo.gen ~= gen or not memo.model then memo.gen, memo.model = gen, scan() end
+    local acct = NS.GetSetting("bar.account") ~= false and NS.Holdings:AccountItems() or nil
+    local hgen = acct and NS.Holdings:Generation() or false
+    if memo.gen ~= gen or memo.hgen ~= hgen or not memo.model then
+        memo.gen, memo.hgen, memo.model = gen, hgen, scan(acct)
+    end
     return memo.model
+end
+
+--- How many categories the model holds as last scanned (0 before any scan; test mode's sample while
+--- it is on), never scanning: the diagnostics report's read. A scan reads the account through
+--- NS.Holdings, whose source read may hook a data addon and arm a bump, and the report must not act.
+--- @return integer
+function MB.CategoryCount()
+    if NS.IsTestMode() then return #NS.TestMode.BarModel() end
+    return memo.model and #memo.model or 0
 end
 
 --- Whether the bar should be on screen now: standing up, and either test mode or the bar switched
@@ -538,12 +666,17 @@ local function shapeOf(model, layout)
     return table.concat(parts, ",")
 end
 
--- Every count the model holds: each category's total and each item's stack, in model order.
+-- Every count the model holds: each category's total and each item's stack, in model order, and in
+-- THE ACCOUNT MODE each category's account total and each item's total and away flag.
 local function countsOf(model)
     local parts = {}
     for _, cat in ipairs(model) do
-        parts[#parts + 1] = cat.total
-        for _, it in ipairs(cat.items) do parts[#parts + 1] = it.itemID .. ":" .. it.n end
+        parts[#parts + 1] = cat.account and (cat.total .. "/" .. cat.account) or cat.total
+        for _, it in ipairs(cat.items) do
+            local part = it.itemID .. ":" .. it.n
+            if it.total then part = part .. "/" .. it.total .. (it.away and "a" or "") end
+            parts[#parts + 1] = part
+        end
     end
     return table.concat(parts, ",")
 end
@@ -563,6 +696,7 @@ local function paint()
     local unlocked = not locked()
     frame:SetScale(NS.GetSetting("scale"))
     NS.MatsBarSlot.Backdrop(frame)   -- the backdrop and border rows
+    NS.MatsBarBar.PaintBackdrop()    -- an open flyout's too, its own rows or the bar's (ML-03)
     MB.UpdateFade()
     NS.FadeSetShown(frame, #model > 0 or unlocked or hinted)   -- THE FADE
     local on = MB.IsShown()
@@ -608,6 +742,14 @@ function MB.OnBagsChanged()
     bracket("bar", bagsBody)
 end
 
+--- The account's holdings changed (HOLDINGS_CHANGED): as a bag change, while the account mode is on
+--- or the model on screen was built in it (a source gone takes the bar back to the bags). Otherwise
+--- nothing: Holdings bumps after every bag change, which the bar has already followed.
+function MB.OnHoldingsChanged()
+    if memo.hgen == false and not MB.AccountActive() then return end
+    MB.OnBagsChanged()
+end
+
 -- ── the surface the verbs, the launcher, the settings and the suites call ───────────────────
 
 function MB.Frame() return frame end
@@ -648,6 +790,7 @@ end
 --- control, a profile switch, a combat edge). A setting may change the model, so it is scanned again.
 function MB.ApplySettings()
     memo.model = nil
+    NS.MatsBarSlot.Restyle()   -- the counters' looks (ML-01) are read again; a face is set only if one moved
     if frame then applyPoint() end
     MB.Refresh()
 end
@@ -712,6 +855,8 @@ end
 -- The bags changed (NS.Counts' debounced bump): a new generation, so the model scans again.
 local target = NS.NewBusTarget()
 if target then target:RegisterMessage(NS.MSG.BAGS_CHANGED, function() MB.OnBagsChanged() end) end
+-- The account's holdings changed (NS.Holdings' debounced bump): the account mode scans again.
+if target then target:RegisterMessage(NS.MSG.HOLDINGS_CHANGED, function() MB.OnHoldingsChanged() end) end
 
 -- The stand-down cancels every timer (core/TradeCraft.lua): forget the queued repaint and the
 -- session's item requests with it.
@@ -720,6 +865,6 @@ NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
     queued = false
     combatEdge = nil
     requested, pending = {}, {}
-    memo.model = nil
+    memo.model, memo.hgen = nil, nil
     laid = {}
 end

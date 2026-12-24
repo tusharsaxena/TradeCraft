@@ -85,16 +85,28 @@ local CEIL = {
     reportDiagnostics  = { bytes = 412300, api = 195, frames = 17, lines = 112 },
     reportProbe        = { bytes = 58800, api = 76, frames = 0, lines = 75 },
     chooserFirstOpen   = { bytes = 459600, api = 157, frames = 32 },
-    testModeStart      = { bytes = 5893900, api = 1354, frames = 166 },
-    flyoutFirstOpen    = { bytes = 834300, api = 490, frames = 62, rows = 15 },
+    -- 1354 -> 1497 API at MA-06 (the account-wide mats bar in test mode): the sample now carries account
+    -- totals, so each of the 13 sample category buttons sets its total's face and corner the first time it
+    -- shows one (MA-04 sets them only when shown); measured 1337 -> 1467, bytes and frames under their rows.
+    testModeStart      = { bytes = 5893900, api = 1497, frames = 166 },
+    -- 834300 -> 856000 at MA-04 (the account-wide mats bar): every slot builds a second font string, the
+    -- account total, so the flyout's 15 first-built slots pay for one more each; measured 821413 -> 839173
+    -- bytes, the API count unmoved (the total's face, shade and gray are set only when shown).
+    flyoutFirstOpen    = { bytes = 856000, api = 490, frames = 62, rows = 15 },
     flyoutReopen       = { bytes = 26900, api = 14, frames = 0, rows = 15 },
     barRelayout200     = { bytes = 340600, api = 156, frames = 0 },
-    settingsItemsFirst = { bytes = 1460500, api = 139, frames = 7, widgets = 135 },
+    -- MA-05 (the account-wide mats bar's Locations list, first on the Items tab): the first render builds
+    -- the list once, its host, the pool's frame and eight rows (each a frame, a handle and an AceGUI box),
+    -- and draws the Locations heading, Count the whole account, the help and the holder. Measured
+    -- 2017272 bytes, 183 API calls, 34 frames, 149 widgets (from 1460500 / 139 / 7 / 135).
+    settingsItemsFirst = { bytes = 2057600, api = 186, frames = 34, widgets = 149 },
     -- IR-R-TradeCraft (LibKa0s#161): the Order tab on the library's ReorderPool, its rows made once;
     -- measured 798730 bytes (the ceiling was 1251800 on ReorderList, rebuilt every render) and 45 frames (the
     -- pool's own frame over the host's, then each row's frame, handle and box), API 134.
     settingsOrderTab   = { bytes = 814800, api = 135, frames = 45, widgets = 5 },
-    settingsItemsTab   = { bytes = 1357400, api = 124, frames = 0, widgets = 134 },
+    -- MA-05: a repaint of the Items tab makes no list row (the pool is kept) but draws the Locations
+    -- section's heading, switch, help and holder again; measured 1430680 bytes and 140 widgets.
+    settingsItemsTab   = { bytes = 1459300, api = 124, frames = 0, widgets = 140 },
     -- LN-AD-TradeCraft (LibKa0s-Stepper-1.0 minor 2's Announce): TradeCraft is an Announce host from
     -- OnEnable, so the recipe index job these scenarios build (the pass's lookups reach it through the
     -- sync fallback) is announced as load-time work, as it is in the client once a login: the

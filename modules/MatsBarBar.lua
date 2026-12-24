@@ -5,7 +5,8 @@ local _, NS = ...
 -- wrapping after bar.wrapAfter buttons in bar.wrapGrow's direction (BL.Cell); and the category's FLYOUT.
 --
 -- THE FLYOUT (v0.2.0's M7, ConsumableMaster's macro-bar flyout as a look) is one frame, a child of the
--- bar (so it takes the bar's scale and opacity), on the bar's backdrop, holding every held item of the
+-- bar (so it takes the bar's scale and opacity), on the bar's backdrop (or its own, bar.flyOwnLook:
+-- ML-03, painted by NS.MatsBarSlot.FlyoutBackdrop), holding every held item of the
 -- category and nothing else: no header and no hint line (each slot's tooltip carries the hints). Up to
 -- bar.flyColumnMax items stand in one column, more in rows of bar.flyCols (BL.FlyoutLayout), in
 -- bar.flySort's order (most held, name or quality), the first nearest the button: the bottom slot when
@@ -58,6 +59,10 @@ function BL.Cell(i, n, look)
     return col, row, per, lines
 end
 
+-- A category button's away look (the account mode, MA-04): none of the category in the bags, some of
+-- it elsewhere. Its second number is the category's account total (nil outside the account mode).
+local function catAway(cat) return cat.total == 0 and (cat.account or 0) > 0 end
+
 --- Lay `model` as one button per category (MB.Look's `look`) in the grow and wrap directions;
 --- answers the bar's width and height, its padding included.
 --- @return number, number
@@ -70,7 +75,8 @@ function BL.Lay(model, look)
     laid = {}
     for i, cat in ipairs(model) do
         local b = MB.Acquire("cat")
-        NS.MatsBarSlot.Paint(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
+        NS.MatsBarSlot.Paint(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total },
+            cat.account, catAway(cat))
         b.label:SetText(look.labels and NS.MatsBarSlot.CategoryLabel(cat.key) or "")
         b.label:SetWidth(stepX)        -- one step wide, one line: never over the next button's label
         b.label:SetWordWrap(false)
@@ -92,7 +98,7 @@ function BL.Recount(model, look)
         if e then
             e.cat = cat
             NS.MatsBarSlot.Recount(e.button, cat.total, look,
-                { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
+                { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total }, cat.account, catAway(cat))
         end
     end
     BL.Reconcile()
@@ -205,7 +211,8 @@ local function laySlots(cat, look, dir)
     Pool.ReleaseAll(flyPool)
     for i, it in ipairs(items) do
         local s = Pool.Acquire(flyPool, function() return NS.MatsBarSlot.New(fly) end)
-        NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
+        NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key },
+            it.total, it.away)
         placeSlot(s, dir, math.floor((i - 1) / shape.cols), (i - 1) % shape.cols, step)
     end
     local along = shape.cols * step - look.gap + 2 * BAR.FLY_PAD
@@ -223,7 +230,7 @@ function BL.Open(btn, cat)
     local dir = direction(btn)
     open.direction = dir
     local look = NS.MatsBar.Look()
-    NS.MatsBarSlot.Backdrop(fly)   -- the bar's backdrop and border rows
+    NS.MatsBarSlot.FlyoutBackdrop(fly)   -- the bar's backdrop and border rows, or its own (ML-03)
     fly:SetScale(flyScale())
     fly:SetSize(laySlots(cat, look, dir))
     anchor(btn, dir, look)
@@ -231,6 +238,12 @@ function BL.Open(btn, cat)
     -- a refusal is recorded for /debug and Diagnostics rather than raised; re-registering while
     -- open is idempotent, and Close's raw unregister of a refused name is harmless
     NS.SafeRegisterEvent(fly, MOUSE_DOWN, nil, NS.rejectedEvents)
+end
+
+--- Paint the open flyout's backdrop again (the bar's paint calls it after a setting change, so an
+--- open flyout takes a new look at once); a no-op while it is closed, so a closed flyout costs nothing.
+function BL.PaintBackdrop()
+    if fly and fly:IsShown() then NS.MatsBarSlot.FlyoutBackdrop(fly) end
 end
 
 --- Close the flyout (a no-op while it is closed).

@@ -31,8 +31,10 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE;
---              a slot's count and label overlay (modules/MatsBarSlot.lua) at its slot's level
---              + SLOT_TEXT, over the icon edge's holder at + 1
+--              a slot's own edge (modules/MatsBarSlot.lua, the look design's slot border) at its
+--              slot's level + SLOT_EDGE, over the library's icon edge holder at + 1, and its count and
+--              label overlay at + SLOT_TEXT, over that edge, so a thick or styled edge never cuts the
+--              counters' outline
 --   T1 HUD     the tracker (modules/Tracker.lua), HIGH (STRATA.TRACKER, round 5b: over the Recipe
 --              tree; an accepted deviation), toplevel, raised again whenever the tree's window shows
 --   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
@@ -56,7 +58,7 @@ C.LAYERS = {
     -- TRACKER (round 5b, the owner): the tracker HUD at HIGH, over the Recipe tree; an accepted
     -- deviation from frame-layering-§1's T1 (docs/ARCHITECTURE.md, Documented deviations).
     STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH", TRACKER = "HIGH", DIALOG = "DIALOG" },
-    LEVEL  = { CONTENT = 2, SLOT_TEXT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
+    LEVEL  = { CONTENT = 2, SLOT_EDGE = 2, SLOT_TEXT = 3, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
 -- The Mats bar page's category order (settings/PageMatsBar.lua), a LibKa0s-Widgets-1.0 ReorderPool: a row's
@@ -182,6 +184,12 @@ C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
 C.HOLDINGS = { BANK_ICON = "Interface\\Icons\\INV_Box_02", ALT_ICON = "Interface\\Icons\\INV_Misc_GroupNeedMore",
                ICON = 12 }
 
+-- The account's locations (docs/superpowers/specs/2026-12-24-matsbar-account-design.md), in their
+-- default priority order: this character's four, then the alts' four. They are the keys of
+-- NS.Holdings:AccountItems' rows and of the mats bar's bar.where / bar.whereOrder settings, so one
+-- list keeps the read, the defaults and the Locations list in step.
+C.LOCATIONS = { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMail", "altAuctions" }
+
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
 -- (modules/MatsBarBar.lua, modules/MatsBarGrid.lua): the room a category label takes beyond its font
@@ -195,12 +203,23 @@ C.HOLDINGS = { BANK_ICON = "Interface\\Icons\\INV_Box_02", ALT_ICON = "Interface
 -- redo's R5: bar.padding, bar.labelSize, bar.flyColumnMax, bar.flyCols, bar.flyGap,
 -- bar.flyCloseDelay, bar.iconZoom), read by defaults/Profile.lua. The items (the window redo's R6,
 -- modules/MatsBarItems.lua): the most categories of the player's own the bar takes, the longest name
--- one may have, and the empty whitelist's hint line (its height and its side inset).
+-- one may have, and the empty whitelist's hint line (its height and its side inset). The account mode
+-- (MA-04, the account-wide design's Slot): the account total's default size, the vertex shade that
+-- dims a mat held only elsewhere (desaturation means none held anywhere, so it cannot say
+-- "elsewhere"), and the token of the gray its bags count of 0 takes. The counters' Font blocks (ML-01,
+-- docs/superpowers/specs/2026-12-24-matsbar-look-design.md): the face a picked font starts on (Ka0s
+-- Default's, O.FontGroup's own SKIN_PICK, written out because defaults load before the library is
+-- read), the Skin major's FROM_SKIN that Font flags defaults to, and the most either counter's X or Y
+-- nudge moves it, in pixels. The total's gold token (tc.matsTotal) is retired: both numbers draw in
+-- the count's color. The slot background (ML-05): how far a fill insets the icon, in physical pixels
+-- past any edge of ours, so the fill shows as a frame around an opaque icon.
 C.MATS_BAR = {
     NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_PAD = 2, COUNT_SIZE = 12, LABEL_SIZE = 10,
     FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72, ZOOM = 8,
     CUSTOM_MAX = 12, NAME_MAX = 24, HINT_H = 20, HINT_INSET = 8,
+    TOTAL_SIZE = 10, AWAY_SHADE = 0.6, AWAY_TEXT = "tc.matsAway",
+    FONT_PICK = "Ka0s Prototype", FLAGS_FROM_SKIN = "@skin", NUDGE = 20, BG_INSET = 2,
 }
 
 -- The shopping window (modules/ShoppingWindow.lua, on NS.TreeChrome since v0.2.0's M6; its title bar

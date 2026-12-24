@@ -8,9 +8,9 @@ local _, NS = ...
 -- and every surface reads the bags alone as before. BagSync was dropped by the owner: it publishes
 -- no API, and its SavedVariables are library-stack-§6's to keep out of.
 --
--- WHAT COUNTS: the current character's bank, and every other character's bags, bank and mail; never
--- equipped gear, auction listings, a guild bank or the warband/account bank. The current
--- character's bags are NS.Counts' (never counted twice). Syndicator is asked for the connected
+-- WHAT COUNTS (H:Elsewhere, the recipe list's): the current character's bank, and every other
+-- character's bags, bank and mail; never equipped gear, auction listings, a guild bank or the
+-- warband/account bank. The current character's bags are NS.Counts' (never counted twice). Syndicator is asked for the connected
 -- realms; Loot History splits no realm on WoW Forever (a holder is a bare name), so every Loot
 -- History holder counts.
 --
@@ -22,6 +22,17 @@ local _, NS = ...
 -- finds a source that became ready later, Hook), a change of source, a bag bump (BAGS_CHANGED) or the switch; each bump sends HOLDINGS_CHANGED with
 -- the new generation. The stand-down unregisters those callbacks (Unhook), and a change arriving
 -- while stood down arms nothing (slash-commands-§7).
+--
+-- THE ACCOUNT READ (H:AccountItems, docs/superpowers/specs/2026-12-24-matsbar-account-design.md) is
+-- the mats bar's: every item any character holds, split per location (C.LOCATIONS), auctions
+-- included. It walks whole holdings (Loot History's Holdings per holder; Syndicator's characters
+-- when it offers GetAllCharacters and GetByCharacterFullName) instead of asking per item, since the
+-- bar needs the items it does not yet know of. It ignores list.elsewhere (the recipe list's switch;
+-- the bar has bar.account), takes the current character's bags live (NS.Compat.BagItems, as the bar
+-- does) and never a source's stored copy of them, and is cached on the same key as the counts: the
+-- walk itself on the source and holdings generation alone, so a bag change merges the new bags into
+-- the walk it has and only Holdings' bump that follows walks the account again (MA-REV).
+-- Mail and auctions are as of each character's last mailbox or auction house visit.
 --
 -- Every read is pcall'd: a raising data addon reads as nothing elsewhere. A Loot History holder
 -- whose HolderInfo raises or answers no table is skipped (it might be the current character, whose
@@ -41,6 +52,10 @@ local hooked = {}        -- source -> true once its callbacks were registered (t
 local hookedLH           -- the Loot History API table HoldingsChanged was registered on
 local hookedReg          -- the Syndicator registry BagCacheUpdate / MailCacheUpdate were registered on
 local lastSource         -- the source last seen (seeded at stand-up); a change bumps the generation
+local account            -- H:AccountItems' answer (nil: no source could enumerate)
+local accountKey         -- the key it was built under, as cacheKey
+local stored             -- the source's walk alone, the live bags not in it (nil: it cannot enumerate)
+local storedKey          -- the source and holdings generation it was walked under
 
 local function num(v)
     v = tonumber(v)
@@ -152,6 +167,135 @@ end
 function H:Owned(itemID)
     local bank, alts = H:Elsewhere(itemID)
     return NS.Counts:Have(itemID) + bank + alts
+end
+
+-- ── the account read (MA-01) ──────────────────────────────────────────────────────────────────
+
+-- `n` of `itemID` into `out`'s row at location `key`; a row is made only for a count above 0, every
+-- location of it starting at 0.
+local function addTo(out, itemID, key, n)
+    n = num(n)
+    if n == 0 or type(itemID) ~= "number" then return end
+    local row = out[itemID]
+    if not row then
+        row = {}
+        for _, k in ipairs(NS.Constants.LOCATIONS) do row[k] = 0 end
+        out[itemID] = row
+    end
+    row[key] = row[key] + n
+end
+
+-- A location's key: the current character's own name for it, or the alts' ("altBags", ...). The
+-- current character's bags are nil: they come live.
+local CURRENT = { bank = "bank", mail = "mail", auctions = "auctions" }
+local ALT = { bags = "altBags", bank = "altBank", mail = "altMail", auctions = "altAuctions" }
+
+-- One Loot History holder's items into `out`; the warband and an unreadable holder (it may be the
+-- current character) add nothing.
+local function addLootHistoryHolder(out, api, holder)
+    local okInfo, info = pcall(api.HolderInfo, holder)
+    if not okInfo or type(info) ~= "table" or info.isWarband then return end
+    local okH, h = pcall(api.Holdings, holder)
+    if not okH or type(h) ~= "table" or type(h.items) ~= "table" then return end
+    local keys = info.isCurrent and CURRENT or ALT
+    for id, row in pairs(h.items) do
+        if type(row) == "table" then
+            for container, key in pairs(keys) do addTo(out, id, key, row[container]) end
+        end
+    end
+end
+
+-- Loot History: Holders, HolderInfo and Holdings per holder (the stored ledger, its containers
+-- bags / bank / mail / auctions counted, equipped and tabs never). nil when it cannot enumerate.
+local function accountFromLootHistory(api)
+    if type(api.Holders) ~= "function" or type(api.Holdings) ~= "function" then return nil end
+    local ok, holders = pcall(api.Holders)
+    if not ok or type(holders) ~= "table" then return nil end
+    local out = {}
+    for _, holder in ipairs(holders) do addLootHistoryHolder(out, api, holder) end
+    return out
+end
+
+-- Every item table in a Syndicator container into `out` at `key`: bags and bank are lists of bags
+-- of slots, mail and auctions flat lists, so one level of nesting is walked; an empty slot is {}.
+local function addSyndicatorItems(out, list, key, depth)
+    if type(list) ~= "table" then return end
+    for _, v in pairs(list) do
+        if type(v) == "table" then
+            if type(v.itemID) == "number" then
+                addTo(out, v.itemID, key, v.itemCount)
+            elseif depth < 1 then
+                addSyndicatorItems(out, v, key, depth + 1)
+            end
+        end
+    end
+end
+
+-- A Syndicator character's data, or nil for one that raises, answers no table or was hidden by the
+-- player in Syndicator.
+local function syndicatorCharacter(api, name)
+    local ok, ch = pcall(api.GetByCharacterFullName, name)
+    if not ok or type(ch) ~= "table" then return nil end
+    if type(ch.details) == "table" and ch.details.hidden then return nil end
+    return ch
+end
+
+-- Syndicator: only with GetAllCharacters and GetByCharacterFullName (presence-guarded, absent from
+-- older builds) and a known current character (unknown: every character would be an alt, its bags
+-- counted twice). A character the player hid in Syndicator is skipped. nil when it cannot enumerate.
+local function accountFromSyndicator(api)
+    if type(api.GetAllCharacters) ~= "function" or type(api.GetByCharacterFullName) ~= "function" then return nil end
+    local okMe, me = pcall(api.GetCurrentCharacter)
+    local ok, names = pcall(api.GetAllCharacters)
+    if not okMe or type(me) ~= "string" or not ok or type(names) ~= "table" then return nil end
+    local out = {}
+    for _, name in ipairs(names) do
+        local ch = syndicatorCharacter(api, name)
+        if ch then
+            local keys = name == me and CURRENT or ALT
+            for container, key in pairs(keys) do addSyndicatorItems(out, ch[container], key, 0) end
+        end
+    end
+    return out
+end
+
+-- The source's walk, cached per source and holdings generation alone: a bag change (a new bag
+-- generation, Holdings' own bump still pending) merges the new bags into the walk it already has
+-- instead of walking every character again, so one bag change walks the account once, at its bump.
+local function walk(source)
+    local key = source .. ":" .. generation
+    if key == storedKey then return stored end
+    if source == "loothistory" then
+        stored = accountFromLootHistory(NS.Compat.LootHistoryAPI())
+    else
+        stored = accountFromSyndicator(NS.Compat.SyndicatorAPI())
+    end
+    storedKey = key
+    return stored
+end
+
+--- Every item the account holds, per location: itemID -> { bags, bank, mail, auctions, altBags,
+--- altBank, altMail, altAuctions } (integers, 0 where none; bags is this character's, live). nil
+--- with no source, or one that cannot enumerate. Independent of list.elsewhere; cached per source,
+--- holdings generation and bag generation (the answer is shared: read it, never write it).
+--- @return table|nil
+function H:AccountItems()
+    local source = H:Source()
+    if not source then return nil end
+    local key = source .. ":" .. generation .. ":" .. NS.Counts:Generation()
+    if key == accountKey then return account end
+    local base, out = walk(source), nil
+    if base then
+        out = {}
+        for id, row in pairs(base) do
+            local copy = {}
+            for k, n in pairs(row) do copy[k] = n end
+            out[id] = copy
+        end
+        for id, n in pairs(NS.Compat.BagItems()) do addTo(out, id, "bags", n) end
+    end
+    account, accountKey = out, key
+    return out
 end
 
 --- The inline icon for "bank" or "alts" (C.HOLDINGS), `size` px square (C.HOLDINGS.ICON when nil),

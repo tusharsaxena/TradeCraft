@@ -9,6 +9,10 @@ local _, NS = ...
 --                     and the overrides, each with its category
 --   My categories     bar.custom: a name box with Add and the categories with Remove; they join the
 --                     Order tab and the bar like the built-in ones
+--   Locations         bar.account (Count the whole account) and the account locations: a tick each
+--                     (bar.where.<key>, skipRender) and their priority (bar.whereOrder, a map row),
+--                     drawn first on the tab by settings/LocationList.lua's list
+--                     (docs/superpowers/specs/2026-12-24-matsbar-account-design.md)
 --
 -- The three id lists are the library's O.IdList (the add box resolves a name, an id or a link through
 -- O.ResolveId and refuses an unknown name on its status line; it refuses a change in combat), in this
@@ -18,7 +22,8 @@ local _, NS = ...
 -- tail from settings/PageMatsBar.lua). Every write goes through NS.MatsBarItems, so through
 -- the one seam. The tables are map rows (skipRender), drawn by this tab and never by the flow engine.
 --
--- LOAD-BEARING: after settings/RowMakers.lua (NS.Settings.RowMakers) and before
+-- LOAD-BEARING: after settings/RowMakers.lua (NS.Settings.RowMakers) and settings/LocationList.lua
+-- (the Locations list, read at render time), and before
 -- settings/PageMatsBar.lua, which reads NS.Settings.MatsBarItems at FILE SCOPE.
 
 local H = NS.Helpers
@@ -70,7 +75,40 @@ local function isCustom(v)
     return true
 end
 
+-- bar.whereOrder: every location key (core/Constants.lua C.LOCATIONS) exactly once, as a list. An
+-- older or hand-edited list stored past this check is repaired on read by NS.MatsBar.Locations.
+local LOCATION = {}
+for _, key in ipairs(NS.Constants.LOCATIONS) do LOCATION[key] = true end
+
+local function isWhereOrder(v)
+    if type(v) ~= "table" then return false end
+    local n, seen = 0, {}
+    for _ in pairs(v) do n = n + 1 end
+    if n ~= #v or n ~= #NS.Constants.LOCATIONS then return false end
+    for _, key in ipairs(v) do
+        if not LOCATION[key] or seen[key] then return false end
+        seen[key] = true
+    end
+    return true
+end
+
 -- ── the rows ────────────────────────────────────────────────────────────────────────────────
+
+-- Each location's label and its hint (the Locations list shows both; MA-05).
+local LOCATION_LABEL = {
+    bags = L["Bags"], bank = L["Bank"], mail = L["Mail"], auctions = L["Auctions"],
+    altBags = L["Alts' bags"], altBank = L["Alts' banks"], altMail = L["Alts' mail"], altAuctions = L["Alts' auctions"],
+}
+local LOCATION_TIP = {
+    bags = L["This character's bags."],
+    bank = L["This character's bank."],
+    mail = L["This character's mail, as of the last mailbox visit."],
+    auctions = L["This character's auctions, as of the last auction house visit."],
+    altBags = L["Your other characters' bags."],
+    altBank = L["Your other characters' banks."],
+    altMail = L["Your other characters' mail, as of each one's last mailbox visit."],
+    altAuctions = L["Your other characters' auctions, as of each one's last auction house visit."],
+}
 
 --- The Items tab's rows, in `on` (the page's group fields, the Items group and the bar-off dimming).
 local function rows(on)
@@ -85,6 +123,16 @@ local function rows(on)
         L["Mats the bar files under another category than their own."], on)
     M.map("bar.custom", P.bar.custom, isCustom, L["My categories"],
         L["Categories of your own, on the bar and the Order tab like the built-in ones."], on)
+    -- The account-wide mats (MA-02): the switch, drawn by this tab's Locations section, and the
+    -- Locations list's ticks and order, drawn by that list and never by the flow engine.
+    M.bool("bar.account", P.bar.account, L["Count the whole account"],
+        L["Show mats from your bank, mail, auctions and alts too, with the account total in each slot's corner. Needs Loot History or Syndicator."], on)
+    for _, key in ipairs(NS.Constants.LOCATIONS) do
+        M.bool("bar.where." .. key, P.bar.where[key], LOCATION_LABEL[key], LOCATION_TIP[key],
+            M.with(on, { skipRender = true }))
+    end
+    M.map("bar.whereOrder", P.bar.whereOrder, isWhereOrder, L["Locations"],
+        L["The order of the locations: each mat shows by the highest ticked location that holds it."], on)
 end
 
 -- ── the id lists ────────────────────────────────────────────────────────────────────────────
@@ -290,9 +338,48 @@ local function customBlock(ctx)
     H.TextRow(ctx, L["Your categories join the Order tab next to the built-in ones."])
 end
 
+-- ── the locations ───────────────────────────────────────────────────────────────────────────
+
+-- The Locations list's spec (settings/LocationList.lua): a row per location, in the order the bar
+-- ranks them (NS.MatsBar.Locations, which repairs an old or partial stored list), each its tick. The
+-- boxes dim while the bar is off or the account count is inactive (the switch off, or no source that
+-- can enumerate: NS.MatsBar.AccountActive), and the tooltip names what they need.
+local LOCATION_SECTIONS = {}
+for _, key in ipairs(NS.Constants.LOCATIONS) do
+    LOCATION_SECTIONS[#LOCATION_SECTIONS + 1] = { key = key, label = LOCATION_LABEL[key], tip = LOCATION_TIP[key] }
+end
+
+local LOCATION_SPEC = {
+    orderPath = "bar.whereOrder",
+    sections = LOCATION_SECTIONS,
+    pathOf = function(key) return "bar.where." .. key end,
+    order = function()
+        local out = {}
+        for i, e in ipairs(NS.MatsBar.Locations()) do out[i] = e.key end
+        return out
+    end,
+    disabled = function() return barOff() or not NS.MatsBar.AccountActive() end,
+    why = function()
+        if barOff() then return L["Needs Show the mats bar (Mats bar > General)."] end
+        return L["Needs Count the whole account, and Loot History or Syndicator."]
+    end,
+    help = L["Tick a location to count the mats it holds. Drag a location by its handle to set the priority: each mat shows by the highest location that holds it. Mail and auctions count as of each character's last visit."],
+}
+
+-- The Locations section, first on the tab: Count the whole account (its schema row, drawn here), then
+-- the help and the drag list.
+local function locationsBlock(ctx, tabRows)
+    H.Section(ctx, L["Locations"])
+    for _, row in ipairs(tabRows or {}) do
+        if row.path == "bar.account" then H.RenderGrid(ctx, { row }) end
+    end
+    NS.Settings.LocationList.Render(ctx, LOCATION_SPEC)
+end
+
 -- ── the tab ─────────────────────────────────────────────────────────────────────────────────
 
 local function itemsTab(ctx, tabRows)
+    locationsBlock(ctx, tabRows)
     H.Section(ctx, L["Which items"])
     for _, row in ipairs(tabRows or {}) do
         if row.path == "bar.mode" then H.RenderGrid(ctx, { row }) end
@@ -304,4 +391,7 @@ local function itemsTab(ctx, tabRows)
     customBlock(ctx)
 end
 
-NS.Settings.MatsBarItems = { Rows = rows, Render = itemsTab }
+NS.Settings.MatsBarItems = {
+    Rows = rows, Render = itemsTab,
+    LocationSpec = LOCATION_SPEC,   -- the Locations list's spec (the suites drive its writes)
+}

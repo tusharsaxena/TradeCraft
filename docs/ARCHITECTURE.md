@@ -48,6 +48,14 @@ The richer *Ready to craft* toast that opens its recipe, and Shift-click into th
 search box (owner feedback 2026-12-18) are
 [docs/superpowers/specs/2026-12-18-toast-ah-search-design.md](superpowers/specs/2026-12-18-toast-ah-search-design.md),
 built from [docs/superpowers/plans/2026-12-18-toast-ah-search.md](superpowers/plans/2026-12-18-toast-ah-search.md).
+The account-wide mats bar (every mat the account holds, the bags count and the account total per slot,
+ranked by a Locations list; owner request 2026-12-24, the mockup's variant A) is
+[docs/superpowers/specs/2026-12-24-matsbar-account-design.md](superpowers/specs/2026-12-24-matsbar-account-design.md),
+built from [docs/superpowers/plans/2026-12-24-matsbar-account.md](superpowers/plans/2026-12-24-matsbar-account.md).
+Its round 2 (the counters' font and place, the slots' border and background, the flyout's own backdrop;
+owner request 2026-12-24) is
+[docs/superpowers/specs/2026-12-24-matsbar-look-design.md](superpowers/specs/2026-12-24-matsbar-look-design.md),
+built from [docs/superpowers/plans/2026-12-24-matsbar-look.md](superpowers/plans/2026-12-24-matsbar-look.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
@@ -62,7 +70,8 @@ Every surface the two designs name ships, in five layers:
 - **The data core** (M2): bag counts per debounced generation (`NS.Counts`), the learned-recipe
   cache (`NS.Known`), recipe facts (`NS.RecipeFacts`), craftability with the "+N" sub-recipe
   simulation (`NS.Craft`), source classification (`NS.Classify`), the bank and alt counts read from
-  Ka0s Loot History or Syndicator (`NS.Holdings`) and the generated mat-category seed.
+  Ka0s Loot History or Syndicator (`NS.Holdings`; its account read, `AccountItems`, splits every item
+  the account holds per location for the mats bar) and the generated mat-category seed.
 - **The Professions window** (M3, M4): a mats pip on each recipe row, the Have mats filter and Add
   to shopping list and Add to tracker on the row's right-click menu (`NS.RecipeList`, R9-TC1); a source badge on each reagent of the selected recipe, its best source on hover,
   and the "Recipe tree ›" and "Add to shopping list" buttons under them (`NS.ReagentBadges`).
@@ -103,7 +112,11 @@ Every surface the two designs name ships, in five layers:
   gave the card's sections the card list's look (header bands, striped rows), the icon its item
   tooltip, the skill bar a slim pin under one caret, and the Sources list a Chance / Price column.
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
-  per bag generation (`NS.MatsBar`), deciding what shows and where through one resolver
+  per bag generation (`NS.MatsBar`), and with Count the whole account on and Loot History or
+  Syndicator answering, every mat the account holds in a ticked location once per holdings generation
+  too: each slot its bags count and, in the mirrored corner, the account total, a mat held only
+  elsewhere dimmed, and the mats ranked by the Locations list's order (`NS.MatsBar.Locations`,
+  `settings/LocationList.lua`; the account-wide design of 2026-12-24); deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
   window redo's R6), laid out and painted by the Mats bar page's General, Layout and Look tabs (R5; the General tab
   since the settings rework, `docs/settings-rework/2026-12-09/`), and draws one button per category with a flyout
@@ -137,7 +150,7 @@ layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCr
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, bank and alt holdings, known recipes, recipe facts,
 craftability, classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), the mats bar, the item tooltip's block, the
-shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
+shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table, the panel's pages and the Mats bar page's Locations drag list (`settings/LocationList.lua`).
 
 **Library surfaces taken over (IR-R-TradeCraft, LibKa0s v1.138.0).** Every icon's art is cropped by
 LibKa0s-Core-1.0's `ICON_CROP` (0.08) through `core/CoreSetup.lua`'s seam (`NS.CropIcon`,
@@ -157,7 +170,10 @@ seam, `NS.SetByPath` (architecture-§5), over LibKa0s-Schema-1.0; the panel, the
 read the same rows. Pages: General, Recipe list, Recipe tree, Mats bar, Tooltips, Shopping and tracker,
 Profiles ([settings-panel.md](settings-panel.md)). A feature page's first tab is General where it holds
 the page's switch (Mats bar, Tooltips) and is otherwise named for what it holds (options-ui-§13, G-31);
-the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`).
+the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`). The
+account-wide mats bar adds `bar.account` (Count the whole account, default on), a tick per location
+(`bar.where.<key>`, all eight on) and their priority (`bar.whereOrder`, a `map` row), drawn first on the
+Mats bar page's Items tab; no schema step, since AceDB fills the new keys from the defaults.
 
 ## Message Bus
 
@@ -165,7 +181,9 @@ Eleven messages in one strict catalog (`NS.MSG`, `core/Bus.lua`, over LibKa0s-Bu
 so a misspelled name raises); `NS.Bus` is the same table as `NS.MSG`. One publisher target
 (`NS.bus`) sends, and every consumer registers on its own target from `NS.NewBusTarget()`, all taken
 down by the stand-down. Each message's sender, payload and subscribers are in
-[message-bus.md](message-bus.md).
+[message-bus.md](message-bus.md). The mats bar follows `HOLDINGS_CHANGED` as well as `BAGS_CHANGED`
+since the account-wide design: an alt's mail scanned or a data source come or gone recounts it in
+place, and nothing happens while its account mode is off.
 
 ## Slash Commands
 
@@ -270,7 +288,7 @@ this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/autom
 | frame-layering-§1 (T1: a HUD at `MEDIUM`) | The tracker (`modules/Tracker.lua`), a HUD display, sits at `HIGH` (`LAYERS.STRATA.TRACKER`), toplevel, and is raised again each time the Recipe tree's window shows, so it is drawn over the tree, docked or floating. It can also cover other `HIGH` windows where they overlap, the Settings panel among them | The owner wants the tracker readable over the Recipe tree while crafting (round 5b: "raise the strata of the tracker window to be higher than the recipe tree window"); the floating tree is a T4 window at `HIGH`, so `MEDIUM` cannot be over it | 2026-12-06 owner ruling (round 5b) | The standard gains a tier for a HUD that must sit over the addon's own windows, or the owner reports it covering the Settings panel |
 | frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
 | library-stack-§7 (a documented-internal `__` member is not contract) | Three header marks set `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so their tooltips follow the state: the Recipe tree's dock mark (the placement: Undock / Dock beside the Professions window / Docks beside the Professions window when it opens), its fold mark (round 3 R2, the fold: Hide details / Show details since the M6 minimize rollout's ruling D6, `modules/RecipeTree.lua` `paintFold`), and the tracker's lock mark (`modules/Tracker.lua`, locked or not) | v1.135.0 (re-checked 2026-12-16: `WidgetsHeader` moves to minor 7 for the locked grip on expand, and its minimize mark and `W.Fold` still write `__tip`; no `SetTip` arrives) publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review; widened 2026-12-05 (round 3 R2 review) to the fold mark and the tracker's lock mark | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the writes; a renamed field turns `recipe tree: the dock mark docks and undocks`, the `test_tree_fold` fold-mark case (`recipe tree: the fold mark folds the right pane away to 342 px and back`) and `tracker: a title band TradeCraft - Tracker with lock, minimize, settings and close marks` (its tooltip read through the library's OnEnter) red |
-| options-ui-§16 (border groups composed by `O.BorderGroup`; anti-pattern #73) | The Mats bar page's Look tab writes its border block by hand in `settings/PageMatsBar.lua` (Bar border, Border color with `bar.borderColorClassColor` and `bar.borderColorFromSkin`, Border thickness), and the backdrop's swatch with `bar.backdropColorClassColor` and `bar.backdropColorFromSkin`, instead of composing them | The bar draws no border-style picker (a thickness of 0 follows the skin's bar border through `S.BarBorder`), so the composer's Border style row would govern nothing; its words are English, not locale keys. Everything options-ui-§17 and skinning-§6 ask is kept: each swatch's Use class color immediately to its right (default off, player-scoped, LibKa0s#135 S-2, 2026-12-13), its `<color>FromSkin` companion (default true in the row and the defaults) on the next line, the swatch live, the color resolved class, then skin, then swatch through `NS.FollowColor`, and the border read through `S.BarBorder` with a real style winning | 2026-12-05, window redo R5 review | A LibKa0s re-vendor whose `O.BorderGroup` composes without a style picker and takes host words, or the owner rules the bar should offer a border style |
+| options-ui-§16 (border groups composed by `O.BorderGroup`; anti-pattern #73) | The Mats bar page's Look tab writes its border block by hand in `settings/PageMatsBar.lua` (Bar border, Border color with `bar.borderColorClassColor` and `bar.borderColorFromSkin`, Border thickness), and the backdrop's swatch with `bar.backdropColorClassColor` and `bar.backdropColorFromSkin`, instead of composing them. The flyout's own backdrop and border (Look > Flyout, `bar.flyOwnLook` and `bar.fly*`: Flyout backdrop, Backdrop color with its two companions, Flyout border, Border color with its two companions, Border thickness; the look design's ML-03, 2026-12-24) is the same block from the same writer (`backdropBlock`), so the two cannot drift. The slots' border (ML-02) is composed by `O.BorderGroup` and is not part of this row | The bar draws no border-style picker (a thickness of 0 follows the skin's bar border through `S.BarBorder`), so the composer's Border style row would govern nothing; its words are English, not locale keys. Everything options-ui-§17 and skinning-§6 ask is kept: each swatch's Use class color immediately to its right (default off, player-scoped, LibKa0s#135 S-2, 2026-12-13), its `<color>FromSkin` companion (default true in the row and the defaults) on the next line, the swatch live, the color resolved class, then skin, then swatch through `NS.FollowColor`, and the border read through `S.BarBorder` with a real style winning | 2026-12-05, window redo R5 review; the flyout block 2026-12-24 ([the look design](superpowers/specs/2026-12-24-matsbar-look-design.md)) | A LibKa0s re-vendor whose `O.BorderGroup` composes without a style picker and takes host words, or the owner rules the bar should offer a border style |
 | skinning-§6 (`S.BarGloss(statusBar, fromSkin)` replaces a host's gloss layer) | The recipe card's skill bar (`modules/TreeCardBar.lua`) draws its own gloss: a light over each band's top half (`tc.barGlossHi` to clear) and a shade over its bottom half (clear to `tc.barGlossLo`), through `Compat.SetGradient`, on every skin | `S.BarGloss` draws only where the skin sets `bar.gloss` (Glass alone), as one top-half white gradient at 0.25; the owner-approved round 3 spec (decision 2) wants ItemTree's light and shade on every skin. The bar is not a `W.Bar` either (its file header's WHY NOT) | 2026-12-05, round 3 R1 review | A LibKa0s re-vendor where `S.BarGloss` can be forced on regardless of the skin or takes host tokens for its light and shade |
 | localization-§1 (user-facing strings routed through `NS.L`) | The settings shell's own lines stay English: the gray combat notice (`lib.STRINGS.COMBAT_LOCKED_NOTICE`) printed when an `O.IdList` change on the Mats bar page's Items tab (Always show, Never show, Move a mat) is refused in combat, and the shell's `BUTTON_FAILED` line. The lists' own words (Add, Remove, the status lines) are routed, through `O.IdList`'s `strings` | LibKa0s-Options' `lib.STRINGS` is one library-wide table with no host override, and `libs/` is never edited; the notice is the same line every settings page of every Ka0s addon prints | 2026-12-05, window redo R6 review | A LibKa0s re-vendor whose Options shell takes host words for its refusal lines, or the first non-English locale file added to `locales/` |
 

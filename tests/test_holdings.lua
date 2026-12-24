@@ -2,7 +2,8 @@
 -- 2026-12-06-bank-alt-counts-design.md): the bank and alt counts read from Ka0s Loot History's
 -- public API, else Syndicator's, else none (bags only); what counts (the current character's bank,
 -- every other character's bags, bank and mail, never equipped, auctions or the warband); the
--- list.elsewhere setting; the change callbacks and the generation; NS.Craft:Owned.
+-- list.elsewhere setting; the change callbacks and the generation; NS.Craft:Owned. MA-01 adds the
+-- mats bar's account-wide read (H:AccountItems): every location, auctions included, per item.
 --
 -- The fixture is tests/datacore_env.lua's over the kit's invented recipes. Every id is invented.
 local T = _G.TC_TEST
@@ -34,6 +35,18 @@ local function lootHistory(m, byItem, opts)
             for _, cs in pairs(per) do for _, n in pairs(cs) do total = total + n end end
             return total, per
         end,
+        -- the stored entry, items = { [itemID] = { [container] = n } } (MA-01's account read)
+        Holdings = (not opts.noHoldings) and function(h)
+            local items = {}
+            for id, per in pairs(byItem) do
+                if per[h] then
+                    local row = {}
+                    for k, n in pairs(per[h]) do row[k] = n end
+                    items[id] = row
+                end
+            end
+            return { items = items, meta = {} }
+        end or nil,
         RegisterCallback = function(owner, event, fn) cbs[event] = { owner = owner, fn = fn } return true end,
         -- CallbackHandler semantics: the owner's registration alone comes off
         UnregisterCallback = function(owner, event)
@@ -369,4 +382,188 @@ test("settings: hovering Count the bank and alts arms no holdings bump", functio
     hover(c.NS.FindSchemaRow("list.elsewhere"))
     assertEqual(#c.m.__timers(), 0, "a hover armed a timer")
     assertEqual(H:Generation(), gen, "a hover bumped the generation")
+end)
+
+-- ── MA-01 (docs/superpowers/specs/2026-12-24-matsbar-account-design.md): the account-wide read ──
+
+-- The live bags as the mats bar reads them (NS.Compat.BagItems over a fake C_Container, bag 0 only).
+local function liveBags(c, held)
+    local slots = {}
+    for id, n in pairs(held) do slots[#slots + 1] = { id, n } end
+    c.m.C_Container = {
+        GetContainerNumSlots = function(bag) return bag == 0 and #slots or 0 end,
+        GetContainerItemInfo = function(bag, slot)
+            local s = bag == 0 and slots[slot]
+            if s then return { itemID = s[1], stackCount = s[2] } end
+        end,
+    }
+end
+
+local LOCS = { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMail", "altAuctions" }
+
+local function assertRow(row, want, label)
+    assertTrue(type(row) == "table", label .. ": no row")
+    for _, k in ipairs(LOCS) do assertEqual(row[k], want[k] or 0, label .. " " .. k) end
+end
+
+test("holdings: the location keys in their default order", function()
+    -- red under: a key renamed or reordered (the Locations list's default and the account read share it)
+    local c = Core.new(T)
+    local L = c.NS.Constants.LOCATIONS
+    assertEqual(#L, #LOCS)
+    for i, k in ipairs(LOCS) do assertEqual(L[i], k, "key " .. i) end
+end)
+
+test("holdings: AccountItems sums per location from Loot History", function()
+    -- red under: the current holder's stored bags added (bag mats counted twice), an alt's mail or
+    -- auctions left out, equipped counted, or a live-bags-only mat missing
+    local c = Core.new(T)
+    lootHistory(c.m, { [I.herb] = {
+        Me = { bags = 5, bank = 3, mail = 2, auctions = 1, equipped = 8 },
+        Alt = { bags = 4, bank = 1, mail = 6, auctions = 7, equipped = 9 },
+    } })
+    liveBags(c, { [I.herb] = 9, [I.vial] = 2 })
+    local acc = c.NS.Holdings:AccountItems()
+    assertRow(acc[I.herb], { bags = 9, bank = 3, mail = 2, auctions = 1,
+        altBags = 4, altBank = 1, altMail = 6, altAuctions = 7 }, "herb")
+    assertRow(acc[I.vial], { bags = 2 }, "vial, in the bags alone")
+end)
+
+test("holdings: AccountItems ignores list.elsewhere (the recipe list's switch)", function()
+    -- red under: the account read gated on list.elsewhere
+    local c = Core.new(T)
+    lootHistory(c.m, { [I.herb] = { Alt = { bank = 4 } } })
+    c.NS.SetByPath("list.elsewhere", false)
+    assertRow(c.NS.Holdings:AccountItems()[I.herb], { altBank = 4 }, "herb")
+end)
+
+test("holdings: AccountItems skips the warband and an unreadable holder", function()
+    -- red under: the warband's tabs or bags counted, or a holder whose HolderInfo raises counted as
+    -- an alt (it may be the current character, its bags already live)
+    local c = Core.new(T)
+    lootHistory(c.m, { [I.herb] = {
+        Me = { bags = 5, bank = 3 },
+        Alt = { bank = 1 },
+        ["§warband"] = { bags = 50, tabs = 60 },
+    } }, { holderInfo = function(h)
+        if h == "Me" then error("boom") end
+        return { name = h, isCurrent = false, isWarband = h == "§warband" }
+    end })
+    local acc = c.NS.Holdings:AccountItems()
+    assertRow(acc[I.herb], { altBank = 1 }, "herb")
+end)
+
+test("holdings: AccountItems answers nil with no source, or a Loot History without Holdings", function()
+    -- red under: an empty table (the bar would take account mode with nothing to count)
+    local c = Core.new(T)
+    liveBags(c, { [I.herb] = 3 })
+    assertTrue(c.NS.Holdings:AccountItems() == nil, "no source")
+    lootHistory(c.m, {}, { noHoldings = true })
+    assertTrue(c.NS.Holdings:AccountItems() == nil, "Loot History cannot enumerate")
+    lootHistory(c.m, {}, { raise = true, holderInfo = function() error("boom") end })
+    c.m.LootHistory.API.v1.Holders = function() error("boom") end
+    assertTrue(c.NS.Holdings:AccountItems() == nil, "a raising Holders")
+end)
+
+-- Syndicator's character data: bags and bank are lists of bags of slots, mail and auctions flat
+-- lists; an empty slot is an empty table.
+local function synChar(t)
+    local function slots(list) local out = {} for i, s in ipairs(list) do out[i] = { itemID = s[1], itemCount = s[2] } end return out end
+    return {
+        details = { hidden = t.hidden },
+        bags = { slots(t.bags or {}), { {} } },
+        bank = { slots(t.bank or {}) },
+        mail = slots(t.mail or {}),
+        auctions = slots(t.auctions or {}),
+        equipped = slots(t.equipped or {}),
+    }
+end
+
+test("holdings: Syndicator enumerates when GetAllCharacters and GetByCharacterFullName both exist", function()
+    -- red under: the current character's stored bags added, an alt's mail or auctions left out,
+    -- equipped counted, a hidden character counted, or two stacks of one item not summed
+    local c = Core.new(T)
+    syndicator(c.m, {})
+    local chars = {
+        ["Me-Realm"] = synChar{ bags = { { I.herb, 5 } }, bank = { { I.herb, 3 } }, mail = { { I.herb, 2 } },
+            auctions = { { I.herb, 1 } } },
+        ["Alt-Realm"] = synChar{ bags = { { I.herb, 4 } }, bank = { { I.herb, 1 } },
+            mail = { { I.herb, 2 }, { I.herb, 4 } }, auctions = { { I.herb, 7 } }, equipped = { { I.herb, 9 } } },
+        ["Gone-Realm"] = synChar{ hidden = true, bank = { { I.herb, 100 } } },
+    }
+    c.m.Syndicator.API.GetAllCharacters = function() return { "Alt-Realm", "Gone-Realm", "Me-Realm" } end
+    c.m.Syndicator.API.GetByCharacterFullName = function(name) return chars[name] end
+    liveBags(c, { [I.herb] = 9 })
+    local acc = c.NS.Holdings:AccountItems()
+    assertRow(acc[I.herb], { bags = 9, bank = 3, mail = 2, auctions = 1,
+        altBags = 4, altBank = 1, altMail = 6, altAuctions = 7 }, "herb")
+end)
+
+test("holdings: Syndicator without enumeration, or with no current character, answers nil", function()
+    -- red under: an account read built from GetInventoryInfoByItemID guesses, or every character
+    -- counted as an alt when the current one is unknown
+    local c = Core.new(T)
+    local who = "Me-Realm"
+    syndicator(c.m, {}, { current = function() return who end })
+    assertTrue(c.NS.Holdings:AccountItems() == nil, "neither function")
+    c.m.Syndicator.API.GetAllCharacters = function() return { "Me-Realm" } end
+    assertTrue(c.NS.Holdings:AccountItems() == nil, "GetByCharacterFullName missing")
+    c.m.Syndicator.API.GetByCharacterFullName = function() return synChar{} end
+    who = nil
+    c.NS.Holdings:Changed()
+    c.m.__fireTimers()
+    assertTrue(c.NS.Holdings:AccountItems() == nil, "no current character")
+end)
+
+test("holdings: AccountItems is cached per holdings generation and bags generation", function()
+    -- red under: an enumeration per call (a bag change gets costlier), or an answer that outlives
+    -- a holdings bump or a bag change
+    local c = Core.new(T)
+    local per = { Alt = { bank = 4 } }
+    lootHistory(c.m, { [I.herb] = per })
+    liveBags(c, { [I.herb] = 1 })
+    local H = c.NS.Holdings
+    H:AccountItems()
+    c.m.__fireTimers()                      -- the source change's bump, settled
+    local first = H:AccountItems()
+    assertTrue(rawequal(first, H:AccountItems()), "cached")
+    per.Alt.bank = 6
+    assertEqual(H:AccountItems()[I.herb].altBank, 4, "cached until the holdings bump")
+    H:Changed()
+    c.m.__fireTimers()
+    assertEqual(H:AccountItems()[I.herb].altBank, 6, "read again after the bump")
+    liveBags(c, { [I.herb] = 7 })
+    local seen
+    c.NS.NewBusTarget():RegisterMessage(c.NS.MSG.BAGS_CHANGED, function() seen = H:AccountItems()[I.herb].bags end)
+    c.bump()
+    assertEqual(seen, 7, "read again at the bag change")
+end)
+
+test("holdings: a bag change merges the new bags into the account walk it has (MA-REV)", function()
+    -- red under: AccountItems walking every holder again at the bag change and again at the holdings
+    -- bump that follows it (two walks per bag change), or a merge that writes the cached walk
+    local c = Core.new(T)
+    lootHistory(c.m, { [I.herb] = { Alt = { bank = 4 } } })
+    liveBags(c, { [I.herb] = 1 })
+    local H = c.NS.Holdings
+    H:AccountItems()
+    c.m.__fireTimers()                      -- the source change's bump, settled
+    local api = c.m.LootHistory.API.v1
+    local real, walks = api.Holders, 0
+    api.Holders = function(...) walks = walks + 1 return real(...) end
+    assertEqual(H:AccountItems()[I.herb].bags, 1)
+    local before = walks                    -- the bump's walk (a HOLDINGS_CHANGED subscriber may have made it)
+    liveBags(c, { [I.herb] = 7 })
+    local seen, during
+    c.NS.NewBusTarget():RegisterMessage(c.NS.MSG.BAGS_CHANGED, function()
+        seen = H:AccountItems()[I.herb]
+        during = walks
+    end)
+    c.bump()
+    assertEqual(seen.bags, 7, "the new bags")
+    assertEqual(seen.altBank, 4, "on the walk it had")
+    assertEqual(during, before, "no walk at the bag change")
+    liveBags(c, { [I.herb] = 2 })
+    c.bump()
+    assertEqual(H:AccountItems()[I.herb].bags, 2, "the merge never wrote the cached walk")
 end)

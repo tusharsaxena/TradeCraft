@@ -92,7 +92,20 @@ and unregistered by the stand-down.
   chip and the roll-up's `fetch` (taken off gather and buy first; the footer's `Fetch: N`), and the
   shopping list's left to buy (which the bank and alts only lower and hide: the bags alone remove an
   entry, below). The per-item cache keys on the source, the holdings generation and the bag
-  generation, so no answer outlives a bag change. The pip, the tracker, the mats bar and the recipe card stay bags-only.
+  generation, so no answer outlives a bag change. The pip, the tracker and the recipe card stay bags-only.
+  The account read, `AccountItems()` (the account-wide mats bar, 2026-12-24), is the mats bar's alone:
+  `itemID -> { bags, bank, mail, auctions, altBags, altBank, altMail, altAuctions }` (core/Constants.lua
+  `C.LOCATIONS`), every item any character holds, auctions included and `list.elsewhere` ignored. Loot
+  History's holders are walked whole (`Holders`, `HolderInfo`, `Holdings(h).items`; the warband and an
+  unreadable holder skipped, the current holder giving only its bank, mail and auctions); Syndicator's
+  characters only while it offers `GetAllCharacters` and `GetByCharacterFullName` and names the
+  current character (a character hidden in Syndicator skipped). Either way the bags are this
+  character's live bags (`NS.Compat.BagItems`), never a source's stored copy, so no bag mat counts
+  twice. nil with no source, or one that cannot enumerate. Cached per source, holdings generation and
+  bag generation, and shared (read, never written); the walk of the source itself is cached per source
+  and holdings generation alone, so a bag change merges the new bags into it and only the holdings
+  bump that follows walks the account again. Mail and auctions are as of each character's last
+  mailbox or auction house visit.
 
 ## The recipe list (the plan's M3)
 
@@ -550,7 +563,10 @@ Session-only (`NS.State.testMode`). On: the Recipe tree window opens (if it was 
 recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3, its Footer reading
 `NS.TestMode.TreeStatus()`) under its test strip, the mats bar
 shows `NS.TestMode.BarModel()` (the mockup's thirteen categories, in `NS.MatsBar.Order()`) under its
-own strip, each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
+own strip (with Count the whole account on, whatever the data source, the account mode's shape too:
+account totals in the top corner, Linen Cloth's 1350 a four-digit one, and Herb's two away mats, Wild
+Steelbloom in the bank and Kingsblood on an alt, dimmed and ranked after the bag mats; with it off the
+bags-only sample, the away mats gone), each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
 sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper
 Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
 previews once (`Toast:Preview`, its line led by the test marker); the shopping window opens (if it was
@@ -593,9 +609,32 @@ own render path.
   categories are dropped. An item at count 0 is drawn desaturated (grayed). Under "only my Always
   show list" with that list empty the bar draws one hint line (`NS.MatsBarItems.Hint()`) instead of
   hiding, sized to it. Test mode's sample replaces it.
+  The account mode (the 2026-12-24 design) is on while `MB.AccountActive()`: Count the whole account
+  (`bar.account`) is on and `NS.Holdings:AccountItems()` answers. The model is then every item with
+  some in the bags or in a ticked location (`MB.Locations()`: `bar.whereOrder` repaired on read, each
+  location's tick from `bar.where.<key>`), plus the Always show items held nowhere, each through
+  `NS.MatsBarItems.Visible` with the larger of its bags count and its total, so "held" means held
+  anywhere. An item carries `n` (the live bags count, the slot's number as before), `total` (the sum
+  over the ticked locations; none for a grayed mat), `rank` (the place in the Locations order of the
+  first ticked location holding any; a bag mat whose Bags row is unticked, or a grayed mat, ranks after
+  them all) and `away` (none in the bags, some elsewhere); a category adds `account`, the sum of its
+  items' totals. Items sort by rank first, then as before (`MB.SortItems`: "count" is the bags count,
+  then the total, then the id; "name" and "quality" after the rank too). Inactive, none of those fields
+  exist and the model is the bags-only one, field for field. The memo keys on the bag generation and,
+  only while active, on the holdings generation (Holdings bumps after every bag change, and an inactive
+  bar must not scan twice for one). A slot draws the total small and in the count's color (its own Font block, ML-01) in the
+  corner mirrored vertically from Count position (along the top edge under a centered count; Total position
+  fixes another point, and both numbers take an X and Y nudge) while
+  Show counts is on; an away mat's icon is darkened by a vertex shade (`C.MATS_BAR.AWAY_SHADE`) and its 0
+  is gray (`tc.matsAway`), never desaturated, which still means none held anywhere. A category button
+  shows the category's account total the same way, and the away look when none of it is in the bags.
+  `HOLDINGS_CHANGED` (`MB.OnHoldingsChanged`) is followed as a bag change while the account mode is on
+  or the model on screen was built in it (a source gone takes the bar back to the bags); otherwise it
+  does nothing. The diagnostics report reads `MB.CategoryCount()`, the last scan's size, so it never
+  scans (a scan may hook a data addon).
   `BAGS_CHANGED` scans the bags again (`MB.OnBagsChanged`, one `bar` bracket). A model of the shape
   last laid (the same layout and categories, each button's top item the same, the grid's items in the
-  same order) keeps its layout: new counts are written into the slots on screen
+  same order) keeps its layout: new counts, account totals and away flags among them, are written into the slots on screen
   (`NS.MatsBarSlot.Recount`, the open flyout laid again), the same counts change nothing (the
   2026-12-10 perf capture, PF-TC-01). Any other model, a bar not on screen, and every other trigger
   (a setting, a combat edge, an item's data) refresh it whole. A refresh is one `bar` bracket: every pool (category buttons,

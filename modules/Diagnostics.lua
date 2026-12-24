@@ -30,7 +30,7 @@ local function state(out)
         NS.GetSetting("tree.open"), NS.GetSetting("tree.locked"), NS.TreeView.LoadPending())
     out:add(TAG, "bar shown=%s wanted=%s locked=%s testMode=%s layout=%s categories=%d buttons=%d slots=%d",
         NS.MatsBar.IsShown(), NS.MatsBar.Wanted(), NS.GetSetting("locked"), NS.IsTestMode(),
-        NS.GetSetting("bar.layout"), #NS.MatsBar.Model(), #NS.MatsBar.Icons(), #NS.MatsBar.Slots())
+        NS.GetSetting("bar.layout"), NS.MatsBar.CategoryCount(), #NS.MatsBar.Icons(), #NS.MatsBar.Slots())
     -- the stored count, never SH:List (which reconciles and can drop an entry)
     out:add(TAG, "shopping stored=%d window=%s rows=%d", NS.Shopping:StoredCount(), NS.ShoppingWindow.IsShown(),
         #NS.ShoppingWindow.Rows())

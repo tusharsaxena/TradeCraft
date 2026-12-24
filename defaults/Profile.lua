@@ -15,6 +15,20 @@ local function categoryOrder()
     return out
 end
 
+-- The mats bar's account locations (core/Constants.lua C.LOCATIONS): every one ticked, and their
+-- priority order, a fresh list in the default order.
+local function locationsOn()
+    local out = {}
+    for _, key in ipairs(NS.Constants.LOCATIONS) do out[key] = true end
+    return out
+end
+
+local function locationOrder()
+    local out = {}
+    for i, key in ipairs(NS.Constants.LOCATIONS) do out[i] = key end
+    return out
+end
+
 NS.defaults = {
     profile = {
         enabled    = true,       -- the Enable Ka0s TradeCraft row (slash `enable` / `disable`)
@@ -57,16 +71,34 @@ NS.defaults = {
         -- the backdrop and the border, each on or off with a color ({ r, g, b, a }: Ka0s Default's
         -- bar.bg and bar.border) and its companion (`<color>FromSkin`, true: draw the skin's bar.bg or
         -- bar.border and not the swatch; skinning-§6), and the border's thickness (0: the skin's), the
+        -- flyout's own backdrop and border (ML-03: `flyOwnLook`, off, so the flyout shares the bar's; the
+        -- `bar.fly*` block mirrors the bar's rows and copies their defaults, so opting in changes nothing
+        -- until a row moves), the
         -- alpha when not hovered (1: no fade), when the bar shows ("always", "nocombat", "hover") and
-        -- its alpha in combat, the slot edge ("skin", "quality", "category"), the icon zoom (percent off
-        -- each side), the count and where it sits, the category labels, their text ("name", "short"),
+        -- its alpha in combat, the slot edge's color source ("skin": the Border block's color,
+        -- "quality", "category"), the shared slot look (ML-02, O.BorderGroup over `bar.slot*`: style,
+        -- thickness (0: the skin's 1 px), color, class color and the two follow-the-skin companions,
+        -- on the skin by default, so the library's HUD edge alone draws; and O.ColorPair's background,
+        -- `bar.slotBg`, on the skin's clear tc.matsSlotBg by default, so no background; its swatch is the
+        -- bar backdrop's half black, never clear, so Use class color or unticking the skin shows a fill
+        -- at once rather than an inert alpha 0), the icon zoom (percent off
+        -- each side), the count and where it sits, the two counters' Font blocks (ML-01, O.FontGroup
+        -- over `bar.count*` and `bar.total*`: face, size, color, class color, flags, shadow and the three
+        -- follow-the-skin companions, all on the skin by default, so both numbers draw in hud.text) and
+        -- their places (the count's corner plus an X and Y nudge; the total's "auto", the corner
+        -- mirrored from the count, or a fixed point, plus its nudge), the category labels, their text
+        -- ("name", "short"),
         -- place ("below", "above") and size, and the category accents. Scale and opacity are the
         -- Master controls' (`scale`, `alpha` above). Then the category order both layouts share (every
         -- key of C.CATEGORIES once, then any custom category's key) and the Items tab (the window redo's
         -- R6, modules/MatsBarItems.lua): what the bar shows (mode "held": every mat held less Never
         -- show; "always": only Always show), Always show (itemID = true: on the bar at 0, grayed), Never
         -- show (`hidden`, itemID = true; Alt+click adds), the category overrides (`catOf`, itemID =
-        -- category key) and the player's own categories (`custom`, { { key = "c1", name } }). Its drop point is drag-only state no control sets
+        -- category key) and the player's own categories (`custom`, { { key = "c1", name } }). The
+        -- account-wide mats (docs/superpowers/specs/2026-12-24-matsbar-account-design.md): `account`
+        -- (count the bank, mail, auctions and alts too, when Loot History or Syndicator answers), which
+        -- locations count (`where`, location key = true) and their priority (`whereOrder`, every key of
+        -- C.LOCATIONS once). Its drop point is drag-only state no control sets
         -- (`point`), written by modules/MatsBar.lua alone, with no default: it starts at the
         -- screen's center.
         bar = {
@@ -77,10 +109,26 @@ NS.defaults = {
             backdrop = true, backdropColor = { 0, 0, 0, 0.5 }, backdropColorClassColor = false, backdropColorFromSkin = true,
             border = true, borderColor = { 0, 0, 0, 1 }, borderColorClassColor = false, borderColorFromSkin = true,
             borderSize = 0,
+            flyOwnLook = false,
+            flyBackdrop = true, flyBackdropColor = { 0, 0, 0, 0.5 }, flyBackdropColorClassColor = false,
+            flyBackdropColorFromSkin = true,
+            flyBorder = true, flyBorderColor = { 0, 0, 0, 1 }, flyBorderColorClassColor = false,
+            flyBorderColorFromSkin = true, flyBorderSize = 0,
             fadeAlpha = 1, show = "always", combatAlpha = 1,
             slotBorder = "skin", iconZoom = BAR.ZOOM, counts = true, countPoint = "BOTTOMRIGHT",
+            slotBorderStyle = "Solid", slotBorderSize = 0, slotBorderColor = { 0, 0, 0, 1 },
+            slotUseClassColorBorder = false, slotBorderStyleFromSkin = true, slotBorderColorFromSkin = true,
+            slotBg = { 0, 0, 0, 0.5 }, slotBgClassColor = false, slotBgFromSkin = true,
+            countX = 0, countY = 0, totalPoint = "auto", totalX = 0, totalY = 0,
+            countFont = BAR.FONT_PICK, countFontSize = BAR.COUNT_SIZE, countFontColor = { 1, 1, 1, 1 },
+            countUseClassColorFont = false, countFontFlags = BAR.FLAGS_FROM_SKIN, countFontShadow = false,
+            countFontFromSkin = true, countFontColorFromSkin = true, countFontShadowFromSkin = true,
+            totalFont = BAR.FONT_PICK, totalFontSize = BAR.TOTAL_SIZE, totalFontColor = { 1, 1, 1, 1 },
+            totalUseClassColorFont = false, totalFontFlags = BAR.FLAGS_FROM_SKIN, totalFontShadow = false,
+            totalFontFromSkin = true, totalFontColorFromSkin = true, totalFontShadowFromSkin = true,
             labels = true, labelText = "name", labelPoint = "below", labelSize = BAR.LABEL_SIZE, accents = false,
             order = categoryOrder(), mode = "held", always = {}, hidden = {}, catOf = {}, custom = {},
+            account = true, where = locationsOn(), whereOrder = locationOrder(),
         },
         -- The General > Window tab (FF-2, LibKa0s#98): windows and displays fade in on show and out on
         -- hide, the durations in seconds (0 = no fade). LibKa0s-Widgets-1.0's fader reads this table at

@@ -11,6 +11,7 @@
 --   local E = dofile("tests/matsbar_env.lua")
 --   local B = E.bags(E.HELD)   -- E.HERB_A, E.HERB_B, E.CLOTH, E.STONE, E.SWORD, E.HERBS, E.keys
 --   local view = E.renderTab(B, B.NS.L["Items"])   -- the Mats bar page on one tab, every widget made
+--   E.lootHistory(B, byItem)   -- a Loot History over B's mock (the account-wide bar), B.holdingsChanged()
 local T = _G.TC_TEST
 
 -- Invented items: two herbs, a cloth, a stone that is never held and a sword (not a trade good).
@@ -207,6 +208,41 @@ local function renderTab(B, tab)
     return view
 end
 
+-- Ka0s Loot History's API v1 on B's mock (MA-03's account-wide bar): `byItem` is
+-- { [itemID] = { [holder] = { [container] = n } } }, "Me" the current character and "Alt" another.
+-- The table stays live: change it, then B.holdingsChanged() runs Loot History's HoldingsChanged and
+-- the debounce (NS.Holdings bumps and sends HOLDINGS_CHANGED).
+local function lootHistory(B, byItem)
+    local cbs = {}
+    B.m.LootHistory = { API = { v1 = {
+        Version = function() return 1 end,
+        IsAvailable = function() return true end,
+        ItemCount = function() return 0, {} end,
+        Holders = function() return { "Alt", "Me" } end,
+        HolderInfo = function(h) return { name = h, isCurrent = h == "Me", isWarband = false } end,
+        Holdings = function(h)
+            local items = {}
+            for id, per in pairs(byItem) do
+                if per[h] then
+                    local row = {}
+                    for k, n in pairs(per[h]) do row[k] = n end
+                    items[id] = row
+                end
+            end
+            return { items = items, meta = {} }
+        end,
+        RegisterCallback = function(owner, event, fn) cbs[event] = { owner = owner, fn = fn } return true end,
+        UnregisterCallback = function(owner, event)
+            if cbs[event] and cbs[event].owner == owner then cbs[event] = nil end
+        end,
+    } } }
+    function B.holdingsChanged()
+        B.NS.Holdings:Changed()
+        B.m.__fireTimers()
+    end
+    return byItem
+end
+
 local HELD = { { HERB_A, 10 }, { HERB_B, 30 }, { CLOTH, 8 }, { HERB_A, 5 }, { SWORD, 1 } }
 
 local function keys(model)
@@ -216,6 +252,6 @@ local function keys(model)
 end
 
 return {
-    bags = bags, keys = keys, renderTab = renderTab, HELD = HELD, HERBS = HERBS, NAMES = NAMES, CLASSES = CLASSES,
+    bags = bags, keys = keys, renderTab = renderTab, lootHistory = lootHistory, HELD = HELD, HERBS = HERBS, NAMES = NAMES, CLASSES = CLASSES,
     HERB_A = HERB_A, HERB_B = HERB_B, CLOTH = CLOTH, STONE = STONE, SWORD = SWORD,
 }
