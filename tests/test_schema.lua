@@ -251,3 +251,29 @@ test("schema: bar.whereOrder takes every location once and nothing else", functi
     assertEqual(NS.GetSetting("bar.whereOrder")[1], "altAuctions", "nothing refused was stored")
     assertTrue(NS.SetByPath("bar.whereOrder", good), "restored")
 end)
+
+test("schema: each mats bar counter is a composed Font block with its place, defaults from the tree (ML-01)", function()
+    -- red under: a hand-written font block (options-ui-§16, anti-pattern #73), a leaf stored under the
+    -- composer's lower-case name (bar.countfontSize), a companion missing, or the place rows absent
+    local P = NS.defaults.profile.bar
+    local leaves = { "Font", "FontSize", "FontColor", "UseClassColorFont", "FontFlags", "FontShadow",
+        "FontFromSkin", "FontColorFromSkin", "FontShadowFromSkin" }
+    for _, who in ipairs({ "count", "total" }) do
+        for _, leaf in ipairs(leaves) do
+            local path = "bar." .. who .. leaf
+            local row = NS.FindSchemaRow(path)
+            assertTrue(row ~= nil, path .. " is a schema row")
+            assertTrue(NS.__schemaLib.SameValue(row.default, P[who .. leaf]), path .. ": its default is the tree's")
+            assertTrue(type(row.validate) == "function", path .. " carries a check")
+        end
+        for _, leaf in ipairs({ "X", "Y" }) do
+            local row = NS.FindSchemaRow("bar." .. who .. leaf)
+            assertTrue(row ~= nil and row.min == -20 and row.max == 20 and row.default == 0, "bar." .. who .. leaf .. ": a nudge, 0 by default")
+        end
+    end
+    assertEqual(NS.FindSchemaRow("bar.countFont").dialogControl, "Ka0sMedia_Font", "the composer's font picker")
+    assertEqual(NS.FindSchemaRow("bar.countFontColor").classColorSource, "player", "the bar is no unit's: the player's class")
+    assertEqual(P.countFontSize, NS.Constants.MATS_BAR.COUNT_SIZE, "the count at 12")
+    assertEqual(P.totalFontSize, NS.Constants.MATS_BAR.TOTAL_SIZE, "the total at 10")
+    assertEqual(NS.FindSchemaRow("bar.totalPoint").default, "auto", "the total mirrors the count by default")
+end)

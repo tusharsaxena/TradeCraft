@@ -52,6 +52,10 @@ The account-wide mats bar (every mat the account holds, the bags count and the a
 ranked by a Locations list; owner request 2026-12-24, the mockup's variant A) is
 [docs/superpowers/specs/2026-12-24-matsbar-account-design.md](superpowers/specs/2026-12-24-matsbar-account-design.md),
 built from [docs/superpowers/plans/2026-12-24-matsbar-account.md](superpowers/plans/2026-12-24-matsbar-account.md).
+Its round 2 (the counters' font and place, the slots' border and background, the flyout's own backdrop;
+owner request 2026-12-24) is
+[docs/superpowers/specs/2026-12-24-matsbar-look-design.md](superpowers/specs/2026-12-24-matsbar-look-design.md),
+built from [docs/superpowers/plans/2026-12-24-matsbar-look.md](superpowers/plans/2026-12-24-matsbar-look.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.

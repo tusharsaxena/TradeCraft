@@ -621,8 +621,11 @@ test("mats bar settings: General leads with the unheaded switch, then Visibility
     local look = drawnOrder(renderListsTab(B, L["Look"]))
     local headings = {}
     for _, v in ipairs(look) do if v:sub(1, 2) == "# " then headings[#headings + 1] = v:sub(3) end end
-    assertEqual(table.concat(headings, ","), table.concat({ L["Backdrop and border"], L["Slots"] }, ","),
-        "Look holds two subsections")
+    assertEqual(table.concat(headings, ","),
+        table.concat({ L["Backdrop and border"], L["Slots"], L["Bags count"], L["Account total"] }, ","),
+        "Look holds four subsections: the counters' own two follow the slots (ML-01)")
+    assertTrue(indexOf(look, L["Count position"]) > indexOf(look, "# " .. L["Bags count"]), "the count's place sits under Bags count")
+    assertTrue(indexOf(look, L["Total position"]) > indexOf(look, "# " .. L["Account total"]), "the total's under Account total")
     assertTrue(indexOf(look, L["Category accents"]) > indexOf(look, L["Label size"]), "the accents follow the name rows")
     assertTrue(indexOf(look, L["Backdrop color"]) == indexOf(look, L["Bar backdrop"]) + 1, "the backdrop's swatch follows its toggle")
     -- LibKa0s#135 S-2 (options-ui-§17): Use class color sits immediately right of each swatch, and Use

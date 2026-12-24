@@ -11,7 +11,8 @@ local addonName, NS = ...
 --            grow, its column and rows, sort, scale, gap and close delay); the wrap rows and the
 --            flyout are hidden under the grid, the grid's sort under the bar (options-ui-§22)
 --   Look     backdrop and border (each on or off, a color with its Use the skin's color companion,
---            the thickness) and the slots (edge, zoom, count, labels, the category accents)
+--            the thickness), the slots (edge, zoom, Show counts, labels, the category accents), then
+--            the Bags count and the Account total, each a composed Font block and its place (ML-01)
 --
 -- The border block is written here, not composed by O.BorderGroup (options-ui-§16, anti-pattern #73):
 -- a documented deviation (docs/ARCHITECTURE.md), because the bar draws no border-style picker and no
@@ -210,12 +211,8 @@ local function slotRows(on)
     M.slider("bar.iconZoom", P.bar.iconZoom, 8, 25, 1, L["Icon zoom (%)"],
         L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge. 8% is the least."],
         M.with(slot, { validate = M.wholeIn(8, 25) }))
-    M.bool("bar.counts", P.bar.counts, L["Show counts"], L["Write how many you hold on each icon."], slot)
-    M.pick("bar.countPoint", P.bar.countPoint,
-        M.choices{ "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
-            "TOPLEFT", L["Top left"], "CENTER", L["Center"] },
-        L["Count position"], L["Which corner of the icon the count sits in."],
-        M.with(slot, { disabledIf = offOr(settingNot("bar.counts", true)) }))
+    M.bool("bar.counts", P.bar.counts, L["Show counts"],
+        L["Write how many you hold on each icon, and the account total beside it while Count the whole account is on."], slot)
     M.bool("bar.labels", P.bar.labels, L["Show category names"], L["Write each category's name by its icon."], slot)
     local label = M.with(slot, { disabledIf = offOr(settingNot("bar.labels", true)) })
     M.pick("bar.labelText", P.bar.labelText, M.choices{ "name", L["Category name"], "short", L["Short name"] },
@@ -227,6 +224,118 @@ local function slotRows(on)
         M.with(label, { validate = M.wholeIn(6, 16) }))
     M.bool("bar.accents", P.bar.accents, L["Category accents"],
         L["Write each category's name in its category's color."], slot)
+end
+
+-- ── the counters (ML-01, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ─────────────
+--
+-- Each number on a slot, the bags count and the account total, takes the canonical Font block
+-- (O.FontGroup through NS.Helpers, options-ui-§16: face, size, color with Use class color beside it,
+-- flags, shadow, then the three follow-the-skin companions) over its own prefix, bar.count* and
+-- bar.total*, so `keys` capitalizes each leaf (bar.countFontSize, not bar.countfontSize) and the
+-- companions land at <key>FromSkin. Then its place: the count's corner (bar.countPoint, unchanged)
+-- or the total's point ("auto" mirrors the count's corner, as before ML-01), and an X and Y nudge on
+-- top of the 2 px inset. Composed rows carry no check, so each gets the one its type asks for, and
+-- the page's own fields (page, onChange, the bar-off dimming) on top of what the composer emitted.
+-- A composed row's own dimming (the picker under Use the skin's font, Font shadow under Use the
+-- skin's shadow) is kept and joined to ours, never replaced. The labels and tooltips are this addon's
+-- enUS keys (`labels`, `tooltips`): the composer's words are English, and the schema test holds every
+-- drawn row to a locale key. With no library the composer is the hollow stub and only the place rows
+-- draw; the defaults still answer every read.
+
+local BAGS_SUB, TOTAL_SUB = L["Bags count"], L["Account total"]
+local NUDGE = NS.Constants.MATS_BAR.NUDGE
+
+local FONT_LEAVES = { "font", "fontSize", "fontColor", "useClassColorFont", "fontFlags", "fontShadow",
+    "fontFromSkin", "fontColorFromSkin", "fontShadowFromSkin" }
+local FONT_KEYS, FONT_LABELS = {}, {
+    font = L["Font"], fontSize = L["Font size"], fontColor = L["Font color"],
+    useClassColorFont = L["Use class color"], fontFlags = L["Font flags"], fontShadow = L["Font shadow"],
+    fontFromSkin = L["Use the skin's font"], fontColorFromSkin = L["Use the skin's color"],
+    fontShadowFromSkin = L["Use the skin's shadow"],
+}
+for _, leaf in ipairs(FONT_LEAVES) do FONT_KEYS[leaf] = leaf:sub(1, 1):upper() .. leaf:sub(2) end
+local FONT_TIPS = {
+    font = L["The face this number is drawn in. Not read while Use the skin's font is on."],
+    fontSize = L["The number's size. While it is drawn in the skin's font, the skin's HUD text size scales it."],
+    fontColor = L["The number's color, drawn while Use class color and Use the skin's color are off."],
+    useClassColorFont = L["Draw the number in your class's color, ahead of the skin's. The Font color swatch's opacity still applies."],
+    fontFlags = L["Outline and monochrome rendering. From skin follows Font outline on the General page > Skin; any other choice is drawn as picked."],
+    fontShadow = L["Draw a soft shadow behind the number. Not read while Use the skin's shadow is on."],
+    fontFromSkin = L["Draw the number in the skin's HUD font. The Font picker is not read while this is on."],
+    fontColorFromSkin = L["Draw the number in the skin's HUD text color. The Font color swatch is not read while this is on, and Use class color comes first."],
+    fontShadowFromSkin = L["Draw the number with the skin's shadow. Font shadow is not read while this is on."],
+}
+
+-- The check a composed row's type asks for: a value of its dropdown, a number in its range, a color.
+local function checkFor(row)
+    local C = NS.Settings.Checks
+    if row.type == "bool" then return C.isBool end
+    if row.type == "color" then return C.isColor end
+    if row.type == "number" then return M.wholeIn(row.min, row.max) end
+    if type(row.values) == "table" then
+        local values = row.values
+        return function(v) return type(v) == "string" and values[v] ~= nil end
+    end
+    return C.nonEmptyString
+end
+
+-- A composed row's own dimming (a settings path or a predicate) joined to the page's `dim`.
+local function joinDim(own, dim)
+    if own == nil then return dim end
+    return function(row)
+        if dim(row) then return true end
+        if type(own) == "function" then return own(row) == true end
+        return NS.GetSetting(own) == true
+    end
+end
+
+-- The Font block over `prefix` ("bar.count", "bar.total"), its defaults from defaults/Profile.lua,
+-- added to the list M.Collect is filling with the page's fields and `dim`.
+local function fontBlock(base, prefix, subgroup, dim)
+    local defaults = {}
+    for _, leaf in ipairs(FONT_LEAVES) do defaults[leaf] = P.bar[prefix:sub(5) .. FONT_KEYS[leaf]] end
+    local rows = NS.Helpers.FontGroup({ prefix = prefix, keys = FONT_KEYS, page = base.page, group = base.group,
+        subgroup = subgroup, labels = FONT_LABELS, tooltips = FONT_TIPS, defaults = defaults,
+        classColor = { source = "player" } })
+    for _, row in ipairs(rows) do
+        row.onChange = base.onChange
+        row.validate = row.validate or checkFor(row)
+        row.disabledIf = joinDim(row.disabledIf, dim)
+        M.add(row)
+    end
+end
+
+local POINTS = { "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
+    "TOPLEFT", L["Top left"], "CENTER", L["Center"] }
+local TOTAL_POINTS = { "auto", L["Opposite the count"] }
+for i = 1, #POINTS do TOTAL_POINTS[#TOTAL_POINTS + 1] = POINTS[i] end
+for _, v in ipairs({ "TOP", L["Top"], "BOTTOM", L["Bottom"] }) do TOTAL_POINTS[#TOTAL_POINTS + 1] = v end
+
+-- A counter's X and Y nudge, in whole pixels either way.
+local function nudgeRows(prefix, sub)
+    local check = M.with(sub, { validate = M.wholeIn(-NUDGE, NUDGE) })
+    M.slider(prefix .. "X", P.bar[prefix:sub(5) .. "X"], -NUDGE, NUDGE, 1, L["X offset (px)"],
+        L["Moves the number right (positive) or left (negative) from its place."], M.with(check, { startsLine = true }))
+    M.slider(prefix .. "Y", P.bar[prefix:sub(5) .. "Y"], -NUDGE, NUDGE, 1, L["Y offset (px)"],
+        L["Moves the number up (positive) or down (negative) from its place."], check)
+end
+
+local function countsOff() return NS.GetSetting("bar.counts") ~= true end
+local function totalIdle() return countsOff() or not NS.MatsBar.AccountActive() end
+
+local function counterRows(look)
+    local countDim, totalDim = offOr(countsOff), offOr(totalIdle)
+    local bags = M.with(look, { subgroup = BAGS_SUB, disabledIf = countDim })
+    fontBlock(look, "bar.count", BAGS_SUB, countDim)
+    M.pick("bar.countPoint", P.bar.countPoint, M.choices(POINTS), L["Count position"],
+        L["Which corner of the icon the count sits in."], M.with(bags, { startsLine = true }))
+    nudgeRows("bar.count", bags)
+    local total = M.with(look, { subgroup = TOTAL_SUB, disabledIf = totalDim })
+    fontBlock(look, "bar.total", TOTAL_SUB, totalDim)
+    M.pick("bar.totalPoint", P.bar.totalPoint, M.choices(TOTAL_POINTS), L["Total position"],
+        L["Where the account total sits on the icon. Opposite the count takes the corner across from the count, so the two never overlap. Drawn while Count the whole account is on and Loot History or Syndicator answers."],
+        M.with(total, { startsLine = true }))
+    nudgeRows("bar.total", total)
 end
 
 -- The General tab: the page's switch, unheaded, then when and how strongly the bar is seen.
@@ -274,6 +383,7 @@ local function rows()
         local look = M.with(on, { group = LOOK, disabledIf = offOr() })
         borderRows(look)
         slotRows(look)
+        counterRows(look)
         -- The Items tab's rows (settings/PageMatsBarItems.lua) and the category order: tables written
         -- whole through the seam, drawn by the page's own tabs, never by the flow engine.
         Items.Rows(M.with(on, { group = ITEMS, disabledIf = offOr() }))

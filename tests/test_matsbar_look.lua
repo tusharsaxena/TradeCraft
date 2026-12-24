@@ -460,7 +460,7 @@ local function account(byItem)
     return B
 end
 
-test("mats bar: the account total sits in the corner mirrored from the count, gold, hidden with counts off or no total (Review Focus 5)", function()
+test("mats bar: the account total sits in the corner mirrored from the count, in the count's color, hidden with counts off or no total (Review Focus 5)", function()
     -- red under: no second number, a total at a fixed corner (over a TOPLEFT count), or a total drawn
     -- with Show counts off or without a data source
     local B = account({ [E.HERB_A] = { Alt = { bank = 20 } } })
@@ -470,7 +470,7 @@ test("mats bar: the account total sits in the corner mirrored from the count, go
     assertEqual(s.count:GetText(), "15", "the bags count, as before")
     assertEqual(s.total:GetText(), "35", "the account total: bags 15 + the alt's bank 20")
     assertTrue(s.total:GetParent() == s.count:GetParent(), "on the count's overlay, over the edge")
-    assertEqual(rgba(s.total:GetTextColor()), rgba(NS.Skin.Color(NS.Constants.MATS_BAR.TOTAL_COLOR)), "in the total's gold token")
+    assertEqual(rgba(s.total:GetTextColor()), rgba(s.count:GetTextColor()), "in the count's color (ML-01: no gold)")
     local mirror = { BOTTOMRIGHT = "TOPRIGHT", BOTTOMLEFT = "TOPLEFT", TOPRIGHT = "BOTTOMRIGHT", TOPLEFT = "BOTTOMLEFT" }
     for count, total in pairs(mirror) do
         NS.SetByPath("bar.countPoint", count)
@@ -526,6 +526,181 @@ test("mats bar: a mat held only elsewhere is dimmed, not desaturated, its 0 gray
     NS.SkinRepaint()
     away = B.slotFor(E.HERBS[1])
     assertEqual(rgba(away.count:GetTextColor()), gray, "a skin switch keeps the away 0 gray")
-    assertEqual(rgba(away.total:GetTextColor()), rgba(NS.Skin.Color(BAR.TOTAL_COLOR)), "and the total gold")
+    assertEqual(rgba(away.total:GetTextColor()), rgba(NS.Skin.HudTextColor()), "and the total in hud.text")
     assertEqual(rgba(B.slotFor(E.HERB_A).count:GetTextColor()), rgba(NS.Skin.HudTextColor()), "and a held count in hud.text")
+end)
+
+-- ── the counters' Font blocks and places (ML-01, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ──
+
+-- A bar like account()'s, with S.HudFont spied: `fonts[fs]` is the opts it last set on `fs`, and
+-- `fonts.n` counts every call.
+local function spied(byItem)
+    local fonts = { n = 0 }
+    local B = bags(HELD, { spy = function(NS)
+        local real = NS.Skin.HudFont
+        NS.Skin.HudFont = function(fs, opts, ...)
+            fonts[fs] = opts or {}
+            fonts.n = fonts.n + 1
+            return real(fs, opts, ...)
+        end
+    end })
+    E.lootHistory(B, byItem or { [E.HERB_A] = { Alt = { bank = 20 } } })
+    B.holdingsChanged()
+    B.NS.MatsBar.Refresh()
+    B.NS.SetByPath("bar.layout", "grid")
+    return B, fonts
+end
+
+test("mats bar: the counters start on the skin, the count at 12 and the total at 10, both in hud.text (ML-01, Review Focus 1)", function()
+    -- red under: the total still drawn in the retired gold token, a counter Font block whose color
+    -- does not follow the skin, or defaults off today's sizes
+    local B, fonts = spied()
+    local NS = B.NS
+    for _, who in ipairs({ "count", "total" }) do
+        for _, leaf in ipairs({ "FontFromSkin", "FontColorFromSkin", "FontShadowFromSkin" }) do
+            assertEqual(NS.GetSetting("bar." .. who .. leaf), true, "bar." .. who .. leaf .. " is on")
+        end
+        assertEqual(NS.GetSetting("bar." .. who .. "UseClassColorFont"), false, who .. ": no class color")
+        assertEqual(NS.GetSetting("bar." .. who .. "FontFlags"), "@skin", who .. ": flags from the skin")
+    end
+    assertEqual(NS.GetSetting("bar.countFontSize"), 12, "the count at today's 12")
+    assertEqual(NS.GetSetting("bar.totalFontSize"), 10, "the total at today's 10")
+    assertEqual(NS.GetSetting("bar.totalPoint"), "auto", "the total's corner mirrors the count's")
+    assertEqual(NS.SKIN_TOKENS["tc.matsTotal"], nil, "the gold token is retired")
+    local s = B.slotFor(E.HERB_A)
+    local hud = rgba(NS.Skin.HudTextColor())
+    assertEqual(rgba(s.count:GetTextColor()), hud, "the count in hud.text")
+    assertEqual(rgba(s.total:GetTextColor()), hud, "the total in hud.text too: the count's color")
+    assertEqual(fonts[s.count].size, NS.Skin.HudFontSize(12, true), "the count at 12, scaled by the skin")
+    assertEqual(fonts[s.total].size, NS.Skin.HudFontSize(10, true), "the total at 10, scaled by the skin")
+    assertEqual(fonts[s.count].face, nil, "the skin's face")
+    assertEqual(fonts[s.count].flags, "@skin", "the skin's flags")
+    assertTrue(fonts[s.count].shadowFromSkin == true, "the skin's shadow")
+    NS.SetByPath("skin.skin", "wow")
+    s = B.slotFor(E.HERB_A)
+    hud = rgba(NS.Skin.HudTextColor())
+    assertEqual(rgba(s.count:GetTextColor()), hud, "a skin switch: the count in the new hud.text")
+    assertEqual(rgba(s.total:GetTextColor()), hud, "and the total")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("mats bar: a picked font, size, color, flags or shadow styles its own counter only (ML-01)", function()
+    -- red under: one look for both numbers, a picked face ignored, a size still scaled by the skin
+    -- under the player's own face, or the swatch drawn while its Use the skin's color is on
+    local B, fonts = spied()
+    local NS, m = B.NS, B.m
+    local LSM = m.LibStub("LibSharedMedia-3.0", true) or m.LibStub:NewLibrary("LibSharedMedia-3.0", 1)
+    rawset(LSM, "Fetch", function(_, kind, key) if kind == "font" and key == "Friz" then return "Fonts\\FRIZ.TTF" end end)
+    local function slot() return B.slotFor(E.HERB_A) end
+    local hud = rgba(NS.Skin.HudTextColor())
+    NS.SetByPath("bar.totalFontColor", { 1, 0, 0, 1 })
+    assertEqual(rgba(slot().total:GetTextColor()), hud, "the swatch is not read while Use the skin's color is on")
+    NS.SetByPath("bar.totalFontColorFromSkin", false)
+    assertEqual(rgba(slot().total:GetTextColor()), "1,0,0,1", "off: the total in its swatch")
+    assertEqual(rgba(slot().count:GetTextColor()), hud, "the count keeps hud.text")
+    m.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+    NS.SetByPath("bar.countUseClassColorFont", true)
+    assertEqual(rgba(slot().count:GetTextColor()), "0.25,0.78,0.92,1", "Use class color: the count in the class's color")
+    assertEqual(rgba(slot().total:GetTextColor()), "1,0,0,1", "the total keeps its swatch")
+    NS.SetByPath("bar.countFont", "Friz")
+    assertEqual(fonts[slot().count].face, nil, "a picked face waits while Use the skin's font is on")
+    NS.SetByPath("bar.countFontFromSkin", false)
+    assertEqual(fonts[slot().count].face, "Fonts\\FRIZ.TTF", "off: the picked face through LibSharedMedia")
+    assertEqual(fonts[slot().total].face, nil, "the total keeps the skin's")
+    NS.SetByPath("bar.countFontSize", 16)
+    assertEqual(fonts[slot().count].size, 16, "its own face: the size as set, unscaled")
+    NS.SetByPath("bar.totalFontSize", 14)
+    assertEqual(fonts[slot().total].size, NS.Skin.HudFontSize(14, true), "the skin's face: scaled")
+    NS.SetByPath("bar.totalFontFlags", "THICKOUTLINE")
+    assertEqual(fonts[slot().total].flags, "THICKOUTLINE", "the total's flags")
+    assertEqual(fonts[slot().count].flags, "@skin", "the count's stay the skin's")
+    NS.SetByPath("bar.countFontShadow", true)
+    NS.SetByPath("bar.countFontShadowFromSkin", false)
+    assertTrue(fonts[slot().count].shadow == true and fonts[slot().count].shadowFromSkin == false, "the count's own shadow")
+    assertTrue(fonts[slot().total].shadowFromSkin == true, "the total's from the skin")
+    NS.SetByPath("skin.skin", "wow")
+    assertEqual(rgba(slot().total:GetTextColor()), "1,0,0,1", "a custom color survives a skin switch")
+    assertEqual(fonts[slot().count].face, "Fonts\\FRIZ.TTF", "and so does a picked face")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("mats bar: the count's X and Y nudge it; the total mirrors on auto, or sits at a fixed point with its own nudge (ML-01)", function()
+    -- red under: a count fixed at its 2 px inset, a total that ignores bar.totalPoint, or offsets
+    -- applied to the wrong string
+    local B = spied()
+    local NS = B.NS
+    local function at(fs)
+        local p, rel, rp, x, y = fs:GetPoint(1)
+        return table.concat({ p, rel == B.slotFor(E.HERB_A) and "slot" or "other", rp, x, y }, ",")
+    end
+    local s = B.slotFor(E.HERB_A)
+    assertEqual(at(s.count), "BOTTOMRIGHT,slot,BOTTOMRIGHT,-2,2", "today's place")
+    assertEqual(at(s.total), "TOPRIGHT,slot,TOPRIGHT,-2,-2", "auto: the mirrored corner")
+    NS.SetByPath("bar.countX", 5)
+    NS.SetByPath("bar.countY", -3)
+    s = B.slotFor(E.HERB_A)
+    assertEqual(at(s.count), "BOTTOMRIGHT,slot,BOTTOMRIGHT,3,-1", "the nudge adds to the inset")
+    assertEqual(at(s.total), "TOPRIGHT,slot,TOPRIGHT,-2,-2", "the total stays")
+    NS.SetByPath("bar.countPoint", "TOPLEFT")
+    s = B.slotFor(E.HERB_A)
+    assertEqual(at(s.total), "BOTTOMLEFT,slot,BOTTOMLEFT,2,2", "auto follows the count's corner")
+    NS.SetByPath("bar.totalPoint", "BOTTOM")
+    NS.SetByPath("bar.totalX", -4)
+    NS.SetByPath("bar.totalY", 6)
+    s = B.slotFor(E.HERB_A)
+    assertEqual(at(s.total), "BOTTOM,slot,BOTTOM,-4,8", "a fixed point plus its nudge")
+    assertEqual(at(s.count), "TOPLEFT,slot,TOPLEFT,7,-5", "the count keeps its own")
+    assertFalse(NS.SetByPath("bar.totalPoint", "LEFT"), "the total's points only")
+    assertFalse(NS.SetByPath("bar.countX", 21), "a nudge within 20 px")
+    assertFalse(NS.SetByPath("bar.countX", 1.5), "in whole pixels")
+end)
+
+test("mats bar: the Account total rows are dimmed while the account mode is off, the Bags count rows while counts are off (ML-01, Review Focus 3)", function()
+    -- red under: total rows live with nothing to draw, a composed row's own dimming (its picker under
+    -- Use the skin's font) lost to ours, or ours lost to it
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    local function dim(path) local row = NS.FindSchemaRow(path) return row.disabledIf(row) == true end
+    assertFalse(NS.MatsBar.AccountActive(), "no data source: the account mode is off")
+    assertTrue(dim("bar.totalFontSize"), "the total's size dimmed")
+    assertTrue(dim("bar.totalPoint"), "and its place")
+    assertTrue(dim("bar.totalFontColor"), "and its swatch")
+    assertFalse(dim("bar.countFontSize"), "the count's rows are live")
+    assertTrue(dim("bar.countFont"), "the count's picker follows Use the skin's font")
+    NS.SetByPath("bar.countFontFromSkin", false)
+    assertFalse(dim("bar.countFont"), "off: live")
+    E.lootHistory(B, { [E.HERB_A] = { Alt = { bank = 20 } } })
+    B.holdingsChanged()
+    assertTrue(NS.MatsBar.AccountActive(), "a source answers")
+    assertFalse(dim("bar.totalFontSize"), "the total's rows come alive")
+    assertTrue(dim("bar.totalFont"), "but its picker still follows its companion")
+    NS.SetByPath("bar.counts", false)
+    assertTrue(dim("bar.countFontSize") and dim("bar.totalFontSize"), "Show counts off dims both blocks")
+    NS.SetByPath("bar.counts", true)
+    NS.SetByPath("bar.enabled", false)
+    assertTrue(dim("bar.countFontSize"), "and the bar off dims them all")
+    NS.SetByPath("bar.enabled", true)
+    assertEqual(NS.FindSchemaRow("bar.countFontSize").subgroup, L["Bags count"], "under Bags count")
+    assertEqual(NS.FindSchemaRow("bar.totalFontSize").subgroup, L["Account total"], "under Account total")
+end)
+
+test("mats bar: a counter's face is set only when its look changed (ML-01, PF-TC-01)", function()
+    -- red under: a counter's font set on every repaint or recount, or a setting change that sets the
+    -- other counter's face again
+    local B, fonts = spied()
+    local NS = B.NS
+    NS.SetByPath("bar.layout", "bar")   -- the grid's row names are re-styled on each lay, the bar's are not
+    local s = NS.MatsBar.Icons()[1]
+    assertTrue((s.total:GetText() or "") ~= "", "the category button shows a total")
+    local before = fonts.n
+    NS.MatsBar.Refresh()
+    NS.MatsBar.ApplySettings()
+    assertEqual(fonts.n, before, "a repaint, and an unchanged settings pass, set no face")
+    local countOpts = fonts[s.count]
+    NS.SetByPath("bar.totalFontSize", 13)
+    assertTrue(fonts.n > before, "a new total size sets faces")
+    assertTrue(fonts[s.count] == countOpts, "but not the count's")
+    before = fonts.n
+    NS.SetByPath("bar.countX", 2)
+    assertEqual(fonts.n, before, "a nudge sets no face")
 end)

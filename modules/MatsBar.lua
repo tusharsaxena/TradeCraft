@@ -789,6 +789,7 @@ end
 --- control, a profile switch, a combat edge). A setting may change the model, so it is scanned again.
 function MB.ApplySettings()
     memo.model = nil
+    NS.MatsBarSlot.Restyle()   -- the counters' looks (ML-01) are read again; a face is set only if one moved
     if frame then applyPoint() end
     MB.Refresh()
 end

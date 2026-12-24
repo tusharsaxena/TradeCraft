@@ -73,7 +73,12 @@ NS.defaults = {
         -- bar.border and not the swatch; skinning-§6), and the border's thickness (0: the skin's), the
         -- alpha when not hovered (1: no fade), when the bar shows ("always", "nocombat", "hover") and
         -- its alpha in combat, the slot edge ("skin", "quality", "category"), the icon zoom (percent off
-        -- each side), the count and where it sits, the category labels, their text ("name", "short"),
+        -- each side), the count and where it sits, the two counters' Font blocks (ML-01, O.FontGroup
+        -- over `bar.count*` and `bar.total*`: face, size, color, class color, flags, shadow and the three
+        -- follow-the-skin companions, all on the skin by default, so both numbers draw in hud.text) and
+        -- their places (the count's corner plus an X and Y nudge; the total's "auto", the corner
+        -- mirrored from the count, or a fixed point, plus its nudge), the category labels, their text
+        -- ("name", "short"),
         -- place ("below", "above") and size, and the category accents. Scale and opacity are the
         -- Master controls' (`scale`, `alpha` above). Then the category order both layouts share (every
         -- key of C.CATEGORIES once, then any custom category's key) and the Items tab (the window redo's
@@ -97,6 +102,13 @@ NS.defaults = {
             borderSize = 0,
             fadeAlpha = 1, show = "always", combatAlpha = 1,
             slotBorder = "skin", iconZoom = BAR.ZOOM, counts = true, countPoint = "BOTTOMRIGHT",
+            countX = 0, countY = 0, totalPoint = "auto", totalX = 0, totalY = 0,
+            countFont = BAR.FONT_PICK, countFontSize = BAR.COUNT_SIZE, countFontColor = { 1, 1, 1, 1 },
+            countUseClassColorFont = false, countFontFlags = BAR.FLAGS_FROM_SKIN, countFontShadow = false,
+            countFontFromSkin = true, countFontColorFromSkin = true, countFontShadowFromSkin = true,
+            totalFont = BAR.FONT_PICK, totalFontSize = BAR.TOTAL_SIZE, totalFontColor = { 1, 1, 1, 1 },
+            totalUseClassColorFont = false, totalFontFlags = BAR.FLAGS_FROM_SKIN, totalFontShadow = false,
+            totalFontFromSkin = true, totalFontColorFromSkin = true, totalFontShadowFromSkin = true,
             labels = true, labelText = "name", labelPoint = "below", labelSize = BAR.LABEL_SIZE, accents = false,
             order = categoryOrder(), mode = "held", always = {}, hidden = {}, catOf = {}, custom = {},
             account = true, where = locationsOn(), whereOrder = locationOrder(),

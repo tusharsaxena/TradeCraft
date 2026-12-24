@@ -622,7 +622,7 @@ own render path.
   then the total, then the id; "name" and "quality" after the rank too). Inactive, none of those fields
   exist and the model is the bags-only one, field for field. The memo keys on the bag generation and,
   only while active, on the holdings generation (Holdings bumps after every bag change, and an inactive
-  bar must not scan twice for one). A slot draws the total small and gold (`tc.matsTotal`) in the
+  bar must not scan twice for one). A slot draws the total small and in the count's color (its own Font block, ML-01) in the
   corner mirrored vertically from Count position (along the top edge under a centered count) while
   Show counts is on; an away mat's icon is darkened by a vertex shade (`C.MATS_BAR.AWAY_SHADE`) and its 0
   is gray (`tc.matsAway`), never desaturated, which still means none held anywhere. A category button

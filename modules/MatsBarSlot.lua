@@ -41,14 +41,25 @@ local addonName, NS = ...
 --
 -- THE ACCOUNT TOTAL (MA-04, docs/superpowers/specs/2026-12-24-matsbar-account-design.md, mockup
 -- variant A): in the account mode a slot carries a second number, the total over the ticked
--- locations, smaller and gold (C.MATS_BAR.TOTAL_SIZE, TOTAL_COLOR) on the same overlay, in the corner
--- mirrored vertically from bar.countPoint (bottom right -> top right, top left -> bottom left; a
--- centered count puts it along the top edge), so the two never overlap wherever the count moves. It
--- shows while Show counts is on and the model gave a total (none outside the account mode, none for a
--- grayed mat). A mat held only elsewhere (none in the bags, some in the total) is "away": its icon is
--- darkened by a vertex shade and its 0 is gray, never desaturated, because desaturation already says
--- "none held anywhere" (an Always show mat). Both colors are owner tokens (tc.matsTotal, tc.matsAway),
--- and a skin switch repaints the total's face and the away gray with the count's.
+-- locations, on the same overlay, by default in the corner mirrored vertically from bar.countPoint
+-- (bottom right -> top right, top left -> bottom left; a centered count puts it along the top edge),
+-- so the two never overlap wherever the count moves. It shows while Show counts is on and the model
+-- gave a total (none outside the account mode, none for a grayed mat). A mat held only elsewhere (none
+-- in the bags, some in the total) is "away": its icon is darkened by a vertex shade and its 0 is gray
+-- (the owner token tc.matsAway), never desaturated, because desaturation already says "none held
+-- anywhere" (an Always show mat), and a skin switch repaints the away gray with the count.
+--
+-- THE COUNTERS' LOOK (ML-01, docs/superpowers/specs/2026-12-24-matsbar-look-design.md): each number
+-- has its own Font block on the Look tab (bar.count* and bar.total*, O.FontGroup's leaves) and its own
+-- place (bar.countX and countY on the count's corner; bar.totalPoint, "auto" for the mirrored corner
+-- or a fixed point, with bar.totalX and totalY). The face is the skin's HUD font while
+-- <prefix>FontFromSkin is on (or the pick is unknown to LibSharedMedia), and then the size scales with
+-- the skin's HUD size; a picked face draws the size as set. The color resolves class, skin (hud.text),
+-- swatch through NS.FollowColor, so at defaults both numbers draw in the count's hud.text: the gold
+-- token the total once wore (tc.matsTotal) is retired. The two looks are resolved ONCE per settings
+-- pass or skin switch (counterLook, cached in `looks` until SL.Restyle or a skin repaint drops it),
+-- each with a key; a slot sets a face only when its key moved since its last paint, so a repaint or a
+-- recount sets none (PF-TC-01).
 --
 -- What a slot shows sits in a weak-keyed side table, never on the button. Nothing here is protected:
 -- the slots are plain buttons, never a secure template.
@@ -73,8 +84,6 @@ local function hudFont(fs, size, color)
     if r then fs:SetTextColor(r, g, b, a) end
 end
 
-local function hudText() return NS.Skin.HudTextColor() end
-local function totalColor() return NS.Skin.Color(BAR.TOTAL_COLOR) end
 local function hudLabel() return NS.Skin.HudLabelColor() end
 
 local function labelSize() return tonumber(NS.GetSetting("bar.labelSize")) or BAR.LABEL_SIZE end
@@ -137,6 +146,67 @@ local function pixels(f, n)
     local Core = lib("LibKa0s-Core-1.0")
     if Core and type(Core.PixelSize) == "function" then return Core.PixelSize(f, n) end
     return n
+end
+
+-- ── the counters' look (THE COUNTERS' LOOK) ─────────────────────────────────────────────────
+
+-- The skin rung of a counter's color: hud.text, whatever token the ladder names.
+local function hudReader() return NS.Skin.HudTextColor() end
+
+-- A picked face's file through LibSharedMedia, nil while the block follows the skin's font or the
+-- pick is unknown (the skin's face draws then).
+local function pickedFace(prefix)
+    if NS.GetSetting(prefix .. "FontFromSkin") ~= false then return nil end
+    local key = NS.GetSetting(prefix .. "Font")
+    local LSM = lib("LibSharedMedia-3.0")
+    local file = LSM and type(key) == "string" and LSM:Fetch("font", key, true)
+    return type(file) == "string" and file or nil
+end
+
+-- One counter's resolved look from its Font block at `prefix` ("bar.count", "bar.total"): the opts
+-- S.HudFont takes, its color and a key naming both (two looks with one key draw alike).
+local function counterLook(prefix, size)
+    local face = pickedFace(prefix)
+    local opts = {
+        face = face, size = NS.Skin.HudFontSize(tonumber(NS.GetSetting(prefix .. "FontSize")) or size, face == nil),
+        flags = NS.GetSetting(prefix .. "FontFlags"), shadow = NS.GetSetting(prefix .. "FontShadow") == true,
+        shadowFromSkin = NS.GetSetting(prefix .. "FontShadowFromSkin") ~= false,
+    }
+    local r, g, b, a = NS.FollowColor(NS.GetSetting(prefix .. "FontColor"),
+        NS.GetSetting(prefix .. "UseClassColorFont") == true, nil,
+        NS.GetSetting(prefix .. "FontColorFromSkin") ~= false, hudReader, "hud.text")
+    local key = ("%s|%s|%s|%s|%s|%s,%s,%s,%s"):format(tostring(face), opts.size, tostring(opts.flags),
+        tostring(opts.shadow), tostring(opts.shadowFromSkin), tostring(r), tostring(g), tostring(b), tostring(a))
+    return { opts = opts, r = r, g = g, b = b, a = a, key = key }
+end
+
+local function nudge(path) return math.floor(tonumber(NS.GetSetting(path)) or 0) end
+
+local looks   -- { count, total, countX, countY, totalPoint, totalX, totalY, placeKey }, nil: resolve again
+
+-- Both counters' looks and places, resolved once until SL.Restyle (a settings pass) or a skin
+-- repaint drops them.
+local function counterLooks()
+    if looks then return looks end
+    local tp = NS.GetSetting("bar.totalPoint")
+    looks = {
+        count = counterLook("bar.count", BAR.COUNT_SIZE), total = counterLook("bar.total", BAR.TOTAL_SIZE),
+        countX = nudge("bar.countX"), countY = nudge("bar.countY"),
+        totalPoint = type(tp) == "string" and tp ~= "auto" and tp or nil,
+        totalX = nudge("bar.totalX"), totalY = nudge("bar.totalY"),
+    }
+    looks.placeKey = ("%s|%d|%d"):format(tostring(looks.totalPoint), looks.totalX, looks.totalY)
+    return looks
+end
+
+--- Drop the counters' resolved looks, so the next paint reads the settings again: every settings pass
+--- (NS.MatsBar.ApplySettings) runs it. A slot still sets a face only when its look's key moved.
+function SL.Restyle() looks = nil end
+
+-- A counter's face, size, flags, shadow and color on `fs`, as `look` resolved them.
+local function wearCounter(fs, look)
+    NS.Skin.HudFont(fs, look.opts)
+    if look.r then fs:SetTextColor(look.r, look.g, look.b, look.a) end
 end
 
 -- The bar border as S.BarBorder answers it (skinning-§6: style, show and size through the reader,
@@ -394,10 +464,11 @@ local awayOf = setmetatable({}, { __mode = "k" })      -- slot -> true while it 
 local shaded = setmetatable({}, { __mode = "k" })      -- slot -> true while its icon wears the away shade
 
 -- The away look (THE ACCOUNT TOTAL): the icon darkened by AWAY_SHADE and the count gray while away,
--- else full brightness and the count in hud.text; desaturated only when none is held anywhere. The
--- shade is set only when it changed (it stays on the texture through SetTexture and a skin switch), the
--- count's color only when the away state differs from what the count wears (`st.away`; the count's
--- face sets hud.text, so false after it), so a bar outside the account mode pays for neither.
+-- else full brightness and the count in its own color (its Font block's, THE COUNTERS' LOOK);
+-- desaturated only when none is held anywhere. The shade is set only when it changed (it stays on the
+-- texture through SetTexture and a skin switch), the count's color only when the away state differs
+-- from what the count wears (`st.away`; the count's face sets its own color, so false after it), so a
+-- bar outside the account mode pays for neither.
 local function paintShade(b, st, n)
     local away = awayOf[b] == true
     b.icon:SetDesaturated((tonumber(n) or 0) <= 0 and not away)
@@ -412,17 +483,19 @@ local function paintShade(b, st, n)
         local r, g, bl, a = NS.Skin.Color(BAR.AWAY_TEXT)
         if r then b.count:SetTextColor(r, g, bl, a) end
     else
-        local r, g, bl, a = hudText()
-        if r then b.count:SetTextColor(r, g, bl, a) end
+        local look = counterLooks().count
+        if look.r then b.count:SetTextColor(look.r, look.g, look.b, look.a) end
     end
 end
 
--- The account total's face, set the first time the slot shows a total after its last skin paint: a
--- bar outside the account mode never pays for a face it never shows.
+-- The account total's face, set the first time the slot shows a total after its last skin paint, or
+-- when its look moved: a bar outside the account mode never pays for a face it never shows.
 local function paintTotalFace(b, st)
-    if st.total or (b.total:GetText() or "") == "" then return end
-    hudFont(b.total, BAR.TOTAL_SIZE, totalColor)
-    st.total = true
+    if (b.total:GetText() or "") == "" then return end
+    local look = counterLooks().total
+    if st.total == look.key then return end
+    wearCounter(b.total, look)
+    st.total = look.key
 end
 
 -- The slot's own edge, one physical pixel over the library's, shown in its quality or category color.
@@ -450,9 +523,10 @@ end
 local function paintSlot(b)
     local st = slotStyle[b] or {}
     slotStyle[b] = st
-    if not st.count then
-        hudFont(b.count, BAR.COUNT_SIZE, hudText)
-        st.count, st.away = true, false   -- the face set the count in hud.text: an away gray is set again
+    local count = counterLooks().count
+    if st.count ~= count.key then
+        wearCounter(b.count, count)
+        st.count, st.away = count.key, false   -- the face set the count's color: an away gray is set again
     end
     local i = info[b]
     paintShade(b, st, i and i.n)
@@ -467,8 +541,12 @@ local function paintSlot(b)
     paintEdge(b, st)
 end
 
--- A skin switch (NS.SkinPaint's repaint): every face, color and edge is set again.
+-- A skin switch (NS.SkinPaint's repaint): every face, color and edge is set again, and the counters'
+-- looks are resolved again (their skin rungs moved). A slot painted for the first time (SL.New's
+-- SkinPaint call) has no style yet and leaves the looks alone, so a flyout's first open resolves them
+-- once, not once per slot.
 local function repaintSlot(b)
+    if slotStyle[b] then looks = nil end
     slotStyle[b] = nil
     paintSlot(b)
 end
@@ -479,38 +557,41 @@ function SL.EdgeColor(b)
     if c then return c[1], c[2], c[3], c[4] end
 end
 
--- Where the count sits for bar.countPoint, inset 2 px from the icon's edges (TOP is the account
--- total's place under a centered count, never a count point: placeStrings checks TOTAL_POINT).
+-- Where a counter sits at each point, inset 2 px from the icon's edges (TOP and BOTTOM are the
+-- account total's places, never a count point: placeStrings checks TOTAL_POINT).
 local COUNT_INSET = {
     BOTTOMRIGHT = { -2, 2 }, BOTTOMLEFT = { 2, 2 }, TOPRIGHT = { -2, -2 }, TOPLEFT = { 2, -2 }, CENTER = { 0, 0 },
-    TOP = { 0, -2 },
+    TOP = { 0, -2 }, BOTTOM = { 0, 2 },
 }
--- Where the account total sits for each count point (THE ACCOUNT TOTAL): the corner mirrored
--- vertically, the top edge for a centered count, and its text justified toward its own edge.
+-- Where the account total sits for each count point under bar.totalPoint "auto" (THE ACCOUNT TOTAL):
+-- the corner mirrored vertically, the top edge for a centered count, and its text justified toward
+-- its own edge.
 local TOTAL_POINT = {
     BOTTOMRIGHT = "TOPRIGHT", BOTTOMLEFT = "TOPLEFT", TOPRIGHT = "BOTTOMRIGHT", TOPLEFT = "BOTTOMLEFT", CENTER = "TOP",
 }
-local JUSTIFY = { TOPRIGHT = "RIGHT", BOTTOMRIGHT = "RIGHT", TOPLEFT = "LEFT", BOTTOMLEFT = "LEFT", TOP = "CENTER" }
+local JUSTIFY = { TOPRIGHT = "RIGHT", BOTTOMRIGHT = "RIGHT", TOPLEFT = "LEFT", BOTTOMLEFT = "LEFT", TOP = "CENTER",
+    BOTTOM = "CENTER", CENTER = "CENTER" }
 
--- The account total's corner for the count at `point`, set only when it moved since the slot's last
--- paint (a pooled slot keeps its anchor across lays).
-local function placeTotal(b, point)
+-- The account total's point for the count at `point` (the mirrored corner, or bar.totalPoint's fixed
+-- one) with its nudge, set only when it moved since the slot's last paint (a pooled slot keeps its
+-- anchor across lays).
+local function placeTotal(b, point, lk)
     local st = slotStyle[b] or {}
     slotStyle[b] = st
-    local tp = TOTAL_POINT[point]
-    if st.totalPoint == tp then return end
-    st.totalPoint = tp
+    local tp = COUNT_INSET[lk.totalPoint] and lk.totalPoint or TOTAL_POINT[point]
+    if st.totalPoint == tp and st.placeKey == lk.placeKey then return end
+    st.totalPoint, st.placeKey = tp, lk.placeKey
     b.total:ClearAllPoints()
-    b.total:SetPoint(tp, b, tp, COUNT_INSET[tp][1], COUNT_INSET[tp][2])
+    b.total:SetPoint(tp, b, tp, COUNT_INSET[tp][1] + lk.totalX, COUNT_INSET[tp][2] + lk.totalY)
     b.total:SetJustifyH(JUSTIFY[tp])
 end
 
 local function placeStrings(b, look)
     local point = TOTAL_POINT[look.countPoint] and look.countPoint or "BOTTOMRIGHT"
-    local inset = COUNT_INSET[point]
+    local inset, lk = COUNT_INSET[point], counterLooks()
     b.count:ClearAllPoints()
-    b.count:SetPoint(point, b, point, inset[1], inset[2])
-    placeTotal(b, point)
+    b.count:SetPoint(point, b, point, inset[1] + lk.countX, inset[2] + lk.countY)
+    placeTotal(b, point, lk)
     b.label:ClearAllPoints()
     if look.labelAbove then
         b.label:SetPoint("BOTTOM", b, "TOP", 0, 1)
