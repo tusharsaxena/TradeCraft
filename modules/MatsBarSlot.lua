@@ -43,13 +43,14 @@ local addonName, NS = ...
 --
 -- THE ACCOUNT TOTAL (MA-04, docs/superpowers/specs/2026-12-24-matsbar-account-design.md, mockup
 -- variant A): in the account mode a slot carries a second number, the total over the ticked
--- locations, on the same overlay, by default in the corner mirrored vertically from bar.countPoint
+-- locations, on the same overlay, under "auto" in the corner mirrored vertically from bar.countPoint
 -- (bottom right -> top right, top left -> bottom left; a centered count puts it along the top edge),
--- so the two never overlap wherever the count moves. It shows while Show counts is on and the model
--- gave a total (none outside the account mode, none for a grayed mat). A mat held only elsewhere (none
--- in the bags, some in the total) is "away": its icon is darkened by a vertex shade and its 0 is gray
--- (the owner token tc.matsAway), never desaturated, because desaturation already says "none held
--- anywhere" (an Always show mat), and a skin switch repaints the away gray with the count.
+-- so the two never overlap wherever the count moves (the default is now THE STACK, below). It shows
+-- while Show counts is on and the model gave a total (none outside the account mode, none for a
+-- grayed mat). A mat held only elsewhere (none in the bags, some in the total) is "away": its icon is
+-- darkened by a vertex shade and, with bar.awayGray on, its 0 is gray (the owner token tc.matsAway),
+-- never desaturated, because desaturation already says "none held anywhere" (an Always show mat), and
+-- a skin switch repaints the away gray with the count.
 --
 -- THE STACK (MS-01, docs/superpowers/specs/2026-12-24-matsbar-stack-design.md): bar.totalPoint
 -- "stack", the default, hangs the total under the count as "/N" in the count's corner. At a bottom
@@ -572,8 +573,9 @@ local awayOf = setmetatable({}, { __mode = "k" })      -- slot -> true while it 
 local shaded = setmetatable({}, { __mode = "k" })      -- slot -> true while its icon wears the away shade
 local sizeOf = setmetatable({}, { __mode = "k" })      -- slot -> its square's side, as SL.Paint last set it
 
--- The away look (THE ACCOUNT TOTAL): the icon darkened by AWAY_SHADE and the count gray while away,
--- else full brightness and the count in its own color (its Font block's, THE COUNTERS' LOOK);
+-- The away look (THE ACCOUNT TOTAL): the icon darkened by AWAY_SHADE and, with bar.awayGray on (THE
+-- STACK), the count gray while away, else full brightness and the count in its own color (its Font
+-- block's, THE COUNTERS' LOOK);
 -- desaturated only when none is held anywhere. The shade is set only when it changed (it stays on the
 -- texture through SetTexture and a skin switch), the count's color only when the away state differs
 -- from what the count wears (`st.away`; the count's face sets its own color, so false after it), so a
