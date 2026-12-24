@@ -196,6 +196,9 @@ settings\Slash.lua
 settings\OptionsSetup.lua
 # LOAD-BEARING: publishes NS.Settings (the row makers and checks), read at FILE SCOPE by the page files below.
 settings\RowMakers.lua
+# LOAD-BEARING: publishes NS.Settings.LocationList into NS.Settings (settings\RowMakers.lua) at FILE SCOPE; the Mats bar
+# page's Locations drag list (MA-05), read by settings\PageMatsBarItems.lua and settings\PageMatsBar.lua at call time.
+settings\LocationList.lua
 # LOAD-BEARING: General registers FIRST and Profiles LAST; page order IS registration order.
 settings\General.lua
 # LOAD-BEARING: the Mats bar page's Items tab (its rows and its render), read by PageMatsBar at FILE

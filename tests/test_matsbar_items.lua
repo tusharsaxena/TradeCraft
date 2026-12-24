@@ -569,3 +569,172 @@ test("mats bar: AccountActive needs the switch on and a source that can enumerat
     assertFalse(MB.AccountActive(), "the switch off: inactive, though a source answers")
     NS.Holdings.AccountItems = saved
 end)
+
+-- ── the Locations list on the Items tab (MA-05) ─────────────────────────────────────────────
+
+-- The Locations list's rows top to bottom: the box labels, and "1" a ticked row's, "0" an unticked one's.
+local function locationLabels(NS)
+    local out = {}
+    for i, r in ipairs(NS.Helpers.__panelFor("bar").tcLocationOrder.rows) do
+        if r:IsShown() then out[i] = r.check.labelText end
+    end
+    return table.concat(out, ",")
+end
+
+local function locationTicks(NS)
+    local out = {}
+    for i, r in ipairs(NS.Helpers.__panelFor("bar").tcLocationOrder.rows) do
+        if r:IsShown() then out[i] = r.check:GetValue() and "1" or "0" end
+    end
+    return table.concat(out)
+end
+
+-- A bags fixture whose account source answers (MA-01's read stubbed: AccountActive is the switch).
+local function accountBags()
+    local B = bags(HELD)
+    B.NS.Holdings.AccountItems = function() return {} end
+    return B
+end
+
+local DEFAULT_LABELS = "Bags,Bank,Mail,Auctions,Alts' bags,Alts' banks,Alts' mail,Alts' auctions"
+
+test("locations list: Moved is pure, and moves one entry", function()
+    -- red under: a Moved that edits the stored order in place, or loses an entry on a bad index
+    local B = bags(HELD)
+    local LL = B.NS.Settings.LocationList
+    local order = { "bags", "bank", "mail" }
+    assertEqual(table.concat(LL.Moved(order, 1, 3), ","), "bank,mail,bags")
+    assertEqual(table.concat(LL.Moved(order, 3, 1), ","), "mail,bags,bank")
+    assertEqual(table.concat(order, ","), "bags,bank,mail", "the order handed in is not changed")
+    assertEqual(table.concat(LL.Moved(order, 9, 1), ","), "bags,bank,mail", "an index past the list moves nothing")
+    assertEqual(table.concat(LL.Moved(order, 2, 99), ","), "bags,mail,bank", "a target past the end clamps")
+end)
+
+test("locations list: the Items tab leads with Locations: the switch, the help, then the list in the stored order", function()
+    -- red under: no Locations section, the switch left undrawn, the help missing, or rows drawn in
+    -- the default order whatever bar.whereOrder holds
+    local B = accountBags()
+    local NS, L = B.NS, B.NS.L
+    local view = E.renderTab(B, L["Items"])
+    local heads = {}
+    for _, w in ipairs(view.made) do if w.type == "Heading" then heads[#heads + 1] = w.text end end
+    assertEqual(heads[1], L["Locations"], "Locations is the tab's first section: " .. table.concat(heads, ","))
+    assertTrue(view.labeled(L["Count the whole account"]) ~= nil, "the switch is drawn")
+    assertTrue(view.has(L["Tick a location to count the mats it holds. Drag a location by its handle to set the priority: each mat shows by the highest location that holds it. Mail and auctions count as of each character's last visit."]),
+        "the help line")
+    assertEqual(locationLabels(NS), DEFAULT_LABELS, "the default order")
+    assertEqual(locationTicks(NS), "11111111", "every location ticked")
+    NS.SetByPath("bar.whereOrder", { "altMail", "bags", "bank", "mail", "auctions", "altBags", "altBank", "altAuctions" })
+    E.renderTab(B, L["Items"])
+    assertEqual(locationLabels(NS), "Alts' mail,Bags,Bank,Mail,Auctions,Alts' bags,Alts' banks,Alts' auctions",
+        "the drawn labels follow the stored order")
+end)
+
+test("locations list: a move stores the whole order, a box stores its own location's tick", function()
+    -- red under: a move that stores one key, a box that writes the row's place instead of its
+    -- location, or a list rebuilt (rows made again) on each render
+    local B = accountBags()
+    local NS, L = B.NS, B.NS.L
+    local LL, spec = NS.Settings.LocationList, NS.Settings.MatsBarItems.LocationSpec
+    E.renderTab(B, L["Items"])
+    local ctx = NS.Helpers.__panelFor("bar")
+    local list = ctx.tcLocationList
+    assertTrue(list ~= nil and type(list.Stats) == "function", "the library's pooled ReorderPool")
+    local built = list:Stats().built
+    assertTrue(LL.Move(spec, 1, 3), "Bags moved under Mail")
+    assertEqual(table.concat(NS.GetSetting("bar.whereOrder"), ","),
+        "bank,mail,bags,auctions,altBags,altBank,altMail,altAuctions", "the whole order stored")
+    E.renderTab(B, L["Items"])
+    assertEqual(locationLabels(NS), "Bank,Mail,Bags,Auctions,Alts' bags,Alts' banks,Alts' mail,Alts' auctions")
+    assertTrue(ctx.tcLocationList == list, "the same list across renders")
+    assertEqual(list:Stats().built, built, "a render makes no row")
+    -- untick the second row, Mail: its own switch, and the tick follows Mail through a move
+    ctx.tcLocationOrder.rows[2].check:__fire("OnValueChanged", false)
+    assertEqual(NS.GetSetting("bar.where.mail"), false, "bar.where.mail written")
+    assertEqual(locationTicks(NS), "10111111")
+    assertTrue(LL.Toggle(spec, "altBank", false), "Toggle stores a location's tick")
+    assertEqual(NS.GetSetting("bar.where.altBank"), false)
+    assertTrue(LL.Move(spec, 2, 8), "Mail to the end")
+    E.renderTab(B, L["Items"])
+    assertEqual(locationTicks(NS), "11110110", "the tick is the location's, not the row's")
+    -- a write from elsewhere (/tc set, a profile switch) reaches the boxes through the refresher
+    NS.SetByPath("bar.where.bank", false)
+    NS.Helpers.RefreshPanel(ctx)
+    assertEqual(locationTicks(NS), "01110110")
+end)
+
+test("locations list: in combat a move and a box write nothing", function()
+    -- red under: a drop or a tick stored under the combat lock (options-ui-§2)
+    local B = accountBags()
+    local NS, L = B.NS, B.NS.L
+    local LL, spec = NS.Settings.LocationList, NS.Settings.MatsBarItems.LocationSpec
+    E.renderTab(B, L["Items"])
+    local ctx = NS.Helpers.__panelFor("bar")
+    local order = NS.GetSetting("bar.whereOrder")
+    B.m.inCombat = true
+    B.m.__fireEvent("PLAYER_REGEN_DISABLED")
+    printed(NS, function()
+        assertFalse(LL.Move(spec, 1, 3), "the move is refused")
+        assertFalse(LL.Toggle(spec, "bank", false), "the tick is refused")
+        ctx.tcLocationOrder.rows[1].check:__fire("OnValueChanged", false)
+    end)
+    B.m.inCombat = false
+    B.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    assertTrue(NS.GetSetting("bar.whereOrder") == order, "bar.whereOrder untouched")
+    assertEqual(NS.GetSetting("bar.where.bank"), true, "bar.where.bank untouched")
+    assertEqual(NS.GetSetting("bar.where.bags"), true, "bar.where.bags untouched")
+    assertEqual(locationTicks(NS), "11111111", "the box goes back to the stored value")
+end)
+
+test("locations list: rows dim while the account count is inactive, and the tooltip says why", function()
+    -- red under: live boxes with no source or with Count the whole account off, or a dimmed row whose
+    -- tooltip does not say what it needs
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    E.renderTab(B, L["Items"])
+    local rows = NS.Helpers.__panelFor("bar").tcLocationOrder.rows
+    assertTrue(rows[1].check.disabled == true, "dimmed with no source")
+    rows[1].check:__fire("OnEnter")
+    assertTrue(B.tipHas(L["Bags"]), "the location's label heads the tooltip")
+    local body = B.m.GameTooltip.lines[#B.m.GameTooltip.lines]
+    assertTrue(body:find(L["This character's bags."], 1, true) ~= nil, "the hint: " .. tostring(body))
+    assertTrue(body:find(L["Needs Count the whole account, and Loot History or Syndicator."], 1, true) ~= nil,
+        "and why it is dimmed: " .. tostring(body))
+    NS.Holdings.AccountItems = function() return {} end
+    E.renderTab(B, L["Items"])
+    assertFalse(rows[1].check.disabled == true, "live with a source and the switch on")
+    rows[3].check:__fire("OnEnter")
+    body = B.m.GameTooltip.lines[#B.m.GameTooltip.lines]
+    assertEqual(body, L["This character's mail, as of the last mailbox visit."], "Mail's hint, no tail while live")
+    rows[4].check:__fire("OnEnter")
+    body = B.m.GameTooltip.lines[#B.m.GameTooltip.lines]
+    assertEqual(body, L["This character's auctions, as of the last auction house visit."], "Auctions' hint")
+    -- the switch drawn above the list dims it at once (the page's refreshers)
+    local view = E.renderTab(B, L["Items"])
+    view.labeled(L["Count the whole account"]):__fire("OnValueChanged", false)
+    assertEqual(NS.GetSetting("bar.account"), false, "the switch wrote bar.account")
+    NS.Helpers.RefreshPanel(NS.Helpers.__panelFor("bar"))
+    assertTrue(rows[1].check.disabled == true, "dimmed with the switch off")
+    -- and with the bar off, as every editor on the tab is
+    NS.SetByPath("bar.account", true)
+    NS.SetByPath("bar.enabled", false)
+    E.renderTab(B, L["Items"])
+    assertTrue(rows[1].check.disabled == true, "dimmed with the bar off")
+end)
+
+test("locations list: the page's Park parks the list's host with the Order tab's", function()
+    -- red under: a Park that leaves the Locations host on its placeholder, or rebuilds the list
+    local B = accountBags()
+    local NS, L = B.NS, B.NS.L
+    E.renderTab(B, L["Items"])
+    local ctx = NS.Helpers.__panelFor("bar")
+    local host, list = ctx.tcLocationOrder.host, ctx.tcLocationList
+    assertTrue(host:IsShown(), "hosted on the Items tab")
+    NS.Settings.MatsBarPage.Park(ctx)
+    assertFalse(list:IsDragging(), "no drag survives the park")
+    assertFalse(host:IsShown(), "hidden")
+    assertTrue(host:GetParent() == ctx.panel, "parked on the panel")
+    E.renderTab(B, L["Items"])
+    assertTrue(host:IsShown(), "re-hosted on the next render")
+    assertTrue(ctx.tcLocationList == list and ctx.tcLocationOrder.host == host, "built once")
+end)
