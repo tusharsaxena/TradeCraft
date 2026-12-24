@@ -553,9 +553,9 @@ plan's M4, and CARD with its M5.
 - **BAR-36. The Locations list: drag and tick** (the account-wide mats bar, MA-07; 2026-12-24 design). Mats bar > Items → the tab opens with a
   Locations section: Count the whole account (ticked), a one-line help, then eight rows with a handle
   and a box each, all ticked, in this order: Bags, Bank, Mail, Auctions, Alts' bags, Alts' banks, Alts'
-  mail, Alts' auctions. Point at a row → its hint (Mail and Auctions say "as of the last visit").
-  Drag Alts' bags above Bank → the drop renumbers the rows and the alt-only mat now comes before the
-  bank-only mat in its flyout. Untick Bank → the bank-only mat leaves the bar and every total drops by
+  mail, Alts' auctions. Point at a row → its hint (Mail and Auctions say they count as of the last
+  mailbox or auction house visit). Drag Alts' bags above Bank → the rows take the new order and the
+  alt-only mat now comes before the bank-only mat in its flyout. Untick Bank → the bank-only mat leaves the bar and every total drops by
   what the bank held. Untick Bags → bag mats stay, their bags count unchanged, and rank after the
   other locations. Switch to Order and back → the rows are the same. In combat a drag or a box prints
   the gray combat line and changes nothing. `/reload` → the order and ticks are kept. Result:
