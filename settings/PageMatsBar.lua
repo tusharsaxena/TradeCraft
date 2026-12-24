@@ -11,8 +11,10 @@ local addonName, NS = ...
 --            grow, its column and rows, sort, scale, gap and close delay); the wrap rows and the
 --            flyout are hidden under the grid, the grid's sort under the bar (options-ui-§22)
 --   Look     backdrop and border (each on or off, a color with its Use the skin's color companion,
---            the thickness), the slots (edge, zoom, Show counts, labels, the category accents), then
---            the Bags count and the Account total, each a composed Font block and its place (ML-01)
+--            the thickness), the slots (the edge's color source, the shared slot look: a composed
+--            Border block and background pair (ML-02), zoom, Show counts, labels, the category
+--            accents), then the Bags count and the Account total, each a composed Font block and its
+--            place (ML-01)
 --
 -- The border block is written here, not composed by O.BorderGroup (options-ui-§16, anti-pattern #73):
 -- a documented deviation (docs/ARCHITECTURE.md), because the bar draws no border-style picker and no
@@ -203,29 +205,6 @@ local function borderRows(on)
         M.with(bordered, { validate = M.wholeIn(0, 8) }))
 end
 
-local function slotRows(on)
-    local slot = M.with(on, { subgroup = SLOTS_SUB })
-    M.pick("bar.slotBorder", P.bar.slotBorder,
-        M.choices{ "skin", L["The skin's edge"], "quality", L["Item quality"], "category", L["Category"] },
-        L["Slot border"], L["The color of each icon's edge: the skin's HUD edge, the item's quality, or its category's accent."], slot)
-    M.slider("bar.iconZoom", P.bar.iconZoom, 8, 25, 1, L["Icon zoom (%)"],
-        L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge. 8% is the least."],
-        M.with(slot, { validate = M.wholeIn(8, 25) }))
-    M.bool("bar.counts", P.bar.counts, L["Show counts"],
-        L["Write how many you hold on each icon, and the account total beside it while Count the whole account is on."], slot)
-    M.bool("bar.labels", P.bar.labels, L["Show category names"], L["Write each category's name by its icon."], slot)
-    local label = M.with(slot, { disabledIf = offOr(settingNot("bar.labels", true)) })
-    M.pick("bar.labelText", P.bar.labelText, M.choices{ "name", L["Category name"], "short", L["Short name"] },
-        L["Label text"], L["The category's name in full, or a shorter form of the longer names."], label)
-    M.pick("bar.labelPoint", P.bar.labelPoint, M.choices{ "below", L["Below the slot"], "above", L["Above the slot"] },
-        L["Label position"], L["Whether a category's name sits under its icon or over it."], label)
-    M.slider("bar.labelSize", P.bar.labelSize, 6, 16, 1, L["Label size"],
-        L["The size of the category names, before the skin's HUD text size scales it."],
-        M.with(label, { validate = M.wholeIn(6, 16) }))
-    M.bool("bar.accents", P.bar.accents, L["Category accents"],
-        L["Write each category's name in its category's color."], slot)
-end
-
 -- ── the counters (ML-01, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ─────────────
 --
 -- Each number on a slot, the bags count and the account total, takes the canonical Font block
@@ -289,21 +268,113 @@ local function joinDim(own, dim)
     end
 end
 
+-- A composer's rows added to the list M.Collect is filling, each with the page's fields, the check
+-- its type asks for and its own dimming joined to `dim`, or to `dims[path]` where a row has a
+-- condition of its own on top of the page's.
+local function addComposed(rows, base, dim, dims)
+    for _, row in ipairs(rows) do
+        row.onChange = base.onChange
+        row.validate = row.validate or checkFor(row)
+        row.disabledIf = joinDim(row.disabledIf, (dims and dims[row.path]) or dim)
+        M.add(row)
+    end
+end
+
 -- The Font block over `prefix` ("bar.count", "bar.total"), its defaults from defaults/Profile.lua,
 -- added to the list M.Collect is filling with the page's fields and `dim`.
 local function fontBlock(base, prefix, subgroup, dim)
     local defaults = {}
     for _, leaf in ipairs(FONT_LEAVES) do defaults[leaf] = P.bar[prefix:sub(5) .. FONT_KEYS[leaf]] end
-    local rows = NS.Helpers.FontGroup({ prefix = prefix, keys = FONT_KEYS, page = base.page, group = base.group,
+    addComposed(NS.Helpers.FontGroup({ prefix = prefix, keys = FONT_KEYS, page = base.page, group = base.group,
         subgroup = subgroup, labels = FONT_LABELS, tooltips = FONT_TIPS, defaults = defaults,
-        classColor = { source = "player" } })
-    for _, row in ipairs(rows) do
-        row.onChange = base.onChange
-        row.validate = row.validate or checkFor(row)
-        row.disabledIf = joinDim(row.disabledIf, dim)
-        M.add(row)
-    end
+        classColor = { source = "player" } }), base, dim)
 end
+
+-- ── the shared slot look (ML-02, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ──────
+--
+-- Every slot (the bar's category buttons, the flyout's slots and the grid's) wears one look: the
+-- canonical Border block (O.BorderGroup over bar.slot*, `keys` capitalizing each leaf, so the paths
+-- are bar.slotBorderStyle and so on and never collide with bar.slotBorder) and a background color
+-- pair (O.ColorPair over bar.slotBg, its companions bar.slotBgClassColor and bar.slotBgFromSkin, the
+-- names the spec gives). The border follows the skin's ICON family (fromSkin = "icon": icon.borderStyle
+-- and icon.borderSize, a flat 1 px in every shipped skin, and the companion governs the thickness as
+-- well), because a slot's edge is an icon edge, not the bar's; the bar family would hand WoW Default's
+-- tooltip art to every 46 px icon. Thickness 0 is the skin's (icon.borderSize), and the stored style
+-- starts on Solid, so unticking Use the skin's border changes nothing until a row moves. bar.slotBorder
+-- keeps its key and its place, relabeled Slot border color: it names where the edge's color comes
+-- from (the block's color, the item's quality, the category's accent), so the block's three color
+-- rows are dimmed while it names quality or category, the color they set being unread then.
+
+local BORDER_LEAVES = { "borderStyle", "borderSize", "borderColor", "useClassColorBorder", "borderStyleFromSkin",
+    "borderColorFromSkin" }
+local BORDER_KEYS = { borderStyle = "BorderStyle", borderSize = "BorderSize", borderColor = "BorderColor",
+    useClassColorBorder = "UseClassColorBorder" }
+local BORDER_LABELS = {
+    borderStyle = L["Border style"], borderSize = L["Border thickness (px, 0 = the skin's)"],
+    borderColor = L["Border color"], useClassColorBorder = L["Use class color"],
+    borderStyleFromSkin = L["Use the skin's border"], borderColorFromSkin = L["Use the skin's color"],
+}
+local BORDER_TIPS = {
+    borderStyle = L["The edge each icon wears. Solid is a flat edge; None draws no edge of ours, leaving the skin's 1 px HUD edge. Not read while Use the skin's border is on."],
+    borderSize = L["The edge's width. 0 keeps the skin's 1 px. Not read while Use the skin's border is on."],
+    borderColor = L["The edge's color, drawn while Use class color and Use the skin's color are off. Read while Slot border color is The border color below."],
+    useClassColorBorder = L["Draw the edge in your class's color, ahead of the skin's. The Border color swatch's opacity still applies."],
+    borderStyleFromSkin = L["Draw each icon's edge in the skin's icon border style and thickness, the HUD's 1 px edge. Border style and Border thickness are not read while this is on."],
+    borderColorFromSkin = L["Draw the edge in the skin's icon edge color. The Border color swatch is not read while this is on, and Use class color comes first."],
+}
+local BG_LABELS = { slotBg = L["Background color"], slotBgClassColor = L["Use class color"],
+    slotBgFromSkin = L["Use the skin's color"] }
+local BG_TIPS = {
+    slotBg = L["The color behind each icon, seen where its art is transparent, drawn while Use class color and Use the skin's color are off."],
+    slotBgClassColor = L["Fill behind each icon in your class's color, ahead of the skin's. The Background color swatch's opacity still applies."],
+    slotBgFromSkin = L["Draw the skin's slot background, which is clear: no background. The Background color swatch is not read while this is on, and Use class color comes first."],
+}
+
+-- The Border block and the background pair, after Slot border color, on the page's fields and `dim`.
+local function slotLookRows(base, dim)
+    local defaults = {}
+    for _, leaf in ipairs(BORDER_LEAVES) do
+        defaults[leaf] = P.bar["slot" .. (BORDER_KEYS[leaf] or leaf:sub(1, 1):upper() .. leaf:sub(2))]
+    end
+    local colorDim = offOr(settingNot("bar.slotBorder", "skin"))
+    local dims = { ["bar.slotBorderColor"] = colorDim, ["bar.slotUseClassColorBorder"] = colorDim,
+        ["bar.slotBorderColorFromSkin"] = colorDim }
+    addComposed(NS.Helpers.BorderGroup({ prefix = "bar.slot", keys = BORDER_KEYS, page = base.page,
+        group = base.group, subgroup = SLOTS_SUB, labels = BORDER_LABELS, tooltips = BORDER_TIPS,
+        defaults = defaults, fromSkin = "icon", classColor = { source = "player" } }), base, dim, dims)
+    addComposed(NS.Helpers.ColorPair({ prefix = "bar.", key = "slotBg", companionKey = "slotBgClassColor",
+        label = BG_LABELS.slotBg, page = base.page, group = base.group, subgroup = SLOTS_SUB,
+        labels = BG_LABELS, tooltips = BG_TIPS, classColor = { source = "player" },
+        defaults = { slotBg = P.bar.slotBg, slotBgClassColor = P.bar.slotBgClassColor,
+            slotBgFromSkin = P.bar.slotBgFromSkin } }), base, dim)
+end
+
+local function slotRows(on)
+    local slot = M.with(on, { subgroup = SLOTS_SUB })
+    M.pick("bar.slotBorder", P.bar.slotBorder,
+        M.choices{ "skin", L["The border color below"], "quality", L["Item quality"], "category", L["Category"] },
+        L["Slot border color"],
+        L["Where each icon's edge takes its color: the Border color below (with its Use class color and Use the skin's color), the item's quality, or its category's accent."],
+        slot)
+    slotLookRows(on, offOr())
+    M.slider("bar.iconZoom", P.bar.iconZoom, 8, 25, 1, L["Icon zoom (%)"],
+        L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge. 8% is the least."],
+        M.with(slot, { validate = M.wholeIn(8, 25) }))
+    M.bool("bar.counts", P.bar.counts, L["Show counts"],
+        L["Write how many you hold on each icon, and the account total beside it while Count the whole account is on."], slot)
+    M.bool("bar.labels", P.bar.labels, L["Show category names"], L["Write each category's name by its icon."], slot)
+    local label = M.with(slot, { disabledIf = offOr(settingNot("bar.labels", true)) })
+    M.pick("bar.labelText", P.bar.labelText, M.choices{ "name", L["Category name"], "short", L["Short name"] },
+        L["Label text"], L["The category's name in full, or a shorter form of the longer names."], label)
+    M.pick("bar.labelPoint", P.bar.labelPoint, M.choices{ "below", L["Below the slot"], "above", L["Above the slot"] },
+        L["Label position"], L["Whether a category's name sits under its icon or over it."], label)
+    M.slider("bar.labelSize", P.bar.labelSize, 6, 16, 1, L["Label size"],
+        L["The size of the category names, before the skin's HUD text size scales it."],
+        M.with(label, { validate = M.wholeIn(6, 16) }))
+    M.bool("bar.accents", P.bar.accents, L["Category accents"],
+        L["Write each category's name in its category's color."], slot)
+end
+
 
 local POINTS = { "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
     "TOPLEFT", L["Top left"], "CENTER", L["Center"] }

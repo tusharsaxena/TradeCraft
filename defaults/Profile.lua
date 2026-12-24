@@ -72,7 +72,11 @@ NS.defaults = {
         -- bar.bg and bar.border) and its companion (`<color>FromSkin`, true: draw the skin's bar.bg or
         -- bar.border and not the swatch; skinning-§6), and the border's thickness (0: the skin's), the
         -- alpha when not hovered (1: no fade), when the bar shows ("always", "nocombat", "hover") and
-        -- its alpha in combat, the slot edge ("skin", "quality", "category"), the icon zoom (percent off
+        -- its alpha in combat, the slot edge's color source ("skin": the Border block's color,
+        -- "quality", "category"), the shared slot look (ML-02, O.BorderGroup over `bar.slot*`: style,
+        -- thickness (0: the skin's 1 px), color, class color and the two follow-the-skin companions,
+        -- on the skin by default, so the library's HUD edge alone draws; and O.ColorPair's background,
+        -- `bar.slotBg`, on the skin's clear tc.matsSlotBg by default, so no background), the icon zoom (percent off
         -- each side), the count and where it sits, the two counters' Font blocks (ML-01, O.FontGroup
         -- over `bar.count*` and `bar.total*`: face, size, color, class color, flags, shadow and the three
         -- follow-the-skin companions, all on the skin by default, so both numbers draw in hud.text) and
@@ -102,6 +106,9 @@ NS.defaults = {
             borderSize = 0,
             fadeAlpha = 1, show = "always", combatAlpha = 1,
             slotBorder = "skin", iconZoom = BAR.ZOOM, counts = true, countPoint = "BOTTOMRIGHT",
+            slotBorderStyle = "Solid", slotBorderSize = 0, slotBorderColor = { 0, 0, 0, 1 },
+            slotUseClassColorBorder = false, slotBorderStyleFromSkin = true, slotBorderColorFromSkin = true,
+            slotBg = { 0, 0, 0, 0 }, slotBgClassColor = false, slotBgFromSkin = true,
             countX = 0, countY = 0, totalPoint = "auto", totalX = 0, totalY = 0,
             countFont = BAR.FONT_PICK, countFontSize = BAR.COUNT_SIZE, countFontColor = { 1, 1, 1, 1 },
             countUseClassColorFont = false, countFontFlags = BAR.FLAGS_FROM_SKIN, countFontShadow = false,

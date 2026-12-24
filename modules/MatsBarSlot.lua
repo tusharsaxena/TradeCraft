@@ -11,9 +11,8 @@ local addonName, NS = ...
 -- face (S.HudFont, at C.MATS_BAR.COUNT_SIZE and bar.labelSize scaled by the skin's HUD size) in hud.text
 -- and hud.label (a category's accent token with bar.accents). The Look tab (the window redo's R5)
 -- moves the count (bar.countPoint), the label (bar.labelPoint, bar.labelText), the zoom (bar.iconZoom:
--- the library's edge takes no zoom of its own, so the zoom loosens too) and the edge: bar.slotBorder
--- "quality" or "category" draws a 1 px edge of ours over the library's, in the item's quality color or
--- the category's accent. S.HudFont is not recorded, so the faces and colors are painted through NS.SkinPaint,
+-- the library's edge takes no zoom of its own, so the zoom loosens too) and the edge and background
+-- (THE SLOT LOOK). S.HudFont is not recorded, so the faces and colors are painted through NS.SkinPaint,
 -- which repaints them after a skin switch. The count and the label sit on an overlay child frame two
 -- levels over the slot, above the icon edge's holder (one level over), as ConsumableMaster's
 -- MacroBarButton does, so the edge never cuts the count's outline. The backdrop is bar.bg with a
@@ -63,6 +62,25 @@ local addonName, NS = ...
 -- and owns no "pass begins" hook, so each slot drops the cache before it paints, which is the only way
 -- none paints with the old skin's colors. A switch is rare and the player's own act, never a hot path.
 --
+-- THE SLOT LOOK (ML-02, the same spec): every slot, category button, flyout slot or grid slot, wears
+-- the Look tab's Slots block. The library's HUD edge (S.IconBorder, 1 px in icon.border) stays the
+-- base, and an edge of ours (b.edge, on the overlay, so over the library's) draws only where the block
+-- asks for something else: a style other than Solid, a thickness other than the skin's 1 px, a color
+-- other than the skin's (Use class color on, Use the skin's color off), or bar.slotBorder naming the
+-- item's quality or the category's accent, which win the color while the block keeps the style and
+-- thickness. At defaults nothing of ours draws, so a fresh profile looks exactly as before. Style None
+-- draws no edge of ours whatever the color source; the library's HUD edge stays, because it is the
+-- library's recorded paint and a host cannot take it back without fighting every skin replay. The
+-- edge's color resolves class, skin (icon.border, the library edge's own token), swatch through
+-- NS.FollowColor; the style and size are the skin's icon border family while Use the skin's border is
+-- on (S.Resolve of icon.borderStyle and icon.borderSize), else the stored pair, 0 thickness being the
+-- skin's size. A real style comes through LibSharedMedia at its size, any other is flat in physical
+-- pixels, as the bar's edge is. The background (b.bg, behind the icon) is the block's color pair, its
+-- skin rung the owner token tc.matsSlotBg, clear in every skin, so it shows only once the player gives
+-- it a color, where the icon's art is transparent. The look is resolved once per
+-- settings pass (slotCache, dropped with the counters' looks), SetBackdrop runs only when the edge's
+-- file or size moved and the fill only when its color moved; a skin switch sets both again.
+--
 -- What a slot shows sits in a weak-keyed side table, never on the button. Nothing here is protected:
 -- the slots are plain buttons, never a secure template.
 
@@ -75,6 +93,7 @@ local Compat = NS.Compat
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local info = setmetatable({}, { __mode = "k" })   -- button -> { kind, itemID, n, cat }
 local edgeColor = setmetatable({}, { __mode = "k" })   -- button -> { r, g, b, a } of its own edge, while shown
+local bgColor = setmetatable({}, { __mode = "k" })     -- button -> { r, g, b, a } of its background, while shown
 local hovered                                      -- the item slot whose tooltip is up, nil when none
 
 -- ── the look ────────────────────────────────────────────────────────────────────────────────
@@ -185,6 +204,7 @@ end
 local function nudge(path) return math.floor(tonumber(NS.GetSetting(path)) or 0) end
 
 local looks   -- { count, total, countX, countY, totalPoint, totalX, totalY, placeKey }, nil: resolve again
+local slotCache   -- the shared slot look (THE SLOT LOOK), nil: resolve again
 
 -- Both counters' looks and places, resolved once until SL.Restyle (a settings pass) or a skin
 -- repaint drops them.
@@ -203,7 +223,7 @@ end
 
 --- Drop the counters' resolved looks, so the next paint reads the settings again: every settings pass
 --- (NS.MatsBar.ApplySettings) runs it. A slot still sets a face only when its look's key moved.
-function SL.Restyle() looks = nil end
+function SL.Restyle() looks, slotCache = nil, nil end
 
 -- A counter's face, size, flags, shadow and color on `fs`, as `look` resolved them.
 local function wearCounter(fs, look)
@@ -297,6 +317,44 @@ function SL.Backdrop(f)
         return NS.SkinPaint(f, repaintBackdrop)
     end
     paintBackdrop(f)
+end
+
+-- ── the shared slot look (THE SLOT LOOK) ────────────────────────────────────────────────────
+
+local SLOT_BG = "tc.matsSlotBg"
+
+-- The edge's style and size as the Border block states them: the skin's icon border family while
+-- Use the skin's border is on, else the stored pair, a thickness of 0 being the skin's size.
+local function slotEdgeShape()
+    local S = NS.Skin
+    local follow = NS.GetSetting("bar.slotBorderStyleFromSkin") ~= false
+    local style = S.Resolve("icon.borderStyle", NS.GetSetting("bar.slotBorderStyle"), follow)
+    local skinSize = tonumber(S.Resolve("icon.borderSize", nil, true)) or 1
+    local set = tonumber(NS.GetSetting("bar.slotBorderSize")) or 0
+    local size = (not follow and set > 0) and set or skinSize
+    return type(style) == "string" and style or "Solid", math.max(1, math.floor(size))
+end
+
+-- The whole slot look, resolved from the rows: the edge (none, plain: the library's HUD edge alone
+-- draws it, the file for a real style, the size, the color) and the background's color, nil while clear.
+local function resolveSlotLook()
+    local style, size = slotEdgeShape()
+    local classOn = NS.GetSetting("bar.slotUseClassColorBorder") == true
+    local colorSkin = NS.GetSetting("bar.slotBorderColorFromSkin") ~= false
+    local r, g, b, a = NS.FollowColor(NS.GetSetting("bar.slotBorderColor"), classOn, nil, colorSkin,
+        skinColor, "icon.border")
+    local file = styleFile(style)
+    local br, bg, bb, ba = rowColor("bar.slotBg", SLOT_BG)
+    return {
+        none = style == "None", file = file, size = size, r = r, g = g, b = b, a = a or 1,
+        plain = file == nil and size == 1 and not classOn and colorSkin,
+        bg = (br and (tonumber(ba) or 1) > 0) and { br, bg, bb, ba or 1 } or nil,
+    }
+end
+
+local function slotLook()
+    if not slotCache then slotCache = resolveSlotLook() end
+    return slotCache
 end
 
 -- ── the tooltip ─────────────────────────────────────────────────────────────────────────────
@@ -447,9 +505,11 @@ end
 
 -- ── the slot's look ─────────────────────────────────────────────────────────────────────────
 
--- The color of a slot's own edge under bar.slotBorder, or nil for the skin's (the library's HUD
--- edge alone): the item's quality color, or its category's accent.
-local function edgeOf(i)
+-- The color of a slot's own edge (THE SLOT LOOK), or nil while the library's HUD edge alone draws
+-- it: none under style None; the item's quality color or its category's accent under bar.slotBorder
+-- "quality" or "category"; else the block's color, unless the look is the library's own (plain).
+local function edgeOf(i, sl)
+    if sl.none then return nil end
     local mode = NS.GetSetting("bar.slotBorder")
     if mode == "quality" then
         local r, g, b = Compat.QualityColor(Compat.ItemQuality(i.itemID))
@@ -458,7 +518,8 @@ local function edgeOf(i)
         local r, g, b, a = NS.Skin.Color(SL.AccentToken(catKey(i)))
         if r then return r, g, b, a or 1 end
     end
-    return nil
+    if sl.plain or sl.r == nil then return nil end
+    return sl.r, sl.g, sl.b, sl.a
 end
 
 local slotStyle = setmetatable({}, { __mode = "k" })   -- slot -> what its paint last applied
@@ -500,24 +561,42 @@ local function paintTotalFace(b, st)
     st.total = look.key
 end
 
--- The slot's own edge, one physical pixel over the library's, shown in its quality or category color.
--- SetBackdrop runs only when the edge first shows or its pixel size changed.
-local function paintEdge(b, st)
+-- The slot's own edge over the library's, in the look's style, size and color (THE SLOT LOOK): a
+-- real style's file at its size, else flat in physical pixels. SetBackdrop runs only when the edge
+-- first shows or its file or size changed.
+local function paintEdge(b, st, sl)
     local i = info[b]
     local r, g, bl, a
-    if i then r, g, bl, a = edgeOf(i) end
+    if i then r, g, bl, a = edgeOf(i, sl) end
     if not r then
         edgeColor[b], st.edge = nil, nil
         return b.edge:Hide()
     end
-    local px = pixels(b.edge, 1)
-    if st.edge ~= px then
-        b.edge:SetBackdrop({ edgeFile = WHITE, edgeSize = px })
-        st.edge = px
+    local file = sl.file or WHITE
+    local size = sl.file and sl.size or pixels(b.edge, sl.size)
+    local key = file .. ":" .. size
+    if st.edge ~= key then
+        b.edge:SetBackdrop({ edgeFile = file, edgeSize = size })
+        st.edge = key
     end
     b.edge:SetBackdropBorderColor(r, g, bl, a)
     b.edge:Show()
     edgeColor[b] = { r, g, bl, a }
+end
+
+-- The slot's background behind the icon, set only when its color moved; hidden while clear.
+local function paintBg(b, st, sl)
+    local c = sl.bg
+    local key = c and table.concat(c, ",") or "none"
+    if st.bg == key then return end
+    st.bg = key
+    if not c then
+        bgColor[b] = nil
+        return b.bg:Hide()
+    end
+    b.bg:SetColorTexture(c[1], c[2], c[3], c[4])
+    b.bg:Show()
+    bgColor[b] = c
 end
 
 -- The slot's strings in the HUD face, the label at bar.labelSize in its color, and its edge. A font
@@ -540,7 +619,9 @@ local function paintSlot(b)
         hudFont(b.label, labelSize(), labelColor(key))
         st.label = want
     end
-    paintEdge(b, st)
+    local sl = slotLook()
+    paintEdge(b, st, sl)
+    paintBg(b, st, sl)
 end
 
 -- A skin switch (NS.SkinPaint's repaint): every face, color and edge is set again, and the counters'
@@ -548,7 +629,7 @@ end
 -- SkinPaint call) has no style yet and leaves the looks alone, so a flyout's first open resolves them
 -- once, not once per slot.
 local function repaintSlot(b)
-    if slotStyle[b] then looks = nil end
+    if slotStyle[b] then looks, slotCache = nil, nil end
     slotStyle[b] = nil
     paintSlot(b)
 end
@@ -556,6 +637,12 @@ end
 --- The color of slot `b`'s own edge (r, g, b, a), or nil while it wears the skin's HUD edge alone.
 function SL.EdgeColor(b)
     local c = edgeColor[b]
+    if c then return c[1], c[2], c[3], c[4] end
+end
+
+--- The color of slot `b`'s background (r, g, b, a), or nil while it draws none.
+function SL.BgColor(b)
+    local c = bgColor[b]
     if c then return c[1], c[2], c[3], c[4] end
 end
 
@@ -612,6 +699,10 @@ end
 function SL.New(parent)
     local b = CreateFrame("Button", nil, parent)
     b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    -- the slot's background (THE SLOT LOOK), behind the icon, hidden until the look gives it a color
+    b.bg = b:CreateTexture(nil, "BACKGROUND")
+    b.bg:SetAllPoints(b)
+    b.bg:Hide()
     b.icon = b:CreateTexture(nil, "ARTWORK")
     b.icon:SetAllPoints(b)
     -- the library's HUD edge with no zoom of its own: SL.Paint sets bar.iconZoom, which may loosen
@@ -629,8 +720,8 @@ function SL.New(parent)
     b.total = overlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
-    -- the slot's own edge (bar.slotBorder quality or category): a child of the overlay, so it sits
-    -- over the library's edge holder (one level over the slot) and its 1 px stays clear of the count
+    -- the slot's own edge (THE SLOT LOOK): a child of the overlay, so it sits over the library's edge
+    -- holder (one level over the slot) and covers it, and stays clear of the count
     b.edge = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
     b.edge:SetAllPoints(b)
     b.edge:EnableMouse(false)

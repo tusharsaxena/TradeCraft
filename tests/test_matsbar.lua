@@ -517,7 +517,7 @@ test("mats bar settings: the page has General, Layout, Look, Items and Order tab
     assertEqual(NS.GetSetting("scale"), 1.25, "and it writes the Master controls' path")
     local look = renderListsTab(B, L["Look"])
     for _, label in ipairs({ L["Bar backdrop"], L["Backdrop color"], L["Bar border"], L["Border color"],
-        L["Border thickness (px, 0 = the skin's)"], L["Slot border"], L["Icon zoom (%)"], L["Count position"],
+        L["Border thickness (px, 0 = the skin's)"], L["Slot border color"], L["Border style"], L["Background color"], L["Icon zoom (%)"], L["Count position"],
         L["Label text"], L["Label position"], L["Label size"], L["Category accents"] }) do
         assertTrue(look.has(label), "Look draws " .. label)
     end

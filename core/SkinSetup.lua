@@ -147,6 +147,10 @@ NS.SKIN_TOKENS = {
     -- (the skin's unknown gray). The account total's gold (tc.matsTotal) is retired by ML-01: the total
     -- draws in its own Font block's color, the count's hud.text by default.
     ["tc.matsAway"]     = { default = { 0.600, 0.600, 0.600, 1 }, follow = "sem.unknown" },
+    -- ML-02: the mats bar slot's background while bar.slotBgFromSkin is on. Clear, and following no
+    -- library token, because the slots have never drawn a background: a fresh profile looks as it did,
+    -- and no library token names a slot's fill (bar.bg would stack a second shade under every icon).
+    ["tc.matsSlotBg"]   = { default = { 0, 0, 0, 0 } },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

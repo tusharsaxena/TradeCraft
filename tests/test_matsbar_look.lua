@@ -704,3 +704,219 @@ test("mats bar: a counter's face is set only when its look changed (ML-01, PF-TC
     NS.SetByPath("bar.countX", 2)
     assertEqual(fonts.n, before, "a nudge sets no face")
 end)
+
+-- ── the shared slot look (ML-02, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ────────
+
+-- A bar with its first category's flyout open: every slot kind on screen but the grid's.
+local function slotLookBar()
+    local B = bags(HELD)
+    B.NS.MatsBar.Icons()[1]:__fire("OnEnter")
+    return B
+end
+
+-- The three kinds of slot the shared look styles: the first category button, the first flyout
+-- slot, and (after a switch to the grid) the first grid slot, each with its kind's name.
+local function eachSlot(B, fn)
+    local NS = B.NS
+    NS.MatsBar.Icons()[1]:__fire("OnEnter")
+    fn(NS.MatsBar.Icons()[1], "the category button")
+    fn(NS.MatsBarBar.FlyoutSlots()[1], "a flyout slot")
+    NS.SetByPath("bar.layout", "grid")
+    fn(NS.MatsBar.Slots()[1], "a grid slot")
+    NS.SetByPath("bar.layout", "bar")
+end
+
+local TOOLTIP_EDGE = "Interface\\Tooltips\\UI-Tooltip-Border"
+
+-- LibSharedMedia as the client has it, answering one border name (the suite loads none).
+local function lsmBorder(B)
+    local LSM = B.m.LibStub("LibSharedMedia-3.0", true) or B.m.LibStub:NewLibrary("LibSharedMedia-3.0", 1)
+    rawset(LSM, "Fetch", function(_, kind, key) return kind == "border" and key == "Blizzard Tooltip" and TOOLTIP_EDGE or nil end)
+end
+
+test("schema: the slot look is a composed Border block and a composed background color pair, defaults from the tree (ML-02)", function()
+    -- red under: a hand-written border block (options-ui-§16, anti-pattern #73), a leaf under the
+    -- composer's lower-case name (bar.slotborderSize), a companion missing, or the old Slot border label
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    local P = NS.defaults.profile.bar
+    for _, leaf in ipairs({ "slotBorderStyle", "slotBorderSize", "slotBorderColor", "slotUseClassColorBorder",
+        "slotBorderStyleFromSkin", "slotBorderColorFromSkin", "slotBg", "slotBgClassColor", "slotBgFromSkin" }) do
+        local row = NS.FindSchemaRow("bar." .. leaf)
+        assertTrue(row ~= nil, "bar." .. leaf .. " is a schema row")
+        assertTrue(NS.__schemaLib.SameValue(row.default, P[leaf]), "bar." .. leaf .. ": its default is the tree's")
+        assertTrue(type(row.validate) == "function", "bar." .. leaf .. " carries a check")
+        assertEqual(row.subgroup, L["Slots"], "bar." .. leaf .. " under Slots")
+    end
+    assertEqual(NS.FindSchemaRow("bar.slotBorderStyle").dialogControl, "Ka0sMedia_Border", "the composer's border picker")
+    assertEqual(NS.FindSchemaRow("bar.slotBorderColor").classColorSource, "player", "the bar is no unit's: the player's class")
+    assertEqual(NS.FindSchemaRow("bar.slotBg").classColorSource, "player", "the background's too")
+    assertEqual(NS.FindSchemaRow("bar.slotBorder").label, L["Slot border color"], "the old pick is the color source now")
+    assertEqual(P.slotBorder, "skin", "and keeps its key and default")
+    assertEqual(P.slotBorderSize, 0, "thickness 0: the skin's 1 px HUD edge")
+    assertEqual(P.slotBorderStyle, "Solid", "unticking Use the skin's border keeps the flat edge")
+    assertTrue(P.slotBorderStyleFromSkin == true and P.slotBorderColorFromSkin == true and P.slotBgFromSkin == true,
+        "every companion on the skin")
+    assertFalse(NS.SetByPath("bar.slotBorderSize", 17), "a thickness within the composer's 16")
+end)
+
+test("mats bar settings: the slot look's rows dim with what they govern (ML-02)", function()
+    -- red under: the composer's own dimming lost to the page's (Border style live under Use the skin's
+    -- border), the color rows live while Item quality or Category wins the color, or the bar-off dimming lost
+    local B = bags(HELD)
+    local NS = B.NS
+    local function dim(path) local row = NS.FindSchemaRow(path) return row.disabledIf(row) == true end
+    assertTrue(dim("bar.slotBorderStyle"), "Border style follows Use the skin's border")
+    assertTrue(dim("bar.slotBorderSize"), "and so does the thickness (the icon family)")
+    assertFalse(dim("bar.slotBorderColor") or dim("bar.slotUseClassColorBorder") or dim("bar.slotBorderColorFromSkin"),
+        "the color rows are live under The border color below")
+    assertFalse(dim("bar.slotBg"), "the background swatch stays live (options-ui-§17)")
+    NS.SetByPath("bar.slotBorderStyleFromSkin", false)
+    assertFalse(dim("bar.slotBorderStyle") or dim("bar.slotBorderSize"), "unticked: style and thickness live")
+    NS.SetByPath("bar.slotBorder", "quality")
+    assertTrue(dim("bar.slotBorderColor") and dim("bar.slotUseClassColorBorder") and dim("bar.slotBorderColorFromSkin"),
+        "Item quality wins the color: the color rows dim")
+    assertFalse(dim("bar.slotBorderSize"), "the thickness still applies")
+    NS.SetByPath("bar.slotBorder", "skin")
+    NS.SetByPath("bar.enabled", false)
+    assertTrue(dim("bar.slotBorderSize") and dim("bar.slotBg"), "the bar off dims them all")
+    NS.SetByPath("bar.enabled", true)
+end)
+
+test("mats bar: at defaults every slot wears today's edge and no background (ML-02, Review Focus 1)", function()
+    -- red under: an edge of ours drawn over the library's HUD edge at defaults, or a background
+    -- painted behind the icons where today shows none
+    local B = slotLookBar()
+    local NS, SL = B.NS, B.NS.MatsBarSlot
+    for _, skin in ipairs({ NS.DEFAULT_SKIN, "midnight" }) do
+        NS.SetByPath("skin.skin", skin)
+        eachSlot(B, function(s, what)
+            assertEqual(SL.EdgeColor(s), nil, what .. " (" .. skin .. "): the library's HUD edge alone")
+            assertFalse(s.edge:IsShown(), what .. ": no edge of ours")
+            assertEqual(SL.BgColor(s), nil, what .. ": no background")
+        end)
+    end
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("mats bar: the slot border's style, thickness and color apply to category, flyout and grid slots (ML-02)", function()
+    -- red under: the group read by one kind of slot only, a thickness ignored, a real style not
+    -- fetched through LibSharedMedia, or None still drawing an edge of ours
+    local B = slotLookBar()
+    local NS, SL = B.NS, B.NS.MatsBarSlot
+    lsmBorder(B)
+    NS.SetByPath("bar.slotBorderStyleFromSkin", false)
+    eachSlot(B, function(s, what)
+        assertEqual(SL.EdgeColor(s), nil, what .. ": unticked, Solid at thickness 0 is still today's edge")
+    end)
+    NS.SetByPath("bar.slotBorderSize", 3)
+    local border = rgba(NS.Skin.Color("icon.border"))
+    eachSlot(B, function(s, what)
+        assertTrue(s.edge:IsShown(), what .. ": an edge of ours at 3 px")
+        local bd = s.edge:GetBackdrop()
+        assertEqual(bd.edgeFile, "Interface\\Buttons\\WHITE8X8", what .. ": Solid is the flat edge")
+        assertEqual(bd.edgeSize, 3, what .. ": at the thickness")
+        assertEqual(rgba(SL.EdgeColor(s)), border, what .. ": in the skin's icon.border")
+    end)
+    NS.SetByPath("bar.slotBorderStyle", "Blizzard Tooltip")
+    eachSlot(B, function(s, what)
+        assertEqual(s.edge:GetBackdrop().edgeFile, TOOLTIP_EDGE, what .. ": a real style through LibSharedMedia")
+        assertEqual(s.edge:GetBackdrop().edgeSize, 3, what .. ": at the thickness")
+    end)
+    NS.SetByPath("bar.slotBorderColorFromSkin", false)
+    NS.SetByPath("bar.slotBorderColor", { 1, 0, 0, 1 })
+    eachSlot(B, function(s, what)
+        assertEqual(rgba(SL.EdgeColor(s)), "1,0,0,1", what .. ": the swatch")
+    end)
+    NS.SetByPath("bar.slotBorderStyle", "None")
+    eachSlot(B, function(s, what)
+        assertFalse(s.edge:IsShown(), what .. ": None draws no edge of ours")
+    end)
+    NS.SetByPath("bar.slotBorderStyle", "Solid")
+    NS.SetByPath("bar.slotBorderSize", 0)
+    eachSlot(B, function(s, what)
+        assertEqual(rgba(SL.EdgeColor(s)), "1,0,0,1", what .. ": a color of its own draws our 1 px edge")
+        assertEqual(s.edge:GetBackdrop().edgeSize, 1, what .. ": thickness 0 is the skin's 1 px")
+    end)
+    NS.SetByPath("bar.slotBorderStyleFromSkin", true)
+    NS.SetByPath("bar.slotBorderSize", 5)
+    assertEqual(NS.MatsBar.Icons()[1].edge:GetBackdrop().edgeSize, 1,
+        "Use the skin's border governs the thickness too (the skin's icon.borderSize)")
+end)
+
+test("mats bar: Item quality and Category still win the edge's color, the style and thickness the group's (ML-02, Review Focus 4)", function()
+    -- red under: quality or category drawing the old fixed 1 px flat edge, or the swatch winning over them
+    local B = slotLookBar()
+    local NS, SL = B.NS, B.NS.MatsBarSlot
+    B.m.C_Item.GetItemQualityByID = function(id) return id == HERB_B and 3 or 1 end
+    B.m.C_Item.GetItemQualityColor = function(q)
+        if q == 3 then return 0, 0.5, 1 end
+        return 1, 1, 1
+    end
+    NS.SetByPath("bar.slotBorderStyleFromSkin", false)
+    NS.SetByPath("bar.slotBorderSize", 4)
+    NS.SetByPath("bar.slotBorderColorFromSkin", false)
+    NS.SetByPath("bar.slotBorderColor", { 1, 0, 0, 1 })
+    NS.SetByPath("bar.slotBorder", "quality")
+    local herb = NS.MatsBar.Icons()[1]
+    assertEqual(rgba(SL.EdgeColor(herb)), "0,0.5,1,1", "quality: the top item's quality color")
+    assertEqual(herb.edge:GetBackdrop().edgeSize, 4, "at the group's thickness")
+    NS.SetByPath("bar.slotBorder", "category")
+    local token = SL.AccentToken("Herb")
+    assertEqual(rgba(SL.EdgeColor(herb)), rgba(NS.Skin.Color(token)), "category: the accent")
+    assertEqual(herb.edge:GetBackdrop().edgeSize, 4, "at the group's thickness")
+    NS.SetByPath("bar.slotBorderStyle", "None")
+    assertFalse(herb.edge:IsShown(), "None: no edge of ours under any color source")
+end)
+
+test("mats bar: the slot border's and background's colors resolve class, then the skin, then the swatch (ML-02)", function()
+    -- red under: the skin ahead of the class color, the swatch read while Use the skin's color is
+    -- on, or the swatch's opacity dropped under the class color (LibKa0s#135 S-2)
+    local B = slotLookBar()
+    local NS, SL, m = B.NS, B.NS.MatsBarSlot, B.m
+    m.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+    local function herb() return NS.MatsBar.Icons()[1] end
+    NS.SetByPath("bar.slotBorderColor", { 1, 0, 0, 0.5 })
+    NS.SetByPath("bar.slotUseClassColorBorder", true)
+    assertEqual(rgba(SL.EdgeColor(herb())), "0.25,0.78,0.92,0.5", "class color first, the swatch's opacity kept")
+    NS.SetByPath("bar.slotUseClassColorBorder", false)
+    assertEqual(SL.EdgeColor(herb()), nil, "then the skin's: today's edge")
+    NS.SetByPath("bar.slotBorderColorFromSkin", false)
+    assertEqual(rgba(SL.EdgeColor(herb())), "1,0,0,0.5", "then the swatch")
+    NS.SetByPath("bar.slotBg", { 0.2, 0.3, 0.4, 0.8 })
+    assertEqual(SL.BgColor(herb()), nil, "the background's swatch waits while Use the skin's color is on")
+    NS.SetByPath("bar.slotBgClassColor", true)
+    assertEqual(rgba(SL.BgColor(herb())), "0.25,0.78,0.92,0.8", "class color first, the swatch's opacity kept")
+    NS.SetByPath("bar.slotBgClassColor", false)
+    NS.SetByPath("bar.slotBgFromSkin", false)
+    eachSlot(B, function(s, what)
+        assertEqual(rgba(SL.BgColor(s)), "0.2,0.3,0.4,0.8", what .. ": the background in its swatch")
+        assertEqual(s.bg:GetDrawLayer(), "BACKGROUND", what .. ": behind the icon")
+    end)
+    NS.SetByPath("bar.slotBg", { 0.2, 0.3, 0.4, 0 })
+    assertEqual(SL.BgColor(herb()), nil, "a clear swatch draws nothing")
+end)
+
+test("mats bar: a skin switch repaints the slot edge and background; a repaint sets neither again (ML-02)", function()
+    -- red under: an edge kept in the old skin's icon.border after a switch, or SetBackdrop on every repaint
+    local B = slotLookBar()
+    local NS, SL = B.NS, B.NS.MatsBarSlot
+    NS.SetByPath("bar.slotBorderStyleFromSkin", false)
+    NS.SetByPath("bar.slotBorderSize", 2)
+    NS.SetByPath("bar.slotBgFromSkin", false)
+    NS.SetByPath("bar.slotBg", { 0.2, 0.3, 0.4, 0.8 })
+    local herb = NS.MatsBar.Icons()[1]
+    local sets = 0
+    local real = herb.edge.SetBackdrop
+    rawset(herb.edge, "SetBackdrop", function(...) sets = sets + 1 return real(...) end)
+    NS.MatsBar.Refresh()
+    NS.MatsBar.ApplySettings()
+    assertEqual(sets, 0, "a repaint and an unchanged settings pass set no edge")
+    NS.SetByPath("skin.skin", "midnight")
+    herb = NS.MatsBar.Icons()[1]
+    assertEqual(rgba(SL.EdgeColor(herb)), rgba(NS.Skin.Color("icon.border")), "the new skin's icon.border")
+    assertTrue(sets > 0, "the switch sets the edge again")
+    assertEqual(rgba(SL.BgColor(herb)), "0.2,0.3,0.4,0.8", "a custom background survives it")
+    rawset(herb.edge, "SetBackdrop", nil)
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
