@@ -876,6 +876,11 @@ test("mats bar: the slot border's and background's colors resolve class, then th
     local NS, SL, m = B.NS, B.NS.MatsBarSlot, B.m
     m.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
     local function herb() return NS.MatsBar.Icons()[1] end
+    -- the default swatch is never clear, so Use class color alone shows a fill (red under alpha 0)
+    NS.SetByPath("bar.slotBgClassColor", true)
+    assertEqual(rgba(SL.BgColor(herb())), "0.25,0.78,0.92,0.5", "class color on the default swatch draws a fill")
+    NS.SetByPath("bar.slotBgClassColor", false)
+    assertEqual(SL.BgColor(herb()), nil, "and the skin's clear rung draws none")
     NS.SetByPath("bar.slotBorderColor", { 1, 0, 0, 0.5 })
     NS.SetByPath("bar.slotUseClassColorBorder", true)
     assertEqual(rgba(SL.EdgeColor(herb())), "0.25,0.78,0.92,0.5", "class color first, the swatch's opacity kept")
