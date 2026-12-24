@@ -275,5 +275,5 @@ test("schema: each mats bar counter is a composed Font block with its place, def
     assertEqual(NS.FindSchemaRow("bar.countFontColor").classColorSource, "player", "the bar is no unit's: the player's class")
     assertEqual(P.countFontSize, NS.Constants.MATS_BAR.COUNT_SIZE, "the count at 12")
     assertEqual(P.totalFontSize, NS.Constants.MATS_BAR.TOTAL_SIZE, "the total at 10")
-    assertEqual(NS.FindSchemaRow("bar.totalPoint").default, "auto", "the total mirrors the count by default")
+    assertEqual(NS.FindSchemaRow("bar.totalPoint").default, "stack", "the total stacks under the count by default (MS-01)")
 end)

@@ -420,7 +420,7 @@ end
 
 local POINTS = { "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
     "TOPLEFT", L["Top left"], "CENTER", L["Center"] }
-local TOTAL_POINTS = { "auto", L["Opposite the count"] }
+local TOTAL_POINTS = { "stack", L["Under the count"], "auto", L["Opposite the count"] }
 for i = 1, #POINTS do TOTAL_POINTS[#TOTAL_POINTS + 1] = POINTS[i] end
 for _, v in ipairs({ "TOP", L["Top"], "BOTTOM", L["Bottom"] }) do TOTAL_POINTS[#TOTAL_POINTS + 1] = v end
 
@@ -443,10 +443,13 @@ local function counterRows(look)
     M.pick("bar.countPoint", P.bar.countPoint, M.choices(POINTS), L["Count position"],
         L["Which corner of the icon the count sits in."], M.with(bags, { startsLine = true }))
     nudgeRows("bar.count", bags)
+    M.bool("bar.awayGray", P.bar.awayGray, L["Gray a 0 held only elsewhere"],
+        L["Draws the bags count of a mat you hold only elsewhere (bank, mail, auctions or alts) in gray. Off, its 0 is in the count's own color; the icon is darkened either way."],
+        M.with(bags, { startsLine = true, disabledIf = offOr(totalIdle) }))
     local total = M.with(look, { subgroup = TOTAL_SUB, disabledIf = totalDim })
     fontBlock(look, "bar.total", TOTAL_SUB, totalDim)
     M.pick("bar.totalPoint", P.bar.totalPoint, M.choices(TOTAL_POINTS), L["Total position"],
-        L["Where the account total sits on the icon. Opposite the count takes the corner across from the count, so the two never overlap. Drawn while Count the whole account is on and Loot History or Syndicator answers."],
+        L["Where the account total sits on the icon. Under the count stacks it below the count as /total; Opposite the count takes the corner across from the count. Drawn while Count the whole account is on and Loot History or Syndicator answers."],
         M.with(total, { startsLine = true }))
     nudgeRows("bar.total", total)
 end

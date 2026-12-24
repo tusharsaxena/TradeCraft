@@ -119,7 +119,7 @@ NS.defaults = {
             slotBorderStyle = "Solid", slotBorderSize = 0, slotBorderColor = { 0, 0, 0, 1 },
             slotUseClassColorBorder = false, slotBorderStyleFromSkin = true, slotBorderColorFromSkin = true,
             slotBg = { 0, 0, 0, 0.5 }, slotBgClassColor = false, slotBgFromSkin = true,
-            countX = 0, countY = 0, totalPoint = "auto", totalX = 0, totalY = 0,
+            countX = 0, countY = 0, totalPoint = "stack", awayGray = false, totalX = 0, totalY = 0,
             countFont = BAR.FONT_PICK, countFontSize = BAR.COUNT_SIZE, countFontColor = { 1, 1, 1, 1 },
             countUseClassColorFont = false, countFontFlags = BAR.FLAGS_FROM_SKIN, countFontShadow = false,
             countFontFromSkin = true, countFontColorFromSkin = true, countFontShadowFromSkin = true,
