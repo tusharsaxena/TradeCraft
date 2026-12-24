@@ -33,9 +33,11 @@ local L = NS.L
 -- size (TS-9); Lesser Magic Essence is uncommon beside the common Strange Dust, so Slot border:
 -- quality draws two colors (TS-10).
 --
--- The account mode (MA-06, docs/superpowers/specs/2026-12-24-matsbar-account-design.md) is always
--- sampled, so the second number and the away look can be seen and placed on a character with no Loot
--- History and no Syndicator. An item's `total` is its account total (its bags count when it gives
+-- The account mode (MA-06, docs/superpowers/specs/2026-12-24-matsbar-account-design.md) is sampled
+-- whatever the data source, so the second number and the away look can be seen and placed on a
+-- character with no Loot History and no Syndicator; Count the whole account off (bar.account) still
+-- turns it off, as it does the live bar, and the sample is then the bags-only one (no totals, ranks or
+-- account sums, the away mats gone). An item's `total` is its account total (its bags count when it gives
 -- none); its `rank` is its place in the default Locations order (1, the bags, when it gives none).
 -- Herb's Wild Steelbloom is held only in this character's bank (rank 2) and its Kingsblood only in an
 -- alt's bags (rank 5, Alts' bags), so the flyout shows two dimmed mats ranked after the bag mats, bank
@@ -71,9 +73,14 @@ end
 
 -- One sample item in the account model's item shape ({ itemID, n, total, rank, away, grayed }): a
 -- grayed mat (held nowhere) carries no total and ranks after every location, as MB.Model ranks it.
+-- With the account mode off (`last` nil), the bags-only shape ({ itemID, n, grayed }), and nil for an
+-- away mat, which the bags-only bar never shows.
 local function accountItem(item, last)
     local out = copy(item)
-    if item.grayed then
+    if not last then
+        if item.n == 0 and not item.grayed then return nil end
+        out.total, out.rank = nil, nil
+    elseif item.grayed then
         out.total, out.rank = nil, last
     else
         out.total, out.rank = item.total or item.n, item.rank or 1
@@ -83,24 +90,30 @@ local function accountItem(item, last)
 end
 
 --- The mats bar's sample model, in NS.MatsBar.Order()'s order (the keys it holds no sample for
---- skipped): each category's bags total, account total and top item worked out from its items.
+--- skipped): each category's bags total, account total (nil with Count the whole account off) and
+--- top item worked out from its items.
 --- @return table
 function TMODE.BarModel()
     local byKey = {}
     for _, cat in ipairs(BAR) do byKey[cat.key] = cat end
-    local last = #NS.Constants.LOCATIONS + 1
+    local acct = NS.GetSetting("bar.account") ~= false
+    local last = acct and #NS.Constants.LOCATIONS + 1 or nil
     local out = {}
     for _, key in ipairs(NS.MatsBar.Order()) do
         local cat = byKey[key]
         if cat then
             local total, account, top, items = 0, 0, nil, {}
-            for i, item in ipairs(cat.items) do
-                items[i] = accountItem(item, last)
-                total = total + item.n
-                account = account + (items[i].total or 0)
-                if not top or item.n > top.n then top = items[i] end
+            for _, item in ipairs(cat.items) do
+                local it = accountItem(item, last)
+                if it then
+                    items[#items + 1] = it
+                    total = total + it.n
+                    account = account + (it.total or 0)
+                    if not top or it.n > top.n then top = it end
+                end
             end
-            out[#out + 1] = { key = cat.key, total = total, account = account, top = copy(top), items = items }
+            out[#out + 1] = { key = cat.key, total = total, account = acct and account or nil, top = copy(top),
+                items = items }
         end
     end
     return out

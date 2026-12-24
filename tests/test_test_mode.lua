@@ -622,6 +622,28 @@ test("test mode: the bar sample carries account totals, each category's account 
     end
 end)
 
+test("test mode: Count the whole account off samples the bags-only bar", function()
+    -- red under: a sample that ignores bar.account (the second number and the away mats still drawn
+    -- in test mode after the player turned the account mode off, as the live bar never does)
+    local NS = T.enableAddon()
+    NS.SetByPath("bar.account", false)
+    for _, cat in ipairs(NS.TestMode.BarModel()) do
+        assertEqual(cat.account, nil, cat.key .. " has no account sum")
+        for _, it in ipairs(cat.items) do
+            assertEqual(it.total, nil, "no total: " .. it.itemID)
+            assertEqual(it.rank, nil, "no rank: " .. it.itemID)
+            assertEqual(it.away, nil, "no away mat: " .. it.itemID)
+            assertTrue(it.n > 0 or it.grayed, "only bag mats and grayed Always show mats: " .. it.itemID)
+        end
+    end
+    NS.ToggleTestMode()
+    local herb = NS.MatsBar.Icons()[1]
+    assertEqual(herb.total:GetText(), "", "Herb's button shows no total")
+    herb:__fire("OnEnter")
+    assertEqual(#NS.MatsBarBar.FlyoutSlots(), 8, "eight Herb mats: the two away mats gone")
+    NS.ToggleTestMode()
+end)
+
 test("test mode: Linen Cloth's slot and Cloth's button carry a top-corner total", function()
     -- red under: no total in the sample (the second number never drawn in test mode)
     local NS = T.enableAddon()
