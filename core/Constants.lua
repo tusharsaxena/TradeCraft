@@ -182,6 +182,12 @@ C.PRICES = { AUCTION_CALLER = "TradeCraft", AUCTION_CUT = 0.05 }
 C.HOLDINGS = { BANK_ICON = "Interface\\Icons\\INV_Box_02", ALT_ICON = "Interface\\Icons\\INV_Misc_GroupNeedMore",
                ICON = 12 }
 
+-- The account's locations (docs/superpowers/specs/2026-12-24-matsbar-account-design.md), in their
+-- default priority order: this character's four, then the alts' four. They are the keys of
+-- NS.Holdings:AccountItems' rows and of the mats bar's bar.where / bar.whereOrder settings, so one
+-- list keeps the read, the defaults and the Locations list in step.
+C.LOCATIONS = { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMail", "altAuctions" }
+
 -- The mats bar (modules/MatsBar.lua): its global name, its inner padding on each side, its least
 -- width (an unlocked, empty bar keeps its drag strip placeable), and its layouts' metrics
 -- (modules/MatsBarBar.lua, modules/MatsBarGrid.lua): the room a category label takes beyond its font
