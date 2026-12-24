@@ -242,13 +242,13 @@ or a smoke row confirms them, and 65 smoke checks have passed in the client (202
 
 | Doc | Status | Trigger |
 |---|---|---|
-| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (25 as measured on 2026-12-04) |
+| `slash-dispatch.md` | Present | Eight verbs or more in `NS.COMMANDS` (25 as measured on 2026-12-25) |
 | `forever-quirks.md` | Present | Clients is `Forever` (forever-quirks-§1); holds the vendored Forever catalog |
-| `forever-probes.md` | Present | Clients is `Forever` and 14 probes are unanswered (2026-12-08); the own section of `forever-quirks.md` points at it |
+| `forever-probes.md` | Present | Clients is `Forever` and 15 of its 16 probes are unanswered (2026-12-25); the own section of `forever-quirks.md` points at it |
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | The compat family (`core/Compat.lua`, `core/CompatMerchant.lua`) publishes three or more addon-specific shims (59 counted by the standard's grep, 2026-12-04, v0.2.0's M5) |
+| `compat-layer.md` | Present | The compat family (`core/Compat.lua`, `core/CompatMerchant.lua`) publishes three or more addon-specific shims (82 counted by the standard's grep, 2026-12-25: 76 in `core/Compat.lua`, 6 in `core/CompatMerchant.lua`) |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (74 at v0.2.0); the hub keeps a pointer |
 | `taint.md` | Present | Taint Notes passed 60 lines (76 at v0.2.0); the hub keeps a pointer |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
