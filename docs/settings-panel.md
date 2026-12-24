@@ -173,12 +173,18 @@ the same tail.
     the skin's font, Use the skin's color and Use the skin's shadow, all three on by default, so the
     count draws in the skin's HUD font and `hud.text` as before), then Count position
     (`bar.countPoint`: a corner or the center) and X offset (px) and Y offset (px) (`bar.countX`,
-    `bar.countY`, -20 to 20, on top of the 2 px inset). Dimmed while Show counts is off.
+    `bar.countY`, -20 to 20, on top of the 2 px inset; under Under the count they move the pair),
+    then Gray a 0 held only elsewhere (`bar.awayGray`, off: a mat held only elsewhere draws its 0 in
+    the count's own color, its icon still darkened; on, the `tc.matsAway` gray of before; MS-01,
+    [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md); also dimmed while the account
+    mode is inactive). Dimmed while Show counts is off.
   - *Account total* (ML-01): the same block over `bar.total*` (Font size default 10; the color
     follows the skin like the count's, so the total draws in the count's color), then Total position
-    (`bar.totalPoint`: Opposite the count, the default, which mirrors the count's corner vertically
-    as before, or a fixed corner, the center, the top or the bottom) and its X and Y offset
-    (`bar.totalX`, `bar.totalY`). Dimmed while Show counts is off or the account mode is inactive
+    (`bar.totalPoint`: Under the count, the default since MS-01, which stacks the total as `/N`
+    under the count in the count's corner (at a bottom corner the total takes the corner and the
+    count sits on it); Opposite the count, which mirrors the count's corner vertically and draws the
+    bare number; or a fixed corner, the center, the top or the bottom) and its X and Y offset
+    (`bar.totalX`, `bar.totalY`; under Under the count, the second line's nudge off the count). Dimmed while Show counts is off or the account mode is inactive
     (Count the whole account off, or neither Loot History nor Syndicator answers).
   The composed rows' labels and tooltips are this addon's enUS keys, passed to the composer.
 - **Items** (tab, the page's own render, `opts.tabs` keyed by the Items group; the window redo's R6,

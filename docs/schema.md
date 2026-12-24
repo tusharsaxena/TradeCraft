@@ -112,13 +112,18 @@ TradeCraftDB
                 countFontFromSkin = true, countFontColorFromSkin = true, countFontShadowFromSkin = true,
                 countPoint = "BOTTOMRIGHT",  -- BOTTOMRIGHT, BOTTOMLEFT, TOPRIGHT, TOPLEFT, CENTER
                 countX = 0, countY = 0,      -- px nudge, -20 to 20, on top of the 2 px inset
+                                             --   (under totalPoint "stack" it moves the pair)
+                awayGray = false,     -- Gray a 0 held only elsewhere (MS-01): the tc.matsAway gray on
+                                      --   an away mat's 0; off, the count's own color (the icon is
+                                      --   darkened either way)
                 -- Look tab, Account total (ML-01): the same block over bar.total*, size 10
                 totalFont = "Ka0s Prototype", totalFontSize = 10, totalFontColor = { 1, 1, 1, 1 },
                 totalUseClassColorFont = false, totalFontFlags = "@skin", totalFontShadow = false,
                 totalFontFromSkin = true, totalFontColorFromSkin = true, totalFontShadowFromSkin = true,
-                totalPoint = "auto",  -- auto (the corner mirrored vertically from the count), or a
-                                      --   corner, CENTER, TOP, BOTTOM
-                totalX = 0, totalY = 0,
+                totalPoint = "stack", -- stack (MS-01: "/N" under the count, in the count's corner),
+                                      --   auto (the corner mirrored vertically from the count), or a
+                                      --   corner, CENTER, TOP, BOTTOM; a profile that saved one keeps it
+                totalX = 0, totalY = 0,      -- under "stack" the second line's nudge off the count
                 labels = true, labelText = "name", labelPoint = "below", labelSize = 10,
                 accents = false,      -- category names in their category's accent
                 -- Items and Order tabs (the window redo's R6)

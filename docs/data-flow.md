@@ -564,7 +564,7 @@ recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3, its Footer readin
 `NS.TestMode.TreeStatus()`) under its test strip, the mats bar
 shows `NS.TestMode.BarModel()` (the mockup's thirteen categories, in `NS.MatsBar.Order()`) under its
 own strip (with Count the whole account on, whatever the data source, the account mode's shape too:
-account totals in the top corner, Linen Cloth's 1350 a four-digit one, and Herb's two away mats, Wild
+account totals stacked under the bags counts as `/N` (Total position at its default), Linen Cloth's 1350 a four-digit one, and Herb's two away mats, Wild
 Steelbloom in the bank and Kingsblood on an alt, dimmed and ranked after the bag mats; with it off the
 bags-only sample, the away mats gone), each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
 sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper
@@ -622,11 +622,18 @@ own render path.
   then the total, then the id; "name" and "quality" after the rank too). Inactive, none of those fields
   exist and the model is the bags-only one, field for field. The memo keys on the bag generation and,
   only while active, on the holdings generation (Holdings bumps after every bag change, and an inactive
-  bar must not scan twice for one). A slot draws the total small and in the count's color (its own Font block, ML-01) in the
-  corner mirrored vertically from Count position (along the top edge under a centered count; Total position
-  fixes another point, and both numbers take an X and Y nudge) while
-  Show counts is on; an away mat's icon is darkened by a vertex shade (`C.MATS_BAR.AWAY_SHADE`) and its 0
-  is gray (`tc.matsAway`), never desaturated, which still means none held anywhere. A category button
+  bar must not scan twice for one). A slot draws the total small and in the count's color (its own Font block, ML-01)
+  while Show counts is on. Under Total position's default, Under the count (`bar.totalPoint` "stack",
+  MS-01), it reads `/N` and hangs under the count in Count position's corner: at a bottom corner the
+  total takes the corner and the count sits on it, at a top corner or the center the count takes its
+  place and the total hangs under it; the count's nudge moves the pair, the total's the second line,
+  and with no total drawn the count sits in its corner alone (a recount that brings a total or takes it
+  away places the pair again). Opposite the count (`"auto"`) draws the bare number in the corner
+  mirrored vertically from Count position (along the top edge under a centered count), and a fixed
+  point places it there, each with its own nudge. An away mat's icon is darkened by a vertex shade
+  (`C.MATS_BAR.AWAY_SHADE`), never desaturated, which still means none held anywhere; its 0 is in the
+  count's own color unless Gray a 0 held only elsewhere (`bar.awayGray`, off) is on, which draws it
+  gray (`tc.matsAway`). A category button
   shows the category's account total the same way, and the away look when none of it is in the bags.
   `HOLDINGS_CHANGED` (`MB.OnHoldingsChanged`) is followed as a bag change while the account mode is on
   or the model on screen was built in it (a source gone takes the bar back to the bags); otherwise it

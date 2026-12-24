@@ -420,17 +420,20 @@ end
 
 local POINTS = { "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
     "TOPLEFT", L["Top left"], "CENTER", L["Center"] }
-local TOTAL_POINTS = { "auto", L["Opposite the count"] }
+local TOTAL_POINTS = { "stack", L["Under the count"], "auto", L["Opposite the count"] }
 for i = 1, #POINTS do TOTAL_POINTS[#TOTAL_POINTS + 1] = POINTS[i] end
 for _, v in ipairs({ "TOP", L["Top"], "BOTTOM", L["Bottom"] }) do TOTAL_POINTS[#TOTAL_POINTS + 1] = v end
 
 -- A counter's X and Y nudge, in whole pixels either way.
+-- The count's pair says the stack moves with it (MS-01: under Under the count it does).
 local function nudgeRows(prefix, sub)
     local check = M.with(sub, { validate = M.wholeIn(-NUDGE, NUDGE) })
+    local isCount = prefix == "bar.count"
     M.slider(prefix .. "X", P.bar[prefix:sub(5) .. "X"], -NUDGE, NUDGE, 1, L["X offset (px)"],
-        L["Moves the number right (positive) or left (negative) from its place."], M.with(check, { startsLine = true }))
+        isCount and L["Moves the count right (positive) or left (negative) from its place. Under the count, the total moves with it."] or L["Moves the number right (positive) or left (negative) from its place."],
+        M.with(check, { startsLine = true }))
     M.slider(prefix .. "Y", P.bar[prefix:sub(5) .. "Y"], -NUDGE, NUDGE, 1, L["Y offset (px)"],
-        L["Moves the number up (positive) or down (negative) from its place."], check)
+        isCount and L["Moves the count up (positive) or down (negative) from its place. Under the count, the total moves with it."] or L["Moves the number up (positive) or down (negative) from its place."], check)
 end
 
 local function countsOff() return NS.GetSetting("bar.counts") ~= true end
@@ -443,10 +446,13 @@ local function counterRows(look)
     M.pick("bar.countPoint", P.bar.countPoint, M.choices(POINTS), L["Count position"],
         L["Which corner of the icon the count sits in."], M.with(bags, { startsLine = true }))
     nudgeRows("bar.count", bags)
+    M.bool("bar.awayGray", P.bar.awayGray, L["Gray a 0 held only elsewhere"],
+        L["Draws the bags count of a mat you hold only elsewhere (bank, mail, auctions or alts) in gray. Off, its 0 is in the count's own color; the icon is darkened either way."],
+        M.with(bags, { startsLine = true, disabledIf = offOr(totalIdle) }))
     local total = M.with(look, { subgroup = TOTAL_SUB, disabledIf = totalDim })
     fontBlock(look, "bar.total", TOTAL_SUB, totalDim)
     M.pick("bar.totalPoint", P.bar.totalPoint, M.choices(TOTAL_POINTS), L["Total position"],
-        L["Where the account total sits on the icon. Opposite the count takes the corner across from the count, so the two never overlap. Drawn while Count the whole account is on and Loot History or Syndicator answers."],
+        L["Where the account total sits on the icon. Under the count stacks it below the count as /total; Opposite the count takes the corner across from the count. Drawn while Count the whole account is on and Loot History or Syndicator answers."],
         M.with(total, { startsLine = true }))
     nudgeRows("bar.total", total)
 end

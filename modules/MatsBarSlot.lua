@@ -43,13 +43,23 @@ local addonName, NS = ...
 --
 -- THE ACCOUNT TOTAL (MA-04, docs/superpowers/specs/2026-12-24-matsbar-account-design.md, mockup
 -- variant A): in the account mode a slot carries a second number, the total over the ticked
--- locations, on the same overlay, by default in the corner mirrored vertically from bar.countPoint
+-- locations, on the same overlay, under "auto" in the corner mirrored vertically from bar.countPoint
 -- (bottom right -> top right, top left -> bottom left; a centered count puts it along the top edge),
--- so the two never overlap wherever the count moves. It shows while Show counts is on and the model
--- gave a total (none outside the account mode, none for a grayed mat). A mat held only elsewhere (none
--- in the bags, some in the total) is "away": its icon is darkened by a vertex shade and its 0 is gray
--- (the owner token tc.matsAway), never desaturated, because desaturation already says "none held
--- anywhere" (an Always show mat), and a skin switch repaints the away gray with the count.
+-- so the two never overlap wherever the count moves (the default is now THE STACK, below). It shows
+-- while Show counts is on and the model gave a total (none outside the account mode, none for a
+-- grayed mat). A mat held only elsewhere (none in the bags, some in the total) is "away": its icon is
+-- darkened by a vertex shade and, with bar.awayGray on, its 0 is gray (the owner token tc.matsAway),
+-- never desaturated, because desaturation already says "none held anywhere" (an Always show mat), and
+-- a skin switch repaints the away gray with the count.
+--
+-- THE STACK (MS-01, docs/superpowers/specs/2026-12-24-matsbar-stack-design.md): bar.totalPoint
+-- "stack", the default, hangs the total under the count as "/N" in the count's corner. At a bottom
+-- corner the total takes the corner (moved by the count's nudge plus its own) and the count sits on
+-- it (offset back by the total's nudge, so the count stays where its nudge put it); at a top corner
+-- or the center the count takes its place and the total hangs under it, off by its own nudge. With
+-- no total drawn the count sits in its corner alone, and a recount that brings one back or takes it
+-- away places the pair again. A 0 held only elsewhere is gray only while bar.awayGray is on (off by
+-- default); the icon's away shade stays either way.
 --
 -- THE COUNTERS' LOOK (ML-01, docs/superpowers/specs/2026-12-24-matsbar-look-design.md): each number
 -- has its own Font block on the Look tab (bar.count* and bar.total*, O.FontGroup's leaves) and its own
@@ -207,7 +217,7 @@ end
 
 local function nudge(path) return math.floor(tonumber(NS.GetSetting(path)) or 0) end
 
-local looks   -- { count, total, countX, countY, totalPoint, totalX, totalY, placeKey }, nil: resolve again
+local looks   -- { count, total, countX, countY, totalPoint, stack, totalX, totalY, placeKey, awayGray }, nil: again
 local slotCache   -- the shared slot look (THE SLOT LOOK), nil: resolve again
 
 -- Both counters' looks and places, resolved once until SL.Restyle (a settings pass) or a skin
@@ -218,8 +228,10 @@ local function counterLooks()
     looks = {
         count = counterLook("bar.count", BAR.COUNT_SIZE), total = counterLook("bar.total", BAR.TOTAL_SIZE),
         countX = nudge("bar.countX"), countY = nudge("bar.countY"),
-        totalPoint = type(tp) == "string" and tp ~= "auto" and tp or nil,
+        totalPoint = type(tp) == "string" and tp ~= "auto" and tp ~= "stack" and tp or nil,
+        stack = tp == "stack",
         totalX = nudge("bar.totalX"), totalY = nudge("bar.totalY"),
+        awayGray = NS.GetSetting("bar.awayGray") == true,
     }
     looks.placeKey = ("%s|%d|%d"):format(tostring(looks.totalPoint), looks.totalX, looks.totalY)
     return looks
@@ -561,8 +573,9 @@ local awayOf = setmetatable({}, { __mode = "k" })      -- slot -> true while it 
 local shaded = setmetatable({}, { __mode = "k" })      -- slot -> true while its icon wears the away shade
 local sizeOf = setmetatable({}, { __mode = "k" })      -- slot -> its square's side, as SL.Paint last set it
 
--- The away look (THE ACCOUNT TOTAL): the icon darkened by AWAY_SHADE and the count gray while away,
--- else full brightness and the count in its own color (its Font block's, THE COUNTERS' LOOK);
+-- The away look (THE ACCOUNT TOTAL): the icon darkened by AWAY_SHADE and, with bar.awayGray on (THE
+-- STACK), the count gray while away, else full brightness and the count in its own color (its Font
+-- block's, THE COUNTERS' LOOK);
 -- desaturated only when none is held anywhere. The shade is set only when it changed (it stays on the
 -- texture through SetTexture and a skin switch), the count's color only when the away state differs
 -- from what the count wears (`st.away`; the count's face sets its own color, so false after it), so a
@@ -575,9 +588,10 @@ local function paintShade(b, st, n)
         local v = away and BAR.AWAY_SHADE or 1
         b.icon:SetVertexColor(v, v, v)
     end
-    if st.away == away then return end
-    st.away = away
-    if away then
+    local gray = away and counterLooks().awayGray
+    if st.away == gray then return end
+    st.away = gray
+    if gray then
         local r, g, bl, a = NS.Skin.Color(BAR.AWAY_TEXT)
         if r then b.count:SetTextColor(r, g, bl, a) end
     else
@@ -733,12 +747,50 @@ local function placeTotal(b, point, lk)
     b.total:SetJustifyH(JUSTIFY[tp])
 end
 
+-- Each count point's stack anchors (THE STACK): whether the total takes the corner (a bottom one),
+-- then a line's bottom edge and top edge on the count's side: the upper line's bottom edge sits on
+-- the lower line's top edge.
+local STACK = {
+    BOTTOMRIGHT = { true, "BOTTOMRIGHT", "TOPRIGHT" }, BOTTOMLEFT = { true, "BOTTOMLEFT", "TOPLEFT" },
+    TOPRIGHT = { false, "BOTTOMRIGHT", "TOPRIGHT" }, TOPLEFT = { false, "BOTTOMLEFT", "TOPLEFT" },
+    CENTER = { false, "BOTTOM", "TOP" },
+}
+
+-- The stacked pair (THE STACK) for the count at `point`: at a bottom corner with a total, the total
+-- in the corner and the count on it; else the count in its place and the total under it. Set only
+-- when the point, the total's presence or the resolved looks (a settings pass) moved since the slot
+-- last stacked; the total's cached corner is dropped, so a switch back to a corner places it again.
+local function placeStack(b, point, lk, hasTotal)
+    local st = slotStyle[b] or {}
+    slotStyle[b] = st
+    if st.stackPoint == point and st.stacked == hasTotal and st.stackLooks == lk then return end
+    st.totalPoint, st.stackPoint, st.stacked, st.stackLooks = nil, point, hasTotal, lk
+    local inset, a = COUNT_INSET[point], STACK[point]
+    local cx, cy = inset[1] + lk.countX, inset[2] + lk.countY
+    b.count:ClearAllPoints()
+    b.total:ClearAllPoints()
+    b.total:SetJustifyH(JUSTIFY[point])
+    if hasTotal and a[1] then
+        b.total:SetPoint(point, b, point, cx + lk.totalX, cy + lk.totalY)
+        b.count:SetPoint(a[2], b.total, a[3], 0 - lk.totalX, 0 - lk.totalY)
+    else
+        b.count:SetPoint(point, b, point, cx, cy)
+        b.total:SetPoint(a[3], b.count, a[2], lk.totalX, lk.totalY)
+    end
+end
+
+local function hasTotal(b) return (b.total:GetText() or "") ~= "" end
+
 local function placeStrings(b, look)
     local point = TOTAL_POINT[look.countPoint] and look.countPoint or "BOTTOMRIGHT"
     local inset, lk = COUNT_INSET[point], counterLooks()
-    b.count:ClearAllPoints()
-    b.count:SetPoint(point, b, point, inset[1] + lk.countX, inset[2] + lk.countY)
-    placeTotal(b, point, lk)
+    if lk.stack then
+        placeStack(b, point, lk, hasTotal(b))
+    else
+        b.count:ClearAllPoints()
+        b.count:SetPoint(point, b, point, inset[1] + lk.countX, inset[2] + lk.countY)
+        placeTotal(b, point, lk)
+    end
     b.label:ClearAllPoints()
     if look.labelAbove then
         b.label:SetPoint("BOTTOM", b, "TOP", 0, 1)
@@ -795,8 +847,23 @@ function SL.New(parent)
 end
 
 -- The account total's text: the total while look.counts and the model gave one, else nothing.
+-- Under the stack (THE STACK) it reads "/N", each "/N" built once and kept (a count's strings are
+-- few; the cache is dropped past SLASH_MAX so a long session cannot grow it without bound), so a
+-- repaint allocates no more than the bare number did.
+local slashOf, slashes = {}, 0
+local SLASH_MAX = 512
+local function slashed(total)
+    local text = slashOf[total]
+    if text then return text end
+    if slashes >= SLASH_MAX then slashOf, slashes = {}, 0 end
+    text = "/" .. tostring(total)
+    slashOf[total], slashes = text, slashes + 1
+    return text
+end
+
 local function totalText(look, total)
-    return (look.counts and total) and tostring(total) or ""
+    if not (look.counts and total) then return "" end
+    return counterLooks().stack and slashed(total) or tostring(total)
 end
 
 --- Paint one slot: `itemID`'s icon, square at look.size and zoomed by look.zoom, `n` when look.counts
@@ -830,6 +897,8 @@ function SL.Recount(b, n, look, slot, total, away)
     info[b] = slot
     local st = slotStyle[b] or {}
     slotStyle[b] = st
+    -- a total that came or went on a stack places the pair again (THE STACK)
+    if counterLooks().stack and st.stacked ~= hasTotal(b) then placeStrings(b, look) end
     paintShade(b, st, n)
     paintTotalFace(b, st)
 end

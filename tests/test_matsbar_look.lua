@@ -468,9 +468,10 @@ test("mats bar: the account total sits in the corner mirrored from the count, in
     NS.SetByPath("bar.layout", "grid")
     local s = B.slotFor(E.HERB_A)
     assertEqual(s.count:GetText(), "15", "the bags count, as before")
-    assertEqual(s.total:GetText(), "35", "the account total: bags 15 + the alt's bank 20")
+    assertEqual(s.total:GetText(), "/35", "the account total: bags 15 + the alt's bank 20")
     assertTrue(s.total:GetParent() == s.count:GetParent(), "on the count's overlay, over the edge")
     assertEqual(rgba(s.total:GetTextColor()), rgba(s.count:GetTextColor()), "in the count's color (ML-01: no gold)")
+    NS.SetByPath("bar.totalPoint", "auto")   -- MS-01: the stack is the default; this checks Opposite the count
     local mirror = { BOTTOMRIGHT = "TOPRIGHT", BOTTOMLEFT = "TOPLEFT", TOPRIGHT = "BOTTOMRIGHT", TOPLEFT = "BOTTOMLEFT" }
     for count, total in pairs(mirror) do
         NS.SetByPath("bar.countPoint", count)
@@ -511,15 +512,19 @@ test("mats bar: a mat held only elsewhere is dimmed, not desaturated, its 0 gray
     assertTrue(NS.MatsBarItems.SetAlways(E.STONE, true))
     local away, held, none = B.slotFor(E.HERBS[1]), B.slotFor(E.HERB_A), B.slotFor(E.STONE)
     assertEqual(away.count:GetText(), "0")
-    assertEqual(away.total:GetText(), "4")
+    assertEqual(away.total:GetText(), "/4")
     assertFalse(away.icon:IsDesaturated(), "away: not desaturated (that means none held)")
     local shade = BAR.AWAY_SHADE
     assertEqual(rgba(away.icon:GetVertexColor()), rgba(shade, shade, shade), "away: the icon darkened")
     local gray = rgba(NS.Skin.Color(BAR.AWAY_TEXT))
-    assertEqual(rgba(away.count:GetTextColor()), gray, "away: its 0 gray")
+    local tr, tg, tb = NS.Skin.HudTextColor()
+    assertEqual(rgba(away.count:GetTextColor()), rgba(tr, tg, tb), "away: its 0 in the count's color by default (MS-01)")
+    NS.SetByPath("bar.awayGray", true)
+    away = B.slotFor(E.HERBS[1])
+    assertEqual(rgba(away.count:GetTextColor()), gray, "Gray a 0 held only elsewhere: its 0 gray")
+    assertEqual(rgba(away.icon:GetVertexColor()), rgba(shade, shade, shade), "the icon's shade either way")
     assertFalse(held.icon:IsDesaturated())
     assertEqual(rgba(held.icon:GetVertexColor()), rgba(1, 1, 1), "a mat in the bags at full brightness")
-    local tr, tg, tb = NS.Skin.HudTextColor()
     assertEqual(rgba(held.count:GetTextColor()), rgba(tr, tg, tb), "its count in hud.text")
     assertTrue(none.icon:IsDesaturated(), "an Always show mat held nowhere: desaturated, as before")
     assertEqual(none.total:GetText(), "", "with no total")
@@ -565,7 +570,8 @@ test("mats bar: the counters start on the skin, the count at 12 and the total at
     end
     assertEqual(NS.GetSetting("bar.countFontSize"), 12, "the count at today's 12")
     assertEqual(NS.GetSetting("bar.totalFontSize"), 10, "the total at today's 10")
-    assertEqual(NS.GetSetting("bar.totalPoint"), "auto", "the total's corner mirrors the count's")
+    assertEqual(NS.GetSetting("bar.totalPoint"), "stack", "the total stacks under the count (MS-01)")
+    assertEqual(NS.GetSetting("bar.awayGray"), false, "and a 0 held only elsewhere is not grayed (MS-01)")
     assertEqual(NS.SKIN_TOKENS["tc.matsTotal"], nil, "the gold token is retired")
     local s = B.slotFor(E.HERB_A)
     local hud = rgba(NS.Skin.HudTextColor())
@@ -633,6 +639,7 @@ test("mats bar: the count's X and Y nudge it; the total mirrors on auto, or sits
         local p, rel, rp, x, y = fs:GetPoint(1)
         return table.concat({ p, rel == B.slotFor(E.HERB_A) and "slot" or "other", rp, x, y }, ",")
     end
+    NS.SetByPath("bar.totalPoint", "auto")   -- MS-01: the stack is the default; this checks Opposite the count
     local s = B.slotFor(E.HERB_A)
     assertEqual(at(s.count), "BOTTOMRIGHT,slot,BOTTOMRIGHT,-2,2", "today's place")
     assertEqual(at(s.total), "TOPRIGHT,slot,TOPRIGHT,-2,-2", "auto: the mirrored corner")
@@ -653,6 +660,77 @@ test("mats bar: the count's X and Y nudge it; the total mirrors on auto, or sits
     assertFalse(NS.SetByPath("bar.totalPoint", "LEFT"), "the total's points only")
     assertFalse(NS.SetByPath("bar.countX", 21), "a nudge within 20 px")
     assertFalse(NS.SetByPath("bar.countX", 1.5), "in whole pixels")
+end)
+
+test("mats bar: by default the count stacks over \"/total\" in the count's corner; the nudges move the pair and the second line (MS-01)", function()
+    -- red under: the total left in the mirrored corner by default, a stack anchored to the slot instead
+    -- of the other line, the "/" missing (or drawn under Opposite the count), or a nudge on the wrong line
+    local B = account({ [E.HERB_A] = { Alt = { bank = 20 } } })
+    local NS = B.NS
+    NS.SetByPath("bar.layout", "grid")
+    local s = B.slotFor(E.HERB_A)
+    local function at(fs)
+        local p, rel, rp, x, y = fs:GetPoint(1)
+        local who = rel == s and "slot" or rel == s.count and "count" or rel == s.total and "total" or "other"
+        return table.concat({ p, who, rp, x, y }, ",")
+    end
+    assertEqual(s.count:GetText(), "15", "the bags count")
+    assertEqual(s.total:GetText(), "/35", "the total, after a slash")
+    assertEqual(at(s.total), "BOTTOMRIGHT,slot,BOTTOMRIGHT,-2,2", "the total in the corner")
+    assertEqual(at(s.count), "BOTTOMRIGHT,total,TOPRIGHT,0,0", "the count sits on it")
+    assertEqual(s.total:GetNumPoints(), 1, "one point each")
+    assertEqual(s.count:GetNumPoints(), 1)
+    assertTrue(NS.GetSetting("bar.countFontSize") > NS.GetSetting("bar.totalFontSize"), "the count the larger")
+    NS.SetByPath("bar.countX", 3)
+    NS.SetByPath("bar.countY", 1)
+    NS.SetByPath("bar.totalX", -2)
+    NS.SetByPath("bar.totalY", -1)
+    s = B.slotFor(E.HERB_A)
+    assertEqual(at(s.total), "BOTTOMRIGHT,slot,BOTTOMRIGHT,-1,2", "the pair moved by the count's nudge, the total by its own")
+    assertEqual(at(s.count), "BOTTOMRIGHT,total,TOPRIGHT,2,1", "so the count stays where the count's nudge put it")
+    for _, k in ipairs({ "bar.countX", "bar.countY", "bar.totalX", "bar.totalY" }) do NS.SetByPath(k, 0) end
+    NS.SetByPath("bar.countPoint", "TOPLEFT")
+    s = B.slotFor(E.HERB_A)
+    assertEqual(at(s.count), "TOPLEFT,slot,TOPLEFT,2,-2", "a top corner: the count in it")
+    assertEqual(at(s.total), "TOPLEFT,count,BOTTOMLEFT,0,0", "the total hangs under it")
+    NS.SetByPath("bar.countPoint", "CENTER")
+    s = B.slotFor(E.HERB_A)
+    assertEqual(at(s.count), "CENTER,slot,CENTER,0,0", "centered")
+    assertEqual(at(s.total), "TOP,count,BOTTOM,0,0", "the total under it")
+    NS.SetByPath("bar.countPoint", "BOTTOMRIGHT")
+    NS.SetByPath("bar.totalPoint", "auto")
+    s = B.slotFor(E.HERB_A)
+    assertEqual(s.total:GetText(), "35", "Opposite the count: the bare number, as before")
+    assertEqual(at(s.total), "TOPRIGHT,slot,TOPRIGHT,-2,-2")
+    assertEqual(at(s.count), "BOTTOMRIGHT,slot,BOTTOMRIGHT,-2,2")
+    NS.SetByPath("bar.totalPoint", "stack")
+    s = B.slotFor(E.HERB_A)
+    assertEqual(at(s.count), "BOTTOMRIGHT,total,TOPRIGHT,0,0", "back to the stack")
+end)
+
+test("mats bar: a stacked count with no total sits in its corner alone, and stacks again when a total comes back (MS-01)", function()
+    -- red under: a lone count floating a line up over an empty total, or a recount that brings a total
+    -- back leaving the two strings overlapped in the corner
+    local B = account({ [E.HERB_A] = { Alt = { bank = 20 } } })
+    local NS = B.NS
+    NS.SetByPath("bar.layout", "grid")
+    local s = B.slotFor(E.HERB_A)
+    local function at(fs)
+        local p, rel, rp, x, y = fs:GetPoint(1)
+        local who = rel == s and "slot" or rel == s.count and "count" or rel == s.total and "total" or "other"
+        return table.concat({ p, who, rp, x, y }, ",")
+    end
+    local look, info = NS.MatsBar.Look(), NS.MatsBarSlot.Info(s)
+    NS.MatsBarSlot.Recount(s, 15, look, info, nil)
+    assertEqual(s.total:GetText(), "", "no total")
+    assertEqual(at(s.count), "BOTTOMRIGHT,slot,BOTTOMRIGHT,-2,2", "the count alone in its corner")
+    NS.MatsBarSlot.Recount(s, 15, look, info, 35)
+    assertEqual(s.total:GetText(), "/35")
+    assertEqual(at(s.count), "BOTTOMRIGHT,total,TOPRIGHT,0,0", "a recount with a total stacks again")
+    NS.SetByPath("bar.account", false)
+    s = B.slotFor(E.HERB_A)
+    assertEqual(s.total:GetText(), "", "Count the whole account off: no total")
+    assertEqual(at(s.count), "BOTTOMRIGHT,slot,BOTTOMRIGHT,-2,2", "and the count in its corner, as before")
 end)
 
 test("mats bar: the Account total rows are dimmed while the account mode is off, the Bags count rows while counts are off (ML-01, Review Focus 3)", function()

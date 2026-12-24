@@ -644,7 +644,7 @@ test("test mode: Count the whole account off samples the bags-only bar", functio
     NS.ToggleTestMode()
 end)
 
-test("test mode: Linen Cloth's slot and Cloth's button carry a top-corner total", function()
+test("test mode: Linen Cloth's slot and Cloth's button carry a stacked total", function()
     -- red under: no total in the sample (the second number never drawn in test mode)
     local NS = T.enableAddon()
     NS.ToggleTestMode()
@@ -653,15 +653,15 @@ test("test mode: Linen Cloth's slot and Cloth's button carry a top-corner total"
         if NS.MatsBarSlot.Info(b).cat.key == "Cloth" then cloth = b end
     end
     assertEqual(cloth.count:GetText(), "1216", "the bags count, as before")
-    assertEqual(cloth.total:GetText(), "1358", "the account total: Linen 1350, Wool 8")
-    assertEqual((cloth.total:GetPoint(1)), "TOPRIGHT", "mirrored over the default BOTTOMRIGHT count")
+    assertEqual(cloth.total:GetText(), "/1358", "the account total: Linen 1350, Wool 8")
+    assertEqual((cloth.total:GetPoint(1)), "BOTTOMRIGHT", "stacked under the default BOTTOMRIGHT count (MS-01)")
     cloth:__fire("OnEnter")
     local linen
     for _, sl in ipairs(NS.MatsBarBar.FlyoutSlots()) do
         if NS.MatsBarSlot.Info(sl).itemID == 2589 then linen = sl end
     end
     assertEqual(linen.count:GetText(), "1208", "Linen's bags count")
-    assertEqual(linen.total:GetText(), "1350", "and its account total")
+    assertEqual(linen.total:GetText(), "/1350", "and its account total")
     NS.ToggleTestMode()
 end)
 
@@ -686,6 +686,6 @@ test("test mode: the Herb flyout ranks two away mats after the bag mats, bank be
     local slots = NS.MatsBarBar.FlyoutSlots()
     local vr = slots[8].icon:GetVertexColor()
     assertEqual(vr, shade, "an away mat wears the away shade")
-    assertEqual(slots[8].total:GetText(), "6", "Wild Steelbloom: 6 in the bank")
+    assertEqual(slots[8].total:GetText(), "/6", "Wild Steelbloom: 6 in the bank")
     NS.ToggleTestMode()
 end)
