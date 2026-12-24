@@ -425,7 +425,7 @@ plan's M4, and CARD with its M5.
   Layout Grid → Buttons before wrap, Wrap grows and the whole Flyout block (its heading too) are gone,
   Sort the grid appears, and Scale is still drawn once, last on the tab; Layout Bar → they are back,
   Sort the grid is gone, and Scale sits right after Padding (px); under Grid, Look's Flyout block is
-  gone too. Result:
+  gone too. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-19. Grow and wrap.** With five or more categories held: Bar grows Left → the first category
   is at the right end; Up and Down → one column, the first at the bottom or the top. Set Buttons
   before wrap (0 = never) to 2 → the bar breaks into lines of two, the next line below (Wrap grows Down) or above
@@ -544,18 +544,18 @@ plan's M4, and CARD with its M5.
   and, under it, smaller and in the same color as the bags count, the account total as `/N` (bags + bank + mail + auctions of this character and every
   alt) on the bottom edge (Total position Under the count, the default, BAR-47). The total matches Loot History's Holdings tooltip summed over those places.
   The Cloth button on the bar layout shows the category's bags total and its account total the same
-  way. Switch to the grid → the same two numbers on every slot. Turn Show counts off → both go. Result:
+  way. Switch to the grid → the same two numbers on every slot. Turn Show counts off → both go. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-34. A mat held only elsewhere is dimmed** (the account-wide mats bar, MA-07; 2026-12-24 design). With a mat that sits only in the bank
   or on an alt (none in your bags) → it is on the bar, its icon darker but still in color (not gray),
   its bags count `0` in the count's own color (white under Ka0s Default, not gray; Gray a 0 held only
   elsewhere, off by default, brings the gray back, BAR-47) and its total in the count's color. Put one in your bags → the slot is at full
   brightness, the count in its normal color, without the bar re-laying. Put an Always show mat that no
   character holds on the list → its slot is fully gray (desaturated), `0`, no total, as before.
-  Result:
+  Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-35. The priority order** (the account-wide mats bar, MA-07; 2026-12-24 design). Open a flyout (or a grid row) holding bag mats, a
   bank-only mat and an alt-only mat → the bag mats come first, then the bank-only mat, then the
   alt-only one, whatever their counts. Within the bag mats, the order still follows Sort (biggest
-  stack first, by name, by quality). Result:
+  stack first, by name, by quality). Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-36. The Locations list: drag and tick** (the account-wide mats bar, MA-07; 2026-12-24 design). Mats bar > Items → the tab opens with a
   Locations section: Count the whole account (ticked), a one-line help, then eight rows with a handle
   and a box each, all ticked, in this order: Bags, Bank, Mail, Auctions, Alts' bags, Alts' banks, Alts'
@@ -564,36 +564,36 @@ plan's M4, and CARD with its M5.
   alt-only mat now comes before the bank-only mat in its flyout. Untick Bank → the bank-only mat leaves the bar and every total drops by
   what the bank held. Untick Bags → bag mats stay, their bags count unchanged, and rank after the
   other locations. Switch to Order and back → the rows are the same. In combat a drag or a box prints
-  the gray combat line and changes nothing. `/reload` → the order and ticks are kept. Result:
+  the gray combat line and changes nothing. `/reload` → the order and ticks are kept. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-37. Count the whole account off** (the account-wide mats bar, MA-07; 2026-12-24 design). Untick Count the whole account → the bar is
   exactly the bags-only bar: one number per slot, alone in its corner (no `/N` line), no totals, no dimmed mats, mats held only
   elsewhere gone, and the Locations rows dimmed, their tooltip ending "Needs Count the whole account,
   and Loot History or Syndicator." Tick it again → the totals come back. Turn the mats bar off
-  (Mats bar > General) → the Locations rows dim and say they need Show the mats bar. Result:
+  (Mats bar > General) → the Locations rows dim and say they need Show the mats bar. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-38. Without Loot History** (the account-wide mats bar, MA-07; 2026-12-24 design). Disable Ka0s Loot History (and have no Syndicator),
   `/reload` → the bar is the bags-only bar (one number, no dimming), Count the whole account still
   ticked, the Locations rows dimmed with the tooltip naming Loot History or Syndicator. No Lua error.
   With Syndicator alone installed, `/reload` → record whether the totals show (they need a Syndicator
   build offering `GetAllCharacters` and `GetByCharacterFullName`; without them the bar stays bags-only).
-  Re-enable Loot History. Result:
+  Re-enable Loot History. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-39. An alt's mail and auctions after a visit** (the account-wide mats bar, MA-07; 2026-12-24 design). On an alt, post a stack of Linen
   Cloth on the auction house and mail another to the main; log onto the main → Linen's total counts
   the alt's auction (Loot History recorded it at the alt's visit). Record whether the mail on its way
   counts before the main opens a mailbox. Open the mailbox → the mail counts (in Mail, this
   character's). Take it → the total stays the same and the bags count rises, with no `/reload` (the
-  bar follows Loot History's holdings change). Result:
+  bar follows Loot History's holdings change). Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-40. The total's corner follows Count position** (the account-wide mats bar, MA-07; 2026-12-24 design). Mats bar > Look > Bags count > Count
   position (with Account total > Total position set to Opposite the count, the old default): Bottom right → the total at top right; Bottom left → top left; Top right → bottom
   right; Top left → bottom left; Center → the total along the top edge, centered. The two numbers never
   overlap, at Icon size 24 and at 64. Switch skins → the total stays in the count's color (the new skin's
   HUD text color) and the away `0` stays in the count's color (gray only with Gray a 0 held only
-  elsewhere on). Result:
+  elsewhere on). Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-41. The total in the count's color** (the look design, ML-01; 2026-12-24 design). On a fresh
   profile with Count the whole account on and Loot History enabled → every slot's account total draws
   in the same color as its bags count (the skin's HUD text color, white under Ka0s Default), no gold
   anywhere; the total is smaller (10 against the count's 12). The away `0` draws in the count's color
   too (not gray). Switch to every
-  shipped skin → the two numbers change color together and always match. Result:
+  shipped skin → the two numbers change color together and always match. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-42. The counters' Font blocks** (the look design, ML-01). Mats bar > Look > Bags count: Font,
   Font size, Font color beside Use class color, Font flags, Font shadow, then Use the skin's font, Use
   the skin's color and Use the skin's shadow (all three ticked); then Count position and X offset (px)
@@ -604,7 +604,7 @@ plan's M4, and CARD with its M5.
   then untick Use the skin's shadow and tick Font shadow → the outline and the shadow show on the
   bags counts only. Do the same on Account total → only the totals change. Each shows on the bar's
   category buttons, the flyout's slots and the grid alike, and in test mode (`/tc test`). Switch skins
-  → a picked face, size and color stay; the rows still on the skin follow it. Result:
+  → a picked face, size and color stay; the rows still on the skin follow it. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-43. The counters' places** (the look design, ML-01). Bags count > X offset (px) 5 → every bags
   count moves 5 px right (under the default Under the count its `/N` line moves with it, BAR-47); Y
   offset (px) -5 → 5 px down; back to 0 → its old place. Account total >
@@ -614,7 +614,7 @@ plan's M4, and CARD with its M5.
   size 24 and 64 the numbers stay on their icon. Turn Show counts off → both blocks dim and both
   numbers go. Untick Count the whole account (or run without Loot History and Syndicator) → the
   Account total rows dim and no total draws; the Bags count rows
-  stay live. Result:
+  stay live. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-44. The shared slot border and background** (the look design, ML-02). Mats bar > Look > Slots:
   Slot border color (The border color below), then Border style, Border thickness (px, 0 = the skin's),
   Border color beside Use class color, Use the skin's border and Use the skin's color (both ticked),
@@ -632,7 +632,7 @@ plan's M4, and CARD with its M5.
   size 24 with Border thickness 16 the icon still keeps half its slot; pick blue → a blue frame; Use
   class color → your class's color at the swatch's opacity; drag the swatch's opacity to 0 → the frame
   goes and the icon fills its slot again.
-  Switch skins → the picked edge and fill stay, the rows still on the skin follow it. Result:
+  Switch skins → the picked edge and fill stay, the rows still on the skin follow it. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-45. The flyout's own backdrop and border** (the look design, ML-03). Mats bar > Look > Flyout
   on the bar layout: Give the flyout its own backdrop and border (unticked), then Flyout backdrop,
   Backdrop color with its Use class color and Use the skin's color, Flyout border, Border color with its
@@ -642,14 +642,14 @@ plan's M4, and CARD with its M5.
   look. Untick Flyout backdrop → the flyout has no fill while the bar keeps its. Untick the switch →
   the flyout is back on the bar's look, the flyout's rows kept for next time. Layout Grid → the Look
   tab's Flyout block is gone. With the switch on, under WoW Default with the flyout's thickness 0 → its tooltip border
-  draws and Flyout border reads ticked and dimmed, as Bar border does. Result:
+  draws and Flyout border reads ticked and dimmed, as Bar border does. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-46. The look through a skin switch and a reload** (the look design, ML-01 to ML-03). With a
   picked counter face and color, a custom slot edge and fill, and the flyout's own look on, switch
   through every shipped skin with a flyout open → the counters, the slot edges and fills, and the
   flyout's backdrop all repaint at once, picked values kept, the rows on the skin following it, no
   stale color left on any slot. `/reload` → everything as left. Press the Mats bar page's Defaults and
   accept → the counters, the slots and the flyout are back to the fresh-profile look (BAR-41, BAR-44).
-  No Lua error throughout. Result:
+  No Lua error throughout. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-47. The stacked counters** (the stacked counters, MS-01; [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md)).
   On a fresh profile with Count the whole account on and Loot History enabled → every slot shows its
   bags count over `/total` at the bottom right: the total (`/26`) on the icon's bottom edge, the count
@@ -666,7 +666,7 @@ plan's M4, and CARD with its M5.
   Untick Count the whole account → each count sits alone in its corner, no `/` line; tick it again →
   the stack returns without a `/reload`. Bags count > Gray a 0 held only elsewhere (unticked, dimmed
   while the account mode is off) → tick it → the away `0`s turn gray, their icons unchanged; untick →
-  white again. `/reload` → as left. No Lua error. Result:
+  white again. `/reload` → as left. No Lua error. Result: pass (owner, WoW Forever, 2026-12-24).
 
 ## Mats tree
 
@@ -1302,7 +1302,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   under the bags counts as `/N` (Linen Cloth's `1208` over `/1350`, the Cloth button's too), and Herb's flyout lists Wild
   Steelbloom (bank only) and Kingsblood (alt only) with darker icons and white `0`s (not gray) after the bag mats, Wild
   Steelbloom first, then the grayed Stranglekelp last. Untick Count the whole account → the sample is
-  the bags-only one: no totals, the two away mats gone. `/tc test` off. Result:
+  the bags-only one: no totals, the two away mats gone. `/tc test` off. Result: pass (owner, WoW Forever, 2026-12-24).
 
 ## Diagnostics
 
