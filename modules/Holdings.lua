@@ -8,9 +8,9 @@ local _, NS = ...
 -- and every surface reads the bags alone as before. BagSync was dropped by the owner: it publishes
 -- no API, and its SavedVariables are library-stack-§6's to keep out of.
 --
--- WHAT COUNTS (H:Elsewhere, the recipe list's): the current character's bank, and every other character's bags, bank and mail; never
--- equipped gear, auction listings, a guild bank or the warband/account bank. The current
--- character's bags are NS.Counts' (never counted twice). Syndicator is asked for the connected
+-- WHAT COUNTS (H:Elsewhere, the recipe list's): the current character's bank, and every other
+-- character's bags, bank and mail; never equipped gear, auction listings, a guild bank or the
+-- warband/account bank. The current character's bags are NS.Counts' (never counted twice). Syndicator is asked for the connected
 -- realms; Loot History splits no realm on WoW Forever (a holder is a bare name), so every Loot
 -- History holder counts.
 --
@@ -186,10 +186,8 @@ end
 local CURRENT = { bank = "bank", mail = "mail", auctions = "auctions" }
 local ALT = { bags = "altBags", bank = "altBank", mail = "altMail", auctions = "altAuctions" }
 
--- Loot History: Holders, HolderInfo and Holdings per holder (the stored ledger, its containers
--- bags / bank / mail / auctions counted, equipped and tabs never). The warband and an unreadable
--- holder are skipped (the latter may be the current character). nil when it cannot enumerate.
--- One Loot History holder's items into `out`; the warband and an unreadable holder add nothing.
+-- One Loot History holder's items into `out`; the warband and an unreadable holder (it may be the
+-- current character) add nothing.
 local function addLootHistoryHolder(out, api, holder)
     local okInfo, info = pcall(api.HolderInfo, holder)
     if not okInfo or type(info) ~= "table" or info.isWarband then return end
@@ -203,6 +201,8 @@ local function addLootHistoryHolder(out, api, holder)
     end
 end
 
+-- Loot History: Holders, HolderInfo and Holdings per holder (the stored ledger, its containers
+-- bags / bank / mail / auctions counted, equipped and tabs never). nil when it cannot enumerate.
 local function accountFromLootHistory(api)
     if type(api.Holders) ~= "function" or type(api.Holdings) ~= "function" then return nil end
     local ok, holders = pcall(api.Holders)
