@@ -56,6 +56,9 @@ Its round 2 (the counters' font and place, the slots' border and background, the
 owner request 2026-12-24) is
 [docs/superpowers/specs/2026-12-24-matsbar-look-design.md](superpowers/specs/2026-12-24-matsbar-look-design.md),
 built from [docs/superpowers/plans/2026-12-24-matsbar-look.md](superpowers/plans/2026-12-24-matsbar-look.md).
+Its round 3 (the counters stacked, the count over "/total", no gray 0; owner request 2026-12-24) is
+[docs/superpowers/specs/2026-12-24-matsbar-stack-design.md](superpowers/specs/2026-12-24-matsbar-stack-design.md),
+built from [docs/superpowers/plans/2026-12-24-matsbar-stack.md](superpowers/plans/2026-12-24-matsbar-stack.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.
