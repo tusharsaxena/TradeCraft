@@ -662,7 +662,7 @@ Total.
 - mats bar: the grid keeps its slots through a bag change of counts alone
 - mats bar: a category button shows the category's bags total and its account total; a category held only elsewhere is dimmed
 
-### test_matsbar_look.lua (37)
+### test_matsbar_look.lua (39)
 
 - mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
 - mats bar: the bar's backdrop paints bar.bg and bar.border
@@ -684,6 +684,8 @@ Total.
 - mats bar: the counters start on the skin, the count at 12 and the total at 10, both in hud.text (ML-01, Review Focus 1)
 - mats bar: a picked font, size, color, flags or shadow styles its own counter only (ML-01)
 - mats bar: the count's X and Y nudge it; the total mirrors on auto, or sits at a fixed point with its own nudge (ML-01)
+- mats bar: by default the count stacks over "/total" in the count's corner; the nudges move the pair and the second line (MS-01)
+- mats bar: a stacked count with no total sits in its corner alone, and stacks again when a total comes back (MS-01)
 - mats bar: the Account total rows are dimmed while the account mode is off, the Bags count rows while counts are off (ML-01, Review Focus 3)
 - mats bar: a counter's face is set only when its look changed (ML-01, PF-TC-01)
 - schema: the slot look is a composed Border block and a composed background color pair, defaults from the tree (ML-02)
@@ -980,7 +982,7 @@ Total.
 - test mode: never draws the player's real name or realm (LibKa0s#138)
 - test mode: the bar sample carries account totals, each category's account the sum of its items' totals
 - test mode: Count the whole account off samples the bags-only bar
-- test mode: Linen Cloth's slot and Cloth's button carry a top-corner total
+- test mode: Linen Cloth's slot and Cloth's button carry a stacked total
 - test mode: the Herb flyout ranks two away mats after the bag mats, bank before alt
 
 ### test_announce.lua (8)
@@ -1250,7 +1252,7 @@ Total.
 | test_prices.lua | 6 |
 | test_matsbar.lua | 47 |
 | test_matsbar_layout.lua | 20 |
-| test_matsbar_look.lua | 37 |
+| test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 19 |
@@ -1285,4 +1287,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1015** |
+| **Total** | **1017** |

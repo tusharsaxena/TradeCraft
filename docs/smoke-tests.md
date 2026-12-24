@@ -16,7 +16,7 @@ free number in its theme, and a retired number is never reused.
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..20 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20) |
-| BAR-1..46 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46) |
+| BAR-1..47 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46); the stacked counters, the count over "/total" (BAR-47) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
@@ -540,14 +540,15 @@ plan's M4, and CARD with its M5.
   the boxes and handles follow. No Lua error. Result:
 - **BAR-33. Two numbers on every slot** (the account-wide mats bar, MA-07; 2026-12-24 design). With Ka0s Loot History enabled, on a character
   holding some Linen Cloth in its bags and more in its bank (and an alt holding some too, captured by
-  Loot History), `/reload` → Linen Cloth's slot shows the bags count at its usual corner (bottom right)
-  and, smaller and in the same color as the bags count, the account total (bags + bank + mail + auctions of this character and every
-  alt) at the top right. The total matches Loot History's Holdings tooltip summed over those places.
+  Loot History), `/reload` → Linen Cloth's slot shows the bags count near its usual corner (bottom right)
+  and, under it, smaller and in the same color as the bags count, the account total as `/N` (bags + bank + mail + auctions of this character and every
+  alt) on the bottom edge (Total position Under the count, the default, BAR-47). The total matches Loot History's Holdings tooltip summed over those places.
   The Cloth button on the bar layout shows the category's bags total and its account total the same
   way. Switch to the grid → the same two numbers on every slot. Turn Show counts off → both go. Result:
 - **BAR-34. A mat held only elsewhere is dimmed** (the account-wide mats bar, MA-07; 2026-12-24 design). With a mat that sits only in the bank
   or on an alt (none in your bags) → it is on the bar, its icon darker but still in color (not gray),
-  its bags count `0` in gray and its total in the count's color. Put one in your bags → the slot is at full
+  its bags count `0` in the count's own color (white under Ka0s Default, not gray; Gray a 0 held only
+  elsewhere, off by default, brings the gray back, BAR-47) and its total in the count's color. Put one in your bags → the slot is at full
   brightness, the count in its normal color, without the bar re-laying. Put an Always show mat that no
   character holds on the list → its slot is fully gray (desaturated), `0`, no total, as before.
   Result:
@@ -565,7 +566,7 @@ plan's M4, and CARD with its M5.
   other locations. Switch to Order and back → the rows are the same. In combat a drag or a box prints
   the gray combat line and changes nothing. `/reload` → the order and ticks are kept. Result:
 - **BAR-37. Count the whole account off** (the account-wide mats bar, MA-07; 2026-12-24 design). Untick Count the whole account → the bar is
-  exactly the bags-only bar: one number per slot, no totals, no dimmed mats, mats held only
+  exactly the bags-only bar: one number per slot, alone in its corner (no `/N` line), no totals, no dimmed mats, mats held only
   elsewhere gone, and the Locations rows dimmed, their tooltip ending "Needs Count the whole account,
   and Loot History or Syndicator." Tick it again → the totals come back. Turn the mats bar off
   (Mats bar > General) → the Locations rows dim and say they need Show the mats bar. Result:
@@ -582,14 +583,16 @@ plan's M4, and CARD with its M5.
   character's). Take it → the total stays the same and the bags count rises, with no `/reload` (the
   bar follows Loot History's holdings change). Result:
 - **BAR-40. The total's corner follows Count position** (the account-wide mats bar, MA-07; 2026-12-24 design). Mats bar > Look > Bags count > Count
-  position (Account total > Total position on Opposite the count): Bottom right → the total at top right; Bottom left → top left; Top right → bottom
+  position (with Account total > Total position set to Opposite the count, the old default): Bottom right → the total at top right; Bottom left → top left; Top right → bottom
   right; Top left → bottom left; Center → the total along the top edge, centered. The two numbers never
   overlap, at Icon size 24 and at 64. Switch skins → the total stays in the count's color (the new skin's
-  HUD text color) and the away `0` stays gray. Result:
+  HUD text color) and the away `0` stays in the count's color (gray only with Gray a 0 held only
+  elsewhere on). Result:
 - **BAR-41. The total in the count's color** (the look design, ML-01; 2026-12-24 design). On a fresh
   profile with Count the whole account on and Loot History enabled → every slot's account total draws
   in the same color as its bags count (the skin's HUD text color, white under Ka0s Default), no gold
-  anywhere; the total is smaller (10 against the count's 12). The away `0` stays gray. Switch to every
+  anywhere; the total is smaller (10 against the count's 12). The away `0` draws in the count's color
+  too (not gray). Switch to every
   shipped skin → the two numbers change color together and always match. Result:
 - **BAR-42. The counters' Font blocks** (the look design, ML-01). Mats bar > Look > Bags count: Font,
   Font size, Font color beside Use class color, Font flags, Font shadow, then Use the skin's font, Use
@@ -603,7 +606,8 @@ plan's M4, and CARD with its M5.
   category buttons, the flyout's slots and the grid alike, and in test mode (`/tc test`). Switch skins
   → a picked face, size and color stay; the rows still on the skin follow it. Result:
 - **BAR-43. The counters' places** (the look design, ML-01). Bags count > X offset (px) 5 → every bags
-  count moves 5 px right; Y offset (px) -5 → 5 px down; back to 0 → its old place. Account total >
+  count moves 5 px right (under the default Under the count its `/N` line moves with it, BAR-47); Y
+  offset (px) -5 → 5 px down; back to 0 → its old place. Account total >
   Total position Opposite the count with Count position Bottom right → the total at top right (BAR-40);
   Total position Bottom left → the total at bottom left whatever Count position says; Top, Bottom and
   Center place it along that edge or in the middle; its X and Y offset move it from there. At Icon
@@ -646,6 +650,23 @@ plan's M4, and CARD with its M5.
   stale color left on any slot. `/reload` → everything as left. Press the Mats bar page's Defaults and
   accept → the counters, the slots and the flyout are back to the fresh-profile look (BAR-41, BAR-44).
   No Lua error throughout. Result:
+- **BAR-47. The stacked counters** (the stacked counters, MS-01; [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md)).
+  On a fresh profile with Count the whole account on and Loot History enabled → every slot shows its
+  bags count over `/total` at the bottom right: the total (`/26`) on the icon's bottom edge, the count
+  just above it in the larger font (12 against 10), both white under Ka0s Default. A mat held only
+  elsewhere → its `0` is white too, its icon still darker (not gray). A mat whose bags hold all you own
+  → `9` over `/9`, the second line still shown. The category buttons, the flyout and the grid all draw
+  the pair. Mats bar > Look > Account total > Total position reads Under the count; pick Opposite the
+  count → the total moves to the top right as a bare number (no `/`); pick Bottom left → it sits there,
+  bare; back to Under the count → the stack returns. Bags count > Count position Top right → the count
+  in the top corner with `/total` under it; Center → the pair in the middle, the count over the total;
+  Bottom left → the stack at bottom left, both left-aligned. At Icon size 24 and 64 the two lines stay
+  on their icon and never overlap. Bags count X offset (px) 5 → the whole pair moves 5 px right;
+  Account total Y offset (px) -3 → only the `/total` line moves down, the count staying where it was.
+  Untick Count the whole account → each count sits alone in its corner, no `/` line; tick it again →
+  the stack returns without a `/reload`. Bags count > Gray a 0 held only elsewhere (unticked, dimmed
+  while the account mode is off) → tick it → the away `0`s turn gray, their icons unchanged; untick →
+  white again. `/reload` → as left. No Lua error. Result:
 
 ## Mats tree
 
@@ -1277,9 +1298,9 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   with Auctionator off or never scanned too (TS-3); the line wraps whole, nothing cut. `/tc test` off.
   Result: pass (owner-marked 2026-12-17)
 - **TEST-9. The account-wide mats bar in test mode** (the account-wide mats bar, MA-07; 2026-12-24 design). With Count the whole account on
-  and no Loot History or Syndicator, `/tc test` → the sample bar shows account totals, in the count's color, in the top
-  corner (Linen Cloth's `1350` over its `1208`, the Cloth button's too), and Herb's flyout lists Wild
-  Steelbloom (bank only) and Kingsblood (alt only) dimmed with gray `0`s after the bag mats, Wild
+  and no Loot History or Syndicator, `/tc test` → the sample bar shows account totals, in the count's color, stacked
+  under the bags counts as `/N` (Linen Cloth's `1208` over `/1350`, the Cloth button's too), and Herb's flyout lists Wild
+  Steelbloom (bank only) and Kingsblood (alt only) with darker icons and white `0`s (not gray) after the bag mats, Wild
   Steelbloom first, then the grayed Stranglekelp last. Untick Count the whole account → the sample is
   the bags-only one: no totals, the two away mats gone. `/tc test` off. Result:
 
@@ -1714,3 +1735,4 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | PERF-10 | the load-time indexing notice (2026-12-23, LN-AD-TradeCraft on LibKa0s v1.140.0; Ka0sAddonsCommonTasks `docs/2026-12-23-LOAD_NOTICES/`, branch `feat/2026-12-23-load-notices`) | the Announce host, its shared jobs and the General > Master controls setting have only the headless suite behind them; which addon prints the shared ForeverDB load and recipe index first is decided in the client; owes a sign-off |
 | BAR-33..40, TEST-9 | the account-wide mats bar (2026-12-24, MA-01 to MA-07; the plan's smoke rows MA-S1..S9 numbered in their themes; [the design](superpowers/specs/2026-12-24-matsbar-account-design.md), branch `feat/2026-12-24-matsbar-account`) | the account read (Loot History's `Holders`, `HolderInfo` and `Holdings` walked whole; Syndicator's `GetAllCharacters` and `GetByCharacterFullName`, presence-guarded), the second number and its mirrored corner, the away shade, the rank order, the Locations drag list and its combat refusal, and the bar following `HOLDINGS_CHANGED` have only the headless suite behind them; whether Loot History records an alt's outgoing mail before the recipient opens a mailbox, and whether WoW Forever's Syndicator offers the enumeration, are unverified; each owes a sign-off |
 | BAR-41..46, BAR-18 | the mats bar look settings (2026-12-24, ML-01 to ML-04; round 2 of the account-wide mats bar; [the design](superpowers/specs/2026-12-24-matsbar-look-design.md), branch `feat/2026-12-24-matsbar-account`) | the counters' Font blocks and places, the total drawn in the count's color (the gold token retired), the shared slot border and background (composed by `O.BorderGroup` and `O.ColorPair`) over the library's HUD edge, and the flyout's own backdrop and border have only the headless suite behind them; a LibSharedMedia border style on a 46 px icon and the faces under Thick outline on WoW Forever are unverified. BAR-18 was reworded for the Look tab's new blocks and its Result cleared; BAR-33, BAR-34, BAR-37, BAR-40 and TEST-9 (still unsigned) now expect the total in the count's color, not gold; BAR-21 and TEST-1 only follow the Slot border color label. Each owes a sign-off |
+| BAR-47, BAR-33, BAR-34, BAR-37, BAR-40, BAR-41, BAR-43, TEST-9 | the stacked counters (2026-12-24, MS-01; [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md), branch `feat/2026-12-24-matsbar-stack`) | BAR-47 is new: the count over `/total` in the count's corner (Total position Under the count, the new default), the anchors per corner and on a recount that brings or takes a total, and Gray a 0 held only elsewhere (`bar.awayGray`, off) have only the headless suite behind them. BAR-33, BAR-34, BAR-37, BAR-40, BAR-41, BAR-43 and TEST-9 were reworded for the stacked total and the white away `0`; all were unsigned, so no Result was cleared. Each owes a sign-off |
