@@ -690,6 +690,7 @@ Total.
 - mats bar settings: the slot look's rows dim with what they govern (ML-02)
 - mats bar: at defaults every slot wears today's edge and no background (ML-02, Review Focus 1)
 - mats bar: the slot border's style, thickness and color apply to category, flyout and grid slots (ML-02)
+- mats bar: the slot's own edge sits over the library's HUD edge and under the counters (ML-REV)
 - mats bar: Item quality and Category still win the edge's color, the style and thickness the group's (ML-02, Review Focus 4)
 - mats bar: the slot border's and background's colors resolve class, then the skin, then the swatch (ML-02)
 - mats bar: a skin switch repaints the slot edge and background; a repaint sets neither again (ML-02)

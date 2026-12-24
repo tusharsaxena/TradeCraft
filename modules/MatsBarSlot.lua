@@ -13,9 +13,9 @@ local addonName, NS = ...
 -- moves the count (bar.countPoint), the label (bar.labelPoint, bar.labelText), the zoom (bar.iconZoom:
 -- the library's edge takes no zoom of its own, so the zoom loosens too) and the edge and background
 -- (THE SLOT LOOK). S.HudFont is not recorded, so the faces and colors are painted through NS.SkinPaint,
--- which repaints them after a skin switch. The count and the label sit on an overlay child frame two
--- levels over the slot, above the icon edge's holder (one level over), as ConsumableMaster's
--- MacroBarButton does, so the edge never cuts the count's outline. The backdrop is bar.bg with a
+-- which repaints them after a skin switch. The count and the label sit on an overlay child frame
+-- (C.LAYERS.LEVEL.SLOT_TEXT over the slot), above the icon edge's holder (one level over) and our own
+-- edge (SLOT_EDGE), as ConsumableMaster's MacroBarButton does, so no edge cuts the count's outline. The backdrop is bar.bg with a
 -- bar.border edge (each color through its `<color>FromSkin` companion, skinning-§6) in the border
 -- S.BarBorder answers (a real style through LibSharedMedia at its size, as ConsumableMaster's
 -- BB.BarEdge reads it; one flat physical pixel under None; a set thickness flat). The flyout wears
@@ -67,7 +67,8 @@ local addonName, NS = ...
 --
 -- THE SLOT LOOK (ML-02, the same spec): every slot, category button, flyout slot or grid slot, wears
 -- the Look tab's Slots block. The library's HUD edge (S.IconBorder, 1 px in icon.border) stays the
--- base, and an edge of ours (b.edge, on the overlay, so over the library's) draws only where the block
+-- base, and an edge of ours (b.edge, SLOT_EDGE over the slot: over the library's holder, under the
+-- counters' overlay) draws only where the block
 -- asks for something else: a style other than Solid, a thickness other than the skin's 1 px, a color
 -- other than the skin's (Use class color on, Use the skin's color off), or bar.slotBorder naming the
 -- item's quality or the category's accent, which win the color while the block keeps the style and
@@ -740,10 +741,19 @@ function SL.New(parent)
     b.icon:SetAllPoints(b)
     -- the library's HUD edge with no zoom of its own: SL.Paint sets bar.iconZoom, which may loosen
     NS.Skin.IconBorder(b.icon, { hud = true, zoom = false })
-    -- the strings' overlay: SLOT_TEXT levels over the slot, above the edge's holder (one level over)
+    -- the slot's own edge (THE SLOT LOOK): SLOT_EDGE levels over the slot, so over the library's edge
+    -- holder (one level over) and covering it, and under the strings' overlay, so a thick or styled
+    -- edge never cuts the count's or the total's outline in the corners
+    local level = tonumber(b:GetFrameLevel()) or 0
+    b.edge = CreateFrame("Frame", nil, b, "BackdropTemplate")
+    b.edge:SetFrameLevel(level + C.LAYERS.LEVEL.SLOT_EDGE)
+    b.edge:SetAllPoints(b)
+    b.edge:EnableMouse(false)
+    b.edge:Hide()
+    -- the strings' overlay: SLOT_TEXT levels over the slot, above the edge's holder and our edge
     local overlay = CreateFrame("Frame", nil, b)
     overlay:SetAllPoints(b)
-    overlay:SetFrameLevel((tonumber(b:GetFrameLevel()) or 0) + C.LAYERS.LEVEL.SLOT_TEXT)
+    overlay:SetFrameLevel(level + C.LAYERS.LEVEL.SLOT_TEXT)
     overlay:EnableMouse(false)
     b.count = overlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
@@ -753,12 +763,6 @@ function SL.New(parent)
     b.total = overlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
-    -- the slot's own edge (THE SLOT LOOK): a child of the overlay, so it sits over the library's edge
-    -- holder (one level over the slot) and covers it, and stays clear of the count
-    b.edge = CreateFrame("Frame", nil, overlay, "BackdropTemplate")
-    b.edge:SetAllPoints(b)
-    b.edge:EnableMouse(false)
-    b.edge:Hide()
     NS.SkinPaint(b, repaintSlot)
     b:SetScript("OnEnter", onEnter)
     b:SetScript("OnLeave", onLeave)

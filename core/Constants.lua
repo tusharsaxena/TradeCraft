@@ -31,8 +31,10 @@ C.MINIMAP_PATH = "global.minimap.shown"
 -- The layers table (frame-layering-§5). Every SetFrameStrata / SetFrameLevel in this addon reads it.
 -- This addon's stack, bottom to top (frame-layering-§1 tiers):
 --   T1 HUD     the mats bar (modules/MatsBar.lua), MEDIUM; its drag strip and test strip at + HANDLE;
---              a slot's count and label overlay (modules/MatsBarSlot.lua) at its slot's level
---              + SLOT_TEXT, over the icon edge's holder at + 1
+--              a slot's own edge (modules/MatsBarSlot.lua, the look design's slot border) at its
+--              slot's level + SLOT_EDGE, over the library's icon edge holder at + 1, and its count and
+--              label overlay at + SLOT_TEXT, over that edge, so a thick or styled edge never cuts the
+--              counters' outline
 --   T1 HUD     the tracker (modules/Tracker.lua), HIGH (STRATA.TRACKER, round 5b: over the Recipe
 --              tree; an accepted deviation), toplevel, raised again whenever the tree's window shows
 --   T3 popup   the mats bar's flyout (modules/MatsBarBar.lua), HIGH, one strata above the bar it
@@ -56,7 +58,7 @@ C.LAYERS = {
     -- TRACKER (round 5b, the owner): the tracker HUD at HIGH, over the Recipe tree; an accepted
     -- deviation from frame-layering-§1's T1 (docs/ARCHITECTURE.md, Documented deviations).
     STRATA = { HUD = "MEDIUM", HUD_POPUP = "HIGH", WINDOW = "HIGH", TRACKER = "HIGH", DIALOG = "DIALOG" },
-    LEVEL  = { CONTENT = 2, SLOT_TEXT = 2, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
+    LEVEL  = { CONTENT = 2, SLOT_EDGE = 2, SLOT_TEXT = 3, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
 -- The Mats bar page's category order (settings/PageMatsBar.lua), a LibKa0s-Widgets-1.0 ReorderPool: a row's

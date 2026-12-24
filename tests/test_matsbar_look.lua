@@ -844,6 +844,22 @@ test("mats bar: the slot border's style, thickness and color apply to category, 
         "Use the skin's border governs the thickness too (the skin's icon.borderSize)")
 end)
 
+test("mats bar: the slot's own edge sits over the library's HUD edge and under the counters (ML-REV)", function()
+    -- red under: the edge a child of the strings' overlay (one level over it), so a thick or styled
+    -- edge draws over the count's and the total's outline in the corners
+    local B = slotLookBar()
+    eachSlot(B, function(s, what)
+        local over = s.count:GetParent()
+        assertTrue(s.edge:GetParent() ~= over, what .. ": the edge is not a child of the strings' overlay")
+        assertTrue(s.edge:GetFrameLevel() < over:GetFrameLevel(), what .. ": the counters draw over the edge")
+        for _, child in ipairs({ s:GetChildren() }) do
+            if child ~= over and child ~= s.edge then
+                assertTrue(s.edge:GetFrameLevel() > child:GetFrameLevel(), what .. ": the edge over the library's holder")
+            end
+        end
+    end)
+end)
+
 test("mats bar: Item quality and Category still win the edge's color, the style and thickness the group's (ML-02, Review Focus 4)", function()
     -- red under: quality or category drawing the old fixed 1 px flat edge, or the swatch winning over them
     local B = slotLookBar()
