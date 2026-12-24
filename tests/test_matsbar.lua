@@ -1,14 +1,15 @@
 -- tests/test_matsbar.lua — the mats bar (the plan's M6): NS.MatsBar (modules/MatsBar.lua: the model
 -- from a bag scan, the host frame, its switch and verb, the Master controls' visibility, scale,
 -- opacity and lock, the reset position, the slot clicks and the hidden list), the slot tooltip and the
--- Mats bar settings page. Review Focus 2's "uncached item" for the bar is here. The bar, the grid and
+-- Mats bar settings page. Review Focus 2's "uncached item" for the bar is here, and MA-03's account-wide
+-- model (ranks by the Locations order, totals, away mats, HOLDINGS_CHANGED). The bar, the grid and
 -- the flyout are tests/test_matsbar_layout.lua's; the slot's look, the backdrop and the drag strip
 -- tests/test_matsbar_look.lua's. The fixture is tests/matsbar_env.lua's.
 local T = _G.TC_TEST
 local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.assertTrue, T.assertFalse
 local E = dofile("tests/matsbar_env.lua")
 local bags, HELD = E.bags, E.HELD
-local HERB_A, HERB_B, CLOTH, SWORD, keys = E.HERB_A, E.HERB_B, E.CLOTH, E.SWORD, E.keys
+local HERB_A, HERB_B, CLOTH, STONE, SWORD, keys = E.HERB_A, E.HERB_B, E.CLOTH, E.STONE, E.SWORD, E.keys
 
 -- ── the scaffold's cases: the switch, the Master controls ───────────────────────────────────
 
@@ -768,4 +769,194 @@ test("layers: every SetFrameLevel offset in core/, modules/ and settings/ names 
     end
     list:close()
     assertTrue(scanned >= 8, "the scan reads the addon's SetFrameLevel calls")
+end)
+
+-- ── the account-wide model (MA-03, docs/superpowers/specs/2026-12-24-matsbar-account-design.md) ──
+
+local H1, H2, H3, H4, H5 = E.HERBS[1], E.HERBS[2], E.HERBS[3], E.HERBS[4], E.HERBS[5]
+
+-- A bar over `slots` with Loot History holding `byItem` (tests/matsbar_env.lua's E.lootHistory).
+local function account(slots, byItem)
+    local B = bags(slots)
+    E.lootHistory(B, byItem)
+    return B
+end
+
+-- Every field of the model the layouts read, flattened, so two models compare as one string.
+local function dump(model)
+    local out = {}
+    for _, c in ipairs(model) do
+        out[#out + 1] = ("%s|%s|%s"):format(c.key, tostring(c.total), tostring(c.account))
+        for _, it in ipairs(c.items) do
+            out[#out + 1] = ("%d:%s:%s:%s:%s:%s"):format(it.itemID, tostring(it.n), tostring(it.total),
+                tostring(it.rank), tostring(it.away), tostring(it.grayed))
+        end
+    end
+    return table.concat(out, ",")
+end
+
+-- The ids of category `key`'s items in model order.
+local function idsOf(B, key)
+    local out = {}
+    for _, it in ipairs((B.cat(key) or { items = {} }).items) do out[#out + 1] = it.itemID end
+    return table.concat(out, ",")
+end
+
+local function itemOf(B, key, itemID)
+    for _, it in ipairs((B.cat(key) or { items = {} }).items) do if it.itemID == itemID then return it end end
+end
+
+-- Bags hold H1; the rest sit elsewhere, each in one location, the higher counts further down the list.
+local SPREAD = {
+    [H2] = { Me = { bank = 3 } },
+    [H3] = { Me = { auctions = 40 } },
+    [H4] = { Alt = { bags = 100 } },
+    [H5] = { Me = { mail = 2 } },
+}
+local function spread()
+    local out = {}
+    for id, per in pairs(SPREAD) do
+        out[id] = {}
+        for h, cs in pairs(per) do
+            out[id][h] = {}
+            for k, n in pairs(cs) do out[id][h][k] = n end
+        end
+    end
+    return out
+end
+
+test("mats bar: account off or no source, the model is the bags-only one (Review Focus 1)", function()
+    -- red under: totals, ranks or away flags in the model without a source, or bar.account off not
+    -- standing the account mode down
+    local B = bags(HELD)
+    local legacy = dump(B.model())
+    for _, c in ipairs(B.model()) do
+        assertEqual(c.account, nil, c.key .. ": no account total")
+        for _, it in ipairs(c.items) do
+            assertTrue(it.total == nil and it.rank == nil and it.away == nil, "no total, rank or away")
+        end
+    end
+    assertEqual(idsOf(B, "Herb"), HERB_B .. "," .. HERB_A, "most held first, as before")
+    E.lootHistory(B, { [HERB_A] = { Alt = { bank = 50 } }, [H1] = { Alt = { mail = 3 } } })
+    assertTrue(dump(B.model()) ~= legacy, "a source and the switch on: account mode")
+    assertTrue(B.NS.SetByPath("bar.account", false), "the switch off through the seam")
+    assertEqual(dump(B.model()), legacy, "the switch off: the bags-only model, field for field")
+end)
+
+test("mats bar: account mats rank by the first location in the Locations order that holds them", function()
+    -- red under: an account model sorted by count alone (the alt's 100 first), or a rank off by one
+    local B = account({ { H1, 5 } }, spread())
+    assertEqual(idsOf(B, "Herb"), table.concat({ H1, H2, H5, H3, H4 }, ","),
+        "bags, bank, mail, auctions, alts' bags")
+    local want = { [H1] = { 1, 5, 5 }, [H2] = { 2, 0, 3 }, [H5] = { 3, 0, 2 }, [H3] = { 4, 0, 40 }, [H4] = { 5, 0, 100 } }
+    for id, w in pairs(want) do
+        local it = itemOf(B, "Herb", id)
+        assertEqual(it.rank, w[1], id .. " rank")
+        assertEqual(it.n, w[2], id .. " bags")
+        assertEqual(it.total, w[3], id .. " total")
+    end
+    local names = {}
+    for i, it in ipairs(B.NS.MatsBar.SortItems(B.cat("Herb").items, "name")) do names[i] = it.itemID end
+    assertEqual(table.concat(names, ","), idsOf(B, "Herb"), "SortItems keeps the rank before the name")
+end)
+
+test("mats bar: reordering Locations reorders the ranks", function()
+    local B = account({ { H1, 5 } }, spread())
+    assertTrue(B.NS.SetByPath("bar.whereOrder",
+        { "altBags", "auctions", "bags", "bank", "mail", "altBank", "altMail", "altAuctions" }))
+    assertEqual(idsOf(B, "Herb"), table.concat({ H4, H3, H1, H2, H5 }, ","), "alts' bags first now")
+    assertEqual(itemOf(B, "Herb", H4).rank, 1)
+end)
+
+test("mats bar: an unticked location counts toward neither the total nor the rank", function()
+    -- red under: the total summing every location, or a mat held only in an unticked one still shown
+    local held = spread()
+    held[H2].Me.auctions = 10
+    local B = account({ { H1, 5 } }, held)
+    assertEqual(itemOf(B, "Herb", H2).total, 13, "bank and auctions while both are ticked")
+    assertTrue(B.NS.SetByPath("bar.where.auctions", false), "Auctions unticked through the seam")
+    assertEqual(itemOf(B, "Herb", H2).total, 3, "the bank alone")
+    assertEqual(itemOf(B, "Herb", H2).rank, 2, "ranked by the bank")
+    assertEqual(itemOf(B, "Herb", H3), nil, "a mat held only at the auction house is gone")
+    assertTrue(B.NS.SetByPath("bar.where.bank", false))
+    assertEqual(itemOf(B, "Herb", H2), nil, "and one held only in unticked locations")
+end)
+
+test("mats bar: with Bags unticked a bag mat still shows, ranked last, its bags count live (Review Focus 3)", function()
+    -- red under: a bag mat dropped with its row unticked, its bags count zeroed, or its bags in the total
+    local B = account({ { H1, 5 }, { HERB_A, 15 } }, { [HERB_A] = { Alt = { bank = 2 } } })
+    assertTrue(B.NS.SetByPath("bar.where.bags", false), "Bags unticked through the seam")
+    assertEqual(idsOf(B, "Herb"), HERB_A .. "," .. H1, "the mat held elsewhere first, the bag-only mat last")
+    local h1, a = itemOf(B, "Herb", H1), itemOf(B, "Herb", HERB_A)
+    assertEqual(h1.n, 5, "the bags count is still the live bags")
+    assertEqual(h1.total, 0, "the bags leave the total")
+    assertEqual(h1.rank, #B.NS.Constants.LOCATIONS + 1, "ranked after every ticked location")
+    assertEqual(a.n, 15)
+    assertEqual(a.total, 2, "the alt's bank alone")
+    assertEqual(B.cat("Herb").total, 20, "the category's bags total")
+    assertEqual(B.cat("Herb").account, 2, "and its account total")
+end)
+
+test("mats bar: away is true only for a mat none of is in the bags but some is elsewhere", function()
+    local held = spread()
+    held[H1] = { Alt = { bank = 7 } }
+    local B = account({ { H1, 5 } }, held)
+    local h1 = itemOf(B, "Herb", H1)
+    assertFalse(h1.away, "in the bags and elsewhere: not away")
+    assertEqual(h1.total, 12)
+    for _, id in ipairs({ H2, H3, H4, H5 }) do assertTrue(itemOf(B, "Herb", id).away == true, id .. " away") end
+end)
+
+test("mats bar: Never show hides an account mat; Always show keeps one held nowhere grayed, with no total", function()
+    -- red under: Visible asked with the bags count alone (an alt-only Always show mat grayed), or a
+    -- grayed mat given a total
+    local B = account({ { H1, 5 } }, spread())
+    local MI = B.NS.MatsBarItems
+    assertTrue(MI.SetNever(H4, true))
+    assertEqual(itemOf(B, "Herb", H4), nil, "Never show hides a mat held on an alt")
+    assertTrue(MI.SetAlways(STONE, true))
+    local stone = itemOf(B, "Stone", STONE)
+    assertTrue(stone ~= nil, "an Always show mat held nowhere is listed")
+    assertTrue(stone.grayed == true, "grayed")
+    assertEqual(stone.total, nil, "with no total")
+    assertFalse(stone.away == true, "and not away")
+    assertTrue(MI.SetAlways(H3, true))
+    local h3 = itemOf(B, "Herb", H3)
+    assertTrue(not h3.grayed and h3.away == true, "an Always show mat held at the auction house is away, not grayed")
+end)
+
+test("mats bar: a category's account total is the sum of its items' totals", function()
+    local B = account({ { H1, 5 }, { CLOTH, 8 } }, spread())
+    assertEqual(B.cat("Herb").account, 150)
+    assertEqual(B.cat("Herb").total, 5, "the bags total, as before")
+    assertEqual(B.cat("Cloth").account, 8)
+end)
+
+-- Count the lays of one layout module across `fn`.
+local function lays(NS, module, fn)
+    local real, n = NS[module].Lay, 0
+    NS[module].Lay = function(...)
+        n = n + 1
+        return real(...)
+    end
+    fn()
+    NS[module].Lay = real
+    return n
+end
+
+test("mats bar: HOLDINGS_CHANGED rescans, and recounts in place while the shape holds (Review Focus 4)", function()
+    -- red under: a bar that follows BAGS_CHANGED alone, or a memo keyed on the bag generation alone
+    local held = { [H2] = { Alt = { bank = 3 } } }
+    local B = account({ { H1, 5 }, { CLOTH, 8 } }, held)
+    local NS, MB = B.NS, B.NS.MatsBar
+    MB.SetLayout("grid")
+    B.holdingsChanged()   -- the source change's own bump settles
+    MB.Refresh()
+    assertTrue(B.slotFor(H2) ~= nil, "the alt's mat is on the grid")
+    held[H2].Alt.bank = 4
+    assertEqual(lays(NS, "MatsBarGrid", function() B.holdingsChanged() end), 0, "a new total, same shape: no lay")
+    assertEqual(itemOf(B, "Herb", H2).total, 4, "the model took the new total")
+    held[H3] = { Alt = { mail = 1 } }
+    assertEqual(lays(NS, "MatsBarGrid", function() B.holdingsChanged() end), 1, "a new mat lays the grid again")
+    assertTrue(B.slotFor(H3) ~= nil, "the alt's mailed mat is on the grid")
 end)
