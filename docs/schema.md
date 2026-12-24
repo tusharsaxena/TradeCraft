@@ -102,6 +102,15 @@ TradeCraftDB
                 hidden = {},          -- Never show: itemID = true; wins over everything
                 catOf = {},           -- category overrides: itemID = a built-in key or a custom key
                 custom = {},          -- the player's own categories: { { key = "c1", name = "..." } }
+                -- Items tab, Locations (the account-wide design, 2026-12-24)
+                account = true,       -- Count the whole account: the bank, mail, auctions and alts too,
+                                      --   while Loot History or Syndicator can enumerate the account
+                where = { bags = true, bank = true, mail = true, auctions = true,
+                          altBags = true, altBank = true, altMail = true, altAuctions = true },
+                                      -- the ticked locations (C.LOCATIONS); only a stored false unticks
+                whereOrder = { "bags", "bank", "mail", "auctions",
+                               "altBags", "altBank", "altMail", "altAuctions" },
+                                      -- their priority: a mat ranks by the first ticked one holding it
                 -- drag-only, no default: point }
     tooltip = { enabled = true, shiftDetail = true }
     shop    = { autoOpen = true, minimized = false }   -- minimized (MIN-TC): folded to its title bar
@@ -166,7 +175,15 @@ swatch's alpha; a class that does not resolve falls through to the skin, then th
 (`NS.FollowColor`, the library's ladder). The Mats bar page's Scale and
 Opacity are path-less mirrors of the Master controls' `scale` and `alpha`, written through the same
 seam, so neither has a second path. A stored order missing keys (hand-edited) still lists every category: the bar
-appends the missing ones in the default order. `char.known` is
+appends the missing ones in the default order. The account-wide mats bar's settings (the
+2026-12-24 design) are written from the Mats bar page's Items tab: `bar.account` is a bool row drawn
+there by hand, the eight `bar.where.<key>` ticks are bool rows with `skipRender`, each written by its
+box in the Locations list (`settings/LocationList.lua`'s `Toggle`), and `bar.whereOrder` is a `map` row
+written whole by that list's drop (`Move`), both through `NS.SetByPath` and both refused in combat
+(`O.RefuseInCombat`). Its check takes a list of every location key (core/Constants.lua `C.LOCATIONS`)
+exactly once; a stored list that is short or holds an unknown or repeated key (hand-edited) is
+repaired on read by `NS.MatsBar.Locations`, as `NS.MatsBar.Order` repairs `bar.order`. A box reads
+ticked unless its path stores `false`. `char.known` is
 a cache, not a setting: modules/Known.lua's `Refresh` is its one writer, it is never reset by a
 profile reset (it is per character, not per profile), and nothing is written from a linked or guild
 profession view. `char.shopping` and `char.tracked` are per-character lists, not settings: modules/
@@ -236,7 +253,10 @@ never shipped) is dropped, so the default color stands under its companion, true
 profile copied or reset afterwards carries the new keys. The other R5 rows are new keys with
 defaults and need no step, and so are R6's (`bar.mode`, `bar.always`, `bar.catOf`, `bar.custom`):
 `bar.hidden` keeps its key and shape as the Never show list (Review Focus 4). A step is idempotent against a fresh
-default profile (savedvariables-§1). `char.known` arrived with the plan's M2 as a new table with an
+default profile (savedvariables-§1). The account-wide mats bar's `bar.account`, `bar.where` and
+`bar.whereOrder` (2026-12-24) are new keys with defaults, AceDB filling them: no step, and every
+existing profile counts the whole account with all eight locations ticked in the default order.
+`char.known` arrived with the plan's M2 as a new table with an
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never
 shipped, so the review's move of the lock from `char.trackerLocked` to the row needs none either).

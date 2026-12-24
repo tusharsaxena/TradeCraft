@@ -16,7 +16,7 @@ free number in its theme, and a retired number is never reused.
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..20 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20) |
-| BAR-1..32 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30) |
+| BAR-1..40 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
@@ -26,7 +26,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..8 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8) |
+| TEST-1..9 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9) |
 | DIAG-1..7 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -533,6 +533,54 @@ plan's M4, and CARD with its M5.
   row more, and dragging it works; remove it → the row goes. Start a drag and close the settings panel
   mid-drag → no row stays stuck to the pointer and nothing is written. Switch skins with the tab open →
   the boxes and handles follow. No Lua error. Result:
+- **BAR-33. Two numbers on every slot** (the account-wide mats bar, MA-07; 2026-12-24 design). With Ka0s Loot History enabled, on a character
+  holding some Linen Cloth in its bags and more in its bank (and an alt holding some too, captured by
+  Loot History), `/reload` → Linen Cloth's slot shows the bags count at its usual corner (bottom right)
+  and, small and gold, the account total (bags + bank + mail + auctions of this character and every
+  alt) at the top right. The total matches Loot History's Holdings tooltip summed over those places.
+  The Cloth button on the bar layout shows the category's bags total and its account total the same
+  way. Switch to the grid → the same two numbers on every slot. Turn Show counts off → both go. Result:
+- **BAR-34. A mat held only elsewhere is dimmed** (the account-wide mats bar, MA-07; 2026-12-24 design). With a mat that sits only in the bank
+  or on an alt (none in your bags) → it is on the bar, its icon darker but still in color (not gray),
+  its bags count `0` in gray and its total in gold. Put one in your bags → the slot is at full
+  brightness, the count in its normal color, without the bar re-laying. Put an Always show mat that no
+  character holds on the list → its slot is fully gray (desaturated), `0`, no gold total, as before.
+  Result:
+- **BAR-35. The priority order** (the account-wide mats bar, MA-07; 2026-12-24 design). Open a flyout (or a grid row) holding bag mats, a
+  bank-only mat and an alt-only mat → the bag mats come first, then the bank-only mat, then the
+  alt-only one, whatever their counts. Within the bag mats, the order still follows Sort (biggest
+  stack first, by name, by quality). Result:
+- **BAR-36. The Locations list: drag and tick** (the account-wide mats bar, MA-07; 2026-12-24 design). Mats bar > Items → the tab opens with a
+  Locations section: Count the whole account (ticked), a one-line help, then eight rows with a handle
+  and a box each, all ticked, in this order: Bags, Bank, Mail, Auctions, Alts' bags, Alts' banks, Alts'
+  mail, Alts' auctions. Point at a row → its hint (Mail and Auctions say "as of the last visit").
+  Drag Alts' bags above Bank → the drop renumbers the rows and the alt-only mat now comes before the
+  bank-only mat in its flyout. Untick Bank → the bank-only mat leaves the bar and every total drops by
+  what the bank held. Untick Bags → bag mats stay, their bags count unchanged, and rank after the
+  other locations. Switch to Order and back → the rows are the same. In combat a drag or a box prints
+  the gray combat line and changes nothing. `/reload` → the order and ticks are kept. Result:
+- **BAR-37. Count the whole account off** (the account-wide mats bar, MA-07; 2026-12-24 design). Untick Count the whole account → the bar is
+  exactly the bags-only bar: one number per slot, no gold totals, no dimmed mats, mats held only
+  elsewhere gone, and the Locations rows dimmed, their tooltip ending "Needs Count the whole account,
+  and Loot History or Syndicator." Tick it again → the totals come back. Turn the mats bar off
+  (Mats bar > General) → the Locations rows dim and say they need Show the mats bar. Result:
+- **BAR-38. Without Loot History** (the account-wide mats bar, MA-07; 2026-12-24 design). Disable Ka0s Loot History (and have no Syndicator),
+  `/reload` → the bar is the bags-only bar (one number, no dimming), Count the whole account still
+  ticked, the Locations rows dimmed with the tooltip naming Loot History or Syndicator. No Lua error.
+  With Syndicator alone installed, `/reload` → record whether the totals show (they need a Syndicator
+  build offering `GetAllCharacters` and `GetByCharacterFullName`; without them the bar stays bags-only).
+  Re-enable Loot History. Result:
+- **BAR-39. An alt's mail and auctions after a visit** (the account-wide mats bar, MA-07; 2026-12-24 design). On an alt, post a stack of Linen
+  Cloth on the auction house and mail another to the main; log onto the main → Linen's total counts
+  the alt's auction (Loot History recorded it at the alt's visit). Record whether the mail on its way
+  counts before the main opens a mailbox. Open the mailbox → the mail counts (in Mail, this
+  character's). Take it → the total stays the same and the bags count rises, with no `/reload` (the
+  bar follows Loot History's holdings change). Result:
+- **BAR-40. The total's corner follows Count position** (the account-wide mats bar, MA-07; 2026-12-24 design). Mats bar > Look > Slots > Count
+  position: Bottom right → the gold total at top right; Bottom left → top left; Top right → bottom
+  right; Top left → bottom left; Center → the total along the top edge, centered. The two numbers never
+  overlap, at Icon size 24 and at 64. Switch skins → the total stays gold (the skin's gold) and the
+  away `0` stays gray. Result:
 
 ## Mats tree
 
@@ -1163,6 +1211,12 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Copper Ore in a bag → the TradeCraft block's second line ends `· AH 1g 23s 45c` in the same coins,
   with Auctionator off or never scanned too (TS-3); the line wraps whole, nothing cut. `/tc test` off.
   Result: pass (owner-marked 2026-12-17)
+- **TEST-9. The account-wide mats bar in test mode** (the account-wide mats bar, MA-07; 2026-12-24 design). With Count the whole account on
+  and no Loot History or Syndicator, `/tc test` → the sample bar shows gold account totals in the top
+  corner (Linen Cloth's `1350` over its `1208`, the Cloth button's too), and Herb's flyout lists Wild
+  Steelbloom (bank only) and Kingsblood (alt only) dimmed with gray `0`s after the bag mats, Wild
+  Steelbloom first, then the grayed Stranglekelp last. Untick Count the whole account → the sample is
+  the bags-only one: no totals, the two away mats gone. `/tc test` off. Result:
 
 ## Diagnostics
 
@@ -1593,3 +1647,4 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | BADGES-9 | PL-TC-146 (2026-12-20, LibKa0s#146, branch `feat/2026-12-19-perf-loads-windows`) | ForeverDB minor 8's vendorInfo, which takes the limit from `vlim` alone and exposes the purchase stack, has only the kit's invented fixture and the headless suite behind it; which real vendors WoW Forever's ForeverDB lists with a `vlim` row is unverified; owes a sign-off |
 | TREE-36, TREE-37, BAR-31, BAR-32, WAY-7, TOOLTIP-6, DIAG-6, DIAG-7, PANEL-5, PERF-9 | the Item Search redesign and LibKa0s #140+ run (2026-12-22, IR-R-TradeCraft on LibKa0s v1.138.0; Ka0sAddonsCommonTasks `docs/2026-12-21-IS_REDESIGN_LK140/`, branch `feat/2026-12-21-is-redesign-lk140`) | the 0.08 icon crop on every icon and the zoom floor, the title bounding (#140), the first-visit fill (#160), the shared waypoint provider list and its migration (#141), the tooltip line roles (#142), the stepped diagnostics (#154) and recipe index (#158), the Full failure and the withdrawn load (#155) and the pooled Order list (#161) have only the headless suite behind them |
 | PERF-10 | the load-time indexing notice (2026-12-23, LN-AD-TradeCraft on LibKa0s v1.140.0; Ka0sAddonsCommonTasks `docs/2026-12-23-LOAD_NOTICES/`, branch `feat/2026-12-23-load-notices`) | the Announce host, its shared jobs and the General > Master controls setting have only the headless suite behind them; which addon prints the shared ForeverDB load and recipe index first is decided in the client; owes a sign-off |
+| BAR-33..40, TEST-9 | the account-wide mats bar (2026-12-24, MA-01 to MA-07; the plan's smoke rows MA-S1..S9 numbered in their themes; [the design](superpowers/specs/2026-12-24-matsbar-account-design.md), branch `feat/2026-12-24-matsbar-account`) | the account read (Loot History's `Holders`, `HolderInfo` and `Holdings` walked whole; Syndicator's `GetAllCharacters` and `GetByCharacterFullName`, presence-guarded), the second number and its mirrored corner, the away shade, the rank order, the Locations drag list and its combat refusal, and the bar following `HOLDINGS_CHANGED` have only the headless suite behind them; whether Loot History records an alt's outgoing mail before the recipient opens a mailbox, and whether WoW Forever's Syndicator offers the enumeration, are unverified; each owes a sign-off |

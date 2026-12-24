@@ -66,7 +66,8 @@ Every surface the two designs name ships, in five layers:
 - **The data core** (M2): bag counts per debounced generation (`NS.Counts`), the learned-recipe
   cache (`NS.Known`), recipe facts (`NS.RecipeFacts`), craftability with the "+N" sub-recipe
   simulation (`NS.Craft`), source classification (`NS.Classify`), the bank and alt counts read from
-  Ka0s Loot History or Syndicator (`NS.Holdings`) and the generated mat-category seed.
+  Ka0s Loot History or Syndicator (`NS.Holdings`; its account read, `AccountItems`, splits every item
+  the account holds per location for the mats bar) and the generated mat-category seed.
 - **The Professions window** (M3, M4): a mats pip on each recipe row, the Have mats filter and Add
   to shopping list and Add to tracker on the row's right-click menu (`NS.RecipeList`, R9-TC1); a source badge on each reagent of the selected recipe, its best source on hover,
   and the "Recipe tree ›" and "Add to shopping list" buttons under them (`NS.ReagentBadges`).
@@ -107,7 +108,11 @@ Every surface the two designs name ships, in five layers:
   gave the card's sections the card list's look (header bands, striped rows), the icon its item
   tooltip, the skill bar a slim pin under one caret, and the Sources list a Chance / Price column.
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
-  per bag generation (`NS.MatsBar`), deciding what shows and where through one resolver
+  per bag generation (`NS.MatsBar`), and with Count the whole account on and Loot History or
+  Syndicator answering, every mat the account holds in a ticked location once per holdings generation
+  too: each slot its bags count and, in the mirrored corner, the account total, a mat held only
+  elsewhere dimmed, and the mats ranked by the Locations list's order (`NS.MatsBar.Locations`,
+  `settings/LocationList.lua`; the account-wide design of 2026-12-24); deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
   window redo's R6), laid out and painted by the Mats bar page's General, Layout and Look tabs (R5; the General tab
   since the settings rework, `docs/settings-rework/2026-12-09/`), and draws one button per category with a flyout
@@ -141,7 +146,7 @@ layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCr
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, bank and alt holdings, known recipes, recipe facts,
 craftability, classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), the mats bar, the item tooltip's block, the
-shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table and the panel's pages.
+shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table, the panel's pages and the Mats bar page's Locations drag list (`settings/LocationList.lua`).
 
 **Library surfaces taken over (IR-R-TradeCraft, LibKa0s v1.138.0).** Every icon's art is cropped by
 LibKa0s-Core-1.0's `ICON_CROP` (0.08) through `core/CoreSetup.lua`'s seam (`NS.CropIcon`,
@@ -161,7 +166,10 @@ seam, `NS.SetByPath` (architecture-§5), over LibKa0s-Schema-1.0; the panel, the
 read the same rows. Pages: General, Recipe list, Recipe tree, Mats bar, Tooltips, Shopping and tracker,
 Profiles ([settings-panel.md](settings-panel.md)). A feature page's first tab is General where it holds
 the page's switch (Mats bar, Tooltips) and is otherwise named for what it holds (options-ui-§13, G-31);
-the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`).
+the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`). The
+account-wide mats bar adds `bar.account` (Count the whole account, default on), a tick per location
+(`bar.where.<key>`, all eight on) and their priority (`bar.whereOrder`, a `map` row), drawn first on the
+Mats bar page's Items tab; no schema step, since AceDB fills the new keys from the defaults.
 
 ## Message Bus
 
@@ -169,7 +177,9 @@ Eleven messages in one strict catalog (`NS.MSG`, `core/Bus.lua`, over LibKa0s-Bu
 so a misspelled name raises); `NS.Bus` is the same table as `NS.MSG`. One publisher target
 (`NS.bus`) sends, and every consumer registers on its own target from `NS.NewBusTarget()`, all taken
 down by the stand-down. Each message's sender, payload and subscribers are in
-[message-bus.md](message-bus.md).
+[message-bus.md](message-bus.md). The mats bar follows `HOLDINGS_CHANGED` as well as `BAGS_CHANGED`
+since the account-wide design: an alt's mail scanned or a data source come or gone recounts it in
+place, and nothing happens while its account mode is off.
 
 ## Slash Commands
 

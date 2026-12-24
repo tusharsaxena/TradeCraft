@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-959%2F959_passing-green)
+![Tests](https://img.shields.io/badge/Tests-993%2F993_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -117,6 +117,13 @@ mat for Move to category, Always show, Never show and Open the shopping list. To
 `/tc unlock`, drag the handle, then `/tc lock`; `/tc bar` turns it off and on. Its settings page
 adds a grid layout, your own categories and the category order.
 
+With **Ka0s Loot History** or Syndicator installed, the mats bar counts the whole account: the mats
+in your bank, mail and auctions and on your alts join the bar too. Each slot shows what your bags hold
+and, in small gold digits in the other corner, the account total. A mat you only hold elsewhere is
+dimmed. The Locations list on the Mats bar page's Items tab picks which places count; drag them to
+set the order the mats are listed in. Mail and auctions count as of each character's last visit to
+the mailbox or the auction house. Count the whole account turns it off.
+
 Item tooltips gain a short TradeCraft block: the best place to get the item and how many of your
 recipes use it. Hold Shift to see every source. **Add to shopping list** puts the vendor mats you
 are missing on a list, and when you talk to a vendor who sells one, the shopping list opens beside
@@ -176,9 +183,9 @@ tab turns the fade off or sets how long it takes each way.
 |---|---|
 | Does it work on Retail? | No. Its recipe and source data only exist on WoW Forever, so the game does not list it on Retail. |
 | Do I need ForeverDB? | No. Without it the marks, the Recipe tree and the mats bar still work from the recipe data and your bags. ForeverDB adds drops, nodes and vendors. |
-| Does it count my bank or my alts? | Yes, with **Ka0s Loot History** (recommended) or Syndicator installed. TradeCraft reads what they record and records nothing itself. Without either, counts are your bags only. Turn it off with Count the bank and alts on the Recipe list page. |
+| Does it count my bank or my alts? | Yes, with **Ka0s Loot History** (recommended) or Syndicator installed. TradeCraft reads what they record and records nothing itself. Without either, counts are your bags only. Turn it off with Count the bank and alts on the Recipe list page, and on the mats bar with Count the whole account on the Mats bar page's Items tab. |
 | Where is the shopping list? | It opens on its own beside a vendor who sells something on it. Any other time, type `/tc shop`, click the shop mark on the Recipe tree's title bar, or right-click a mats bar slot and pick Open the shopping list. Open at a vendor on the Shopping and tracker page stops the automatic opening. |
-| Why is the mats bar empty? | It only shows trade goods in your bags. On the Mats bar page, check the Never show list and Bar shows on the Items tab (Only my Always show list shows just that list), and When the bar shows on the General tab (On hover keeps it hidden until you point at it). |
+| Why is the mats bar empty? | It shows the trade goods in your bags, and with Loot History or Syndicator those your bank, mail, auctions and alts hold (the Locations list on the Mats bar page's Items tab). On the Mats bar page, check the Never show list and Bar shows on the Items tab (Only my Always show list shows just that list), and When the bar shows on the General tab (On hover keeps it hidden until you point at it). |
 | How do I keep a mat on the bar, hide one, or put it in another category? | Right-click its slot: Always show keeps it on the bar even at 0, Never show hides it, and Move to category files it elsewhere, one of your own categories included. The same lists are on the Mats bar page's Items tab. |
 | Where did the Mats tree go? | It is part of the Recipe tree now. Click a mat on the mats bar and the Recipe tree opens on that mat's Used in tab. In the tree, Ctrl+click a row, or pick Show where it's used from its right-click menu, to do the same. |
 | Why does Have mats dim recipes instead of hiding them? | Hiding rows means changing Blizzard's recipe list, which is not yet known to be safe on WoW Forever. Until it is, both choices dim. |

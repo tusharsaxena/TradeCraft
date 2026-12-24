@@ -151,6 +151,22 @@ the same tail.
     accent token, `tc.catHerb` ... `tc.catOther`).
 - **Items** (tab, the page's own render, `opts.tabs` keyed by the Items group; the window redo's R6,
   `settings/PageMatsBarItems.lua`):
+  - *Locations* (first; the account-wide mats bar, 2026-12-24,
+    [the design](superpowers/specs/2026-12-24-matsbar-account-design.md)): Count the whole account
+    (`bar.account`, default on; its tooltip says it adds the bank, mail, auctions and alts with the
+    account total in each slot's corner, and needs Loot History or Syndicator), then a one-line help
+    (a tick counts a location, the handle sets the priority, mail and auctions count as of each
+    character's last visit), then a drag list with one row per location in the order the bar ranks
+    them (`NS.MatsBar.Locations`): Bags, Bank, Mail, Auctions (this character), then Alts' bags,
+    Alts' banks, Alts' mail, Alts' auctions, each row the library's handle and a checkbox writing its
+    tick (`bar.where.<key>`, each hinted on hover). A drop writes the whole order (`bar.whereOrder`).
+    The list is `settings/LocationList.lua`, a port of Ka0s Item Search's Sections list on
+    LibKa0s-Widgets-1.0's ReorderPool (options-ui-§18), built once and parked with the Order tab's list
+    by the page's Park; the box and the drop each refuse in combat (`O.RefuseInCombat`) and write
+    nothing. The boxes are dimmed while the bar is off or the account count is inactive (the switch
+    off, or no source that can enumerate the account: `NS.MatsBar.AccountActive`), and their tooltip
+    ends *Needs Show the mats bar (Mats bar > General).* or *Needs Count the whole account, and Loot
+    History or Syndicator.*
   - *Which items*: Bar shows (`bar.mode`: every mat I hold, minus Never show; or only my Always show
     list), with a caption line under it.
   - *Always show* (`bar.always`, `O.IdList`: add by id, link or the name of an item in the bags; an
