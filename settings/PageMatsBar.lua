@@ -425,12 +425,15 @@ for i = 1, #POINTS do TOTAL_POINTS[#TOTAL_POINTS + 1] = POINTS[i] end
 for _, v in ipairs({ "TOP", L["Top"], "BOTTOM", L["Bottom"] }) do TOTAL_POINTS[#TOTAL_POINTS + 1] = v end
 
 -- A counter's X and Y nudge, in whole pixels either way.
+-- The count's pair says the stack moves with it (MS-01: under Under the count it does).
 local function nudgeRows(prefix, sub)
     local check = M.with(sub, { validate = M.wholeIn(-NUDGE, NUDGE) })
+    local isCount = prefix == "bar.count"
     M.slider(prefix .. "X", P.bar[prefix:sub(5) .. "X"], -NUDGE, NUDGE, 1, L["X offset (px)"],
-        L["Moves the number right (positive) or left (negative) from its place."], M.with(check, { startsLine = true }))
+        isCount and L["Moves the count right (positive) or left (negative) from its place. Under the count, the total moves with it."] or L["Moves the number right (positive) or left (negative) from its place."],
+        M.with(check, { startsLine = true }))
     M.slider(prefix .. "Y", P.bar[prefix:sub(5) .. "Y"], -NUDGE, NUDGE, 1, L["Y offset (px)"],
-        L["Moves the number up (positive) or down (negative) from its place."], check)
+        isCount and L["Moves the count up (positive) or down (negative) from its place. Under the count, the total moves with it."] or L["Moves the number up (positive) or down (negative) from its place."], check)
 end
 
 local function countsOff() return NS.GetSetting("bar.counts") ~= true end
