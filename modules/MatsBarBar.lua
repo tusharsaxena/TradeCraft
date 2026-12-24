@@ -5,7 +5,8 @@ local _, NS = ...
 -- wrapping after bar.wrapAfter buttons in bar.wrapGrow's direction (BL.Cell); and the category's FLYOUT.
 --
 -- THE FLYOUT (v0.2.0's M7, ConsumableMaster's macro-bar flyout as a look) is one frame, a child of the
--- bar (so it takes the bar's scale and opacity), on the bar's backdrop, holding every held item of the
+-- bar (so it takes the bar's scale and opacity), on the bar's backdrop (or its own, bar.flyOwnLook:
+-- ML-03, painted by NS.MatsBarSlot.FlyoutBackdrop), holding every held item of the
 -- category and nothing else: no header and no hint line (each slot's tooltip carries the hints). Up to
 -- bar.flyColumnMax items stand in one column, more in rows of bar.flyCols (BL.FlyoutLayout), in
 -- bar.flySort's order (most held, name or quality), the first nearest the button: the bottom slot when
@@ -229,7 +230,7 @@ function BL.Open(btn, cat)
     local dir = direction(btn)
     open.direction = dir
     local look = NS.MatsBar.Look()
-    NS.MatsBarSlot.Backdrop(fly)   -- the bar's backdrop and border rows
+    NS.MatsBarSlot.FlyoutBackdrop(fly)   -- the bar's backdrop and border rows, or its own (ML-03)
     fly:SetScale(flyScale())
     fly:SetSize(laySlots(cat, look, dir))
     anchor(btn, dir, look)
@@ -237,6 +238,12 @@ function BL.Open(btn, cat)
     -- a refusal is recorded for /debug and Diagnostics rather than raised; re-registering while
     -- open is idempotent, and Close's raw unregister of a refused name is harmless
     NS.SafeRegisterEvent(fly, MOUSE_DOWN, nil, NS.rejectedEvents)
+end
+
+--- Paint the open flyout's backdrop again (the bar's paint calls it after a setting change, so an
+--- open flyout takes a new look at once); a no-op while it is closed, so a closed flyout costs nothing.
+function BL.PaintBackdrop()
+    if fly and fly:IsShown() then NS.MatsBarSlot.FlyoutBackdrop(fly) end
 end
 
 --- Close the flyout (a no-op while it is closed).

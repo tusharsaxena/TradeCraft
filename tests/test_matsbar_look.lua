@@ -925,3 +925,178 @@ test("mats bar: a skin switch repaints the slot edge and background; a repaint s
     rawset(herb.edge, "SetBackdrop", nil)
     NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
 end)
+
+-- ── the flyout's own backdrop and border (ML-03, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ──
+
+-- The flyout's own rows, each beside the bar's row it mirrors (its default is that row's).
+local FLY_MIRRORS = {
+    flyBackdrop = "backdrop", flyBackdropColor = "backdropColor",
+    flyBackdropColorClassColor = "backdropColorClassColor", flyBackdropColorFromSkin = "backdropColorFromSkin",
+    flyBorder = "border", flyBorderColor = "borderColor", flyBorderColorClassColor = "borderColorClassColor",
+    flyBorderColorFromSkin = "borderColorFromSkin", flyBorderSize = "borderSize",
+}
+
+-- A frame's backdrop as one string: the shape SetBackdrop took, then the fill and edge colors.
+local function backdropOf(f)
+    local bd = f:GetBackdrop()
+    local shape = bd and table.concat({ tostring(bd.bgFile), tostring(bd.edgeFile), tostring(bd.edgeSize) }, "|")
+        or "none"
+    return shape .. " fill " .. rgba(f:GetBackdropColor()) .. " edge " .. rgba(f:GetBackdropBorderColor())
+end
+
+-- The bar with its first category's flyout opened again, so the flyout paints from the rows as they are.
+local function reopen(NS)
+    NS.MatsBarBar.Close()
+    NS.MatsBar.Icons()[1]:__fire("OnEnter")
+    return NS.MatsBarBar.Flyout()
+end
+
+test("schema: the flyout's own look is a switch and a backdrop and border block mirroring the bar's, under Look > Flyout (ML-03)", function()
+    -- red under: no rows, a default that is not the bar's (the flyout would change the moment the
+    -- player opts in), the rows under the Layout tab's Flyout, or the bar's own player class lost
+    local B = bags(HELD)
+    local NS, L = B.NS, B.NS.L
+    local P = NS.defaults.profile.bar
+    local own = NS.FindSchemaRow("bar.flyOwnLook")
+    assertTrue(own ~= nil and own.type == "bool" and own.default == false, "Give the flyout its own look: a bool, off")
+    assertEqual(P.flyOwnLook, false, "off in the tree")
+    for leaf, barLeaf in pairs(FLY_MIRRORS) do
+        local row = NS.FindSchemaRow("bar." .. leaf)
+        assertTrue(row ~= nil, "bar." .. leaf .. " is a schema row")
+        assertTrue(NS.__schemaLib.SameValue(row.default, P[barLeaf]), "bar." .. leaf .. ": the bar's default")
+        assertTrue(NS.__schemaLib.SameValue(P[leaf], P[barLeaf]), "bar." .. leaf .. ": in the tree too")
+        assertEqual(row.group, L["Look"], "bar." .. leaf .. " on the Look tab")
+        assertEqual(row.subgroup, L["Flyout"], "bar." .. leaf .. " under Flyout")
+    end
+    assertEqual(own.group, L["Look"], "the switch on the Look tab too")
+    assertEqual(NS.FindSchemaRow("bar.flyBackdropColor").classColorSource, "player", "the player's class")
+    assertEqual(NS.FindSchemaRow("bar.flyBorderColor").classColorSource, "player", "the edge's too")
+    assertFalse(NS.SetByPath("bar.flyBorderSize", 9), "a thickness within the bar's 8")
+    assertFalse(NS.SetByPath("bar.flyBackdropColor", "red"), "a color, nothing else")
+    assertEqual(NS.FindSchemaRow("bar.flyGap").group, L["Layout"], "the Layout tab's flyout rows stay where they were")
+end)
+
+test("mats bar: with its own look off the flyout wears the bar's backdrop and border byte for byte (ML-03, Review Focus 5)", function()
+    -- red under: the flyout reading its own rows while the switch is off, or a shape or color of its own
+    local B = bags(HELD)
+    local NS = B.NS
+    local bar = NS.MatsBar.Frame()
+    local fly = reopen(NS)
+    assertEqual(backdropOf(fly), backdropOf(bar), "at defaults")
+    NS.SetByPath("bar.flyBackdropColorFromSkin", false)
+    NS.SetByPath("bar.flyBackdropColor", { 1, 0, 0, 1 })
+    NS.SetByPath("bar.flyBorderSize", 5)
+    NS.SetByPath("bar.flyBorder", false)
+    fly = reopen(NS)
+    assertEqual(backdropOf(fly), backdropOf(bar), "its own rows are not read while the switch is off")
+    NS.SetByPath("bar.backdropColorFromSkin", false)
+    NS.SetByPath("bar.backdropColor", { 0, 0.5, 0, 0.7 })
+    NS.SetByPath("bar.borderSize", 3)
+    NS.SetByPath("bar.borderColorClassColor", true)
+    fly = reopen(NS)
+    assertEqual(backdropOf(fly), backdropOf(bar), "the bar's custom rows reach it")
+    NS.SetByPath("bar.backdrop", false)
+    fly = reopen(NS)
+    assertEqual(backdropOf(fly), backdropOf(bar), "and the bar's backdrop off")
+end)
+
+test("mats bar: with its own look on the flyout draws its own fill, edge, thickness, class color and skin companions, the bar unchanged (ML-03)", function()
+    -- red under: the switch moving nothing, the bar repainted in the flyout's rows, a class color
+    -- that drops the swatch's opacity, or a companion that reads the swatch
+    local B = bags(HELD)
+    local NS, m = B.NS, B.m
+    m.RAID_CLASS_COLORS = { MAGE = { r = 0.25, g = 0.78, b = 0.92 } }
+    local bar = NS.MatsBar.Frame()
+    local barLook = backdropOf(bar)
+    NS.SetByPath("bar.flyOwnLook", true)
+    local fly = reopen(NS)
+    assertEqual(backdropOf(fly), barLook, "on at defaults: the bar's look (the defaults copy the bar's)")
+    NS.SetByPath("bar.flyBackdropColor", { 1, 0, 0, 0.8 })
+    fly = reopen(NS)
+    assertEqual(rgba(fly:GetBackdropColor()), rgba(NS.Skin.Color("bar.bg")), "the swatch waits while Use the skin's color is on")
+    NS.SetByPath("bar.flyBackdropColorFromSkin", false)
+    NS.SetByPath("bar.flyBorderColorFromSkin", false)
+    NS.SetByPath("bar.flyBorderColor", { 0, 0, 1, 0.6 })
+    NS.SetByPath("bar.flyBorderSize", 4)
+    fly = reopen(NS)
+    assertEqual(rgba(fly:GetBackdropColor()), "1,0,0,0.8", "its own fill")
+    assertEqual(rgba(fly:GetBackdropBorderColor()), "0,0,1,0.6", "its own edge")
+    assertEqual(fly:GetBackdrop().edgeSize, 4, "at its own thickness")
+    assertEqual(backdropOf(bar), barLook, "the bar is unchanged")
+    NS.SetByPath("bar.flyBackdropColorClassColor", true)
+    NS.SetByPath("bar.flyBorderColorClassColor", true)
+    fly = reopen(NS)
+    assertEqual(rgba(fly:GetBackdropColor()), "0.25,0.78,0.92,0.8", "class color first, the swatch's opacity kept")
+    assertEqual(rgba(fly:GetBackdropBorderColor()), "0.25,0.78,0.92,0.6", "the edge's too")
+    assertEqual(backdropOf(bar), barLook, "and the bar still unchanged")
+    NS.SetByPath("bar.flyBorder", false)
+    fly = reopen(NS)
+    assertEqual(fly:GetBackdrop().edgeFile, nil, "its own border off: no edge on the flyout")
+    assertTrue(bar:GetBackdrop().edgeFile ~= nil, "the bar keeps its edge")
+    NS.SetByPath("bar.flyBackdrop", false)
+    fly = reopen(NS)
+    assertEqual(fly:GetBackdrop(), nil, "neither: no backdrop on the flyout")
+    NS.SetByPath("bar.flyOwnLook", false)
+    fly = reopen(NS)
+    assertEqual(backdropOf(fly), backdropOf(bar), "off again: the bar's look")
+end)
+
+test("mats bar settings: the flyout's own rows are dimmed while its own look is off (ML-03)", function()
+    -- red under: rows live with nothing to draw, the fill or edge rows live while their toggle is off,
+    -- or the bar-off dimming lost
+    local B = bags(HELD)
+    local NS = B.NS
+    local function dim(path) local row = NS.FindSchemaRow(path) return row.disabledIf(row) == true end
+    assertFalse(dim("bar.flyOwnLook"), "the switch is live")
+    for leaf in pairs(FLY_MIRRORS) do assertTrue(dim("bar." .. leaf), "bar." .. leaf .. " dimmed while off") end
+    NS.SetByPath("bar.flyOwnLook", true)
+    for leaf in pairs(FLY_MIRRORS) do assertFalse(dim("bar." .. leaf), "bar." .. leaf .. " live while on") end
+    NS.SetByPath("bar.flyBackdrop", false)
+    assertTrue(dim("bar.flyBackdropColor") and dim("bar.flyBackdropColorFromSkin"), "the fill's rows follow its toggle")
+    assertFalse(dim("bar.flyBorderColor"), "the edge's rows do not")
+    NS.SetByPath("bar.flyBorder", false)
+    assertTrue(dim("bar.flyBorderColor") and dim("bar.flyBorderSize"), "the edge's rows follow theirs")
+    NS.SetByPath("bar.flyBorder", true)
+    NS.SetByPath("bar.enabled", false)
+    assertTrue(dim("bar.flyOwnLook") and dim("bar.flyBorderSize"), "the bar off dims them all")
+    NS.SetByPath("bar.enabled", true)
+end)
+
+test("mats bar: a skin switch repaints the flyout's own look; a real skin style wins its border at thickness 0 (ML-03)", function()
+    -- red under: the flyout kept in the old skin's bar.bg, its custom color lost to the switch, or a
+    -- skin's real style read through the bar's thickness and toggle rather than the flyout's
+    local B = bags(HELD)
+    local NS = B.NS
+    lsmBorder(B)
+    NS.SetByPath("bar.flyOwnLook", true)
+    NS.SetByPath("bar.flyBorderColorFromSkin", false)
+    NS.SetByPath("bar.flyBorderColor", { 0, 0, 1, 0.6 })
+    local fly = reopen(NS)
+    NS.SetByPath("skin.skin", "midnight")
+    assertEqual(rgba(fly:GetBackdropColor()), rgba(NS.Skin.Color("bar.bg")), "the open flyout in the new skin's bar.bg")
+    assertEqual(rgba(fly:GetBackdropBorderColor()), "0,0,1,0.6", "its custom edge color survives the switch")
+    NS.SetByPath("bar.borderSize", 2)   -- the bar's set thickness is the bar's: the flyout's is still 0
+    NS.SetByPath("bar.flyBorder", false)
+    NS.SetByPath("skin.skin", "wow")
+    fly = reopen(NS)
+    assertEqual(fly:GetBackdrop().edgeFile, TOOLTIP_EDGE, "WoW Default's style wins the flyout's border")
+    local row = NS.FindSchemaRow("bar.flyBorder")
+    assertTrue(row.disabledIf(row) == true and row.skinValue(row) == true, "its toggle dimmed and ticked meanwhile")
+    assertEqual(NS.MatsBar.Frame():GetBackdrop().edgeFile, "Interface\\Buttons\\WHITE8X8", "the bar's set thickness keeps its flat edge")
+    NS.SetByPath("bar.flyBorderSize", 3)
+    fly = reopen(NS)
+    assertEqual(fly:GetBackdrop().edgeFile, nil, "a set thickness is the player's: off is off")
+    NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
+end)
+
+test("mats bar: a setting change repaints the open flyout's backdrop (ML-03)", function()
+    -- red under: an open flyout kept in its old look until it is opened again
+    local B = bags(HELD)
+    local NS = B.NS
+    local fly = reopen(NS)
+    NS.SetByPath("bar.flyOwnLook", true)
+    NS.SetByPath("bar.flyBackdropColorFromSkin", false)
+    NS.SetByPath("bar.flyBackdropColor", { 1, 0, 0, 0.8 })
+    assertTrue(fly:IsShown(), "still open")
+    assertEqual(rgba(fly:GetBackdropColor()), "1,0,0,0.8", "the open flyout takes its own fill at once")
+end)

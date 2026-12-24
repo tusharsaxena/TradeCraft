@@ -71,6 +71,9 @@ NS.defaults = {
         -- the backdrop and the border, each on or off with a color ({ r, g, b, a }: Ka0s Default's
         -- bar.bg and bar.border) and its companion (`<color>FromSkin`, true: draw the skin's bar.bg or
         -- bar.border and not the swatch; skinning-§6), and the border's thickness (0: the skin's), the
+        -- flyout's own backdrop and border (ML-03: `flyOwnLook`, off, so the flyout shares the bar's; the
+        -- `bar.fly*` block mirrors the bar's rows and copies their defaults, so opting in changes nothing
+        -- until a row moves), the
         -- alpha when not hovered (1: no fade), when the bar shows ("always", "nocombat", "hover") and
         -- its alpha in combat, the slot edge's color source ("skin": the Border block's color,
         -- "quality", "category"), the shared slot look (ML-02, O.BorderGroup over `bar.slot*`: style,
@@ -106,6 +109,11 @@ NS.defaults = {
             backdrop = true, backdropColor = { 0, 0, 0, 0.5 }, backdropColorClassColor = false, backdropColorFromSkin = true,
             border = true, borderColor = { 0, 0, 0, 1 }, borderColorClassColor = false, borderColorFromSkin = true,
             borderSize = 0,
+            flyOwnLook = false,
+            flyBackdrop = true, flyBackdropColor = { 0, 0, 0, 0.5 }, flyBackdropColorClassColor = false,
+            flyBackdropColorFromSkin = true,
+            flyBorder = true, flyBorderColor = { 0, 0, 0, 1 }, flyBorderColorClassColor = false,
+            flyBorderColorFromSkin = true, flyBorderSize = 0,
             fadeAlpha = 1, show = "always", combatAlpha = 1,
             slotBorder = "skin", iconZoom = BAR.ZOOM, counts = true, countPoint = "BOTTOMRIGHT",
             slotBorderStyle = "Solid", slotBorderSize = 0, slotBorderColor = { 0, 0, 0, 1 },

@@ -622,8 +622,14 @@ test("mats bar settings: General leads with the unheaded switch, then Visibility
     local headings = {}
     for _, v in ipairs(look) do if v:sub(1, 2) == "# " then headings[#headings + 1] = v:sub(3) end end
     assertEqual(table.concat(headings, ","),
-        table.concat({ L["Backdrop and border"], L["Slots"], L["Bags count"], L["Account total"] }, ","),
-        "Look holds four subsections: the counters' own two follow the slots (ML-01)")
+        table.concat({ L["Backdrop and border"], L["Flyout"], L["Slots"], L["Bags count"], L["Account total"] }, ","),
+        "Look holds five subsections: the flyout's own look follows the bar's (ML-03), the counters' own two the slots (ML-01)")
+    assertTrue(indexOf(look, L["Flyout backdrop"]) > indexOf(look, "# " .. L["Flyout"]), "the flyout's own rows sit under Look > Flyout")
+    NS.SetByPath("bar.layout", "grid")
+    local gridLook = drawnOrder(renderListsTab(B, L["Look"]))
+    assertEqual(indexOf(gridLook, "# " .. L["Flyout"]), nil, "the grid has no flyout: Look hides its Flyout heading (options-ui-§22)")
+    assertEqual(indexOf(gridLook, L["Flyout backdrop"]), nil, "and its rows")
+    NS.SetByPath("bar.layout", "bar")
     assertTrue(indexOf(look, L["Count position"]) > indexOf(look, "# " .. L["Bags count"]), "the count's place sits under Bags count")
     assertTrue(indexOf(look, L["Total position"]) > indexOf(look, "# " .. L["Account total"]), "the total's under Account total")
     assertTrue(indexOf(look, L["Category accents"]) > indexOf(look, L["Label size"]), "the accents follow the name rows")

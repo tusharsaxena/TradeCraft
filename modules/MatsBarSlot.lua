@@ -18,8 +18,11 @@ local addonName, NS = ...
 -- MacroBarButton does, so the edge never cuts the count's outline. The backdrop is bar.bg with a
 -- bar.border edge (each color through its `<color>FromSkin` companion, skinning-§6) in the border
 -- S.BarBorder answers (a real style through LibSharedMedia at its size, as ConsumableMaster's
--- BB.BarEdge reads it; one flat physical pixel under None; a set thickness flat). A repaint sets a
--- font or a backdrop only when what it would set changed; a skin switch sets everything again.
+-- BB.BarEdge reads it; one flat physical pixel under None; a set thickness flat). The flyout wears
+-- the same backdrop unless bar.flyOwnLook gives it its own (ML-03): then the bar.flyBackdrop* and
+-- bar.flyBorder* rows, a mirror of the bar's, are read in their place through the same paint, so the
+-- two looks can never drift apart in how they resolve. A repaint sets a font or a backdrop only when
+-- what it would set changed; a skin switch sets everything again.
 --
 -- THE TOOLTIP (owner ruling 8): an item slot shows the game's item tooltip (NS.Tooltip.ShowItem),
 -- beside the whole bar, or beside the bar and its open flyout for a flyout slot, with no TradeCraft
@@ -231,13 +234,30 @@ local function wearCounter(fs, look)
     if look.r then fs:SetTextColor(look.r, look.g, look.b, look.a) end
 end
 
+-- The rows a backdrop reads: the bar's, or the flyout's own (ML-03). Each names the fill's toggle and
+-- the edge's toggle; the color rows are `<toggle>Color` with its ClassColor and FromSkin companions,
+-- and the thickness `<edge>Size`, so the flyout's block is the bar's paths with a "fly" in front and
+-- one paint serves both.
+local BAR_ROWS = { fill = "bar.backdrop", edge = "bar.border" }
+local FLY_ROWS = { fill = "bar.flyBackdrop", edge = "bar.flyBorder" }
+
+local flyouts = setmetatable({}, { __mode = "k" })   -- frames painted as the flyout (SL.FlyoutBackdrop)
+
+-- The rows `f` reads now: the flyout's own while it is a flyout and bar.flyOwnLook is on, else the
+-- bar's, so with the switch off the flyout resolves exactly as the bar does (Review Focus 5).
+local function rowsFor(f)
+    if flyouts[f] and NS.GetSetting("bar.flyOwnLook") == true then return FLY_ROWS end
+    return BAR_ROWS
+end
+
 -- The bar border as S.BarBorder answers it (skinning-§6: style, show and size through the reader,
 -- never the stored toggle ahead of it): a thickness of 0 follows the skin's border, and a skin with a
 -- real style draws it whatever Bar border says; under None, or at a set thickness, the stored toggle
--- and thickness. Answers show, then the edge file and size to draw.
-local function borderSpec(f)
-    local set = tonumber(NS.GetSetting("bar.borderSize")) or 0
-    local show = NS.GetSetting("bar.border") == true
+-- and thickness. Read from `rows` (the bar's or the flyout's own). Answers show, then the edge file
+-- and size to draw.
+local function borderSpec(f, rows)
+    local set = tonumber(NS.GetSetting(rows.edge .. "Size")) or 0
+    local show = NS.GetSetting(rows.edge) == true
     local S = NS.Skin
     local style, size = nil, set > 0 and set or 1
     if type(S.BarBorder) == "function" then
@@ -249,11 +269,13 @@ local function borderSpec(f)
     return show, WHITE, pixels(f, size)
 end
 
---- True while a skin's real border style wins over Bar border: the thickness is 0 (the skin's) and the
---- skin states a style other than None (the settings page dims the toggle and shows it ticked).
+--- True while a skin's real border style wins over Bar border (or, with `fly`, over the flyout's own
+--- Flyout border): its thickness is 0 (the skin's) and the skin states a style other than None (the
+--- settings page dims the toggle and shows it ticked).
+--- @param fly boolean|nil the flyout's own rows (ML-03), not the bar's
 --- @return boolean
-function SL.SkinBorderWins()
-    if (tonumber(NS.GetSetting("bar.borderSize")) or 0) ~= 0 then return false end
+function SL.SkinBorderWins(fly)
+    if (tonumber(NS.GetSetting((fly and FLY_ROWS or BAR_ROWS).edge .. "Size")) or 0) ~= 0 then return false end
     local S = NS.Skin
     if type(S.BarBorder) ~= "function" then return false end
     local style, show = S.BarBorder(nil, false, 1, true)
@@ -285,15 +307,16 @@ local function backdropShape(fill, show, file, size)
 end
 
 local function paintBackdrop(f)
-    local fill = NS.GetSetting("bar.backdrop") == true
-    local show, file, size = borderSpec(f)
+    local rows = rowsFor(f)
+    local fill = NS.GetSetting(rows.fill) == true
+    local show, file, size = borderSpec(f, rows)
     local key = (fill and "fill" or "") .. "|" .. (show and (file .. ":" .. size) or "")
     if applied[f] ~= key then   -- SetBackdrop only when the shape changed; the colors are set each time
         f:SetBackdrop(backdropShape(fill, show, file, size))
         applied[f] = key
     end
-    if fill then f:SetBackdropColor(rowColor("bar.backdropColor", "bar.bg")) end
-    if show then f:SetBackdropBorderColor(rowColor("bar.borderColor", "bar.border")) end
+    if fill then f:SetBackdropColor(rowColor(rows.fill .. "Color", "bar.bg")) end
+    if show then f:SetBackdropBorderColor(rowColor(rows.edge .. "Color", "bar.border")) end
 end
 
 -- After a skin switch the shape is set again whatever the key says (the skin's paint may have reset it).
@@ -317,6 +340,16 @@ function SL.Backdrop(f)
         return NS.SkinPaint(f, repaintBackdrop)
     end
     paintBackdrop(f)
+end
+
+--- The flyout's backdrop on `f`: the bar's (SL.Backdrop) while bar.flyOwnLook is off, else its own
+--- bar.flyBackdrop* and bar.flyBorder* rows, in the same skin tokens (bar.bg, bar.border) and through
+--- the same paint, repainted after a skin switch. `f` is the flyout's BackdropTemplate frame.
+--- @param f table
+function SL.FlyoutBackdrop(f)
+    if type(f) ~= "table" then return end
+    flyouts[f] = true
+    SL.Backdrop(f)
 end
 
 -- ── the shared slot look (THE SLOT LOOK) ────────────────────────────────────────────────────

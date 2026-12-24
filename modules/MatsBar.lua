@@ -696,6 +696,7 @@ local function paint()
     local unlocked = not locked()
     frame:SetScale(NS.GetSetting("scale"))
     NS.MatsBarSlot.Backdrop(frame)   -- the backdrop and border rows
+    NS.MatsBarBar.PaintBackdrop()    -- an open flyout's too, its own rows or the bar's (ML-03)
     MB.UpdateFade()
     NS.FadeSetShown(frame, #model > 0 or unlocked or hinted)   -- THE FADE
     local on = MB.IsShown()

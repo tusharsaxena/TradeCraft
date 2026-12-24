@@ -11,12 +11,14 @@ local addonName, NS = ...
 --            grow, its column and rows, sort, scale, gap and close delay); the wrap rows and the
 --            flyout are hidden under the grid, the grid's sort under the bar (options-ui-§22)
 --   Look     backdrop and border (each on or off, a color with its Use the skin's color companion,
---            the thickness), the slots (the edge's color source, the shared slot look: a composed
+--            the thickness), the flyout's own backdrop and border (ML-03: a switch, then the same
+--            block over bar.fly*), the slots (the edge's color source, the shared slot look: a composed
 --            Border block and background pair (ML-02), zoom, Show counts, labels, the category
 --            accents), then the Bags count and the Account total, each a composed Font block and its
 --            place (ML-01)
 --
--- The border block is written here, not composed by O.BorderGroup (options-ui-§16, anti-pattern #73):
+-- The border block (the bar's and the flyout's own, one writer) is written here, not composed by
+-- O.BorderGroup (options-ui-§16, anti-pattern #73):
 -- a documented deviation (docs/ARCHITECTURE.md), because the bar draws no border-style picker and no
 -- class color, and the composer's swatch tooltip names a class-color companion the bar has not got.
 -- Each color follows the skin through its `<color>FromSkin` bool (skinning-§6), as the composer's
@@ -45,6 +47,7 @@ local Items = NS.Settings.MatsBarItems
 local GENERAL, LAYOUT, LOOK, ITEMS, ORDER_TAB = L["General"], L["Layout"], L["Look"], L["Items"], L["Order"]
 local VISIBILITY_SUB, BAR_SUB, FLYOUT_SUB = L["Visibility"], L["Bar"], L["Flyout"]
 local BORDER_SUB, SLOTS_SUB = L["Backdrop and border"], L["Slots"]
+local FLY_LOOK_SUB = FLYOUT_SUB   -- the Look tab's Flyout (ML-03): the same word, its own tab
 
 -- A mats bar change rebuilds the bar.
 local function barChanged() NS.MatsBar.ApplySettings() end
@@ -163,46 +166,85 @@ end
 
 -- Bar border under a skin whose real border style wins (thickness 0: the skin's border): the toggle
 -- reads ticked and is dimmed meanwhile, as the library's composed Show border is (compose minor 18).
-local function skinStyleWins() return NS.MatsBarSlot.SkinBorderWins() end
+-- `fly` reads the flyout's own thickness (ML-03), not the bar's.
+local function skinStyleWins(fly) return NS.MatsBarSlot.SkinBorderWins(fly) end
 
-local function borderRows(on)
-    -- Each toggle is solo and each swatch opens its own line (startsLine), so a swatch sits beside its
-    -- Use class color (options-ui-§17: immediately to its right; LibKa0s#135 S-2), and Use the skin's
-    -- color (D-4 of the settings rework) flows to the next line. The bar is no unit's, so the class is
-    -- the player's (classColorSource = "player"). Neither swatch is dimmed by its companions: under
-    -- Use class color its opacity is still read (anti-pattern #74).
-    local edge = M.with(on, { subgroup = BORDER_SUB })
-    local filled = M.with(edge, { disabledIf = offOr(settingNot("bar.backdrop", true)) })
-    M.bool("bar.backdrop", P.bar.backdrop, L["Bar backdrop"], L["Fill the bar and its flyouts behind the icons."],
-        M.with(edge, { solo = true }))
-    M.color("bar.backdropColor", P.bar.backdropColor, L["Backdrop color"],
+-- The hand-written backdrop and border block (the documented options-ui-§16 deviation), written once
+-- for the bar and once for the flyout's own look (ML-03), so the two can never drift apart. `paths`
+-- names the fill's and the edge's toggles: the color rows are `<toggle>Color` with its ClassColor and
+-- FromSkin companions and the thickness `<edge>Size`, the shape NS.MatsBarSlot paints, each default the
+-- tree's. `words` carries the two toggles' labels and tooltips, the rest of the wording being shared.
+-- `also` dims the whole block besides the bar-off half (the flyout's: while its own look is off).
+--
+-- Each toggle is solo and each swatch opens its own line (startsLine), so a swatch sits beside its Use
+-- class color (options-ui-§17: immediately to its right; LibKa0s#135 S-2), and Use the skin's color
+-- (D-4 of the settings rework) flows to the next line. The bar is no unit's, so the class is the
+-- player's (classColorSource = "player"). Neither swatch is dimmed by its companions: under Use class
+-- color its opacity is still read (anti-pattern #74).
+local function backdropBlock(edge, paths, words, also)
+    local fly = also ~= nil
+    local function dimWith(extra)
+        return offOr(function() return (also ~= nil and also() == true) or (extra ~= nil and extra() == true) end)
+    end
+    local function default(path) return P.bar[path:sub(5)] end
+    local fill, line = paths.fill, paths.edge
+    local own = M.with(edge, { disabledIf = dimWith() })
+    local filled = M.with(edge, { disabledIf = dimWith(settingNot(fill, true)) })
+    M.bool(fill, default(fill), words.fill, words.fillTip, M.with(own, { solo = true }))
+    M.color(fill .. "Color", default(fill .. "Color"), L["Backdrop color"],
         L["The backdrop's color, drawn while Use class color and Use the skin's color are off. Not read while Use class color is on, except for its opacity, which always applies."],
         M.with(filled, { startsLine = true, classColorSource = "player" }))
-    M.bool("bar.backdropColorClassColor", P.bar.backdropColorClassColor, L["Use class color"],
+    M.bool(fill .. "ColorClassColor", default(fill .. "ColorClassColor"), L["Use class color"],
         L["Draw the backdrop in your class's color, ahead of the skin's. The Backdrop color swatch's opacity still applies."],
         M.with(filled, { classColorSource = "player" }))
-    M.bool("bar.backdropColorFromSkin", P.bar.backdropColorFromSkin, L["Use the skin's color"],
+    M.bool(fill .. "ColorFromSkin", default(fill .. "ColorFromSkin"), L["Use the skin's color"],
         L["Draw the backdrop in the skin's color. The Backdrop color swatch is not read while this is on, and Use class color comes first."],
         filled)
-    M.bool("bar.border", P.bar.border, L["Bar border"],
-        L["Draw an edge around the bar and its flyouts. A skin with a border style of its own draws it while Border thickness is 0."],
-        M.with(edge, { solo = true, disabledIf = offOr(skinStyleWins),
-            skinValue = function() return skinStyleWins() or nil end }))
-    local bordered = M.with(edge, { disabledIf = offOr(function()
-        return NS.GetSetting("bar.border") ~= true and not skinStyleWins()
+    local function wins() return skinStyleWins(fly) end
+    M.bool(line, default(line), words.edge, words.edgeTip,
+        M.with(edge, { solo = true, disabledIf = dimWith(wins), skinValue = function() return wins() or nil end }))
+    local bordered = M.with(edge, { disabledIf = dimWith(function()
+        return NS.GetSetting(line) ~= true and not wins()
     end) })
-    M.color("bar.borderColor", P.bar.borderColor, L["Border color"],
+    M.color(line .. "Color", default(line .. "Color"), L["Border color"],
         L["The border's color, drawn while Use class color and Use the skin's color are off. Not read while Use class color is on, except for its opacity, which always applies."],
         M.with(bordered, { startsLine = true, classColorSource = "player" }))
-    M.bool("bar.borderColorClassColor", P.bar.borderColorClassColor, L["Use class color"],
+    M.bool(line .. "ColorClassColor", default(line .. "ColorClassColor"), L["Use class color"],
         L["Draw the border in your class's color, ahead of the skin's. The Border color swatch's opacity still applies."],
         M.with(bordered, { classColorSource = "player" }))
-    M.bool("bar.borderColorFromSkin", P.bar.borderColorFromSkin, L["Use the skin's color"],
+    M.bool(line .. "ColorFromSkin", default(line .. "ColorFromSkin"), L["Use the skin's color"],
         L["Draw the border in the skin's color. The Border color swatch is not read while this is on, and Use class color comes first."],
         bordered)
-    M.slider("bar.borderSize", P.bar.borderSize, 0, 8, 1, L["Border thickness (px, 0 = the skin's)"],
+    M.slider(line .. "Size", default(line .. "Size"), 0, 8, 1, L["Border thickness (px, 0 = the skin's)"],
         L["The border's width. 0 keeps the skin's own border."],
         M.with(bordered, { validate = M.wholeIn(0, 8) }))
+end
+
+local function borderRows(on)
+    backdropBlock(M.with(on, { subgroup = BORDER_SUB }), { fill = "bar.backdrop", edge = "bar.border" }, {
+        fill = L["Bar backdrop"], fillTip = L["Fill the bar and its flyouts behind the icons."],
+        edge = L["Bar border"],
+        edgeTip = L["Draw an edge around the bar and its flyouts. A skin with a border style of its own draws it while Border thickness is 0."],
+    })
+end
+
+-- The flyout's own look (ML-03, docs/superpowers/specs/2026-12-24-matsbar-look-design.md): a switch,
+-- then the bar's block over bar.fly*, dimmed while the switch is off, when the flyout shares the
+-- bar's backdrop and border as it always has. Its defaults copy the bar's, so opting in changes nothing
+-- until a row moves. Under Look > Flyout, hidden under the grid as the Layout tab's Flyout is
+-- (options-ui-§22); that one keeps how the flyout opens and grows.
+local function notOwnLook() return NS.GetSetting("bar.flyOwnLook") ~= true end
+
+local function flyLookRows(on)
+    local sub = M.with(on, { subgroup = FLY_LOOK_SUB, shownWhen = BAR_ONLY })   -- the grid has no flyout
+    M.bool("bar.flyOwnLook", P.bar.flyOwnLook, L["Give the flyout its own backdrop and border"],
+        L["Draw the flyout with the backdrop and border below. While this is off the flyout shares the bar's."],
+        M.with(sub, { solo = true }))
+    backdropBlock(sub, { fill = "bar.flyBackdrop", edge = "bar.flyBorder" }, {
+        fill = L["Flyout backdrop"], fillTip = L["Fill the flyout behind its icons."],
+        edge = L["Flyout border"],
+        edgeTip = L["Draw an edge around the flyout. A skin with a border style of its own draws it while Border thickness is 0."],
+    }, notOwnLook)
 end
 
 -- ── the counters (ML-01, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ─────────────
@@ -453,6 +495,7 @@ local function rows()
         flyoutRows(M.with(on, { group = LAYOUT }))
         local look = M.with(on, { group = LOOK, disabledIf = offOr() })
         borderRows(look)
+        flyLookRows(look)
         slotRows(look)
         counterRows(look)
         -- The Items tab's rows (settings/PageMatsBarItems.lua) and the category order: tables written
