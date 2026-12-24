@@ -43,7 +43,8 @@ local function layRow(i, cat, look, labelW, labelH)
     local row = { key = cat.key, label = label, items = {}, slots = {} }
     for j, it in ipairs(NS.MatsBar.SortItems(cat.items, look.sort)) do
         local s = MB.Acquire("slot")
-        NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
+        NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key },
+            it.total, it.away)
         if look.vertical then
             MB.Place(s, (i - 1) * step, labelH + (j - 1) * step)
         else
@@ -82,7 +83,8 @@ function G.Recount(model, look)
         for j, it in ipairs(NS.MatsBar.SortItems(cat.items, look.sort)) do
             local s = row and row.slots[j]
             if s then
-                NS.MatsBarSlot.Recount(s, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
+                NS.MatsBarSlot.Recount(s, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key },
+                    it.total, it.away)
             end
         end
     end

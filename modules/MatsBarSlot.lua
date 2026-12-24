@@ -39,6 +39,17 @@ local addonName, NS = ...
 -- is the client's). Without the library the degraded ContextMenu answers nil and a right-click does
 -- nothing. A grayed slot (an Always show item none of is held, count 0) is desaturated.
 --
+-- THE ACCOUNT TOTAL (MA-04, docs/superpowers/specs/2026-12-24-matsbar-account-design.md, mockup
+-- variant A): in the account mode a slot carries a second number, the total over the ticked
+-- locations, smaller and gold (C.MATS_BAR.TOTAL_SIZE, TOTAL_COLOR) on the same overlay, in the corner
+-- mirrored vertically from bar.countPoint (bottom right -> top right, top left -> bottom left; a
+-- centered count puts it along the top edge), so the two never overlap wherever the count moves. It
+-- shows while Show counts is on and the model gave a total (none outside the account mode, none for a
+-- grayed mat). A mat held only elsewhere (none in the bags, some in the total) is "away": its icon is
+-- darkened by a vertex shade and its 0 is gray, never desaturated, because desaturation already says
+-- "none held anywhere" (an Always show mat). Both colors are owner tokens (tc.matsTotal, tc.matsAway),
+-- and a skin switch repaints the total's face and the away gray with the count's.
+--
 -- What a slot shows sits in a weak-keyed side table, never on the button. Nothing here is protected:
 -- the slots are plain buttons, never a secure template.
 
@@ -63,6 +74,7 @@ local function hudFont(fs, size, color)
 end
 
 local function hudText() return NS.Skin.HudTextColor() end
+local function totalColor() return NS.Skin.Color(BAR.TOTAL_COLOR) end
 local function hudLabel() return NS.Skin.HudLabelColor() end
 
 local function labelSize() return tonumber(NS.GetSetting("bar.labelSize")) or BAR.LABEL_SIZE end
@@ -378,6 +390,40 @@ local function edgeOf(i)
 end
 
 local slotStyle = setmetatable({}, { __mode = "k" })   -- slot -> what its paint last applied
+local awayOf = setmetatable({}, { __mode = "k" })      -- slot -> true while it shows a mat held only elsewhere
+local shaded = setmetatable({}, { __mode = "k" })      -- slot -> true while its icon wears the away shade
+
+-- The away look (THE ACCOUNT TOTAL): the icon darkened by AWAY_SHADE and the count gray while away,
+-- else full brightness and the count in hud.text; desaturated only when none is held anywhere. The
+-- shade is set only when it changed (it stays on the texture through SetTexture and a skin switch), the
+-- count's color only when the away state differs from what the count wears (`st.away`; the count's
+-- face sets hud.text, so false after it), so a bar outside the account mode pays for neither.
+local function paintShade(b, st, n)
+    local away = awayOf[b] == true
+    b.icon:SetDesaturated((tonumber(n) or 0) <= 0 and not away)
+    if (shaded[b] == true) ~= away then
+        shaded[b] = away or nil
+        local v = away and BAR.AWAY_SHADE or 1
+        b.icon:SetVertexColor(v, v, v)
+    end
+    if st.away == away then return end
+    st.away = away
+    if away then
+        local r, g, bl, a = NS.Skin.Color(BAR.AWAY_TEXT)
+        if r then b.count:SetTextColor(r, g, bl, a) end
+    else
+        local r, g, bl, a = hudText()
+        if r then b.count:SetTextColor(r, g, bl, a) end
+    end
+end
+
+-- The account total's face, set the first time the slot shows a total after its last skin paint: a
+-- bar outside the account mode never pays for a face it never shows.
+local function paintTotalFace(b, st)
+    if st.total or (b.total:GetText() or "") == "" then return end
+    hudFont(b.total, BAR.TOTAL_SIZE, totalColor)
+    st.total = true
+end
 
 -- The slot's own edge, one physical pixel over the library's, shown in its quality or category color.
 -- SetBackdrop runs only when the edge first shows or its pixel size changed.
@@ -406,8 +452,11 @@ local function paintSlot(b)
     slotStyle[b] = st
     if not st.count then
         hudFont(b.count, BAR.COUNT_SIZE, hudText)
-        st.count = true
+        st.count, st.away = true, false   -- the face set the count in hud.text: an away gray is set again
     end
+    local i = info[b]
+    paintShade(b, st, i and i.n)
+    paintTotalFace(b, st)
     local key = catKey(info[b])
     local accent = key and NS.GetSetting("bar.accents") == true and SL.AccentToken(key) or "label"
     local want = labelSize() .. ":" .. accent
@@ -433,13 +482,34 @@ end
 -- Where the count sits for bar.countPoint, inset 2 px from the icon's edges.
 local COUNT_INSET = {
     BOTTOMRIGHT = { -2, 2 }, BOTTOMLEFT = { 2, 2 }, TOPRIGHT = { -2, -2 }, TOPLEFT = { 2, -2 }, CENTER = { 0, 0 },
+    TOP = { 0, -2 },
 }
+-- Where the account total sits for each count point (THE ACCOUNT TOTAL): the corner mirrored
+-- vertically, the top edge for a centered count, and its text justified toward its own edge.
+local TOTAL_POINT = {
+    BOTTOMRIGHT = "TOPRIGHT", BOTTOMLEFT = "TOPLEFT", TOPRIGHT = "BOTTOMRIGHT", TOPLEFT = "BOTTOMLEFT", CENTER = "TOP",
+}
+local JUSTIFY = { TOPRIGHT = "RIGHT", BOTTOMRIGHT = "RIGHT", TOPLEFT = "LEFT", BOTTOMLEFT = "LEFT", TOP = "CENTER" }
+
+-- The account total's corner for the count at `point`, set only when it moved since the slot's last
+-- paint (a pooled slot keeps its anchor across lays).
+local function placeTotal(b, point)
+    local st = slotStyle[b] or {}
+    slotStyle[b] = st
+    local tp = TOTAL_POINT[point]
+    if st.totalPoint == tp then return end
+    st.totalPoint = tp
+    b.total:ClearAllPoints()
+    b.total:SetPoint(tp, b, tp, COUNT_INSET[tp][1], COUNT_INSET[tp][2])
+    b.total:SetJustifyH(JUSTIFY[tp])
+end
 
 local function placeStrings(b, look)
     local point = COUNT_INSET[look.countPoint] and look.countPoint or "BOTTOMRIGHT"
     local inset = COUNT_INSET[point]
     b.count:ClearAllPoints()
     b.count:SetPoint(point, b, point, inset[1], inset[2])
+    placeTotal(b, point)
     b.label:ClearAllPoints()
     if look.labelAbove then
         b.label:SetPoint("BOTTOM", b, "TOP", 0, 1)
@@ -470,6 +540,9 @@ function SL.New(parent)
     b.count = overlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.count:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, 2)
     b.count:SetJustifyH("RIGHT")
+    -- the account total (THE ACCOUNT TOTAL), anchored and justified by SL.Paint's placeTotal in the
+    -- count's mirrored corner, so nothing is set twice here
+    b.total = overlay:CreateFontString(nil, "OVERLAY", "NumberFontNormal")
     b.label = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
     b.label:SetPoint("TOP", b, "BOTTOM", 0, -1)
     -- the slot's own edge (bar.slotBorder quality or category): a child of the overlay, so it sits
@@ -485,30 +558,43 @@ function SL.New(parent)
     return b
 end
 
+-- The account total's text: the total while look.counts and the model gave one, else nothing.
+local function totalText(look, total)
+    return (look.counts and total) and tostring(total) or ""
+end
+
 --- Paint one slot: `itemID`'s icon, square at look.size and zoomed by look.zoom, `n` when look.counts
---- at look.countPoint, no label (the bar layout writes a category's) on its side, its edge and label
---- color, and what a click on it acts on (`slot`: kind "cat" or "item", itemID, n, cat).
-function SL.Paint(b, itemID, n, look, slot)
+--- at look.countPoint, the account `total` (nil: none) in the mirrored corner, the away look while
+--- `away`, no label (the bar layout writes a category's) on its side, its edge and label color, and
+--- what a click on it acts on (`slot`: kind "cat" or "item", itemID, n, cat).
+function SL.Paint(b, itemID, n, look, slot, total, away)
     b:SetSize(look.size, look.size)
     b.icon:SetTexture((NS.MatsBar.ItemLook(itemID)))
     -- the player's zoom, floored at the library's crop at draw time (R11): a stored 0..7% draws at
     -- 8%, a looser one stands, and nothing saved is rewritten
     NS.CropIcon(b.icon, NS.IconFloor(look.zoom))
     b.count:SetText(look.counts and tostring(n) or "")
-    b.icon:SetDesaturated((tonumber(n) or 0) <= 0)   -- an Always show item none of is held
+    b.total:SetText(totalText(look, total))
+    awayOf[b] = away == true or nil
     b.label:SetText("")
     placeStrings(b, look)
     info[b] = slot
-    paintSlot(b)
+    paintSlot(b)   -- the away look, or desaturated when none is held (an Always show item)
 end
 
---- Write a new count `n` into slot `b` as last painted (PF-TC-01: a bag change that leaves the bar's
---- shape alone): the count while look.counts, the icon grayed at 0, and what a click acts on
---- (`slot`). The icon, the size, the strings' places and the edge stay as SL.Paint left them.
-function SL.Recount(b, n, look, slot)
+--- Write a new count `n` and account `total` into slot `b` as last painted (PF-TC-01: a bag or
+--- holdings change that leaves the bar's shape alone): both numbers while look.counts, the away look
+--- or the icon grayed at 0, and what a click acts on (`slot`). The icon, the size, the strings'
+--- places and the edge stay as SL.Paint left them.
+function SL.Recount(b, n, look, slot, total, away)
     b.count:SetText(look.counts and tostring(n) or "")
-    b.icon:SetDesaturated((tonumber(n) or 0) <= 0)
+    b.total:SetText(totalText(look, total))
+    awayOf[b] = away == true or nil
     info[b] = slot
+    local st = slotStyle[b] or {}
+    slotStyle[b] = st
+    paintShade(b, st, n)
+    paintTotalFace(b, st)
 end
 
 --- What a slot shows and acts on ({ kind, itemID, n, cat }), nil for a button never painted.

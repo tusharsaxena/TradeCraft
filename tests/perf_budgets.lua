@@ -86,7 +86,10 @@ local CEIL = {
     reportProbe        = { bytes = 58800, api = 76, frames = 0, lines = 75 },
     chooserFirstOpen   = { bytes = 459600, api = 157, frames = 32 },
     testModeStart      = { bytes = 5893900, api = 1354, frames = 166 },
-    flyoutFirstOpen    = { bytes = 834300, api = 490, frames = 62, rows = 15 },
+    -- 834300 -> 856000 at MA-04 (the account-wide mats bar): every slot builds a second font string, the
+    -- account total, so the flyout's 15 first-built slots pay for one more each; measured 821413 -> 839173
+    -- bytes, the API count unmoved (the total's face, shade and gray are set only when shown).
+    flyoutFirstOpen    = { bytes = 856000, api = 490, frames = 62, rows = 15 },
     flyoutReopen       = { bytes = 26900, api = 14, frames = 0, rows = 15 },
     barRelayout200     = { bytes = 340600, api = 156, frames = 0 },
     settingsItemsFirst = { bytes = 1460500, api = 139, frames = 7, widgets = 135 },

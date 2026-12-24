@@ -447,3 +447,78 @@ test("mats bar: an open flyout holds the bar's fade until it closes", function()
         assertTrue(f:GetAlpha() < 1, mode .. ": and fades once it closes")
     end
 end)
+
+-- ── the account total and the away look (MA-04, docs/superpowers/specs/2026-12-24-matsbar-account-design.md) ──
+
+-- A bar over E.HELD (Herb: Bitterleaf 15, Amberweed 30; Cloth 8) with Loot History holding `byItem`,
+-- settled so the account mode is on.
+local function account(byItem)
+    local B = bags(HELD)
+    E.lootHistory(B, byItem)
+    B.holdingsChanged()
+    B.NS.MatsBar.Refresh()
+    return B
+end
+
+test("mats bar: the account total sits in the corner mirrored from the count, gold, hidden with counts off or no total (Review Focus 5)", function()
+    -- red under: no second number, a total at a fixed corner (over a TOPLEFT count), or a total drawn
+    -- with Show counts off or without a data source
+    local B = account({ [E.HERB_A] = { Alt = { bank = 20 } } })
+    local NS = B.NS
+    NS.SetByPath("bar.layout", "grid")
+    local s = B.slotFor(E.HERB_A)
+    assertEqual(s.count:GetText(), "15", "the bags count, as before")
+    assertEqual(s.total:GetText(), "35", "the account total: bags 15 + the alt's bank 20")
+    assertTrue(s.total:GetParent() == s.count:GetParent(), "on the count's overlay, over the edge")
+    assertEqual(rgba(s.total:GetTextColor()), rgba(NS.Skin.Color(NS.Constants.MATS_BAR.TOTAL_COLOR)), "in the total's gold token")
+    local mirror = { BOTTOMRIGHT = "TOPRIGHT", BOTTOMLEFT = "TOPLEFT", TOPRIGHT = "BOTTOMRIGHT", TOPLEFT = "BOTTOMLEFT" }
+    for count, total in pairs(mirror) do
+        NS.SetByPath("bar.countPoint", count)
+        s = B.slotFor(E.HERB_A)
+        local cp = s.count:GetPoint(1)
+        local tp, rel, relPoint = s.total:GetPoint(1)
+        assertEqual(cp, count, "the count at " .. count)
+        assertTrue(tp == total and rel == s and relPoint == total, count .. ": the total at " .. total .. ", not " .. tostring(tp))
+    end
+    NS.SetByPath("bar.countPoint", "CENTER")
+    s = B.slotFor(E.HERB_A)
+    assertEqual((s.total:GetPoint(1)), "TOP", "a centered count: the total along the top edge")
+    NS.SetByPath("bar.countPoint", "BOTTOMRIGHT")
+    NS.SetByPath("bar.counts", false)
+    s = B.slotFor(E.HERB_A)
+    assertEqual(s.count:GetText(), "")
+    assertEqual(s.total:GetText(), "", "Show counts off hides the total too")
+    NS.SetByPath("bar.counts", true)
+    NS.SetByPath("bar.account", false)
+    s = B.slotFor(E.HERB_A)
+    assertEqual(s.count:GetText(), "15")
+    assertEqual(s.total:GetText(), "", "Count the whole account off: one number, as before (Review Focus 1)")
+end)
+
+test("mats bar: a mat held only elsewhere is dimmed, not desaturated, its 0 gray; one held nowhere is desaturated with no total", function()
+    -- red under: an away mat desaturated as if none were held, drawn at full brightness, or its 0 in
+    -- the count's color; a grayed mat given a total
+    local B = account({ [E.HERB_A] = { Alt = { bank = 20 } }, [E.HERBS[1]] = { Alt = { mail = 4 } } })
+    local NS, BAR = B.NS, B.NS.Constants.MATS_BAR
+    NS.SetByPath("bar.layout", "grid")
+    assertTrue(NS.MatsBarItems.SetAlways(E.STONE, true))
+    local away, held, none = B.slotFor(E.HERBS[1]), B.slotFor(E.HERB_A), B.slotFor(E.STONE)
+    assertEqual(away.count:GetText(), "0")
+    assertEqual(away.total:GetText(), "4")
+    assertFalse(away.icon:IsDesaturated(), "away: not desaturated (that means none held)")
+    local shade = BAR.AWAY_SHADE
+    assertEqual(rgba(away.icon:GetVertexColor()), rgba(shade, shade, shade), "away: the icon darkened")
+    local gray = rgba(NS.Skin.Color(BAR.AWAY_TEXT))
+    assertEqual(rgba(away.count:GetTextColor()), gray, "away: its 0 gray")
+    assertFalse(held.icon:IsDesaturated())
+    assertEqual(rgba(held.icon:GetVertexColor()), rgba(1, 1, 1), "a mat in the bags at full brightness")
+    local tr, tg, tb = NS.Skin.HudTextColor()
+    assertEqual(rgba(held.count:GetTextColor()), rgba(tr, tg, tb), "its count in hud.text")
+    assertTrue(none.icon:IsDesaturated(), "an Always show mat held nowhere: desaturated, as before")
+    assertEqual(none.total:GetText(), "", "with no total")
+    NS.SkinRepaint()
+    away = B.slotFor(E.HERBS[1])
+    assertEqual(rgba(away.count:GetTextColor()), gray, "a skin switch keeps the away 0 gray")
+    assertEqual(rgba(away.total:GetTextColor()), rgba(NS.Skin.Color(BAR.TOTAL_COLOR)), "and the total gold")
+    assertEqual(rgba(B.slotFor(E.HERB_A).count:GetTextColor()), rgba(NS.Skin.HudTextColor()), "and a held count in hud.text")
+end)

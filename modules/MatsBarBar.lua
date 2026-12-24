@@ -58,6 +58,10 @@ function BL.Cell(i, n, look)
     return col, row, per, lines
 end
 
+-- A category button's away look (the account mode, MA-04): none of the category in the bags, some of
+-- it elsewhere. Its second number is the category's account total (nil outside the account mode).
+local function catAway(cat) return cat.total == 0 and (cat.account or 0) > 0 end
+
 --- Lay `model` as one button per category (MB.Look's `look`) in the grow and wrap directions;
 --- answers the bar's width and height, its padding included.
 --- @return number, number
@@ -70,7 +74,8 @@ function BL.Lay(model, look)
     laid = {}
     for i, cat in ipairs(model) do
         local b = MB.Acquire("cat")
-        NS.MatsBarSlot.Paint(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
+        NS.MatsBarSlot.Paint(b, cat.top.itemID, cat.total, look, { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total },
+            cat.account, catAway(cat))
         b.label:SetText(look.labels and NS.MatsBarSlot.CategoryLabel(cat.key) or "")
         b.label:SetWidth(stepX)        -- one step wide, one line: never over the next button's label
         b.label:SetWordWrap(false)
@@ -92,7 +97,7 @@ function BL.Recount(model, look)
         if e then
             e.cat = cat
             NS.MatsBarSlot.Recount(e.button, cat.total, look,
-                { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total })
+                { kind = "cat", cat = cat, itemID = cat.top.itemID, n = cat.total }, cat.account, catAway(cat))
         end
     end
     BL.Reconcile()
@@ -205,7 +210,8 @@ local function laySlots(cat, look, dir)
     Pool.ReleaseAll(flyPool)
     for i, it in ipairs(items) do
         local s = Pool.Acquire(flyPool, function() return NS.MatsBarSlot.New(fly) end)
-        NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key })
+        NS.MatsBarSlot.Paint(s, it.itemID, it.n, look, { kind = "item", itemID = it.itemID, n = it.n, cat = cat.key },
+            it.total, it.away)
         placeSlot(s, dir, math.floor((i - 1) / shape.cols), (i - 1) % shape.cols, step)
     end
     local along = shape.cols * step - look.gap + 2 * BAR.FLY_PAD

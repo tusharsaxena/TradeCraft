@@ -143,6 +143,10 @@ NS.SKIN_TOKENS = {
     ["tc.catFood"]      = { default = { 1.000, 0.553, 0.349, 1 } },
     ["tc.catMagic"]     = { default = { 0.702, 0.553, 1.000, 1 } },
     ["tc.catOther"]     = { default = { 0.620, 0.620, 0.620, 1 } },
+    -- MA-04 (the account-wide mats bar, modules/MatsBarSlot.lua): a slot's account total (the mockup's
+    -- #ffd36b, the skin's gold elsewhere) and the 0 of a mat held only elsewhere (the skin's unknown gray)
+    ["tc.matsTotal"]    = { default = { 1.000, 0.827, 0.420, 1 }, follow = "sem.gold" },
+    ["tc.matsAway"]     = { default = { 0.600, 0.600, 0.600, 1 }, follow = "sem.unknown" },
 }
 
 --- A color token's components as a call site writes them: r, g, b for an opaque color and r, g,

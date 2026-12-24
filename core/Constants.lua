@@ -201,12 +201,17 @@ C.LOCATIONS = { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMa
 -- redo's R5: bar.padding, bar.labelSize, bar.flyColumnMax, bar.flyCols, bar.flyGap,
 -- bar.flyCloseDelay, bar.iconZoom), read by defaults/Profile.lua. The items (the window redo's R6,
 -- modules/MatsBarItems.lua): the most categories of the player's own the bar takes, the longest name
--- one may have, and the empty whitelist's hint line (its height and its side inset).
+-- one may have, and the empty whitelist's hint line (its height and its side inset). The account mode
+-- (MA-04, the account-wide design's Slot): the account total's size and the owner token of its gold
+-- (core/SkinSetup.lua, the mockup's #ffd36b), the vertex shade that dims a mat held only elsewhere
+-- (desaturation means none held anywhere, so it cannot say "elsewhere"), and the token of the gray its
+-- bags count of 0 takes.
 C.MATS_BAR = {
     NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_PAD = 2, COUNT_SIZE = 12, LABEL_SIZE = 10,
     FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72, ZOOM = 8,
     CUSTOM_MAX = 12, NAME_MAX = 24, HINT_H = 20, HINT_INSET = 8,
+    TOTAL_SIZE = 10, TOTAL_COLOR = "tc.matsTotal", AWAY_SHADE = 0.6, AWAY_TEXT = "tc.matsAway",
 }
 
 -- The shopping window (modules/ShoppingWindow.lua, on NS.TreeChrome since v0.2.0's M6; its title bar
