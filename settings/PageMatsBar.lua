@@ -19,8 +19,9 @@ local addonName, NS = ...
 -- Each color follows the skin through its `<color>FromSkin` bool (skinning-§6), as the composer's
 -- would; every row but Show the mats bar is dimmed while the bar is off (offOr), and its tooltip
 -- says so (options-ui-§21, Dependent rows: needsBar below).
---   Items    Locations (the account-wide count and its drag list), Bar shows, Always show, Never show, the category overrides and the player's own
---            categories (the window redo's R6): settings/PageMatsBarItems.lua's rows and tab
+--   Items    Locations (the account-wide count and its drag list), Bar shows, Always show, Never
+--            show, the category overrides and the player's own categories (the window redo's R6):
+--            settings/PageMatsBarItems.lua's rows and tab
 --   Order    the category order (bar.order, the player's own categories among the built-in ones), a
 --            drag list drawn by its own tab
 --

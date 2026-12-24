@@ -713,7 +713,6 @@ test("locations list: rows dim while the account count is inactive, and the tool
     local view = E.renderTab(B, L["Items"])
     view.labeled(L["Count the whole account"]):__fire("OnValueChanged", false)
     assertEqual(NS.GetSetting("bar.account"), false, "the switch wrote bar.account")
-    NS.Helpers.RefreshPanel(NS.Helpers.__panelFor("bar"))
     assertTrue(rows[1].check.disabled == true, "dimmed with the switch off")
     -- and with the bar off, as every editor on the tab is
     NS.SetByPath("bar.account", true)
