@@ -483,6 +483,13 @@ test("mats bar: the account total sits in the corner mirrored from the count, go
     NS.SetByPath("bar.countPoint", "CENTER")
     s = B.slotFor(E.HERB_A)
     assertEqual((s.total:GetPoint(1)), "TOP", "a centered count: the total along the top edge")
+    -- TOP is the total's place, never a count point: a stray one falls back to BOTTOMRIGHT, as before
+    local look = {}
+    for k, v in pairs(NS.MatsBar.Look()) do look[k] = v end
+    look.countPoint = "TOP"
+    NS.MatsBarSlot.Paint(s, E.HERB_A, 15, look, NS.MatsBarSlot.Info(s), 35)
+    assertEqual((s.count:GetPoint(1)), "BOTTOMRIGHT", "a stray TOP count point falls back")
+    assertEqual((s.total:GetPoint(1)), "TOPRIGHT", "and the total mirrors it")
     NS.SetByPath("bar.countPoint", "BOTTOMRIGHT")
     NS.SetByPath("bar.counts", false)
     s = B.slotFor(E.HERB_A)

@@ -479,7 +479,8 @@ function SL.EdgeColor(b)
     if c then return c[1], c[2], c[3], c[4] end
 end
 
--- Where the count sits for bar.countPoint, inset 2 px from the icon's edges.
+-- Where the count sits for bar.countPoint, inset 2 px from the icon's edges (TOP is the account
+-- total's place under a centered count, never a count point: placeStrings checks TOTAL_POINT).
 local COUNT_INSET = {
     BOTTOMRIGHT = { -2, 2 }, BOTTOMLEFT = { 2, 2 }, TOPRIGHT = { -2, -2 }, TOPLEFT = { 2, -2 }, CENTER = { 0, 0 },
     TOP = { 0, -2 },
@@ -505,7 +506,7 @@ local function placeTotal(b, point)
 end
 
 local function placeStrings(b, look)
-    local point = COUNT_INSET[look.countPoint] and look.countPoint or "BOTTOMRIGHT"
+    local point = TOTAL_POINT[look.countPoint] and look.countPoint or "BOTTOMRIGHT"
     local inset = COUNT_INSET[point]
     b.count:ClearAllPoints()
     b.count:SetPoint(point, b, point, inset[1], inset[2])
