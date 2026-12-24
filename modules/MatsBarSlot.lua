@@ -57,9 +57,11 @@ local addonName, NS = ...
 -- the skin's HUD size; a picked face draws the size as set. The color resolves class, skin (hud.text),
 -- swatch through NS.FollowColor, so at defaults both numbers draw in the count's hud.text: the gold
 -- token the total once wore (tc.matsTotal) is retired. The two looks are resolved ONCE per settings
--- pass or skin switch (counterLook, cached in `looks` until SL.Restyle or a skin repaint drops it),
--- each with a key; a slot sets a face only when its key moved since its last paint, so a repaint or a
--- recount sets none (PF-TC-01).
+-- pass (counterLook, cached in `looks` until SL.Restyle drops it), each with a key; a slot sets a face
+-- only when its key moved since its last paint, so a repaint or a recount sets none (PF-TC-01). A skin
+-- switch resolves them again for each painted slot: NS.SkinRepaint walks its targets in no set order
+-- and owns no "pass begins" hook, so each slot drops the cache before it paints, which is the only way
+-- none paints with the old skin's colors. A switch is rare and the player's own act, never a hot path.
 --
 -- What a slot shows sits in a weak-keyed side table, never on the button. Nothing here is protected:
 -- the slots are plain buttons, never a secure template.
