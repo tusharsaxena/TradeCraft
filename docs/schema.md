@@ -85,12 +85,40 @@ TradeCraftDB
                 borderColorClassColor = false,  -- true: the player's class color, the swatch's alpha kept
                 borderColorFromSkin = true,     -- true: draw the skin's bar.border
                 borderSize = 0,       -- pixels; 0 follows the skin's bar border (a real style wins over border)
+                -- Look tab, Flyout (the look design, ML-03): off, the flyout shares the bar's backdrop
+                --   and border; on, the bar.fly* block below draws (the same shape, every default the bar's)
+                flyOwnLook = false,
+                flyBackdrop = true, flyBackdropColor = { 0, 0, 0, 0.5 },
+                flyBackdropColorClassColor = false, flyBackdropColorFromSkin = true,
+                flyBorder = true, flyBorderColor = { 0, 0, 0, 1 },
+                flyBorderColorClassColor = false, flyBorderColorFromSkin = true,
+                flyBorderSize = 0,    -- 0 follows the skin's bar border, as borderSize
                 fadeAlpha = 1,        -- alpha while not hovered and no flyout open; 1 does not fade
                 show = "always",      -- always, nocombat, hover (with the Master controls' visibility)
                 combatAlpha = 1,      -- alpha in combat
-                slotBorder = "skin",  -- skin (the HUD edge), quality, category
+                -- Look tab, Slots
+                slotBorder = "skin",  -- the edge's color source: skin (the Border block's color), quality, category
+                -- the shared slot look (ML-02): O.BorderGroup over bar.slot*, every slot alike
+                slotBorderStyle = "Solid", slotBorderSize = 0,     -- a LibSharedMedia border; 0 = the skin's 1 px
+                slotBorderColor = { 0, 0, 0, 1 }, slotUseClassColorBorder = false,
+                slotBorderStyleFromSkin = true, slotBorderColorFromSkin = true,   -- the skin's icon edge
+                -- O.ColorPair: the fill behind each icon; the skin's tc.matsSlotBg is clear, so none
+                slotBg = { 0, 0, 0, 0.5 }, slotBgClassColor = false, slotBgFromSkin = true,
                 iconZoom = 8,         -- percent off each side, 8 to 25 (8 is the library's ICON_CROP)
-                counts = true, countPoint = "BOTTOMRIGHT",  -- BOTTOMRIGHT, BOTTOMLEFT, TOPRIGHT, TOPLEFT, CENTER
+                counts = true,        -- Show counts: governs both numbers
+                -- Look tab, Bags count (ML-01): O.FontGroup over bar.count*, then its place
+                countFont = "Ka0s Prototype", countFontSize = 12, countFontColor = { 1, 1, 1, 1 },
+                countUseClassColorFont = false, countFontFlags = "@skin", countFontShadow = false,
+                countFontFromSkin = true, countFontColorFromSkin = true, countFontShadowFromSkin = true,
+                countPoint = "BOTTOMRIGHT",  -- BOTTOMRIGHT, BOTTOMLEFT, TOPRIGHT, TOPLEFT, CENTER
+                countX = 0, countY = 0,      -- px nudge, -20 to 20, on top of the 2 px inset
+                -- Look tab, Account total (ML-01): the same block over bar.total*, size 10
+                totalFont = "Ka0s Prototype", totalFontSize = 10, totalFontColor = { 1, 1, 1, 1 },
+                totalUseClassColorFont = false, totalFontFlags = "@skin", totalFontShadow = false,
+                totalFontFromSkin = true, totalFontColorFromSkin = true, totalFontShadowFromSkin = true,
+                totalPoint = "auto",  -- auto (the corner mirrored vertically from the count), or a
+                                      --   corner, CENTER, TOP, BOTTOM
+                totalX = 0, totalY = 0,
                 labels = true, labelText = "name", labelPoint = "below", labelSize = 10,
                 accents = false,      -- category names in their category's accent
                 -- Items and Order tabs (the window redo's R6)
@@ -172,7 +200,16 @@ companion back on is the per-row way back to the skin. Ahead of both, each swatc
 companion (`bar.backdropColorClassColor`, `bar.borderColorClassColor`, default false,
 `classColorSource = "player"`; options-ui-§17, LibKa0s#135 S-2) draws the player's class color with the
 swatch's alpha; a class that does not resolve falls through to the skin, then the swatch
-(`NS.FollowColor`, the library's ladder). The Mats bar page's Scale and
+(`NS.FollowColor`, the library's ladder). The flyout's own block (`bar.flyOwnLook` and `bar.fly*`, the
+look design's ML-03) is the same shape, written by the same hand-written writer, and read only while
+`bar.flyOwnLook` is on; off, the flyout resolves the bar's rows byte for byte. The counters' and the
+slots' looks (ML-01, ML-02) are composed rows: `O.FontGroup` over `bar.count*` and `bar.total*`,
+`O.BorderGroup` over `bar.slot*` and `O.ColorPair` over `bar.slotBg`, reached through `NS.Helpers` and
+added with the page's fields, a check by their type and their own dimming joined to the page's. Their
+`keys` capitalize each leaf (`bar.countFontSize`, `bar.slotBorderStyle`), so no path collides with
+`bar.slotBorder`, which keeps its key and names the edge's color source. Each color resolves class,
+then skin, then swatch, so at defaults the total draws in the count's color (`hud.text`; the gold
+`tc.matsTotal` token is retired). The Mats bar page's Scale and
 Opacity are path-less mirrors of the Master controls' `scale` and `alpha`, written through the same
 seam, so neither has a second path. A stored order missing keys (hand-edited) still lists every category: the bar
 appends the missing ones in the default order. The account-wide mats bar's settings (the

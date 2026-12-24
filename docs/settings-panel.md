@@ -142,13 +142,44 @@ the same tail.
     with a real border style draws it while the thickness is 0, so Bar border reads ticked and is
     dimmed meanwhile. The border block is written by hand, not composed by `O.BorderGroup` (a register
     row in docs/ARCHITECTURE.md). A color is dimmed while its switch is off.
-  - *Slots*: Slot border (`bar.slotBorder`: the skin's HUD edge, item quality, or the category's
-    accent), Icon zoom (%) (`bar.iconZoom`, 8 to 25 off each side: 8 is the library's `ICON_CROP`, the least, and a smaller stored value draws at 8), Show counts (`bar.counts`),
-    Count position (`bar.countPoint`: a corner or the center), Show category names (`bar.labels`),
+  - *Flyout* (the look design's ML-03, [the design](superpowers/specs/2026-12-24-matsbar-look-design.md);
+    hidden under the grid, which has no flyout, options-ui-§22): Give the flyout its own backdrop and
+    border (`bar.flyOwnLook`, default off: the flyout shares the bar's), then the same hand-written
+    block over `bar.fly*`: Flyout backdrop (`bar.flyBackdrop`), Backdrop color
+    (`bar.flyBackdropColor`) with its Use class color and Use the skin's color, Flyout border
+    (`bar.flyBorder`), Border color (`bar.flyBorderColor`) with its two companions, Border thickness
+    (`bar.flyBorderSize`, 0 to 8, 0 the skin's). Every default copies the bar's, so ticking the switch
+    changes nothing until a row moves; every row but the switch is dimmed while it is off. Part of
+    the same register row as the bar's block.
+  - *Slots*: Slot border color (`bar.slotBorder`: The border color below, Item quality, or Category,
+    the category's accent; it names where the edge's color comes from), then the shared slot look
+    (ML-02), styling the bar's category buttons, the flyout's slots and the grid's alike: the
+    canonical Border block composed by `O.BorderGroup` over `bar.slot*` (Border style, Border
+    thickness (px, 0 = the skin's), Border color beside its Use class color, Use the skin's border,
+    Use the skin's color; on the skin's icon edge by default, so the library's 1 px HUD edge alone
+    draws; the three color rows are dimmed while Slot border color names quality or category, whose
+    color wins while the style and thickness still come from the block), and the background pair
+    composed by `O.ColorPair` (Background color `bar.slotBg` beside its Use class color, Use the
+    skin's color `bar.slotBgFromSkin`, on by default: the skin's `tc.matsSlotBg`, clear, so no
+    fill). Then Icon zoom (%) (`bar.iconZoom`, 8 to 25 off each side: 8 is the library's `ICON_CROP`, the least, and a smaller stored value draws at 8), Show counts (`bar.counts`, both numbers),
+    Show category names (`bar.labels`),
     Label text (`bar.labelText`: the name, or a short name for Elemental, Enchant and Leather), Label
     position (`bar.labelPoint`: below or above the slot), Label size (`bar.labelSize`, 6 to 16, scaled
     by the skin's HUD size), Category accents (`bar.accents`: each category's name in its family's
     accent token, `tc.catHerb` ... `tc.catOther`).
+  - *Bags count* (ML-01): the canonical Font block composed by `O.FontGroup` over `bar.count*` (Font,
+    Font size (default 12), Font color beside its Use class color, Font flags, Font shadow, then Use
+    the skin's font, Use the skin's color and Use the skin's shadow, all three on by default, so the
+    count draws in the skin's HUD font and `hud.text` as before), then Count position
+    (`bar.countPoint`: a corner or the center) and X offset (px) and Y offset (px) (`bar.countX`,
+    `bar.countY`, -20 to 20, on top of the 2 px inset). Dimmed while Show counts is off.
+  - *Account total* (ML-01): the same block over `bar.total*` (Font size default 10; the color
+    follows the skin like the count's, so the total draws in the count's color), then Total position
+    (`bar.totalPoint`: Opposite the count, the default, which mirrors the count's corner vertically
+    as before, or a fixed corner, the center, the top or the bottom) and its X and Y offset
+    (`bar.totalX`, `bar.totalY`). Dimmed while Show counts is off or the account mode is inactive
+    (Count the whole account off, or neither Loot History nor Syndicator answers).
+  The composed rows' labels and tooltips are this addon's enUS keys, passed to the composer.
 - **Items** (tab, the page's own render, `opts.tabs` keyed by the Items group; the window redo's R6,
   `settings/PageMatsBarItems.lua`):
   - *Locations* (first; the account-wide mats bar, 2026-12-24,

@@ -20,7 +20,7 @@ Total.
 - loadorder: the one MakeCloseButton wrapper is the only caller of the library factory
 - hygiene: no Drop Watcher-era dw-prefixed private field in the shipped files (TradeCraft#3)
 
-### test_schema.lua (12)
+### test_schema.lua (13)
 
 - schema: every row resolves against the defaults tree
 - schema: every row carries a group, a label and a desc (options-ui-§13)
@@ -34,6 +34,7 @@ Total.
 - schema: char.treeFolded is a char-scope bool row with a default, drawn by no control
 - schema: the mats bar counts the whole account by default, every location ticked, in the default order
 - schema: bar.whereOrder takes every location once and nothing else
+- schema: each mats bar counter is a composed Font block with its place, defaults from the tree (ML-01)
 
 ### test_locale.lua (9)
 
@@ -661,7 +662,7 @@ Total.
 - mats bar: the grid keeps its slots through a bag change of counts alone
 - mats bar: a category button shows the category's bags total and its account total; a category held only elsewhere is dimmed
 
-### test_matsbar_look.lua (17)
+### test_matsbar_look.lua (35)
 
 - mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
 - mats bar: the bar's backdrop paints bar.bg and bar.border
@@ -678,8 +679,26 @@ Total.
 - mats bar: slot border by quality, category or skin; icon zoom trims the texcoords; count and label positions and size
 - mats bar: show always, out of combat only or on hover; fade alpha when not hovered; combat alpha
 - mats bar: an open flyout holds the bar's fade until it closes
-- mats bar: the account total sits in the corner mirrored from the count, gold, hidden with counts off or no total (Review Focus 5)
+- mats bar: the account total sits in the corner mirrored from the count, in the count's color, hidden with counts off or no total (Review Focus 5)
 - mats bar: a mat held only elsewhere is dimmed, not desaturated, its 0 gray; one held nowhere is desaturated with no total
+- mats bar: the counters start on the skin, the count at 12 and the total at 10, both in hud.text (ML-01, Review Focus 1)
+- mats bar: a picked font, size, color, flags or shadow styles its own counter only (ML-01)
+- mats bar: the count's X and Y nudge it; the total mirrors on auto, or sits at a fixed point with its own nudge (ML-01)
+- mats bar: the Account total rows are dimmed while the account mode is off, the Bags count rows while counts are off (ML-01, Review Focus 3)
+- mats bar: a counter's face is set only when its look changed (ML-01, PF-TC-01)
+- schema: the slot look is a composed Border block and a composed background color pair, defaults from the tree (ML-02)
+- mats bar settings: the slot look's rows dim with what they govern (ML-02)
+- mats bar: at defaults every slot wears today's edge and no background (ML-02, Review Focus 1)
+- mats bar: the slot border's style, thickness and color apply to category, flyout and grid slots (ML-02)
+- mats bar: Item quality and Category still win the edge's color, the style and thickness the group's (ML-02, Review Focus 4)
+- mats bar: the slot border's and background's colors resolve class, then the skin, then the swatch (ML-02)
+- mats bar: a skin switch repaints the slot edge and background; a repaint sets neither again (ML-02)
+- schema: the flyout's own look is a switch and a backdrop and border block mirroring the bar's, under Look > Flyout (ML-03)
+- mats bar: with its own look off the flyout wears the bar's backdrop and border byte for byte (ML-03, Review Focus 5)
+- mats bar: with its own look on the flyout draws its own fill, edge, thickness, class color and skin companions, the bar unchanged (ML-03)
+- mats bar settings: the flyout's own rows are dimmed while its own look is off (ML-03)
+- mats bar: a skin switch repaints the flyout's own look; a real skin style wins its border at thickness 0 (ML-03)
+- mats bar: a setting change repaints the open flyout's backdrop (ML-03)
 
 ### test_matsbar_items.lua (23)
 
@@ -1200,7 +1219,7 @@ Total.
 | Suite | Cases |
 |-------|------:|
 | test_loadorder.lua | 9 |
-| test_schema.lua | 12 |
+| test_schema.lua | 13 |
 | test_locale.lua | 9 |
 | test_database.lua | 10 |
 | test_bus.lua | 5 |
@@ -1229,7 +1248,7 @@ Total.
 | test_prices.lua | 6 |
 | test_matsbar.lua | 47 |
 | test_matsbar_layout.lua | 20 |
-| test_matsbar_look.lua | 17 |
+| test_matsbar_look.lua | 35 |
 | test_matsbar_items.lua | 23 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 19 |
@@ -1264,4 +1283,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **994** |
+| **Total** | **1013** |

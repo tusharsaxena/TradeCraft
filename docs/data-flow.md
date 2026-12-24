@@ -623,7 +623,8 @@ own render path.
   exist and the model is the bags-only one, field for field. The memo keys on the bag generation and,
   only while active, on the holdings generation (Holdings bumps after every bag change, and an inactive
   bar must not scan twice for one). A slot draws the total small and in the count's color (its own Font block, ML-01) in the
-  corner mirrored vertically from Count position (along the top edge under a centered count) while
+  corner mirrored vertically from Count position (along the top edge under a centered count; Total position
+  fixes another point, and both numbers take an X and Y nudge) while
   Show counts is on; an away mat's icon is darkened by a vertex shade (`C.MATS_BAR.AWAY_SHADE`) and its 0
   is gray (`tc.matsAway`), never desaturated, which still means none held anywhere. A category button
   shows the category's account total the same way, and the away look when none of it is in the bags.

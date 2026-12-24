@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-994%2F994_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1013%2F1013_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -119,10 +119,14 @@ adds a grid layout, your own categories and the category order.
 
 With **Ka0s Loot History** or Syndicator installed, the mats bar counts the whole account: the mats
 in your bank, mail and auctions and on your alts join the bar too. Each slot shows what your bags hold
-and, in small gold digits in the other corner, the account total. A mat you only hold elsewhere is
+and, in smaller digits in the other corner, the account total. A mat you only hold elsewhere is
 dimmed. The Locations list on the Mats bar page's Items tab picks which places count; drag them to
 set the order the mats are listed in. Mail and auctions count as of each character's last visit to
 the mailbox or the auction house. Count the whole account turns it off.
+
+The Mats bar page's Look tab styles both numbers: font, size, color, outline, shadow and where each
+sits on the icon, each following the skin until you change it. It also sets one border and background
+for every slot, and can give the flyout a backdrop and border of its own.
 
 Item tooltips gain a short TradeCraft block: the best place to get the item and how many of your
 recipes use it. Hold Shift to see every source. **Add to shopping list** puts the vendor mats you
