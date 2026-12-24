@@ -161,7 +161,8 @@ the same tail.
     color wins while the style and thickness still come from the block), and the background pair
     composed by `O.ColorPair` (Background color `bar.slotBg` beside its Use class color, Use the
     skin's color `bar.slotBgFromSkin`, on by default: the skin's `tc.matsSlotBg`, clear, so no
-    fill). Then Icon zoom (%) (`bar.iconZoom`, 8 to 25 off each side: 8 is the library's `ICON_CROP`, the least, and a smaller stored value draws at 8), Show counts (`bar.counts`, both numbers),
+    fill). While a fill shows, the icon is inset `C.MATS_BAR.BG_INSET` (2) pixels past any edge of
+    ours, at most a quarter of the slot, so the fill reads as a frame around opaque icons (ML-05). Then Icon zoom (%) (`bar.iconZoom`, 8 to 25 off each side: 8 is the library's `ICON_CROP`, the least, and a smaller stored value draws at 8), Show counts (`bar.counts`, both numbers),
     Show category names (`bar.labels`),
     Label text (`bar.labelText`: the name, or a short name for Elemental, Enchant and Leather), Label
     position (`bar.labelPoint`: below or above the slot), Label size (`bar.labelSize`, 6 to 16, scaled

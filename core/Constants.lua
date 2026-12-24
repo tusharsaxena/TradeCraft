@@ -211,14 +211,15 @@ C.LOCATIONS = { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMa
 -- Default's, O.FontGroup's own SKIN_PICK, written out because defaults load before the library is
 -- read), the Skin major's FROM_SKIN that Font flags defaults to, and the most either counter's X or Y
 -- nudge moves it, in pixels. The total's gold token (tc.matsTotal) is retired: both numbers draw in
--- the count's color.
+-- the count's color. The slot background (ML-05): how far a fill insets the icon, in physical pixels
+-- past any edge of ours, so the fill shows as a frame around an opaque icon.
 C.MATS_BAR = {
     NAME = "TradeCraftMatsBar", PAD = 4, MIN_WIDTH = 160, LABEL_PAD = 2, COUNT_SIZE = 12, LABEL_SIZE = 10,
     FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72, ZOOM = 8,
     CUSTOM_MAX = 12, NAME_MAX = 24, HINT_H = 20, HINT_INSET = 8,
     TOTAL_SIZE = 10, AWAY_SHADE = 0.6, AWAY_TEXT = "tc.matsAway",
-    FONT_PICK = "Ka0s Prototype", FLAGS_FROM_SKIN = "@skin", NUDGE = 20,
+    FONT_PICK = "Ka0s Prototype", FLAGS_FROM_SKIN = "@skin", NUDGE = 20, BG_INSET = 2,
 }
 
 -- The shopping window (modules/ShoppingWindow.lua, on NS.TreeChrome since v0.2.0's M6; its title bar

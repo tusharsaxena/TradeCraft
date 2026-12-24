@@ -559,6 +559,7 @@ end
 local slotStyle = setmetatable({}, { __mode = "k" })   -- slot -> what its paint last applied
 local awayOf = setmetatable({}, { __mode = "k" })      -- slot -> true while it shows a mat held only elsewhere
 local shaded = setmetatable({}, { __mode = "k" })      -- slot -> true while its icon wears the away shade
+local sizeOf = setmetatable({}, { __mode = "k" })      -- slot -> its square's side, as SL.Paint last set it
 
 -- The away look (THE ACCOUNT TOTAL): the icon darkened by AWAY_SHADE and the count gray while away,
 -- else full brightness and the count in its own color (its Font block's, THE COUNTERS' LOOK);
@@ -618,12 +619,35 @@ local function paintEdge(b, st, sl)
     edgeColor[b] = { r, g, bl, a }
 end
 
--- The slot's background behind the icon, set only when its color moved; hidden while clear.
+-- How far a fill insets the icon (ML-05): BAR.BG_INSET physical pixels past our own edge while it
+-- draws (st.edge set), so the frame is never covered, and at most a quarter of the slot, so a thick
+-- edge on a small icon never squeezes it away. 0 while clear: the icon fills its slot.
+local function bgInset(b, st, sl)
+    if not sl.bg then return 0 end
+    local n = BAR.BG_INSET + (st.edge and sl.size or 0)
+    local inset = pixels(b, n)
+    local side = sizeOf[b] or 0
+    if side > 0 then inset = math.min(inset, math.floor(side / 4)) end
+    return inset
+end
+
+-- The icon on its whole slot, or inset `n` on every side (a fill around it shows as a frame).
+local function placeIcon(b, n)
+    b.icon:ClearAllPoints()
+    if n <= 0 then return b.icon:SetAllPoints(b) end
+    b.icon:SetPoint("TOPLEFT", b, "TOPLEFT", n, -n)
+    b.icon:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -n, n)
+end
+
+-- The slot's background behind the icon and the icon's inset, set only when the color, the inset or
+-- the slot's size moved; hidden while clear.
 local function paintBg(b, st, sl)
     local c = sl.bg
-    local key = c and table.concat(c, ",") or "none"
+    local inset = bgInset(b, st, sl)
+    local key = (c and table.concat(c, ",") or "none") .. "@" .. inset
     if st.bg == key then return end
     st.bg = key
+    placeIcon(b, inset)
     if not c then
         bgColor[b] = nil
         return b.bg:Hide()
@@ -781,6 +805,7 @@ end
 --- what a click on it acts on (`slot`: kind "cat" or "item", itemID, n, cat).
 function SL.Paint(b, itemID, n, look, slot, total, away)
     b:SetSize(look.size, look.size)
+    sizeOf[b] = tonumber(look.size)
     b.icon:SetTexture((NS.MatsBar.ItemLook(itemID)))
     -- the player's zoom, floored at the library's crop at draw time (R11): a stored 0..7% draws at
     -- 8%, a looser one stands, and nothing saved is rewritten

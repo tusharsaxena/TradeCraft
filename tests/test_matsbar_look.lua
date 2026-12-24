@@ -918,6 +918,46 @@ test("mats bar: the slot border's and background's colors resolve class, then th
     assertEqual(SL.BgColor(herb()), nil, "a clear swatch draws nothing")
 end)
 
+test("mats bar: a slot background insets the icon so it shows as a frame, past our own edge (ML-05)", function()
+    -- red under: the icon kept on all points while a fill shows (the fill hidden behind an opaque
+    -- icon), the inset ignoring a drawn edge of ours (the frame covered), or the inset kept once the
+    -- fill is cleared
+    local B = slotLookBar()
+    local NS = B.NS
+    local INSET = NS.Constants.MATS_BAR.BG_INSET
+    local function inset(s)
+        local p, rel, rp, x, y = s.icon:GetPoint(1)
+        local p2, _, rp2, x2, y2 = s.icon:GetPoint(2)
+        assertEqual(p .. rp .. p2 .. rp2, "TOPLEFTTOPLEFTBOTTOMRIGHTBOTTOMRIGHT", "anchored corner to corner")
+        assertTrue(rel == s, "on its own slot")
+        assertEqual(x, -y, "square on top and left")
+        assertEqual(x2, -x, "and bottom and right")
+        assertEqual(y2, x, "the same on all four sides")
+        return x
+    end
+    eachSlot(B, function(s, what)
+        assertEqual(s.icon:GetNumPoints(), 0, what .. ": no fill, the icon fills its slot")
+    end)
+    NS.SetByPath("bar.slotBgFromSkin", false)
+    NS.SetByPath("bar.slotBg", { 0.2, 0.3, 0.4, 0.8 })
+    eachSlot(B, function(s, what)
+        assertEqual(inset(s), INSET, what .. ": a fill insets the icon")
+    end)
+    NS.SetByPath("bar.slotBorderStyleFromSkin", false)
+    NS.SetByPath("bar.slotBorderSize", 3)
+    eachSlot(B, function(s, what)
+        assertEqual(inset(s), INSET + 3, what .. ": past our own edge's thickness")
+    end)
+    NS.SetByPath("bar.iconSize", 24)
+    NS.SetByPath("bar.slotBorderSize", 16)
+    local herb = NS.MatsBar.Icons()[1]
+    assertEqual(inset(herb), 6, "never more than a quarter of the slot")
+    NS.SetByPath("bar.slotBg", { 0.2, 0.3, 0.4, 0 })
+    eachSlot(B, function(s, what)
+        assertEqual(s.icon:GetNumPoints(), 0, what .. ": a cleared fill gives the icon its slot back")
+    end)
+end)
+
 test("mats bar: a skin switch repaints the slot edge and background; a repaint sets neither again (ML-02)", function()
     -- red under: an edge kept in the old skin's icon.border after a switch, or SetBackdrop on every repaint
     local B = slotLookBar()

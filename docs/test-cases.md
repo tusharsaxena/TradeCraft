@@ -662,7 +662,7 @@ Total.
 - mats bar: the grid keeps its slots through a bag change of counts alone
 - mats bar: a category button shows the category's bags total and its account total; a category held only elsewhere is dimmed
 
-### test_matsbar_look.lua (35)
+### test_matsbar_look.lua (37)
 
 - mats bar: a slot is a square icon with a black edge, the count in the HUD face at the bottom right and a label under it
 - mats bar: the bar's backdrop paints bar.bg and bar.border
@@ -693,6 +693,7 @@ Total.
 - mats bar: the slot's own edge sits over the library's HUD edge and under the counters (ML-REV)
 - mats bar: Item quality and Category still win the edge's color, the style and thickness the group's (ML-02, Review Focus 4)
 - mats bar: the slot border's and background's colors resolve class, then the skin, then the swatch (ML-02)
+- mats bar: a slot background insets the icon so it shows as a frame, past our own edge (ML-05)
 - mats bar: a skin switch repaints the slot edge and background; a repaint sets neither again (ML-02)
 - schema: the flyout's own look is a switch and a backdrop and border block mirroring the bar's, under Look > Flyout (ML-03)
 - mats bar: with its own look off the flyout wears the bar's backdrop and border byte for byte (ML-03, Review Focus 5)
@@ -1249,7 +1250,7 @@ Total.
 | test_prices.lua | 6 |
 | test_matsbar.lua | 47 |
 | test_matsbar_layout.lua | 20 |
-| test_matsbar_look.lua | 35 |
+| test_matsbar_look.lua | 37 |
 | test_matsbar_items.lua | 23 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 19 |
@@ -1284,4 +1285,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1013** |
+| **Total** | **1015** |

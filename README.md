@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1014%2F1014_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1015%2F1015_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -126,7 +126,7 @@ the mailbox or the auction house. Count the whole account turns it off.
 
 The Mats bar page's Look tab styles both numbers: font, size, color, outline, shadow and where each
 sits on the icon, each following the skin until you change it. It also sets one border and background
-for every slot, and can give the flyout a backdrop and border of its own.
+for every slot (a background color shows as a frame around the icon), and can give the flyout a backdrop and border of its own.
 
 Item tooltips gain a short TradeCraft block: the best place to get the item and how many of your
 recipes use it. Hold Shift to see every source. **Add to shopping list** puts the vendor mats you

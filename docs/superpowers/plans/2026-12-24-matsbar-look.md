@@ -94,3 +94,10 @@ if counts moved, and `docs/known-limitations.md` if needed.
 
 `git log --oneline master..HEAD | grep ' ML-'` lists the finished tasks. ML-02 and ML-03 depend on
 ML-01 only through shared files, and the tasks run in order.
+
+## Addendum: ML-05 (owner ruling, 2026-12-24, after ML-REV)
+
+ML-REV found the slot background hidden behind opaque icons. The owner ruled: shrink the icon while a
+fill shows, so the fill reads as a frame. `C.MATS_BAR.BG_INSET` (2 physical px) past any edge of ours,
+capped at a quarter of the slot; a clear fill gives the icon its whole slot back. Test: "a slot
+background insets the icon so it shows as a frame, past our own edge (ML-05)"; smoke BAR-44 reworded.

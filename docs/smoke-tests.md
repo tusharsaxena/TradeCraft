@@ -622,10 +622,12 @@ plan's M4, and CARD with its M5.
   skin's color and pick green → the edges turn green; tick Use class color → your class's color. Slot
   border color Item quality → the edges take each item's quality color while the style and thickness
   stay, and the three color rows dim; Category → the category accents, the same. Untick the
-  background's Use the skin's color → a half-black fill is laid behind each icon. It shows only where
-  an icon's art is transparent: the icon always fills its slot, whatever Icon zoom says, so on most
-  (opaque) item icons nothing visible changes; pick blue → blue there; Use class color → your class's
-  color at the swatch's opacity.
+  background's Use the skin's color → each icon shrinks by 2 px on every side and a half-black frame
+  shows around it, on every category button, flyout slot and grid slot (ML-05); with the thick edge
+  above still set the icon sits inside the edge too, so the frame shows between edge and icon; at Icon
+  size 24 with Border thickness 16 the icon still keeps half its slot; pick blue → a blue frame; Use
+  class color → your class's color at the swatch's opacity; drag the swatch's opacity to 0 → the frame
+  goes and the icon fills its slot again.
   Switch skins → the picked edge and fill stay, the rows still on the skin follow it. Result:
 - **BAR-45. The flyout's own backdrop and border** (the look design, ML-03). Mats bar > Look > Flyout
   on the bar layout: Give the flyout its own backdrop and border (unticked), then Flyout backdrop,
