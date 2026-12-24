@@ -78,7 +78,7 @@ Total.
 - counts: the debounce window is 0.2 s and a bump runs in the bags perf bracket
 - counts: the stand-down cancels a pending bump, and the stand-up starts a new generation
 
-### test_holdings.lua (25)
+### test_holdings.lua (26)
 
 - holdings: with neither Loot History nor Syndicator, no source, nothing elsewhere, owned is the bags
 - holdings: Loot History counts this character's bank and the alts' bags, bank and mail; never equipped, auctions or the warband
@@ -105,6 +105,7 @@ Total.
 - holdings: Syndicator enumerates when GetAllCharacters and GetByCharacterFullName both exist
 - holdings: Syndicator without enumeration, or with no current character, answers nil
 - holdings: AccountItems is cached per holdings generation and bags generation
+- holdings: a bag change merges the new bags into the account walk it has (MA-REV)
 
 ### test_known.lua (9)
 
@@ -1204,7 +1205,7 @@ Total.
 | test_database.lua | 10 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
-| test_holdings.lua | 25 |
+| test_holdings.lua | 26 |
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
@@ -1263,4 +1264,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **993** |
+| **Total** | **994** |

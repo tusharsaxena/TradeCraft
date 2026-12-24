@@ -538,3 +538,32 @@ test("holdings: AccountItems is cached per holdings generation and bags generati
     c.bump()
     assertEqual(seen, 7, "read again at the bag change")
 end)
+
+test("holdings: a bag change merges the new bags into the account walk it has (MA-REV)", function()
+    -- red under: AccountItems walking every holder again at the bag change and again at the holdings
+    -- bump that follows it (two walks per bag change), or a merge that writes the cached walk
+    local c = Core.new(T)
+    lootHistory(c.m, { [I.herb] = { Alt = { bank = 4 } } })
+    liveBags(c, { [I.herb] = 1 })
+    local H = c.NS.Holdings
+    H:AccountItems()
+    c.m.__fireTimers()                      -- the source change's bump, settled
+    local api = c.m.LootHistory.API.v1
+    local real, walks = api.Holders, 0
+    api.Holders = function(...) walks = walks + 1 return real(...) end
+    assertEqual(H:AccountItems()[I.herb].bags, 1)
+    local before = walks                    -- the bump's walk (a HOLDINGS_CHANGED subscriber may have made it)
+    liveBags(c, { [I.herb] = 7 })
+    local seen, during
+    c.NS.NewBusTarget():RegisterMessage(c.NS.MSG.BAGS_CHANGED, function()
+        seen = H:AccountItems()[I.herb]
+        during = walks
+    end)
+    c.bump()
+    assertEqual(seen.bags, 7, "the new bags")
+    assertEqual(seen.altBank, 4, "on the walk it had")
+    assertEqual(during, before, "no walk at the bag change")
+    liveBags(c, { [I.herb] = 2 })
+    c.bump()
+    assertEqual(H:AccountItems()[I.herb].bags, 2, "the merge never wrote the cached walk")
+end)

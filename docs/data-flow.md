@@ -102,7 +102,9 @@ and unregistered by the stand-down.
   current character (a character hidden in Syndicator skipped). Either way the bags are this
   character's live bags (`NS.Compat.BagItems`), never a source's stored copy, so no bag mat counts
   twice. nil with no source, or one that cannot enumerate. Cached per source, holdings generation and
-  bag generation, and shared (read, never written). Mail and auctions are as of each character's last
+  bag generation, and shared (read, never written); the walk of the source itself is cached per source
+  and holdings generation alone, so a bag change merges the new bags into it and only the holdings
+  bump that follows walks the account again. Mail and auctions are as of each character's last
   mailbox or auction house visit.
 
 ## The recipe list (the plan's M3)

@@ -29,7 +29,9 @@ local _, NS = ...
 -- when it offers GetAllCharacters and GetByCharacterFullName) instead of asking per item, since the
 -- bar needs the items it does not yet know of. It ignores list.elsewhere (the recipe list's switch;
 -- the bar has bar.account), takes the current character's bags live (NS.Compat.BagItems, as the bar
--- does) and never a source's stored copy of them, and is cached on the same key as the counts.
+-- does) and never a source's stored copy of them, and is cached on the same key as the counts: the
+-- walk itself on the source and holdings generation alone, so a bag change merges the new bags into
+-- the walk it has and only Holdings' bump that follows walks the account again (MA-REV).
 -- Mail and auctions are as of each character's last mailbox or auction house visit.
 --
 -- Every read is pcall'd: a raising data addon reads as nothing elsewhere. A Loot History holder
@@ -52,6 +54,8 @@ local hookedReg          -- the Syndicator registry BagCacheUpdate / MailCacheUp
 local lastSource         -- the source last seen (seeded at stand-up); a change bumps the generation
 local account            -- H:AccountItems' answer (nil: no source could enumerate)
 local accountKey         -- the key it was built under, as cacheKey
+local stored             -- the source's walk alone, the live bags not in it (nil: it cannot enumerate)
+local storedKey          -- the source and holdings generation it was walked under
 
 local function num(v)
     v = tonumber(v)
@@ -255,6 +259,21 @@ local function accountFromSyndicator(api)
     return out
 end
 
+-- The source's walk, cached per source and holdings generation alone: a bag change (a new bag
+-- generation, Holdings' own bump still pending) merges the new bags into the walk it already has
+-- instead of walking every character again, so one bag change walks the account once, at its bump.
+local function walk(source)
+    local key = source .. ":" .. generation
+    if key == storedKey then return stored end
+    if source == "loothistory" then
+        stored = accountFromLootHistory(NS.Compat.LootHistoryAPI())
+    else
+        stored = accountFromSyndicator(NS.Compat.SyndicatorAPI())
+    end
+    storedKey = key
+    return stored
+end
+
 --- Every item the account holds, per location: itemID -> { bags, bank, mail, auctions, altBags,
 --- altBank, altMail, altAuctions } (integers, 0 where none; bags is this character's, live). nil
 --- with no source, or one that cannot enumerate. Independent of list.elsewhere; cached per source,
@@ -265,13 +284,14 @@ function H:AccountItems()
     if not source then return nil end
     local key = source .. ":" .. generation .. ":" .. NS.Counts:Generation()
     if key == accountKey then return account end
-    local out
-    if source == "loothistory" then
-        out = accountFromLootHistory(NS.Compat.LootHistoryAPI())
-    else
-        out = accountFromSyndicator(NS.Compat.SyndicatorAPI())
-    end
-    if out then
+    local base, out = walk(source), nil
+    if base then
+        out = {}
+        for id, row in pairs(base) do
+            local copy = {}
+            for k, n in pairs(row) do copy[k] = n end
+            out[id] = copy
+        end
         for id, n in pairs(NS.Compat.BagItems()) do addTo(out, id, "bags", n) end
     end
     account, accountKey = out, key
