@@ -77,7 +77,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   - *Sources*: Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never), Show
     waypoints with (`waypoint.provider`, R8-TC3, a pick that replaced the `waypoint.arrow` switch;
     since LibKa0s#141 the library's shared list and labels, `WA.ProviderRow`: Automatic, the default,
-    TomTom's waypoint while TomTom is loaded, else TradeCraft's arrow; TomTom; Waypoint arrow; or
+    TomTom's waypoint while TomTom is loaded, else TradeCraft's arrow; TomTom; TradeCraft's arrow; or
     Chat only, a source click naming the spot's map and position in one chat line; on this page since
     the settings rework, because it changes what a source click in the tree does).
   - The player's close and open of the tree are remembered in `char.treeOpen` (round 5d), and
@@ -198,7 +198,7 @@ the same tail.
     them (`NS.MatsBar.Locations`): Bags, Bank, Mail, Auctions (this character), then Alts' bags,
     Alts' banks, Alts' mail, Alts' auctions, each row the library's handle and a checkbox writing its
     tick (`bar.where.<key>`, each hinted on hover). A drop writes the whole order (`bar.whereOrder`).
-    The list is `settings/LocationList.lua`, a port of Ka0s Item Search's Sections list on
+    The list is `settings/LocationList.lua`, a port of Ka0s Search Master's Sections list on
     LibKa0s-Widgets-1.0's ReorderPool (options-ui-§18), built once and parked with the Order tab's list
     by the page's Park; the box and the drop each refuse in combat (`O.RefuseInCombat`) and write
     nothing. The boxes are dimmed while the bar is off or the account count is inactive (the switch

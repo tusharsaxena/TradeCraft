@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- docs/superpowers/specs/2026-12-24-matsbar-account-design.md): one drag list, a row a location the
 -- account-wide bar counts, each row the library's drag handle and an enabled checkbox carrying the
 -- location's label and hint. Dragging a row writes the whole order (bar.whereOrder, the priority a mat
--- ranks by); the box writes that location's tick (bar.where.<key>). A port of Ka0s Item Search's
+-- ranks by); the box writes that location's tick (bar.where.<key>). A port of Ka0s Search Master's
 -- settings/SectionList.lua (its Sections list, FU-IS-SECTLIST), kept the same shape so a fix in one
 -- reads across to the other; the spec is settings/PageMatsBarItems.lua's.
 --
@@ -17,7 +17,7 @@ local addonName, NS = ...
 -- order = fn() -> the order the bar reads (known keys once each), disabled = fn() -> the boxes dimmed,
 -- why = fn() -> the tooltip's tail while dimmed, help = the one-line help }`.
 --
--- Two departures from the Item Search list, both for this addon's seams: every write goes through
+-- Two departures from the Search Master list, both for this addon's seams: every write goes through
 -- NS.SetByPath (the one write seam, architecture-§5), and a box reads ticked unless its path stores
 -- false, as NS.MatsBar.Locations reads it, so a profile that predates bar.where draws every row ticked.
 -- The tooltip is a function (LibKa0s#133) so it ends with why the row is dimmed while it is: the

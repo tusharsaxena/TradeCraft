@@ -62,103 +62,93 @@ Open a profession and each recipe gets a small mark left of its name, its backgr
 close you are: green `×3` means you can craft it three times from your bags, yellow `1/2` means you
 hold enough of one of its two mats (`0/2`, none of them), and blue `+2` means you could craft it
 twice more by first making a missing mat with another recipe you know. The number is in the recipe's
-difficulty color. If every mat has a price and the result sells, the profit per craft shows at the
+difficulty color. When every mat has a price and the result sells, the profit per craft shows at the
 right end of the row, red for a loss. Point at a recipe to see its mats, how many of each you hold,
 a small skill bar and the profit.
 
 The **Have mats** button above Filter dims the recipes you hold no mats for and counts the rest;
-click again to clear it. With **Ka0s Loot History** (recommended) or Syndicator installed,
-TradeCraft also counts your bank and your other characters. A pale blue `×N` after the name shows
+click it again to clear. With **Ka0s Loot History** (recommended) or Syndicator installed,
+TradeCraft also counts your bank and your other characters: a pale blue `×N` after the name shows
 how many you could make from everything you own, with a bank or alts icon saying where the rest
-sits. Right-click a recipe you know and the game's menu also offers **Add to shopping list** and
-**Add to tracker**.
+sits. Right-click a recipe you know for **Add to shopping list** and **Add to tracker**.
 
 EllesmereUI also restyles the recipe rows, so with it installed TradeCraft asks once per profile,
 the first time you open a profession, which of the two draws them. **Use TradeCraft** keeps the
 marks, name colors and profits, and turns off EllesmereUI's Profession Tabs option after a reload.
-**Use EllesmereUI** keeps its icons and skill-up chances; TradeCraft leaves the rows alone but keeps
-its tooltip, tags, tree, shopping list and tracker. Change it later with Profession window on the
-Recipe list page.
+**Use EllesmereUI** keeps its icons and skill-up chances; TradeCraft keeps its tooltip, tags, tree,
+shopping list and tracker. Change it later with Profession window on the Recipe list page.
 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb`, `Vendor ·`
-and the cheapest price in coins, or `Crafted` when one of your professions makes it. Once
-Auctionator has scanned a gathered mat, its tag adds the auction value, marked `AH` (`Gathered ·
-Herb · AH 89c`). Hover the tag for the nearest vendor, the creature that drops it most, the node or
-the recipe. Under the reagents, **Recipe tree ›** and **Add to shopping list** send the recipe to
-those two windows.
+and the cheapest price, or `Crafted` when one of your professions makes it. Once Auctionator has
+scanned a gathered mat, its tag adds the auction value (`Gathered · Herb · AH 89c`). Hover the tag
+for the nearest vendor, the creature that drops it most, the node or the recipe. Under the reagents,
+**Recipe tree ›** and **Add to shopping list** send the recipe to those two windows.
 
-The Recipe tree docks on the right of the Professions window and follows the recipe you select. Once
-you close it, it stays closed until you reopen it with **Recipe tree ›**, its side tab (the wrench
-in the column of tabs on the window's right edge) or `/tc show`. The recipe and each crafted mat
-that has mats of its own are header bands, and a click on one or on its arrow folds it (the recipe's
-own band folds only from its arrow or a double-click). The card on the right follows the row you
-click:
+The Recipe tree docks on the right of the Professions window and follows the recipe you select.
+Closed, it stays closed until you reopen it with **Recipe tree ›**, its side tab (the wrench on the
+window's right edge) or `/tc show`. The recipe and each crafted mat with mats of its own are header
+bands; click one, or its arrow, to fold it (the recipe's own band folds only from its arrow or a
+double-click). The card on the right follows the row you click:
 
-- The recipe's own row shows the recipe card: how many you can craft, a skill bar with your chance
-  of a skill-up, where each gathered mat comes from, what the mats cost, and a Profit / Loss section
-  for selling the result to a vendor or on the auction house.
-- Any other row shows that mat's card, with how many you hold and need and two tabs. Sources lists
-  the drops, vendors, nodes and recipes it comes from (click one for a waypoint to its nearest
-  spot), and Used in lists the recipes that take it (click one to open its tree).
-- Ctrl+click a row to jump straight to Used in. Shift+click links it in chat, and right-click offers
-  Show where it's used, Show in Professions, Link to chat, Add to shopping list and Add to tracker.
+- The recipe's row shows how many you can craft, a skill bar with your chance of a skill-up, where
+  each gathered mat comes from, the mat costs, and the profit or loss of selling the result to a
+  vendor or at auction.
+- Any other row shows that mat: how many you hold and need, a Sources tab (drops, vendors, nodes and
+  recipes; click one for a waypoint to its nearest spot) and a Used in tab (the recipes that take
+  it; click one to open its tree).
+- Ctrl+click a row to jump to Used in, or Shift+click to link it in chat. Right-click offers Show
+  where it's used, Show in Professions, Link to chat, Add to shopping list and Add to tracker.
 
 On the tree's title bar, the shop mark opens the shopping list, the tracker mark the tracker, and
-the fold mark hides the card. Drag the title bar, or click the dock mark, to float the tree as its
-own window (the dock mark puts it back), and the lock mark holds it still. While it floats, the
-minimize mark folds it to its title bar. `/tc toggle` or a key you bind (on the General page's
-Keybindings tab) opens and closes it, and `/tc tree 2771`, or Alt+click on an item in your bags or
-in chat, opens it on that item.
+the fold mark hides the card. Drag the title bar or click the dock mark to float the tree (the dock
+mark docks it again); the lock mark holds it still and the minimize mark folds it to its title bar.
+`/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it.
+`/tc tree 2771`, or Alt+click on an item in your bags or in chat, opens it on that item.
 
-The mats bar puts one button on screen per category of trade goods you carry (Herb, Ore, Cloth and
-so on), with its total; point at one and a flyout lists its mats. Click a mat to open the Recipe
-tree on its Used in tab, Shift+click to link it, or Alt+click to hide it from the bar. Right-click a
-mat for Move to category, Always show, Never show and Open the shopping list. To move the bar, type
-`/tc unlock`, drag the handle, then `/tc lock`; `/tc bar` turns it off and on. Its settings page
-adds a grid layout, your own categories and the category order.
+The mats bar shows one button per category of trade goods you carry (Herb, Ore, Cloth and so on),
+with its total; point at one and a flyout lists its mats. Click a mat to open the Recipe tree on its
+Used in tab, Shift+click to link it, or Alt+click to hide it. Right-click a mat for Move to
+category, Always show, Never show and Open the shopping list. To move the bar, type `/tc unlock`,
+drag the handle, then `/tc lock`; `/tc bar` turns it off and on. Its settings page adds a grid
+layout, your own categories and the category order.
 
-With **Ka0s Loot History** or Syndicator installed, the mats bar counts the whole account: the mats
-in your bank, mail and auctions and on your alts join the bar too. Each slot shows what your bags hold
-and, under it in smaller digits, the account total as `/total`. A mat you only hold elsewhere has
-its icon dimmed, its `0` in the usual white (Gray a 0 held only elsewhere grays it). The Locations list on the Mats bar page's Items tab picks which places count; drag them to
-set the order the mats are listed in. Mail and auctions count as of each character's last visit to
-the mailbox or the auction house. Count the whole account turns it off.
+With Loot History or Syndicator, the mats bar counts your bank, mail, auctions and alts too. Each
+slot shows your bags' count and, under it in smaller digits, the account total as `/total`. A mat
+you hold only elsewhere has its icon dimmed. The Locations list on the Mats bar page's Items tab
+picks which places count and, dragged, the order mats are listed in. Mail and auctions are as of
+each character's last mailbox or auction house visit. Count the whole account turns it off.
 
-The Mats bar page's Look tab styles both numbers: font, size, color, outline, shadow and where each
-sits on the icon (the total under the count by default, or opposite it, or at a point you pick),
-each following the skin until you change it. It also sets one border and background
-for every slot (a background color shows as a frame around the icon), and can give the flyout a backdrop and border of its own.
+The Mats bar page's Look tab styles both numbers (font, size, color, outline, shadow, position), the
+slots' border and background, and an optional flyout backdrop, each following the skin until you
+change it.
 
-Item tooltips gain a short TradeCraft block: the best place to get the item and how many of your
-recipes use it. Hold Shift to see every source. **Add to shopping list** puts the vendor mats you
-are missing on a list, and when you talk to a vendor who sells one, the shopping list opens beside
-them: tick what you want and click Buy. `/tc shop` opens it any time. **Add to tracker** puts the
-recipe on the tracker, a small window with a bar per mat, and a toast tells you once when you can
-craft it, with the item, your skill and its difficulty; click the toast to open the recipe in your
-profession. `/tc track` shows or hides the tracker. At the auction house, Shift-click any item
-TradeCraft shows to search for it. The shopping list and the tracker both fold to
-their title bar with the minimize mark.
+Item tooltips add the best place to get the item and how many of your recipes use it. Hold Shift to
+see every source.
 
-To see everything before you have anything to show, type `/tc test` (or tick Test mode on the
+**Add to shopping list** puts the vendor mats you are missing on a list. When you talk to a vendor
+who sells one, the list opens beside them: tick what you want and click Buy. `/tc shop` opens it any
+time. **Add to tracker** puts the recipe on the tracker, a small window with a bar per mat, and a
+toast tells you once when you can craft it; click the toast to open the recipe. `/tc track` shows or
+hides the tracker. Both windows fold to their title bar with the minimize mark. At the auction
+house, Shift-click any item TradeCraft shows to search for it.
+
+A source's waypoint goes to TomTom if installed, otherwise to TradeCraft's own arrow, and a chat
+line says where it was set. **Show waypoints with** on the Recipe tree page picks Automatic (the
+default), TomTom, TradeCraft's arrow, or Chat only, which draws no arrow.
+
+To preview everything before you have anything to show, type `/tc test` (or tick Test mode on the
 General page). Sample mats, a recipe, a shopping list and a waypoint appear under amber bands so
-they never pass for your own; the waypoint only while TradeCraft's arrow shows your waypoints. The
-reagent tags get sample prices that start with TEST, and a window folded to its title bar says TEST
-there instead of showing the band. Type it again, or enter combat, to end it. The EllesmereUI
-chooser's sample rows carry an amber PREVIEW band.
+they never pass for your own, and the reagent tags get sample prices that start with TEST. Type it
+again, or enter combat, to end it.
 
-A skin picker opens the first time you log in, and `/tc skin` brings it back. Hover or select a skin
-to preview it over test mode's samples (the eye hides them). Apply keeps your choice, and closing
-without it puts your old skin back. The minimap button opens the settings on a left-click, and its
-right-click menu turns the addon, the mats bar, test mode and the Recipe tree on and off. `/tc
-disable` switches the whole addon off until `/tc enable`.
+A skin picker opens the first time you log in, and `/tc skin` brings it back. Hover a skin to
+preview it over test mode's samples (the eye hides them); Apply keeps it, and closing without it
+puts your old skin back. The minimap button opens the settings on a left-click; its right-click menu
+turns the addon, the mats bar, its lock, test mode and the Recipe tree on and off, and opens the
+skin picker. `/tc disable` switches the whole addon off until `/tc enable`.
 
-A source's waypoint goes to TomTom when you have it installed, otherwise to TradeCraft's own arrow,
-and one chat line says where it was set and what shows it. To change that, use **Show waypoints
-with** on the Recipe tree page: Automatic (the default, which works as described above), TomTom,
-TradeCraft's arrow, or Chat only, which writes the same chat line and draws no arrow.
-
-Windows and the mats bar fade in when they open and out when they close. The General page's Window
-tab turns the fade off or sets how long it takes each way.
+Windows and the mats bar fade in and out; the General page's Window tab sets the fade or turns it
+off.
 
 `/tc help` (or `/tradecraft help`) lists every command.
 
@@ -173,9 +163,10 @@ tab turns the fade off or sets how long it takes each way.
 - A reagent's tag picks one source: Crafted if a recipe makes it, else Gathered if a profession
   gathers it, else Vendor if someone sells it without a stock limit, else a drop or a container.
   A vendor with limited stock only wins when nothing else has the item.
-- ForeverDB never loads at login or from a tooltip. The first recipe you select loads it, out of
-  combat. ForeverDB (Full), which adds drop rates and map spots, waits until the Recipe tree first
-  opens, and the Recipe tree page can tell it never to load.
+- ForeverDB never loads during the loading screen or from a tooltip. It loads once a session, a few
+  seconds after you log in and out of combat, or sooner when you first select a recipe. ForeverDB
+  (Full), which adds drop rates and map spots, waits until the Recipe tree first opens, and the
+  Recipe tree page can tell it never to load.
 - The marks, tags and docked tree sit on top of the Professions window and change nothing in it, so
   selecting and crafting work as they always do. Only the recipes on screen are worked out, so the
   window does not stutter.

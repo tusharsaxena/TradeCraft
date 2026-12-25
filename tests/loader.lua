@@ -1,10 +1,11 @@
 -- tests/loader.lua
 --
--- The instance factory the Item Search suites build on: one fully ISOLATED addon in a fresh mock
--- environment (tests/wow_mock.lua), returned as `(NS, env, mock)`, where `env` and `mock` are
--- the same table (the mock sets `_G` to itself). The sandbox, the TOC reader and the XML reader come
--- from the shared kit (testing-§9); what stays here is isolation, because a case that drives the
--- search, the tooltip or the window builds a fresh addon so no file-local state leaks between cases.
+-- The instance factory this addon's suites build on (a port of Ka0s Search Master's): one fully
+-- ISOLATED addon in a fresh mock environment (tests/wow_mock.lua), returned as `(NS, env, mock)`,
+-- where `env` and `mock` are the same table (the mock sets `_G` to itself). The sandbox, the TOC
+-- reader and the XML reader come from the shared kit (testing-§9); what stays here is isolation,
+-- because a case that drives the search, the tooltip or the window builds a fresh addon so no
+-- file-local state leaks between cases.
 -- Chunks are compiled once and re-run per instance. The client is pinned to WoW Forever
 -- (tests/client_pin.lua, clients-§9), as for the shared environment.
 

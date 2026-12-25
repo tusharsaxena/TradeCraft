@@ -145,7 +145,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   a line of text, because the slot has no room for one.
 - The Have mats filter's work runs only while the recipe list is shown: a bag change with the window
   closed repaints nothing and starts no pass; reopening it repaints and passes again.
-- The logo is a placeholder derived from Ka0s Item Search's shield, pending the owner's art.
+- The logo is a placeholder derived from Ka0s Search Master's shield (then Ka0s Item Search), pending the owner's art.
 - The `LibKa0s icons:` line in `CLAUDE.md` keeps `volume-high` although TradeCraft has no sound row:
   it is one of the kit's library-drawn marks (`VendorSync.LIBRARY_MARKS`, the skinned sound picker's
   play button in `OptionsMedia.lua`) every host with a settings list declares, and the vendor gate
@@ -194,6 +194,6 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   the bar's gloss and the icon header and card list fonts when built and on a skin switch (the
   `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile `treeRefresh` and
   `treeBuild4` again.
-- Much of the client is unchecked: 65 smoke checks have passed in game (owner, WoW Forever: 11 on
-  2026-12-07, 12 owner-marked on 2026-12-10, 2 on 2026-12-13, 1 on 2026-12-14 and 39 on 2026-12-16,
-  counted 2026-12-16) and the other 140 are pending ([smoke-tests.md](smoke-tests.md)).
+- Part of the client is unchecked: 184 of the 246 smoke checks have passed in game (owner, WoW
+  Forever, 2026-12-07 to 2026-12-25, counted 2026-12-25) and the other 62 are pending
+  ([smoke-tests.md](smoke-tests.md)).

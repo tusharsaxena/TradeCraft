@@ -117,7 +117,7 @@ Every surface the two designs name ships, in five layers:
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`), and with Count the whole account on and Loot History or
   Syndicator answering, every mat the account holds in a ticked location once per holdings generation
-  too: each slot its bags count and, in the mirrored corner, the account total, a mat held only
+  too: each slot its bags count and, stacked under it as `/N` by default, the account total, a mat held only
   elsewhere dimmed, and the mats ranked by the Locations list's order (`NS.MatsBar.Locations`,
   `settings/LocationList.lua`; the account-wide design of 2026-12-24); deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
@@ -148,7 +148,7 @@ Every surface the two designs name ships, in five layers:
 
 Every file, its responsibility and why the TOC orders it as it does: [module-map.md](module-map.md).
 In short: `core/` holds the identity, the constants, one setup file per LibKa0s major (Media, Env,
-Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipes, WaypointArrow), the compat
+Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipes, Announce, WaypointArrow), the compat
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, bank and alt holdings, known recipes, recipe facts,
@@ -162,8 +162,8 @@ seam and the tree chrome sets texture coordinates. The waypoint provider list, i
 and its TomTom call are LibKa0s-WaypointArrow-1.0's (LibKa0s#141; `core/Compat.lua` no longer reads
 TomTom). The item tooltip block's colors come from LibKa0s-TooltipBlock-1.0's line roles (#142). The
 stand-down withdraws a pending ForeverDB load and Full's `"failed"` is the library's (#155). The
-tooltip's idle warm builds the recipe index stepped (#158). The Mats bar page's category order is a
-LibKa0s-Widgets-1.0 ReorderPool (#161), TradeCraft's only reorder list, so no site stays on
+tooltip's idle warm builds the recipe index stepped (#158). The Mats bar page's category order and its Locations list are
+LibKa0s-Widgets-1.0 ReorderPools (#161), TradeCraft's two reorder lists, so no site stays on
 ReorderList.
 
 ## Settings Schema
@@ -221,7 +221,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 ## Known Limitations
 
 The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
-or a smoke row confirms them, and 65 smoke checks have passed in the client (2026-12-07 to 2026-12-16; 140 are pending). The full list is in
+or a smoke row confirms them, and 184 of the 246 smoke checks have passed in the client (2026-12-07 to 2026-12-25; 62 are pending). The full list is in
 [known-limitations.md](known-limitations.md).
 
 ## Documentation map

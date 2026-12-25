@@ -45,6 +45,8 @@ TradeCraftDB
     scale      = 1               -- the mats bar's scale (0.5 .. 2)
     alpha      = 1               -- the mats bar's opacity (0 .. 1)
     locked     = true            -- the mats bar's lock; /tc lock, /tc unlock
+    announceLoad = true          -- Announce load-time indexing in chat (General > Master controls,
+                                 --   the host's extra row; core/AnnounceSetup.lua)
     list    = { pips = true, filterMode = "dim",
                 elsewhere = true }   -- count the bank and alts through Ka0s Loot History or Syndicator
                                      --   (modules/Holdings.lua, issues #1 and #3); nothing without one
@@ -54,9 +56,9 @@ TradeCraftDB
                                      --   key of another addon's store TradeCraft writes) at each login
                                      --   and profile change
     tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
-                open = true,     -- whether the docked tree comes back with the Professions window:
-                                 --   a bool row with skipRender (no panel control), written through
-                                 --   NS.SetByPath by its one writer, modules/RecipeTree.lua
+                open = true,     -- whether the tree docks with every show of the Professions window:
+                                 --   a drawn bool row on the Recipe tree page (round 5); no close
+                                 --   writes it (a close is char.treeOpen)
                 locked = false,  -- the Recipe tree's lock: a drawn bool row on the Recipe tree page;
                                  --   the lock mark and the row write it
                 minimized = false,  -- MIN-TC: the floating tree folded to its title bar; a bool row
@@ -250,7 +252,7 @@ Professions window`) and nothing else writes it: a close is remembered in `char.
 is a second char-scope row, drawn by no control (`skipRender`): modules/Tracker.lua is its one writer
 (the tracker's close mark writes false; the Recipe tree's tracker mark, `/tc track` and a new Track
 write true), so a closed tracker stays closed across a `/reload`. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and
-the Recipe tree page's row. `char.treeFolded` (round 3 R2) is the schema's one char-scope row: the
+the Recipe tree page's row. `char.treeFolded` (round 3 R2) was the schema's first char-scope row: the
 schema's `resolveRoot` sends a `char.*` path to AceDB's per-character store (`NS.db.char`, as
 `global.*` goes to `NS.db.global`), so `NS.SetByPath("char.treeFolded", v)` never writes the profile,
 and `NS.GetSetting` falls back to `NS.defaults.char`. Its one writer is the Recipe tree's fold mark
