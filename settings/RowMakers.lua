@@ -1,6 +1,6 @@
 local _, NS = ...
 -- settings/RowMakers.lua — NS.Settings: the row makers, the checks and the dimming predicates every
--- page file of this addon declares its schema rows with (Ka0s Item Search's settings/RowMakers.lua,
+-- page file of this addon declares its schema rows with (Ka0s Search Master's settings/RowMakers.lua,
 -- which came from Ka0s Drop Watcher's settings/SchemaRows.lua), so a row on any page is shaped like
 -- every other: `{ path, type, default, label, tooltip, validate, ... }`, its `default` read from
 -- defaults/Profile.lua (savedvariables-§2) by the caller.

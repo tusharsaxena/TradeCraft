@@ -3,7 +3,7 @@ local addonName, NS = ...
 -- spec 3 and 4): the Recipe tree and the shopping list (M6); v0.2.0's second tree window used it too
 -- until round 3 R4 retired it. The name is the tree's (it brought it in).
 --
--- WHAT IT BUILDS on a host's window frame, top to bottom (ItemSearch's window is the pattern):
+-- WHAT IT BUILDS on a host's window frame, top to bottom (Search Master's window is the pattern):
 --   the title bar     the title (`TradeCraft - <Window Name>`, NS.TreeChrome.Title, one title in every
 --                     placement, owner ruling 1) through S.TitleBar with `place`, so the bar takes the
 --                     skin's title.height (D7 retired here); the drag scripts are the host's.
