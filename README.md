@@ -167,7 +167,7 @@ skin picker. `/tc disable` switches the whole addon off until `/tc enable`.
 Windows and the mats bar fade in and out; the General page's Window tab sets the fade or turns it
 off.
 
-Everything else is on the addon's page under Settings → AddOns, which `/tc` on its own opens, and
+Everything else is on the addon's page under Settings → AddOns, which `/tc` (or `/tc config`) opens, and
 `/tc help` (or `/tradecraft help`) lists every command.
 
 ## How the mats and sources work
