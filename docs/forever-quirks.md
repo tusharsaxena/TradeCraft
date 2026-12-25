@@ -321,11 +321,12 @@ is its own spell id"; two repos, with RangeMaster `docs/forever-quirks.md` (harv
 
 None measured yet. TradeCraft hangs off WoW Forever's Professions window, and the facts it rests on
 are open probes until the owner reads them in game. They are on the probe sheet,
-[`forever-probes.md`](forever-probes.md) (P1 to P14: the recipe list, the SchematicForm, the Recipe
+[`forever-probes.md`](forever-probes.md) (P1 to P16: the recipe list, the SchematicForm, the Recipe
 tree's hooks, opening a recipe, the recipe card's reads, the tooltip hook, the merchant, world
 positions, the live schematic, recipe yields, the open profession, bag counts, the mats bar's bag
-scan and its quality reads), each with `/tc probe` or the smoke steps that answer it and the safe
-default the code ships until then. A result there that contradicts its default becomes a finding
+scan and its quality reads, the recipe row's right-click menu and EllesmereUI's profession restyle),
+each with `/tc probe` or the smoke steps that answer it and the safe default the code ships until
+then. A result there that contradicts its default becomes a finding
 here, with its client build.
 
 Taint rules the addon keeps regardless (the plan's Global Constraints): it never writes a field onto

@@ -437,10 +437,6 @@ function Chrome:HeightFor(bodyH)
         + (tonumber(bodyH) or 0) + bottomInset(self)
 end
 
---- Set the title. The fold's marker (FF-3) is its own FontString; the title stays the plain one.
---- @param text string
-function Chrome:SetTitle(text) self.title:SetText(text or "") end
-
 -- The fold's mode word (FF-3) on screen now, or nil.
 local function shownMarker(chrome)
     local fold = chrome.fold
