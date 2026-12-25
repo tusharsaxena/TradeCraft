@@ -173,8 +173,8 @@ tab turns the fade off or sets how long it takes each way.
 - A reagent's tag picks one source: Crafted if a recipe makes it, else Gathered if a profession
   gathers it, else Vendor if someone sells it without a stock limit, else a drop or a container.
   A vendor with limited stock only wins when nothing else has the item.
-- ForeverDB never loads at login or from a tooltip. The first recipe you select loads it, out of
-  combat. ForeverDB (Full), which adds drop rates and map spots, waits until the Recipe tree first
+- ForeverDB never loads during the loading screen or from a tooltip. It loads once a session, a few
+  seconds after you log in and out of combat, or sooner when you first select a recipe. ForeverDB (Full), which adds drop rates and map spots, waits until the Recipe tree first
   opens, and the Recipe tree page can tell it never to load.
 - The marks, tags and docked tree sit on top of the Professions window and change nothing in it, so
   selecting and crafting work as they always do. Only the recipes on screen are worked out, so the

@@ -455,13 +455,13 @@ and unregistered by the stand-down.
   skipped whole) and takes the nearest on the player's instance (`PlayerWorldPos`); with none there, the first spot
   of the lowest map, flagged `far`. `To(source)` hands it to the provider `W.Provider()` resolves
   (LibKa0s#141, the library's shared list, WaypointArrowProvider 1: `P.Resolve` over the
-  `waypoint.provider` row (Automatic, TomTom, Waypoint arrow or Chat only), whether TomTom is loaded
+  `waypoint.provider` row (Automatic, TomTom, TradeCraft's arrow or Chat only), whether TomTom is loaded
   (`P.TomTomLoaded`), and whether the arrow is): TomTom's `AddWaypoint` through
   `P.AddTomTomWaypoint` (x and y 0..1, our arrow cleared; a refusal falls back to the arrow),
   LibKa0s-WaypointArrow-1.0's arrow (built on the first target; the far notice on another
   continent), or, Chat only, one chat line. Every waypoint set writes one line through `P.SetLine`,
   "Waypoint set: <title> (<zone>, x, y), shown by <provider>." (the library's wording, shared with
-  Item Search); no spot says why in one line. Without the provider surface (a library older than
+  Search Master); no spot says why in one line. Without the provider surface (a library older than
   v1.138.0) every waypoint is a chat line. `ApplySettings`, from the row's
   onChange and every profile reload, clears an arrow already up when the provider is not the arrow. The stand-down suspends the
   arrow, the stand-up resumes it.

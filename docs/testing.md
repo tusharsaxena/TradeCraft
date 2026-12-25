@@ -19,7 +19,7 @@ edited; a kit problem is fixed upstream and re-vendored). `tests/run.lua` loads
 `tests/wow_mock.lua`, a thin extender of the kit's base mock), runs `OnInitialize`, and declares every
 suite: the addon's own under `tests/` and the kit's (`test_diagnostics_contract`, `test_eol`,
 `test_prose`, `test_layout_cap`, `test_lizard_sighted`, `test_skin_values`, `test_skin_switch`,
-`test_client_globals`, `test_toc_paths`) by directory.
+`test_client_globals`, `test_toc_paths`, `test_foreverdb_loads`) by directory.
 
 **Two environments.** Most suites read the shared one (`T.NS`, `T.mocks`). A case that needs a clean
 addon, such as a combat start or a test-mode edge, builds a fresh instance through `T.newAddon`,

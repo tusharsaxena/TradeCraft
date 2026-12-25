@@ -90,7 +90,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `ItemSellPrice(itemID)` | `C_Item.GetItemInfo(id)`'s 11th answer under pcall (copper; 0 for an item no vendor buys), secret-guarded | `nil` (uncached too) |
 | `LootHistoryAPI()` | Ka0s Loot History's public API v1 (`LootHistory.API.v1`, with `ItemCount`) while its `IsAvailable()` answers true (`NS.Holdings`, issues #1 and #3) | `nil` |
 | `SyndicatorAPI()` | `Syndicator.API` (with `GetInventoryInfoByItemID`) while its `IsReady()` answers true, and `Syndicator.CallbackRegistry` | `nil` |
-| `AuctionatorLoaded()` | whether `Auctionator.API.v1.GetAuctionPriceByItemID` is a function (Item Search's `core/CompatSearch.lua` shape) | `false` |
+| `AuctionatorLoaded()` | whether `Auctionator.API.v1.GetAuctionPriceByItemID` is a function (Search Master's `core/CompatSearch.lua` shape) | `false` |
 | `AuctionPrice(itemID)` | `Auctionator.API.v1.GetAuctionPriceByItemID(C.PRICES.AUCTION_CALLER, id)` under pcall, a positive plain number only; read, never stored | `nil` |
 | `SetGradient(tex, orientation, top, bottom)` | `tex:SetGradient` with two `CreateColor` colors, else `SetGradientAlpha` with the eight numbers, under pcall (the skill bar's gloss, round 3 R1); answers whether one drew | `false` |
 | `Triangle(tex, dir)` | `tex:SetVertexOffset` on two corners, cutting the texture into a triangle pointing `"UP"` or `"DOWN"`, under pcall; else the declared `chevron-up` / `chevron-down` art, square | `false` (the art drawn) |
