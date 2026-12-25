@@ -26,7 +26,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..9 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9) |
+| TEST-1..10 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10) |
 | DIAG-1..7 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -1303,6 +1303,12 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Steelbloom (bank only) and Kingsblood (alt only) with darker icons and white `0`s (not gray) after the bag mats, Wild
   Steelbloom first, then the grayed Stranglekelp last. Untick Count the whole account → the sample is
   the bags-only one: no totals, the two away mats gone. `/tc test` off. Result: pass (owner, WoW Forever, 2026-12-24).
+- **TEST-10. The sample bar follows the Locations list** (the test-sim re-look's TS-1, docs/test-sim/2026-12-26/). With
+  Count the whole account on, `/tc test`, then the Mats bar page → Items → *Locations*: untick *Alts' bags* → Kingsblood
+  leaves Herb's flyout and the Herb button's total drops by 3. Tick it again and drag *Alts' bags* above *Bank* →
+  Kingsblood moves before Wild Steelbloom in Herb's flyout. Put the order back and untick *Bank* → Wild Steelbloom leaves
+  and Peacebloom reads `14` over `/14`. Tick *Bank* again; the sample is back as TEST-9 shows it. `/tc test` off. No Lua
+  error. Result:
 
 ## Diagnostics
 
@@ -1545,7 +1551,9 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   word in its band color), and a muted "Click to open in <Profession>". Nothing overlaps the close
   mark, nothing is cut off; check two skins. Note whether WoW Forever reads the profession's name
   (if not, the line starts at the difficulty and the hint says "Professions"). `/tc test` → the
-  preview card's eyebrow leads with "Test mode: sample data". Result: pass (owner-marked 2026-12-18)
+  preview card's eyebrow leads with "Test mode: sample data"; on a character without Engineering too, its line
+  reads "<Engineering 120 ·> Yellow · 70% skill-up" with Yellow in its band color (the sample's skill, the
+  test-sim re-look's TS-2, 2026-12-26; the profession part shows only where WoW Forever reads its name). Result:
 - **TRACK-12. The card's click and hover.** Point at the card → the made item's game tooltip shows
   and the card does not fade while the pointer is on it. Left-click it with the Professions window
   closed → the window opens on that profession with the recipe selected, and the card closes. Do it
@@ -1736,6 +1744,7 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | BAR-33..40, TEST-9 | the account-wide mats bar (2026-12-24, MA-01 to MA-07; the plan's smoke rows MA-S1..S9 numbered in their themes; [the design](superpowers/specs/2026-12-24-matsbar-account-design.md), branch `feat/2026-12-24-matsbar-account`) | the account read (Loot History's `Holders`, `HolderInfo` and `Holdings` walked whole; Syndicator's `GetAllCharacters` and `GetByCharacterFullName`, presence-guarded), the second number and its mirrored corner, the away shade, the rank order, the Locations drag list and its combat refusal, and the bar following `HOLDINGS_CHANGED` have only the headless suite behind them; whether Loot History records an alt's outgoing mail before the recipient opens a mailbox, and whether WoW Forever's Syndicator offers the enumeration, are unverified; each owes a sign-off |
 | BAR-41..46, BAR-18 | the mats bar look settings (2026-12-24, ML-01 to ML-04; round 2 of the account-wide mats bar; [the design](superpowers/specs/2026-12-24-matsbar-look-design.md), branch `feat/2026-12-24-matsbar-account`) | the counters' Font blocks and places, the total drawn in the count's color (the gold token retired), the shared slot border and background (composed by `O.BorderGroup` and `O.ColorPair`) over the library's HUD edge, and the flyout's own backdrop and border have only the headless suite behind them; a LibSharedMedia border style on a 46 px icon and the faces under Thick outline on WoW Forever are unverified. BAR-18 was reworded for the Look tab's new blocks and its Result cleared; BAR-33, BAR-34, BAR-37, BAR-40 and TEST-9 (still unsigned) now expect the total in the count's color, not gold; BAR-21 and TEST-1 only follow the Slot border color label. Each owes a sign-off |
 | BAR-47, BAR-33, BAR-34, BAR-37, BAR-40, BAR-41, BAR-43, TEST-9 | the stacked counters (2026-12-24, MS-01; [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md), branch `feat/2026-12-24-matsbar-stack`) | BAR-47 is new: the count over `/total` in the count's corner (Total position Under the count, the new default), the anchors per corner and on a recount that brings or takes a total, and Gray a 0 held only elsewhere (`bar.awayGray`, off) have only the headless suite behind them. BAR-33, BAR-34, BAR-37, BAR-40, BAR-41, BAR-43 and TEST-9 were reworded for the stacked total and the white away `0`; all were unsigned, so no Result was cleared. Each owes a sign-off |
+| TEST-10, TRACK-11 | the test-sim re-look (2026-12-26, TS-1 and TS-2; docs/test-sim/2026-12-26/, branch `feat/2026-12-26-release`) | TEST-10 is new: the sample bar weighed through the Locations list (`NS.MatsBar.Weigh`) has only the headless suite behind it. TRACK-11 gained the preview card's sample skill (Yellow, 70% skill-up on a character without Engineering), so its expectation changed and its Result was cleared. Each owes a sign-off |
 
 ## Release load check
 

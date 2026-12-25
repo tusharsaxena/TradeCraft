@@ -952,7 +952,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (30)
+### test_test_mode.lua (32)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -984,6 +984,8 @@ Total.
 - test mode: Count the whole account off samples the bags-only bar
 - test mode: Linen Cloth's slot and Cloth's button carry a stacked total
 - test mode: the Herb flyout ranks two away mats after the bag mats, bank before alt
+- test mode: the bar sample weighs each mat's holdings through the Locations list
+- test mode: the Ready to craft preview draws a difficulty and a skill-up chance on a character without Engineering
 
 ### test_announce.lua (8)
 
@@ -1264,7 +1266,7 @@ Total.
 | test_minimize.lua | 21 |
 | test_fade.lua | 11 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 30 |
+| test_test_mode.lua | 32 |
 | test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
@@ -1287,4 +1289,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1017** |
+| **Total** | **1019** |

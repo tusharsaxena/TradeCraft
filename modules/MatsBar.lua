@@ -252,6 +252,13 @@ local function weigh(row, locs, last)
     return row.bags or 0, total, rank
 end
 
+--- One account row ({ <location key> = count }) weighed against `locs` (MB.Locations): its bags count,
+--- its total over the ticked locations and its rank (`last` when no ticked location holds any). The
+--- live model's own rule, exposed so test mode's sample follows the Locations list too
+--- (docs/test-sim/2026-12-26/ TS-1).
+--- @return integer, integer, integer
+function MB.Weigh(row, locs, last) return weigh(row, locs, last) end
+
 -- An account item into its category's bucket when the resolver shows it, held anywhere: asked with
 -- the larger of the bags and the total. A grayed one (Always show, held nowhere) carries no total.
 local function considerAccount(buckets, itemID, bags, total, rank)

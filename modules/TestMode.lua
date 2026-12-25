@@ -37,21 +37,24 @@ local L = NS.L
 -- whatever the data source, so the second number and the away look can be seen and placed on a
 -- character with no Loot History and no Syndicator; Count the whole account off (bar.account) still
 -- turns it off, as it does the live bar, and the sample is then the bags-only one (no totals, ranks or
--- account sums, the away mats gone). An item's `total` is its account total (its bags count when it gives
--- none); its `rank` is its place in the default Locations order (1, the bags, when it gives none).
--- Herb's Wild Steelbloom is held only in this character's bank (rank 2) and its Kingsblood only in an
--- alt's bags (rank 5, Alts' bags), so the flyout shows two dimmed mats ranked after the bag mats, bank
--- first; Linen's 1350 puts a four-digit total in the top corner.
+-- account sums, the away mats gone). An item's `n` is its bags count and its `at` what it holds in the
+-- other locations, by C.LOCATIONS key (none when it gives none). Its total and rank are not constants
+-- (the 2026-12-26 test-sim re-look's TS-1): BarModel weighs the holdings through the player's Locations
+-- list with the live model's own rule (NS.MatsBar.Weigh), so unticking a location or dragging the
+-- order changes the sample as it changes the live bar. Under the default list, Herb's Wild Steelbloom
+-- is held only in this character's bank (rank 2) and its Kingsblood only in an alt's bags (rank 5,
+-- Alts' bags), so the flyout shows two dimmed mats ranked after the bag mats, bank first; Linen's 1350
+-- puts a four-digit total in the top corner.
 local BAR = {
-    { key = "Herb",      items = { { itemID = 2447, n = 14, total = 20 }, { itemID = 765, n = 11 },
-                                   { itemID = 2449, n = 6, total = 18 }, { itemID = 2453, n = 5 },
-                                   { itemID = 2450, n = 4, total = 9 }, { itemID = 785, n = 3 }, { itemID = 2452, n = 2 },
-                                   { itemID = 3355, n = 0, total = 6, rank = 2 }, { itemID = 3356, n = 0, total = 3, rank = 5 },
+    { key = "Herb",      items = { { itemID = 2447, n = 14, at = { bank = 6 } }, { itemID = 765, n = 11 },
+                                   { itemID = 2449, n = 6, at = { bank = 12 } }, { itemID = 2453, n = 5 },
+                                   { itemID = 2450, n = 4, at = { mail = 5 } }, { itemID = 785, n = 3 }, { itemID = 2452, n = 2 },
+                                   { itemID = 3355, n = 0, at = { bank = 6 } }, { itemID = 3356, n = 0, at = { altBags = 3 } },
                                    { itemID = 3820, n = 0, grayed = true } } },
-    { key = "Ore",       items = { { itemID = 2770, n = 7, total = 19 }, { itemID = 2771, n = 1 } } },
-    { key = "Bar",       items = { { itemID = 2840, n = 5 }, { itemID = 2841, n = 2, total = 10 } } },
+    { key = "Ore",       items = { { itemID = 2770, n = 7, at = { altBank = 12 } }, { itemID = 2771, n = 1 } } },
+    { key = "Bar",       items = { { itemID = 2840, n = 5 }, { itemID = 2841, n = 2, at = { bank = 8 } } } },
     { key = "Stone",     items = { { itemID = 2835, n = 4 } } },
-    { key = "Cloth",     items = { { itemID = 2589, n = 1208, total = 1350 }, { itemID = 2592, n = 8 } } },
+    { key = "Cloth",     items = { { itemID = 2589, n = 1208, at = { altBank = 142 } }, { itemID = 2592, n = 8 } } },
     { key = "Leather",   items = { { itemID = 2318, n = 12 }, { itemID = 2934, n = 4 }, { itemID = 783, n = 2 } } },
     { key = "Meat",      items = { { itemID = 769, n = 4 }, { itemID = 2672, n = 3 }, { itemID = 3173, n = 2 },
                                    { itemID = 2674, n = 1 } } },
@@ -71,40 +74,48 @@ local function copy(t)
     return out
 end
 
--- One sample item in the account model's item shape ({ itemID, n, total, rank, away, grayed }): a
--- grayed mat (held nowhere) carries no total and ranks after every location, as MB.Model ranks it.
--- With the account mode off (`last` nil), the bags-only shape ({ itemID, n, grayed }), and nil for an
--- away mat, which the bags-only bar never shows.
-local function accountItem(item, last)
-    local out = copy(item)
+-- One sample item in the account model's item shape ({ itemID, n, total, rank, away, grayed }), its
+-- total and rank weighed against `locs` (MB.Locations) as MB.Model weighs a live row: a grayed mat
+-- (held nowhere) carries no total and ranks after every location, and a mat held only in unticked
+-- locations is nil, as the live model drops it. With the account mode off (`last` nil), the bags-only
+-- shape ({ itemID, n, grayed }), and nil for an away mat, which the bags-only bar never shows.
+local function accountItem(item, locs, last)
+    local out = { itemID = item.itemID, n = item.n, grayed = item.grayed }
     if not last then
         if item.n == 0 and not item.grayed then return nil end
-        out.total, out.rank = nil, nil
-    elseif item.grayed then
-        out.total, out.rank = nil, last
-    else
-        out.total, out.rank = item.total or item.n, item.rank or 1
-        out.away = (item.n == 0 and out.total > 0) or nil
+        return out
     end
+    if item.grayed then
+        out.rank = last
+        return out
+    end
+    local row = copy(item.at or {})
+    row.bags = item.n
+    local _, total, rank = NS.MatsBar.Weigh(row, locs, last)
+    if item.n == 0 and total == 0 then return nil end
+    out.total, out.rank = total, rank
+    out.away = (item.n == 0 and total > 0) or nil
     return out
 end
 
 --- The mats bar's sample model, in NS.MatsBar.Order()'s order (the keys it holds no sample for
 --- skipped): each category's bags total, account total (nil with Count the whole account off) and
---- top item worked out from its items.
+--- top item worked out from its items, weighed through the Locations list, its items in the live
+--- model's rank order (NS.MatsBar.SortItems' "count").
 --- @return table
 function TMODE.BarModel()
     local byKey = {}
     for _, cat in ipairs(BAR) do byKey[cat.key] = cat end
     local acct = NS.GetSetting("bar.account") ~= false
-    local last = acct and #NS.Constants.LOCATIONS + 1 or nil
+    local locs = acct and NS.MatsBar.Locations() or nil
+    local last = locs and #locs + 1 or nil
     local out = {}
     for _, key in ipairs(NS.MatsBar.Order()) do
         local cat = byKey[key]
         if cat then
             local total, account, top, items = 0, 0, nil, {}
             for _, item in ipairs(cat.items) do
-                local it = accountItem(item, last)
+                local it = accountItem(item, locs, last)
                 if it then
                     items[#items + 1] = it
                     total = total + it.n
@@ -113,7 +124,7 @@ function TMODE.BarModel()
                 end
             end
             out[#out + 1] = { key = cat.key, total = total, account = acct and account or nil, top = copy(top),
-                items = items }
+                items = NS.MatsBar.SortItems(items, "count") }
         end
     end
     return out
@@ -293,9 +304,12 @@ end
 -- ── the tracker ──────────────────────────────────────────────────────────────────────────────
 
 -- The mockup's Recipe tracker: Bronze Tube x3, its leaves Tin Ore 1/2, Weak Flux 0/3 and Copper Ore
--- (done), in NS.Tracker's entry shape with the leaves (NS.TreeModel:Leaves' shape) carried along.
+-- (done), in NS.Tracker's entry shape with the leaves (NS.TreeModel:Leaves' shape) carried along. Its
+-- `skill` (120, INVENTED) rides the Ready to craft preview, so the card draws its difficulty word and
+-- skill-up chance on a character without Engineering: against Bronze Tube's real thresholds (yellow
+-- 105, gray 155, LibKa0s-Recipes-1.0) it reads Yellow and a 70% skill-up (docs/test-sim/2026-12-26/ TS-2).
 local TRACKER = {
-    { recipeID = 3938, qty = 3, name = "Bronze Tube", leaves = {
+    { recipeID = 3938, qty = 3, name = "Bronze Tube", skill = 120, leaves = {
         { itemID = 2771, have = 1, need = 2, kind = "gathered" },
         { itemID = 2880, have = 0, need = 3, kind = "vendor" },
         { itemID = 2770, have = 7, need = 2, kind = "gathered" },

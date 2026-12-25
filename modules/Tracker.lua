@@ -577,7 +577,7 @@ if target then
         if not toast then return end
         if on and NS.GetSetting("tracker.toast") == true then
             local s = NS.TestMode.Tracked()[1]
-            toast:Preview({ recipeID = s.recipeID, qty = s.qty, name = s.name, test = true })
+            toast:Preview({ recipeID = s.recipeID, qty = s.qty, name = s.name, skill = s.skill, test = true })
         elseif not on then
             toast:Remove(Toast.PREVIEW)
         end
