@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/TradeCraft",
   "addon": "TradeCraft",
-  "head": "c4787cd0a0cba0b374dbdd183e28acfc4a04404c",
+  "head": "5c97a2e556eae4962df94bc8d2e561e2a6da13b0",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -24,7 +24,7 @@
     "date": "2026-12-17",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 85,
+  "commits_since_tag": 86,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 255,
@@ -847,6 +847,12 @@
       }
     ],
     "commits": [
+      {
+        "sha": "5c97a2e556",
+        "subject": "REL: pre-release record after the bump and the CurseForge sync",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "c4787cd0a0",
         "subject": "Release 2.2.0",

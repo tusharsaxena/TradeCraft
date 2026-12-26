@@ -1,7 +1,11 @@
 # TradeCraft: version proposal, 2026-12-26 (releasing-§3)
 
 - Base: 2.1.0 (TOC `## Version:` at 2.1.0-release)
-- Proposed: **2.2.0 (minor)**; confirmed by the owner (go-ahead for the check's proposals, 2026-12-26) and written by c4787cd "Release 2.2.0" (TOC `## Version: 2.2.0` at HEAD)
+- Proposed: **2.2.0 (minor)**; written by c4787cd "Release 2.2.0" (TOC `## Version: 2.2.0` at HEAD)
+
+## The owner's ruling
+
+- The owner ruled 2.2.0 for every addon (2026-12-26, after the first bumps were pushed and synced): "for all of the addons, make them a minor version increase - so they should all be on 2.2.0 now" (Ka0sAddonsCommonTasks docs/2026-12-26-RELEASE/00_PLAN.md). The record names 2.2.0. Here releasing-§3's own proposal is also 2.2.0 (minor), so the ruling and the proposal agree; nothing was re-bumped.
 
 ## The commits that set the level (all minor: new settings or features)
 
