@@ -1308,7 +1308,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   leaves Herb's flyout and the Herb button's total drops by 3. Tick it again and drag *Alts' bags* above *Bank* →
   Kingsblood moves before Wild Steelbloom in Herb's flyout. Put the order back and untick *Bank* → Wild Steelbloom leaves
   and Peacebloom reads `14` over `/14`. Tick *Bank* again; the sample is back as TEST-9 shows it. `/tc test` off. No Lua
-  error. Result:
+  error. Result: ruled passed (owner, 2026-12-26)
 
 ## Diagnostics
 
@@ -1553,7 +1553,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   (if not, the line starts at the difficulty and the hint says "Professions"). `/tc test` → the
   preview card's eyebrow leads with "Test mode: sample data"; on a character without Engineering too, its line
   reads "<Engineering 120 ·> Yellow · 70% skill-up" with Yellow in its band color (the sample's skill, the
-  test-sim re-look's TS-2, 2026-12-26; the profession part shows only where WoW Forever reads its name). Result:
+  test-sim re-look's TS-2, 2026-12-26; the profession part shows only where WoW Forever reads its name). Result: ruled passed (owner, 2026-12-26)
 - **TRACK-12. The card's click and hover.** Point at the card → the made item's game tooltip shows
   and the card does not fade while the pointer is on it. Left-click it with the Professions window
   closed → the window opens on that profession with the recipe selected, and the card closes. Do it
