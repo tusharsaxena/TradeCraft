@@ -122,6 +122,68 @@ local CEIL = {
     recipeIndexSteps   = { bytes = 3187300, api = 2, frames = 0, steps = 10 },
 }
 
+-- ── the Mats bar settings page's host-built tabs ────────────────────────────────────────
+-- Split out of the returned function to keep its CCN at or under 15 (automated-tests-§3).
+local function settingsTabBudgets(B, spec, instrument)
+    local ME = dofile("tests/matsbar_env.lua")
+    local Bm = ME.bags(ME.HELD)
+    local NS, m = Bm.NS, Bm.m
+    local always = {}
+    for _, id in ipairs(ME.HERBS) do always[id] = true end
+    NS.SetByPath("bar.always", always)
+    local AceGUI = m.LibStub("AceGUI-3.0")
+    local widgets, create = 0, AceGUI.Create
+    AceGUI.Create = function(self, ...) widgets = widgets + 1 return create(self, ...) end
+    local k = instrument(m)
+    k.widgets = function() return widgets end
+    local L = NS.L
+    B:open("settingsItemsFirst", function() ME.renderTab(Bm, L["Items"]) end,
+        spec("settingsItemsFirst", { counters = k }))
+    B:transition("settingsOrderTab", function() ME.renderTab(Bm, L["Order"]) end,
+        spec("settingsOrderTab", { iters = 10, counters = k }))
+    -- LibKa0s#161: the Order tab's ReorderPool made its rows on the first render only; a repaint
+    -- builds no row and binds every category's row once (the migration guide's step 7)
+    local pool = Bm.NS.Helpers.__panelFor("bar").tcOrder.list
+    local st0 = pool:Stats()
+    ME.renderTab(Bm, L["Order"])
+    local st1 = pool:Stats()
+    assert(st1.built == st0.built and st1.binds - st0.binds == st1.count and st1.count > 0,
+        ("the Order tab's repaint built %d rows and bound %d of %d"):format(st1.built - st0.built,
+            st1.binds - st0.binds, st1.count))
+    B:transition("settingsItemsTab", function() ME.renderTab(Bm, L["Items"]) end,
+        spec("settingsItemsTab", { iters = 10, counters = k }))
+    AceGUI.Create = create
+end
+
+-- ── stepped: the Have mats pass, a slice a frame on a deterministic clock ───────────────
+-- Split out of the returned function to keep its CCN at or under 15 (automated-tests-§3).
+local function haveMatsBudget(T, ctx, Core, HELD, B, spec, instrument)
+    local ids = {}
+    for i = 0, 199 do ids[#ids + 1] = 990100 + i end
+    local slots = ctx.heldSlots()
+    local c = Core.new(T, { recipes = ctx.passRecipes(), mock = function(m)
+        ctx.professions(m, ids)
+        ctx.bagFake(m, slots)
+    end })
+    local NS, m = c.NS, c.m
+    for i = 1, HELD do c.bags[990599 + i] = slots[i][2] end
+    for _, id in ipairs(ids) do c.learn(id) end
+    local tick = 0
+    m.debugprofilestop = function() tick = tick + 0.1 return tick end
+    local k = instrument(m)
+    local RL = NS.RecipeList
+    B:stepped("haveMatsPass", function()
+        m.__fireTimers()
+        return RL.Count() ~= nil
+    end, spec("haveMatsPass", { counters = k, start = function()
+        RL:SetFilter(false)
+        RL:SetFilter(true)
+    end }))
+    assert(RL.Count() ~= nil, "the pass ran to its end")
+    RL:SetFilter(false)
+    c.fake.restore()
+end
+
 return function(ctx)
     local T, Core, FDBK, PB = ctx.T, ctx.Core, ctx.FDBK, ctx.PB
     local HELD = ctx.HELD
@@ -381,65 +443,9 @@ return function(ctx)
             spec("barRelayout200", { iters = 10, counters = k }))
     end
 
-    -- ── the Mats bar settings page's host-built tabs ────────────────────────────────────────
-    do
-        local ME = dofile("tests/matsbar_env.lua")
-        local Bm = ME.bags(ME.HELD)
-        local NS, m = Bm.NS, Bm.m
-        local always = {}
-        for _, id in ipairs(ME.HERBS) do always[id] = true end
-        NS.SetByPath("bar.always", always)
-        local AceGUI = m.LibStub("AceGUI-3.0")
-        local widgets, create = 0, AceGUI.Create
-        AceGUI.Create = function(self, ...) widgets = widgets + 1 return create(self, ...) end
-        local k = instrument(m)
-        k.widgets = function() return widgets end
-        local L = NS.L
-        B:open("settingsItemsFirst", function() ME.renderTab(Bm, L["Items"]) end,
-            spec("settingsItemsFirst", { counters = k }))
-        B:transition("settingsOrderTab", function() ME.renderTab(Bm, L["Order"]) end,
-            spec("settingsOrderTab", { iters = 10, counters = k }))
-        -- LibKa0s#161: the Order tab's ReorderPool made its rows on the first render only; a repaint
-        -- builds no row and binds every category's row once (the migration guide's step 7)
-        local pool = Bm.NS.Helpers.__panelFor("bar").tcOrder.list
-        local st0 = pool:Stats()
-        ME.renderTab(Bm, L["Order"])
-        local st1 = pool:Stats()
-        assert(st1.built == st0.built and st1.binds - st0.binds == st1.count and st1.count > 0,
-            ("the Order tab's repaint built %d rows and bound %d of %d"):format(st1.built - st0.built,
-                st1.binds - st0.binds, st1.count))
-        B:transition("settingsItemsTab", function() ME.renderTab(Bm, L["Items"]) end,
-            spec("settingsItemsTab", { iters = 10, counters = k }))
-        AceGUI.Create = create
-    end
+    settingsTabBudgets(B, spec, instrument)
 
-    -- ── stepped: the Have mats pass, a slice a frame on a deterministic clock ───────────────
-    do
-        local ids = {}
-        for i = 0, 199 do ids[#ids + 1] = 990100 + i end
-        local slots = ctx.heldSlots()
-        local c = Core.new(T, { recipes = ctx.passRecipes(), mock = function(m)
-            ctx.professions(m, ids)
-            ctx.bagFake(m, slots)
-        end })
-        local NS, m = c.NS, c.m
-        for i = 1, HELD do c.bags[990599 + i] = slots[i][2] end
-        for _, id in ipairs(ids) do c.learn(id) end
-        local tick = 0
-        m.debugprofilestop = function() tick = tick + 0.1 return tick end
-        local k = instrument(m)
-        local RL = NS.RecipeList
-        B:stepped("haveMatsPass", function()
-            m.__fireTimers()
-            return RL.Count() ~= nil
-        end, spec("haveMatsPass", { counters = k, start = function()
-            RL:SetFilter(false)
-            RL:SetFilter(true)
-        end }))
-        assert(RL.Count() ~= nil, "the pass ran to its end")
-        RL:SetFilter(false)
-        c.fake.restore()
-    end
+    haveMatsBudget(T, ctx, Core, HELD, B, spec, instrument)
 
     -- ── the recipe index: the one-call build (a lookup's sync fallback, out of combat) and, since
     -- LibKa0s#158 (IR-R-TradeCraft), the tooltip's idle warm, stepped (Recipes 3's IndexStep, each step

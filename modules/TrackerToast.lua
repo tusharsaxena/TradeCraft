@@ -76,26 +76,19 @@ local function difficulty(recipeID, skill)
     return { band = band, word = L[BAND_WORD[band]], token = RC.BAND_TOKEN[band], chance = chanceText }
 end
 
---- What the card draws for `payload`: { recipeID, itemID, icon, eyebrow, name (colored, ×N),
---- profession, skill, band, bandWord, bandToken, chance, detail, hint, test }. Fields that do not
---- read are nil. Test mode's preview may carry a sample `skill`, read in place of the player's.
---- @param payload table { recipeID, qty, name, test, skill }
---- @return table
-function TT.Model(payload)
-    local recipeID = payload.recipeID
-    local facts = NS.RecipeFacts:Get(recipeID)
-    local itemID = facts and facts.made
-    local m = { recipeID = recipeID, itemID = itemID, test = payload.test == true }
+-- The card's head: the icon, the eyebrow (marked under test mode) and the colored name with its count.
+local function headline(m, payload, itemID)
     m.icon = itemID and Compat.ItemIcon(itemID) or nil
     m.eyebrow = L["Ready to craft"]
     if m.test then m.eyebrow = L["%s · %s"]:format(L["Test mode: sample data"], m.eyebrow) end
-    local name = (itemID and Compat.ItemName(itemID)) or recipeName(recipeID, payload.name)
+    local name = (itemID and Compat.ItemName(itemID)) or recipeName(m.recipeID, payload.name)
     local q = itemID and Compat.ItemQuality(itemID)
     m.qr, m.qg, m.qb = Compat.QualityColor(q)
     m.name = L["%s ×%d"]:format(colored(name, m.qr, m.qg, m.qb), payload.qty or 1)
-    m.profession = Compat.ProfessionName(recipeID, facts and facts.skillLine)
-    m.skill = skillFor(payload)
-    local d = difficulty(recipeID, m.skill)
+end
+
+-- The detail line: the profession and skill, the difficulty word in its color and the skill-up chance.
+local function detailLine(m, d)
     local parts = {}
     if m.profession then
         parts[#parts + 1] = m.skill and L["%s %d"]:format(m.profession, m.skill) or m.profession
@@ -106,6 +99,22 @@ function TT.Model(payload)
         if d.chance then parts[#parts + 1] = d.chance end
     end
     m.detail = #parts > 0 and table.concat(parts, " · ") or nil
+end
+
+--- What the card draws for `payload`: { recipeID, itemID, icon, eyebrow, name (colored, ×N),
+--- profession, skill, band, bandWord, bandToken, chance, detail, hint, test }. Fields that do not
+--- read are nil. Test mode's preview may carry a sample `skill`, read in place of the player's.
+--- @param payload table { recipeID, qty, name, test, skill }
+--- @return table
+function TT.Model(payload)
+    local recipeID = payload.recipeID
+    local facts = NS.RecipeFacts:Get(recipeID)
+    local itemID = facts and facts.made
+    local m = { recipeID = recipeID, itemID = itemID, test = payload.test == true }
+    headline(m, payload, itemID)
+    m.profession = Compat.ProfessionName(recipeID, facts and facts.skillLine)
+    m.skill = skillFor(payload)
+    detailLine(m, difficulty(recipeID, m.skill))
     if Compat.InCombatLockdown() then
         m.hint = L["Opens when combat ends"]
     else
