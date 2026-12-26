@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/TradeCraft",
   "addon": "TradeCraft",
-  "head": "2a2f2383ce6c0c82354878849d491008dbaab5ed",
+  "head": "c4787cd0a0cba0b374dbdd183e28acfc4a04404c",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -13,7 +13,7 @@
     "dirty": [],
     "record": [],
     "upstream": "origin/master",
-    "ahead": 1,
+    "ahead": 0,
     "behind": 0,
     "note": "ahead/behind are as of the last fetch; the command fetches first"
   },
@@ -24,7 +24,7 @@
     "date": "2026-12-17",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 84,
+  "commits_since_tag": 85,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 255,
@@ -799,10 +799,10 @@
     "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
   },
   "version": {
-    "toc": "2.1.0",
+    "toc": "2.2.0",
     "at_tag": "2.1.0",
-    "readme_top": "2.1.0",
-    "readme_top_date": "2026-12-17"
+    "readme_top": "2.2.0",
+    "readme_top_date": "2026-12-26"
   },
   "proposal": {
     "base": "2.1.0",
@@ -847,6 +847,12 @@
       }
     ],
     "commits": [
+      {
+        "sha": "c4787cd0a0",
+        "subject": "Release 2.2.0",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
       {
         "sha": "2a2f2383ce",
         "subject": "REL: complexity: TT.Model's head and detail line, perf_budgets' settings-tab and Have mats checks split out",
@@ -1417,6 +1423,13 @@
       },
       {
         "path": "core/ForeverDBSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Namespace.lua",
         "vendored": false,
         "debug_named": false,
         "markers_in_diff": [],
@@ -2135,6 +2148,11 @@
     "last_commit_date": "2026-12-13",
     "visual_candidates": [
       {
+        "sha": "c4787cd0a0",
+        "date": "2026-12-26",
+        "subject": "Release 2.2.0"
+      },
+      {
         "sha": "2a2f2383ce",
         "date": "2026-12-26",
         "subject": "REL: complexity: TT.Model's head and detail line, perf_budgets' settings-tab and Have mats checks split out"
@@ -2471,6 +2489,7 @@
       "core/Database.lua",
       "core/DebugLogSetup.lua",
       "core/ForeverDBSetup.lua",
+      "core/Namespace.lua",
       "core/RecipesSetup.lua",
       "core/SkinSetup.lua",
       "core/TradeCraft.lua",

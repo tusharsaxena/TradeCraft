@@ -1,7 +1,7 @@
 # TradeCraft: version proposal, 2026-12-26 (releasing-§3)
 
 - Base: 2.1.0 (TOC `## Version:` at 2.1.0-release)
-- Proposed: **2.2.0 (minor)**; the owner confirms it
+- Proposed: **2.2.0 (minor)**; confirmed by the owner (go-ahead for the check's proposals, 2026-12-26) and written by c4787cd "Release 2.2.0" (TOC `## Version: 2.2.0` at HEAD)
 
 ## The commits that set the level (all minor: new settings or features)
 
@@ -15,7 +15,7 @@
 
 ## Raised or lowered from the helper
 
-- TS3-1/2/3 (20ebfd0, test mode samples), the REL restamps and rulings, and the release battery's 2a2f238 refactor: patch or none.
+- TS3-1/2/3 (20ebfd0, test mode samples), the REL restamps and rulings, and the release battery's 2a2f238 refactor: patch or none; c4787cd "Release 2.2.0" is the bump itself.
 - The helper also ranked c6542df "README: Usage in feature sub-sections" minor from its words. Lowered to wording: it is a README restructure. The level stays minor because of the commits above.
 
 ## Flags
