@@ -1,0 +1,2583 @@
+{
+  "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/TradeCraft",
+  "addon": "TradeCraft",
+  "head": "2a2f2383ce6c0c82354878849d491008dbaab5ed",
+  "roster": {
+    "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
+    "clients": "forever",
+    "slug": "tusharsaxena/TradeCraft"
+  },
+  "branch": {
+    "current": "master",
+    "default": "master",
+    "dirty": [],
+    "record": [],
+    "upstream": "origin/master",
+    "ahead": 1,
+    "behind": 0,
+    "note": "ahead/behind are as of the last fetch; the command fetches first"
+  },
+  "tag": {
+    "name": "2.1.0-release",
+    "version": "2.1.0",
+    "commit": "7bebecf05b0bd24f1e8835a5965280b3efe72d3b",
+    "date": "2026-12-17",
+    "ancestor_of_head": true
+  },
+  "commits_since_tag": 84,
+  "smoke": {
+    "file": "docs/smoke-tests.md",
+    "checks": 255,
+    "since_tag": [
+      {
+        "id": "TREE-9",
+        "line": 96,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "TREE-36",
+        "line": 306,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TREE-37",
+        "line": 315,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-31",
+        "line": 528,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-32",
+        "line": 533,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-33",
+        "line": 541,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-34",
+        "line": 548,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-35",
+        "line": 555,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-36",
+        "line": 559,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-37",
+        "line": 568,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-38",
+        "line": 573,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-39",
+        "line": 579,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-40",
+        "line": 585,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-41",
+        "line": 591,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-42",
+        "line": 597,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-43",
+        "line": 608,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-44",
+        "line": 618,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-45",
+        "line": 636,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-46",
+        "line": 646,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BAR-47",
+        "line": 653,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "BADGES-2",
+        "line": 1121,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "BADGES-9",
+        "line": 1163,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PANEL-5",
+        "line": 1187,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-9",
+        "line": 1300,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner, WoW Forever, 2026-12-24).",
+            "state": "cleared",
+            "date": "2026-12-24"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TEST-10",
+        "line": 1306,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-26)",
+            "state": "cleared",
+            "date": "2026-12-26"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-6",
+        "line": 1339,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "DIAG-7",
+        "line": 1343,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TOOLTIP-3",
+        "line": 1383,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "id line changed since tag"
+      },
+      {
+        "id": "TOOLTIP-6",
+        "line": 1395,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "SHOP-18",
+        "line": 1498,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-18)",
+            "state": "cleared",
+            "date": "2026-12-18"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TRACK-11",
+        "line": 1547,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "ruled passed (owner, 2026-12-26)",
+            "state": "cleared",
+            "date": "2026-12-26"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TRACK-12",
+        "line": 1557,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-18)",
+            "state": "cleared",
+            "date": "2026-12-18"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "TRACK-13",
+        "line": 1564,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "pass (owner-marked 2026-12-18)",
+            "state": "cleared",
+            "date": "2026-12-18"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "WAY-7",
+        "line": 1601,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-1",
+        "line": 1649,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-2",
+        "line": 1654,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-3",
+        "line": 1659,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-4",
+        "line": 1662,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-5",
+        "line": 1665,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-6",
+        "line": 1672,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-7",
+        "line": 1676,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-8",
+        "line": 1680,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-9",
+        "line": 1684,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "PERF-10",
+        "line": 1689,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25"
+          }
+        ],
+        "why": "new since tag"
+      },
+      {
+        "id": "REL-LOAD-1",
+        "line": 1751,
+        "state": "cleared",
+        "results": [
+          {
+            "label": null,
+            "value": "Retail: owner reported pass (2026-12-25); Forever: owner reported pass (2026-12-25)",
+            "state": "cleared",
+            "date": "2026-12-25",
+            "clients": [
+              {
+                "client": "Retail",
+                "state": "cleared",
+                "date": "2026-12-25"
+              },
+              {
+                "client": "Forever",
+                "state": "cleared",
+                "date": "2026-12-25"
+              }
+            ]
+          }
+        ],
+        "why": "new since tag"
+      }
+    ],
+    "blocking": [],
+    "older_open": [
+      "INSTALL-1",
+      "INSTALL-2",
+      "INSTALL-3",
+      "SLASH-1",
+      "SLASH-2",
+      "TREE-1",
+      "TREE-2",
+      "TREE-3",
+      "TREE-4",
+      "TREE-5",
+      "TREE-6",
+      "TREE-7",
+      "TREE-8",
+      "MATS-1",
+      "MATS-2",
+      "MATS-3",
+      "MATS-4",
+      "MATS-5",
+      "NAV-1",
+      "NAV-2",
+      "NAV-3",
+      "NAV-4",
+      "NAV-5",
+      "NAV-6",
+      "NAV-7",
+      "CARD-1",
+      "CARD-2",
+      "CARD-3",
+      "CARD-4",
+      "CARD-5",
+      "CARD-6",
+      "CARD-7",
+      "CARD-8",
+      "CARD-9",
+      "CARD-10",
+      "CARD-11",
+      "CARD-12",
+      "CARD-13",
+      "CARD-14",
+      "CARD-15",
+      "PROBE-1",
+      "DATA-1",
+      "DATA-2",
+      "DATA-3",
+      "ROWS-1",
+      "ROWS-2",
+      "ROWS-3",
+      "ROWS-4",
+      "ROWS-5",
+      "ROWS-6",
+      "ROWS-8",
+      "ROWS-9",
+      "ROWS-10",
+      "ROWS-11",
+      "ROWS-16",
+      "BADGES-1",
+      "DIAG-1",
+      "DIAG-2",
+      "DIAG-3",
+      "TRACK-1",
+      "TRACK-2",
+      "TRACK-3",
+      "TRACK-4",
+      "TRACK-5",
+      "TRACK-6",
+      "TRACK-7",
+      "TRACK-8",
+      "TRACK-9",
+      "WAY-1",
+      "WAY-2"
+    ],
+    "note": "States are releasing-§2's (cleared, failed, retired, blank) read from each Result line's opening words. B8 blocks on blocking (every Result line cleared or retired); W1 lists older_open. A check with no Result line is no-result-line; retired_mark says its id line marks it retired, which counts only once a `Result: retired` line records it."
+  },
+  "libka0s": {
+    "vendored": "1.142.0",
+    "line": "CLAUDE.md:51",
+    "newest": "1.142.0",
+    "current": true
+  },
+  "standard": {
+    "places": {
+      "toc_x_standard": true,
+      "readme_badge": true,
+      "claude_md": true
+    },
+    "quirks": [
+      {
+        "file": "docs/midnight-quirks.md",
+        "present": false,
+        "expected": false,
+        "stamp": null
+      },
+      {
+        "file": "docs/forever-quirks.md",
+        "present": true,
+        "expected": true,
+        "stamp": "2.142.0"
+      }
+    ],
+    "current": "2.142.0",
+    "stamps_current": true
+  },
+  "interface": {
+    "tocs": [
+      {
+        "file": "TradeCraft.toc",
+        "numbers": [
+          16001
+        ],
+        "clients": [
+          "forever"
+        ]
+      }
+    ],
+    "readme_badges": [
+      {
+        "label": "Forever",
+        "version": "1.60.1",
+        "client": "forever"
+      }
+    ],
+    "badges_match": true,
+    "note": "whether each number is the current Live one is judged by the command (wow-bump-interface, clients-§1)"
+  },
+  "version": {
+    "toc": "2.1.0",
+    "at_tag": "2.1.0",
+    "readme_top": "2.1.0",
+    "readme_top_date": "2026-12-17"
+  },
+  "proposal": {
+    "base": "2.1.0",
+    "level": "minor",
+    "version": "2.2.0",
+    "set_by": [
+      {
+        "sha": "c6542df2e7",
+        "subject": "README: Usage in feature sub-sections (documentation-§1 item 5)",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "f4bea0d63b",
+        "subject": "ML-03: flyout's own backdrop and border",
+        "level": "minor",
+        "why": "adds default key(s) flyBackdrop, flyBackdropColorFromSkin, flyBorder, flyBorderColorFromSkin, flyOwnLook"
+      },
+      {
+        "sha": "1fc63e26be",
+        "subject": "ML-02: shared slot border and background settings",
+        "level": "minor",
+        "why": "adds default key(s) slotBg, slotBorderStyle, slotUseClassColorBorder"
+      },
+      {
+        "sha": "8f34217b3d",
+        "subject": "ML-01: counter font and position settings, total in the count's color",
+        "level": "minor",
+        "why": "adds default key(s) countFont, countFontFromSkin, countUseClassColorFont, countX, totalFont, totalFontFromSkin"
+      },
+      {
+        "sha": "42cd28b74e",
+        "subject": "MA-02: account and Locations settings",
+        "level": "minor",
+        "why": "adds default key(s) account"
+      },
+      {
+        "sha": "82b3a1c580",
+        "subject": "LN-AD-TradeCraft: announce load-time indexing in chat",
+        "level": "minor",
+        "why": "adds default key(s) announceLoad"
+      }
+    ],
+    "commits": [
+      {
+        "sha": "2a2f2383ce",
+        "subject": "REL: complexity: TT.Model's head and detail line, perf_budgets' settings-tab and Have mats checks split out",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "a99129ed88",
+        "subject": "REL: smoke rows ruled passed by the owner (2026-12-26)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "20ebfd08ce",
+        "subject": "TS3-1 + TS3-2 + TS3-3: test mode follows the Locations list and the preview card's sample skill",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "a3f2154221",
+        "subject": "REL: quirks catalogs restamped to standard v2.142.0 (releasing-§2.B3, B6)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "676795effc",
+        "subject": "REL: release blocker fixes (README: /tc config in the configuration line)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "c6542df2e7",
+        "subject": "README: Usage in feature sub-sections (documentation-§1 item 5)",
+        "level": "minor",
+        "why": "reads as something new a player can use"
+      },
+      {
+        "sha": "7e048077b3",
+        "subject": "SD-FIN-10: held items applied (Search Master in present-tense comments)",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "1f573b67c5",
+        "subject": "SD-FIN-10: README review (Usage tightened to 1248 words, launcher menu entries)",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "06dfd721ba",
+        "subject": "SD-FIN-10: sync docs with the code (ForeverDB idle load, smoke tally, char rows, Search Master)",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d405f0e291",
+        "subject": "SMR-06: quirks catalog stamp spelled v2.140.1 (one v)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "572561c5df",
+        "subject": "SMR-06: standard reference v2.140.1 (quirks catalogs refreshed)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "2aa4b5df52",
+        "subject": "PRR3-SMOKE: owner reported pass on the checks new since 2.1.0; the release load check (releasing-§2.B7) passed on Retail and WoW Forever",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "7204f9e3a3",
+        "subject": "PRR3-STD: standard reference v2.139.0 (quirks catalog stamps)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "7ac2852d49",
+        "subject": "PRR2-DOC: vendored-tag citations to v1.142.0 (verify follow-up)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "c14bd9432a",
+        "subject": "PRR2-DOC: fix doc drift the pre-release check found",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "b8ffeee7e1",
+        "subject": "PRR2-LK: re-vendor LibKa0s v1.142.0",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "193b4c7613",
+        "subject": "PRR-DOC: sync docs after the re-vendors",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "01567d3cbe",
+        "subject": "PRR-STD: standard reference v2.138.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "31b613066a",
+        "subject": "PRR-LK: re-vendor LibKa0s v1.141.0",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "f5b67724f4",
+        "subject": "MA/ML/MS-SMOKE: owner smoke passed for the mats bar rounds (BAR-18, BAR-33..47, TEST-9)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "c500336dcb",
+        "subject": "MS-REV: the count's X/Y tooltips say the stacked total moves with it",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "65dced5cd8",
+        "subject": "MS-REV: MatsBarSlot comments name the stack default and the away 0 gray only under bar.awayGray",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "03c0cf1e3b",
+        "subject": "MS-02: docs and smoke rows for the stacked counters",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "5200c8b8f3",
+        "subject": "MS-01: stacked counters, the count over \"/total\", no gray 0 by default",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "4bf54d05dd",
+        "subject": "MS-PLAN: stacked mats bar counters design and plan",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "d19d90f2c5",
+        "subject": "SD-FIN: testing.md lists the announce and tracker toast suites",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "cc37f0e141",
+        "subject": "ML-05: a slot background insets the icon so it shows as a frame",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "64934835db",
+        "subject": "ML-REV: slot edge under the counters, honest slot background smoke row",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "7cb55665c6",
+        "subject": "ML-04: review fixes (module map names the look design's slot, flyout and counter surfaces)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "f1e4ac9fe8",
+        "subject": "ML-04: docs and smoke rows for the mats bar look settings",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "f4bea0d63b",
+        "subject": "ML-03: flyout's own backdrop and border",
+        "level": "minor",
+        "why": "adds default key(s) flyBackdrop, flyBackdropColorFromSkin, flyBorder, flyBorderColorFromSkin, flyOwnLook"
+      },
+      {
+        "sha": "a4d5ca8644",
+        "subject": "ML-02: review fixes (slot background swatch defaults to half black, not clear)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "1fc63e26be",
+        "subject": "ML-02: shared slot border and background settings",
+        "level": "minor",
+        "why": "adds default key(s) slotBg, slotBorderStyle, slotUseClassColorBorder"
+      },
+      {
+        "sha": "ca4378fe4a",
+        "subject": "ML-01: review fixes (header states a skin switch resolves the looks per slot)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "8f34217b3d",
+        "subject": "ML-01: counter font and position settings, total in the count's color",
+        "level": "minor",
+        "why": "adds default key(s) countFont, countFontFromSkin, countUseClassColorFont, countX, totalFont, totalFontFromSkin"
+      },
+      {
+        "sha": "c9270d0f1e",
+        "subject": "ML-PLAN: mats bar counter and slot look settings design and plan",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "5e353f6f5e",
+        "subject": "MA-REV: one account walk per bag change (walk cached per holdings generation)",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "2296dcf439",
+        "subject": "MA-07: review fixes (BAR-36 wording matches the list)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "bfa036729d",
+        "subject": "MA-07: docs and smoke rows for the account-wide mats bar",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "15fbbccd63",
+        "subject": "MA-06: review fixes (Count the whole account off samples the bags-only bar)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "4b4d278181",
+        "subject": "MA-06: test mode sample shows account totals and away mats",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "ae14238ab7",
+        "subject": "MA-05: review fixes (switch test proves the scalar refresh, header wrap)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "de458b450b",
+        "subject": "MA-05: Locations drag list on the Items tab",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "44f20230dc",
+        "subject": "MA-04: review fixes (a stray TOP count point falls back)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "7edcd11864",
+        "subject": "MA-04: slot account total and away look",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "8550577af7",
+        "subject": "MA-03: review fixes (Review Focus 4 test asserts the in-place recount)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "c49b7ed924",
+        "subject": "MA-03: ranked account-wide mats bar model",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "42cd28b74e",
+        "subject": "MA-02: account and Locations settings",
+        "level": "minor",
+        "why": "adds default key(s) account"
+      },
+      {
+        "sha": "0d625375ad",
+        "subject": "MA-01: review fixes (comment placement and header wrap)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "f9347b2bbd",
+        "subject": "MA-01: account-wide holdings read per location",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "f9b2629031",
+        "subject": "MA-PLAN: account-wide mats bar design and checkpointed plan",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "d26d37ee21",
+        "subject": "LN-RV2-TradeCraft: re-vendor LibKa0s v1.140.1",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "82b3a1c580",
+        "subject": "LN-AD-TradeCraft: announce load-time indexing in chat",
+        "level": "minor",
+        "why": "adds default key(s) announceLoad"
+      },
+      {
+        "sha": "3bd847920b",
+        "subject": "LN-RV-TradeCraft: re-vendor LibKa0s v1.140.0",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "531187aa11",
+        "subject": "SD-FU: sync docs with the IR follow-ups (LibKa0s v1.139.1 cited)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "4985cd0e46",
+        "subject": "FU-RV2-TradeCraft: re-vendor LibKa0s v1.139.1",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "7460ac3658",
+        "subject": "FU-RV-TradeCraft: re-vendor LibKa0s v1.139.0",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "a278e5aeb8",
+        "subject": "IR-FIN: sync docs: test badge 951, inventory regenerated, LibKa0s v1.138.0 named",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d9d447b58f",
+        "subject": "IR-R-TradeCraft: review fixes (3 confirmed of 4)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "8f8f09a65b",
+        "subject": "IR-R-TradeCraft: docs and smoke rows",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "bd4e2f2272",
+        "subject": "IR-R-TradeCraft: #154: /tc diagnostics fills a step a frame; the S-1 deviation retired",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "337e7c9b65",
+        "subject": "IR-R-TradeCraft: #161: the Mats bar Order tab on the pooled ReorderPool list",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "62aa9a5aa9",
+        "subject": "IR-R-TradeCraft: #158: the tooltip's idle warm builds the recipe index stepped; its deviation retired",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "97685a587d",
+        "subject": "IR-R-TradeCraft: #155: the stand-down withdraws a pending ForeverDB load; Full's \"failed\" read from the library",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "4a0e33087e",
+        "subject": "IR-R-TradeCraft: #142: the item tooltip block written by the library's line roles",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "07bfbb2dee",
+        "subject": "IR-R-TradeCraft: #141: waypoints on the library's shared provider list, saved picks migrated",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "9235c31747",
+        "subject": "IR-R-TradeCraft: icon art cropped 0.08 through the library",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "55010152d2",
+        "subject": "IR-RV-TradeCraft: standards reference v2.137.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "ffe3d86dab",
+        "subject": "IR-RV-TradeCraft: re-vendor LibKa0s v1.138.0",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "09d3b9598e",
+        "subject": "PL-R-TradeCraft: review fixes (6 confirmed of 7)",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "7f7977ca3b",
+        "subject": "PL-TC-146: unlimitedVendor on ForeverDB minor 8's corrected vendorInfo",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "9fd7f62ac2",
+        "subject": "PL-R-TradeCraft: docs and smoke rows",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "f9f19dd531",
+        "subject": "PL-R-TradeCraft: MEASURE: open timers, the timing section and the no-direct-load check",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "97a2acdee6",
+        "subject": "PL-R-TradeCraft: CACHE: the tracker repaints in place and builds once per state",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "8a9caa02d9",
+        "subject": "PL-R-TradeCraft: STEP + IDLE: the recipe index warms in the idle slot",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "e6de4cd6cd",
+        "subject": "PL-R-TradeCraft: SCHED: ForeverDB through the library's load scheduler",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "be2f11e3c8",
+        "subject": "PL-R-TradeCraft: frame-budget scenarios",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "8ee4c19ef2",
+        "subject": "PL-RV-TradeCraft: standards reference v2.136.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "0744f12bb9",
+        "subject": "PL-RV-TradeCraft: re-vendor LibKa0s v1.137.0",
+        "level": "patch",
+        "why": "reads as a fix, re-vendor or wording change"
+      },
+      {
+        "sha": "a8e1a25335",
+        "subject": "TA-SMOKE: TRACK-11..13 and SHOP-18 passed in game (owner, 2026-12-18)",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "306c41b4ba",
+        "subject": "TA-4: docs and smoke rows for the toast and AH Shift-click",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "1ab87f9747",
+        "subject": "TA-3: a richer Ready to craft toast that opens the recipe",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "8e408f6537",
+        "subject": "TA-2: Shift-click on the tracker's mat rows and the shopping list's rows",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "d5a33af075",
+        "subject": "TA-1: Shift-click puts the item in the open auction house's search box",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      }
+    ],
+    "flags": [],
+    "note": "a heuristic over commit words and defaults diffs; the command reads the diffs and may raise or lower it with a reason (releasing-§3)"
+  },
+  "hot_paths": {
+    "newest_bundle": {
+      "path": "docs/perf-analysis/20261210-122656",
+      "commit": "334708c8b91c7b277ee40e0a41787216f129c089",
+      "date": "2026-12-10"
+    },
+    "base": {
+      "kind": "tag",
+      "ref": "2.1.0-release"
+    },
+    "files": [
+      {
+        "path": "core/AnnounceSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Bus.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Compat.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Constants.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/CoreSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/Database.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/DebugLogSetup.lua",
+        "vendored": false,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/ForeverDBSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/RecipesSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/SkinSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/TradeCraft.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "core/WaypointSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "defaults/Profile.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Callout.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/CalloutSettings.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/CoreIcon.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/DebugLog.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/DebugLogDiagnostics.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/DebugLogTiming.lua",
+        "vendored": true,
+        "debug_named": true,
+        "markers_in_diff": [
+          "OnUpdate"
+        ],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/Export.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ExportChat.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ExportWindow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Feed.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/FeedInput.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/FeedModel.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/FeedPreview.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/FeedRow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ForeverDB.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ForeverDBCreatures.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ForeverDBLoad.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/ForeverDBSpots.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/IconBrowser.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/IconBrowserSources.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/IconBrowserWindow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Options.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsFlow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsIconChooser.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsIdList.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsIdSuggest.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsMedia.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsNav.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsScroll.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsSkinPicker.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/OptionsSkinPickerQueue.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/OptionsTabbed.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Recipes.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/RecipesForever.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Skin.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/SkinEUI.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/SkinPaintControls.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/SkinPaintExtras.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/SkinPaintTitle.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Stepper.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Toast.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/TooltipBlock.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "tooltip fill"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/TooltipBlockRoles.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictGear.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/VerdictScore.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WaypointArrow.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/WaypointArrowProvider.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WaypointArrowSettings.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/Widgets.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsAutocomplete.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsHeader.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsLoading.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsReorder.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsReorderPool.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsSearchBox.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsVirtualBand.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "libs/LibKa0s/WidgetsVirtualList.lua",
+        "vendored": true,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "locales/enUS.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Classify.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Diagnostics.lua",
+        "vendored": false,
+        "debug_named": true,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Holdings.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/MatsBar.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/MatsBarBar.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/MatsBarGrid.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/MatsBarSlot.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/ProfessionChooser.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/ReagentBadges.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/RecipeTree.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Shopping.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/ShoppingWindow.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TestMode.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/Tooltip.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "tooltip fill"
+        ]
+      },
+      {
+        "path": "modules/Tracker.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TrackerRows.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TrackerToast.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TreeCardList.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "modules/TreeChrome.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TreeModel.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TreeNav.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TreeReopen.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": [
+          "OnUpdate"
+        ]
+      },
+      {
+        "path": "modules/TreeRows.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "modules/TreeView.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/General.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/LocationList.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/OptionsSetup.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/PageMatsBar.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/PageMatsBarItems.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/Pages.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      },
+      {
+        "path": "settings/RowMakers.lua",
+        "vendored": false,
+        "debug_named": false,
+        "markers_in_diff": [],
+        "markers_in_file": []
+      }
+    ],
+    "note": "files changed since base, vendored libraries (libs/, shipped in the package) flagged vendored, files named for a debug or diagnostic mode flagged debug_named; whether a change touches a hot path is judged from the diff, and a handler that runs only while a debug or diagnostic mode is on is not one (releasing-§2.B11)"
+  },
+  "schema": {
+    "changed": true,
+    "head": {
+      "value": "7",
+      "at": "core/Database.lua:6",
+      "file": "core/Database.lua"
+    },
+    "at_tag": {
+      "value": "6",
+      "at": "core/Database.lua:6",
+      "file": "core/Database.lua"
+    },
+    "files_changed": [
+      "core/Database.lua"
+    ],
+    "evidence": [
+      "NS.SCHEMA_VERSION 6 at 2.1.0-release -> 7 at HEAD (core/Database.lua:6)",
+      "core/Database.lua: NS.SCHEMA_VERSION = 7",
+      "core/Database.lua: { to = 7, perProfile = true, run = sharedProvider },"
+    ],
+    "note": "changed=null means migration or database files changed with no clear step; the command reads the diff (releasing-§2.B10)"
+  },
+  "screenshots": {
+    "last_commit_date": "2026-12-13",
+    "visual_candidates": [
+      {
+        "sha": "2a2f2383ce",
+        "date": "2026-12-26",
+        "subject": "REL: complexity: TT.Model's head and detail line, perf_budgets' settings-tab and Have mats checks split out"
+      },
+      {
+        "sha": "20ebfd08ce",
+        "date": "2026-12-26",
+        "subject": "TS3-1 + TS3-2 + TS3-3: test mode follows the Locations list and the preview card's sample skill"
+      },
+      {
+        "sha": "676795effc",
+        "date": "2026-12-26",
+        "subject": "REL: release blocker fixes (README: /tc config in the configuration line)"
+      },
+      {
+        "sha": "c6542df2e7",
+        "date": "2026-12-26",
+        "subject": "README: Usage in feature sub-sections (documentation-§1 item 5)"
+      },
+      {
+        "sha": "7e048077b3",
+        "date": "2026-12-25",
+        "subject": "SD-FIN-10: held items applied (Search Master in present-tense comments)"
+      },
+      {
+        "sha": "1f573b67c5",
+        "date": "2026-12-25",
+        "subject": "SD-FIN-10: README review (Usage tightened to 1248 words, launcher menu entries)"
+      },
+      {
+        "sha": "06dfd721ba",
+        "date": "2026-12-25",
+        "subject": "SD-FIN-10: sync docs with the code (ForeverDB idle load, smoke tally, char rows, Search Master)"
+      },
+      {
+        "sha": "c14bd9432a",
+        "date": "2026-12-25",
+        "subject": "PRR2-DOC: fix doc drift the pre-release check found"
+      },
+      {
+        "sha": "b8ffeee7e1",
+        "date": "2026-12-25",
+        "subject": "PRR2-LK: re-vendor LibKa0s v1.142.0"
+      },
+      {
+        "sha": "31b613066a",
+        "date": "2026-12-24",
+        "subject": "PRR-LK: re-vendor LibKa0s v1.141.0"
+      },
+      {
+        "sha": "c500336dcb",
+        "date": "2026-12-24",
+        "subject": "MS-REV: the count's X/Y tooltips say the stacked total moves with it"
+      },
+      {
+        "sha": "65dced5cd8",
+        "date": "2026-12-24",
+        "subject": "MS-REV: MatsBarSlot comments name the stack default and the away 0 gray only under bar.awayGray"
+      },
+      {
+        "sha": "03c0cf1e3b",
+        "date": "2026-12-24",
+        "subject": "MS-02: docs and smoke rows for the stacked counters"
+      },
+      {
+        "sha": "5200c8b8f3",
+        "date": "2026-12-24",
+        "subject": "MS-01: stacked counters, the count over \"/total\", no gray 0 by default"
+      },
+      {
+        "sha": "cc37f0e141",
+        "date": "2026-12-24",
+        "subject": "ML-05: a slot background insets the icon so it shows as a frame"
+      },
+      {
+        "sha": "64934835db",
+        "date": "2026-12-24",
+        "subject": "ML-REV: slot edge under the counters, honest slot background smoke row"
+      },
+      {
+        "sha": "f1e4ac9fe8",
+        "date": "2026-12-24",
+        "subject": "ML-04: docs and smoke rows for the mats bar look settings"
+      },
+      {
+        "sha": "f4bea0d63b",
+        "date": "2026-12-24",
+        "subject": "ML-03: flyout's own backdrop and border"
+      },
+      {
+        "sha": "a4d5ca8644",
+        "date": "2026-12-24",
+        "subject": "ML-02: review fixes (slot background swatch defaults to half black, not clear)"
+      },
+      {
+        "sha": "1fc63e26be",
+        "date": "2026-12-24",
+        "subject": "ML-02: shared slot border and background settings"
+      },
+      {
+        "sha": "ca4378fe4a",
+        "date": "2026-12-24",
+        "subject": "ML-01: review fixes (header states a skin switch resolves the looks per slot)"
+      },
+      {
+        "sha": "8f34217b3d",
+        "date": "2026-12-24",
+        "subject": "ML-01: counter font and position settings, total in the count's color"
+      },
+      {
+        "sha": "5e353f6f5e",
+        "date": "2026-12-24",
+        "subject": "MA-REV: one account walk per bag change (walk cached per holdings generation)"
+      },
+      {
+        "sha": "bfa036729d",
+        "date": "2026-12-24",
+        "subject": "MA-07: docs and smoke rows for the account-wide mats bar"
+      },
+      {
+        "sha": "15fbbccd63",
+        "date": "2026-12-24",
+        "subject": "MA-06: review fixes (Count the whole account off samples the bags-only bar)"
+      },
+      {
+        "sha": "4b4d278181",
+        "date": "2026-12-24",
+        "subject": "MA-06: test mode sample shows account totals and away mats"
+      },
+      {
+        "sha": "ae14238ab7",
+        "date": "2026-12-24",
+        "subject": "MA-05: review fixes (switch test proves the scalar refresh, header wrap)"
+      },
+      {
+        "sha": "de458b450b",
+        "date": "2026-12-24",
+        "subject": "MA-05: Locations drag list on the Items tab"
+      },
+      {
+        "sha": "44f20230dc",
+        "date": "2026-12-24",
+        "subject": "MA-04: review fixes (a stray TOP count point falls back)"
+      },
+      {
+        "sha": "7edcd11864",
+        "date": "2026-12-24",
+        "subject": "MA-04: slot account total and away look"
+      },
+      {
+        "sha": "c49b7ed924",
+        "date": "2026-12-24",
+        "subject": "MA-03: ranked account-wide mats bar model"
+      },
+      {
+        "sha": "42cd28b74e",
+        "date": "2026-12-24",
+        "subject": "MA-02: account and Locations settings"
+      },
+      {
+        "sha": "0d625375ad",
+        "date": "2026-12-24",
+        "subject": "MA-01: review fixes (comment placement and header wrap)"
+      },
+      {
+        "sha": "f9347b2bbd",
+        "date": "2026-12-24",
+        "subject": "MA-01: account-wide holdings read per location"
+      },
+      {
+        "sha": "d26d37ee21",
+        "date": "2026-12-23",
+        "subject": "LN-RV2-TradeCraft: re-vendor LibKa0s v1.140.1"
+      },
+      {
+        "sha": "82b3a1c580",
+        "date": "2026-12-23",
+        "subject": "LN-AD-TradeCraft: announce load-time indexing in chat"
+      },
+      {
+        "sha": "3bd847920b",
+        "date": "2026-12-23",
+        "subject": "LN-RV-TradeCraft: re-vendor LibKa0s v1.140.0"
+      },
+      {
+        "sha": "4985cd0e46",
+        "date": "2026-12-22",
+        "subject": "FU-RV2-TradeCraft: re-vendor LibKa0s v1.139.1"
+      },
+      {
+        "sha": "7460ac3658",
+        "date": "2026-12-22",
+        "subject": "FU-RV-TradeCraft: re-vendor LibKa0s v1.139.0"
+      },
+      {
+        "sha": "a278e5aeb8",
+        "date": "2026-12-22",
+        "subject": "IR-FIN: sync docs: test badge 951, inventory regenerated, LibKa0s v1.138.0 named"
+      },
+      {
+        "sha": "d9d447b58f",
+        "date": "2026-12-22",
+        "subject": "IR-R-TradeCraft: review fixes (3 confirmed of 4)"
+      },
+      {
+        "sha": "8f8f09a65b",
+        "date": "2026-12-22",
+        "subject": "IR-R-TradeCraft: docs and smoke rows"
+      },
+      {
+        "sha": "337e7c9b65",
+        "date": "2026-12-22",
+        "subject": "IR-R-TradeCraft: #161: the Mats bar Order tab on the pooled ReorderPool list"
+      },
+      {
+        "sha": "62aa9a5aa9",
+        "date": "2026-12-22",
+        "subject": "IR-R-TradeCraft: #158: the tooltip's idle warm builds the recipe index stepped; its deviation retired"
+      },
+      {
+        "sha": "97685a587d",
+        "date": "2026-12-22",
+        "subject": "IR-R-TradeCraft: #155: the stand-down withdraws a pending ForeverDB load; Full's \"failed\" read from the library"
+      },
+      {
+        "sha": "4a0e33087e",
+        "date": "2026-12-22",
+        "subject": "IR-R-TradeCraft: #142: the item tooltip block written by the library's line roles"
+      },
+      {
+        "sha": "07bfbb2dee",
+        "date": "2026-12-22",
+        "subject": "IR-R-TradeCraft: #141: waypoints on the library's shared provider list, saved picks migrated"
+      },
+      {
+        "sha": "9235c31747",
+        "date": "2026-12-22",
+        "subject": "IR-R-TradeCraft: icon art cropped 0.08 through the library"
+      },
+      {
+        "sha": "ffe3d86dab",
+        "date": "2026-12-22",
+        "subject": "IR-RV-TradeCraft: re-vendor LibKa0s v1.138.0"
+      },
+      {
+        "sha": "09d3b9598e",
+        "date": "2026-12-20",
+        "subject": "PL-R-TradeCraft: review fixes (6 confirmed of 7)"
+      },
+      {
+        "sha": "7f7977ca3b",
+        "date": "2026-12-20",
+        "subject": "PL-TC-146: unlimitedVendor on ForeverDB minor 8's corrected vendorInfo"
+      },
+      {
+        "sha": "9fd7f62ac2",
+        "date": "2026-12-20",
+        "subject": "PL-R-TradeCraft: docs and smoke rows"
+      },
+      {
+        "sha": "f9f19dd531",
+        "date": "2026-12-20",
+        "subject": "PL-R-TradeCraft: MEASURE: open timers, the timing section and the no-direct-load check"
+      },
+      {
+        "sha": "97a2acdee6",
+        "date": "2026-12-20",
+        "subject": "PL-R-TradeCraft: CACHE: the tracker repaints in place and builds once per state"
+      },
+      {
+        "sha": "8a9caa02d9",
+        "date": "2026-12-20",
+        "subject": "PL-R-TradeCraft: STEP + IDLE: the recipe index warms in the idle slot"
+      },
+      {
+        "sha": "e6de4cd6cd",
+        "date": "2026-12-20",
+        "subject": "PL-R-TradeCraft: SCHED: ForeverDB through the library's load scheduler"
+      },
+      {
+        "sha": "0744f12bb9",
+        "date": "2026-12-20",
+        "subject": "PL-RV-TradeCraft: re-vendor LibKa0s v1.137.0"
+      },
+      {
+        "sha": "306c41b4ba",
+        "date": "2026-12-18",
+        "subject": "TA-4: docs and smoke rows for the toast and AH Shift-click"
+      },
+      {
+        "sha": "1ab87f9747",
+        "date": "2026-12-18",
+        "subject": "TA-3: a richer Ready to craft toast that opens the recipe"
+      },
+      {
+        "sha": "8e408f6537",
+        "date": "2026-12-18",
+        "subject": "TA-2: Shift-click on the tracker's mat rows and the shopping list's rows"
+      },
+      {
+        "sha": "d5a33af075",
+        "date": "2026-12-18",
+        "subject": "TA-1: Shift-click puts the item in the open auction house's search box"
+      }
+    ],
+    "note": "player-file commits newer than the newest screenshot commit; which change what a player sees is judged by the command (releasing-§2.W3)"
+  },
+  "pkgmeta": {
+    "ignore": [
+      ".luacheckrc",
+      ".pkgmeta",
+      ".gitignore",
+      ".gitattributes",
+      ".superpowers",
+      "CLAUDE.md",
+      "DEPENDENCIES.md",
+      "docs",
+      "tests",
+      "tools",
+      "media/logos/*.png",
+      "media/logos/*.jpg",
+      "media/screenshots",
+      "_dev",
+      "*.bak"
+    ],
+    "player_files_changed": [
+      "README.md",
+      "TradeCraft.toc",
+      "core/AnnounceSetup.lua",
+      "core/Bus.lua",
+      "core/Compat.lua",
+      "core/Constants.lua",
+      "core/CoreSetup.lua",
+      "core/Database.lua",
+      "core/DebugLogSetup.lua",
+      "core/ForeverDBSetup.lua",
+      "core/RecipesSetup.lua",
+      "core/SkinSetup.lua",
+      "core/TradeCraft.lua",
+      "core/WaypointSetup.lua",
+      "defaults/Profile.lua",
+      "libs/LibKa0s/Callout.lua",
+      "libs/LibKa0s/CalloutSettings.lua",
+      "libs/LibKa0s/CoreIcon.lua",
+      "libs/LibKa0s/DebugLog.lua",
+      "libs/LibKa0s/DebugLogDiagnostics.lua",
+      "libs/LibKa0s/DebugLogTiming.lua",
+      "libs/LibKa0s/Export.lua",
+      "libs/LibKa0s/ExportChat.lua",
+      "libs/LibKa0s/ExportWindow.lua",
+      "libs/LibKa0s/Feed.lua",
+      "libs/LibKa0s/FeedInput.lua",
+      "libs/LibKa0s/FeedModel.lua",
+      "libs/LibKa0s/FeedPreview.lua",
+      "libs/LibKa0s/FeedRow.lua",
+      "libs/LibKa0s/ForeverDB.lua",
+      "libs/LibKa0s/ForeverDBCreatures.lua",
+      "libs/LibKa0s/ForeverDBLoad.lua",
+      "libs/LibKa0s/ForeverDBSpots.lua",
+      "libs/LibKa0s/IconBrowser.lua",
+      "libs/LibKa0s/IconBrowserSources.lua",
+      "libs/LibKa0s/IconBrowserWindow.lua",
+      "libs/LibKa0s/LibKa0s.xml",
+      "libs/LibKa0s/LibKa0sForever.xml",
+      "libs/LibKa0s/Options.lua",
+      "libs/LibKa0s/OptionsFlow.lua",
+      "libs/LibKa0s/OptionsIconChooser.lua",
+      "libs/LibKa0s/OptionsIdList.lua",
+      "libs/LibKa0s/OptionsIdSuggest.lua",
+      "libs/LibKa0s/OptionsMedia.lua",
+      "libs/LibKa0s/OptionsNav.lua",
+      "libs/LibKa0s/OptionsScroll.lua",
+      "libs/LibKa0s/OptionsSkinPicker.lua",
+      "libs/LibKa0s/OptionsSkinPickerQueue.lua",
+      "libs/LibKa0s/OptionsTabbed.lua",
+      "libs/LibKa0s/Recipes.lua",
+      "libs/LibKa0s/RecipesForever.lua",
+      "libs/LibKa0s/Skin.lua",
+      "libs/LibKa0s/SkinEUI.lua",
+      "libs/LibKa0s/SkinPaintControls.lua",
+      "libs/LibKa0s/SkinPaintExtras.lua",
+      "libs/LibKa0s/SkinPaintTitle.lua",
+      "libs/LibKa0s/Stepper.lua",
+      "libs/LibKa0s/Toast.lua",
+      "libs/LibKa0s/TooltipBlock.lua",
+      "libs/LibKa0s/TooltipBlockRoles.lua",
+      "libs/LibKa0s/VerdictGear.lua",
+      "libs/LibKa0s/VerdictScore.lua",
+      "libs/LibKa0s/WaypointArrow.lua",
+      "libs/LibKa0s/WaypointArrowProvider.lua",
+      "libs/LibKa0s/WaypointArrowSettings.lua",
+      "libs/LibKa0s/Widgets.lua",
+      "libs/LibKa0s/WidgetsAutocomplete.lua",
+      "libs/LibKa0s/WidgetsHeader.lua",
+      "libs/LibKa0s/WidgetsLoading.lua",
+      "libs/LibKa0s/WidgetsReorder.lua",
+      "libs/LibKa0s/WidgetsReorderPool.lua",
+      "libs/LibKa0s/WidgetsSearchBox.lua",
+      "libs/LibKa0s/WidgetsVirtualBand.lua",
+      "libs/LibKa0s/WidgetsVirtualList.lua",
+      "locales/enUS.lua",
+      "modules/Classify.lua",
+      "modules/Diagnostics.lua",
+      "modules/Holdings.lua",
+      "modules/MatsBar.lua",
+      "modules/MatsBarBar.lua",
+      "modules/MatsBarGrid.lua",
+      "modules/MatsBarSlot.lua",
+      "modules/ProfessionChooser.lua",
+      "modules/ReagentBadges.lua",
+      "modules/RecipeTree.lua",
+      "modules/Shopping.lua",
+      "modules/ShoppingWindow.lua",
+      "modules/TestMode.lua",
+      "modules/Tooltip.lua",
+      "modules/Tracker.lua",
+      "modules/TrackerRows.lua",
+      "modules/TrackerToast.lua",
+      "modules/TreeCardList.lua",
+      "modules/TreeChrome.lua",
+      "modules/TreeModel.lua",
+      "modules/TreeNav.lua",
+      "modules/TreeReopen.lua",
+      "modules/TreeRows.lua",
+      "modules/TreeView.lua",
+      "settings/General.lua",
+      "settings/LocationList.lua",
+      "settings/OptionsSetup.lua",
+      "settings/PageMatsBar.lua",
+      "settings/PageMatsBarItems.lua",
+      "settings/Pages.lua",
+      "settings/RowMakers.lua"
+    ],
+    "nothing_for_players": false
+  },
+  "curseforge": {
+    "project_ids": {
+      "TradeCraft.toc": "1864888"
+    },
+    "comments": {
+      "TradeCraft.toc": null
+    },
+    "published": true,
+    "note": "published = a TOC carries ## X-Curse-Project-ID (toc-file-§1); not published: releasing-§2.B14 is n/a, citing the TOC's comment"
+  }
+}

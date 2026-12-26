@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20261226-113229`](20261226-113229/) | `2a2f238` | clean | 2.1.0 → 2.2.0 | 0/0 | 140 | 1019/1/1020 | pass (budgets 37/37) | 36210 | 4629 | 7.4 | 2.5 | 15 | 0 | **green** |
 | [`20261217-222606`](20261217-222606/) | `75a808e` | clean | 2.0.0 → 2.1.0 | 0/0 | 133 | 898/1/899 | pass | 31931 | 4101 | 7.3 | 2.5 | 15 | 0 | **green** |
 | [`20261210-234344`](20261210-234344/) | `cb806d4` | clean | 0.2.0 → 2.0.0 | 0/0 | 127 | 816/1/817 | pass | 28989 | 3727 | 7.3 | 2.6 | 15 | 0 | **green** |
 | [`20261209-220036`](20261209-220036/) | `fca9994` | clean | 0.2.0 | 0/0 | 127 | 812/1/813 | pass | 28834 | 3703 | 7.3 | 2.6 | 15 | 0 | **green** |
@@ -47,18 +48,18 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 ## Test suite
 
-**899 cases** — 898 passed, 0 failed, 1 skipped. The generated inventory
-[`20261217-222606/test-cases.md`](20261217-222606/test-cases.md) is the authority on which cases existed at this run;
+**1020 cases** — 1019 passed, 0 failed, 1 skipped. The generated inventory
+[`20261226-113229/test-cases.md`](20261226-113229/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Moved **817 → 899** since the previous run.
+Moved **899 → 1020** since the previous run.
 
 **1 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
 
 ## Lint
 
-**0 warnings / 0 errors over 133 files** (`luacheck .`).
+**0 warnings / 0 errors over 140 files** (`luacheck .`).
 
 Read that figure with its scope attached: `.luacheckrc` excludes 6 path(s) from it — `libs/`, `docs/audits/`, `docs/reviews/`, `docs/revendor/`, `_dev/`, `tests/_kit/` —
 so nothing under them is in the count above. A `0/0` that never moves is partly a statement about
@@ -68,48 +69,92 @@ to whoever thinks to open `.luacheckrc`.
 ## Perf
 
 **30 scenarios** from `tests/perf.lua`; the measurements are in
-[`20261217-222606/perf.json`](20261217-222606/perf.json).
+[`20261226-113229/perf.json`](20261226-113229/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `api/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `treeRefreshOff` | 1000 | 0.48993 | 108.0 | 10167.8 |
-| `treeRefreshOn` | 1000 | 0.44383 | 110.0 | 10158.0 |
-| `barRefreshOff` | 1000 | 0.25190 | 8.0 | 15922.5 |
-| `barRefreshOn` | 1000 | 0.24879 | 10.0 | 15922.5 |
-| `settingsRead` | 10000 | 0.00046 | 0.0 | 0.0 |
-| `bagStormOff` | 200 | 1.34390 | 214.0 | 38838.7 |
-| `bagStormOn` | 200 | 1.44950 | 224.0 | 37750.4 |
-| `treeBuild4Off` | 500 | 0.64518 | 90.0 | 2354.1 |
-| `treeBuild4On` | 500 | 0.53965 | 92.0 | 2345.4 |
-| `barRefresh200Off` | 200 | 1.37796 | 208.0 | 108738.9 |
-| `barRefresh200On` | 200 | 1.30723 | 216.0 | 108739.6 |
-| `barRelayout200Off` | 200 | 2.53132 | 151.0 | 12998.2 |
-| `barRelayout200On` | 200 | 2.53589 | 153.0 | 13078.9 |
-| `tooltipRefillOff` | 2000 | 0.08869 | 40.0 | 1040.3 |
-| `tooltipRefillOn` | 2000 | 0.08888 | 50.0 | 1040.3 |
-| `haveMatsPassOff` | 50 | 0.28024 | 440.0 | 33036.8 |
-| `haveMatsPassOn` | 50 | 0.26298 | 446.0 | 33036.8 |
-| `rowsOff` | 50 | 8.05004 | 3800.0 | 435555.6 |
-| `rowsOn` | 50 | 8.12688 | 3800.0 | 433014.6 |
-| `rowsHoldingsOff` | 50 | 13.13900 | 4200.0 | 81903.0 |
-| `rowsHoldingsOn` | 50 | 11.75300 | 4200.0 | 83303.1 |
-| `rowsHoldingsMissOff` | 20 | 23.71170 | 4207.0 | 438620.8 |
-| `rowsHoldingsMissOn` | 20 | 23.90090 | 4211.0 | 434290.4 |
-| `rowsFdbOff` | 50 | 7.83126 | 4400.0 | 82749.1 |
-| `rowsFdbOn` | 50 | 7.08560 | 4400.0 | 85184.1 |
-| `rowsFdbMissOff` | 20 | 19.14025 | 6390.0 | 485309.2 |
-| `rowsFdbMissOn` | 20 | 21.83750 | 6390.0 | 494090.7 |
-| `recipeIndexBuild` | 5 | 8.36200 | 0.0 | 1137797.4 |
-| `bracketOff` | 100000 | 0.00006 | 0.0 | 0.0 |
-| `bracketAbsent` | 100000 | 0.00001 | 0.0 | 0.0 |
+| `treeRefreshOff` | 1000 | 0.62355 | 108.0 | 6872.5 |
+| `treeRefreshOn` | 1000 | 0.65472 | 110.0 | 6826.9 |
+| `barRefreshOff` | 1000 | 0.45245 | 8.0 | 8855.6 |
+| `barRefreshOn` | 1000 | 0.44762 | 10.0 | 8856.7 |
+| `settingsRead` | 10000 | 0.00055 | 0.0 | 0.0 |
+| `bagStormOff` | 200 | 1.74141 | 210.0 | 33008.3 |
+| `bagStormOn` | 200 | 1.81112 | 220.0 | 32159.8 |
+| `treeBuild4Off` | 500 | 0.79242 | 90.0 | 31078.6 |
+| `treeBuild4On` | 500 | 0.73577 | 92.0 | 31078.1 |
+| `barRefresh200Off` | 200 | 1.80906 | 208.0 | 111077.7 |
+| `barRefresh200On` | 200 | 1.77874 | 216.0 | 111077.7 |
+| `barRelayout200Off` | 200 | 3.85620 | 151.0 | 132852.7 |
+| `barRelayout200On` | 200 | 4.00223 | 153.0 | 132855.0 |
+| `tooltipRefillOff` | 2000 | 0.13646 | 40.0 | 1040.4 |
+| `tooltipRefillOn` | 2000 | 0.15299 | 50.0 | 1040.4 |
+| `haveMatsPassOff` | 50 | 0.34212 | 440.0 | 33036.8 |
+| `haveMatsPassOn` | 50 | 0.36676 | 446.0 | 33047.1 |
+| `rowsOff` | 50 | 11.49494 | 3800.0 | 406112.9 |
+| `rowsOn` | 50 | 12.86400 | 3800.0 | 403759.4 |
+| `rowsHoldingsOff` | 50 | 18.51920 | 4200.0 | 62528.2 |
+| `rowsHoldingsOn` | 50 | 18.26866 | 4200.0 | 65747.2 |
+| `rowsHoldingsMissOff` | 20 | 31.29165 | 4207.0 | 358717.2 |
+| `rowsHoldingsMissOn` | 20 | 34.84970 | 4211.0 | 355482.2 |
+| `rowsFdbOff` | 50 | 10.22920 | 4400.0 | 52871.2 |
+| `rowsFdbOn` | 50 | 10.26754 | 4400.0 | 55323.9 |
+| `rowsFdbMissOff` | 20 | 32.03850 | 6390.0 | 417126.0 |
+| `rowsFdbMissOn` | 20 | 32.79470 | 6390.0 | 413849.9 |
+| `recipeIndexBuild` | 5 | 9.92660 | 0.0 | 3126212.8 |
+| `bracketOff` | 100000 | 0.00008 | 0.0 | 0.0 |
+| `bracketAbsent` | 100000 | 0.00002 | 0.0 | 0.0 |
+
+**Frame budgets: 37 of 37 checks within budget** (`performance-§13`; the kit's
+`perf_budget.lua`: ms against the budget times the machine factor, the other figures against
+their ceilings).
+
+| Check | Kind | Result | Figures |
+|---|---|---|---|
+| `treeFirstOpen` | open | ok | `ms=6.545/100 bytes=1243063/1259800 api=625/631 rows=11/11 fdbLoads=0/0 frames=69/70` |
+| `treeRepaint` | repaint | ok | `ms=2.629/32 bytes=129309/130600 api=187/189 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `treeHide` | frame | ok | `ms=0.867/32 bytes=11928/12200 api=0/0 fdbLoads=0/0 frames=0/0` |
+| `treeReopen` | frame | ok | `ms=3.992/32 bytes=143769/145000 api=190/194 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `treeSelect` | transition | ok | `ms=3.595/32 bytes=291490/297400 api=222/227 fdbLoads=0/0 frames=12/12` |
+| `treeUsedInTab` | transition | ok | `ms=5.495/32 bytes=923622/943200 api=164/168 rows=6/6 fdbLoads=0/0 frames=4/4` |
+| `treeSourcesTab` | transition | ok | `ms=0.932/32 bytes=23969/24500 api=22/23 rows=3/3 fdbLoads=0/0 frames=0/0` |
+| `treeNodeFold` | transition | ok | `ms=0.965/32 bytes=42850/43800 api=90/92 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `treeQty` | transition | ok | `ms=2.116/32 bytes=141620/143200 api=206/209 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `treeDetailsFold` | transition | ok | `ms=1.271/32 bytes=50508/51500 api=94/96 fdbLoads=0/0 frames=0/0` |
+| `treeFloat` | transition | ok | `ms=2.538/32 bytes=126753/127100 api=188/190 fdbLoads=0/0 frames=0/0` |
+| `treeDock` | transition | ok | `ms=2.543/32 bytes=127377/128500 api=188/190 fdbLoads=0/0 frames=0/0` |
+| `treeMinimize` | transition | ok | `ms=0.741/32 bytes=12873/16800 api=2/3 fdbLoads=0/0 frames=0/0` |
+| `treeMatView` | transition | ok | `ms=3.814/32 bytes=337271/340700 api=137/140 rows=1/1 fdbLoads=0/0 frames=0/0` |
+| `treeBagRebuild` | frame | ok | `ms=4.591/32 bytes=266140/268700 api=397/401 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `shopAddFirst` | frame | ok | `ms=0.039/32 bytes=1620/1700 api=9/10 fdbLoads=0/0 frames=0/0` |
+| `shopFirstOpen` | open | ok | `ms=2.256/100 bytes=457366/461500 api=163/164 rows=2/2 fdbLoads=0/0 frames=29/29` |
+| `shopRepaint` | repaint | ok | `ms=0.548/32 bytes=12417/12700 api=29/30 rows=2/2 fdbLoads=0/0 frames=0/0` |
+| `shopReopen` | frame | ok | `ms=0.280/32 bytes=9803/10000 api=25/26 rows=2/2 fdbLoads=0/0 frames=0/0` |
+| `trackerFirstOpen` | open | ok | `ms=2.157/100 bytes=432431/435900 api=205/207 rows=7/7 frames=27/27` |
+| `trackerAdd` | frame | ok | `ms=1.384/32 bytes=164125/167000 api=160/164 rows=37/37 frames=8/8` |
+| `trackerRecheck11` | frame | ok | `ms=1.482/32 bytes=119665/125400 api=44/45 rows=37/37 frames=0/0` |
+| `trackerRepaint` | repaint | ok | `ms=0.253/32 bytes=3931/4100 api=0/0 rows=37/37 frames=0/0` |
+| `trackerBandFold` | transition | ok | `ms=1.017/32 bytes=46248/50400 api=107/110 rows=37/37 frames=0/0` |
+| `reportDiagnostics` | frame | ok | `ms=2.482/32 bytes=371692/412300 api=86/195 frames=17/17 lines=110/112` |
+| `reportProbe` | frame | ok | `ms=0.210/32 bytes=28600/58800 api=0/76 frames=0/0 lines=74/75` |
+| `chooserFirstOpen` | open | ok | `ms=1.917/100 bytes=453243/459600 api=153/157 frames=32/32` |
+| `testModeStart` | frame | ok | `ms=20.098/32 bytes=5801596/5893900 api=1381/1497 frames=163/166` |
+| `flyoutFirstOpen` | open | ok | `ms=2.746/100 bytes=851133/856000 api=420/490 rows=15/15 frames=61/62` |
+| `flyoutReopen` | transition | ok | `ms=0.394/32 bytes=23181/26900 api=13/14 rows=15/15 frames=0/0` |
+| `barRelayout200` | repaint | ok | `ms=5.577/32 bytes=289042/340600 api=152/156 frames=0/0` |
+| `settingsItemsFirst` | open | ok | `ms=4.726/100 bytes=2018776/2057600 api=183/186 frames=34/34 widgets=149/149` |
+| `settingsOrderTab` | transition | ok | `ms=2.890/32 bytes=797846/814800 api=131/135 frames=44/45 widgets=5/5` |
+| `settingsItemsTab` | transition | ok | `ms=4.541/32 bytes=1432216/1459300 api=121/124 frames=0/0 widgets=140/140` |
+| `haveMatsPass` | step | ok | `ms=1.516/10 bytes=412800/421700 api=852/865 steps=10/10 frames=1/1` |
+| `recipeIndexWarm` | frame | ok | `ms=9.248/32 bytes=3135032/3249100 api=5/6 rows=2494/2543 frames=1/1` |
+| `recipeIndexSteps` | step | ok | `ms=5.212/10 bytes=3125776/3187300 api=2/2 steps=2/10 frames=0/0` |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20261217-222606`](20261217-222606/) — **this run's measurement, not its diff.** Max CCN **15** across 4101
-functions, **0** of them warned on; 2 file(s) in the 1000–1500 band and 0 over the 1500 cap
+Current as of [`20261226-113229`](20261226-113229/) — **this run's measurement, not its diff.** Max CCN **15** across 4629
+functions, **0** of them warned on; 3 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
 Every row below is generated from this run's own `lizard` output. **The `Disposition` column is
@@ -128,8 +173,9 @@ None.
 
 | Band | File | LOC | Disposition |
 |---|---|---|---|
-| 1000–1500 (on notice) | `core/Compat.lua` | 1133 | **Newly crossed** (998 LOC at the 2.0.0 release run): the EllesmereUI profession reads and write and ReloadUI (R9-TC3, R9-TC4), TomTom's waypoint (R8-TC3) and the row-menu hook (R9-TC1) added the lines. **Peel next**: move the other-addon reads (EllesmereUI, TomTom, Loot History, Syndicator, Auctionator) into a Compat family file loaded after this one, as `core/CompatMerchant.lua` was split out; 367 LOC under the cap |
-| 1000–1500 (on notice) | `modules/RecipeList.lua` | 1315 | **Peel next** (carried from review 2026-12-07, plan G4, and from the 2.0.0 release run; grew 1072 → 1315 this cycle: the hover poll and SkillUps mouse fixes (TC-37, TC-38), the name colors (TC-39), the row menu (R9-TC1) and the EllesmereUI row modes (R9-TC3, R9-TC4)): split the row tooltip (THE ROW'S TOOLTIP: `tipTarget` to `rowLeave`, its bar, width and holdings helpers) into its own module. 185 LOC under the cap; second release run carrying the peel, so it is owed before the next one |
+| 1000–1500 (on notice) | `core/Compat.lua` | 1159 | **Peel next** (second release run in the band; 1133 at 2.1.0 → 1159, the #141 shared provider list and the account holdings reads): move the other-addon reads (EllesmereUI, TomTom, Loot History, Syndicator, Auctionator) into a Compat family file loaded after this one, as `core/CompatMerchant.lua` was split out; 341 LOC under the cap |
+| 1000–1500 (on notice) | `modules/RecipeList.lua` | 1315 | **Already tracked as review 2026-12-07 G4** (third release run carrying the peel, anti-pattern #53; unchanged at 1315 since 2.1.0): split the row tooltip (`tipTarget` to `rowLeave`, its bar, width and holdings helpers) into its own module; owed, reported with this release |
+| 1000–1500 (on notice) | `tests/test_matsbar_look.lua` | 1236 | **Newly crossed** (446 at 2.1.0): the mats-bar look cases of ML-01 to ML-05 and MS-01; **Accepted** — case count, not tangle (one feature's suite); 264 LOC under the cap, split the counter cases (ML-01, MS-01) into their own suite before it passes 1400 |
 
 `lizard` counts every `and`/`or` short-circuit as a decision, so in Lua a run of
 `t.k = rec.k or D.k` defaulting lines scores high with no visible branching at all: a large CCN

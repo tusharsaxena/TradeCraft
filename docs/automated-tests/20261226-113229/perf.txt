@@ -1,0 +1,74 @@
+budget: treeFirstOpen open ok ms=6.545/100 bytes=1243063/1259800 api=625/631 rows=11/11 fdbLoads=0/0 frames=69/70
+budget: treeRepaint repaint ok ms=2.629/32 bytes=129309/130600 api=187/189 rows=11/11 fdbLoads=0/0 frames=0/0
+budget: treeHide frame ok ms=0.867/32 bytes=11928/12200 api=0/0 fdbLoads=0/0 frames=0/0
+budget: treeReopen frame ok ms=3.992/32 bytes=143769/145000 api=190/194 rows=11/11 fdbLoads=0/0 frames=0/0
+budget: treeSelect transition ok ms=3.595/32 bytes=291490/297400 api=222/227 fdbLoads=0/0 frames=12/12
+budget: treeUsedInTab transition ok ms=5.495/32 bytes=923622/943200 api=164/168 rows=6/6 fdbLoads=0/0 frames=4/4
+budget: treeSourcesTab transition ok ms=0.932/32 bytes=23969/24500 api=22/23 rows=3/3 fdbLoads=0/0 frames=0/0
+budget: treeNodeFold transition ok ms=0.965/32 bytes=42850/43800 api=90/92 rows=11/11 fdbLoads=0/0 frames=0/0
+budget: treeQty transition ok ms=2.116/32 bytes=141620/143200 api=206/209 rows=11/11 fdbLoads=0/0 frames=0/0
+budget: treeDetailsFold transition ok ms=1.271/32 bytes=50508/51500 api=94/96 fdbLoads=0/0 frames=0/0
+budget: treeFloat transition ok ms=2.538/32 bytes=126753/127100 api=188/190 fdbLoads=0/0 frames=0/0
+budget: treeDock transition ok ms=2.543/32 bytes=127377/128500 api=188/190 fdbLoads=0/0 frames=0/0
+budget: treeMinimize transition ok ms=0.741/32 bytes=12873/16800 api=2/3 fdbLoads=0/0 frames=0/0
+budget: treeMatView transition ok ms=3.814/32 bytes=337271/340700 api=137/140 rows=1/1 fdbLoads=0/0 frames=0/0
+budget: treeBagRebuild frame ok ms=4.591/32 bytes=266140/268700 api=397/401 rows=11/11 fdbLoads=0/0 frames=0/0
+budget: shopAddFirst frame ok ms=0.039/32 bytes=1620/1700 api=9/10 fdbLoads=0/0 frames=0/0
+budget: shopFirstOpen open ok ms=2.256/100 bytes=457366/461500 api=163/164 rows=2/2 fdbLoads=0/0 frames=29/29
+budget: shopRepaint repaint ok ms=0.548/32 bytes=12417/12700 api=29/30 rows=2/2 fdbLoads=0/0 frames=0/0
+budget: shopReopen frame ok ms=0.280/32 bytes=9803/10000 api=25/26 rows=2/2 fdbLoads=0/0 frames=0/0
+budget: trackerFirstOpen open ok ms=2.157/100 bytes=432431/435900 api=205/207 rows=7/7 frames=27/27
+budget: trackerAdd frame ok ms=1.384/32 bytes=164125/167000 api=160/164 rows=37/37 frames=8/8
+budget: trackerRecheck11 frame ok ms=1.482/32 bytes=119665/125400 api=44/45 rows=37/37 frames=0/0
+budget: trackerRepaint repaint ok ms=0.253/32 bytes=3931/4100 api=0/0 rows=37/37 frames=0/0
+budget: trackerBandFold transition ok ms=1.017/32 bytes=46248/50400 api=107/110 rows=37/37 frames=0/0
+budget: reportDiagnostics frame ok ms=2.482/32 bytes=371692/412300 api=86/195 frames=17/17 lines=110/112
+budget: reportProbe frame ok ms=0.210/32 bytes=28600/58800 api=0/76 frames=0/0 lines=74/75
+budget: chooserFirstOpen open ok ms=1.917/100 bytes=453243/459600 api=153/157 frames=32/32
+budget: testModeStart frame ok ms=20.098/32 bytes=5801596/5893900 api=1381/1497 frames=163/166
+budget: flyoutFirstOpen open ok ms=2.746/100 bytes=851133/856000 api=420/490 rows=15/15 frames=61/62
+budget: flyoutReopen transition ok ms=0.394/32 bytes=23181/26900 api=13/14 rows=15/15 frames=0/0
+budget: barRelayout200 repaint ok ms=5.577/32 bytes=289042/340600 api=152/156 frames=0/0
+budget: settingsItemsFirst open ok ms=4.726/100 bytes=2018776/2057600 api=183/186 frames=34/34 widgets=149/149
+budget: settingsOrderTab transition ok ms=2.890/32 bytes=797846/814800 api=131/135 frames=44/45 widgets=5/5
+budget: settingsItemsTab transition ok ms=4.541/32 bytes=1432216/1459300 api=121/124 frames=0/0 widgets=140/140
+budget: haveMatsPass step ok ms=1.516/10 bytes=412800/421700 api=852/865 steps=10/10 frames=1/1
+budget: recipeIndexWarm frame ok ms=9.248/32 bytes=3135032/3249100 api=5/6 rows=2494/2543 frames=1/1
+budget: recipeIndexSteps step ok ms=5.212/10 bytes=3125776/3187300 api=2/2 steps=2/10 frames=0/0
+budget: 37 checks, 0 over (factor 2)
+
+Ka0s TradeCraft — offline perf  (v2.1.0, label 'offline')
+
+scenario                  iters      ms/iter     api/iter   bytes/iter
+treeRefreshOff             1000      0.62355        108.0       6872.5
+treeRefreshOn              1000      0.65472        110.0       6826.9
+barRefreshOff              1000      0.45245          8.0       8855.6
+barRefreshOn               1000      0.44762         10.0       8856.7
+settingsRead              10000      0.00055          0.0          0.0
+bagStormOff                 200      1.74141        210.0      33008.3
+bagStormOn                  200      1.81112        220.0      32159.8
+treeBuild4Off               500      0.79242         90.0      31078.6
+treeBuild4On                500      0.73577         92.0      31078.1
+barRefresh200Off            200      1.80906        208.0     111077.7
+barRefresh200On             200      1.77874        216.0     111077.7
+barRelayout200Off           200      3.85620        151.0     132852.7
+barRelayout200On            200      4.00223        153.0     132855.0
+tooltipRefillOff           2000      0.13646         40.0       1040.4
+tooltipRefillOn            2000      0.15299         50.0       1040.4
+haveMatsPassOff              50      0.34212        440.0      33036.8
+haveMatsPassOn               50      0.36676        446.0      33047.1
+rowsOff                      50     11.49494       3800.0     406112.9
+rowsOn                       50     12.86400       3800.0     403759.4
+rowsHoldingsOff              50     18.51920       4200.0      62528.2
+rowsHoldingsOn               50     18.26866       4200.0      65747.2
+rowsHoldingsMissOff          20     31.29165       4207.0     358717.2
+rowsHoldingsMissOn           20     34.84970       4211.0     355482.2
+rowsFdbOff                   50     10.22920       4400.0      52871.2
+rowsFdbOn                    50     10.26754       4400.0      55323.9
+rowsFdbMissOff               20     32.03850       6390.0     417126.0
+rowsFdbMissOn                20     32.79470       6390.0     413849.9
+recipeIndexBuild              5      9.92660          0.0    3126212.8
+bracketOff               100000      0.00008          0.0          0.0
+bracketAbsent            100000      0.00002          0.0          0.0
+
+timings are for orientation only — compare scenarios within a run, never across machines
