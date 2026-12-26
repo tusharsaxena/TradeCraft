@@ -55,10 +55,18 @@ local function colored(text, r, g, b)
     return ("|cff%s%s|r"):format(hex(r, g, b), text)
 end
 
--- The difficulty at the player's skill: band name, its word, its token and the chance text; or nil.
-local function difficulty(recipeID)
+-- The skill the card reads: test mode's preview's sample skill when it gives one (so the band and the
+-- chance draw on a character without the profession; docs/test-sim/2026-12-26/ TS-2), else the
+-- player's own. A live card always reads the player's.
+local function skillFor(payload)
+    if payload.test and type(payload.skill) == "number" then return payload.skill end
+    return Compat.ProfessionSkill(payload.recipeID)
+end
+
+-- The difficulty at `skill`: band name, its word, its token and the chance text; or nil.
+local function difficulty(recipeID, skill)
     local RC = NS.RecipeCard
-    local skill, th = Compat.ProfessionSkill(recipeID), Compat.RecipeSkillThresholds(recipeID)
+    local th = Compat.RecipeSkillThresholds(recipeID)
     if not (RC and type(skill) == "number" and type(th) == "table" and RC.SkillBar(th, skill)) then return nil end
     local band = RC.BandOf(skill, th)
     local chance = RC.SkillUpChance(skill, th.yellow, th.gray)
@@ -70,8 +78,8 @@ end
 
 --- What the card draws for `payload`: { recipeID, itemID, icon, eyebrow, name (colored, ×N),
 --- profession, skill, band, bandWord, bandToken, chance, detail, hint, test }. Fields that do not
---- read are nil.
---- @param payload table { recipeID, qty, name, test }
+--- read are nil. Test mode's preview may carry a sample `skill`, read in place of the player's.
+--- @param payload table { recipeID, qty, name, test, skill }
 --- @return table
 function TT.Model(payload)
     local recipeID = payload.recipeID
@@ -86,8 +94,8 @@ function TT.Model(payload)
     m.qr, m.qg, m.qb = Compat.QualityColor(q)
     m.name = L["%s ×%d"]:format(colored(name, m.qr, m.qg, m.qb), payload.qty or 1)
     m.profession = Compat.ProfessionName(recipeID, facts and facts.skillLine)
-    m.skill = Compat.ProfessionSkill(recipeID)
-    local d = difficulty(recipeID)
+    m.skill = skillFor(payload)
+    local d = difficulty(recipeID, m.skill)
     local parts = {}
     if m.profession then
         parts[#parts + 1] = m.skill and L["%s %d"]:format(m.profession, m.skill) or m.profession

@@ -565,11 +565,15 @@ recipe (`NS.TestMode.TreeRoot()`, the mockup's Bronze Tube x3, its Footer readin
 shows `NS.TestMode.BarModel()` (the mockup's thirteen categories, in `NS.MatsBar.Order()`) under its
 own strip (with Count the whole account on, whatever the data source, the account mode's shape too:
 account totals stacked under the bags counts as `/N` (Total position at its default), Linen Cloth's 1350 a four-digit one, and Herb's two away mats, Wild
-Steelbloom in the bank and Kingsblood on an alt, dimmed and ranked after the bag mats; with it off the
-bags-only sample, the away mats gone), each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
+Steelbloom in the bank and Kingsblood on an alt, dimmed and ranked after the bag mats; each sample mat's
+holdings are split by location and weighed through the player's *Locations* list with the live rule,
+`NS.MatsBar.Weigh`, so unticking a location or dragging the order changes the sample as it changes the
+live bar: the 2026-12-26 re-look's TS-1; with it off the bags-only sample, the away mats gone), each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
 sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper
 Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
-previews once (`Toast:Preview`, its line led by the test marker); the shopping window opens (if it was
+previews once (`Toast:Preview`, its line led by the test marker; the payload carries the sample's skill,
+120, read in place of the player's, so the card draws Yellow and a 70% skill-up on a character without
+Engineering: the 2026-12-26 re-look's TS-2); the shopping window opens (if it was
 closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
 waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`),
 only while the resolved provider is TradeCraft's arrow (Chat only, and TomTom while TomTom is loaded,

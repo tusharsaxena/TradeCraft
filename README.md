@@ -5,7 +5,7 @@
 <br>
 ![License](https://img.shields.io/badge/License-MIT-orange)
 ![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1017%2F1017_passing-green)
+![Tests](https://img.shields.io/badge/Tests-1019%2F1019_passing-green)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2388/354/tradecraft-showcase-gif.gif)
 
@@ -167,7 +167,7 @@ skin picker. `/tc disable` switches the whole addon off until `/tc enable`.
 Windows and the mats bar fade in and out; the General page's Window tab sets the fade or turns it
 off.
 
-Everything else is on the addon's page under Settings → AddOns, which `/tc` on its own opens, and
+Everything else is on the addon's page under Settings → AddOns, which `/tc` (or `/tc config`) opens, and
 `/tc help` (or `/tradecraft help`) lists every command.
 
 ## How the mats and sources work

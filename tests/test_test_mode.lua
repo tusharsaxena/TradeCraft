@@ -689,3 +689,67 @@ test("test mode: the Herb flyout ranks two away mats after the bag mats, bank be
     assertEqual(slots[8].total:GetText(), "/6", "Wild Steelbloom: 6 in the bank")
     NS.ToggleTestMode()
 end)
+
+-- The sample weighed through the Locations list (docs/test-sim/2026-12-26/ TS-1).
+test("test mode: the bar sample weighs each mat's holdings through the Locations list", function()
+    -- red under: BarModel totaling from constants, blind to MB.Locations()
+    local NS = T.enableAddon()
+    local function cat(key)
+        for _, c in ipairs(NS.TestMode.BarModel()) do
+            if c.key == key then return c end
+        end
+    end
+    local function item(c, id)
+        for _, it in ipairs(c.items) do
+            if it.itemID == id then return it end
+        end
+    end
+    local function tail(c, n)
+        local out = {}
+        for i = #c.items - n + 1, #c.items do out[#out + 1] = c.items[i].itemID end
+        return table.concat(out, ",")
+    end
+    -- (a) the defaults reproduce the sample TEST-9 signed off
+    local herb = cat("Herb")
+    local herbAccount = herb.account
+    assertEqual(item(cat("Cloth"), 2589).total, 1350, "Linen's account total")
+    assertEqual(item(herb, 2447).total, 20, "Peacebloom: 14 in the bags, 6 in the bank")
+    assertEqual(tail(herb, 3), "3355,3356,3820", "Wild Steelbloom, Kingsblood, then the grayed Stranglekelp")
+    -- (b) Alts' bags unticked: Kingsblood (held only in an alt's bags) leaves Herb
+    assertTrue(NS.SetByPath("bar.where.altBags", false))
+    herb = cat("Herb")
+    assertEqual(item(herb, 3356), nil, "Kingsblood gone")
+    assertEqual(herb.account, herbAccount - 3, "Herb's account total drops by Kingsblood's 3")
+    assertTrue(NS.SetByPath("bar.where.altBags", true))
+    -- (c) Alts' bags dragged above Bank: Kingsblood ranks before Wild Steelbloom
+    assertTrue(NS.SetByPath("bar.whereOrder",
+        { "bags", "altBags", "bank", "mail", "auctions", "altBank", "altMail", "altAuctions" }))
+    assertEqual(tail(cat("Herb"), 3), "3356,3355,3820", "Kingsblood before Wild Steelbloom")
+    assertTrue(NS.SetByPath("bar.whereOrder",
+        { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMail", "altAuctions" }))
+    -- (d) Bank unticked: Peacebloom totals its bags alone, Wild Steelbloom (bank only) leaves
+    assertTrue(NS.SetByPath("bar.where.bank", false))
+    herb = cat("Herb")
+    assertEqual(item(herb, 2447).total, 14, "Peacebloom: the bags' 14 only")
+    assertEqual(item(herb, 3355), nil, "Wild Steelbloom gone")
+end)
+
+-- The Ready to craft preview's sample skill (docs/test-sim/2026-12-26/ TS-2).
+test("test mode: the Ready to craft preview draws a difficulty and a skill-up chance on a character without Engineering", function()
+    -- red under: the preview card reading the player's own skill
+    local NS = T.enableAddon()
+    NS.Compat.ProfessionSkill = function() return nil end   -- a character without Engineering
+    NS.ToggleTestMode()
+    local payload = NS.Tracker:ToastObject():Current()
+    assertTrue(payload ~= nil, "the preview shows")
+    local m = NS.TrackerToast.Model(payload)
+    assertEqual(m.skill, 120, "the sample's skill")
+    assertEqual(m.band, "yellow", "Bronze Tube at 120: yellow 105, gray 155 (LibKa0s-Recipes)")
+    assertEqual(m.chance, NS.L["%s skill-up"]:format("70%"), "(155 - 120) / (155 - 105)")
+    assertTrue(m.detail ~= nil and m.detail:find(NS.L["Yellow"], 1, true) ~= nil, "the detail line holds the band word: "
+        .. tostring(m.detail))
+    NS.ToggleTestMode()
+    local live = NS.TrackerToast.Model({ recipeID = 3938, qty = 1 })
+    assertEqual(live.skill, nil, "a live card still reads the player's skill")
+    assertEqual(live.band, nil, "and draws no band without one")
+end)
