@@ -103,7 +103,7 @@ if not lib then
     H.ResetAllTooltip    = function(tail) return type(tail) == "string" and tail or "" end
     H.AppearanceTab      = function() return { key = "Appearance", label = NS.L["Skin"], render = function() end } end
     H.AppearanceRows     = function() return nil end
-    H.FadeRows           = function() return {} end   -- Options 9 (v1.134.0): the Window tab's three rows
+    H.FadeRows           = function() return {} end   -- Options 9 (v1.134.0): the Window tab's rows
     -- Options 42 (v1.137.0): with no tabs kept, a view switch is just the call.
     H.ViewSwitch         = function(ctx, fn) if type(fn) == "function" then return fn(ctx) end end
     H.SkinPicker         = function() return nil end

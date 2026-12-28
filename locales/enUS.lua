@@ -492,6 +492,7 @@ L["Reset your Always show and Never show lists, the mats moved to another catego
 L["Right"] = true
 L["Say when a tracked craft is ready"] = true
 L["Scales the mats bar."] = true
+L["Scales this addon's debug console, copy, export, simulator, performance, icon and skin picker windows. Separate from Master scale."] = true
 L["Schematic fields"] = true
 L["Select a recipe in the Professions window to see its mats."] = true
 L["Sells %s"] = true
@@ -596,6 +597,7 @@ L["To gather: %d"] = true
 L["Toggle Recipe tree"] = true
 L["Toggle the debug console \226\128\148 `on`/`off` enable/disable logging"] = true
 L["TomTom"] = true
+L["Tool window scale"] = true
 L["Tooltips"] = true
 L["Top left"] = true
 L["Top right"] = true

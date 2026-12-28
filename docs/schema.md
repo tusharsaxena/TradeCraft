@@ -152,7 +152,8 @@ TradeCraftDB
     tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
                 minimized = false }                    -- minimized (MIN-TC): folded to its title band
     waypoint = { provider = "auto" }              -- "auto" | "tomtom" | "arrow" | "chat" (LibKa0s#141; was "tomtom")
-    general = { fade = true, fadeIn = 0.2, fadeOut = 0.2 }   -- General > Window (FF-2): the window fade
+    general = { fade = true, fadeIn = 0.2, fadeOut = 0.2,    -- General > Window (FF-2): the window fade
+                toolScale = 1 }                       -- the library's own windows' size (LibKa0s#167)
     skin    = { source = "ka0s", skin = <the library's Forever default>, ignorePanel = true,
                 ignoreFonts = false, font = "", texture = "", outline = "hud", pickerSeen = false }
 ```
@@ -321,7 +322,8 @@ keeps that; a second run changes nothing. `char.trackerOpen` and `char.shopPoint
 char keys: no step. `tree.minimized`, `shop.minimized` and `tracker.minimized` (MIN-TC) are new keys
 with a false default: no step, and every existing profile starts expanded. `general.fade`,
 `general.fadeIn` and `general.fadeOut` (FF-2, the General > Window tab, LibKa0s#98) are new keys under
-a new `general` table, AceDB filling their defaults: no step.
+a new `general` table, AceDB filling their defaults: no step. `general.toolScale` (LibKa0s#167) is a
+new key with a default of 1: no step.
 
 4 → 5 (owner feedback round 8, R8-TC3, every stored profile): the `waypoint.arrow` switch is folded
 into the `waypoint.provider` pick. A stored `false` (the arrow off, a chat line instead) becomes

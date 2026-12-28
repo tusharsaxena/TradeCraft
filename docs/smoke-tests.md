@@ -34,7 +34,7 @@ free number in its theme, and a retired number is never reused.
 | SHOP-1..18 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18) |
 | TRACK-1..13 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13) |
 | WAY-1..7 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
-| FADE-1..7 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7) |
+| FADE-1..9 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7); Tool window scale (FADE-8); a composed row's tooltip says its default (FADE-9) |
 | PERF-1..10 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch; the load-time indexing notice in chat and its setting (PERF-10, LN-AD-TradeCraft) |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
@@ -1639,6 +1639,17 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
   tracker and the mats bar fade out; the Recipe tree test mode opened goes at once, with no fade (its
   quiet hide), and opening the Professions window afterwards still opens the tree as before (the hide
   was not read as your close). No Lua error. Result: pass (owner-marked 2026-12-17)
+- **FADE-8. Tool window scale (RV-TC, LibKa0s#167).** General → Window has a fourth row, **Tool window
+  scale**, 0.5 to 2, at 1. Set it to 1.5 with the debug console open (`/tc debug`) → the console grows
+  around its own center. Open the copy window (the console's **Copy**), the perf panel (`/tc perf`) and
+  the skin picker (`/tc skin`) → all are larger, and each opens where it did before. The mats bar, the
+  Recipe tree, the shopping list and the tracker do not change size. Fold the console → its title bar
+  stays put. Set the row back to 1 → every open one returns to its size. **Fail:** a window that jumps
+  or opens somewhere else, or a Lua error. Result:
+- **FADE-9. A composed row's tooltip says its default (RV-TC, LibKa0s#168).** Hover General → Window →
+  Fade-in duration and Tool window scale, and one row of the mats bar's Font block → each tooltip gives
+  the default once ("Default: 0.2 seconds." and "Default: 1." on the first two), before any "Needs ..."
+  line. **Fail:** no default, the default twice, or a Lua error. Result:
 
 ## Perf and loads
 
@@ -1745,6 +1756,7 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | BAR-41..46, BAR-18 | the mats bar look settings (2026-12-24, ML-01 to ML-04; round 2 of the account-wide mats bar; [the design](superpowers/specs/2026-12-24-matsbar-look-design.md), branch `feat/2026-12-24-matsbar-account`) | the counters' Font blocks and places, the total drawn in the count's color (the gold token retired), the shared slot border and background (composed by `O.BorderGroup` and `O.ColorPair`) over the library's HUD edge, and the flyout's own backdrop and border have only the headless suite behind them; a LibSharedMedia border style on a 46 px icon and the faces under Thick outline on WoW Forever are unverified. BAR-18 was reworded for the Look tab's new blocks and its Result cleared; BAR-33, BAR-34, BAR-37, BAR-40 and TEST-9 (still unsigned) now expect the total in the count's color, not gold; BAR-21 and TEST-1 only follow the Slot border color label. Each owes a sign-off |
 | BAR-47, BAR-33, BAR-34, BAR-37, BAR-40, BAR-41, BAR-43, TEST-9 | the stacked counters (2026-12-24, MS-01; [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md), branch `feat/2026-12-24-matsbar-stack`) | BAR-47 is new: the count over `/total` in the count's corner (Total position Under the count, the new default), the anchors per corner and on a recount that brings or takes a total, and Gray a 0 held only elsewhere (`bar.awayGray`, off) have only the headless suite behind them. BAR-33, BAR-34, BAR-37, BAR-40, BAR-41, BAR-43 and TEST-9 were reworded for the stacked total and the white away `0`; all were unsigned, so no Result was cleared. Each owes a sign-off |
 | TEST-10, TRACK-11 | the test-sim re-look (2026-12-26, TS-1 and TS-2; docs/test-sim/2026-12-26/, branch `feat/2026-12-26-release`) | TEST-10 is new: the sample bar weighed through the Locations list (`NS.MatsBar.Weigh`) has only the headless suite behind it. TRACK-11 gained the preview card's sample skill (Yellow, 70% skill-up on a character without Engineering), so its expectation changed and its Result was cleared. Each owes a sign-off |
+| FADE-8, FADE-9 | RV-TC (2026-12-28, LibKa0s v1.148.0; `docs/revendor/2026-12-28-v1.148.0/`, Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`) | FADE-8 (Tool window scale) and FADE-9 (the default a composed row's tooltip says) are new; each owes a sign-off |
 
 ## Release load check
 

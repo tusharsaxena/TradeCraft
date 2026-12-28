@@ -2,11 +2,11 @@
 -- of the major. Moved from Ka0s Item Search's core/GatherNodes.lua (its round 3 spec, item 7) for Ka0s
 -- TradeCraft's plan, Task 0b; the rows are unchanged. Read through lib.GatherNode(name).
 --
--- HAND-CURATED, NOT GENERATED. ForeverDB's object rows carry a name and nothing else (its `oskill`
--- and `fish` tables are empty), and the client gives no static read of a node's required skill: the
--- "Requires Herbalism N" line appears only on the live node's tooltip. So each row here is a game
--- fact, the client's own minimum skill for that node, typed in by hand from the classic values: no
--- ForeverDB row is copied (its data is GPL-3.0; a node's name and its skill are the game's).
+-- HAND-CURATED, NOT GENERATED. The client gives no static read of a node's required skill: the
+-- "Requires Herbalism N" line appears only on the live node's tooltip. ForeverDB does have some (its
+-- `oskill` had 53 rows and its `gnode` 152 in build 2026-12-27; both were empty when this list was made),
+-- but its data is GPL-3.0 and this library is MIT, so no row of either is copied. Each row here is a game
+-- fact, the client's own minimum skill for that node, typed in by hand from the classic values.
 -- docs/validate-seeds.md lists it as a hand-curated list (The gathering nodes). The values are the
 -- classic client's; Item Search's smoke row IS-16 checks them on WoW Forever.
 --
@@ -27,8 +27,9 @@
 local lib = LibStub and LibStub("LibKa0s-Recipes-1.0", true)
 if not lib then return end
 
-local GATHER_MINOR = 1
+local GATHER_MINOR = 2
 -- Minor 1: Item Search's list, moved unchanged.
+-- Minor 2 (LK-144B): the comment above; the rows are unchanged.
 -- Paired on the SHELL's minor as well as this file's own, as CorePixel.lua is.
 if lib.__gatherMinor and lib.__gatherMinor >= GATHER_MINOR
   and lib.__gatherShellMinor == lib.MINOR then return end

@@ -113,8 +113,10 @@ local CEIL = {
     -- announcer's one event frame (made at its first job), its clock and combat reads and its
     -- next-frame timer. Measured: haveMatsPass 413448 bytes and 1 frame; recipeIndexWarm 6 API calls
     -- and 1 frame; recipeIndexSteps 2 API calls.
+    -- RV-TC (LibKa0s v1.148.0, #165): the index moved onto LibKa0s-Stepper-1.0's shared store, one more
+    -- client call a build. Measured: recipeIndexWarm 7 API calls.
     haveMatsPass       = { bytes = 421700, api = 865, frames = 1, steps = 10 },
-    recipeIndexWarm    = { bytes = 3249100, api = 6, frames = 1, rows = 2543 },
+    recipeIndexWarm    = { bytes = 3249100, api = 7, frames = 1, rows = 2543 },
     -- IR-R-TradeCraft (LibKa0s#158): the warm's stepped build on the wall clock, so its step count is
     -- the one figure here that is not exact: 2 or 3 steps measured (largest 5.05-5.14 ms, inside the
     -- 5 ms step budget's factor), held at 10 so a slower machine's extra steps pass; bytes 3124784

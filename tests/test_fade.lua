@@ -1,6 +1,6 @@
 -- tests/test_fade.lua — the window fade (FF-2; LibKa0s#98, Ka0sAddonsCommonTasks
--- docs/2026-12-15-FADE_AND_FOLDED_MARKER calls C1-C5, C8): the General page's Window tab (three rows,
--- `general.fade`, `general.fadeIn`, `general.fadeOut`), the owner's config the library reads at every
+-- docs/2026-12-15-FADE_AND_FOLDED_MARKER calls C1-C5, C8): the General page's Window tab (the fade's
+-- `general.fade`, `general.fadeIn`, `general.fadeOut`, and Tool window scale's `general.toolScale`), the owner's config the library reads at every
 -- show and hide, and TradeCraft's own windows and HUD displays through LibKa0s-Widgets-1.0's fader: the
 -- shopping list, the tracker, the Recipe tree and the mats bar (its opacity the fader's resting alpha).
 -- The kit runs fades instant; the ramp cases set the library's live mode, step it with FadeStep and put
@@ -59,7 +59,7 @@ end
 
 -- ── the Window tab ──────────────────────────────────────────────────────────────────────────
 
-test("fade: the General page's Window tab carries the three rows, after Master controls and before the skin", function()
+test("fade: the General page's Window tab carries the fade rows, after Master controls and before the skin", function()
     -- red under: no Window tab (the three paths unregistered), or a tab after the Skin rows
     local NS = T.enableAddon()
     local at, last = {}, {}
@@ -82,6 +82,42 @@ test("fade: the General page's Window tab carries the three rows, after Master c
     assertTrue(row.min == 0 and row.max == 1 and near(row.step, 0.05), "0 to 1 s in 0.05 s steps (C1)")
     local g = NS.db.profile.general
     assertTrue(g.fade == true and near(g.fadeIn, 0.2) and near(g.fadeOut, 0.2), "on, 0.2 s, 0.2 s (C1)")
+end)
+
+-- RV-TC (LibKa0s#167, v1.148.0): FadeRows' opt-in fourth row, sizing the library's own windows.
+test("window tab: Tool window scale is the fourth row, 0.5 to 2, default 1, in this addon's words", function()
+    -- red under: FadeRows without `toolScale = true`, or a profile default without the key
+    local NS = T.enableAddon()
+    local rows = {}
+    for _, row in ipairs(NS.Schema) do
+        if row.page == "general" and row.group == NS.L["Window"] then rows[#rows + 1] = row end
+    end
+    assertEqual(#rows, 4)
+    local row = rows[4]
+    assertEqual(row.path, "general.toolScale")
+    assertEqual(row.type, "number")
+    assertTrue(row.min == 0.5 and row.max == 2 and near(row.step, 0.05) and row.default == 1)
+    assertTrue(row.disabledIf == nil, "the fade switch does not dim it")
+    assertEqual(row.label, rawget(NS.L, "Tool window scale"), "a locale key of this addon's")
+    assertEqual(row.desc, rawget(NS.L, "Scales this addon's debug console, copy, export, simulator, performance, icon and skin picker windows. Separate from Master scale."))
+    assertEqual(NS.db.profile.general.toolScale, 1, "the profile default")
+    NS.SetByPath("general.toolScale", 1.5)
+    assertEqual(NS.Widgets.ToolScale(OWNER), 1.5, "the fade source answers it")
+end)
+
+test("window tab: a new Tool window scale reaches the open debug console at once", function()
+    -- red under: a host onChange in place of the library's
+    local NS = T.enableAddon()
+    NS.DebugLog:Show()
+    local f = NS.DebugLog._frameForTest
+    assertTrue(f ~= nil and f:IsShown(), "the console is open")
+    local got = {}
+    f.SetScale = function(_, s) got[#got + 1] = s end
+    f.GetScale = function() return got[#got] or 1 end
+    NS.SetByPath("general.toolScale", 1.5)
+    assertTrue(#got == 1 and near(got[1], 1.5), "resized while open")
+    NS.SetByPath("general.toolScale", 1)
+    assertTrue(#got == 2 and near(got[2], 1), "and back")
 end)
 
 test("fade: the owner's config is the profile's Window tab, read at every show and hide", function()

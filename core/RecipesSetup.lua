@@ -32,4 +32,6 @@ NS.Recipes = R or {
     IndexStep     = function() return true, nil end,
     IndexReady    = function() return true, nil end,
     StartIndexing = none,
+    -- 5 (LibKa0s v1.148.0, #144): what a node's name says it is gathered with.
+    GatherKind = none,
 }

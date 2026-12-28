@@ -33,11 +33,17 @@
 -- builds it a budget at a time instead: the data file's builder runs a part at a time (the generator
 -- writes it in parts of at most 250 recipes, since the whole builder measured over the 5 ms step budget
 -- offline at IR-LK-158; docs/api/Recipes/), then the recipes are walked into the two indexes and each
--- list is sorted, yielding between entries once the step's budget is spent. StartIndexing(descriptor) runs those steps one a frame through LibKa0s-Stepper-1.0, and
--- IndexReady() says whether a lookup answers from a whole index without building. The lookups stay
--- the SYNC FALLBACK: one that lands before the stepped build finished finishes it in the caller's
--- frame (going on from where the steps were, never starting again), so a host that needs an answer
--- now still gets the right one, and a host that does not checks IndexReady first.
+-- list is sorted, yielding between entries once the step's budget is spent. StartIndexing(descriptor)
+-- runs those steps one a frame through LibKa0s-Stepper-1.0, and IndexReady() says whether a lookup
+-- answers from a whole index without building. The lookups stay the SYNC FALLBACK: one that lands
+-- before the stepped build finished finishes it in the caller's frame (going on from where the steps
+-- were, never starting again), so a host that needs an answer now still gets the right one, and a host
+-- that does not checks IndexReady first.
+--
+-- THE MACHINERY IS Stepper.Index (minor 5, LK-19B of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH/):
+-- the budget, the coroutine, the dropped job and the notice are LibKa0s-Stepper-1.0's (StepperIndex.lua),
+-- and this file writes only what is read (`source`) and how it is indexed (`index`). The index steps in
+-- combat (`combat = "run"`): lookups always built there, and pausing is the host's stepper's.
 --
 -- THE DATA SEAM (internal, `__`, not host contract). A data file sets
 --   lib.__data   = { build = "<wowf build>", rows = function() return recipes end,
@@ -46,29 +52,33 @@
 --   lib.__gather = function() return { [nodeName] = { prof =, skill = } } end
 -- and clears lib.__built / lib.__gatherBuilt, so a newer data file loaded after a lookup is indexed
 -- again. The kit's testkit/mock_recipes.lua installs its invented fixture through the same fields.
+-- `lib.__built` is the finished index and `lib.__job` is non-nil exactly while a build is under way;
+-- with both nil the next step or lookup starts over, whatever Stepper.Index still holds.
 --
 -- THE LOAD-TIME NOTICE (minor 4). The build is one shared job however many steppers advance it, and
--- the sync fallback finishes the same job, so the job itself is the seam for the owner's chat notice:
--- its creation begins the shared Announce job "recipes" (LibKa0s-Stepper-1.0 minor 2, resolved at
--- call time, no floor) and its finish (lib.__built set) ends it with the steps it took; a job dropped
--- (its data swapped) or raising is dropped unprinted. Two hosts' steppers, or a stepper and a lookup,
--- therefore announce it once. With no Announce host registered, only the Active guard is read.
+-- the sync fallback finishes the same job, so two hosts' steppers, or a stepper and a lookup, announce
+-- it once: the index carries the shared Announce job "recipes". A job dropped (its data swapped) or
+-- raising is dropped unprinted. With no Announce host registered, only the Active guard is read.
 --
--- Depends on LibStub and LibKa0s-Core-1.0 (the floor, no member called). No frames, no events, no
--- client API read here; the data files read LibKa0s-Compat-1.0 once at load. `debugprofilestop` is
--- read bare at call time, to bound a step, and LibKa0s-Stepper-1.0 resolved (no floor) by
--- StartIndexing alone.
+-- Depends on LibStub, LibKa0s-Core-1.0 (the floor, no member called) and LibKa0s-Stepper-1.0 with
+-- `Index` (from minor 5: a payload without StepperIndex.lua registers no Recipes). No frames, no events,
+-- no client API read here; the data files read LibKa0s-Compat-1.0 once at load.
 
 local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 4
+local Stepper = LibStub("LibKa0s-Stepper-1.0", true)
+if not Stepper or type(Stepper.Index) ~= "table" then return end
+
+local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 5
 -- Minor 2 (LKA-20): an empty list is a fresh table each call.
 -- Minor 3 (LibKa0s#158, IR-LK-158 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/): the
 -- stepped index build, IndexStep, IndexReady and StartIndexing.
 -- Minor 4 (LN-LK-01 of Ka0sAddonsCommonTasks docs/2026-12-23-LOAD_NOTICES/): the index build is
 -- announced through LibKa0s-Stepper-1.0's Announce as the shared job "recipes" (THE LOAD-TIME NOTICE).
+-- Minor 5 (LK-19B, SearchMaster#19): the build runs on Stepper.Index; no answer changed. And
+-- GatherKind (LK-144B, LibKa0s#144), unreleased between them, so one minor.
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -77,36 +87,13 @@ lib.MAJOR, lib.MINOR = MAJOR, MINOR
 lib.MODULES = lib.MODULES or {}
 lib.MODULES.Recipes = MINOR
 
-
 --- A colon call (`R:Get(x)`) hands the library as the first argument: drop it.
 local function unself(a, ...)
   if a == lib then return (...) end
   return a
 end
 
-local CHECK_EVERY = 64      -- entries between clock reads while a step runs
-local ENTRIES_PER_MS = 200  -- with no debugprofilestop, a step of `budgetMs` handles this many per ms
 local STEP_NAME = "LibKa0s-Recipes index"
-
--- The step running now, or nil for a build in one go (the sync fallback), which never yields.
-local slice
-
---- One unit of the build's work. A stepped build yields here once its step's budget is spent; a
---- build in one go never does. Called only from Lua loop bodies, never inside table.sort. `heavy`
---- (a builder part, some hundreds of entries' work) reads the clock at once rather than at the
---- next CHECK_EVERY.
-local function tick(heavy)
-  local s = slice
-  if not s then return end
-  local n = s.n + 1
-  s.n = n
-  if n < s.at and not (heavy and s.clock) then return end
-  if s.clock then
-    s.at = n + CHECK_EVERY
-    if s.clock() < s.deadline then return end
-  end
-  coroutine.yield()
-end
 
 local function push(index, key, spell)
   local list = index[key]
@@ -114,8 +101,8 @@ local function push(index, key, spell)
   list[#list + 1] = spell
 end
 
-local function sortAll(index)
-  for _, list in pairs(index) do
+local function sortAll(map, tick)
+  for _, list in pairs(map) do
     if #list > 1 then table.sort(list) end
     tick()
   end
@@ -127,10 +114,13 @@ local function canBuild(d)
     or (type(d.part) == "function" and type(d.parts) == "number"))
 end
 
+-- The data seam whose builder was run and let go: it can build no more, but its index is still under way.
+local taken
+
 --- The recipe table `d`'s builder answers: part by part when the data file is in parts (a tick
 --- between parts, so a stepped build yields between them), else its one call. Lets the builder go
 --- once it answered.
-local function rowsOf(d)
+local function rowsOf(d, tick)
   local recipes
   if type(d.part) == "function" and type(d.parts) == "number" then
     local part = d.part
@@ -143,14 +133,14 @@ local function rowsOf(d)
     recipes = d.rows()
     tick(true)
   end
-  d.rows, d.part = nil, nil   -- let the builder go
+  d.rows, d.part, taken = nil, nil, d   -- let the builder go
   return type(recipes) == "table" and recipes or {}
 end
 
 --- The indexes over the recipes `d`'s builder answers: by reagent and by made item, each list in
 --- ascending spell order. Ticks between entries.
-local function index(d)
-  local recipes = rowsOf(d)
+local function index(d, tick)
+  local recipes = rowsOf(d, tick)
   local byReagent, byMade, count = {}, {}, 0
   for spell, rec in pairs(recipes) do
     if type(spell) == "number" and type(rec) == "table" then
@@ -162,80 +152,48 @@ local function index(d)
     end
     tick()
   end
-  sortAll(byReagent)
-  sortAll(byMade)
-  return { recipes = recipes, byReagent = byReagent, byMade = byMade, count = count }
+  sortAll(byReagent, tick)
+  sortAll(byMade, tick)
+  return { recipes = recipes, byReagent = byReagent, byMade = byMade, count = count }, count
 end
 
---- The live announcer when a host is registered, else nil (LibKa0s-Stepper-1.0 minor 2's Announce).
-local function announcer()
-  local S = LibStub("LibKa0s-Stepper-1.0", true)
-  local A = S and S.Announce
-  if type(A) == "table" and type(A.Active) == "function" and A:Active() then return A end
-  return nil
-end
-
-local NOTICE = "recipes"
-
---- Drop `job`'s notice unprinted, when it began one.
-local function noticeDrop(job)
-  if not job.announced then return end
-  job.announced = false
-  local A = announcer()
-  if A then A:Drop(nil, NOTICE) end
-end
-
---- The build under way for the data registered now, or nil. A job for a data table no longer
---- registered (a newer data file, or the kit's fake swapped in or out) is dropped.
-local function currentJob()
-  local job = lib.__job
-  if not job then return nil end
-  if job.data ~= lib.__data then lib.__job = nil; noticeDrop(job); return nil end
-  return job
-end
-
---- The job for the data registered now, started when none runs; nil when nothing can build.
-local function jobFor()
-  local job = currentJob()
-  if job then return job end
+--- The data seam registered now when its index can be built or is being built, else false.
+local function source()
   local d = lib.__data
-  if not canBuild(d) then return nil end
-  job = { data = d, steps = 0 }
-  job.co = coroutine.create(function() return index(d) end)
-  lib.__job = job
-  local A = announcer()
-  job.announced = A ~= nil and A:Begin(nil, NOTICE) == true
-  return job
+  return type(d) == "table" and (d == taken or canBuild(d)) and d or false
 end
 
---- Run the job until it finishes or yields (under `slice`): true when it finished and is kept.
-local function advance(job)
-  local ok, b = coroutine.resume(job.co)
-  job.steps = job.steps + 1
-  if not ok then lib.__job, slice = nil, nil; noticeDrop(job); error(b, 0) end
-  if coroutine.status(job.co) ~= "dead" then return false end
+local indexer = Stepper.Index:New{
+  name = STEP_NAME, announce = "recipes", combat = "run",
+  sources = function() return { source() } end,
+  build = function(src, tick) return index(src[1], tick) end,
+}
+lib.__job = nil   -- an older copy's job is not this index's
+
+--- Start over when neither a finished index nor a job stands on `lib`: a data file, the kit's fake or a
+--- test cleared them.
+local function sync()
+  if lib.__built or lib.__job then return end
+  taken = nil
+  indexer:Reset()
+end
+
+--- Go forward by `fn` (Step or Finish) and put what it left on `lib`. A build that raises leaves
+--- neither field set.
+local function run(fn, arg)
+  sync()
   lib.__job = nil
-  b.steps = job.steps
-  lib.__built = b
-  if job.announced then
-    job.announced = false
-    local A = announcer()
-    if A then A:End(nil, NOTICE, { steps = job.steps }) end
-  end
-  return true
+  fn(indexer, arg)
+  local s = indexer:Status()
+  if s.pending then lib.__job = indexer; return end
+  local b = s.current and indexer:Get()
+  if b then b.steps, lib.__built = s.steps, b end
 end
 
 --- The built recipe indexes, building them now when they are not (or finishing a stepped build
 --- in this frame, from where its steps were); nil when no data file registered.
 local function built()
-  local b = lib.__built
-  if b then return b end
-  local job = jobFor()
-  if not job then return nil end
-  local saved = slice
-  slice = nil
-  advance(job)
-  slice = saved
+  if not lib.__built then run(indexer.Finish) end
   return lib.__built
 end
 
@@ -291,6 +249,65 @@ function lib.GatherNode(...)
   return n and n[name] or nil
 end
 
+local FISHING_NAMES = { ["Floating Wreckage"] = true, ["Floating Debris"] = true, ["Oil Spill"] = true,
+  ["Patch of Elemental Water"] = true }
+local MINING_WORDS = { "Vein", "Deposit", "Obsidian Chunk" }
+local TRADE_CLASS, HERB_SUBCLASS, QUEST_CLASS = 7, 9, 12   -- item classes (Enum.ItemClass) and a subclass
+
+local function isFishing(name, item)
+  if name:find("School", 1, true) or FISHING_NAMES[name] then return true end
+  return name:find("Pool", 1, true) ~= nil and not (item and item.classID == QUEST_CLASS)
+end
+
+local function isMining(name)
+  for _, word in ipairs(MINING_WORDS) do
+    if name:find(word, 1, true) then return true end
+  end
+  return false
+end
+
+local function isHerbItem(name, item)
+  return item ~= nil and item.classID == TRADE_CLASS and item.subclassID == HERB_SUBCLASS and item.name == name
+end
+
+local function professionOf(name, item, node)
+  if isFishing(name, item) then return "fishing" end
+  if isMining(name) then return "mining" end
+  if (node and node.prof == "herbalism") or isHerbItem(name, item) then return "herbalism" end
+  return nil
+end
+
+local function skillOf(node, prof)
+  if not (node and prof and node.prof == prof) then return nil end
+  return type(node.skill) == "number" and node.skill or nil
+end
+
+--- What gathering an object is, and the skill it needs: `prof, skill` (exactly two values). `prof` is
+--- `"fishing"`, `"mining"`, `"herbalism"` or nil for a chest, a crate and anything else; `skill` the
+--- curated node's minimum when the node is of that profession, else nil (LK-144B, LibKa0s#144; the rules
+--- are Ka0s Search Master's).
+---
+--- By the object's English name: fishing for a School, a Floating Wreckage or Debris, an Oil Spill, a
+--- Patch of Elemental Water, or a Pool unless the item is a quest item; mining for a Vein, a Deposit or an
+--- Obsidian Chunk; herbalism for a herb GatherNode knows. `item`, the item it was found under, is
+--- optional: a trade good of the herb subclass with the object's own name makes it herbalism. A curated
+--- mining node with none of the three words in its name is not told apart, and answers nil.
+---
+--- The one lookup that answers on every client: the name rules read no table. Only the herb list and
+--- `skill` need WoW Forever's.
+--- @param name string|nil
+--- @param item table|nil `{ name, classID, subclassID }`
+--- @return string|nil prof, number|nil skill
+function lib.GatherKind(...)
+  local name, item = ...
+  if name == lib then name, item = select(2, ...) end   -- a colon call (unself keeps one argument)
+  if type(name) ~= "string" or name == "" then return nil, nil end
+  if type(item) ~= "table" then item = nil end
+  local node = lib.GatherNode(name)
+  local prof = professionOf(name, item, node)
+  return prof, skillOf(node, prof)
+end
+
 --- The number of recipes in the table; 0 when no data file registered.
 function lib.Count()
   local b = built()
@@ -298,16 +315,6 @@ function lib.Count()
 end
 
 -- -- the stepped build (minor 3, LibKa0s#158) -----------------------------------------------------
-
---- A step's budget: `budgetMs` of debugprofilestop time, or without the clock that many times
---- ENTRIES_PER_MS entries (at least one).
-local function newSlice(budgetMs)
-  local clock = debugprofilestop
-  clock = type(clock) == "function" and clock or nil
-  local quota = math.max(1, math.floor(budgetMs * ENTRIES_PER_MS))
-  return { clock = clock, deadline = clock and clock() + budgetMs, n = 0, quota = quota,
-    at = clock and CHECK_EVERY or quota }
-end
 
 --- Advance the index build by one step of about `budgetMs` (default 5, the owner's step budget):
 --- `done, reason` (exactly two values). `true, nil` once the indexes are built, or when no data file
@@ -319,14 +326,9 @@ end
 function lib.IndexStep(...)
   local budgetMs = unself(...)
   if lib.__built then return true, nil end
-  local job = jobFor()
-  if not job then return true, nil end
-  budgetMs = (type(budgetMs) == "number" and budgetMs > 0) and budgetMs or 5
-  slice = newSlice(budgetMs)
-  local done = advance(job)
-  slice = nil
-  if done then return true, nil end
-  return false, "pending"
+  run(indexer.Step, (type(budgetMs) == "number" and budgetMs > 0) and budgetMs or 5)
+  if lib.__job then return false, "pending" end
+  return true, nil
 end
 
 --- Whether a lookup answers from a whole index without building: `ready, reason` (exactly two
@@ -336,16 +338,17 @@ end
 --- @return boolean ready, string|nil reason
 function lib.IndexReady()
   if lib.__built then return true, nil end
-  if currentJob() then return false, "pending" end
-  if not canBuild(lib.__data) then return true, nil end
-  return false, "unbuilt"
+  sync()
+  local ready, reason = indexer:Ready()
+  if reason ~= "pending" then lib.__job = nil end   -- a job on other data was dropped
+  return ready, reason
 end
 
 --- Build the index a step a frame through LibKa0s-Stepper-1.0: a new stepper, started, whose step is
 --- IndexStep. `descriptor` (optional) passes `name`, `budget`, `combat`, `lifecycle`, `onDone` and
 --- `debug` to the stepper (Stepper's own descriptor fields; `name` defaults to "LibKa0s-Recipes
 --- index"). Answers the stepper (the host's standDown cancels it), or nil when the index is ready
---- already (IndexReady true: `onDone` is not called) or the Stepper major is not loaded. The build is
+--- already (IndexReady true: `onDone` is not called). The build is
 --- one shared job: two hosts' steppers advance the same build, and each finishes once it is built.
 --- @param descriptor table|nil
 --- @return table|nil stepper
@@ -353,8 +356,6 @@ function lib.StartIndexing(...)
   local d = unself(...)
   d = type(d) == "table" and d or {}
   if lib.IndexReady() then return nil end
-  local Stepper = LibStub("LibKa0s-Stepper-1.0", true)
-  if not (Stepper and type(Stepper.New) == "function") then return nil end
   local st = Stepper:New({
     name = type(d.name) == "string" and d.name or STEP_NAME, step = lib.IndexStep, budget = d.budget,
     combat = d.combat, lifecycle = d.lifecycle, onDone = d.onDone, debug = d.debug,

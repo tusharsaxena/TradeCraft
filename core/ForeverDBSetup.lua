@@ -81,4 +81,12 @@ NS.ForeverDB = FDB or {
     -- 11.4.3.1 (LibKa0s v1.141.0): IsToy is false library-absent, as the Degradation section of
     -- docs/api/ForeverDB/version-11.4.3.1-docs.md answers it.
     IsToy         = function() return false end,
+    -- 12.5.3.1.1.1 (LibKa0s v1.148.0, #144 and #165): the shared source rules and the shared index
+    -- store, as docs/api/ForeverDB/version-12.5.3.1.1.1-docs.md answers them library-absent.
+    Readable          = function() return false end,
+    DescribeSources   = function() return {}, { unnamed = 0, test = 0 } end,
+    MergeNamedObjects = function() return {} end,
+    IsTestSource      = function() return false end,
+    ChanceText        = none,
+    UseIndexStore     = none,
 }
