@@ -83,21 +83,31 @@ end
 -- The Spots kind each source kind stands as; a container is an item and stands nowhere.
 local SPOT_KIND = { drop = "npc", vendor = "npc", skinning = "npc", object = "object" }
 
--- Every spot of `src` as { mapID, x, y }, maps in ascending order, ForeverDB's order within a map.
+-- Append `id`'s points to `byMap` ({ [mapID] = { points } }), naming each new map in `maps`.
+local function gatherSpots(byMap, maps, kind, id)
+    local spots = NS.ForeverDB.Spots(kind, id)
+    for map, points in pairs(type(spots) == "table" and spots or {}) do
+        if type(map) == "number" and type(points) == "table" then
+            if not byMap[map] then byMap[map], maps[#maps + 1] = {}, map end
+            for _, p in ipairs(points) do
+                if type(p) == "table" and type(p.x) == "number" and type(p.y) == "number" then
+                    byMap[map][#byMap[map] + 1] = { mapID = map, x = p.x, y = p.y }
+                end
+            end
+        end
+    end
+end
+
+-- Every spot of `src` as { mapID, x, y }, a merged row's from all its `ids` (LibKa0s#144): maps in
+-- ascending order, the ids in their order within a map, ForeverDB's order within an id.
 local function spotsOf(src)
     local kind = type(src) == "table" and SPOT_KIND[src.kind]
     if not (kind and type(src.id) == "number" and NS.ForeverDB.IsLoaded()) then return {} end
-    local spots = NS.ForeverDB.Spots(kind, src.id)
-    local maps, out = {}, {}
-    if type(spots) ~= "table" then return out end
-    for map in pairs(spots) do if type(map) == "number" then maps[#maps + 1] = map end end
+    local byMap, maps, out = {}, {}, {}
+    for _, id in ipairs(src.ids or { src.id }) do gatherSpots(byMap, maps, kind, id) end
     table.sort(maps)
     for _, map in ipairs(maps) do
-        for _, p in ipairs(type(spots[map]) == "table" and spots[map] or {}) do
-            if type(p) == "table" and type(p.x) == "number" and type(p.y) == "number" then
-                out[#out + 1] = { mapID = map, x = p.x, y = p.y }
-            end
-        end
+        for _, spot in ipairs(byMap[map]) do out[#out + 1] = spot end
     end
     return out
 end
@@ -121,7 +131,7 @@ local function nearestHere(spots)
     return best
 end
 
---- The target for `src` (a Classify:Sources entry: kind, id, name): { mapID, x, y, label, far }, the
+--- The target for `src` (a Classify:Sources entry: kind, id, ids, name): { mapID, x, y, label, far }, the
 --- nearest of its spots on the player's continent, else its first spot flagged `far`; nil when it
 --- has none, or ForeverDB is not loaded (nothing here loads it).
 --- @param src table

@@ -207,7 +207,10 @@ and unregistered by the stand-down.
 - **Detail line.** Hovering a badge shows its best source through LibKa0s-Tooltip-1.0: the vendor on
   the player's map nearest the player (`C_Map.GetPlayerMapPosition` against the vendor's spots), else the cheapest (name and zone, from `Spots` and `C_Map`); the top drop with
   its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
-  It reads `Classify:Sources`, which never loads anything, so a hover never loads ForeverDB; with
+  It reads `Classify:Sources`, which never loads anything (`NS.ForeverDB.Readable`), so a hover never
+  loads ForeverDB. Its drop, node and container rows are the library's `DescribeSources` (LibKa0s#144):
+  test-named sources left out, objects that share a name one row with every id in `ids`; a chance is
+  worded by `ChanceText` (`NS.Format.Percent`). With
   no sources it says "Source needs ForeverDB".
 - **Buttons.** "Recipe tree ›" sends `TREE_TOGGLE(recipeID)` and "Add to shopping list" `SHOP_ADD(recipeID, 1)`;
   the Recipe tree (M5) and the shopping list (M7) receive them.
@@ -256,7 +259,7 @@ and unregistered by the stand-down.
   the cells (`NS.TreeRows.FitName`, the pane width from `View:Layout`: the Recipe
   tree's pane is `C.RECIPE_TREE.TREE_W`, 330 px, in both placements). Selecting lists the node's sources on the right: makers, vendors
   (`Classify:RankVendors`), drops, nodes, skinning and containers by chance, a rate prefixed "~"
-  while ForeverDB_Full is not loaded. In the Recipe tree the right pane is the card instead (see *The
+  while ForeverDB_Full is not loaded; same-named nodes are one row (LibKa0s#144). In the Recipe tree the right pane is the card instead (see *The
   recipe card* below), whose reagent card lists the sources in its Sources tab (round 3 R3). The roll-up goes to the chrome's Footer (`onStatus`: its left line, the version on its
   right). The chrome's action bar holds "Add to tracker ×N" (`TRACK_ADD(recipeID, crafts)`) and "Add to
   shopping list" (`SHOP_ADD(recipeID, crafts)`); round 4 took the qty stepper off it, and `View:SetQty`
@@ -309,7 +312,8 @@ and unregistered by the stand-down.
   `NS.TreeCardList` painting `NS.ReagentCard`'s models, built with the header once per rebuild
   and selection (Used in's counts alone, `NS.ReagentCard.UsedInCount`, until its tab paints):
   **Sources** (`NS.ReagentCard.Sources(node)`: `Classify:Sources` folded into Drops by
-  chance, Vendors in `RankVendors` order with their price and zone, Gathering nodes, Crafted (the
+  chance, Vendors in `RankVendors` order with their price and zone, Gathering nodes (one row a name,
+  its zone the nearest of all its ids' spots, kept under `kind:id,id`), Crafted (the
   makers) and Other, only the kinds present; "Source needs ForeverDB" before it loads, "No source
   recorded" with none) and **Used in** (`NS.ReagentCard.UsedIn(itemID)`: `NS.TreeModel:Build({ itemID,
   usedIn = true })`'s children in their order, with `NS.Craft:Possible` for a known one, built
@@ -448,7 +452,7 @@ and unregistered by the stand-down.
 
 ## The extras (the plan's M7)
 
-- **Waypoints.** `NS.Waypoint:Pick(source)` reads `NS.ForeverDB.Spots` (a creature, a vendor or a
+- **Waypoints.** `NS.Waypoint:Pick(source)` reads `NS.ForeverDB.Spots` for each of the source's `ids`, or its one `id` (a creature, a vendor or a
   skinnable creature as `"npc"`, a node as `"object"`; a container stands nowhere) only while
   ForeverDB is already loaded, places every spot in the world (LibKa0s-WaypointArrow-1.0's
   `MapWorldPos`, `NS.Compat.MapWorldPos` in the stub; one probe per map, a map on another instance

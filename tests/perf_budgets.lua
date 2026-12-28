@@ -49,10 +49,15 @@
 -- that depends on where the allocator put a table), so their row is the larger value plus 2%; every
 -- other figure is exact.
 local CEIL = {
+    -- TC-144 (LibKa0s#144): the sources come from the library's DescribeSources, which describes and
+    -- merges the rows in tables of its own before Classify:Sources makes this addon's. More bytes a
+    -- build and fewer client calls: measured treeRepaint 135197, treeReopen 149737, treeQty 150532,
+    -- treeFloat 133345, treeDock 133969 and treeBagRebuild 277676 bytes (ceilings were 130600 / 145000 /
+    -- 143200 / 127100 / 128500 / 268700).
     treeFirstOpen      = { bytes = 1259800, api = 631, frames = 70, rows = 11, fdbLoads = 0 },
-    treeRepaint        = { bytes = 130600, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
+    treeRepaint        = { bytes = 137900, api = 189, frames = 0, rows = 11, fdbLoads = 0 },
     treeHide           = { bytes = 12200, api = 0, frames = 0, fdbLoads = 0 },
-    treeReopen         = { bytes = 145000, api = 194, frames = 0, rows = 11, fdbLoads = 0 },
+    treeReopen         = { bytes = 152800, api = 194, frames = 0, rows = 11, fdbLoads = 0 },
     -- IR-R-TradeCraft (icon crop, skinning-§11): every tree and shopping row's item icon now goes through
     -- the library's SetIcon / CropIcon (its IsIconArt and secret guards), which the bare SetTexture never
     -- paid; measured treeSelect 291490, treeNodeFold 42850, treeDetailsFold 50476, shopRepaint 12417 and
@@ -61,16 +66,16 @@ local CEIL = {
     treeUsedInTab      = { bytes = 943200, api = 168, frames = 4, rows = 6, fdbLoads = 0 },
     treeSourcesTab     = { bytes = 24500, api = 23, frames = 0, rows = 3, fdbLoads = 0 },
     treeNodeFold       = { bytes = 43800, api = 92, frames = 0, rows = 11, fdbLoads = 0 },
-    treeQty            = { bytes = 143200, api = 209, frames = 0, rows = 11, fdbLoads = 0 },
+    treeQty            = { bytes = 153600, api = 209, frames = 0, rows = 11, fdbLoads = 0 },
     -- 44300 -> 47900 and trackerRecheck11 121900 -> 125400 at the LibKa0s v1.138.0 re-vendor: ForeverDB 10
     -- (LibKa0s#157) builds ItemSources by kind, which a whole answer (modules/Classify.lua) pays for in
     -- bytes; measured 43404 -> 46956 and 119441 -> 122929, the API counts unmoved.
     treeDetailsFold    = { bytes = 51500, api = 96, frames = 0, fdbLoads = 0 },
-    treeFloat          = { bytes = 127100, api = 190, frames = 0, fdbLoads = 0 },
-    treeDock           = { bytes = 128500, api = 190, frames = 0, fdbLoads = 0 },
+    treeFloat          = { bytes = 136100, api = 190, frames = 0, fdbLoads = 0 },
+    treeDock           = { bytes = 136700, api = 190, frames = 0, fdbLoads = 0 },
     treeMinimize       = { bytes = 16800, api = 3, frames = 0, fdbLoads = 0 },
     treeMatView        = { bytes = 340700, api = 140, frames = 0, rows = 1, fdbLoads = 0 },
-    treeBagRebuild     = { bytes = 268700, api = 401, frames = 0, rows = 11, fdbLoads = 0 },
+    treeBagRebuild     = { bytes = 283300, api = 401, frames = 0, rows = 11, fdbLoads = 0 },
     -- 1500 -> 1700 at the LibKa0s v1.138.0 re-vendor: ForeverDBLoad 2 (LibKa0s#155) keeps each RequestLoad
     -- waiter with its host so WithdrawLoad can find it; measured 1476 -> 1620 bytes, the API count unmoved.
     shopAddFirst       = { bytes = 1700, api = 10, frames = 0, fdbLoads = 0 },

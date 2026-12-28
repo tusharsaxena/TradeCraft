@@ -15,13 +15,13 @@ free number in its theme, and a retired number is never reused.
 | TREE-1..37 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33); minimize while floating, Hide details / Show details (TREE-34); round 9: the Add to buttons' names and widths (TREE-35) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
-| CARD-1..20 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20) |
+| CARD-1..21 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20); one row a kind of node (CARD-21) |
 | BAR-1..47 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46); the stacked counters, the count over "/total" (BAR-47) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
 | CHOOSE-1..9 | Profession window chooser | Beside EllesmereUI's profession restyle (R9-TC4): asked at the window's first open, × until the next session, Use TradeCraft and its reload, Use EllesmereUI and TradeCraft's bare rows, combat, the settings row, per profile written back, without EllesmereUI; the PREVIEW strip over the sample cards (CHOOSE-9) |
-| BADGES-1..9 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8); a mat sold in stacks is an unlimited vendor (BADGES-9, PL-TC-146) |
+| BADGES-1..10 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8); a mat sold in stacks is an unlimited vendor (BADGES-9, PL-TC-146); mining veins (BADGES-10) |
 | PANEL-1..5 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row; each feature page's tab name (PANEL-3); General's Window tab (PANEL-4) |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
@@ -30,10 +30,10 @@ free number in its theme, and a retired number is never reused.
 | DIAG-1..7 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
-| TOOLTIP-1..6 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5) |
+| TOOLTIP-1..7 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7) |
 | SHOP-1..18 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18) |
 | TRACK-1..13 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13) |
-| WAY-1..7 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6) |
+| WAY-1..8 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6); a merged vein's nearest spawn (WAY-8) |
 | FADE-1..9 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7); Tool window scale (FADE-8); a composed row's tooltip says its default (FADE-9) |
 | PERF-1..10 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch; the load-time indexing notice in chat and its setting (PERF-10, LN-AD-TradeCraft) |
 
@@ -862,6 +862,10 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   Sources and Used in tabs and the recipe card's first section follow straight under the icon, nothing
   overlaps, and the hairline between the panes is unchanged. Fold and unfold the details pane, and
   float and dock the window → the same. Result: pass (owner-marked 2026-12-16)
+- **CARD-21. One row per kind of node** (LibKa0s#144). In the Recipe tree select a mat mined from a
+  common vein → Gathering nodes lists each vein name once, not once per spawn type, with a chance such
+  as 80% or 12.6%. The zone beside it is the nearest one with that vein. **Fail:** the same vein twice,
+  a farther zone, or a Lua error. Result:
 
 ## Probe
 
@@ -1166,6 +1170,9 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   tag reads orchid `Vendor · <coins>`, not `Gathered · Mob drop`. In the Recipe tree that vendor shows
   no "N in stock" or "limited stock" line. A vendor that does carry a stock limit still shows "N in
   stock" (BADGES-6's limited herb). Result: owner reported pass (2026-12-25)
+- **BADGES-10. Mining veins** (LibKa0s#144). With ForeverDB installed, open Blacksmithing or Engineering
+  and look at the badges of ores, stones and gems → an ore from any vein reads as mined. Fish keep the
+  badge they had. **Fail:** an ore badged as a drop, a fish badged as mined, or a Lua error. Result:
 
 ## Panel
 
@@ -1398,6 +1405,9 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   badge in the row color, and `+N more` and `Sources: open the Recipe tree` read muted. Switch skins →
   the muted and row colors follow the skin; the badge colors do not change. `/tc test` and point at a
   sample → its mark line reads muted. Result: owner reported pass (2026-12-25)
+- **TOOLTIP-7. Chances in one wording** (LibKa0s#144). Hold Shift over a mat with a rare drop → a small
+  chance reads as a number such as 0.03%, not <0.1%, and none reads 0%. **Fail:** 0%, 5.0%, or a Lua
+  error. Result:
 
 ## Shopping list
 
@@ -1606,6 +1616,8 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   included, which draws nothing. On a profile that read TomTom before the update the pick still reads
   TomTom; one that read TradeCraft's arrow or Chat only keeps it. Item Search's provider pick shows the
   same four words. Result: owner reported pass (2026-12-25)
+- **WAY-8. The nearest of all its spawns** (LibKa0s#144). Click a merged vein's arrow while standing near
+  one → the waypoint leads to the nearest vein of that name. **Fail:** a farther one, or none. Result:
 
 ## Fade
 
@@ -1757,6 +1769,7 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | BAR-47, BAR-33, BAR-34, BAR-37, BAR-40, BAR-41, BAR-43, TEST-9 | the stacked counters (2026-12-24, MS-01; [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md), branch `feat/2026-12-24-matsbar-stack`) | BAR-47 is new: the count over `/total` in the count's corner (Total position Under the count, the new default), the anchors per corner and on a recount that brings or takes a total, and Gray a 0 held only elsewhere (`bar.awayGray`, off) have only the headless suite behind them. BAR-33, BAR-34, BAR-37, BAR-40, BAR-41, BAR-43 and TEST-9 were reworded for the stacked total and the white away `0`; all were unsigned, so no Result was cleared. Each owes a sign-off |
 | TEST-10, TRACK-11 | the test-sim re-look (2026-12-26, TS-1 and TS-2; docs/test-sim/2026-12-26/, branch `feat/2026-12-26-release`) | TEST-10 is new: the sample bar weighed through the Locations list (`NS.MatsBar.Weigh`) has only the headless suite behind it. TRACK-11 gained the preview card's sample skill (Yellow, 70% skill-up on a character without Engineering), so its expectation changed and its Result was cleared. Each owes a sign-off |
 | FADE-8, FADE-9 | RV-TC (2026-12-28, LibKa0s v1.148.0; `docs/revendor/2026-12-28-v1.148.0/`, Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`) | FADE-8 (Tool window scale) and FADE-9 (the default a composed row's tooltip says) are new; each owes a sign-off |
+| CARD-21, BADGES-10, WAY-8, TOOLTIP-7 | TC-144 (2026-12-28, LibKa0s#144, branch `feat/2026-12-28-issue-batch`) | the merged node rows, the vein names outside the curated list, the nearest spawn over every id and the shared chance words have only the kit's invented fixture and the headless suite behind them; each owes a sign-off |
 
 ## Release load check
 

@@ -47,15 +47,16 @@ function Format.Coins(copper)
     return text
 end
 
---- A 0..1 chance (LibKa0s-ForeverDB-1.0's scale) as a percent, "25%", "2.5%", or "<0.1%" for a
---- rate that rounds to nothing (the database's step is 0.01%); nil for an unknown rate (the library
---- answers nil where the database says 0).
+--- A 0..1 chance (LibKa0s-ForeverDB-1.0's scale) as a percent, in the library's words for every Ka0s
+--- addon (ChanceText, LibKa0s#144): "25%", "2.5%", "0.03%"; nil for an unknown rate (the library
+--- answers nil where the database says 0). Without the library a whole percent, for the tracker's
+--- skill-up chance, and nil for one that rounds to nothing.
 --- @param chance number|nil
 --- @return string|nil
 function Format.Percent(chance)
     if type(chance) ~= "number" or chance <= 0 then return nil end
-    if chance * 100 < 0.05 then return "<0.1%" end
-    local p = math.floor(chance * 1000 + 0.5) / 10
-    if p == math.floor(p) then return ("%d%%"):format(p) end
-    return ("%.1f%%"):format(p)
+    local text = NS.ForeverDB.ChanceText(chance)
+    if text then return text end
+    local p = math.floor(chance * 100 + 0.5)
+    return p > 0 and ("%d%%"):format(p) or nil
 end

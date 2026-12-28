@@ -5,7 +5,8 @@ local _, NS = ...
 -- PRIMARY, first match wins (the owner's order: crafted > gathered > vendor):
 --   1. a recipe makes it: "crafted" (LibKa0s-Recipes-1.0's ByMade);
 --   2. a gathering profession: "gathered" with subtype herb or mining (an object source whose name
---      is in the gathering-node list), skinning, fishing (the category seed says Fish), or, with no
+--      is in the gathering-node list, or reads as a mining vein: LibKa0s-Recipes-1.0's GatherKind,
+--      LibKa0s#144), skinning, fishing (the category seed says Fish), or, with no
 --      such row, the item's category (Herb, Ore, Stone, Leather, Fish);
 --   3. an UNLIMITED vendor: "vendor" (ForeverDB's vendorInfo entry with no `vlim` limit; from
 --      ForeverDB minor 8 a purchase stack, `vendx`'s `s` or `vp`'s second field, is never a limit,
@@ -48,9 +49,7 @@ local function fdb() return NS.ForeverDB end
 
 -- Whether ForeverDB's lookups may be read now without loading anything.
 local function sourcesReady()
-    local F = fdb()
-    if not F.IsLoaded() then return false end
-    return (F.Available()) == true
+    return fdb().Readable()
 end
 
 -- ── the load scheduler (LibKa0s-ForeverDB-1.0 8.2.1, performance-§14) ─────────────────────────
@@ -175,12 +174,21 @@ local function anyVendor(src)
     return #(src.vendors or {}) > 0 or #(src.vendorInfo or {}) > 0
 end
 
+-- The gathering-node subtype of one object's name, or nil: the curated list first, then the library's
+-- name rule for a vein the list lacks. Of that rule's answers mining alone counts (an herb is the
+-- list's to say, and a fishing pool is no node: the category seed says Fish).
+local function nodeOf(name)
+    local node = NS.Recipes.GatherNode(name)
+    if node and NODE_SUB[node.prof] then return NODE_SUB[node.prof] end
+    return NS.Recipes.GatherKind(name) == "mining" and "mining" or nil
+end
+
 -- The gathering-node subtype of the item's object sources, or nil.
 local function nodeSub(src)
     for _, o in ipairs(src.objects or {}) do
         local obj = fdb().Object(o.id)
-        local node = obj and NS.Recipes.GatherNode(obj.name)
-        if node and NODE_SUB[node.prof] then return NODE_SUB[node.prof] end
+        local sub = obj and nodeOf(obj.name)
+        if sub then return sub end
     end
     return nil
 end
@@ -317,15 +325,22 @@ end
 
 local function nameOf(rec) return rec and rec.name or nil end
 
--- The drop, object and container rows; a nameless object is left out (ForeverDB's docs: the host's).
+-- The library's row kinds in this list's order, with this addon's name for each.
+local ROW_KINDS = { { "npc", "drop" }, { "object", "object" }, { "item", "container" } }
+
+-- The drop, object and container rows, a kind at a time, each by chance. The library's rules (LibKa0s#144)
+-- name them: a nameless object and a creature or an object with a test name are left out, and the
+-- objects that share a name are one row, its `ids` every one of them.
 local function addRows(out, src)
-    local F = fdb()
-    for _, c in ipairs(src.creatures or {}) do add(out, "drop", c.id, nameOf(F.NPC(c.id)), c.chance) end
-    for _, o in ipairs(src.objects or {}) do
-        local name = nameOf(F.Object(o.id))
-        if name then add(out, "object", o.id, name, o.chance) end
+    local rows = fdb().DescribeSources(src, { mergeObjects = true, dropTest = true })
+    for _, k in ipairs(ROW_KINDS) do
+        for _, r in ipairs(rows) do
+            if r.kind == k[1] then
+                add(out, k[2], r.id, r.name, r.chance)
+                out[#out].ids = r.ids
+            end
+        end
     end
-    for _, i in ipairs(src.items or {}) do add(out, "container", i.id, nameOf(F.Item(i.id)), i.chance) end
 end
 
 local function addVendors(out, src)
@@ -337,10 +352,11 @@ local function addVendors(out, src)
     end
 end
 
---- Every source ForeverDB names for the item, { { kind, id, name, chance, price, limited, stock,
+--- Every source ForeverDB names for the item, { { kind, id, ids, name, chance, price, limited, stock,
 --- restock, stack, zone }, ... } (a vendor's limited, stock and restock from ForeverDB's `vlim`,
 --- its stack the purchase stack, minor 8; kind "drop" | "object" | "container" | "vendor" |
---- "skinning"; zone is the caller's to fill from Spots). {} when ForeverDB is readable and names
+--- "skinning"; ids, on an object row alone, every object of that name when there is more than one,
+--- LibKa0s#144; zone is the caller's to fill from Spots). {} when ForeverDB is readable and names
 --- none; nil when it is not.
 --- @param itemID number
 --- @return table|nil

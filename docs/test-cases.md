@@ -154,7 +154,7 @@ Total.
 - craft: the batched simulation crafts as the unit one did with two makers
 - craft: the real recipe table evaluates every recipe within budget
 
-### test_classify.lua (33)
+### test_classify.lua (37)
 
 - classify: crafted beats an unlimited vendor
 - classify: limited vendor does not win
@@ -164,6 +164,10 @@ Total.
 - classify: mob drop, and a container
 - classify: fishing via category seed
 - classify: Sources lists every source with its name, chance, price and stock
+- classify: same-named nodes are one row that carries every id (LibKa0s#144)
+- classify: the kinds keep their order, and a creature with no name keeps its row
+- classify: a vein the curated table lacks is a mining node; a fishing pool is not a node (LibKa0s#144)
+- classify: a source with a test name is left out (LibKa0s#144)
 - classify: nothing loads ForeverDB but the scheduler (a hover never loads)
 - classify: RequestSources asks, never loads in its own frame, and FDB_LOADED follows once
 - classify: RequestSources in combat waits for the fight's end and loads on a later frame
@@ -293,7 +297,7 @@ Total.
 - reagent badges: no load in combat; asked, loaded a frame after the fight, then repainted
 - reagent badges: a shown recipe asks for ForeverDB and never loads it in its frame; a hover never asks
 - reagent badges: detail line names the best source
-- reagent badges: a rare drop reads <0.1%, never 0%
+- reagent badges: a rare drop reads its small percent, never 0%
 - reagent badges: the vendor named is the nearest one on the player's map
 - reagent badges: the buttons send TREE_TOGGLE and SHOP_ADD for the selected recipe
 - reagent badges: AllocationsModified repaints a changed recipe, in either callback shape
@@ -504,7 +508,7 @@ Total.
 - mats bar: in test mode a slot click leaves the tree's real state alone
 - tree rows: a row with no item hints only its menu, never Ctrl-click or Shift-click
 
-### test_recipe_card.lua (26)
+### test_recipe_card.lua (28)
 
 - recipe card: skill-up chance is 1 at or below yellow, 0 at gray, (gray - skill)/(gray - yellow) between
 - recipe card: without thresholds or skill the bar and chance hide, gray == yellow never divides by zero
@@ -513,6 +517,8 @@ Total.
 - recipe card: no thresholds when neither the client nor LibKa0s-Recipes has them
 - recipe card: the card draws no Use text, even for an item with one (round 5c)
 - recipe card: one source line per gathered reagent from ForeverDB; none for vendor or crafted reagents; none before ForeverDB loads
+- recipe card: a merged node's zone is kept under all its ids, one look per source (LibKa0s#144)
+- recipe card: a vein outside the curated table is a mining node with no skill (LibKa0s#144)
 - recipe card: the cost table prices vendor first, then auction; the total sums the priced; the model's profit per skill-up = profit / chance
 - recipe card: an unpriced reagent marks the total partial and withholds profit
 - recipe card: a recipe of another profession reads no skill
@@ -739,12 +745,13 @@ Total.
 - icon crop: every icon-art site calls the seam; no hand-written crop is left (anti-pattern #140)
 - icon crop: the tracker toast's item icon is cropped
 
-### test_waypoint.lua (19)
+### test_waypoint.lua (20)
 
 - waypoint: nearest spot on the player's continent
 - waypoint: a source on another continent still answers, flagged far
 - waypoint: a map on another instance is probed once, not once per spot
 - waypoint: objects read object spots, a container has none
+- waypoint: a merged source picks the nearest spot of all its ids (LibKa0s#144)
 - waypoint: never loads ForeverDB to find a spot
 - waypoint: To points the arrow at the picked spot
 - waypoint: To on a source with no spot says so and sets nothing
@@ -1041,7 +1048,7 @@ Total.
 - perf: tests/perf.lua runs the plan's scenarios
 - perf: the perf window reads TradeCraft - Perf (owner ruling 7)
 
-### test_surface_parity.lua (14)
+### test_surface_parity.lua (16)
 
 - parity: the Core stub publishes every NS member core/CoreSetup.lua publishes live
 - parity: the DebugLog stub carries the whole live surface
@@ -1053,6 +1060,8 @@ Total.
 - parity: the Schema stub carries the library's lib-level surface, and its instance a live one's
 - parity: the Perf and Widgets stubs carry every member the addon reaches
 - parity: the ForeverDB stub carries the library's whole surface (review F-002)
+- parity: both Forever stubs answer what the library documents for them (LibKa0s#144)
+- parity: a chance still reads without the library, in whole percents, and never 0%
 - parity: the Recipes stub carries the library's whole surface, with its empty answers
 - parity: the ForeverDB stub answers the data core's members as the library's Degradation section does
 - parity: the degraded load completes: options, slash, launcher, the window and the bar answer
@@ -1237,7 +1246,7 @@ Total.
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
-| test_classify.lua | 33 |
+| test_classify.lua | 37 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
@@ -1251,7 +1260,7 @@ Total.
 | test_tree_chrome.lua | 18 |
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 23 |
-| test_recipe_card.lua | 26 |
+| test_recipe_card.lua | 28 |
 | test_recipe_card_layout.lua | 24 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
@@ -1260,7 +1269,7 @@ Total.
 | test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
 | test_icon_crop.lua | 6 |
-| test_waypoint.lua | 19 |
+| test_waypoint.lua | 20 |
 | test_tooltip.lua | 26 |
 | test_shopping.lua | 37 |
 | test_shopping_window.lua | 26 |
@@ -1275,7 +1284,7 @@ Total.
 | test_keybinds.lua | 5 |
 | test_skinsetup.lua | 12 |
 | test_perf.lua | 7 |
-| test_surface_parity.lua | 14 |
+| test_surface_parity.lua | 16 |
 | test_vendor_sync.lua | 3 |
 | test_lintconfig.lua | 2 |
 | test_docs.lua | 15 |
@@ -1292,4 +1301,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1022** |
+| **Total** | **1031** |

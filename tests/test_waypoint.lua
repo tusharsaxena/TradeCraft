@@ -124,6 +124,19 @@ test("waypoint: objects read object spots, a container has none", function()
     c.done()
 end)
 
+test("waypoint: a merged source picks the nearest spot of all its ids (LibKa0s#144)", function()
+    -- red under: the first id's spots alone
+    local c = setup()
+    local src = { kind = "object", id = F.crate, name = "Invented Vein" }   -- the crate stands on map B alone
+    assertTrue(c.NS.Waypoint:Pick(src).far, "alone, its spot is on another continent")
+    src.ids = { F.crate, F.boxA }                                          -- the box stands on map A
+    local spec = c.NS.Waypoint:Pick(src)
+    assertEqual(spec.mapID, F.mapA)
+    assertFalse(spec.far)
+    assertTrue(math.abs(spec.x - 0.1) < 1e-9 and math.abs(spec.y - 0.2) < 1e-9, "the second id's spot")
+    c.done()
+end)
+
 test("waypoint: never loads ForeverDB to find a spot", function()
     -- red under: Spots read before ForeverDB was loaded (its first lookup loads 12 MB)
     local c = setup({ load = false })
