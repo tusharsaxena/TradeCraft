@@ -1,6 +1,6 @@
 # Seed validation — Ka0s TradeCraft
 
-The seed-validation contract `/dev-copilot:validate-seeds TradeCraft <flavor>` runs. The command
+The seed-validation contract `/dev-copilot:wow-validate-seeds TradeCraft <flavor>` runs. The command
 supplies the loop (clean tree, one date, status, derive, rule, apply, gate, hand-back) and its
 standing rules; this file supplies TradeCraft's procedure. The headings below are the interface the
 command reads, so keep their names.

@@ -3,9 +3,9 @@
 ![Interface](https://img.shields.io/badge/Forever-1.60.1-brown)
 ![CurseForge Version](https://img.shields.io/curseforge/v/1864888)
 <br>
-![License](https://img.shields.io/badge/License-MIT-orange)
-![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)
-![Tests](https://img.shields.io/badge/Tests-1019%2F1019_passing-green)
+[![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
+[![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
+[![Tests](https://img.shields.io/badge/Tests-1019%2F1019_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2505/637/tradecraft-showcase-webp.webp)
 
