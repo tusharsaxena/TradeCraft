@@ -865,7 +865,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
 - **CARD-21. One row per kind of node** (LibKa0s#144). In the Recipe tree select a mat mined from a
   common vein → Gathering nodes lists each vein name once, not once per spawn type, with a chance such
   as 80% or 12.6%. The zone beside it is the nearest one with that vein. **Fail:** the same vein twice,
-  a farther zone, or a Lua error. Result:
+  a farther zone, or a Lua error. Result: pass (owner-marked 2026-12-29)
 
 ## Probe
 
@@ -1172,7 +1172,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   stock" (BADGES-6's limited herb). Result: owner reported pass (2026-12-25)
 - **BADGES-10. Mining veins** (LibKa0s#144). With ForeverDB installed, open Blacksmithing or Engineering
   and look at the badges of ores, stones and gems → an ore from any vein reads as mined. Fish keep the
-  badge they had. **Fail:** an ore badged as a drop, a fish badged as mined, or a Lua error. Result:
+  badge they had. **Fail:** an ore badged as a drop, a fish badged as mined, or a Lua error. Result: pass (owner-marked 2026-12-29)
 
 ## Panel
 
@@ -1407,7 +1407,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   sample → its mark line reads muted. Result: owner reported pass (2026-12-25)
 - **TOOLTIP-7. Chances in one wording** (LibKa0s#144). Hold Shift over a mat with a rare drop → a small
   chance reads as a number such as 0.03%, not <0.1%, and none reads 0%. **Fail:** 0%, 5.0%, or a Lua
-  error. Result:
+  error. Result: pass (owner-marked 2026-12-29)
 
 ## Shopping list
 
@@ -1617,7 +1617,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   TomTom; one that read TradeCraft's arrow or Chat only keeps it. Item Search's provider pick shows the
   same four words. Result: owner reported pass (2026-12-25)
 - **WAY-8. The nearest of all its spawns** (LibKa0s#144). Click a merged vein's arrow while standing near
-  one → the waypoint leads to the nearest vein of that name. **Fail:** a farther one, or none. Result:
+  one → the waypoint leads to the nearest vein of that name. **Fail:** a farther one, or none. Result: pass (owner-marked 2026-12-29)
 
 ## Fade
 
@@ -1657,11 +1657,11 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
   the skin picker (`/tc skin`) → all are larger, and each opens where it did before. The mats bar, the
   Recipe tree, the shopping list and the tracker do not change size. Fold the console → its title bar
   stays put. Set the row back to 1 → every open one returns to its size. **Fail:** a window that jumps
-  or opens somewhere else, or a Lua error. Result:
+  or opens somewhere else, or a Lua error. Result: pass (owner-marked 2026-12-29)
 - **FADE-9. A composed row's tooltip says its default (RV-TC, LibKa0s#168).** Hover General → Window →
   Fade-in duration and Tool window scale, and one row of the mats bar's Font block → each tooltip gives
   the default once ("Default: 0.2 seconds." and "Default: 1." on the first two), before any "Needs ..."
-  line. **Fail:** no default, the default twice, or a Lua error. Result:
+  line. **Fail:** no default, the default twice, or a Lua error. Result: pass (owner-marked 2026-12-29)
 
 ## Perf and loads
 
