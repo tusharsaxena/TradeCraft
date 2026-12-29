@@ -38,7 +38,10 @@
 -- ItemSourceCounts(id) counts them without building a row, for a host's lazy tabs. Minor 11
 -- (LK-TOY-1 of Ka0sAddonsCommonTasks docs/2026-12-24-IS_TOYS/): the world-to-map section and Spots
 -- moved to ForeverDBSpots.lua, a secondary file on this major, unchanged, and IsToy reads the `toy`
--- table, whether ForeverDB lists an item as a toy.
+-- table, whether ForeverDB lists an item as a toy. Minor 12 (LK-19D of Ka0sAddonsCommonTasks
+-- docs/2026-12-28-ISSUE_BATCH/): the kit's `setQuestIndex`, for the saved indexes of ForeverDBStore.lua,
+-- and (LK-21) `seen` and `looted` on ItemSources' and DropsOf's rows, how many corpses or opens a drop
+-- chance rests on, from the base's `seenq` and `seen`.
 --
 -- ForeverDB is an OPTIONAL runtime dependency. A host lists it in `## OptionalDeps` (and MAY list it
 -- under `.pkgmeta`'s `optional-dependencies`), never in `## Dependencies`: no player needs it
@@ -80,7 +83,7 @@ local core = LibStub and LibStub("LibKa0s-Core-1.0", true)
 local NEEDS_CORE = 1
 if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary; module absent
 
-local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 11
+local MAJOR, MINOR = "LibKa0s-ForeverDB-1.0", 12
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -471,13 +474,54 @@ local function eachPair(list, fn)
   end
 end
 
---- `{ id, chance }` rows from a flat `{ sourceId, chancePer10000, ... }` list, most likely first,
---- and whether the list was ForeverDB_Full's (minor 5). `full` is fullLoaded()'s answer.
-local function sources(name, itemID, full)
+--- A number of 1 or more, or nil.
+local function atLeastOne(v)
+  v = num(v)
+  if v and v >= 1 then return v end
+  return nil
+end
+
+--- `fn(sourceID, itemID) -> seen, looted` over the base's samples for sources of one kind (`prefix`: "c"
+--- creature, "o" object, "i" container), or nil when ForeverDB has neither `seenq` nor `seen`: how many
+--- times the item dropped and over how many corpses or opens, both 1 or more, or nothing (minor 12,
+--- LK-21). `seenq`'s entry wins; one that does not read leaves `seen`'s. ForeverDB_Full has no such
+--- table. One source's two rows are looked up once for as long as it stays the one asked about.
+local function sampleReader(prefix)
+  local exact, plain = tbl("seenq"), tbl("seen")
+  if not (exact or plain) then return nil end
+  local last, exactRow, plainRow
+  local function read(r, itemID)
+    local e = type(r) == "table" and r[itemID] or nil
+    if type(e) ~= "table" then return nil end
+    local seen, looted = atLeastOne(e[1]), atLeastOne(e[2])
+    if seen and looted then return seen, looted end
+    return nil
+  end
+  return function(sourceID, itemID)
+    if sourceID ~= last then
+      local key = prefix .. sourceID
+      last, exactRow, plainRow = sourceID, exact and exact[key], plain and plain[key]
+    end
+    local seen, looted = read(exactRow, itemID)
+    if seen then return seen, looted end
+    return read(plainRow, itemID)
+  end
+end
+
+--- `{ id, chance, seen, looted }` rows from a flat `{ sourceId, chancePer10000, ... }` list, most likely
+--- first, and whether the list was ForeverDB_Full's (minor 5). `full` is fullLoaded()'s answer; `prefix`
+--- is sampleReader's, nil for a table that has no samples, `skin` (minor 12).
+local function sources(name, itemID, full, prefix)
   local out = {}
   local list, fromFull = sourceRow(name, itemID, full)
   if not list then return out, false end
-  eachPair(list, function(src, chance) out[#out + 1] = { id = src, chance = chance } end)
+  local sampleOf = prefix and sampleReader(prefix)
+  eachPair(list, function(src, chance)
+    local seen, looted
+    if sampleOf then seen, looted = sampleOf(src, itemID) end
+    out[#out + 1] = seen and { id = src, chance = chance, seen = seen, looted = looted }
+      or { id = src, chance = chance }
+  end)
   table.sort(out, byChance)
   return out, fromFull
 end
@@ -517,13 +561,6 @@ function lib.VendorPriceAt(npcID, itemID)
   return priceFrom(vendorEntry("vendx", npcID, itemID, full), npcID, itemID, full)
 end
 
---- A number of 1 or more, or nil.
-local function atLeastOne(v)
-  v = num(v)
-  if v and v >= 1 then return v end
-  return nil
-end
-
 --- One vendor's `vendorInfo` entry for one item (minor 8, LibKa0s#146). `stack` is the purchase
 --- stack, `vendx[npc][item].s`, else `vp[npc][item][2]`; the limit is `vlim[npc][item] = { count,
 --- restockSeconds }` alone, since `s` is how many one purchase gives and never a limit. The `vendx`
@@ -557,9 +594,11 @@ local function vendorsFor(itemID, full, wantIds, wantInfo)
   return ids, info, fromFull
 end
 
--- ItemSources' kinds (minor 10, LibKa0s#157), and the table each row kind reads.
+-- ItemSources' kinds (minor 10, LibKa0s#157), the table each row kind reads and its
+-- sources' prefix in `seen` (minor 12).
 local SOURCE_KINDS = { "creatures", "objects", "items", "vendors", "vendorInfo" }
 local KIND_ROW = { creatures = "drop", objects = "odrop", items = "idrop" }
+local KIND_PREFIX = { creatures = "c", objects = "o", items = "i" }
 local IS_KIND = { creatures = true, objects = true, items = true, vendors = true, vendorInfo = true }
 
 --- The set `opts.kinds` asks for (an array of names or a set; unknown names skipped), or nil: all.
@@ -627,6 +666,10 @@ end
 --- those kinds, each exactly the whole answer's; a kind not asked is ABSENT and its table unread.
 --- `origin` speaks for the asked kinds; nil when none has a row and there is no world drop.
 ---
+--- Minor 12 (LK-21): a `creatures`, `objects` or `items` row also has `seen` and `looted`, how many times
+--- the item dropped over how many corpses or opens, when the base's `seenq` or `seen` says (both or
+--- neither). `chance` is the database's own figure and need not equal `seen / looted`.
+---
 --- @param itemID number
 --- @param opts table|nil `{ kinds = { name, ... } | { [name] = true } }`
 --- @return table|nil
@@ -637,7 +680,7 @@ function lib.ItemSources(itemID, opts)
   local full, out, fromFull = fullLoaded(), {}, false
   for kind, name in pairs(KIND_ROW) do
     if not want or want[kind] then
-      local rows, f = sources(name, itemID, full)
+      local rows, f = sources(name, itemID, full, KIND_PREFIX[kind])
       out[kind], fromFull = rows, fromFull or f
     end
   end
@@ -964,6 +1007,13 @@ local function questIndexFor(peek, step)
   return questIndex
 end
 
+--- Take `index` ({ byItem, bySource }, read back from a saved copy) as the item -> quests index over the
+--- `qx` read now (minor 12, for ForeverDBCreatures.lua through the kit).
+local function setQuestIndex(index)
+  local qx = tbl("qx")
+  if qx then questIndex = { src = qx, byItem = index.byItem, bySource = index.bySource } end
+end
+
 --- A race or class mask, or nil when it is absent, not a number, or 0 (any).
 local function mask(v)
   v = num(v)
@@ -1193,7 +1243,8 @@ lib.__fdbKit = {
   num = num, str = str, id = id, copper = copper, mask = mask, inCombat = inCombat,
   tbl = tbl, row = row, fullTbl = fullTbl, fullRow = fullRow, fullLoaded = fullLoaded,
   sourceRow = sourceRow, vendorEntry = vendorEntry, priceFrom = priceFrom, eachPair = eachPair,
-  byChance = byChance, actors = actors, preQuests = preQuests, questIndexFor = questIndexFor,
+  byChance = byChance, sampleReader = sampleReader, actors = actors, preQuests = preQuests, questIndexFor = questIndexFor,
+  setQuestIndex = setQuestIndex,
   matches = matches, fillRows = fillRows, searchLimit = searchLimit, SEARCH_MIN = SEARCH_MIN, availableNow = availableNow,
   CHANCE_SCALE = CHANCE_SCALE, loadCosts = function() return baseCost, fullCost end,
   nameIndexNow = function(items) return nameIndex and nameIndex.src == items and nameIndex or nil end,

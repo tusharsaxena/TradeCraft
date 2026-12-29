@@ -194,6 +194,9 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   the bar's gloss and the icon header and card list fonts when built and on a skin switch (the
   `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile `treeRefresh` and
   `treeBuild4` again.
+- A mining vein outside LibKa0s-Recipes-1.0's node list is recognized by its name (Vein, Deposit,
+  Obsidian Chunk; `Recipes.GatherKind`, LibKa0s#144), so another object with such a name would read as
+  one, and its row shows no required skill.
 - Part of the client is unchecked: 184 of the 246 smoke checks have passed in game (owner, WoW
   Forever, 2026-12-07 to 2026-12-25, counted 2026-12-25) and the other 62 are pending
   ([smoke-tests.md](smoke-tests.md)).

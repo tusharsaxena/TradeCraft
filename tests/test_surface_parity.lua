@@ -80,6 +80,21 @@ test("parity: the ForeverDB stub carries the library's whole surface (review F-0
     T.assertSurfaceParity(loadDegraded().ForeverDB, "LibKa0s-ForeverDB-1.0")
 end)
 
+test("parity: both Forever stubs answer what the library documents for them (LibKa0s#144)", function()
+    -- red under: a stub whose answer drifted from the Degradation section of the major's API page
+    local NS2 = loadDegraded()
+    T.assertDegradation(NS2.ForeverDB, "LibKa0s-ForeverDB-1.0", "TradeCraft")
+    T.assertDegradation(NS2.Recipes, "LibKa0s-Recipes-1.0", "TradeCraft")
+end)
+
+test("parity: a chance still reads without the library, in whole percents, and never 0%", function()
+    -- The tracker's skill-up chance needs no ForeverDB (modules/TrackerToast.lua).
+    local percent = loadDegraded().Format.Percent
+    T.assertEqual(percent(0.75), "75%")
+    assertTrue(percent(nil) == nil and percent(0) == nil and percent("x") == nil and percent(-1) == nil)
+    assertTrue(percent(0.001) == nil, "one that rounds to nothing is unknown, not 0%")
+end)
+
 test("parity: the Recipes stub carries the library's whole surface, with its empty answers", function()
     -- red under: a member missing from core/RecipesSetup.lua's stand-in, or an answer that differs
     -- from the library's own empty form (Build nil, Count 0, Get and GatherNode nil, empty lists)

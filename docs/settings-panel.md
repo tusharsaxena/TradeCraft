@@ -36,12 +36,15 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   (`announceLoad`, on; LN-AD-TradeCraft, `core/AnnounceSetup.lua`). Its tooltip says it prints one line
   when load-time indexing is done (no start line since LibKa0s v1.140.1), with each part's time, and that the
   work shared by Ka0s addons (the ForeverDB load, the recipe index) is announced once, by one addon.
-- **Window** (tab; FF-2, LibKa0s#98): the library's three fade rows, `H.FadeRows{ base = "general" }`
+- **Window** (tab; FF-2, LibKa0s#98): the library's rows, `H.FadeRows{ base = "general", toolScale = true }`
   with this addon's locale words: Fade windows and displays (`general.fade`, on), Fade-in duration (s)
   and Fade-out duration (s) (`general.fadeIn` / `general.fadeOut`, 0.2; 0 to 1 in 0.05 steps, 0 = no
   fade; both disabled while the fade is off). The shopping list, the tracker, the Recipe tree, the mats
   bar and the library's own windows (the debug console, the copy window, the perf panel, the waypoint
-  arrow) read it at every show and hide (`NS.RegisterFadeConfig`, `core/WidgetsSetup.lua`).
+  arrow) read it at every show and hide (`NS.RegisterFadeConfig`, `core/WidgetsSetup.lua`). Last, Tool
+  window scale (`general.toolScale`, LibKa0s#167; 0.5 to 2 in 0.05 steps, 1): the size of the debug
+  console, the copy window, the perf panel and the skin picker, each around its own center, at once.
+  It is separate from the Scale rows of the mats bar, the tree and the other windows.
 - **Skin** (tab; key `Appearance`): the library's skin tab (skinning-§3): source, skin, ignore settings panel,
   ignore fonts, font, texture, outline.
 - **Keybindings** (tab, last): the Show window binding, Toggle Recipe tree (`NS.BINDINGS`), beside the

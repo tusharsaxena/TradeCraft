@@ -135,6 +135,76 @@ test("classify: Sources lists every source with its name, chance, price and stoc
     c.done()
 end)
 
+-- The rows of `kind` among an item's sources.
+local function ofKind(c, item, kind)
+    local out = {}
+    for _, s in ipairs(c.NS.Classify:Sources(item)) do if s.kind == kind then out[#out + 1] = s end end
+    return out
+end
+
+test("classify: same-named nodes are one row that carries every id (LibKa0s#144)", function()
+    -- red under: one row per spawn type, or a merged row that keeps only its first id
+    local c = setup("present", function(d)
+        d.obj[990701], d.obj[990702], d.obj[990703] = { "Invented Vein" }, { "Invented Vein" }, { "Invented Crate" }
+        d.odrop[F.ore] = { 990701, 8000, 990702, 6000, 990703, 5000 }
+    end)
+    c.NS.ForeverDB.Available()
+    local rows = ofKind(c, F.ore, "object")
+    assertEqual(#rows, 2)
+    assertEqual(rows[1].name, "Invented Vein")
+    assertEqual(table.concat(rows[1].ids, ","), "990701,990702")
+    assertEqual(rows[1].chance, 0.8, "the best of its parts")
+    assertEqual(rows[2].name, "Invented Crate")
+    assertNil(rows[2].ids, "a lone object has no list")
+    c.done()
+end)
+
+test("classify: the kinds keep their order, and a creature with no name keeps its row", function()
+    -- red under: the library's one chance order over every kind, or its unnamed creature dropped
+    local c = setup("present", function(d)
+        d.drop[F.blade] = { F.gnoll, 100, 990799, 50 }
+        d.odrop[F.blade] = { F.crate, 9000 }
+        d.idrop[F.blade] = { F.coffer, 9900 }
+    end)
+    c.NS.ForeverDB.Available()
+    local kinds = {}
+    for i, s in ipairs(c.NS.Classify:Sources(F.blade)) do kinds[i] = s.kind end
+    assertEqual(table.concat(kinds, ","), "drop,drop,object,container,vendor,vendor")
+    local drops = ofKind(c, F.blade, "drop")
+    assertEqual(drops[1].name, "Fixture Gnoll")
+    assertEqual(drops[2].id, 990799)
+    assertNil(drops[2].name)
+    c.done()
+end)
+
+test("classify: a vein the curated table lacks is a mining node; a fishing pool is not a node (LibKa0s#144)", function()
+    -- red under: GatherNode alone, or GatherKind's fishing answer read as a node
+    local c = setup("present", function(d)
+        d.obj[990701], d.obj[990702], d.obj[990703] = { "Invented Vein" }, { "Invented School" }, { "Fixture Bloom" }
+        d.odrop[F.letter] = { 990701, 5000 }
+        d.odrop[F.pebble] = { 990702, 5000 }
+        d.odrop[F.leather] = { 990703, 5000 }
+    end)
+    c.NS.ForeverDB.Available()
+    assertEqual(primary(c, F.letter), "gathered/mining")
+    assertEqual(primary(c, F.pebble), "unknown/nil", "as before: no badge from a pool's name")
+    assertEqual(primary(c, F.leather), "gathered/herb", "an herb from the curated table")
+    c.done()
+end)
+
+test("classify: a source with a test name is left out (LibKa0s#144)", function()
+    -- red under: DescribeSources without `dropTest`
+    local c = setup("present", function(d)
+        d.npc[990798] = { "Invented Test Dummy", 1, 1 }
+        d.drop[F.pebble] = { 990798, 5000, F.gnoll, 1000 }
+    end)
+    c.NS.ForeverDB.Available()
+    local drops = ofKind(c, F.pebble, "drop")
+    assertEqual(#drops, 1)
+    assertEqual(drops[1].name, "Fixture Gnoll")
+    c.done()
+end)
+
 test("classify: nothing loads ForeverDB but the scheduler (a hover never loads)", function()
     -- red under: Primary, Sources or Category making the first ForeverDB lookup
     local c = setup("present")

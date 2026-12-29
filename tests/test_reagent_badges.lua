@@ -424,16 +424,16 @@ test("reagent badges: detail line names the best source", function()
     c.done()
 end)
 
-test("reagent badges: a rare drop reads <0.1%, never 0%", function()
-    -- red under: a 0.04% chance rounded down to "0%", which reads as never dropping
+test("reagent badges: a rare drop reads its small percent, never 0%", function()
+    -- red under: a 0.03% chance rounded down to "0%", which reads as never dropping, or "<0.1%"
     local c, P = setup({ edit = function(d)
         d.vend[F.blade] = { F.vendor }   -- its one vendor limited: the drop is the badge's kind
-        d.drop[F.blade] = { F.gnoll, 4 }
+        d.drop[F.blade] = { F.gnoll, 3 }
     end })
     local L = c.NS.L
     local blade = P.slot(F.blade)
     P.select(I.dagger)
-    assertEqual(detail(c, blade).lines[1], L["Drops from %s (%s)"]:format("Fixture Gnoll", "<0.1%"))
+    assertEqual(detail(c, blade).lines[1], L["Drops from %s (%s)"]:format("Fixture Gnoll", "0.03%"))
     c.done()
 end)
 

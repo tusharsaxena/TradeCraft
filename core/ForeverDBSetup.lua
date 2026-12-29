@@ -10,9 +10,10 @@ local _, NS = ...
 -- combat, never at login (clients-§11).
 --
 -- The library-absent stand-in answers the all-absent values of the library's own *Degradation*
--- section (docs/api/ForeverDB/version-6-docs.md), member for member (minor 2's list members answer
+-- section (docs/api/ForeverDB/version-12.5.3.1.1.1-docs.md), member for member (minor 2's list members answer
 -- `{}`, as the live ones do when ForeverDB is unavailable), so the card simply shows no
--- sources: tests/test_surface_parity.lua holds it to the live surface.
+-- sources: tests/test_surface_parity.lua holds it to the live surface, and its answers to the documented
+-- ones (the kit's assertDegradation).
 
 local FDB = LibStub and LibStub("LibKa0s-ForeverDB-1.0", true)
 
@@ -58,7 +59,7 @@ NS.ForeverDB = FDB or {
     SearchQuests  = function() return {} end,
     PrepareIndexes     = function() return false, "missing" end,
     PrepareIndexesStep = function() return false, "missing" end,
-    IndexStatus   = function() return {} end,
+    IndexStatus   = function() return {}, { pending = false, stepping = false } end,
     -- 9.3.2 / 10 (LibKa0s v1.138.0): as the Degradation section of
     -- docs/api/ForeverDB/version-10.3.2-docs.md answers them library-absent.
     IndexReady    = function() return false, "missing" end,
@@ -73,12 +74,22 @@ NS.ForeverDB = FDB or {
     LOAD_DELAY    = 5,
     ScheduleLoad  = function() return false, "missing" end,
     RequestLoad   = function() return false, "missing" end,
-    LoadMoment    = function() return "never" end,
-    LoadStats     = function() return {} end,
+    LoadMoment    = function(full) return full and "never" or "use" end,
+    LoadStats     = function()
+        return { requests = {}, fullRequests = {}, loaded = false, fullLoaded = false }
+    end,
     LoadLine      = function() return "ForeverDB load: nothing asked, nothing loaded" end,
     -- 9.2.2 (LibKa0s v1.138.0): with no library there is no waiter to withdraw.
     WithdrawLoad  = none,
     -- 11.4.3.1 (LibKa0s v1.141.0): IsToy is false library-absent, as the Degradation section of
     -- docs/api/ForeverDB/version-11.4.3.1-docs.md answers it.
     IsToy         = function() return false end,
+    -- 12.5.3.1.1.1 (LibKa0s v1.148.0, #144 and #165): the shared source rules and the shared index
+    -- store, as docs/api/ForeverDB/version-12.5.3.1.1.1-docs.md answers them library-absent.
+    Readable          = function() return false end,
+    DescribeSources   = function() return {}, { unnamed = 0, test = 0 } end,
+    MergeNamedObjects = function() return {} end,
+    IsTestSource      = function() return false end,
+    ChanceText        = none,
+    UseIndexStore     = none,
 }

@@ -3,6 +3,8 @@
 	<Script file="ForeverDBCreatures.lua"/>
 	<Script file="ForeverDBLoad.lua"/>
 	<Script file="ForeverDBSpots.lua"/>
+	<Script file="ForeverDBStore.lua"/>
+	<Script file="ForeverDBSources.lua"/>
 	<Script file="Recipes.lua"/>
 	<Script file="RecipesForever.lua"/>
 	<Script file="GatherNodes.lua"/>

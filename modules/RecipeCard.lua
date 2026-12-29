@@ -136,7 +136,8 @@ local function kindLabel(best, sub)
     return best.kind == "skinning" and L["Skinning"] or L["Drop"]
 end
 
--- What the row says beside its kind: a node's required skill (LibKa0s-Recipes-1.0's GatherNode: a
+-- What the row says beside its kind: a node's required skill (LibKa0s-Recipes-1.0's GatherNode, so
+-- a vein outside its list says none: a
 -- node's own name is often the item's, so it is never written), or the creature a drop or a skin
 -- comes from (left out when it shares the item's name).
 local function detail(best, itemName)
@@ -146,7 +147,8 @@ local function detail(best, itemName)
     return prof and L["%s %d"]:format(prof, node.skill) or nil
 end
 
--- The zone of each gathering row's nearest spot, by "kind:id" (false: none near): NS.Waypoint:Pick
+-- The zone of each gathering row's nearest spot, by "kind:id,id" (a merged node's every
+-- id, LibKa0s#144; false: none near): NS.Waypoint:Pick
 -- scans every spot of the row (a common node has hundreds), and the card is rebuilt on every selection
 -- and tree rebuild, so the answer is kept until the player changes zone (ZONE_CHANGED_NEW_AREA) or
 -- ForeverDB loads (before it, Pick answers nothing). Only the zone name is kept.
@@ -157,7 +159,7 @@ function RC.ForgetZones() zones = {} end
 
 -- The kept answer for `src`: { name = its spot's zone or false, far = Pick's flag }, looked up once.
 local function kept(src)
-    local key = tostring(src.kind) .. ":" .. tostring(src.id)
+    local key = tostring(src.kind) .. ":" .. (src.ids and table.concat(src.ids, ",") or tostring(src.id))
     local k = zones[key]
     if k == nil then
         local spot = NS.Waypoint and NS.Waypoint.Pick and NS.Waypoint:Pick(src)

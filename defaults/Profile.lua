@@ -133,7 +133,8 @@ NS.defaults = {
         -- The General > Window tab (FF-2, LibKa0s#98): windows and displays fade in on show and out on
         -- hide, the durations in seconds (0 = no fade). LibKa0s-Widgets-1.0's fader reads this table at
         -- every show and hide (W.RegisterFade, core/WidgetsSetup.lua); the library's own windows follow it.
-        general = { fade = true, fadeIn = 0.2, fadeOut = 0.2 },
+        -- `toolScale` (LibKa0s#167) is the size of those library windows, read from the same table.
+        general = { fade = true, fadeIn = 0.2, fadeOut = 0.2, toolScale = 1 },
         -- The item tooltip's "used in" lines (the plan's M7) and their Shift detail.
         tooltip = { enabled = true, shiftDetail = true },
         -- The shopping list's auto-open at a vendor, and the tracker's done toast and its lock (the

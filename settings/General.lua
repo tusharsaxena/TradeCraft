@@ -111,11 +111,12 @@ NS.RegisterSchemaRows(masterRows)
 
 -- ---------------------------------------------------------------------------------------------
 -- The Window tab (FF-2, LibKa0s#98; options-ui: after Master controls, before Skin and
--- Keybindings): the library's three fade rows over `general.*` (defaults/Profile.lua), the sliders
--- disabled while the fade is off. The words are the library's, through this addon's locale keys so
+-- Keybindings): the library's fade rows over `general.*` (defaults/Profile.lua), the sliders
+-- disabled while the fade is off, and Tool window scale (LibKa0s#167), whose own onChange resizes the
+-- library's open windows. The words are the library's, through this addon's locale keys so
 -- they translate with the rest of the page.
 -- ---------------------------------------------------------------------------------------------
-NS.RegisterSchemaRows(H.FadeRows({ base = "general", strings = {
+NS.RegisterSchemaRows(H.FadeRows({ base = "general", toolScale = true, strings = {
     TAB          = L["Window"],
     FADE         = L["Fade windows and displays"],
     FADE_TIP     = L["Fade this addon's windows and displays in when they open and out when they close, instead of showing and hiding them at once."],
@@ -123,6 +124,8 @@ NS.RegisterSchemaRows(H.FadeRows({ base = "general", strings = {
     FADE_IN_TIP  = L["How long a window or display takes to fade in, in seconds. 0 shows it at once."],
     FADE_OUT     = L["Fade-out duration (s)"],
     FADE_OUT_TIP = L["How long a window or display takes to fade out, in seconds. 0 hides it at once."],
+    TOOL_SCALE     = L["Tool window scale"],
+    TOOL_SCALE_TIP = L["Scales this addon's debug console, copy, export, simulator, performance, icon and skin picker windows. Separate from Master scale."],
 } }))
 
 -- ---------------------------------------------------------------------------------------------

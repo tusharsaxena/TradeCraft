@@ -157,6 +157,33 @@ test("recipe card: one source line per gathered reagent from ForeverDB; none for
     c.done()
 end)
 
+test("recipe card: a merged node's zone is kept under all its ids, one look per source (LibKa0s#144)", function()
+    -- red under: the zone cache keyed by the first id, so another item's node answers for this one
+    local c = setup()
+    local NS, picks = c.NS, 0
+    NS.Waypoint.Pick = function(_, src) picks = picks + 1 return { mapID = src.ids and 9902 or 9901 } end
+    NS.Compat.MapName = function(id) return "Fixture Map " .. id end
+    local RC = NS.RecipeCard
+    RC.ForgetZones()
+    local lone, merged = { kind = "object", id = 990701 }, { kind = "object", id = 990701, ids = { 990701, 990702 } }
+    assertEqual(RC.ZoneOf(lone), "Fixture Map 9901")
+    assertEqual(RC.ZoneOf(merged), "Fixture Map 9902")
+    RC.ZoneOf(lone); RC.ZoneOf(merged)
+    assertEqual(picks, 2, "one look each until the zone changes")
+    c.done()
+end)
+
+test("recipe card: a vein outside the curated table is a mining node with no skill (LibKa0s#144)", function()
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    NS.Classify.Primary = function() return "gathered", "mining" end
+    NS.Classify.Sources = function() return { { kind = "object", id = 990701, name = "Invented Vein", chance = 0.8 } } end
+    NS.Waypoint.Pick = function() return nil end
+    NS.RecipeCard.ForgetZones()
+    assertEqual(NS.RecipeCard.Gathered(I.ore), L["Mining node"])
+    c.done()
+end)
+
 test("recipe card: the cost table prices vendor first, then auction; the total sums the priced; the model's profit per skill-up = profit / chance", function()
     -- red under: a wrong sum, the yield ignored in the sell value, or profit per skill-up not divided
     -- by the chance
