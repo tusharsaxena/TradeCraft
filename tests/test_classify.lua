@@ -192,6 +192,28 @@ test("classify: a vein the curated table lacks is a mining node; a fishing pool 
     c.done()
 end)
 
+-- ForeverDB's public API as LibKa0s-Recipes-1.0 reads it, answering the invented nodes of `live` by object id.
+local function liveNodes(c, live)
+    c.m.ForeverDBAPI = { GetGatherNode = function(id) return live[id] end }
+end
+
+test("classify: an object ForeverDB files as a node is one by its id, whatever its name (LibKa0s#176)", function()
+    -- red under: GatherNode asked with the name alone
+    local c = setup("present", function(d)
+        d.obj[990701], d.obj[990702], d.obj[990703] = { "Invented Sprout" }, { "Invented Lump" }, { "Invented School" }
+        d.odrop[F.pebble] = { 990701, 5000 }
+        d.odrop[F.letter] = { 990702, 5000 }
+        d.odrop[F.leather] = { 990703, 5000 }
+    end)
+    c.NS.ForeverDB.Available()
+    assertEqual(primary(c, F.pebble), "unknown/nil", "no such name in the curated list")
+    liveNodes(c, { [990701] = { kind = "h", skill = 45 }, [990702] = { kind = "m" }, [990703] = { kind = "f" } })
+    assertEqual(primary(c, F.pebble), "gathered/herb")
+    assertEqual(primary(c, F.letter), "gathered/mining", "a node whose skill nobody knows is still a node")
+    assertTrue(primary(c, F.leather) ~= "gathered/herb" and primary(c, F.leather) ~= "gathered/mining", "a fishing pool is no node")
+    c.done()
+end)
+
 test("classify: a source with a test name is left out (LibKa0s#144)", function()
     -- red under: DescribeSources without `dropTest`
     local c = setup("present", function(d)

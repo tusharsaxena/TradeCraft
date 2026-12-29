@@ -114,9 +114,16 @@ NS.RegisterSchemaRows(masterRows)
 -- Keybindings): the library's fade rows over `general.*` (defaults/Profile.lua), the sliders
 -- disabled while the fade is off, and Tool window scale (LibKa0s#167), whose own onChange resizes the
 -- library's open windows. The words are the library's, through this addon's locale keys so
--- they translate with the rest of the page.
+-- they translate with the rest of the page. The library composes the scale row's tooltip from what
+-- TOOL_SCALE lists (LibKa0s#179): the library windows this addon opens and no others, so a simulator
+-- or an export window added here one day joins the list, with its TOOL_WINDOW_ word below. masterScale
+-- because Master controls hold a Master scale row.
 -- ---------------------------------------------------------------------------------------------
-NS.RegisterSchemaRows(H.FadeRows({ base = "general", toolScale = true, strings = {
+local TOOL_SCALE = {
+    windows = { "debugConsole", "copy", "performance", "skinPicker" },
+    masterScale = true,
+}
+NS.RegisterSchemaRows(H.FadeRows({ base = "general", toolScale = TOOL_SCALE, strings = {
     TAB          = L["Window"],
     FADE         = L["Fade windows and displays"],
     FADE_TIP     = L["Fade this addon's windows and displays in when they open and out when they close, instead of showing and hiding them at once."],
@@ -124,8 +131,15 @@ NS.RegisterSchemaRows(H.FadeRows({ base = "general", toolScale = true, strings =
     FADE_IN_TIP  = L["How long a window or display takes to fade in, in seconds. 0 shows it at once."],
     FADE_OUT     = L["Fade-out duration (s)"],
     FADE_OUT_TIP = L["How long a window or display takes to fade out, in seconds. 0 hides it at once."],
-    TOOL_SCALE     = L["Tool window scale"],
-    TOOL_SCALE_TIP = L["Scales this addon's debug console, copy, export, simulator, performance, icon and skin picker windows. Separate from Master scale."],
+    TOOL_SCALE        = L["Tool window scale"],
+    TOOL_SCALE_NAMED  = L["Scales this addon's %s windows."],
+    TOOL_SCALE_COMMA  = L[", "],
+    TOOL_SCALE_AND    = L[" and "],
+    TOOL_SCALE_MASTER = L["Separate from Master scale."],
+    TOOL_WINDOW_DEBUG_CONSOLE = L["debug console"],
+    TOOL_WINDOW_COPY          = L["copy"],
+    TOOL_WINDOW_PERFORMANCE   = L["performance"],
+    TOOL_WINDOW_SKIN_PICKER   = L["skin picker"],
 } }))
 
 -- ---------------------------------------------------------------------------------------------

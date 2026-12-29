@@ -258,6 +258,35 @@ test("recipe card: a gathered line names where the herb comes from, never the it
     c.done()
 end)
 
+test("recipe card: a node's skill is ForeverDB's by the object's id, and one nobody knows is left out, never 0 (LibKa0s#176)", function()
+    -- red under: GatherNode asked with the name alone, or a nil skill formatted
+    local c = setup()
+    local NS, L = c.NS, c.NS.L
+    local live, name = {}, "Invented Sprout"
+    c.m.ForeverDBAPI = { GetGatherNode = function(id) return live[id] end }
+    NS.Classify.Primary = function(_, id) if id == I.herb then return "gathered", "herb" end return "vendor" end
+    NS.Classify.Sources = function(_, id)
+        if id == I.herb then return { { kind = "object", id = 990801, name = name, chance = 1 } } end
+        return {}
+    end
+    NS.Waypoint.Pick = function() return nil end
+    local function skill(n) return L["%s · %s"]:format(L["Herb node"], L["%s %d"]:format(L["Herbalism"], n)) end
+    assertEqual(NS.RecipeCard.Gathered(I.herb), L["Herb node"], "neither source knows it: the kind alone")
+    live[990801] = { kind = "h", skill = 45 }
+    assertEqual(NS.RecipeCard.Gathered(I.herb), skill(45), "a name the curated list lacks")
+    live[990801] = { kind = "h" }
+    assertEqual(NS.RecipeCard.Gathered(I.herb), L["Herb node"], "no known skill: the kind alone")
+    live[990801] = { kind = "h", skill = 0 }
+    assertEqual(NS.RecipeCard.Gathered(I.herb), L["Herb node"], "0 is no skill")
+    -- the kit's curated Fixture Bloom (Herbalism 1)
+    name = "Fixture Bloom"
+    live[990801] = { kind = "h" }
+    assertEqual(NS.RecipeCard.Gathered(I.herb), skill(1), "the list lends its skill by name")
+    live[990801] = { kind = "h", skill = 45 }
+    assertEqual(NS.RecipeCard.Gathered(I.herb), skill(45), "ForeverDB's comes first")
+    c.done()
+end)
+
 test("recipe card: the cost table right-aligns prices with coins, the source small and muted, and Total and the profits in gold, a loss in sem.danger", function()
     -- red under: a price inline with the name (not right-aligned), the plain "1g 2s 3c" while the
     -- client draws coins, the price source in body text, a total in body, or a loss not in danger

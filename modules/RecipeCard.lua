@@ -136,13 +136,13 @@ local function kindLabel(best, sub)
     return best.kind == "skinning" and L["Skinning"] or L["Drop"]
 end
 
--- What the row says beside its kind: a node's required skill (LibKa0s-Recipes-1.0's GatherNode, so
--- a vein outside its list says none: a
--- node's own name is often the item's, so it is never written), or the creature a drop or a skin
+-- What the row says beside its kind: a node's required skill (LibKa0s-Recipes-1.0's GatherNode:
+-- ForeverDB's by the object's id, else the curated list's by name, LibKa0s#176; one neither knows is left
+-- out. A node's own name is often the item's, so it is never written), or the creature a drop or a skin
 -- comes from (left out when it shares the item's name).
 local function detail(best, itemName)
     if best.kind ~= "object" then return best.name ~= itemName and best.name or nil end
-    local node = NS.Recipes.GatherNode(best.name)
+    local node = NS.Recipes.GatherNode(best.name, best.id)
     local prof = type(node) == "table" and type(node.skill) == "number" and PROF_LABEL[node.prof]
     return prof and L["%s %d"]:format(prof, node.skill) or nil
 end

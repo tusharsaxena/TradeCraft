@@ -292,7 +292,8 @@ and unregistered by the stand-down.
   its value at the right in the token of the band the skill sits in (`BandOf`). (Round 5c took the
   Use section off.) **Gathered**: each gathered reagent's name, and at the right
   `NS.RecipeCard.Gathered`: its best ForeverDB node, skin or drop (only while ForeverDB is loaded),
-  as the node's kind and skill (`NS.Recipes.GatherNode`) or the creature, and the zone of its nearest
+  as the node's kind and skill (`NS.Recipes.GatherNode`, asked with the object's id: ForeverDB's figure,
+  else the curated list's, else none) or the creature, and the zone of its nearest
   spot on the player's continent (`NS.Waypoint:Pick`; none for its `far` answer), small and muted,
   never the item's own name. The zone is kept per gathering row until `ZONE_CHANGED_NEW_AREA` or
   `FDB_LOADED` (`RecipeCard.ForgetZones`), so a rebuild scans no spots. **Cost**: each reagent as "name ×n" (the name alone for
