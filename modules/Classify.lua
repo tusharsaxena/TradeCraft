@@ -4,9 +4,9 @@ local _, NS = ...
 --
 -- PRIMARY, first match wins (the owner's order: crafted > gathered > vendor):
 --   1. a recipe makes it: "crafted" (LibKa0s-Recipes-1.0's ByMade);
---   2. a gathering profession: "gathered" with subtype herb or mining (an object source whose name
---      is in the gathering-node list, or reads as a mining vein: LibKa0s-Recipes-1.0's GatherKind,
---      LibKa0s#144), skinning, fishing (the category seed says Fish), or, with no
+--   2. a gathering profession: "gathered" with subtype herb or mining (an object source that
+--      ForeverDB files as a node, LibKa0s#176, whose name is in the gathering-node list, or reads as a
+--      mining vein: LibKa0s-Recipes-1.0's GatherNode and GatherKind, LibKa0s#144), skinning, fishing (the category seed says Fish), or, with no
 --      such row, the item's category (Herb, Ore, Stone, Leather, Fish);
 --   3. an UNLIMITED vendor: "vendor" (ForeverDB's vendorInfo entry with no `vlim` limit; from
 --      ForeverDB minor 8 a purchase stack, `vendx`'s `s` or `vp`'s second field, is never a limit,
@@ -174,11 +174,12 @@ local function anyVendor(src)
     return #(src.vendors or {}) > 0 or #(src.vendorInfo or {}) > 0
 end
 
--- The gathering-node subtype of one object's name, or nil: the curated list first, then the library's
--- name rule for a vein the list lacks. Of that rule's answers mining alone counts (an herb is the
--- list's to say, and a fishing pool is no node: the category seed says Fish).
-local function nodeOf(name)
-    local node = NS.Recipes.GatherNode(name)
+-- The gathering-node subtype of one object (`id`, `name`), or nil: ForeverDB's own node by the id, then
+-- the curated list by the name (both GatherNode's, LibKa0s#176), then the library's name rule for a vein
+-- neither has. Of that rule's answers mining alone counts (an herb is theirs to say, and a fishing pool
+-- is no node: the category seed says Fish).
+local function nodeOf(id, name)
+    local node = NS.Recipes.GatherNode(name, id)
     if node and NODE_SUB[node.prof] then return NODE_SUB[node.prof] end
     return NS.Recipes.GatherKind(name) == "mining" and "mining" or nil
 end
@@ -187,7 +188,7 @@ end
 local function nodeSub(src)
     for _, o in ipairs(src.objects or {}) do
         local obj = fdb().Object(o.id)
-        local sub = obj and nodeOf(obj.name)
+        local sub = obj and nodeOf(o.id, obj.name)
         if sub then return sub end
     end
     return nil

@@ -155,11 +155,26 @@ local function opensOnKey(L, answer)
     return false
 end
 
--- A drawn row's label and desc (or tooltip) are enUS keys; a function tooltip opens on one.
+-- Tool window scale's tooltip, as the library composes it (LibKa0s#179), from the enUS keys themselves: a
+-- word settings/General.lua does not hand the library, or one with no key, fails here.
+local function toolScaleKeys(L)
+    local function key(k)
+        assertTrue(rawget(L, k) ~= nil, "'" .. k .. "' has an enUS key")
+        return k
+    end
+    local names = { key("debug console"), key("copy"), key("performance") }
+    local list = table.concat(names, key(", ")) .. key(" and ") .. key("skin picker")
+    return key("Scales this addon's %s windows."):format(list) .. " " .. key("Separate from Master scale.")
+end
+
+-- A drawn row's label and desc (or tooltip) are enUS keys; a function tooltip opens on one, and Tool window
+-- scale's is composed of them.
 local function assertLocaleKeys(L, row)
     assertTrue(rawget(L, row.label) ~= nil, row.path .. ": label '" .. tostring(row.label) .. "' has an enUS key")
     local desc = row.desc or row.tooltip
-    if type(desc) == "function" then
+    if row.path == "general.toolScale" then
+        assertTrue(desc == toolScaleKeys(L), row.path .. ": desc is composed of enUS keys: " .. desc)
+    elseif type(desc) == "function" then
         assertTrue(opensOnKey(L, desc(row)), row.path .. ": the function tooltip's answer opens on an enUS key")
     else
         assertTrue(rawget(L, desc) ~= nil, row.path .. ": desc has an enUS key")

@@ -163,8 +163,9 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   `<N`), and the card prints no "Skill range starts at" line; the chance is unaffected (it reads
   yellow and gray only). Two thresholds close together (or equal: 3 recipes have yellow = orange)
   hide the later number rather than draw it over its neighbor; the gray number and the first stay.
-- A gathered reagent's line names its node's required skill only for the nodes LibKa0s-Recipes-1.0's
-  hand-curated GatherNodes lists (fishing has none), and its zone is that of the nearest spot on the
+- A gathered reagent's line names its node's required skill only where ForeverDB has it for the object, or
+  LibKa0s-Recipes-1.0's hand-curated GatherNodes lists the node's name (LibKa0s#176; fishing has none); any
+  other node says its kind and no skill. Its zone is that of the nearest spot on the
   player's continent, none when every spot is on another one. The zone is read once per gathering
   row and kept until the player changes zone (ZONE_CHANGED_NEW_AREA), so walking across one zone
   toward another source does not move it.
@@ -194,7 +195,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   the bar's gloss and the icon header and card list fonts when built and on a skin switch (the
   `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile `treeRefresh` and
   `treeBuild4` again.
-- A mining vein outside LibKa0s-Recipes-1.0's node list is recognized by its name (Vein, Deposit,
+- A mining vein ForeverDB does not file as a node, and outside LibKa0s-Recipes-1.0's node list, is recognized by its name (Vein, Deposit,
   Obsidian Chunk; `Recipes.GatherKind`, LibKa0s#144), so another object with such a name would read as
   one, and its row shows no required skill.
 - Part of the client is unchecked: 184 of the 246 smoke checks have passed in game (owner, WoW

@@ -1,12 +1,15 @@
 -- LibKa0s-Recipes-1.0 -- GatherNodes: the gathering nodes a host names a skill for, a secondary file
 -- of the major. Moved from Ka0s Item Search's core/GatherNodes.lua (its round 3 spec, item 7) for Ka0s
--- TradeCraft's plan, Task 0b; the rows are unchanged. Read through lib.GatherNode(name).
+-- TradeCraft's plan, Task 0b; the rows are unchanged. Read through lib.GatherNode(name, id).
 --
 -- HAND-CURATED, NOT GENERATED. The client gives no static read of a node's required skill: the
--- "Requires Herbalism N" line appears only on the live node's tooltip. ForeverDB does have some (its
--- `oskill` had 53 rows and its `gnode` 152 in build 2026-12-27; both were empty when this list was made),
--- but its data is GPL-3.0 and this library is MIT, so no row of either is copied. Each row here is a game
--- fact, the client's own minimum skill for that node, typed in by hand from the classic values.
+-- "Requires Herbalism N" line appears only on the live node's tooltip. ForeverDB has nodes of its own
+-- (152 in build 2026-12-27, 120 of them with a skill; it had none when this list was made), and
+-- GatherNode asks it first when the caller names an object id (LK-176, LibKa0s#176): read at run time
+-- through ForeverDB's API, never copied, since its data is GPL-3.0 and this library is MIT. This list
+-- answers a caller with a name alone, a player without ForeverDB, and each field ForeverDB lacks. Each
+-- row here is a game fact, the client's own minimum skill for that node, typed in by hand from the
+-- classic values.
 -- docs/validate-seeds.md lists it as a hand-curated list (The gathering nodes). The values are the
 -- classic client's; Item Search's smoke row IS-16 checks them on WoW Forever.
 --
@@ -15,10 +18,12 @@
 -- 28 herbs and the 15 veins and deposits the list started from, all are there, and 6 of the 15
 -- "Ooze Covered" variants (the 9 others are no object in the build, so they are left out). Six
 -- object names a host's patterns may catch are not here (four Thorium or Iron variants and two
--- herbs this client adds): GatherNode answers nil for them, and the host says the skill is unknown.
+-- herbs this client adds): GatherNode answers nil for their names, and the host says the skill is
+-- unknown, unless ForeverDB answers for the object's id.
 --
 --   nodes[name] = { prof = "herbalism" | "mining", skill = n }
--- Fishing has no per-node skill on this client, so no fishing node is listed.
+-- Fishing has no per-node skill on this client, so no fishing node is listed, and ForeverDB's fishing
+-- pools have none either.
 --
 -- It registers its minor on every client, and its builder on WoW Forever alone (LibKa0s-Compat-1.0's
 -- IsForever, asked once at load), as RecipesForever.lua does. The builder runs on the first
@@ -27,9 +32,10 @@
 local lib = LibStub and LibStub("LibKa0s-Recipes-1.0", true)
 if not lib then return end
 
-local GATHER_MINOR = 2
+local GATHER_MINOR = 3
 -- Minor 1: Item Search's list, moved unchanged.
 -- Minor 2 (LK-144B): the comment above; the rows are unchanged.
+-- Minor 3 (LK-176): the comment above again; the rows are unchanged.
 -- Paired on the SHELL's minor as well as this file's own, as CorePixel.lua is.
 if lib.__gatherMinor and lib.__gatherMinor >= GATHER_MINOR
   and lib.__gatherShellMinor == lib.MINOR then return end

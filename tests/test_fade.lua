@@ -99,10 +99,27 @@ test("window tab: Tool window scale is the fourth row, 0.5 to 2, default 1, in t
     assertTrue(row.min == 0.5 and row.max == 2 and near(row.step, 0.05) and row.default == 1)
     assertTrue(row.disabledIf == nil, "the fade switch does not dim it")
     assertEqual(row.label, rawget(NS.L, "Tool window scale"), "a locale key of this addon's")
-    assertEqual(row.desc, rawget(NS.L, "Scales this addon's debug console, copy, export, simulator, performance, icon and skin picker windows. Separate from Master scale."))
     assertEqual(NS.db.profile.general.toolScale, 1, "the profile default")
     NS.SetByPath("general.toolScale", 1.5)
     assertEqual(NS.Widgets.ToolScale(OWNER), 1.5, "the fade source answers it")
+end)
+
+-- LK-179 (LibKa0s#179, v1.149.0): the tooltip is composed from the windows settings/General.lua names.
+-- TradeCraft opens four of the library's seven, and its Master controls hold a Master scale row.
+test("window tab: Tool window scale's tooltip names this addon's own tool windows and Master scale", function()
+    -- red under: the old TOOL_SCALE_TIP word (all seven named), `toolScale = true` (none named), a window this
+    -- addon cannot open named, one it opens left out, or masterScale left out
+    local NS = T.enableAddon()
+    local tip = NS.FindSchemaRow("general.toolScale").desc
+    for word, here in pairs({ ["debug console"] = true, copy = true, performance = true, ["skin picker"] = true,
+        export = false, simulator = false, icon = false }) do
+        assertEqual(tip:find(word, 1, true) ~= nil, here, word .. ": " .. tip)
+    end
+    local master = false
+    for _, row in ipairs(NS.Schema) do master = master or row.label == "Master scale" end
+    assertTrue(master, "the Master scale row the last sentence speaks of")
+    assertEqual(tip, "Scales this addon's debug console, copy, performance and skin picker windows. " ..
+        "Separate from Master scale.")
 end)
 
 test("window tab: a new Tool window scale reaches the open debug console at once", function()

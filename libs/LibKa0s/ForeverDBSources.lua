@@ -20,8 +20,9 @@
 local lib = LibStub and LibStub("LibKa0s-ForeverDB-1.0", true)
 if not lib or type(lib.__fdbKit) ~= "table" or type(lib.__fdbKit.availableNow) ~= "function" then return end
 
-local SOURCES_MINOR = 1
+local SOURCES_MINOR = 2
 -- Minor 1 (LK-144A, LibKa0s#144): Readable, DescribeSources, MergeNamedObjects, IsTestSource, ChanceText.
+-- Minor 2 (LK-177, LibKa0s#177): MergeNamedObjects pools the samples of same-named objects.
 -- Paired on the SHELL's minor as well as this file's own, as ForeverDBSpots.lua is.
 if lib.__sourcesMinor and lib.__sourcesMinor >= SOURCES_MINOR
   and lib.__sourcesShellMinor == lib.MINOR then return end
@@ -101,39 +102,82 @@ local function copyRow(row)
   return out
 end
 
---- Object row `s` folded into `first`, the copy that stands for its name: every id, and the better
---- chance with the sample that chance rests on.
-local function fold(first, s)
-  local ids = first.ids or { first.id }
-  first.ids = ids
-  for _, id in ipairs(type(s.ids) == "table" and s.ids or { s.id }) do ids[#ids + 1] = id end
-  if s.chance and (not first.chance or s.chance > first.chance) then
-    first.chance, first.seen, first.looted = s.chance, s.seen, s.looted
+--- Whether a row's chance rests on a sample: a known chance, over a known number of opens.
+local function isSampled(s)
+  local chance, seen, looted = num(s.chance), num(s.seen), num(s.looted)
+  return chance ~= nil and chance > 0 and seen ~= nil and looted ~= nil and looted > 0
+end
+
+--- `parts`' samples as one: `chance, seen, looted`, or nothing when no part has a sample. The chance is
+--- the parts' chances weighted by `looted`, kept as a running mean, so it never leaves their range.
+local function pool(parts)
+  local chance, seen, looted
+  for _, s in ipairs(parts) do
+    if isSampled(s) then
+      if not looted then
+        chance, seen, looted = s.chance, s.seen, s.looted
+      else
+        seen, looted = seen + s.seen, looted + s.looted
+        chance = chance + (s.chance - chance) * (s.looted / looted)
+      end
+    end
   end
+  return chance, seen, looted
+end
+
+--- The part with the highest chance, the first of equals; the first part when every rate is unknown.
+local function likeliest(parts)
+  local best = parts[1]
+  for i = 2, #parts do
+    local s = parts[i]
+    if s.chance and (not best.chance or s.chance > best.chance) then best = s end
+  end
+  return best
+end
+
+--- Fill `row`, the copy that stands for a name, from `parts`, its two or more objects: every id, and
+--- the pooled sample; with no sample in any part, the highest chance.
+local function fold(row, parts)
+  local ids = {}
+  for _, s in ipairs(parts) do
+    for _, id in ipairs(type(s.ids) == "table" and s.ids or { s.id }) do ids[#ids + 1] = id end
+  end
+  row.ids = ids
+  local chance, seen, looted = pool(parts)
+  if not looted then
+    local best = likeliest(parts)
+    chance, seen, looted = best.chance, best.seen, best.looted
+  end
+  row.chance, row.seen, row.looted = chance, seen, looted
 end
 
 --- Same-named objects of a list of source rows as one row each: a new list of new rows, sorted as
 --- DescribeSources sorts; the input is not changed.
 ---
---- The first of a name in the list's order stands for it, with `ids`, every object id in list order, the
---- highest chance of its parts (unknown only when every part's is) and the `seen` and `looted` of the
---- part that chance came from. An object no other shares a name with has no `ids`; creatures,
---- containers and an object with no name pass as they are.
+--- The first of a name in the list's order stands for it, with `ids`, every object id in list order. The
+--- parts that have a sample are pooled (minor 2): `seen` and `looted` are their sums and `chance` their
+--- chances weighted by `looted`, so a chest seen a few times does not speak for one recorded often. A
+--- part without a sample counts only when no part has one: then the highest chance stands, unknown only
+--- when every part's is. An object no other shares a name with has no `ids`; creatures, containers and
+--- an object with no name pass as they are.
 ---
 --- @param rows table rows as DescribeSources makes them
 --- @return table
 function lib.MergeNamedObjects(rows)
-  local out, byName = {}, {}
+  local out, byName = {}, {}   -- byName[name] = { row = the copy, its parts in list order }
   for _, s in ipairs(type(rows) == "table" and rows or {}) do
     local name = s.kind == "object" and str(s.name) or nil
-    local first = name and byName[name]
-    if first then
-      fold(first, s)
+    local group = name and byName[name]
+    if group then
+      group[#group + 1] = s
     else
       local r = copyRow(s)
-      if name then byName[name] = r end
+      if name then byName[name] = { row = r, s } end
       out[#out + 1] = r
     end
+  end
+  for _, group in pairs(byName) do
+    if #group > 1 then fold(group.row, group) end
   end
   table.sort(out, before)
   return out

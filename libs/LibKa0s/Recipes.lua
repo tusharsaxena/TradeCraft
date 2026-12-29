@@ -15,11 +15,13 @@
 --
 --   1. Lazy. Nothing is built at file load. The first recipe lookup (Get, ByReagent, ByMade, Count)
 --      runs the data file's builder once, indexes what it answers, and lets the builder go; the first
---      GatherNode does the same for the nodes. Build() reads the source's build and builds nothing.
+--      GatherNode that needs a name does the same for the nodes. Build() reads the source's build and builds nothing.
 --   2. WoW Forever only, decided by the data files at load: RecipesForever.lua and GatherNodes.lua
 --      register their builders only when LibKa0s-Compat-1.0's IsForever answers true, so on any
 --      other client their rows are never kept and every lookup here answers its empty form (nil,
 --      0, or a fresh empty list).
+--      GatherNode's object id is asked of ForeverDB at call time (minor 6), through ForeverDB's own
+--      API and only while LibKa0s-ForeverDB-1.0 says it is readable: nothing is loaded and no row is kept.
 --   3. Shared and read-only. Get answers the table's own record and ByReagent / ByMade the index's
 --      own list, never a copy: a caller MUST NOT edit them. An empty list is the exception: a fresh
 --      table each call, the caller's to keep or fill (minor 2, LKA-20; minor 1 handed out one shared
@@ -71,7 +73,7 @@ if not core or (core.MINOR or 0) < NEEDS_CORE then return end   -- no NewLibrary
 local Stepper = LibStub("LibKa0s-Stepper-1.0", true)
 if not Stepper or type(Stepper.Index) ~= "table" then return end
 
-local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 5
+local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 6
 -- Minor 2 (LKA-20): an empty list is a fresh table each call.
 -- Minor 3 (LibKa0s#158, IR-LK-158 of Ka0sAddonsCommonTasks docs/2026-12-21-IS_REDESIGN_LK140/): the
 -- stepped index build, IndexStep, IndexReady and StartIndexing.
@@ -79,6 +81,7 @@ local MAJOR, MINOR = "LibKa0s-Recipes-1.0", 5
 -- announced through LibKa0s-Stepper-1.0's Announce as the shared job "recipes" (THE LOAD-TIME NOTICE).
 -- Minor 5 (LK-19B, SearchMaster#19): the build runs on Stepper.Index; no answer changed. And
 -- GatherKind (LK-144B, LibKa0s#144), unreleased between them, so one minor.
+-- Minor 6 (LK-176, LibKa0s#176): GatherNode takes an object id and asks ForeverDB for it first.
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 if not lib then return end
 
@@ -240,13 +243,49 @@ function lib.ByMade(...)
   return listFrom("byMade", unself(...))
 end
 
---- The gathering node named `name` (the object's English name), or nil: `{ prof = "herbalism" |
---- "mining", skill = n }`. Shared: read only.
-function lib.GatherNode(...)
-  local name = unself(...)
+--- The curated node named `name`, or nil.
+local function listedNode(name)
   if type(name) ~= "string" then return nil end
   local n = nodes()
   return n and n[name] or nil
+end
+
+--- ForeverDB's own node for object `id` (`{ kind, skill, ... }`, its API's copy), or nil: a bad id, an id
+--- it has no node for, a ForeverDB that is not loaded or too old to say, or any client but WoW Forever.
+local function liveNode(id)
+  if type(id) ~= "number" then return nil end
+  local fdb = LibStub("LibKa0s-ForeverDB-1.0", true)
+  if not (fdb and type(fdb.Readable) == "function" and fdb.Readable()) then return nil end
+  local api = ForeverDBAPI
+  if type(api) ~= "table" or type(api.GetGatherNode) ~= "function" then return nil end
+  local node = api.GetGatherNode(id)
+  return type(node) == "table" and node or nil
+end
+
+-- ForeverDB's kind letters. A fishing pool ("f") is no node here, as in the list.
+local LIVE_PROF = { h = "herbalism", m = "mining" }
+local FISHING_POOL = "f"
+
+--- The gathering node named `name` (the object's English name), or nil: `{ prof = "herbalism" |
+--- "mining", skill = n }`. Shared: read only.
+---
+--- With `id`, the object's id, and ForeverDB loaded, `prof` and `skill` are ForeverDB's, and what it
+--- lacks is the curated list's by name, field by field (minor 6). `skill` is then nil when neither knows
+--- it. The list lends its skill only to a node of its own profession. A fishing pool, or an id
+--- ForeverDB has no node for, answers by name alone. Never loads ForeverDB.
+--- @param name string|nil
+--- @param id number|nil
+--- @return table|nil
+function lib.GatherNode(...)
+  local name, id = ...
+  if name == lib then name, id = select(2, ...) end   -- a colon call (unself keeps one argument)
+  local live, listed = liveNode(id), listedNode(name)
+  if not live or live.kind == FISHING_POOL then return listed end
+  local prof = LIVE_PROF[live.kind] or (listed and listed.prof)
+  if not prof then return nil end
+  local skill = type(live.skill) == "number" and live.skill >= 1 and live.skill or nil
+  if not skill and listed and listed.prof == prof then skill = listed.skill end
+  return { prof = prof, skill = skill }
 end
 
 local FISHING_NAMES = { ["Floating Wreckage"] = true, ["Floating Debris"] = true, ["Oil Spill"] = true,

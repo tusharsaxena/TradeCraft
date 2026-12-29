@@ -154,7 +154,7 @@ Total.
 - craft: the batched simulation crafts as the unit one did with two makers
 - craft: the real recipe table evaluates every recipe within budget
 
-### test_classify.lua (37)
+### test_classify.lua (38)
 
 - classify: crafted beats an unlimited vendor
 - classify: limited vendor does not win
@@ -167,6 +167,7 @@ Total.
 - classify: same-named nodes are one row that carries every id (LibKa0s#144)
 - classify: the kinds keep their order, and a creature with no name keeps its row
 - classify: a vein the curated table lacks is a mining node; a fishing pool is not a node (LibKa0s#144)
+- classify: an object ForeverDB files as a node is one by its id, whatever its name (LibKa0s#176)
 - classify: a source with a test name is left out (LibKa0s#144)
 - classify: nothing loads ForeverDB but the scheduler (a hover never loads)
 - classify: RequestSources asks, never loads in its own frame, and FDB_LOADED follows once
@@ -539,7 +540,7 @@ Total.
 - tree rows: the recipe's band shows no count since the stepper went
 - recipe card: the total reads Total, no Use section, no profit caption or cut note, the profit per craft
 
-### test_recipe_card_layout.lua (24)
+### test_recipe_card_layout.lua (25)
 
 - recipe card: section heads Skill, Skill-up chance, Use, Gathered, Cost are header bands in the heading token, 8 px apart
 - recipe card: a section's rows stripe every other row as the card list's, the first plain; the bar takes none
@@ -547,6 +548,7 @@ Total.
 - recipe card: Skill range starts at N
 - recipe card: the chance takes the band color (100% orange, then yellow, green, gray at 0%)
 - recipe card: a gathered line names where the herb comes from, never the item twice
+- recipe card: a node's skill is ForeverDB's by the object's id, and one nobody knows is left out, never 0 (LibKa0s#176)
 - recipe card: the cost table right-aligns prices with coins, the source small and muted, and Total and the profits in gold, a loss in sem.danger
 - reagent card: the icon header, then the Sources and Used in tabs, with no line sections
 - recipe card: a real-shaped record (min 1, yellow 275, green 295, gray 315) opens the bar near yellow, its numbers never overlap and no range line reads 1
@@ -934,10 +936,11 @@ Total.
 - minimize: a window dropped expanded still saves the point the client gave it
 - minimize: every minimized row is a profile bool drawn by no control, default false
 
-### test_fade.lua (13)
+### test_fade.lua (14)
 
 - fade: the General page's Window tab carries the fade rows, after Master controls and before the skin
 - window tab: Tool window scale is the fourth row, 0.5 to 2, default 1, in this addon's words
+- window tab: Tool window scale's tooltip names this addon's own tool windows and Master scale
 - window tab: a new Tool window scale reaches the open debug console at once
 - fade: the owner's config is the profile's Window tab, read at every show and hide
 - fade: the debug console follows the Window tab
@@ -1246,7 +1249,7 @@ Total.
 | test_known.lua | 9 |
 | test_recipe_facts.lua | 8 |
 | test_craftability.lua | 20 |
-| test_classify.lua | 37 |
+| test_classify.lua | 38 |
 | test_matcats.lua | 7 |
 | test_recipe_list.lua | 41 |
 | test_recipe_list_tip.lua | 15 |
@@ -1261,7 +1264,7 @@ Total.
 | test_tree_fold.lua | 9 |
 | test_tree_nav.lua | 23 |
 | test_recipe_card.lua | 28 |
-| test_recipe_card_layout.lua | 24 |
+| test_recipe_card_layout.lua | 25 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
 | test_matsbar.lua | 47 |
@@ -1276,7 +1279,7 @@ Total.
 | test_tracker.lua | 30 |
 | test_tracker_toast.lua | 8 |
 | test_minimize.lua | 21 |
-| test_fade.lua | 13 |
+| test_fade.lua | 14 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 32 |
 | test_announce.lua | 8 |
@@ -1301,4 +1304,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1031** |
+| **Total** | **1034** |
