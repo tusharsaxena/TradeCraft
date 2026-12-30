@@ -9,7 +9,7 @@ login; each page body builds on its first show.
 | General | Master controls (for the mats bar, and the load-time indexing notice in chat), the skin, the Show window key binding |
 | Recipe list | Recipe list: the mats pips, the Have mats filter and the bank and alt counts |
 | Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
-| Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, slots), Items (Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
+| Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots, bags count, account total), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | Shopping and tracker: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |

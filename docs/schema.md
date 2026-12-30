@@ -167,8 +167,7 @@ and folds, and whether the Recipe tree follows the selection or is pinned on an 
 state too, and no rows: at 1 and following at every login (the plan's M5; v0.2.0 retired the
 collapse tab). So are the tree's item requests
 (`modules/TreeModel.lua`: the ids asked for and the ids whose load failed, cleared on stand-down).
-The shopping window's unticked rows (cleared when it closes), the tracker's "put away" (the close
-mark and `/tc track`) and the waypoint arrow's target and drag (LibKa0s-WaypointArrow-1.0 holds them
+The shopping window's unticked rows (cleared when it closes) and the waypoint arrow's target and drag (LibKa0s-WaypointArrow-1.0 holds them
 for the session; it stores nothing here) are session state too, and no rows. Whether a source click
 shows a waypoint is the `waypoint.provider` row (R8-TC3; it replaced the plan's M8 `waypoint.arrow`). The minimap row's path is
 `global.minimap.shown`, stored inverted onto LibDBIcon's `global.minimap.hide` and exempt from every
@@ -247,8 +246,8 @@ rework, its path unchanged): off, `NS.Waypoint:To` builds no arrow and names the
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
 reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). R8-TC3 (owner
 feedback round 8) replaced it with the `pick` row `waypoint.provider`, "Show waypoints with": TomTom
-(the default; our arrow while TomTom is not loaded), TradeCraft's arrow, or Chat only (the old
-off); a provider other than the arrow clears a shown arrow the same way (schema step 4 → 5). `tree.open` (v0.2.0's M2) is a
+(the default until step 6 → 7 made it Automatic; our arrow while TomTom is not loaded), TradeCraft's
+arrow, or Chat only (the old off); a provider other than the arrow clears a shown arrow the same way (schema step 4 → 5). `tree.open` (v0.2.0's M2) is a
 `bool` row; since round 5 it is drawn on the Recipe tree page (`Open the Recipe tree with the
 Professions window`) and nothing else writes it: a close is remembered in `char.treeOpen`
 (round 5d, modules/RecipeTree.lua; Escape closing both windows in one frame is not a close), and `/tc set` and the resets reach it as rows. `char.trackerOpen` (round 5)

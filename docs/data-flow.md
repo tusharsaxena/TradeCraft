@@ -314,12 +314,11 @@ and unregistered by the stand-down.
   one) with its price source (vendor, or `AH`: Auctionator's scan, R8-TC1) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`, which is
   `NS.Format.Coins`: `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
   ForeverDB through `Classify:BestVendor`, else Auctionator's `GetAuctionPriceByItemID` under the
-  caller id `TradeCraft`); then Reagents (the total, marked partial while a reagent is unpriced),
+  caller id `TradeCraft`); then Total (marked partial while a reagent is unpriced). **Profit / Loss**:
   Vendor sell price (`Compat.ItemSellPrice` x madeMin) and Auction price (net of the house's
-  `C.PRICES.AUCTION_CUT`), each sale with its profit after its value (per skill-up, profit / chance;
-  per craft without a chance or at gray), a loss in `sem.danger`, and a muted caption naming the
-  figure ("no skill-ups" at gray, "N reagents have no price" while partial, when the profit is
-  withheld); "No auction data" without Auctionator or a scan. Any other row draws
+  `C.PRICES.AUCTION_CUT`), each sale's profit per craft on a row of its own under it (Vendor profit,
+  Auction profit; a loss in `sem.danger`, no row while the total is partial); "No auction data"
+  without Auctionator or a scan. Any other row draws
   the reagent card: the icon header (`NS.RecipeCard.Reagent(node)`: the name, then (R8-TC2) the
   source with its price from `NS.Prices.SourceText`, whole in its kind's badge token (a crafted or
   unknown reagent's row note), then `held N · needed N` with the numbers in the Have column's
@@ -548,7 +547,7 @@ and unregistered by the stand-down.
   count), `TRACK_CHANGED`, a re-check and a repaint. `Progress(recipeID)` is
   `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node, an unlearned
   maker's node or one that does not expand), have and need summed. The list (the window redo's R4):
-  under the title band `TradeCraft - Tracker` (lock · settings · close), one header band per recipe
+  under the title band `TradeCraft - Tracker` (lock · minimize · settings · close), one header band per recipe
   (the chevron, "name", joined with "ready" once craftable, and "×N"; a plain left click folds that
   band alone, a modified click does nothing; session state, cleared when the recipe is untracked or
   tracked anew) and, while it is open, one row per leaf (the item's name, then a bar: the
@@ -560,7 +559,8 @@ and unregistered by the stand-down.
   nothing tracked) the re-check and repaint are one `tracker` perf bracket. Each tracked recipe's
   tree is built from the whole bags, so two tracked recipes sharing a mat each count the same stock
   (progress per recipe). The title band drags the list unless locked (the `tracker.locked` row, written
-  through `NS.SetByPath` by its lock mark); its close mark and `/tc track` put it away for the session.
+  through `NS.SetByPath` by its lock mark); its close mark and `/tc track` put it
+  away, remembered for this character (`char.trackerOpen`).
 
 ## The stand-down
 
@@ -570,9 +570,8 @@ off, its pass dropped, every recipe-row decoration and the chip hidden and the r
 unregistered, every reagent badge and the two schematic buttons hidden and the `AllocationsModified`
 callback unregistered, the docked tree and its tab hidden and its EventRegistry callback
 unregistered, a pending tree load and the card's item waits dropped, the waypoint arrow suspended, the tooltip block's
-regions released, the shopping window closed, the tracker hidden and its toast cleared), the two
-Recipe tree and the
-mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
+regions released, the shopping window closed, the tracker hidden and its toast cleared), the
+Recipe tree and the mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
 every bus target stood down. Up: the bus targets back, the events re-registered from current state,
 every `NS.STAND_UP` step, then the window and the bar re-applied from current settings.
 

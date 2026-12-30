@@ -44,6 +44,7 @@ per section. This addon writes the sections, in `modules/Diagnostics.lua`:
 | `integrations` | the launcher; the recipe list's hook (attached, the Have mats filter, the last pass's count); the reagent badges' hook (attached, the recipe shown, a ForeverDB load waiting for combat to end); the tooltip hook's mode, the waypoint library and its target; the bank-and-alts source as it stands (read with no hook and no bump), whether it counts and its generation; every `/tc probe` fact by presence |
 | `coexisting` | loaded or not, one line: TomTom, Auctionator, ForeverDB, ForeverDB_Full, SkillUpForever, ItemTree, TradeSkillMaster, Skillet, EllesmereUI, ElvUI, LootHistory, Syndicator (`C_AddOns.IsAddOnLoaded`; nothing is loaded) |
 | `skin` | the skin engine's minor, the stored and the applied choice |
+| `timing` | each timed open's count and its first, last and largest ms (the library's `TimingSection`, LibKa0s-DebugLog-1.0) |
 | `rejected` | the events `SafeRegisterEvent` refused this session |
 
 The report reads state only. It registers no event, takes no hold, starts no timer, reconciles no

@@ -43,8 +43,8 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The Recipe tree's root band selects on a plain click (the recipe card comes back) and folds only
   on its chevron; a crafted reagent's band folds on a plain click. That narrows the design's "a click
   anywhere on the band folds" for the root alone, pending the owner's ruling (the window redo's R1).
-- The tracker is 310 px wide, not the mockup's 270, so its centered title clears the lock, settings
-  and close marks; the settings mark stays pending the owner's ruling (the window redo's R4).
+- The tracker is 310 px wide, not the mockup's 270, its title fitted left of the lock, minimize,
+  settings and close marks; the settings mark stays pending the owner's ruling (the window redo's R4).
 - The bank and alts count only with Ka0s Loot History (recommended) or Syndicator installed; without
   either, counts are the bags alone. TradeCraft captures nothing itself (issues #1, #3). Loot History
   names a character without its realm on WoW Forever, so every character it knows counts; Syndicator
@@ -163,7 +163,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   `C.SKILL_THRESHOLD_FIELDS` is filled (smoke row CARD-1); the bar and the chance hide only for a
   recipe neither knows. The player's skill is read for the recipe's own profession: without
   `C_TradeSkillUI.GetProfessionInfoByRecipeID` (unverified on WoW Forever) a recipe of a profession
-  that is not open shows no bar or chance, and its profit reads per craft. The bar's four bands
+  that is not open shows no bar or chance. The bar's four bands
   (the window redo's R2) are plain textures, not LibKa0s's W.Bar (its segments shade one hue).
 - LibKa0s-Recipes-1.0's `min` is the recipe's MinSkillLineRank, not the rank its orange band starts
   at: it is 1 for 2,475 of the 2,491 recipes with thresholds. So for nearly every recipe the bar's
@@ -210,7 +210,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   about 20 `CreateColor` calls (none before) from `NS.Compat.SetGradient` re-applying the skill bar's
   gloss (`modules/TreeCardBar.lua:86`). The caching has not landed (checked 2026-12-13): the bar
   still repaints its gloss for every new card model, and the font resolution still reads `GetLocale`
-  for every font it sets. The last record, `docs/automated-tests/20261210-234344/`, has
+  for every font it sets. The last record, `docs/automated-tests/20261226-113229/`, has
   `treeRefreshOff` at 108 and `treeBuild4Off` at 90 calls per iteration. The fix is still open: paint
   the bar's gloss and the icon header and card list fonts when built and on a skin switch (the
   `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile `treeRefresh` and
@@ -218,6 +218,6 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - A mining vein ForeverDB does not file as a node, and outside LibKa0s-Recipes-1.0's node list, is recognized by its name (Vein, Deposit,
   Obsidian Chunk; `Recipes.GatherKind`, LibKa0s#144), so another object with such a name would read as
   one, and its row shows no required skill.
-- Part of the client is unchecked: 184 of the 246 smoke checks have passed in game (owner, WoW
-  Forever, 2026-12-07 to 2026-12-25, counted 2026-12-25) and the other 62 are pending
+- Part of the client is unchecked: 203 of the 268 smoke checks have passed in game (owner, WoW
+  Forever, 2026-12-07 to 2026-12-30, counted 2026-12-30) and the other 65 are pending
   ([smoke-tests.md](smoke-tests.md)).

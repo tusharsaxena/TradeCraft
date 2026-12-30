@@ -1787,6 +1787,9 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 
 ## Pending sign-off
 
+Each row records why its checks were owed when they were added, or last changed. A check's own `Result:`
+line says whether it has passed since; 65 of the 268 checks had none on 2026-12-30.
+
 | ID | Origin | Why it is owed |
 |---|---|---|
 | Every check above | v0.1.0 (the plan's M1 to M8) | no client run has been recorded yet; the owner runs the suite on WoW Forever before the merge |

@@ -229,7 +229,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 ## Known Limitations
 
 The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
-or a smoke row confirms them, and 184 of the 246 smoke checks have passed in the client (2026-12-07 to 2026-12-25; 62 are pending). The full list is in
+or a smoke row confirms them, and 203 of the 268 smoke checks have passed in the client (2026-12-07 to 2026-12-30; 65 are pending). The full list is in
 [known-limitations.md](known-limitations.md).
 
 ## Documentation map
@@ -256,7 +256,7 @@ or a smoke row confirms them, and 184 of the 246 smoke checks have passed in the
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | The compat family (`core/Compat.lua`, `core/CompatMerchant.lua`) publishes three or more addon-specific shims (82 counted by the standard's grep, 2026-12-25: 76 in `core/Compat.lua`, 6 in `core/CompatMerchant.lua`) |
+| `compat-layer.md` | Present | The compat family (`core/Compat.lua`, `core/CompatMerchant.lua`) publishes three or more addon-specific shims (83 counted by the standard's grep, 2026-12-30: 77 in `core/Compat.lua`, 6 in `core/CompatMerchant.lua`) |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (74 at v0.2.0); the hub keeps a pointer |
 | `taint.md` | Present | Taint Notes passed 60 lines (76 at v0.2.0); the hub keeps a pointer |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
