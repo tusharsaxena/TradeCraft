@@ -1,0 +1,40 @@
+{
+  "after": "2.2.0-release",
+  "questions": [
+    {
+      "id": "STD:comments:client-quirks §4",
+      "asked_by": "standard",
+      "apply_in": "standard",
+      "kind": "docs",
+      "question": "May three code comments that cite \"client-quirks §4\" be corrected to the standard's citation form, \"client-quirks-§4\" (comment text only)?",
+      "evidence": "core/Compat.lua:338, modules/ReagentBadges.lua:47, tests/test_reagent_badges.lua:578",
+      "before": "client-quirks §4",
+      "after": "client-quirks-§4",
+      "recommendation": "Yes. The section exists (client-quirks has sections 1 to 6) and section 4 holds the forbidden-frame rule these comments mean; only the hyphen is missing (documentation-§6).",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
+    },
+    {
+      "id": "STD:docs/automated-tests/README.md:evaluated by bump-version",
+      "asked_by": "standard",
+      "apply_in": "standard",
+      "kind": "docs",
+      "question": "May the sentence that says bump-version evaluates the release gate be rewritten to name the commands that do it since standard v2.151.0?",
+      "evidence": "docs/automated-tests/README.md:22",
+      "before": "evaluated by `/dev-copilot:bump-version` from the run's `manifest.json`.",
+      "after": "judged from the run's `manifest.json` by `/dev-copilot:wow-automated-tests release=X.Y.Z` and answered in the pre-release record by `/dev-copilot:wow-release-checklist`; `/dev-copilot:bump-version` refuses without that ready record.",
+      "recommendation": "Yes. automated-tests-§3 now says this for an addon; bump-version evaluates the gate itself only for a library.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
+    }
+  ],
+  "version": null,
+  "waivers": [],
+  "interface": null
+}
