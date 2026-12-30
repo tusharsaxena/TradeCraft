@@ -575,7 +575,7 @@ test("reagent badges: FDB_LOADED repaints the recipe on screen", function()
 end)
 
 test("reagent badges: a forbidden form or slot is left alone", function()
-    -- red under: a forbidden frame inspected or decorated (client-quirks §4)
+    -- red under: a forbidden frame inspected or decorated (client-quirks-§4)
     local c, P = setup({ noForm = true })
     local NS = c.NS
     P.form.IsForbidden = function() return true end

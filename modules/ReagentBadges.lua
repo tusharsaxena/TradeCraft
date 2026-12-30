@@ -44,7 +44,7 @@ local addonName, NS = ...
 -- NOTHING IS WRITTEN TO A BLIZZARD FRAME. Each slot's badge lives in `deco`, a weak-keyed side table.
 -- Only Basic slots (Enum.CraftingReagentType.Basic) carry one; an item no source places carries
 -- none. The pool walk, every slot method and every field read off a Blizzard frame are
--- pcall-guarded, and a forbidden form or slot is left alone (client-quirks §4).
+-- pcall-guarded, and a forbidden form or slot is left alone (client-quirks-§4).
 --
 -- FOREVERDB. A recipe shown while the base ForeverDB is unloaded ASKS for it
 -- (NS.Classify:RequestSources; performance-§14): LibKa0s-ForeverDB-1.0's scheduler loads it on a

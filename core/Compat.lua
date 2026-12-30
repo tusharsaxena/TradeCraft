@@ -335,7 +335,7 @@ end
 
 -- ── the SchematicForm (the plan's M4) ────────────────────────────────────────────────────────
 
---- `frame[key]`, read under pcall (client-quirks §4: a read that raises is treated as forbidden),
+--- `frame[key]`, read under pcall (client-quirks-§4: a read that raises is treated as forbidden),
 --- or nil.
 --- @return any
 function Compat.Field(frame, key)
