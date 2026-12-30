@@ -206,3 +206,25 @@ test("migration: waypoint.provider moves onto the library's shared list, and the
     assertEqual(iNS.GetSetting("waypoint.provider"), "chat", "a second run changes nothing")
     _G.TradeCraftDB = nil
 end)
+
+test("database: a profile switch, copy and reset each drop the settings boxes' unsaved text first (options-ui-§36)", function()
+    -- red under: no DropSaveDrafts in reloadProfile, or one after RefreshAllPanels, whose redraw would
+    -- bring text typed under the old profile back into the new one's boxes
+    local iNS = T.bootAddon()
+    local H, order = iNS.Helpers, {}
+    local drop, refresh = H.DropSaveDrafts, H.RefreshAllPanels
+    H.DropSaveDrafts = function(rows)
+        order[#order + 1] = rows == nil and "drop" or "some"
+        return drop(rows)
+    end
+    H.RefreshAllPanels = function(...)
+        order[#order + 1] = "refresh"
+        return refresh(...)
+    end
+    iNS.db:SetProfile("Drafts")
+    assertEqual(table.concat(order, ","), "drop,refresh", "a switch")
+    iNS.db:CopyProfile("Default")
+    assertEqual(table.concat(order, ","), "drop,refresh,drop,refresh", "a copy")
+    iNS.db:ResetProfile()
+    assertEqual(table.concat(order, ","), "drop,refresh,drop,refresh,drop,refresh", "a reset")
+end)

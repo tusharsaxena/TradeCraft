@@ -48,7 +48,7 @@ Total.
 - locale: no key names a Mats tree (retired in round 3 R4)
 - locale: no format key is filled with empty strings to borrow its literal text
 
-### test_database.lua (10)
+### test_database.lua (11)
 
 - database: the defaults stamp 0 and the runner raises it to the code's target
 - database: the runner is idempotent
@@ -60,6 +60,7 @@ Total.
 - migration: waypoint.arrow = false folds into waypoint.provider = chat, the old key is retired, and the runner stamps 5 (R8-TC3)
 - migration: every profile reads profession.owner ask after the update, a stray value is dropped, and the runner stamps 6 (R9-TC4)
 - migration: waypoint.provider moves onto the library's shared list, and the runner stamps 7 (LibKa0s#141, R14)
+- database: a profile switch, copy and reset each drop the settings boxes' unsaved text first (options-ui-§36)
 
 ### test_bus.lua (5)
 
@@ -1303,7 +1304,7 @@ Total.
 | test_loadorder.lua | 9 |
 | test_schema.lua | 13 |
 | test_locale.lua | 9 |
-| test_database.lua | 10 |
+| test_database.lua | 11 |
 | test_bus.lua | 5 |
 | test_counts.lua | 7 |
 | test_holdings.lua | 26 |
@@ -1368,4 +1369,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1086** |
+| **Total** | **1087** |
