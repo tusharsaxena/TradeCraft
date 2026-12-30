@@ -691,6 +691,16 @@ L["Vendor sell price"] = true
 L["Vendor profit"] = true          -- the recipe card's Profit / Loss, the row tooltip
 L["Auction profit"] = true         -- the same, at the auction house
 L["Profit / Loss"] = true          -- the recipe card's section (round 5b)
+-- the recipe card's Taught by section (TradeCraft#8)
+L["A trainer"] = true
+L["Also taught by"] = true
+L["Engineering"] = true   -- test mode's sample
+L["No trainer you can use is recorded."] = true
+L["Taught by"] = true
+L["You have not learned this recipe. Who teaches it, or where the item that teaches it comes from, the nearest first."] = true
+L["and %d more"] = true
+L["drop"] = true
+L["none recorded"] = true
 L["yes"] = true
 L["• %s"] = true
 L["…"] = true                      -- a cut line's ellipsis (the row tooltip)

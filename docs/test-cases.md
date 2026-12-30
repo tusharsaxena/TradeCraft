@@ -583,6 +583,20 @@ Total.
 - recipe taught: only a world drop's likeliest sources are ranked, and every one is counted
 - waypoint: Rank orders by distance, then far, then unplaced, ties as given, on one read of the player
 
+### test_recipe_card_taught.lua (11)
+
+- taught by: a trainer recipe names the nearest trainer, its zone and how many more
+- taught by: a trainer recipe with no trainer recorded says so
+- taught by: a pattern recipe names the pattern, its best source and the zone
+- taught by: before ForeverDB is readable the row says why there is no name yet, and nothing loads
+- taught by: the tooltip has the profession and skill, eight names with their zones, and how many are left
+- taught by: the tooltip says how a pattern comes, and lists the pattern of a recipe a trainer teaches
+- taught by: a recipe the character knows has no section and no Not learned
+- taught by: learning the recipe takes the section and Not learned off the open card (Review Focus 5)
+- taught by: 25 trainers on another continent still name one, and a second paint reads no spot (Review Focus 4)
+- taught by: a click on the row sets a waypoint to the trainer named, and a row with no position sets none
+- taught by: a pattern the client has not cached is asked for, and its name repaints the row
+
 ### test_reagent_card.lua (17)
 
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
@@ -1001,7 +1015,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (32)
+### test_test_mode.lua (33)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -1011,6 +1025,7 @@ Total.
 - test mode: the bar sample is the mockup's mats, in the default category order under the default setting
 - test mode: the tree sample is the mockup's Bronze Tube x3
 - test mode: the recipe card shows the sample card, with its bar
+- test mode: the sample card names real trainers, read from no live source and with no waypoint
 - test mode: the tracker shows the mockup's sample under its strip, and off takes it down
 - test mode: the tracker's close mark and /tc track leave the sample alone
 - test mode: a sample item's tooltip block reads the mockup's lines
@@ -1303,6 +1318,7 @@ Total.
 | test_recipe_card.lua | 28 |
 | test_recipe_card_layout.lua | 25 |
 | test_recipe_taught.lua | 12 |
+| test_recipe_card_taught.lua | 11 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
 | test_matsbar.lua | 47 |
@@ -1320,7 +1336,7 @@ Total.
 | test_minimize.lua | 21 |
 | test_fade.lua | 14 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 32 |
+| test_test_mode.lua | 33 |
 | test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
@@ -1343,4 +1359,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1065** |
+| **Total** | **1077** |

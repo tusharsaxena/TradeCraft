@@ -9,7 +9,7 @@ local _, NS = ...
 -- The items, recipes and the one vendor are real game content (ids and names), so the client draws
 -- their icons and links; every count, price and seller tally is the mockup's, INVENTED, never a
 -- ForeverDB row (ForeverDB's data is GPL-3.0). No sample names a person (preview-mode, *Sample
--- characters*): the vendor is game content, not a sample character. Nothing is stored, and nothing
+-- characters*): the vendor and the trainers are game content, not sample characters. Nothing is stored, and nothing
 -- here is read while test mode is off. Each surface draws its sample through its own render path:
 -- the tree window through NS.TreeView (the plan's M5), the bar through the real bar (M6), the
 -- tracker through its real lines (M7), the tooltip through the real block writer (M7) and the
@@ -202,6 +202,23 @@ local CARD = {
               total = 122, unpriced = 0, partial = false, auctionData = true },
 }
 
+-- Who teaches the sample's recipe (TradeCraft#8), in NS.RecipeTaught's shape: three of the game's own
+-- engineering trainers, each with its zone by uiMapID and the English name it falls back to. The skill is
+-- the sample's orange threshold. No row carries a source, so nothing is waypointed.
+local TRAINERS = {
+    { "Lilliam Sparkspindle", { 1453, "Stormwind City" } },
+    { "Springspindle Fizzlegear", { 1455, "Ironforge" } },
+    { "Buzzek Bracketswing", { 1446, "Tanaris" } },
+}
+
+local function taughtSample()
+    local t = { kind = "trainer", profession = L["Engineering"], skill = CARD.thresholds.orange, rows = {} }
+    for i, r in ipairs(TRAINERS) do
+        t.rows[i] = { name = r[1], zone = NS.Compat.MapName(r[2][1]) or r[2][2], placed = false }
+    end
+    return t
+end
+
 local TIN_ORE = "Tin Ore"   -- the source line's English stand-in until item 2771 is cached
 
 --- The recipe card's sample (a fresh copy each call), its name read off the client (English until the
@@ -213,6 +230,7 @@ function TMODE.CardSample()
     local t = card.thresholds
     card.name = NS.Compat.ItemName(card.made) or card.english   -- the recipe is named for its item
     card.chance = RC.SkillUpChance(card.skill, t.yellow, t.gray)
+    card.taught = taughtSample()
     -- Tin Ore from a Tin Vein: Mining 65, the game's own figure (LibKa0s-Recipes-1.0's GatherNodes)
     card.sources[1] = { itemID = 2771, name = NS.Compat.ItemName(2771) or TIN_ORE,
                         where = L["%s · %s"]:format(L["Mining node"], L["%s %d"]:format(L["Mining"], 65)) }

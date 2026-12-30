@@ -24,7 +24,10 @@ local addonName, NS = ...
 --
 -- THE RECIPE CARD: the header's icon is the crafted item's (an enchant's, which makes no item, the
 -- recipe spell's, Compat.SpellIcon), its name the recipe's, its sub-line "Craft now: N · after
--- sub-crafts: +N". Then Skill ("Skill range starts at
+-- sub-crafts: +N", which starts "Not learned · " for a recipe not learned yet. Then, for that recipe
+-- alone, Taught by (TradeCraft#8, NS.RecipeTaught): one row, the nearest trainer and its zone, or the
+-- pattern and its best source, "+N more" after either; its tooltip lists the first C.TAUGHT.TIP_ROWS and a
+-- click sets a waypoint to the one named. Then Skill ("Skill range starts at
 -- N", muted, left out when the orange start is no real learn rank, NS.RecipeCard.SkillBar's `open`;
 -- then the skill bar, modules/TreeCardBar.lua), only with thresholds in order and a skill;
 -- Skill-up chance (the head with the value at the right in its band's token, NS.RecipeCard.BandOf);
@@ -158,6 +161,62 @@ local function skillLines(out, card)
     end
 end
 
+-- Each of `parts` that is there, joined by a middle dot; nil with none.
+local function dotted(...)
+    local text
+    for i = 1, select("#", ...) do
+        local part = select(i, ...)
+        if part then text = text and L["%s · %s"]:format(text, part) or part end
+    end
+    return text
+end
+
+-- What an answer with no source to name says: the note at the row's right, and the tooltip's line.
+local function taughtNote(t)
+    if t.status == "loading" then
+        local note = NS.Classify:NoSourcesNote()
+        return note, note
+    end
+    if t.kind == "item" then return L["none recorded"], L["No source recorded"] end
+    return L["none recorded"], L["No trainer you can use is recorded."]
+end
+
+local TAUGHT_HOW = { vendor = L["vendor"], drop = L["drop"] }
+
+-- The Taught by row's tooltip: the profession and skill, the first rows with their zones, how many are
+-- left, the items that teach it too, and the click.
+local function taughtTip(t, src)
+    local lines, max = {}, C.TAUGHT.TIP_ROWS
+    if t.profession then lines[1] = t.skill and L["%s %d"]:format(t.profession, t.skill) or t.profession end
+    for i = 1, math.min(#t.rows, max) do
+        local r = t.rows[i]
+        lines[#lines + 1] = { left = r.name, right = dotted(TAUGHT_HOW[r.how], r.zone) }
+    end
+    if #t.rows > max then lines[#lines + 1] = L["and %d more"]:format(#t.rows - max) end
+    if #t.rows == 0 then lines[#lines + 1] = select(2, taughtNote(t)) end
+    for _, id in ipairs(t.others or {}) do lines[#lines + 1] = { left = L["Also taught by"], right = itemName(id) } end
+    if src then lines[#lines + 1] = L["Click for a waypoint to the nearest spot."] end
+    return { title = L["Taught by"], lines = lines }
+end
+
+-- Who teaches a recipe not learned yet (`t`, NS.RecipeTaught's answer or test mode's sample), one row.
+local function taughtLines(out, t)
+    if not t then return end
+    head(out, L["Taught by"], { tip = tip(L["Taught by"], L["You have not learned this recipe. Who teaches it, or where the item that teaches it comes from, the nearest first."]) })
+    local first, name, right = t.rows[1]
+    local more = #t.rows > 1 and L["+%d more"]:format(#t.rows - 1) or nil
+    if t.kind == "item" then
+        name = itemName(t.itemID)
+        right = first and dotted(first.name, first.zone, more)
+    else
+        name = first and first.name or L["A trainer"]
+        right = first and dotted(first.zone, more)
+    end
+    if not first then right = taughtNote(t) end
+    local src = first and first.placed and first.src or nil
+    row(out, name, { right = right, rightRole = "muted", rightFont = "small", src = src, tip = taughtTip(t, src) })
+end
+
 local function gatheredLines(out, sources)
     if #sources == 0 then return end
     head(out, L["Gathered"], { tip = tip(L["Gathered"], L["Reagents you gather yourself, each with its best source. Select the reagent in the tree for every source."]) })
@@ -220,6 +279,7 @@ end
 --- @return table lines
 function Card.RecipeLines(card)
     local out = {}
+    taughtLines(out, card.taught)
     skillLines(out, card)
     gatheredLines(out, card.sources)
     costLines(out, card)
@@ -237,10 +297,11 @@ end
 local function recipeHead(node, card)
     local icon = node.icon
     if not node.itemID then icon = NS.Compat.SpellIcon(node.recipeID) or icon end
+    local crafts = L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0)
     return { icon = icon or NS.TreeModel.PLACEHOLDER_ICON, title = card.name or node.name or L["Unknown"],
              itemID = node.itemID, subTip = { L["Craft counts"],
                  L["Craft now counts what your bags make right now. After sub-crafts adds what you could make by first crafting a missing reagent with a recipe you know."] },
-             L["Craft now: %d · after sub-crafts: +%d"]:format(card.craftNow or 0, card.afterSub or 0) }
+             card.taught and dotted(L["Not learned"], crafts) or crafts }
 end
 
 -- The header's second line: "held N · needed N" (a mat root's "held N"), the words in the line's own

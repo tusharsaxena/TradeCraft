@@ -196,6 +196,7 @@ Kit.run{
         "test_recipe_card_layout",
         -- who teaches an unlearned recipe (TB-01, TradeCraft#8)
         "test_recipe_taught",
+        "test_recipe_card_taught",
         "test_reagent_card",
         "test_prices",
         "test_matsbar",

@@ -175,7 +175,7 @@ end)
 test("reagent card: Used in rows show Recipe, Uses, Status and Can in the used-in tree's order (known first), Known in sem.good and Not learned in text.muted", function()
     -- red under: a sort of its own, Status in one color, a Can count for a recipe not learned, or a
     -- footer that does not count
-    local c = setup()
+    local c = setup({ unlearned = true })   -- the two learned below alone
     local NS, L = c.NS, c.NS.L
     c.learn(I.dagger, I.potion)
     NS.RecipeTree.ShowRecipe(I.dagger)
