@@ -781,11 +781,11 @@ Total.
 - mats bar header: a data addon that goes away lights Character and dims Account, the saved setting untouched (Review Focus 2)
 - mats bar header: in character mode a data addon that comes or goes relights the switch with no walk of the account
 - mats bar header: a source that cannot list the account leaves Character lit
-- mats bar header: wide shows the title and the words, narrower the words alone, one 24 px icon the icons, and both sides still take a click (Review Focus 1)
+- mats bar header: the switch is two icons at the right at every width, the title goes when it does not fit, and both sides still take a click (Review Focus 1)
 - mats bar header: the empty list's hint line and an empty unlocked bar clear the header
 - mats bar header: picking Character with empty bags keeps the header up, so the switch can go back
 - mats bar header: it draws under every skin, its colors the skin's, and a skin switch repaints it
-- mats bar header: its strings take the HUD face, so Ignore fonts covers them, and a plain repaint sets none
+- mats bar header: its title takes the HUD face, so Ignore fonts covers it, and a plain repaint sets none
 - mats bar header: test mode's switch flips the sample, with no data addon
 - mats bar header: a recount in place leaves it alone, and it is one frame for good
 - mats bar header: stood down, a pick writes nothing
