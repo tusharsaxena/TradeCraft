@@ -673,29 +673,29 @@ plan's M4, and CARD with its M5.
   `/total`, and Character lights; Mats bar > Items > Count the whole account is unticked. Click Account → the
   totals return and the box is ticked. Click the lit side → nothing moves. Point at each side → a tooltip titled with its
   word. Layout Grid → the same strip over the rows. Bar grows Up, Left and Down → the strip stays on top.
-  **Fail:** a slot under the strip, a cut word, or a Lua error. Result:
+  **Fail:** a slot under the strip, a cut word, or a Lua error. Result: pass (owner-marked 2026-12-30)
 - **BAR-49. One icon wide** (TradeCraft#7). Mats bar > Layout: Bar grows Down, Icon size 24, Spacing and Padding
   at their least → the title and words give way to a person icon and a group icon, side by side inside the bar's
   edge. Click each → the bar switches. Point at each → the tooltip's title is Character or Account. Raise Icon
   size and set Bar grows Right a step at a time → the words come back first, then `Mats`. Put the settings back.
-  **Fail:** an icon past the bar's edge, or a side that cannot be clicked. Result:
+  **Fail:** an icon past the bar's edge, or a side that cannot be clicked. Result: pass (owner-marked 2026-12-30)
 - **BAR-50. Unlocked, and Show header** (TradeCraft#7). `/tc unlock` → the drag strip docks above the bar and the header
   stays inside it. Drag by the header, beside the switch → the bar moves; `/tc lock`, drag there again → it does not. Mats bar >
   Look > Show header off → the strip goes and the bar is as it was before the header, 24 px shorter; on → back. Set the bar to
-  fade → the header fades with it, and pointing at the switch brings the bar back. Result:
+  fade → the header fades with it, and pointing at the switch brings the bar back. Result: pass (owner-marked 2026-12-30)
 - **BAR-51. Every skin** (TradeCraft#7). `/tc skin`, hover each skin in turn → the strip takes the skin's title bar
   color with a line under it, the lit side is easy to tell from the other, and both words read clearly inside the bar's
-  border. Close the picker without Apply. Tick Ignore fonts on the General page → `Mats` and the words change face with the counts. Untick it again. Result:
+  border. Close the picker without Apply. Tick Ignore fonts on the General page → `Mats` and the words change face with the counts. Untick it again. Result: pass (owner-marked 2026-12-30)
 - **BAR-52. With and without a data addon** (TradeCraft#7). With Account lit, disable Loot History and Syndicator and
   `/reload` → Character is lit, Account is grayed out, and its tooltip names both addons; clicking it does nothing. Enable
   one again and `/reload` → Account is lit without a click. Pick Character with no mats in your bags (all of them in the
-  bank) → the header stays up alone; click Account → the mats come back. Result:
+  bank) → the header stays up alone; click Account → the mats come back. Result: pass (owner-marked 2026-12-30)
 - **BAR-53. In combat, and across a reload** (TradeCraft#7). Bar locked, Opens on Click, click a category to open its flyout,
   then start a fight → click Character, then Account → the bar and the open flyout follow each time, the flyout does not
   close, and there is no error or blocked-action message. After the fight pick Character, `/reload` → Character is still
   lit. With the bar low on the screen, open the flyout of the category under the switch → it stands above the header, and the
   switch can be clicked. Set Opens on Hover and Close after leaving to 0, point at that category and move straight up → the
-  flyout is still open when the pointer reaches it. Result:
+  flyout is still open when the pointer reaches it. Result: pass (owner-marked 2026-12-30)
 
 ## Mats tree
 
@@ -907,20 +907,20 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   trainer, its zone and `+N more` when there are more. Point at the row → the profession and the skill needed
   (such as `Engineering 105`), up to eight trainers with their zones, nearest first, then `and N more`. None is of the
   other faction. Leave the card open and travel to another zone → the row changes to the nearest from there. Open the card of a recipe with many trainers
-  while on a continent that has none → a trainer is still named, with no stutter. Result:
+  while on a continent that has none → a trainer is still named, with no stutter. Result: pass (owner-marked 2026-12-30)
 - **CARD-24. Taught by, a pattern** (TradeCraft#8). Select an unlearned recipe that only an item teaches → the row names
   the item, then its best source and zone, a vendor before a drop. The tooltip says `vendor` or `drop` beside
   each zone, names no one twice, and has no vendor of the other faction. Recipe: Lesser Stoneshield Potion (Alchemy) → `Liquid
   Stone` and `quest`, and no waypoint on a click. A recipe that a trainer and an item both teach names the trainer, and its tooltip ends with `Also
-  taught by` and the item. Result:
+  taught by` and the item. Result: pass (owner-marked 2026-12-30)
 - **CARD-25. A known recipe, and learning one** (TradeCraft#8). Select a recipe you know → no `Taught by` and no `Not
   learned`. Keep an unlearned recipe's card open and learn it from a trainer or its item → with the profession open, both go
-  without a reload. Result:
+  without a reload. Result: pass (owner-marked 2026-12-30)
 - **CARD-26. None recorded, and before ForeverDB loads** (TradeCraft#8). Select an unlearned recipe with no recorded trainer or item →
   `A trainer` and `none recorded`, and no waypoint on a click. With ForeverDB disabled, `/reload` and select an unlearned
-  recipe → the pattern's name or `A trainer`, with `Source needs ForeverDB`. Enable it again. Result:
+  recipe → the pattern's name or `A trainer`, with `Source needs ForeverDB`. Enable it again. Result: pass (owner-marked 2026-12-30)
 - **CARD-27. Its waypoint** (TradeCraft#8). Click a Taught by row → a waypoint to the trainer or source named, through the
-  provider Show waypoints with picks, and one chat line. Follow it → the trainer is there and teaches the recipe. Result:
+  provider Show waypoints with picks, and one chat line. Follow it → the trainer is there and teaches the recipe. Result: pass (owner-marked 2026-12-30)
 
 ## Probe
 
@@ -1374,7 +1374,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **TEST-11. The header and Taught by in test mode** (TradeCraft#7, TradeCraft#8). `/tc test` → the sample bar has the header, and
   its switch flips the sample between bags and account counts, with no Loot History or Syndicator too. The sample recipe
   card reads `Not learned` and has a `Taught by` row, Lilliam Sparkspindle, Stormwind City, `+2 more`; its tooltip lists three trainers,
-  and a click sets no waypoint. Put the switch back as it was (it is your own setting). `/tc test` off. Result:
+  and a click sets no waypoint. Put the switch back as it was (it is your own setting). `/tc test` off. Result: pass (owner-marked 2026-12-30)
 
 ## Diagnostics
 
