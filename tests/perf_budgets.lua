@@ -82,9 +82,14 @@ local CEIL = {
     shopFirstOpen      = { bytes = 461500, api = 164, frames = 29, rows = 2, fdbLoads = 0 },
     shopRepaint        = { bytes = 12700, api = 30, frames = 0, rows = 2, fdbLoads = 0 },
     shopReopen         = { bytes = 10000, api = 26, frames = 0, rows = 2, fdbLoads = 0 },
-    trackerFirstOpen   = { bytes = 435900, api = 207, frames = 27, rows = 7 },
+    -- MH-01 (TradeCraft#7): one more surface recorded with the skin library (the bar's header) moves a
+    -- growth of its record table into this window, 3280 bytes once: measured 432495 -> 436047 (as the
+    -- suite runs it), the frames and API calls unmoved.
+    trackerFirstOpen   = { bytes = 444800, api = 207, frames = 27, rows = 7 },
     trackerAdd         = { bytes = 167000, api = 164, frames = 8, rows = 37 },
-    trackerRecheck11   = { bytes = 125400, api = 45, frames = 0, rows = 37 },
+    -- MH-01 (TradeCraft#7): the bar's header asks which data addon answers on each holdings bump, to
+    -- light its switch: four more client calls (the two addons' API lookups), measured 44 -> 48.
+    trackerRecheck11   = { bytes = 125400, api = 49, frames = 0, rows = 37 },
     trackerRepaint     = { bytes = 4100, api = 0, frames = 0, rows = 37 },
     trackerBandFold    = { bytes = 50400, api = 110, frames = 0, rows = 37 },
     reportDiagnostics  = { bytes = 412300, api = 195, frames = 17, lines = 112 },

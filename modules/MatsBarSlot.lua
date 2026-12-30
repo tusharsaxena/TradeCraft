@@ -295,6 +295,15 @@ function SL.SkinBorderWins(fly)
     return show == true and style ~= nil and style ~= "None"
 end
 
+--- How far in the bar's own edge reaches, in pixels: 0 with no edge, a flat edge's thickness, a few
+--- pixels of a real style's art (its line is thinner than its tile). The header sits inside it.
+--- @return number
+function SL.EdgeInset()
+    local show, file, size = borderSpec(NS.MatsBar.Frame(), BAR_ROWS)
+    if not show then return 0 end
+    return file == WHITE and size or math.min(math.floor(size / 4), 4)
+end
+
 -- The skin rung's reader for NS.FollowColor: the skin's color for `token`, nil where it has none.
 local function skinColor(token) return NS.Skin.Color(token) end
 

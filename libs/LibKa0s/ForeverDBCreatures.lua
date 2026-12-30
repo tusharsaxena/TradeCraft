@@ -79,7 +79,7 @@ if not lib or type(lib.__fdbKit) ~= "table" then return end
 local Stepper = LibStub("LibKa0s-Stepper-1.0", true)
 if not Stepper or type(Stepper.Index) ~= "table" then return end
 
-local CREATURES_MINOR = 5
+local CREATURES_MINOR = 6
 -- Minor 1: DropsOf, QuestsOf, SearchNPCs, SearchQuests, VendorItems, Services, Rare, Money,
 -- ItemPrice, Trains, SkinsInto, QuestInfo, PrepareIndexes, PrepareIndexesStep and IndexStatus
 -- (NS-LK-01 and NS-FIX-2, ItemSearch#10; unreleased between them, so one minor).
@@ -95,6 +95,7 @@ local CREATURES_MINOR = 5
 -- Minor 5 (LK-19C of Ka0sAddonsCommonTasks docs/2026-12-28-ISSUE_BATCH/): the builds run on Stepper.Index,
 -- `skins` and `vendors` are kept when Full holds the base's rows (KEPT), IndexStatus() says `how`, and
 -- (LK-19D) the indexes are read from and written to the host's store (SAVED).
+-- Minor 6 (LK-01, TradeCraft#8): RecipeTaught, who and what teaches a recipe.
 -- Paired on the SHELL's minor as well as this file's own, as CalloutRoute.lua is.
 if lib.__creaturesMinor and lib.__creaturesMinor >= CREATURES_MINOR
   and lib.__creaturesShellMinor == lib.MINOR then return end
@@ -959,6 +960,33 @@ function lib.Trains(npcID)
     kind = t and TRAINER_KIND[t] or nil, class = id(r.cl), need = id(r.need), origin = "trainer",
     spells = spells,
   }
+end
+
+--- Who and what teaches a recipe: a new `{ skillLine, skill, trainers, items }`, or nil when
+--- ForeverDB is unavailable, the id is bad or it has no row for that spell (minor 6).
+---
+--- From `recipe[spell] = { s = skillLine, l = learnAt, t = { npc, ... }, i = { item, ... } }`:
+--- `skillLine` is `s` and `skill` is `l`, each nil unless above 0. `trainers` is a new array of new
+--- `{ id, name, subname, faction }` through NPC, and `items` a new array of the ids of the items that
+--- teach it, both in ForeverDB's order and each id once; a creature ForeverDB has no name for is left
+--- out. Either list is empty when ForeverDB records none, and a `t` or `i` that is not a table reads
+--- as none, as ForeverDB's own `list()` reads it. Loads ForeverDB as Trains does.
+---
+--- @param spellID number
+--- @return table|nil
+function lib.RecipeTaught(spellID)
+  spellID = id(spellID)
+  local r = spellID and row("recipe", spellID)
+  if not r then return nil end
+  local trainers, items = {}, {}
+  eachId(r.t, function(npcID)
+    local n = lib.NPC(npcID)
+    if n and n.name then
+      trainers[#trainers + 1] = { id = npcID, name = n.name, subname = n.subname, faction = n.faction }
+    end
+  end)
+  eachId(r.i, function(itemID) items[#items + 1] = itemID end)
+  return { skillLine = positive(r.s), skill = positive(r.l), trainers = trainers, items = items }
 end
 
 -- -- quests --------------------------------------------------------------------------------------

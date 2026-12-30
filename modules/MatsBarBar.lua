@@ -22,6 +22,10 @@ local _, NS = ...
 -- While it is open it listens for GLOBAL_MOUSE_DOWN (through NS.SafeRegisterEvent), and a press outside it and its category button
 -- closes it in either mode. It sits one strata above the bar (LAYERS.STRATA.HUD_POPUP), set once.
 --
+-- THE HEADER (REV-FIX). Opening up from the bar's top row it stands over the bar's top edge, so it never
+-- covers the header and its switch (headerGap), and a hover close then waits at least BAR.FLY_GRACE,
+-- the time the pointer takes to cross them. From a lower row it stays by its button.
+--
 -- Its slots come from a pool of its own (LibKa0s-Pool-1.0 through NS.Pool) and are painted and
 -- clicked as every slot is (modules/MatsBarSlot.lua). Nothing here is protected.
 
@@ -32,7 +36,7 @@ local BAR, LAYERS = C.MATS_BAR, C.LAYERS
 local Pool = NS.Pool
 
 local fly, flyPool
-local open = {}          -- the open flyout: key, button, direction
+local open = {}          -- the open flyout: key, button, direction, crosses (it stands over the header)
 local hovered = {}       -- the frames the pointer is over (button, flyout, its slots)
 local closeTimer
 local MOUSE_DOWN = "GLOBAL_MOUSE_DOWN"   -- heard only while the flyout is open (frame-layering-§4)
@@ -166,13 +170,26 @@ local function count(path, fallback) return math.max(1, math.floor(tonumber(NS.G
 -- The flyout's scale (bar.flyScale), at least a little above 0.
 local function flyScale() return math.max(0.05, tonumber(NS.GetSetting("bar.flyScale")) or 1) end
 
--- The flyout on `btn` at bar.flyGap, past the button's label when the flyout opens over its side. The
+-- How far above `btn` the bar's top edge is, for a flyout opening up from the top row with the header on
+-- (the header, the padding and a label over the button); 0 otherwise.
+local function headerGap(btn, dir, look)
+    local header = NS.MatsBarHeader.Height()
+    if dir ~= "up" or header == 0 then return 0 end
+    local _, y = NS.MatsBar.PlaceOf(btn)
+    if not y or y > header + (look.labelAbove and look.labelH or 0) then return 0 end
+    return look.pad + y
+end
+
+-- The flyout on `btn` at bar.flyGap, past the button's label when the flyout opens over its side, or past
+-- the header (headerGap, the label in it). The
 -- offsets are given in the flyout's own scaled space, so they are divided by its scale: the gap and the
 -- label's clearance stay in the bar's pixels at any Flyout scale.
 local function anchor(btn, dir, look)
     local a = ANCHOR[dir]
     local over = (dir == "down" and not look.labelAbove) or (dir == "up" and look.labelAbove)
-    local drop = over and look.labelH or 0
+    local clear = headerGap(btn, dir, look)
+    open.crosses = clear > 0
+    local drop = clear > 0 and clear or over and look.labelH or 0
     local gap = tonumber(NS.GetSetting("bar.flyGap")) or BAR.FLY_GAP
     local s = flyScale()
     fly:ClearAllPoints()
@@ -258,12 +275,14 @@ function BL.Close()
     NS.MatsBar.UpdateFade()
 end
 
---- GLOBAL_MOUSE_DOWN while the flyout is open: a press anywhere but the flyout (its slots inside it)
---- and its own category button closes it. That button's press is its toggle's to handle; there is
---- no full-screen click catcher (frame-layering-§4).
+--- GLOBAL_MOUSE_DOWN while the flyout is open: a press anywhere but the flyout (its slots inside it),
+--- its own category button and the header's switch closes it. That button's press is its toggle's to
+--- handle, and the switch re-counts the open flyout (modules/MatsBarHeader.lua); there is no
+--- full-screen click catcher (frame-layering-§4).
 function BL.OutsidePress()
     if not (open.key and fly and fly:IsShown()) then return end
     if fly:IsMouseOver() or (open.button and open.button:IsMouseOver()) then return end
+    if NS.MatsBarHeader.IsOver() then return end
     BL.Close()
 end
 
@@ -274,7 +293,7 @@ function BL.Toggle(btn, cat)
 end
 
 --- The pointer entered (`on`) or left a button, the flyout or one of its slots. With bar.flyout
---- "hover", the flyout closes bar.flyCloseDelay seconds after the pointer is over none of them.
+--- "hover", the flyout closes bar.flyCloseDelay seconds after the pointer is over none of them (THE HEADER).
 function BL.Hover(f, on)
     NS.MatsBar.UpdateFade()
     if on then
@@ -285,10 +304,12 @@ function BL.Hover(f, on)
     hovered[f] = nil
     if NS.GetSetting("bar.flyout") == "click" or next(hovered) ~= nil or not open.key then return end
     cancelClose()
+    local delay = tonumber(NS.GetSetting("bar.flyCloseDelay")) or BAR.FLY_GRACE
+    if open.crosses then delay = math.max(delay, BAR.FLY_GRACE) end
     closeTimer = NS.addon:ScheduleTimer(function()
         closeTimer = nil
         if next(hovered) == nil then BL.Close() end
-    end, tonumber(NS.GetSetting("bar.flyCloseDelay")) or BAR.FLY_GRACE)
+    end, delay)
 end
 
 --- After a rebuild: re-open the open flyout on its category's new button, or close it.

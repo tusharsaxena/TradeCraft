@@ -155,6 +155,10 @@ C.CARD = { SECTION_GAP = 8, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF = 
            HEAD_H = 52, ICON = 44, ICON_GAP = 10, HEAD_TITLE_H = 16, HEAD_SUB_H = 12, HEAD_SUB_GAP = 2,
            YOU_ROW = 12, BAND_H = 22, ROW_H = 20, PAD = 6 }
 
+-- Who teaches a recipe (modules/RecipeTaught.lua, TradeCraft#8): how many of a pattern's drops are ranked
+-- by distance, the likeliest first (a world drop has hundreds), and how many names the tooltip lists.
+C.TAUGHT = { RANK_MAX = 40, TIP_ROWS = 8 }
+
 -- The reagent card's list (modules/TreeCardList.lua, round 3 R3): its rows' height, the tab strip's
 -- height and each tab's width, the column header's height, the Sources columns (Zone, Chance) and the
 -- Used in columns (Uses, Status, Can), the footer's height, the rows the list keeps at least (a pane
@@ -218,6 +222,7 @@ C.MATS_BAR = {
     FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72, ZOOM = 8,
     CUSTOM_MAX = 12, NAME_MAX = 24, HINT_H = 20, HINT_INSET = 8,
+    HEADER_H = 24,   -- the header strip over both layouts (modules/MatsBarHeader.lua, MH-01)
     TOTAL_SIZE = 10, AWAY_SHADE = 0.6, AWAY_TEXT = "tc.matsAway",
     FONT_PICK = "Ka0s Prototype", FLAGS_FROM_SKIN = "@skin", NUDGE = 20, BG_INSET = 2,
 }

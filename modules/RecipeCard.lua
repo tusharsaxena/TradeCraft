@@ -11,6 +11,8 @@ local _, NS = ...
 -- and the cost table: each reagent priced vendor first, then auction (NS.Prices.Unit), the total of the
 -- priced ones, and the sell and auction lines with their profit per craft and per skill-up.
 --
+-- WHO TEACHES IT (`taught`, TradeCraft#8): NS.RecipeTaught's answer, nil for a recipe the character knows.
+--
 -- PROFIT is withheld while any reagent is unpriced (`partial`): a profit over a total that leaves a
 -- reagent out would overstate it. Profit per skill-up is profit / chance for a chance above 0; with
 -- no chance (no thresholds, no skill, or a skill still below orange: the recipe cannot be learned
@@ -256,6 +258,20 @@ local function costs(card, facts)
     return k
 end
 
+-- Who teaches the recipe, nil when it is learned. The teaching items' names the client has not cached
+-- are asked for, as a made item is (see LATE DATA).
+local function taughtBy(card)
+    local t = NS.RecipeTaught.Get(card.recipeID)
+    if not t then return nil end
+    for _, id in ipairs(t.others or { t.itemID }) do
+        if Compat.ItemName(id) == nil then
+            card.waiting[#card.waiting + 1] = id
+            NS.TreeModel:Request(id)
+        end
+    end
+    return t
+end
+
 -- NS.Craft's crafts now, and what sub-crafts add on top (Possible - now).
 local function crafts(recipeID)
     local e = NS.Craft:Evaluate(recipeID)
@@ -308,7 +324,7 @@ function RC.Profit(recipeID)
 end
 
 --- The recipe card for `recipeID` (see the header): { recipeID, name, made, madeMin, craftNow,
---- afterSub, thresholds, skill, chance, sources, costs, waiting }.
+--- afterSub, taught, thresholds, skill, chance, sources, costs, waiting }.
 --- @param recipeID number
 --- @return table
 function RC.Recipe(recipeID)
@@ -317,6 +333,7 @@ function RC.Recipe(recipeID)
                    name = facts and facts.name or L["Recipe %d"]:format(recipeID),
                    made = facts and facts.made, madeMin = math.max(1, tonumber(facts and facts.madeMin) or 1) }
     card.craftNow, card.afterSub = crafts(recipeID)
+    card.taught = taughtBy(card)
     local t = Compat.RecipeSkillThresholds(recipeID)
     card.thresholds, card.skill = t, Compat.ProfessionSkill(recipeID)
     local learnable = t and card.skill and card.skill >= t.orange

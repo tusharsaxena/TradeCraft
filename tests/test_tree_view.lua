@@ -335,6 +335,7 @@ test("tree view: a recipe root's craft counts lead its card, not the one-line st
     -- not under the recipe card's name (v0.2.0's M5)
     local c = setup()
     local NS, L = c.NS, c.NS.L
+    c.learn(I.dagger)   -- one not learned says so first (tests/test_recipe_card_taught.lua)
     NS.RecipeTree.ShowRecipe(I.dagger)
     local view = NS.RecipeTree.View()
     -- round 3 R1: the name and the craft counts are the card's icon header, over its line list

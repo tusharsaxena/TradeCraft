@@ -137,7 +137,8 @@ the same tail.
     color (`bar.backdropColorFromSkin`) on the next line, Bar border (`bar.border`, alone on its line),
     Border color (`bar.borderColor`) beside its Use class color (`bar.borderColorClassColor`), its Use
     the skin's color (`bar.borderColorFromSkin`) on the next line, Border thickness (px, 0 = the skin's)
-    (`bar.borderSize`, 0 to 8; 0 follows the skin's bar border). Each swatch opens its own line
+    (`bar.borderSize`, 0 to 8; 0 follows the skin's bar border), and Show header (`bar.header`, on: the
+    title strip with the Character and Account switch, MH-01). Each swatch opens its own line
     (`startsLine`), its Use class color immediately to its right (options-ui-§17, LibKa0s#135 S-2):
     off by default, the player's class (the bar is no unit's), first ahead of the skin's color, the
     swatch's opacity kept and the swatch never dimmed by it.
@@ -197,7 +198,8 @@ the same tail.
   - *Locations* (first; the account-wide mats bar, 2026-12-24,
     [the design](superpowers/specs/2026-12-24-matsbar-account-design.md)): Count the whole account
     (`bar.account`, default on; its tooltip says it adds the bank, mail, auctions and alts with the
-    account total in each slot's corner, and needs Loot History or Syndicator), then a one-line help
+    account total in each slot's corner, and needs Loot History or Syndicator; the bar header's
+    Character and Account switch writes it too), then a one-line help
     (a tick counts a location, the handle sets the priority, mail and auctions count as of each
     character's last visit), then a drag list with one row per location in the order the bar ranks
     them (`NS.MatsBar.Locations`): Bags, Bank, Mail, Auctions (this character), then Alts' bags,

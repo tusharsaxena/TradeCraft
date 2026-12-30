@@ -135,6 +135,10 @@ modules\TreeNav.lua
 # the window redo's R2) are conventional, read by the Recipe tree at call time; so are NS.ReagentCard (the
 # reagent card's Sources and Used in models) and NS.TreeCardList (their tabbed list; round 3 R3).
 modules\RecipeCard.lua
+# LOAD-BEARING: NS.RecipeTaught (who teaches an unlearned recipe, TB-01) takes a bus target and appends an
+# NS.FEATURE_EVENTS row, its handler on NS.addon and a stand-down step at FILE SCOPE, so it follows
+# core\Bus.lua and core\TradeCraft.lua; the recipe card reads it at call time.
+modules\RecipeTaught.lua
 modules\ReagentCard.lua
 modules\TreeCardList.lua
 modules\TreeCardBar.lua
@@ -164,6 +168,9 @@ modules\MatsBarSlot.lua
 # Conventional: the bar layout and its flyout, and the grid layout; NS.MatsBar calls them at call time.
 modules\MatsBarBar.lua
 modules\MatsBarGrid.lua
+# Conventional: NS.MatsBarHeader (the bar's header and its Character | Account switch, MH-01), built on first
+# need by the bar at call time.
+modules\MatsBarHeader.lua
 # The extras (the plan's M7). Conventional: each appends stand-down and stand-up steps, NS.FEATURE_EVENTS
 # rows and handlers on NS.addon, or a bus target, at FILE SCOPE (after core\Bus.lua and
 # core\TradeCraft.lua, as every module here is), and reads the data core and the Recipe tree's model at

@@ -145,6 +145,25 @@ test("test mode: the recipe card shows the sample card, with its bar", function(
     NS.ToggleTestMode()
 end)
 
+test("test mode: the sample card names real trainers, read from no live source and with no waypoint", function()
+    -- red under: the sample's Taught by from the live model, or a row that sets a waypoint
+    local NS = T.enableAddon()
+    local L = NS.L
+    NS.RecipeTaught.Get = function() error("a live read in test mode") end
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    local es = NS.TreeCard.Entries(view)
+    assertEqual(es[1].text, L["Taught by"])
+    assertEqual(es[2].text, "Lilliam Sparkspindle")
+    assertEqual(es[2].right, "Stormwind City \194\183 +2 more")
+    assertEqual(es[2].src, nil, "not a waypoint")
+    assertEqual(es[2].tip.lines[1], "Engineering 105")
+    assertEqual(es[2].tip.lines[3].left, "Springspindle Fizzlegear")
+    assertEqual(es[2].tip.lines[4].left, "Buzzek Bracketswing")
+    assertEqual(NS.TreeCard.HeadLines(view)[2]:find(L["Not learned"], 1, true), 1)
+    NS.ToggleTestMode()
+end)
+
 test("test mode: the tracker shows the mockup's sample under its strip, and off takes it down", function()
     -- red under: a tracker with nothing tracked staying hidden in test mode (preview-mode: every
     -- positionable display), no strip, or the sample left up after test mode ends

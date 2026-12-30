@@ -194,12 +194,16 @@ Kit.run{
         -- the recipe card and its prices (v0.2.0's M5)
         "test_recipe_card",
         "test_recipe_card_layout",
+        -- who teaches an unlearned recipe (TB-01, TradeCraft#8)
+        "test_recipe_taught",
+        "test_recipe_card_taught",
         "test_reagent_card",
         "test_prices",
         "test_matsbar",
         "test_matsbar_layout",
         "test_matsbar_look",
         "test_matsbar_items",
+        "test_matsbar_header",
         -- game icon art cropped 0.08 through the library (IR-R-TradeCraft, skinning-§11)
         "test_icon_crop",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker

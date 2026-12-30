@@ -15,7 +15,7 @@ where do I get it, and what mats am I holding?
   its right pane is the recipe card (v0.2.0): the skill bar and thresholds, the skill-up chance, the
   gathered reagents' sources, and a cost table priced from vendors and, when Auctionator is loaded,
   its auction prices, with the profit per craft; a reagent row shows the
-  reagent card;
+  reagent card; a recipe not learned yet also says who teaches it and where (TradeCraft#8);
 - where a mat is used (round 3): the reagent card's Used in tab, and the mat view (a mats-bar slot's
   click, a row's Ctrl-click and the row menu, which also offers Show in Professions); v0.2.0's
   separate used-in tree window retired in round 3 R4;
@@ -23,7 +23,8 @@ where do I get it, and what mats am I holding?
   items, or a grid of them, in ConsumableMaster's macro-bar look, each slot showing the game's item
   tooltip; with Ka0s Loot History or Syndicator, the mats the account holds elsewhere too (the bank,
   mail, auctions and alts, picked and ordered by a Locations list), each slot showing its bags count
-  and the account total (the account-wide design, 2026-12-24);
+  and the account total (the account-wide design, 2026-12-24), with a header on the bar to switch
+  between this character's bags and the account (TradeCraft#7);
 - item tooltip lines, a vendor shopping list that buys only on a click, and a craft tracker;
 - test mode, skins, the probe, diagnostics and the perf harness.
 

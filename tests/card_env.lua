@@ -5,6 +5,8 @@
 --
 --   local K = dofile("tests/card_env.lua")
 --   local c, P = K.setup(opts)   -- K.PRICED, K.stubSkill(NS, t, skill), K.entries(NS), ...
+-- The invented recipes are learned (`opts.unlearned` leaves them out), so their cards carry no Taught by
+-- section: tests/test_recipe_card_taught.lua holds that.
 local T = _G.TC_TEST
 local Core = dofile("tests/datacore_env.lua")
 local Env = dofile("tests/tree_env.lua")
@@ -48,6 +50,7 @@ local function setup(opts)
     -- ForeverDB loaded up front, as the scheduler's idle load leaves it (the tree's first open only
     -- asks for it since PL-R-TradeCraft SCHED); `opts.noFdb` leaves it unloaded.
     if not opts.noFdb then c.NS.ForeverDB.Available() end
+    if not opts.unlearned then c.learn(PRICED, PARTIAL, TAILOR, BARE, GREEN, MIXED, DEGEN, INVERT) end
     c.m.C_TradeSkillUI = c.m.C_TradeSkillUI or {}
     local name = c.m.C_Item.GetItemNameByID
     c.m.C_Item.GetItemNameByID = function(id)

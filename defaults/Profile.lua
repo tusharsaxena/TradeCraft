@@ -109,6 +109,7 @@ NS.defaults = {
             backdrop = true, backdropColor = { 0, 0, 0, 0.5 }, backdropColorClassColor = false, backdropColorFromSkin = true,
             border = true, borderColor = { 0, 0, 0, 1 }, borderColorClassColor = false, borderColorFromSkin = true,
             borderSize = 0,
+            header = true,
             flyOwnLook = false,
             flyBackdrop = true, flyBackdropColor = { 0, 0, 0, 0.5 }, flyBackdropColorClassColor = false,
             flyBackdropColorFromSkin = true,

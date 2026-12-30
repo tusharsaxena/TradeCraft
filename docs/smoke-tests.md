@@ -15,8 +15,8 @@ free number in its theme, and a retired number is never reused.
 | TREE-1..37 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33); minimize while floating, Hide details / Show details (TREE-34); round 9: the Add to buttons' names and widths (TREE-35) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
-| CARD-1..22 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20); one row a kind of node (CARD-21); a node's required skill from ForeverDB (CARD-22) |
-| BAR-1..47 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46); the stacked counters, the count over "/total" (BAR-47) |
+| CARD-1..27 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20); one row a kind of node (CARD-21); a node's required skill from ForeverDB (CARD-22); Taught by for a trainer, a pattern, a known recipe, none recorded, and its waypoint (CARD-23..27) |
+| BAR-1..53 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46); the stacked counters, the count over "/total" (BAR-47); the header and its Character and Account switch: both layouts, a narrow bar, unlocked and Show header, the skins, the data addon, combat and a reload (BAR-48..53) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
@@ -26,7 +26,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..10 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10) |
+| TEST-1..11 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10); the header's switch and Taught by in test mode (TEST-11) |
 | DIAG-1..7 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -667,6 +667,35 @@ plan's M4, and CARD with its M5.
   the stack returns without a `/reload`. Bags count > Gray a 0 held only elsewhere (unticked, dimmed
   while the account mode is off) → tick it → the away `0`s turn gray, their icons unchanged; untick →
   white again. `/reload` → as left. No Lua error. Result: pass (owner, WoW Forever, 2026-12-24).
+- **BAR-48. The header in both layouts** (TradeCraft#7; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md)).
+  With Loot History enabled and mats in your bags and bank → a thin strip sits on top of the bar, `Mats` at its left
+  and `Character` and `Account` at its right, Account lit. Click Character → the counts drop to your bags alone, no
+  `/total`, and Character lights; Mats bar > Items > Count the whole account is unticked. Click Account → the
+  totals return and the box is ticked. Click the lit side → nothing moves. Point at each side → a tooltip titled with its
+  word. Layout Grid → the same strip over the rows. Bar grows Up, Left and Down → the strip stays on top.
+  **Fail:** a slot under the strip, a cut word, or a Lua error. Result: pass (owner-marked 2026-12-30)
+- **BAR-49. One icon wide** (TradeCraft#7). Mats bar > Layout: Bar grows Down, Icon size 24, Spacing and Padding
+  at their least → the title and words give way to a person icon and a group icon, side by side inside the bar's
+  edge. Click each → the bar switches. Point at each → the tooltip's title is Character or Account. Raise Icon
+  size and set Bar grows Right a step at a time → the words come back first, then `Mats`. Put the settings back.
+  **Fail:** an icon past the bar's edge, or a side that cannot be clicked. Result: pass (owner-marked 2026-12-30)
+- **BAR-50. Unlocked, and Show header** (TradeCraft#7). `/tc unlock` → the drag strip docks above the bar and the header
+  stays inside it. Drag by the header, beside the switch → the bar moves; `/tc lock`, drag there again → it does not. Mats bar >
+  Look > Show header off → the strip goes and the bar is as it was before the header, 24 px shorter; on → back. Set the bar to
+  fade → the header fades with it, and pointing at the switch brings the bar back. Result: pass (owner-marked 2026-12-30)
+- **BAR-51. Every skin** (TradeCraft#7). `/tc skin`, hover each skin in turn → the strip takes the skin's title bar
+  color with a line under it, the lit side is easy to tell from the other, and both words read clearly inside the bar's
+  border. Close the picker without Apply. Tick Ignore fonts on the General page → `Mats` and the words change face with the counts. Untick it again. Result: pass (owner-marked 2026-12-30)
+- **BAR-52. With and without a data addon** (TradeCraft#7). With Account lit, disable Loot History and Syndicator and
+  `/reload` → Character is lit, Account is grayed out, and its tooltip names both addons; clicking it does nothing. Enable
+  one again and `/reload` → Account is lit without a click. Pick Character with no mats in your bags (all of them in the
+  bank) → the header stays up alone; click Account → the mats come back. Result: pass (owner-marked 2026-12-30)
+- **BAR-53. In combat, and across a reload** (TradeCraft#7). Bar locked, Opens on Click, click a category to open its flyout,
+  then start a fight → click Character, then Account → the bar and the open flyout follow each time, the flyout does not
+  close, and there is no error or blocked-action message. After the fight pick Character, `/reload` → Character is still
+  lit. With the bar low on the screen, open the flyout of the category under the switch → it stands above the header, and the
+  switch can be clicked. Set Opens on Hover and Close after leaving to 0, point at that category and move straight up → the
+  flyout is still open when the pointer reaches it. Result: pass (owner-marked 2026-12-30)
 
 ## Mats tree
 
@@ -872,6 +901,26 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   the game's own tooltip asks for on that node in the world. A node whose skill is not known reads its kind and zone
   alone. The mat's badge in the left pane says Gathered. **Fail:** `Herbalism 0` or `Mining 0`, a skill that differs
   from the game's, an herb or ore badged Vendor or unknown, or a Lua error. Result:
+- **CARD-23. Taught by, a trainer** (TradeCraft#8; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md)).
+  With ForeverDB loaded, open a profession once, then select a recipe you have not learned that a trainer teaches →
+  the card's sub-line starts `Not learned`, and its first section is `Taught by`: one row with the nearest
+  trainer, its zone and `+N more` when there are more. Point at the row → the profession and the skill needed
+  (such as `Engineering 105`), up to eight trainers with their zones, nearest first, then `and N more`. None is of the
+  other faction. Leave the card open and travel to another zone → the row changes to the nearest from there. Open the card of a recipe with many trainers
+  while on a continent that has none → a trainer is still named, with no stutter. Result: pass (owner-marked 2026-12-30)
+- **CARD-24. Taught by, a pattern** (TradeCraft#8). Select an unlearned recipe that only an item teaches → the row names
+  the item, then its best source and zone, a vendor before a drop. The tooltip says `vendor` or `drop` beside
+  each zone, names no one twice, and has no vendor of the other faction. Recipe: Lesser Stoneshield Potion (Alchemy) → `Liquid
+  Stone` and `quest`, and no waypoint on a click. A recipe that a trainer and an item both teach names the trainer, and its tooltip ends with `Also
+  taught by` and the item. Result: pass (owner-marked 2026-12-30)
+- **CARD-25. A known recipe, and learning one** (TradeCraft#8). Select a recipe you know → no `Taught by` and no `Not
+  learned`. Keep an unlearned recipe's card open and learn it from a trainer or its item → with the profession open, both go
+  without a reload. Result: pass (owner-marked 2026-12-30)
+- **CARD-26. None recorded, and before ForeverDB loads** (TradeCraft#8). Select an unlearned recipe with no recorded trainer or item →
+  `A trainer` and `none recorded`, and no waypoint on a click. With ForeverDB disabled, `/reload` and select an unlearned
+  recipe → the pattern's name or `A trainer`, with `Source needs ForeverDB`. Enable it again. Result: pass (owner-marked 2026-12-30)
+- **CARD-27. Its waypoint** (TradeCraft#8). Click a Taught by row → a waypoint to the trainer or source named, through the
+  provider Show waypoints with picks, and one chat line. Follow it → the trainer is there and teaches the recipe. Result: pass (owner-marked 2026-12-30)
 
 ## Probe
 
@@ -1322,6 +1371,10 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Kingsblood moves before Wild Steelbloom in Herb's flyout. Put the order back and untick *Bank* → Wild Steelbloom leaves
   and Peacebloom reads `14` over `/14`. Tick *Bank* again; the sample is back as TEST-9 shows it. `/tc test` off. No Lua
   error. Result: ruled passed (owner, 2026-12-26)
+- **TEST-11. The header and Taught by in test mode** (TradeCraft#7, TradeCraft#8). `/tc test` → the sample bar has the header, and
+  its switch flips the sample between bags and account counts, with no Loot History or Syndicator too. The sample recipe
+  card reads `Not learned` and has a `Taught by` row, Lilliam Sparkspindle, Stormwind City, `+2 more`; its tooltip lists three trainers,
+  and a click sets no waypoint. Put the switch back as it was (it is your own setting). `/tc test` off. Result: pass (owner-marked 2026-12-30)
 
 ## Diagnostics
 
@@ -1782,6 +1835,7 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | FADE-8, FADE-9 | RV-TC (2026-12-28, LibKa0s v1.148.0; `docs/revendor/2026-12-28-v1.148.0/`, Ka0sAddonsCommonTasks `docs/2026-12-28-ISSUE_BATCH/`) | FADE-8 (Tool window scale) and FADE-9 (the default a composed row's tooltip says) are new; each owes a sign-off |
 | CARD-21, BADGES-10, WAY-8, TOOLTIP-7 | TC-144 (2026-12-28, LibKa0s#144, branch `feat/2026-12-28-issue-batch`) | the merged node rows, the vein names outside the curated list, the nearest spawn over every id and the shared chance words have only the kit's invented fixture and the headless suite behind them; each owes a sign-off |
 | FADE-10, CARD-22 | R2-TC (2026-12-29, LibKa0s v1.149.0; `docs/revendor/2026-12-29-v1.149.0/`, Ka0sAddonsCommonTasks `docs/2026-12-29-ISSUE_BATCH_2/`) | FADE-10 (the windows Tool window scale's tooltip names) and CARD-22 (a node's kind and skill read from ForeverDB by its object id) are new; each owes a sign-off |
+| BAR-48..53, CARD-23..27, TEST-11 | the mats bar's header and Taught by (2026-12-30, MH-01, TB-01 and TB-02; TradeCraft#7 and #8; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md), branch `feat/2026-12-30-matsbar-header-trainers`) | all are new: the header's fit and look on the client's own fonts and skins, the switch in combat, `UnitFactionGroup`, ForeverDB's trainers and their positions, and the section going when a recipe is learned have only the headless suite behind them; each owes a sign-off |
 
 ## Release load check
 

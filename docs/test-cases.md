@@ -568,6 +568,40 @@ Total.
 - recipe card: every section head and row explains itself in a tooltip on hover
 - recipe card: the header's craft counts and the action buttons explain themselves on hover
 
+### test_recipe_taught.lua (15)
+
+- recipe taught: a recipe the character knows has no answer, nor has one nothing records
+- recipe taught: a trainer recipe lists its trainers nearest first, the other faction's left out, both sides' and unknown ones kept
+- recipe taught: every trainer the other faction's reads none recorded
+- recipe taught: a pattern sold and dropped lists its vendors first, then the drops
+- recipe taught: a pattern nothing sells or drops keeps its item and reads none
+- recipe taught: of several patterns the item is the one with the best source
+- recipe taught: a recipe a trainer and a pattern both teach is the trainer's, the pattern beside it
+- recipe taught: no item and no ForeverDB row is a trainer's, none recorded
+- recipe taught: before ForeverDB loads it reads loading and loads nothing, and the answer comes once it did
+- recipe taught: an answer is kept until the zone, the recipes known, ForeverDB or the stand-down move it
+- recipe taught: only a world drop's likeliest sources are ranked, and every one is counted
+- waypoint: Rank orders by distance, then far, then unplaced, ties as given, on one read of the player
+- recipe taught: a vendor ForeverDB also lists as a drop is one source, the vendor (REV-FIX)
+- recipe taught: a vendor of the other faction alone is left out, its drop row with it (REV-FIX)
+- recipe taught: a pattern with no other source names the quests that reward it (REV-FIX)
+
+### test_recipe_card_taught.lua (13)
+
+- taught by: a trainer recipe names the nearest trainer, its zone and how many more
+- taught by: a trainer recipe with no trainer recorded says so
+- taught by: a pattern recipe names the pattern, its best source and the zone
+- taught by: before ForeverDB is readable the row says why there is no name yet, and nothing loads
+- taught by: the tooltip has the profession and skill, eight names with their zones, and how many are left
+- taught by: the tooltip says how a pattern comes, and lists the pattern of a recipe a trainer teaches
+- taught by: a recipe the character knows has no section and no Not learned
+- taught by: learning the recipe takes the section and Not learned off the open card (Review Focus 5)
+- taught by: 25 trainers on another continent still name one, and a second paint reads no spot (Review Focus 4)
+- taught by: a click on the row sets a waypoint to the trainer named, and a row with no position sets none
+- taught by: a pattern the client has not cached is asked for, and its name repaints the row
+- taught by: a pattern from a quest names the quest and says so, with no waypoint (REV-FIX)
+- taught by: a zone change names the nearest from there on a card left open (REV-FIX)
+
 ### test_reagent_card.lua (17)
 
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
@@ -737,6 +771,31 @@ Total.
 - locations list: in combat a move and a box write nothing
 - locations list: rows dim while the account count is inactive, and the tooltip says why
 - locations list: the page's Park parks the list's host with the Order tab's
+
+### test_matsbar_header.lua (22)
+
+- mats bar header: on, the slots sit 24 px lower and the bar is 24 px taller; off, sizes and places are the old ones, in both layouts
+- mats bar header: the header off, the bar never narrower than its own layout
+- mats bar header: a pick writes bar.account through the seam and the lit side follows; the lit side writes nothing
+- mats bar header: with no data addon Account is disabled, writes nothing and names the two addons
+- mats bar header: a data addon that goes away lights Character and dims Account, the saved setting untouched (Review Focus 2)
+- mats bar header: in character mode a data addon that comes or goes relights the switch with no walk of the account
+- mats bar header: a source that cannot list the account leaves Character lit
+- mats bar header: wide shows the title and the words, narrower the words alone, one 24 px icon the icons, and both sides still take a click (Review Focus 1)
+- mats bar header: the empty list's hint line and an empty unlocked bar clear the header
+- mats bar header: picking Character with empty bags keeps the header up, so the switch can go back
+- mats bar header: it draws under every skin, its colors the skin's, and a skin switch repaints it
+- mats bar header: its strings take the HUD face, so Ignore fonts covers them, and a plain repaint sets none
+- mats bar header: test mode's switch flips the sample, with no data addon
+- mats bar header: a recount in place leaves it alone, and it is one frame for good
+- mats bar header: stood down, a pick writes nothing
+- mats bar header: a click on the switch in combat with a flyout open raises nothing, and the flyout follows the new counts (Review Focus 3)
+- mats bar header: the strip takes no mouse, and a side under the pointer holds the bar's fade
+- mats bar header: the bar's edge sets how far in it sits
+- mats bar settings: Show header closes Look > Backdrop and border, on by default, dimmed while the bar is off, and reaches the bar at once
+- mats bar header: a flyout opening up from the top row clears the header, so the switch stays in reach (REV-FIX)
+- mats bar header: the hover close waits long enough to cross the header, whatever the delay is set to (REV-FIX)
+- mats bar header: a data addon that cannot list the account leaves Account disabled in character mode too (REV-FIX)
 
 ### test_icon_crop.lua (6)
 
@@ -964,7 +1023,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (32)
+### test_test_mode.lua (33)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -974,6 +1033,7 @@ Total.
 - test mode: the bar sample is the mockup's mats, in the default category order under the default setting
 - test mode: the tree sample is the mockup's Bronze Tube x3
 - test mode: the recipe card shows the sample card, with its bar
+- test mode: the sample card names real trainers, read from no live source and with no waypoint
 - test mode: the tracker shows the mockup's sample under its strip, and off takes it down
 - test mode: the tracker's close mark and /tc track leave the sample alone
 - test mode: a sample item's tooltip block reads the mockup's lines
@@ -1265,12 +1325,15 @@ Total.
 | test_tree_nav.lua | 23 |
 | test_recipe_card.lua | 28 |
 | test_recipe_card_layout.lua | 25 |
+| test_recipe_taught.lua | 15 |
+| test_recipe_card_taught.lua | 13 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
 | test_matsbar.lua | 47 |
 | test_matsbar_layout.lua | 20 |
 | test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
+| test_matsbar_header.lua | 22 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 20 |
 | test_tooltip.lua | 26 |
@@ -1281,7 +1344,7 @@ Total.
 | test_minimize.lua | 21 |
 | test_fade.lua | 14 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 32 |
+| test_test_mode.lua | 33 |
 | test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
@@ -1304,4 +1367,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1034** |
+| **Total** | **1085** |

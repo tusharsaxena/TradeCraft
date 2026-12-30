@@ -834,6 +834,14 @@ function TV.QueueDetail(view)
     end, 0)
 end
 
+--- QueueDetail on each open view whose card has a Taught by section (`view.cardTaught`, set as the card is
+--- built): the player's zone changed, so another teacher may be the nearest.
+function TV.QueueTaught()
+    for _, v in ipairs(views) do
+        if v.cardTaught and v:IsOpen() then TV.QueueDetail(v) end
+    end
+end
+
 --- Repaint `view`'s detail pane once on `itemID`'s ITEM_DATA_LOAD_RESULT (the detail painter is
 --- waiting on it). The set is the view's (`view.cardWaiting`); a Select of another row, a rebuild, a
 --- sample or a clear drops it, and the next card build sets it again.

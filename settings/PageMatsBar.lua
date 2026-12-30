@@ -11,8 +11,8 @@ local addonName, NS = ...
 --            grow, its column and rows, sort, scale, gap and close delay); the wrap rows and the
 --            flyout are hidden under the grid, the grid's sort under the bar (options-ui-§22)
 --   Look     backdrop and border (each on or off, a color with its Use the skin's color companion,
---            the thickness), the flyout's own backdrop and border (ML-03: a switch, then the same
---            block over bar.fly*), the slots (the edge's color source, the shared slot look: a composed
+--            the thickness) and Show header (TradeCraft#7), the flyout's own backdrop and border
+--            (ML-03: a switch, then the same block over bar.fly*), the slots (the edge's color source, the shared slot look: a composed
 --            Border block and background pair (ML-02), zoom, Show counts, labels, the category
 --            accents), then the Bags count and the Account total, each a composed Font block and its
 --            place (ML-01)
@@ -226,6 +226,10 @@ local function borderRows(on)
         edge = L["Bar border"],
         edgeTip = L["Draw an edge around the bar and its flyouts. A skin with a border style of its own draws it while Border thickness is 0."],
     })
+    -- the bar's header (TradeCraft#7): one row, so it closes the bar's own subsection (options-ui-§7)
+    M.bool("bar.header", P.bar.header, L["Show header"],
+        L["Put a title strip on top of the bar, with a switch between this character's bags and the whole account."],
+        M.with(on, { subgroup = BORDER_SUB, disabledIf = offOr(), solo = true }))
 end
 
 -- The flyout's own look (ML-03, docs/superpowers/specs/2026-12-24-matsbar-look-design.md): a switch,

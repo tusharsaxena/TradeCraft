@@ -103,7 +103,9 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
   v0.2.0 audit, TC-13). Re-check at every re-vendor of LibKa0s: a placer that keeps its record in a
   weak-keyed table retires this note (to be raised with LibKa0s by the owner). GameTooltip is not
   protected, so it opens in combat; the block keeps its own combat rule. The mats bar's flyout opens on a hover out
-  of combat only, and its slots, like the bar's, are plain buttons.
+  of combat only, and its slots, like the bar's, are plain buttons. So are the two sides of the bar
+  header's switch (`modules/MatsBarHeader.lua`): they write one of our settings and lay our own frames
+  again, so the switch works in combat.
 - `BuyMerchantItem` (the shopping window, M7) runs only inside its Buy button's OnClick, never in
   combat, once per ticked row of a snapshot (never more calls than ticked rows), each after the
   merchant slot is read again, for min(n, stock, the most one purchase takes). Nothing else buys.

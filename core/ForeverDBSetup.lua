@@ -10,7 +10,7 @@ local _, NS = ...
 -- combat, never at login (clients-§11).
 --
 -- The library-absent stand-in answers the all-absent values of the library's own *Degradation*
--- section (docs/api/ForeverDB/version-12.5.3.1.1.1-docs.md), member for member (minor 2's list members answer
+-- section (docs/api/ForeverDB/version-12.6.3.1.1.2-docs.md), member for member (minor 2's list members answer
 -- `{}`, as the live ones do when ForeverDB is unavailable), so the card simply shows no
 -- sources: tests/test_surface_parity.lua holds it to the live surface, and its answers to the documented
 -- ones (the kit's assertDegradation).
@@ -92,4 +92,6 @@ NS.ForeverDB = FDB or {
     IsTestSource      = function() return false end,
     ChanceText        = none,
     UseIndexStore     = none,
+    -- 12.6.3.1.1.2 (LibKa0s v1.150.0, TradeCraft#8): who and what teaches a recipe.
+    RecipeTaught      = none,
 }
