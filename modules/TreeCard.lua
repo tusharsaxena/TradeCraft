@@ -199,6 +199,12 @@ local function taughtTip(t, src)
     return { title = L["Taught by"], lines = lines }
 end
 
+-- A pattern source's zone; a quest has none, so its word says what the name is.
+local function whereOf(r)
+    if r.how == "quest" then return TAUGHT_HOW.quest end
+    return r.zone
+end
+
 -- Who teaches a recipe not learned yet (`t`, NS.RecipeTaught's answer or test mode's sample), one row.
 local function taughtLines(out, t)
     if not t then return end
@@ -207,8 +213,7 @@ local function taughtLines(out, t)
     local more = #t.rows > 1 and L["+%d more"]:format(#t.rows - 1) or nil
     if t.kind == "item" then
         name = itemName(t.itemID)
-        -- a quest has no zone: the word says what the name is
-        right = first and dotted(first.name, first.zone or first.how == "quest" and L["quest"] or nil, more)
+        right = first and dotted(first.name, whereOf(first), more)
     else
         name = first and first.name or L["A trainer"]
         right = first and dotted(first.zone, more)
