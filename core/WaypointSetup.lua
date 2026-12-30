@@ -13,6 +13,8 @@ local addonName, NS = ...
 -- player's position unknown) the first spot of the lowest map id answers, flagged `far`, and the
 -- arrow shows its label with no distance.
 --
+-- Rank places several sources the same way, nearest first, on one read of where the player is (TB-01).
+--
 -- THE ARROW is the library's, built on the first target (no frame before), with this addon as its
 -- skin owner and its words through NS.L. A drag lasts the session (the arrow's own lock and Reset
 -- position live on its right-click menu). The stand-down suspends it, forgetting the target; the
@@ -81,7 +83,7 @@ function W.ProviderLabel(provider)
 end
 
 -- The Spots kind each source kind stands as; a container is an item and stands nowhere.
-local SPOT_KIND = { drop = "npc", vendor = "npc", skinning = "npc", object = "object" }
+local SPOT_KIND = { drop = "npc", vendor = "npc", skinning = "npc", trainer = "npc", object = "object" }
 
 -- Append `id`'s points to `byMap` ({ [mapID] = { points } }), naming each new map in `maps`.
 local function gatherSpots(byMap, maps, kind, id)
@@ -112,13 +114,20 @@ local function spotsOf(src)
     return out
 end
 
--- The spot nearest the player on the player's instance, or nil. A map whose first spot lands on
--- another instance (or nowhere) is skipped whole: every spot on one map shares its instance.
-local function nearestHere(spots)
-    local inst, px, py = playerWorldPos()
+-- Where the player is, with the maps found not to be on that instance (mapID -> true): one read shared
+-- by every source a call places.
+local function playerHere()
+    local inst, x, y = playerWorldPos()
+    return { inst = inst, x = x, y = y, other = {} }
+end
+
+-- The spot nearest the player on the player's instance and its squared distance, or nil. A map whose
+-- first spot lands on another instance (or nowhere) is skipped whole: every spot on one map shares its
+-- instance.
+local function nearestHere(spots, here)
+    local inst, px, py, other = here.inst, here.x, here.y, here.other
     if not inst then return nil end
     local best, bestD
-    local other = {}   -- mapID -> true: a map not on the player's instance
     for _, s in ipairs(spots) do
         local si, wx, wy
         if not other[s.mapID] then si, wx, wy = mapWorldPos(s.mapID, s.x, s.y) end
@@ -128,7 +137,17 @@ local function nearestHere(spots)
             if not bestD or d < bestD then best, bestD = s, d end
         end
     end
-    return best
+    return best, bestD
+end
+
+-- `src`'s target (Pick's answer) and its squared distance, nil when it is far.
+local function place(src, here)
+    local spots = spotsOf(src)
+    if #spots == 0 then return nil end
+    local spot, d = nearestHere(spots, here)
+    local far = spot == nil
+    spot = spot or spots[1]
+    return { mapID = spot.mapID, x = spot.x, y = spot.y, label = src.name, far = far }, d
 end
 
 --- The target for `src` (a Classify:Sources entry: kind, id, ids, name): { mapID, x, y, label, far }, the
@@ -137,11 +156,28 @@ end
 --- @param src table
 --- @return table|nil
 function W:Pick(src)
-    local spots = spotsOf(src)
-    if #spots == 0 then return nil end
-    local spot, far = nearestHere(spots), false
-    if not spot then spot, far = spots[1], true end
-    return { mapID = spot.mapID, x = spot.x, y = spot.y, label = src.name, far = far }
+    return (place(src, playerHere()))
+end
+
+--- `srcs` with their targets, nearest first: { { src, spot }, ... }, `spot` what Pick answers for it.
+--- Those on the player's continent come by distance, then the far ones, then those with no spot, a tie in
+--- the given order.
+--- @param srcs table
+--- @return table
+function W:Rank(srcs)
+    local here, out, key = playerHere(), {}, {}
+    for i, src in ipairs(srcs or {}) do
+        local spot, d = place(src, here)
+        local r = { src = src, spot = spot }
+        out[i], key[r] = r, { class = d and 1 or spot and 2 or 3, d = d or 0, at = i }
+    end
+    table.sort(out, function(a, b)
+        local ka, kb = key[a], key[b]
+        if ka.class ~= kb.class then return ka.class < kb.class end
+        if ka.d ~= kb.d then return ka.d < kb.d end
+        return ka.at < kb.at
+    end)
+    return out
 end
 
 local function build()

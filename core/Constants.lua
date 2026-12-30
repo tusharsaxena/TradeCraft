@@ -155,6 +155,10 @@ C.CARD = { SECTION_GAP = 8, BAR_H = 16, BAR_LINE_H = 50, TAIL = 0.1, YOU_HALF = 
            HEAD_H = 52, ICON = 44, ICON_GAP = 10, HEAD_TITLE_H = 16, HEAD_SUB_H = 12, HEAD_SUB_GAP = 2,
            YOU_ROW = 12, BAND_H = 22, ROW_H = 20, PAD = 6 }
 
+-- Who teaches a recipe (modules/RecipeTaught.lua, TradeCraft#8): how many of a pattern's drops are ranked
+-- by distance, the likeliest first (a world drop has hundreds), and how many names the tooltip lists.
+C.TAUGHT = { RANK_MAX = 40, TIP_ROWS = 8 }
+
 -- The reagent card's list (modules/TreeCardList.lua, round 3 R3): its rows' height, the tab strip's
 -- height and each tab's width, the column header's height, the Sources columns (Zone, Chance) and the
 -- Used in columns (Uses, Status, Can), the footer's height, the rows the list keeps at least (a pane

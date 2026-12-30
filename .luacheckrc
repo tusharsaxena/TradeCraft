@@ -65,6 +65,8 @@ read_globals = {
   -- the skill bar's gloss (round 3 R1, core/Compat.lua Compat.SetGradient: guarded, the older
   -- SetGradientAlpha without it)
   "CreateColor",
+  -- who teaches a recipe (TB-01, core/Compat.lua Compat.PlayerFaction): the other faction's trainers
+  "UnitFactionGroup",
 }
 
 -- The harness global is declared here, not in read_globals, so addon source cannot reach it (lint).
@@ -91,7 +93,7 @@ files["tests/"] = {
 files["core/Database.lua"]        = { ignore = { "212/self" } }
 -- the AceAddon lifecycle hooks (OnInitialize, OnEnable) and OnEnterCombat, a dispatched handler
 files["core/TradeCraft.lua"]      = { ignore = { "212/self" } }
--- NS.Waypoint:Pick / :Arrow / :Clear, a published colon surface
+-- NS.Waypoint:Pick / :Rank / :Arrow / :Clear, a published colon surface
 files["core/WaypointSetup.lua"]   = { ignore = { "212/self" } }
 -- NS.Classify:LoadSources / :MatCategory / :Primary / :RankVendors / :Sources
 files["modules/Classify.lua"]     = { ignore = { "212/self" } }
@@ -111,6 +113,8 @@ files["modules/MatsBarSlot.lua"]  = { ignore = { "212/self" } }
 files["modules/ReagentBadges.lua"] = { ignore = { "212/self" } }
 -- the dispatched OnCardZoneChanged and OnCardSourceChanged
 files["modules/RecipeCard.lua"]   = { ignore = { "212/self" } }
+-- the dispatched OnTaughtZoneChanged
+files["modules/RecipeTaught.lua"] = { ignore = { "212/self" } }
 -- the dispatched OnChoiceRegen
 files["modules/ProfessionChoice.lua"] = { ignore = { "212/self" } }
 -- NS.RecipeFacts:Get / :MakersOf / :Invalidate / :Version

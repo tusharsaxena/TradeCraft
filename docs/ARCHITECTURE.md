@@ -206,7 +206,7 @@ ForeverDB load runs here since the perf-loads run: LibKa0s-ForeverDB-1.0's sched
 end itself and loads on a later frame, `docs/performance.md` *Data addons*),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
 `GET_ITEM_INFO_RECEIVED` (the hovered mats-bar slot's item tooltip refills when its item arrives),
-`MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo and the recipe card's kept gathered zones drop), `BAG_UPDATE_DELAYED` (the bag
+`MERCHANT_SHOW` / `MERCHANT_UPDATE` / `MERCHANT_CLOSED` (the shopping window's auto-open, its stock repaint and close), `ZONE_CHANGED_NEW_AREA` (the tooltip memo, the recipe card's kept gathered zones and who teaches a recipe drop), `BAG_UPDATE_DELAYED` (the bag
 generation's debounce) and `TRADE_SKILL_LIST_UPDATE` / `TRADE_SKILL_DATA_SOURCE_CHANGED` (the
 learned-recipe cache; the data-source change also shows or hides the Have mats chip for the new
 view, retries a recipe-list or reagent-badge hook that failed, and restarts the Have mats pass). The

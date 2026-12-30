@@ -568,6 +568,21 @@ Total.
 - recipe card: every section head and row explains itself in a tooltip on hover
 - recipe card: the header's craft counts and the action buttons explain themselves on hover
 
+### test_recipe_taught.lua (12)
+
+- recipe taught: a recipe the character knows has no answer, nor has one nothing records
+- recipe taught: a trainer recipe lists its trainers nearest first, the other faction's left out, both sides' and unknown ones kept
+- recipe taught: every trainer the other faction's reads none recorded
+- recipe taught: a pattern sold and dropped lists its vendors first, then the drops
+- recipe taught: a pattern nothing sells or drops keeps its item and reads none
+- recipe taught: of several patterns the item is the one with the best source
+- recipe taught: a recipe a trainer and a pattern both teach is the trainer's, the pattern beside it
+- recipe taught: no item and no ForeverDB row is a trainer's, none recorded
+- recipe taught: before ForeverDB loads it reads loading and loads nothing, and the answer comes once it did
+- recipe taught: an answer is kept until the zone, the recipes known, ForeverDB or the stand-down move it
+- recipe taught: only a world drop's likeliest sources are ranked, and every one is counted
+- waypoint: Rank orders by distance, then far, then unplaced, ties as given, on one read of the player
+
 ### test_reagent_card.lua (17)
 
 - reagent card model: sources fold into Drops, Vendors, Gathering nodes, Crafted and Other, only the kinds present, in that order, drops by chance highest first
@@ -1287,6 +1302,7 @@ Total.
 | test_tree_nav.lua | 23 |
 | test_recipe_card.lua | 28 |
 | test_recipe_card_layout.lua | 25 |
+| test_recipe_taught.lua | 12 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
 | test_matsbar.lua | 47 |
@@ -1327,4 +1343,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1053** |
+| **Total** | **1065** |

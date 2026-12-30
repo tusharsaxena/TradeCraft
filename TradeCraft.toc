@@ -135,6 +135,10 @@ modules\TreeNav.lua
 # the window redo's R2) are conventional, read by the Recipe tree at call time; so are NS.ReagentCard (the
 # reagent card's Sources and Used in models) and NS.TreeCardList (their tabbed list; round 3 R3).
 modules\RecipeCard.lua
+# LOAD-BEARING: NS.RecipeTaught (who teaches an unlearned recipe, TB-01) takes a bus target and appends an
+# NS.FEATURE_EVENTS row, its handler on NS.addon and a stand-down step at FILE SCOPE, so it follows
+# core\Bus.lua and core\TradeCraft.lua; the recipe card reads it at call time.
+modules\RecipeTaught.lua
 modules\ReagentCard.lua
 modules\TreeCardList.lua
 modules\TreeCardBar.lua

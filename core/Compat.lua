@@ -669,6 +669,16 @@ function Compat.PlayerMap()
     return plainNumber(C_Map.GetBestMapForUnit("player"))
 end
 
+--- The player's faction as ForeverDB writes one (UnitFactionGroup("player")): "A" or "H"; nil for a
+--- neutral character or no answer.
+--- @return string|nil
+function Compat.PlayerFaction()
+    if type(UnitFactionGroup) ~= "function" then return nil end
+    local group = UnitFactionGroup("player")
+    if Compat.IsSecret(group) then return nil end
+    return group == "Alliance" and "A" or group == "Horde" and "H" or nil
+end
+
 --- The player's position on `uiMapID` (C_Map.GetPlayerMapPosition(uiMapID, "player"):GetXY()),
 --- 0..1 each, or nil (no API, no position on that map, or a secret value).
 --- @return number|nil, number|nil
