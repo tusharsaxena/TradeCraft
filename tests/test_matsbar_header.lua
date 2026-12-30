@@ -211,22 +211,25 @@ test("mats bar header: a source that cannot list the account leaves Character li
     assertEqual(available, false)
 end)
 
-test("mats bar header: wide shows the title and the words, narrower the words alone, one 24 px icon the icons, and both sides still take a click (Review Focus 1)", function()
-    -- red under: words running out of a narrow bar, a title under the switch, a bar narrower than the
-    -- two icons, or sides of no width
+test("mats bar header: the switch is two icons at the right at every width, the title goes when it does not fit, and both sides still take a click (Review Focus 1)", function()
+    -- red under: words in the switch, icons that leave the right end, a title under the switch, a bar
+    -- narrower than the two icons, or sides of no width
     local B = measured(withSource({ { HERB_A, 1 }, { CLOTH, 1 }, { E.STONE, 1 } }))
     local NS, MB, MH = B.NS, B.NS.MatsBar, B.NS.MatsBarHeader
-    -- "Mats" 24, "Character" 54, "Account" 42: words 68 + 56 + 4 = 128, with the title 167
+    -- "Mats" 24: the title and the icons take 7 + 24 + 8 + 40 + 2 = 81
+    local function atRight(what)
+        local c, a = MH.Side("character"), MH.Side("account")
+        local p, to, rel = a:GetPoint(1)
+        assertTrue(p == "RIGHT" and to == MH.Frame() and rel == "RIGHT", what .. ": Account at the right end")
+        p, to, rel = c:GetPoint(1)
+        assertTrue(p == "RIGHT" and to == a and rel == "LEFT", what .. ": Character beside it")
+        assertTrue(c.art:IsShown() and a.art:IsShown() and c.text == nil and a.text == nil, what .. ": icons, no words")
+    end
     NS.SetByPath("bar.iconSize", 64)
     local _, mode = MH.Side("character")
     assertEqual(mode, "title", "208 px")
     assertTrue(MH.Frame().label:IsShown())
-    assertTrue(MH.Side("character").text:IsShown())
-    assertFalse(MH.Side("character").art:IsShown())
-    NS.SetByPath("bar.iconSize", 46)
-    assertEqual(select(2, MH.Side("character")), "words", "154 px")
-    assertFalse(MH.Frame().label:IsShown(), "the title goes first")
-    assertTrue(MH.Side("account").text:IsShown())
+    atRight("208 px")
     NS.SetByPath("bar.grow", "down")
     NS.SetByPath("bar.iconSize", 24)
     for _, padding in ipairs({ 4, 2, 0 }) do
@@ -236,8 +239,8 @@ test("mats bar header: wide shows the title and the words, narrower the words al
         assertEqual(MB.Frame():GetWidth(), MH.MinWidth(), "never narrower than the two icons")
         assertTrue(c:GetWidth() + a:GetWidth() <= MH.Frame():GetWidth(), "both sides are inside the strip")
         assertTrue(c:GetWidth() >= 16 and a:GetWidth() >= 16 and c:GetHeight() >= 12, "and big enough to click")
-        assertTrue(c.art:IsShown() and a.art:IsShown())
-        assertFalse(c.text:IsShown() or a.text:IsShown())
+        assertFalse(MH.Frame().label:IsShown(), "no room for the title")
+        atRight("one icon wide")
     end
     assertTrue(tostring(MH.Side("character").art:GetTexture()):find("person", 1, true) ~= nil)
     assertTrue(tostring(MH.Side("account").art:GetTexture()):find("people", 1, true) ~= nil)
@@ -302,23 +305,23 @@ test("mats bar header: it draws under every skin, its colors the skin's, and a s
         NS.MatsBar.Refresh()
         assertTrue(MH.Frame():IsShown(), opt.value)
         assertEqual(rgb(MH.Frame().label:GetTextColor()), rgb(NS.Skin.Color("title.text")), opt.value .. ": the title")
-        assertEqual(rgb(MH.Side("account").text:GetTextColor()), rgb(NS.Skin.Color("btnPrimary.text")), opt.value .. ": the lit side")
-        assertEqual(rgb(MH.Side("character").text:GetTextColor()), rgb(NS.Skin.Color("btn.text")), opt.value .. ": the other")
+        assertEqual(rgb(MH.Side("account").art:GetVertexColor()), rgb(NS.Skin.Color("btnPrimary.text")), opt.value .. ": the lit side")
+        assertEqual(rgb(MH.Side("character").art:GetVertexColor()), rgb(NS.Skin.Color("btn.icon")), opt.value .. ": the other")
         assertEqual(lit(MH), "account", opt.value)
     end
     NS.SetByPath("skin.skin", NS.DEFAULT_SKIN)
 end)
 
-test("mats bar header: its strings take the HUD face, so Ignore fonts covers them, and a plain repaint sets none", function()
+test("mats bar header: its title takes the HUD face, so Ignore fonts covers it, and a plain repaint sets none", function()
     local B = withSource()
     local NS, MH = B.NS, B.NS.MatsBarHeader
     local strings, real = {}, NS.Skin.HudFont
     NS.Skin.HudFont = function(fs, ...) strings[fs] = (strings[fs] or 0) + 1 return real(fs, ...) end
-    local mine = { MH.Frame().label, MH.Side("character").text, MH.Side("account").text }
+    local title = MH.Frame().label
     NS.MatsBar.Refresh()
-    for _, fs in ipairs(mine) do assertEqual(strings[fs] or 0, 0, "a repaint sets no face") end
+    assertEqual(strings[title] or 0, 0, "a repaint sets no face")
     NS.SetByPath("skin.ignoreFonts", true)
-    for _, fs in ipairs(mine) do assertTrue((strings[fs] or 0) > 0, "Ignore fonts repaints " .. fs:GetText()) end
+    assertTrue((strings[title] or 0) > 0, "Ignore fonts repaints it")
 end)
 
 test("mats bar header: test mode's switch flips the sample, with no data addon", function()

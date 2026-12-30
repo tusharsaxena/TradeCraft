@@ -669,23 +669,23 @@ plan's M4, and CARD with its M5.
   white again. `/reload` → as left. No Lua error. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-48. The header in both layouts** (TradeCraft#7; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md)).
   With Loot History enabled and mats in your bags and bank → a thin strip sits on top of the bar, `Mats` at its left
-  and `Character` and `Account` at its right, Account lit. Click Character → the counts drop to your bags alone, no
+  and a person icon (Character) and a group icon (Account) at its right, Account lit. Click Character → the counts drop to your bags alone, no
   `/total`, and Character lights; Mats bar > Items > Count the whole account is unticked. Click Account → the
   totals return and the box is ticked. Click the lit side → nothing moves. Point at each side → a tooltip titled with its
   word. Layout Grid → the same strip over the rows. Bar grows Up, Left and Down → the strip stays on top.
-  **Fail:** a slot under the strip, a cut word, or a Lua error. Result: pass (owner-marked 2026-12-30)
+  **Fail:** a slot under the strip, a word in place of an icon, icons away from the right end, or a Lua error. Result: pass (owner-marked 2026-12-30)
 - **BAR-49. One icon wide** (TradeCraft#7). Mats bar > Layout: Bar grows Down, Icon size 24, Spacing and Padding
-  at their least → the title and words give way to a person icon and a group icon, side by side inside the bar's
+  at their least → `Mats` goes and the person and group icons stay, side by side at the right inside the bar's
   edge. Click each → the bar switches. Point at each → the tooltip's title is Character or Account. Raise Icon
-  size and set Bar grows Right a step at a time → the words come back first, then `Mats`. Put the settings back.
+  size and set Bar grows Right a step at a time → `Mats` comes back, and the icons stay at the right. Put the settings back.
   **Fail:** an icon past the bar's edge, or a side that cannot be clicked. Result: pass (owner-marked 2026-12-30)
 - **BAR-50. Unlocked, and Show header** (TradeCraft#7). `/tc unlock` → the drag strip docks above the bar and the header
   stays inside it. Drag by the header, beside the switch → the bar moves; `/tc lock`, drag there again → it does not. Mats bar >
   Look > Show header off → the strip goes and the bar is as it was before the header, 24 px shorter; on → back. Set the bar to
   fade → the header fades with it, and pointing at the switch brings the bar back. Result: pass (owner-marked 2026-12-30)
 - **BAR-51. Every skin** (TradeCraft#7). `/tc skin`, hover each skin in turn → the strip takes the skin's title bar
-  color with a line under it, the lit side is easy to tell from the other, and both words read clearly inside the bar's
-  border. Close the picker without Apply. Tick Ignore fonts on the General page → `Mats` and the words change face with the counts. Untick it again. Result: pass (owner-marked 2026-12-30)
+  color with a line under it, the lit side is easy to tell from the other, and both icons read clearly inside the bar's
+  border. Close the picker without Apply. Tick Ignore fonts on the General page → `Mats` changes face with the counts. Untick it again. Result: pass (owner-marked 2026-12-30)
 - **BAR-52. With and without a data addon** (TradeCraft#7). With Account lit, disable Loot History and Syndicator and
   `/reload` → Character is lit, Account is grayed out, and its tooltip names both addons; clicking it does nothing. Enable
   one again and `/reload` → Account is lit without a click. Pick Character with no mats in your bags (all of them in the
@@ -1836,6 +1836,7 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | CARD-21, BADGES-10, WAY-8, TOOLTIP-7 | TC-144 (2026-12-28, LibKa0s#144, branch `feat/2026-12-28-issue-batch`) | the merged node rows, the vein names outside the curated list, the nearest spawn over every id and the shared chance words have only the kit's invented fixture and the headless suite behind them; each owes a sign-off |
 | FADE-10, CARD-22 | R2-TC (2026-12-29, LibKa0s v1.149.0; `docs/revendor/2026-12-29-v1.149.0/`, Ka0sAddonsCommonTasks `docs/2026-12-29-ISSUE_BATCH_2/`) | FADE-10 (the windows Tool window scale's tooltip names) and CARD-22 (a node's kind and skill read from ForeverDB by its object id) are new; each owes a sign-off |
 | BAR-48..53, CARD-23..27, TEST-11 | the mats bar's header and Taught by (2026-12-30, MH-01, TB-01 and TB-02; TradeCraft#7 and #8; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md), branch `feat/2026-12-30-matsbar-header-trainers`) | all are new: the header's fit and look on the client's own fonts and skins, the switch in combat, `UnitFactionGroup`, ForeverDB's trainers and their positions, and the section going when a recipe is learned have only the headless suite behind them; each owes a sign-off |
+| BAR-48, BAR-49, BAR-51 | the header's switch as icons at every width (2026-12-30, MH-02, branch `feat/2026-12-30-header-icons`) | reworded and their Results cleared: the owner ruled icons in place of the words, at the right end always; each owes a sign-off |
 
 ## Release load check
 

@@ -140,9 +140,9 @@ you hold only elsewhere has its icon dimmed. The Locations list on the Mats bar 
 picks which places count and, dragged, the order mats are listed in. Mail and auctions are as of
 each character's last mailbox or auction house visit.
 
-The **Character | Account** switch in the bar's header picks between your bags alone and all of the
-above, in combat too. Account is grayed out without Loot History or Syndicator, and on a narrow bar
-the words become icons. **Show header** on the Look tab removes the header.
+The two icons in the bar's header, one person for **Character** and a group for **Account**, pick
+between your bags alone and all of the above, in combat too. Account is grayed out without Loot
+History or Syndicator. **Show header** on the Look tab removes the header.
 
 The Mats bar page's Look tab styles both numbers (font, size, color, outline, shadow, position), the
 slots' border and background, and an optional flyout backdrop, each following the skin until you

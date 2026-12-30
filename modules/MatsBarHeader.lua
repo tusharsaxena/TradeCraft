@@ -1,7 +1,8 @@
 local addonName, NS = ...
 -- modules/MatsBarHeader.lua — NS.MatsBarHeader, the mats bar's header (TradeCraft#7, MH-01,
 -- docs/superpowers/specs/2026-12-30-matsbar-header-trainers-design.md, mockup A): a thin title bar
--- inside the bar, over both layouts, "Mats" at its left and a Character | Account switch at its right.
+-- inside the bar, over both layouts, "Mats" at its left and a Character | Account switch at its right,
+-- drawn as the person and people icons at every width (the owner, 2026-12-30: icons, never words).
 --
 -- WHERE IT SITS. C.MATS_BAR.HEADER_H px at the top of the bar's frame, inside the bar's edge, whichever
 -- way the bar grows; NS.MatsBar lays the slots and the hint line under it and sizes the frame for it
@@ -18,12 +19,12 @@ local addonName, NS = ...
 -- a bar already counting the account asks NS.MatsBar.AccountActive, whose answer its model just used.
 -- Test mode's sample needs no data addon, so there the switch follows bar.account alone.
 --
--- THE FIT. The title goes first when the bar is narrow; when the two words do not fit either, the sides
--- show the person and people icons, centered, and the bar is never narrower than those (MH.MinWidth).
+-- THE FIT. The two icons keep the strip's right end; the title goes when the bar is too narrow for both,
+-- and the bar is never narrower than the icons (MH.MinWidth). Each side's tooltip is titled with its word.
 --
 -- THE LOOK is the skin's: S.TitleBar's fill with a S.Divider under it, the sides through S.Button (the
--- lit one its primary), the strings in the HUD face (S.HudFont, so Ignore fonts covers them) and the
--- title in title.text. S.HudFont is not recorded, so everything is painted again after a skin switch
+-- lit one its primary), each icon in its button's label color, and the title in the HUD face (S.HudFont,
+-- so Ignore fonts covers it) and in title.text. S.HudFont is not recorded, so everything is painted again after a skin switch
 -- (NS.SkinPaint), and otherwise only when a side's state moved: a repaint of the bar sets no font.
 --
 -- Nothing here is protected, so the switch works in combat.
@@ -34,15 +35,15 @@ local L, C = NS.L, NS.Constants
 local BAR, LAYERS = C.MATS_BAR, C.LAYERS
 local Compat = NS.Compat
 
-local TITLE_SIZE, WORD_SIZE = 12, 11
+local TITLE_SIZE = 12
 local TITLE_X, TITLE_GAP = 7, 8        -- the title's left inset, and its least gap to the switch
-local WORD_PAD, EDGE_GAP = 7, 2        -- a word's side padding; the switch's gap to the strip's edges
-local ICON_W, ICON_ART = 20, 12        -- a side showing its icon, and the icon in it
+local EDGE_GAP = 2                     -- the switch's gap to the strip's edges
+local ICON_W, ICON_ART = 20, 12        -- a side's width, and the icon in it
 local V_MARGIN = 5                     -- what a side leaves of the strip's height
 
 local strip                            -- the header frame, nil until the bar first needs it
 local sides = {}                       -- "character" / "account" -> its button
-local shown = {}                       -- the state painted: lit, available, mode ("title", "words", "icons")
+local shown = {}                       -- the state painted: lit, available, mode ("title", "icons")
 local laidW                            -- the bar width last laid out for
 local hovered                          -- the side whose tooltip is up
 
@@ -127,7 +128,7 @@ local function hudFont(fs, size)
     S.HudFont(fs, { size = S.HudFontSize(size, true), flags = S.FROM_SKIN, shadowFromSkin = true })
 end
 
--- The icon in its side's label color; the library colors the word itself, hover included.
+-- The icon in the color its button's label would take.
 local function tintArt(b, hot)
     local token = b.lit and "btnPrimary.text" or (hot and "btn.hover") or "btn.icon"
     if not b:IsEnabled() then token = "text.disabled" end
@@ -141,7 +142,6 @@ local function light()
         b.lit = side == shown.lit
         b:SetEnabled(side == "character" or shown.available)
         NS.Skin.Button(b, { primary = b.lit })
-        hudFont(b.text, WORD_SIZE)   -- after S.Button, which gives the label the body font
         tintArt(b, b == hovered)
     end
 end
@@ -150,14 +150,10 @@ end
 
 local function textWidth(fs) return math.ceil(Compat.TextWidth(fs) or 0) end
 
--- What fits a strip `w` px wide: "title" (title and words), "words" or "icons"; and each word side's width.
+-- What fits a strip `w` px wide: "title" (the title and the icons) or "icons" alone.
 local function fit(w)
-    local char = textWidth(sides.character.text) + 2 * WORD_PAD
-    local acct = textWidth(sides.account.text) + 2 * WORD_PAD
-    local words = char + acct + 2 * EDGE_GAP
-    if TITLE_X + textWidth(strip.label) + TITLE_GAP + words <= w then return "title", char, acct end
-    if words <= w then return "words", char, acct end
-    return "icons", ICON_W, ICON_W
+    local need = TITLE_X + textWidth(strip.label) + TITLE_GAP + 2 * ICON_W + EDGE_GAP
+    return need <= w and "title" or "icons"
 end
 
 local function layout()
@@ -166,22 +162,14 @@ local function layout()
     strip:ClearAllPoints()
     strip:SetPoint("TOPLEFT", strip:GetParent(), "TOPLEFT", inset, -inset)
     strip:SetSize(w, h)
-    local mode, char, acct = fit(w)
-    shown.mode = mode
-    strip.label:SetShown(mode == "title")
-    for side, b in pairs(sides) do
-        b:SetSize(side == "character" and char or acct, h - V_MARGIN)
-        b.text:SetShown(mode ~= "icons")
-        b.art:SetShown(mode == "icons")
+    shown.mode = fit(w)
+    strip.label:SetShown(shown.mode == "title")
+    for _, b in pairs(sides) do
+        b:SetSize(ICON_W, h - V_MARGIN)
         b:ClearAllPoints()
     end
-    if mode == "icons" then
-        sides.character:SetPoint("RIGHT", strip, "CENTER", 0, 0)
-        sides.account:SetPoint("LEFT", strip, "CENTER", 0, 0)
-    else
-        sides.account:SetPoint("RIGHT", strip, "RIGHT", -EDGE_GAP, 0)
-        sides.character:SetPoint("RIGHT", sides.account, "LEFT", 0, 0)
-    end
+    sides.account:SetPoint("RIGHT", strip, "RIGHT", -EDGE_GAP, 0)
+    sides.character:SetPoint("RIGHT", sides.account, "LEFT", 0, 0)
 end
 
 -- ── building ────────────────────────────────────────────────────────────────────────────────
@@ -191,10 +179,6 @@ local function buildSide(side, word, icon)
     b.side, b.word = side, word
     b:RegisterForClicks("LeftButtonUp")
     b:SetMotionScriptsWhileDisabled(true)   -- a disabled Account still says why, and holds the bar's fade
-    b.text = b:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    b.text:SetPoint("CENTER", b, "CENTER", 0, 0)
-    b.text:SetWordWrap(false)
-    b.text:SetText(word)
     b.art = b:CreateTexture(nil, "ARTWORK")
     b.art:SetPoint("CENTER", b, "CENTER", 0, 0)
     b.art:SetSize(ICON_ART, ICON_ART)
@@ -213,7 +197,7 @@ local function buildSide(side, word, icon)
     sides[side] = b
 end
 
--- Every paint the skin drives, now and after a switch: the faces first, since the fit measures them.
+-- Every paint the skin drives, now and after a switch: the face first, since the fit measures it.
 local function paintLook()
     hudFont(strip.label, TITLE_SIZE)
     local r, g, b = NS.SkinColor("title.text")
@@ -290,6 +274,6 @@ end
 --- The header's frame, nil before the bar first needed it.
 function MH.Frame() return strip end
 
---- The switch's button for `side`, and what it shows now: "title", "words" or "icons" (the suites' read).
+--- The switch's button for `side`, and whether the title shows beside it: "title" or "icons" (the suites' read).
 --- @return table|nil, string|nil
 function MH.Side(side) return sides[side], shown.mode end

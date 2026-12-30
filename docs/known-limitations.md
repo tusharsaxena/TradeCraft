@@ -14,7 +14,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   stack next to the button. It is clamped to the screen (a long category near a screen edge is
   pushed back on screen rather than reopened the other way).
 - The mats bar's header (TradeCraft#7) sits on top whichever way the bar grows, and a flyout has none.
-  A bar narrower than its two words shows icons and no title, and is never narrower than those icons,
+  A bar too narrow for the title and the switch's two icons shows the icons alone, and is never narrower than them,
   so a one-icon bar can be wider than its icon. With an older Syndicator that cannot list the account
   the Account side is disabled, and its tooltip still names the two addons. A flyout opening up from the
   bar's top row stands over the header, so it sits a header's height further from its button, and closes
