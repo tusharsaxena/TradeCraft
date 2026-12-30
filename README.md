@@ -110,6 +110,8 @@ and `/tc hide` only closes it.
 
 The card on the right of the Recipe tree follows the row you click:
 
+- A recipe you have not learned opens with **Taught by**: the nearest trainer, or the pattern that
+  teaches it and where to get that. Point at the row for more of them; click it for a waypoint.
 - The recipe's row shows how many you can craft, a skill bar with your chance of a skill-up, where
   each gathered mat comes from, the mat costs, and the profit or loss of selling the result to a
   vendor or at auction.
@@ -136,7 +138,11 @@ With Loot History or Syndicator, the mats bar counts your bank, mail, auctions a
 slot shows your bags' count and, under it in smaller digits, the account total as `/total`. A mat
 you hold only elsewhere has its icon dimmed. The Locations list on the Mats bar page's Items tab
 picks which places count and, dragged, the order mats are listed in. Mail and auctions are as of
-each character's last mailbox or auction house visit. Count the whole account turns it off.
+each character's last mailbox or auction house visit.
+
+The **Character | Account** switch in the bar's header picks between your bags alone and all of the
+above, in combat too. Account is grayed out without Loot History or Syndicator, and on a narrow bar
+the words become icons. **Show header** on the Look tab removes the header.
 
 The Mats bar page's Look tab styles both numbers (font, size, color, outline, shadow, position), the
 slots' border and background, and an optional flyout backdrop, each following the skin until you
@@ -196,10 +202,11 @@ Everything else is on the addon's page under Settings → AddOns, which `/tc` (o
 | Question | Answer |
 |---|---|
 | Does it work on Retail? | No. Its recipe and source data only exist on WoW Forever, so the game does not list it on Retail. |
-| Do I need ForeverDB? | No. Without it the marks, the Recipe tree and the mats bar still work from the recipe data and your bags. ForeverDB adds drops, nodes and vendors. |
-| Does it count my bank or my alts? | Yes, with **Ka0s Loot History** (recommended) or Syndicator installed. TradeCraft reads what they record and records nothing itself. Without either, counts are your bags only. Turn it off with Count the bank and alts on the Recipe list page, and on the mats bar with Count the whole account on the Mats bar page's Items tab. |
+| Do I need ForeverDB? | No. Without it the marks, the Recipe tree and the mats bar still work from the recipe data and your bags. ForeverDB adds drops, nodes, vendors and trainers. |
+| Does it count my bank or my alts? | Yes, with **Ka0s Loot History** (recommended) or Syndicator installed. TradeCraft reads what they record and records nothing itself. Without either, counts are your bags only. Turn it off with Count the bank and alts on the Recipe list page, and on the mats bar by clicking Character in its header (or with Count the whole account on the Mats bar page's Items tab). |
+| Who teaches a recipe I don't know? | Open it in the Recipe tree. Its card starts with Taught by: the nearest trainer of your faction, or the pattern and where it comes from. "None recorded" means ForeverDB lists no trainer you can use, or no source for the pattern. |
 | Where is the shopping list? | It opens on its own beside a vendor who sells something on it. Any other time, type `/tc shop`, click the shop mark on the Recipe tree's title bar, or right-click a mats bar slot and pick Open the shopping list. Open at a vendor on the Shopping and tracker page stops the automatic opening. |
-| Why is the mats bar empty? | It shows the trade goods in your bags, and with Loot History or Syndicator those your bank, mail, auctions and alts hold (the Locations list on the Mats bar page's Items tab). On the Mats bar page, check the Never show list and Bar shows on the Items tab (Only my Always show list shows just that list), and When the bar shows on the General tab (On hover keeps it hidden until you point at it). |
+| Why is the mats bar empty? | It shows the trade goods in your bags, and with Loot History or Syndicator those your bank, mail, auctions and alts hold (the Locations list on the Mats bar page's Items tab). If the header's switch is on Character, click Account to count those too. On the Mats bar page, check the Never show list and Bar shows on the Items tab (Only my Always show list shows just that list), and When the bar shows on the General tab (On hover keeps it hidden until you point at it). |
 | How do I keep a mat on the bar, hide one, or put it in another category? | Right-click its slot: Always show keeps it on the bar even at 0, Never show hides it, and Move to category files it elsewhere, one of your own categories included. The same lists are on the Mats bar page's Items tab. |
 | Where did the Mats tree go? | It is part of the Recipe tree now. Click a mat on the mats bar and the Recipe tree opens on that mat's Used in tab. In the tree, Ctrl+click a row, or pick Show where it's used from its right-click menu, to do the same. |
 | Why does Have mats dim recipes instead of hiding them? | Hiding rows means changing Blizzard's recipe list, which is not yet known to be safe on WoW Forever. Until it is, both choices dim. |
@@ -212,6 +219,8 @@ Everything else is on the addon's page under Settings → AddOns, which `/tc` (o
 
 | Symptom | Fix |
 |---|---|
+| Account is grayed out on the mats bar | It needs Ka0s Loot History or Syndicator. Install one of them and enable it. |
+| A recipe I know says "Not learned" | TradeCraft learns what you know when you open a profession. Open that profession once on this character. |
 | The mats bar won't move | It is locked. Type `/tc unlock`, drag it, then `/tc lock`. |
 | No marks on the recipe list | Turn on Show mats pips on the Recipe list page. Another player's linked profession never gets marks. |
 | The Recipe tree no longer opens with the Professions window | You closed it, and it stays closed until you open it again. Click its side tab or **Recipe tree ›**, or type `/tc show`. Also check Open the Recipe tree with the Professions window on the Recipe tree page. |

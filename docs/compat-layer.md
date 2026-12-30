@@ -64,6 +64,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `RightEdgeTabs(pf, skip)` | how far past ProfessionsFrame's right edge other addons' shown side tabs reach (children starting within 8 px of the edge), every read pcall- and secret-guarded | `0` |
 | `EdgeColumn(pf, skip, maxSize)` | the side tabs on ProfessionsFrame's right edge (round 4, the side button's slot): every shown child of the window or of UIParent at most `maxSize` px each way that starts on the edge and hangs within the window's height (`EDGE_SLACK` px either way, 2026-12-13), as `{ x, y, w, h }`, top first; pcall- and secret-guarded | `{}` |
 | `MerchantOpen()` | `MerchantFrame` shown and not forbidden | `false` |
+| `PlayerFaction()` | `UnitFactionGroup("player")` as ForeverDB writes a faction: `"A"` or `"H"`; secret-guarded, nil for a neutral character (TradeCraft#8: the other faction's trainers) | `nil` |
 | `PlayerMap()` | `C_Map.GetBestMapForUnit("player")`, secret-guarded | `nil` |
 | `PlayerMapPosition(uiMapID)` | `C_Map.GetPlayerMapPosition(id, "player"):GetXY()`, pcall- and secret-guarded | `nil` |
 | `MapName(uiMapID)` | `C_Map.GetMapInfo(id).name`, secret-guarded | `nil` |

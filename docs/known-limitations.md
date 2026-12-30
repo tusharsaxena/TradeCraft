@@ -7,11 +7,16 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The mats bar scans bags 0..4, and the reagent bag only where the client defines one (unconfirmed
   on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
   nothing to show hides, except under Bar shows Only my Always show list with that list empty, where
-  it shows a hint line instead. Under Icons grow Auto the flyout opens up or down by the screen half
+  it shows a hint line instead, and while its header's switch is on Character and Account can be
+  picked, where the header stays up alone so the switch can go back. Under Icons grow Auto the flyout opens up or down by the screen half
   its button sits in (sideways on a bar growing up or down), not by measured room; a fixed direction
   is set on the Layout tab. Column holds up to (6) and Then rows of (4) set its shape, the biggest
   stack next to the button. It is clamped to the screen (a long category near a screen edge is
   pushed back on screen rather than reopened the other way).
+- The mats bar's header (TradeCraft#7) sits on top whichever way the bar grows, and a flyout has none.
+  A bar narrower than its two words shows icons and no title, and is never narrower than those icons,
+  so a one-icon bar can be wider than its icon. With an older Syndicator that cannot list the account
+  the Account side is disabled, and its tooltip still names the two addons.
 - The mats bar's grid never wraps (Buttons before wrap and Wrap grows are hidden under it) and does
   not mirror: Bar grows Left lays it as Right, and Up as Down; it takes only whether the bar runs
   across or down (the window redo's R5).
@@ -169,6 +174,16 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   player's continent, none when every spot is on another one. The zone is read once per gathering
   row and kept until the player changes zone (ZONE_CHANGED_NEW_AREA), so walking across one zone
   toward another source does not move it.
+- Who teaches a recipe (TradeCraft#8) comes from ForeverDB's trainers and from LibKa0s-Recipes-1.0's and
+  ForeverDB's teaching items. Before ForeverDB is readable the row names the pattern, or "A trainer",
+  with a note, and nothing here loads it. ForeverDB (2026.12.29.365) records trainers for 434 of its 2255
+  recipes, and 64 have neither a trainer nor an item; the card then reads "none recorded", or has no section
+  when neither source has a row for the recipe. No training price is shown. Of a pattern's sources past its
+  vendors only the 40 likeliest are ranked by distance (`C.TAUGHT.RANK_MAX`). The order is kept until the
+  player changes zone, so walking across one zone does not move it.
+- "Not learned" rests on the learned-recipe cache, filled when a profession is opened. A recipe of a
+  profession not opened yet on this character since TradeCraft was installed reads as not learned, and
+  shows Taught by, until it is.
 - Auction prices need Auctionator (optional, read through `Auctionator.API.v1` only, nothing stored);
   without it, or with no scan of the item, the card says "No auction data". A reagent with no vendor
   or auction price marks the total partial and withholds the profit.

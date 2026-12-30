@@ -198,7 +198,8 @@ the same tail.
   - *Locations* (first; the account-wide mats bar, 2026-12-24,
     [the design](superpowers/specs/2026-12-24-matsbar-account-design.md)): Count the whole account
     (`bar.account`, default on; its tooltip says it adds the bank, mail, auctions and alts with the
-    account total in each slot's corner, and needs Loot History or Syndicator), then a one-line help
+    account total in each slot's corner, and needs Loot History or Syndicator; the bar header's
+    Character and Account switch writes it too), then a one-line help
     (a tick counts a location, the handle sets the priority, mail and auctions count as of each
     character's last visit), then a drag list with one row per location in the order the bar ranks
     them (`NS.MatsBar.Locations`): Bags, Bank, Mail, Auctions (this character), then Alts' bags,

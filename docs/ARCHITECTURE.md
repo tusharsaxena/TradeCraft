@@ -118,12 +118,15 @@ Every surface the two designs name ships, in five layers:
   tab, or for the recipe root the mat view, `NS.RecipeTree.ShowUsedIn`: the made item alone). Round 4
   gave the card's sections the card list's look (header bands, striped rows), the icon its item
   tooltip, the skill bar a slim pin under one caret, and the Sources list a Chance / Price column.
+  A recipe not learned yet opens its card with Taught by: the nearest trainer, or the pattern and its
+  best source (`NS.RecipeTaught`, TradeCraft#8).
   `/tc show|hide|toggle`, the binding, `/tc tree <item>` and an item link's Alt+click open it too. The mats bar scans the bags by mat category once
   per bag generation (`NS.MatsBar`), and with Count the whole account on and Loot History or
   Syndicator answering, every mat the account holds in a ticked location once per holdings generation
   too: each slot its bags count and, stacked under it as `/N` by default, the account total, a mat held only
   elsewhere dimmed, and the mats ranked by the Locations list's order (`NS.MatsBar.Locations`,
-  `settings/LocationList.lua`; the account-wide design of 2026-12-24); deciding what shows and where through one resolver
+  `settings/LocationList.lua`; the account-wide design of 2026-12-24); a header over either layout
+  switches between the bags and the account (`NS.MatsBarHeader`, TradeCraft#7); deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
   window redo's R6), laid out and painted by the Mats bar page's General, Layout and Look tabs (R5; the General tab
   since the settings rework, `docs/settings-rework/2026-12-09/`), and draws one button per category with a flyout
@@ -156,7 +159,7 @@ Core, Skin, Bus, Widgets, Lifecycle, Perf, DebugLog, Launcher, ForeverDB, Recipe
 layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCraft.lua`) and the
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, bank and alt holdings, known recipes, recipe facts,
-craftability, classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), the mats bar, the item tooltip's block, the
+craftability, classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), who teaches a recipe, the mats bar and its header, the item tooltip's block, the
 shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table, the panel's pages and the Mats bar page's Locations drag list (`settings/LocationList.lua`).
 
 **Library surfaces taken over (IR-R-TradeCraft, LibKa0s v1.138.0).** Every icon's art is cropped by
@@ -180,7 +183,8 @@ the page's switch (Mats bar, Tooltips) and is otherwise named for what it holds 
 the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`). The
 account-wide mats bar adds `bar.account` (Count the whole account, default on), a tick per location
 (`bar.where.<key>`, all eight on) and their priority (`bar.whereOrder`, a `map` row), drawn first on the
-Mats bar page's Items tab; no schema step, since AceDB fills the new keys from the defaults.
+Mats bar page's Items tab; no schema step, since AceDB fills the new keys from the defaults. The bar's
+header adds `bar.header` (Show header, default on), and its switch writes `bar.account`.
 
 ## Message Bus
 
@@ -190,7 +194,7 @@ so a misspelled name raises); `NS.Bus` is the same table as `NS.MSG`. One publis
 down by the stand-down. Each message's sender, payload and subscribers are in
 [message-bus.md](message-bus.md). The mats bar follows `HOLDINGS_CHANGED` as well as `BAGS_CHANGED`
 since the account-wide design: an alt's mail scanned or a data source come or gone recounts it in
-place, and nothing happens while its account mode is off.
+place, and while its account mode is off only the header's switch is lit again.
 
 ## Slash Commands
 

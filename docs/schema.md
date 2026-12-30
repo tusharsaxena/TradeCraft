@@ -87,6 +87,7 @@ TradeCraftDB
                 borderColorClassColor = false,  -- true: the player's class color, the swatch's alpha kept
                 borderColorFromSkin = true,     -- true: draw the skin's bar.border
                 borderSize = 0,       -- pixels; 0 follows the skin's bar border (a real style wins over border)
+                header = true,        -- the title strip with the Character | Account switch (TradeCraft#7)
                 -- Look tab, Flyout (the look design, ML-03): off, the flyout shares the bar's backdrop
                 --   and border; on, the bar.fly* block below draws (the same shape, every default the bar's)
                 flyOwnLook = false,
@@ -222,7 +223,8 @@ Opacity are path-less mirrors of the Master controls' `scale` and `alpha`, writt
 seam, so neither has a second path. A stored order missing keys (hand-edited) still lists every category: the bar
 appends the missing ones in the default order. The account-wide mats bar's settings (the
 2026-12-24 design) are written from the Mats bar page's Items tab: `bar.account` is a bool row drawn
-there by hand, the eight `bar.where.<key>` ticks are bool rows with `skipRender`, each written by its
+there by hand (the mats bar header's Character | Account switch writes the same path through
+`NS.SetByPath`, TradeCraft#7, so there is no second setting), the eight `bar.where.<key>` ticks are bool rows with `skipRender`, each written by its
 box in the Locations list (`settings/LocationList.lua`'s `Toggle`), and `bar.whereOrder` is a `map` row
 written whole by that list's drop (`Move`), both through `NS.SetByPath` and both refused in combat
 (`O.RefuseInCombat`). Its check takes a list of every location key (core/Constants.lua `C.LOCATIONS`)
@@ -301,6 +303,8 @@ defaults and need no step, and so are R6's (`bar.mode`, `bar.always`, `bar.catOf
 default profile (savedvariables-§1). The account-wide mats bar's `bar.account`, `bar.where` and
 `bar.whereOrder` (2026-12-24) are new keys with defaults, AceDB filling them: no step, and every
 existing profile counts the whole account with all eight locations ticked in the default order.
+`bar.header` (TradeCraft#7) is a new key with a default of on: no step, so every existing profile gets
+the header.
 `char.known` arrived with the plan's M2 as a new table with an
 empty default, so no stored shape changed and no step was needed. `char.shopping`, `char.tracked` and
 `tracker.locked` arrived with the plan's M7 the same way: new keys with defaults, no step (M7 never

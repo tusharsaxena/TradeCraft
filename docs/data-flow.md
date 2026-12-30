@@ -275,8 +275,20 @@ and unregistered by the stand-down.
 - **The recipe card** (v0.2.0's M5, laid out as ItemTree's tooltip by the window redo's R2). The
   Recipe tree hands its view `detail = NS.TreeCard.Paint`, which follows the selected row (the root
   when none). The recipe row (the root) draws `NS.RecipeCard.Recipe(recipeID)` as a title (the name,
-  gold, a size up) and the craft counts muted, then sections, each a gold head (`heading`)
-  `C.CARD.SECTION_GAP` px under the line above. **Skill**, with the thresholds
+  gold, a size up) and the craft counts muted (after "Not learned" for a recipe not learned), then
+  sections, each a gold head (`heading`)
+  `C.CARD.SECTION_GAP` px under the line above. **Taught by** (TradeCraft#8), only while
+  `NS.RecipeTaught.Get(recipeID)` answers, so never for a recipe in `NS.Known`: one row over
+  `NS.ForeverDB.RecipeTaught`'s trainers (the other faction's left out, `Compat.PlayerFaction`) or, with
+  none the player can use and an item that teaches it, that item's sources (`Classify:Sources`, vendors
+  before the rest), nearest first through `NS.Waypoint:Rank`. A trainer row reads the name, then its zone and
+  "+N more"; a pattern row the item's name, then the source, its zone and "+N more"; with no row "none
+  recorded", or `Classify:NoSourcesNote()` before ForeverDB is readable (nothing here loads it). Its
+  tooltip lists the profession and skill, `C.TAUGHT.TIP_ROWS` (8) names, "and N more" and any item that teaches it
+  beside a trainer; a click sets a waypoint (`NS.Waypoint:To`) to the source named, when it has a position. The
+  answer is kept per recipe until `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` or the
+  stand-down, so a repaint ranks nothing; a teaching item whose name is uncached is waited on as the
+  made item is. **Skill**, with the thresholds
   (`Compat.RecipeSkillThresholds`: the client's recipe-info fields named in
   `C.SKILL_THRESHOLD_FIELDS`, else LibKa0s-Recipes-1.0's `min` / `yellow` / `gray`, green the
   midpoint) and the player's skill in the recipe's own profession (`Compat.ProfessionSkill`): "Skill
@@ -578,7 +590,9 @@ sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Or
 Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
 previews once (`Toast:Preview`, its line led by the test marker; the payload carries the sample's skill,
 120, read in place of the player's, so the card draws Yellow and a 70% skill-up on a character without
-Engineering: the 2026-12-26 re-look's TS-2); the shopping window opens (if it was
+Engineering: the 2026-12-26 re-look's TS-2); the recipe card's sample carries a Taught by row of three
+of the game's own engineering trainers, read from no live source and with no waypoint (TradeCraft#8), and the
+sample bar's header switch flips the sample with no data addon (TradeCraft#7); the shopping window opens (if it was
 closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
 waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`),
 only while the resolved provider is TradeCraft's arrow (Chat only, and TomTom while TomTom is loaded,
@@ -618,6 +632,13 @@ own render path.
   categories are dropped. An item at count 0 is drawn desaturated (grayed). Under "only my Always
   show list" with that list empty the bar draws one hint line (`NS.MatsBarItems.Hint()`) instead of
   hiding, sized to it. Test mode's sample replaces it.
+  The header (TradeCraft#7, `NS.MatsBarHeader`) is laid with every refresh while `bar.header` is on:
+  `C.MATS_BAR.HEADER_H` px on top of the frame, whichever way the bar grows, `MB.Place` putting both layouts and
+  the hint line under it, the bar never narrower than `MinWidth()`. Its Character | Account switch
+  writes `bar.account` through `NS.SetByPath`, whose `onChange` rebuilds the bar and an open flyout. The
+  lit side is what the bar counts now (`State()`): Account only while the account mode is active, and
+  disabled, the setting left as it is, with no data addon (`NS.Holdings:Source()`, never a walk of the
+  account). While Character is lit and Account can be picked, an empty bar stays up for the switch (`Holds()`).
   The account mode (the 2026-12-24 design) is on while `MB.AccountActive()`: Count the whole account
   (`bar.account`) is on and `NS.Holdings:AccountItems()` answers. The model is then every item with
   some in the bags or in a ticked location (`MB.Locations()`: `bar.whereOrder` repaired on read, each
@@ -646,7 +667,7 @@ own render path.
   shows the category's account total the same way, and the away look when none of it is in the bags.
   `HOLDINGS_CHANGED` (`MB.OnHoldingsChanged`) is followed as a bag change while the account mode is on
   or the model on screen was built in it (a source gone takes the bar back to the bags); otherwise it
-  does nothing. The diagnostics report reads `MB.CategoryCount()`, the last scan's size, so it never
+  only lights the header's switch again (`Relight()`), refreshing an empty bar when that moved. The diagnostics report reads `MB.CategoryCount()`, the last scan's size, so it never
   scans (a scan may hook a data addon).
   `BAGS_CHANGED` scans the bags again (`MB.OnBagsChanged`, one `bar` bracket). A model of the shape
   last laid (the same layout and categories, each button's top item the same, the grid's items in the
@@ -680,7 +701,7 @@ own render path.
   leaves; a rebuild re-opens it on the same category. It sits one strata above the bar
   (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open (registered through `NS.SafeRegisterEvent`, a
   refusal landing in `NS.rejectedEvents`): a press
-  outside it and its category button closes it. A slot whose item is uncached shows the question
+  outside it, its category button and the header's switch closes it. A slot whose item is uncached shows the question
   mark, asks for the item once a session and repaints on its `ITEM_DATA_LOAD_RESULT`. A slot's tooltip
   is the game's item tooltip beside the bar (beside the bar and its flyout for a flyout slot) with
   `NS.MatsBarSlot.TooltipExtras` after it (no TradeCraft block): "Shopping list: need N more" while
@@ -696,4 +717,4 @@ own render path.
   button Open the shopping list and Mats bar settings (`NS.OpenOptionsPanel("bar")`, disabled while
   in combat, read each time the menu asks, so an open menu follows combat's edge). Every other pick writes profile data or opens a window of ours, so the menu works in
   combat. A setting change through these writes rebuilds the bar (the rows' `onChange`). A locked bar
-  with nothing to show (and no hint) hides; the stand-down hides the bar and closes its flyout.
+  with nothing to show (no hint, and no switch to hold it up) hides; the stand-down hides the bar and closes its flyout.
