@@ -453,3 +453,97 @@ test("mats bar settings: Show header closes Look > Backdrop and border, on by de
     NS.SetByPath("bar.enabled", false)
     assertTrue(row.disabledIf(row) == true, "dimmed while the bar is off")
 end)
+
+-- The bar layout with every category open()ed: where the flyout was anchored on its button, and the way.
+local function flyoutAt(B, i)
+    local BL, btn, y = B.NS.MatsBarBar, B.NS.MatsBar.Icons()[i], nil
+    BL.Close()
+    BL.Open(btn, B.model()[i])
+    rawset(BL.Flyout(), "SetPoint", function(_, _, _, _, _, dy) y = dy end)
+    BL.Open(btn, B.model()[i])
+    rawset(BL.Flyout(), "SetPoint", nil)
+    return y, BL.Direction()
+end
+
+test("mats bar header: a flyout opening up from the top row clears the header, so the switch stays in reach (REV-FIX)", function()
+    -- red under: a flyout bar.flyGap over its button, on the strata above the switch it then covers
+    local B = withSource()
+    local NS, MB = B.NS, B.NS.MatsBar
+    local gap, pad = NS.GetSetting("bar.flyGap"), MB.Look().pad
+    NS.SetByPath("bar.flyGrow", "up")
+    for _, labels in ipairs({ "none", "below", "above" }) do
+        NS.SetByPath("bar.labels", labels ~= "none")
+        if labels ~= "none" then NS.SetByPath("bar.labelPoint", labels) end
+        local over = labels == "above" and MB.Look().labelH or 0
+        NS.SetByPath("bar.header", true)
+        for i = 1, #MB.Icons() do
+            local y, dir = flyoutAt(B, i)
+            assertEqual(dir, "up")
+            assertEqual(y, gap + H + pad + over, labels .. ": over the bar's top edge")
+        end
+        NS.SetByPath("bar.header", false)
+        assertEqual(flyoutAt(B, 1), gap + over, labels .. ": header off, on its button as before")
+    end
+    NS.SetByPath("bar.labels", false)
+    NS.SetByPath("bar.header", true)
+    NS.SetByPath("bar.flyScale", 2)
+    assertEqual(flyoutAt(B, 1), (gap + H + pad) / 2, "in the bar's pixels at any flyout scale")
+    NS.SetByPath("bar.flyScale", 1)
+    NS.SetByPath("bar.flyGrow", "down")
+    assertEqual(flyoutAt(B, 1), -gap, "opening down it never met the header")
+    NS.SetByPath("bar.flyGrow", "up")
+    NS.SetByPath("bar.wrapAfter", 1)
+    assertEqual(flyoutAt(B, 1), gap + H + pad, "the first row")
+    assertEqual(flyoutAt(B, 2), gap, "a lower row's stays by its button: the row above is between them")
+end)
+
+test("mats bar header: the hover close waits long enough to cross the header, whatever the delay is set to (REV-FIX)", function()
+    -- red under: Close after leaving at 0 shutting an upward flyout before the pointer is over the header
+    local B = withSource()
+    local NS, MB = B.NS, B.NS.MatsBar
+    local delay
+    local function leave(dir, set)
+        NS.SetByPath("bar.flyGrow", dir)
+        NS.SetByPath("bar.flyCloseDelay", set)
+        flyoutAt(B, 1)
+        local real = NS.addon.ScheduleTimer
+        NS.addon.ScheduleTimer = function(self, fn, d) delay = d return real(self, fn, d) end
+        MB.Icons()[1]:__fire("OnLeave")
+        NS.addon.ScheduleTimer = real
+        return delay
+    end
+    assertEqual(leave("up", 0), NS.Constants.MATS_BAR.FLY_GRACE)
+    assertEqual(leave("up", 1.2), 1.2, "a longer one stands")
+    assertEqual(leave("down", 0), 0, "nothing to cross")
+    NS.SetByPath("bar.header", false)
+    assertEqual(leave("up", 0), 0)
+end)
+
+test("mats bar header: a data addon that cannot list the account leaves Account disabled in character mode too (REV-FIX)", function()
+    -- red under: Account offered because a source answers at all, and a pick that lights Character,
+    -- drops the empty bar and cannot be taken back
+    local B = bags({})
+    B.m.Syndicator = {
+        API = {
+            IsReady = function() return true end,
+            GetCurrentCharacter = function() return "Me-Realm" end,
+            GetInventoryInfoByItemID = function() return { characters = {}, guilds = {}, warband = { 0 } } end,
+        },
+        CallbackRegistry = { RegisterCallback = function() end, UnregisterCallback = function() end },
+    }
+    local NS, MB, MH = B.NS, B.NS.MatsBar, B.NS.MatsBarHeader
+    NS.SetByPath("bar.account", false)
+    B.bump()
+    B.m.__fireTimers()
+    assertEqual(NS.Holdings:Source(), "syndicator", "precondition: it answers")
+    local side, available = MH.State()
+    assertEqual(side, "character")
+    assertEqual(available, false)
+    assertEqual(writes(B, function() assertFalse(MH.Pick("account")) end), 0)
+    assertFalse(MB.IsShown(), "no empty bar held up for a switch with one side")
+    local walks = 0
+    B.m.Syndicator.API.GetAllCharacters = function() walks = walks + 1 return { "Me-Realm" } end
+    B.m.Syndicator.API.GetByCharacterFullName = function() walks = walks + 1 return {} end
+    assertEqual(select(2, MH.State()), true, "one that can is offered")
+    assertEqual(walks, 0, "without a walk")
+end)

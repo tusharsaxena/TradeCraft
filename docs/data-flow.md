@@ -27,7 +27,7 @@ under pcall) to every handler of a shared event.
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
 | `MERCHANT_CLOSED` | `OnShoppingMerchantClosed` (the shopping window closes; the visit's auto-open mark clears) | `modules/Shopping.lua` |
-| `ZONE_CHANGED_NEW_AREA` | `OnCardZoneChanged` (the recipe card's kept gathered zones drop, `NS.RecipeCard.ForgetZones`, and so does the profit memo, `NS.RecipeCard.ForgetProfits`: the nearest vendor moved), `OnTaughtZoneChanged` (who teaches a recipe is ranked by distance again, `NS.RecipeTaught.Forget`), then `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/RecipeCard.lua`, `modules/RecipeTaught.lua`, `modules/Tooltip.lua` |
+| `ZONE_CHANGED_NEW_AREA` | `OnCardZoneChanged` (the recipe card's kept gathered zones drop, `NS.RecipeCard.ForgetZones`, and so does the profit memo, `NS.RecipeCard.ForgetProfits`: the nearest vendor moved), `OnTaughtZoneChanged` (who teaches a recipe is ranked by distance again, `NS.RecipeTaught.Forget`, and an open card that shows it is built again), then `OnTooltipZoneChanged` (the tooltip memo drops, so "Nearest" is read again) | `modules/RecipeCard.lua`, `modules/RecipeTaught.lua`, `modules/Tooltip.lua` |
 | `GET_ITEM_INFO_RECEIVED` | `OnMatsBarSlotItemInfo` (the hovered mats-bar slot's item tooltip, showing "Loading item N", refills when that item arrives; nothing once the pointer left) | `modules/MatsBarSlot.lua` |
 | `BAG_UPDATE_DELAYED` | `OnCountsBagUpdate` (arms the 0.2 s debounce) | `modules/Counts.lua` |
 | `TRADE_SKILL_LIST_UPDATE` | `OnKnownRefresh` | `modules/Known.lua` |
@@ -281,13 +281,15 @@ and unregistered by the stand-down.
   `NS.RecipeTaught.Get(recipeID)` answers, so never for a recipe in `NS.Known`: one row over
   `NS.ForeverDB.RecipeTaught`'s trainers (the other faction's left out, `Compat.PlayerFaction`) or, with
   none the player can use and an item that teaches it, that item's sources (`Classify:Sources`, vendors
-  before the rest), nearest first through `NS.Waypoint:Rank`. A trainer row reads the name, then its zone and
+  before the rest, the other faction's left out, a vendor's own drop row dropped), nearest first through
+  `NS.Waypoint:Rank`; with none, the quests that reward it (`NS.ForeverDB.RewardFrom`). A trainer row reads the name, then its zone and
   "+N more"; a pattern row the item's name, then the source, its zone and "+N more"; with no row "none
   recorded", or `Classify:NoSourcesNote()` before ForeverDB is readable (nothing here loads it). Its
   tooltip lists the profession and skill, `C.TAUGHT.TIP_ROWS` (8) names, "and N more" and any item that teaches it
   beside a trainer; a click sets a waypoint (`NS.Waypoint:To`) to the source named, when it has a position. The
   answer is kept per recipe until `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` or the
-  stand-down, so a repaint ranks nothing; a teaching item whose name is uncached is waited on as the
+  stand-down, so a repaint ranks nothing; a zone change also builds an open card with the section again
+  (`NS.TreeView.QueueTaught`); a teaching item whose name is uncached is waited on as the
   made item is. **Skill**, with the thresholds
   (`Compat.RecipeSkillThresholds`: the client's recipe-info fields named in
   `C.SKILL_THRESHOLD_FIELDS`, else LibKa0s-Recipes-1.0's `min` / `yellow` / `gray`, green the
@@ -637,8 +639,8 @@ own render path.
   the hint line under it, the bar never narrower than `MinWidth()`. Its Character | Account switch
   writes `bar.account` through `NS.SetByPath`, whose `onChange` rebuilds the bar and an open flyout. The
   lit side is what the bar counts now (`State()`): Account only while the account mode is active, and
-  disabled, the setting left as it is, with no data addon (`NS.Holdings:Source()`, never a walk of the
-  account). While Character is lit and Account can be picked, an empty bar stays up for the switch (`Holds()`).
+  disabled, the setting left as it is, with no data addon that can list the account
+  (`NS.Holdings:CanEnumerate()`, never a walk of the account). While Character is lit and Account can be picked, an empty bar stays up for the switch (`Holds()`).
   The account mode (the 2026-12-24 design) is on while `MB.AccountActive()`: Count the whole account
   (`bar.account`) is on and `NS.Holdings:AccountItems()` answers. The model is then every item with
   some in the bags or in a ticked location (`MB.Locations()`: `bar.whereOrder` repaired on read, each
@@ -697,7 +699,8 @@ own render path.
   first column is the nearest), with no header and no hint: the category's items in `bar.flySort`'s
   order (`NS.MatsBar.SortItems`), the first next to the button, one column up to `bar.flyColumnMax`
   and rows of `bar.flyCols` past that (`NS.MatsBarBar.FlyoutLayout`), at `bar.flyScale` and
-  `bar.flyGap`, clamped to the screen; a hover flyout closes `bar.flyCloseDelay` after the pointer
+  `bar.flyGap`, clamped to the screen; opening up from the top row it clears the header, and its hover close
+  then waits at least `C.MATS_BAR.FLY_GRACE`; a hover flyout closes `bar.flyCloseDelay` after the pointer
   leaves; a rebuild re-opens it on the same category. It sits one strata above the bar
   (`LAYERS.STRATA.HUD_POPUP`, HIGH) and listens for `GLOBAL_MOUSE_DOWN` only while open (registered through `NS.SafeRegisterEvent`, a
   refusal landing in `NS.rejectedEvents`): a press

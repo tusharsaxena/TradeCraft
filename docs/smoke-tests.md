@@ -693,7 +693,9 @@ plan's M4, and CARD with its M5.
 - **BAR-53. In combat, and across a reload** (TradeCraft#7). Bar locked, Opens on Click, click a category to open its flyout,
   then start a fight → click Character, then Account → the bar and the open flyout follow each time, the flyout does not
   close, and there is no error or blocked-action message. After the fight pick Character, `/reload` → Character is still
-  lit. Result:
+  lit. With the bar low on the screen, open the flyout of the category under the switch → it stands above the header, and the
+  switch can be clicked. Set Opens on Hover and Close after leaving to 0, point at that category and move straight up → the
+  flyout is still open when the pointer reaches it. Result:
 
 ## Mats tree
 
@@ -904,11 +906,12 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   the card's sub-line starts `Not learned`, and its first section is `Taught by`: one row with the nearest
   trainer, its zone and `+N more` when there are more. Point at the row → the profession and the skill needed
   (such as `Engineering 105`), up to eight trainers with their zones, nearest first, then `and N more`. None is of the
-  other faction. Travel to another zone → the nearest is right there too. Open the card of a recipe with many trainers
+  other faction. Leave the card open and travel to another zone → the row changes to the nearest from there. Open the card of a recipe with many trainers
   while on a continent that has none → a trainer is still named, with no stutter. Result:
 - **CARD-24. Taught by, a pattern** (TradeCraft#8). Select an unlearned recipe that only an item teaches → the row names
   the item, then its best source and zone, a vendor before a drop. The tooltip says `vendor` or `drop` beside
-  each zone. A recipe that a trainer and an item both teach names the trainer, and its tooltip ends with `Also
+  each zone, names no one twice, and has no vendor of the other faction. Recipe: Lesser Stoneshield Potion (Alchemy) → `Liquid
+  Stone` and `quest`, and no waypoint on a click. A recipe that a trainer and an item both teach names the trainer, and its tooltip ends with `Also
   taught by` and the item. Result:
 - **CARD-25. A known recipe, and learning one** (TradeCraft#8). Select a recipe you know → no `Taught by` and no `Not
   learned`. Keep an unlearned recipe's card open and learn it from a trainer or its item → with the profession open, both go

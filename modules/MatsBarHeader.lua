@@ -13,7 +13,8 @@ local addonName, NS = ...
 -- seam, so the panel's checkbox follows it. The LIT side is what the bar does now, not what is stored:
 -- Account only while bar.account is on and a data addon answers. With none, Account is disabled, its
 -- tooltip says which addons it needs, and the stored setting stays as it is, so the account mode comes
--- back with the addon. Whether one is there is NS.Holdings:Source(), never a walk of the account; only
+-- back with the addon. Whether one is there, and can list the account, is NS.Holdings:CanEnumerate(),
+-- never a walk of the account; only
 -- a bar already counting the account asks NS.MatsBar.AccountActive, whose answer its model just used.
 -- Test mode's sample needs no data addon, so there the switch follows bar.account alone.
 --
@@ -69,7 +70,7 @@ end
 function MH.State()
     local on = NS.GetSetting("bar.account") ~= false
     if NS.IsTestMode() then return on and "account" or "character", true end
-    if not on then return "character", NS.Holdings:Source() ~= nil end
+    if not on then return "character", NS.Holdings:CanEnumerate() end
     -- false with no data addon, and with one that cannot list the account (an older Syndicator)
     local active = NS.MatsBar.AccountActive()
     return active and "account" or "character", active

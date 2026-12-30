@@ -227,3 +227,41 @@ test("taught by: a pattern the client has not cached is asked for, and its name 
     assertTrue(entryOf(entries(NS), name) ~= nil, "repainted")
     c.done()
 end)
+
+test("taught by: a pattern from a quest names the quest and says so, with no waypoint (REV-FIX)", function()
+    local c = setup()
+    local L = c.NS.L
+    local list = { { name = "Fixture Stone", how = "quest", placed = false, src = { kind = "quest", id = 990891, name = "Fixture Stone" } } }
+    local r = section(c.NS, { kind = "item", itemID = F.pattern, rows = list })
+    assertEqual(r.right, "Fixture Stone" .. DOT .. L["quest"])
+    assertEqual(r.src, nil)
+    assertEqual(r.tip.lines[1].left, "Fixture Stone")
+    assertEqual(r.tip.lines[1].right, L["quest"])
+    r = section(c.NS, { kind = "item", itemID = F.pattern, rows = {}, status = "none" })
+    assertEqual(r.tip.lines[1], L["No source you can use is recorded."])
+    c.done()
+end)
+
+test("taught by: a zone change names the nearest from there on a card left open (REV-FIX)", function()
+    -- red under: the model's answer dropped and the open card's lines kept
+    local c, view = open(2)
+    local NS, m = c.NS, c.m
+    assertEqual(entries(NS)[2].text, "Teacher 1")
+    local rank = NS.Waypoint.Rank
+    NS.Waypoint.Rank = function(self, srcs)
+        local out = rank(self, srcs)
+        out[1], out[2] = out[2], out[1]
+        return out
+    end
+    m.__fireEvent("ZONE_CHANGED_NEW_AREA")
+    m.__fireTimers()
+    assertEqual(entries(NS)[2].text, "Teacher 2", "ranked again")
+    -- a card with no Taught by section has nothing to rank again: its lines stay
+    c.learn(PRICED)
+    view:Refresh()
+    local kept = entries(NS)
+    m.__fireEvent("ZONE_CHANGED_NEW_AREA")
+    m.__fireTimers()
+    assertTrue(entries(NS) == kept, "a known recipe's card is left alone")
+    c.done()
+end)

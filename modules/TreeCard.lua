@@ -177,11 +177,11 @@ local function taughtNote(t)
         local note = NS.Classify:NoSourcesNote()
         return note, note
     end
-    if t.kind == "item" then return L["none recorded"], L["No source recorded"] end
+    if t.kind == "item" then return L["none recorded"], L["No source you can use is recorded."] end
     return L["none recorded"], L["No trainer you can use is recorded."]
 end
 
-local TAUGHT_HOW = { vendor = L["vendor"], drop = L["drop"] }
+local TAUGHT_HOW = { vendor = L["vendor"], drop = L["drop"], quest = L["quest"] }
 
 -- The Taught by row's tooltip: the profession and skill, the first rows with their zones, how many are
 -- left, the items that teach it too, and the click.
@@ -207,7 +207,8 @@ local function taughtLines(out, t)
     local more = #t.rows > 1 and L["+%d more"]:format(#t.rows - 1) or nil
     if t.kind == "item" then
         name = itemName(t.itemID)
-        right = first and dotted(first.name, first.zone, more)
+        -- a quest has no zone: the word says what the name is
+        right = first and dotted(first.name, first.zone or first.how == "quest" and L["quest"] or nil, more)
     else
         name = first and first.name or L["A trainer"]
         right = first and dotted(first.zone, more)
@@ -335,6 +336,7 @@ end
 -- with no node). In test mode the recipe card is the sample's and a reagent card reads the sample node
 -- and the sample lists, nothing live.
 local function build(view, node)
+    view.cardTaught = false   -- a live Taught by section, ranked again on a zone change (TV.QueueTaught)
     if not node then return {}, nil end
     if view.static then
         if isRecipeRow(node) then
@@ -350,6 +352,7 @@ local function build(view, node)
     end
     local card = NS.RecipeCard.Recipe(node.recipeID)
     NS.TreeView.WaitForItems(view, card.waiting)
+    view.cardTaught = card.taught ~= nil
     return Card.RecipeLines(card), recipeHead(node, card)
 end
 

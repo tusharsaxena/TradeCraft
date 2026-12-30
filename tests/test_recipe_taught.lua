@@ -274,3 +274,65 @@ test("waypoint: Rank orders by distance, then far, then unplaced, ties as given,
     assertEqual(#W:Rank(nil), 0)
     c.done()
 end)
+
+test("recipe taught: a vendor ForeverDB also lists as a drop is one source, the vendor (REV-FIX)", function()
+    -- red under: one row a kind, so the seller is also named as dropping it, at chance 0
+    local c = setup({ data = function(D)
+        D.vend[ITEM] = { NEAR, FARTHER }
+        D.drop[ITEM] = { NEAR, 0, FARTHER, 0, UNKNOWN, 50 }
+    end })
+    local t = c.get(PATTERN)
+    assertEqual(names(t.rows), "Near,Farther,Unknown Side")
+    assertEqual(t.rows[1].how .. "," .. t.rows[2].how .. "," .. t.rows[3].how, "vendor,vendor,drop")
+    c.done()
+end)
+
+test("recipe taught: a vendor of the other faction alone is left out, its drop row with it (REV-FIX)", function()
+    -- red under: the nearest vendor named and waypointed whoever may buy there
+    local function data(D)
+        D.vend[ITEM] = { HORDE, FARTHER, UNKNOWN }
+        D.drop[ITEM] = { HORDE, 0 }
+    end
+    local c = setup({ data = data })
+    assertEqual(names(c.get(PATTERN).rows), "Farther,Unknown Side", "both sides' and unknown ones stay")
+    c.done()
+    c = setup({ data = data, faction = "Horde" })
+    assertEqual(names(c.get(PATTERN).rows), "Horde Only,Farther,Unknown Side")
+    c.done()
+    c = setup({ data = function(D) D.vend[ITEM] = { HORDE } end })
+    local t = c.get(PATTERN)
+    assertEqual(#t.rows, 0)
+    assertEqual(t.status, "none")
+    assertEqual(t.itemID, ITEM)
+    c.done()
+end)
+
+test("recipe taught: a pattern with no other source names the quests that reward it (REV-FIX)", function()
+    -- red under: "none recorded" for a pattern ForeverDB has a quest for, or the other side's quest named
+    local MINE, THEIRS, GONE, NAMELESS, NEVER = 990891, 990892, 990893, 990894, 990895
+    local function data(D)
+        D.quest[MINE], D.quest[THEIRS], D.quest[GONE] = { "Fixture Stone", 40 }, { "Their Stone", 40 }, { "Lost Stone", 40 }
+        D.quest[NEVER] = { "Unused Stone", 40 }
+        D.qflag[MINE], D.qflag[THEIRS], D.qflag[NEVER] = "A", "H", "u"
+        D.qgone[GONE] = 1
+        D.rew[ITEM] = { THEIRS, GONE, NEVER, NAMELESS, MINE }
+    end
+    local c = setup({ data = data })
+    local t = c.get(PATTERN)
+    assertEqual(names(t.rows), "Fixture Stone")
+    assertEqual(t.status, nil)
+    assertEqual(t.itemID, ITEM)
+    assertEqual(t.rows[1].how, "quest")
+    assertEqual(t.rows[1].placed, false, "no waypoint")
+    assertEqual(t.rows[1].zone, nil)
+    c.done()
+    c = setup({ data = data, faction = "Horde" })
+    assertEqual(names(c.get(PATTERN).rows), "Their Stone")
+    c.done()
+    c = setup({ data = function(D)
+        data(D)
+        D.vend[ITEM] = { NEAR }
+    end })
+    assertEqual(names(c.get(PATTERN).rows), "Near", "a source to go to stands alone")
+    c.done()
+end)

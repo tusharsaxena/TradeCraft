@@ -205,10 +205,26 @@ local function addLootHistoryHolder(out, api, holder)
     end
 end
 
+-- Whether a source's API has the functions that list the account (an older Syndicator has none).
+local function lists(api, holders, holdings)
+    return type(api) == "table" and type(api[holders]) == "function" and type(api[holdings]) == "function"
+end
+local function lootHistoryLists(api) return lists(api, "Holders", "Holdings") end
+local function syndicatorLists(api) return lists(api, "GetAllCharacters", "GetByCharacterFullName") end
+
+--- Whether the source can list the whole account, walking nothing: the functions H:AccountItems needs
+--- are there. H:Source is asked, so a source that became ready late is hooked here too.
+--- @return boolean
+function H:CanEnumerate()
+    local source = H:Source()
+    if source == "loothistory" then return lootHistoryLists(NS.Compat.LootHistoryAPI()) end
+    return source == "syndicator" and syndicatorLists((NS.Compat.SyndicatorAPI()))
+end
+
 -- Loot History: Holders, HolderInfo and Holdings per holder (the stored ledger, its containers
 -- bags / bank / mail / auctions counted, equipped and tabs never). nil when it cannot enumerate.
 local function accountFromLootHistory(api)
-    if type(api.Holders) ~= "function" or type(api.Holdings) ~= "function" then return nil end
+    if not lootHistoryLists(api) then return nil end
     local ok, holders = pcall(api.Holders)
     if not ok or type(holders) ~= "table" then return nil end
     local out = {}
@@ -244,7 +260,7 @@ end
 -- older builds) and a known current character (unknown: every character would be an alt, its bags
 -- counted twice). A character the player hid in Syndicator is skipped. nil when it cannot enumerate.
 local function accountFromSyndicator(api)
-    if type(api.GetAllCharacters) ~= "function" or type(api.GetByCharacterFullName) ~= "function" then return nil end
+    if not syndicatorLists(api) then return nil end
     local okMe, me = pcall(api.GetCurrentCharacter)
     local ok, names = pcall(api.GetAllCharacters)
     if not okMe or type(me) ~= "string" or not ok or type(names) ~= "table" then return nil end

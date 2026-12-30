@@ -16,7 +16,10 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The mats bar's header (TradeCraft#7) sits on top whichever way the bar grows, and a flyout has none.
   A bar narrower than its two words shows icons and no title, and is never narrower than those icons,
   so a one-icon bar can be wider than its icon. With an older Syndicator that cannot list the account
-  the Account side is disabled, and its tooltip still names the two addons.
+  the Account side is disabled, and its tooltip still names the two addons. A flyout opening up from the
+  bar's top row stands over the header, so it sits a header's height further from its button, and closes
+  no sooner than 0.3 s after the pointer leaves; one opening up from a lower row, or pushed back on
+  screen at the top edge, can still cover the switch.
 - The mats bar's grid never wraps (Buttons before wrap and Wrap grows are hidden under it) and does
   not mirror: Bar grows Left lays it as Right, and Up as Down; it takes only whether the bar runs
   across or down (the window redo's R5).
@@ -178,7 +181,9 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   ForeverDB's teaching items. Before ForeverDB is readable the row names the pattern, or "A trainer",
   with a note, and nothing here loads it. ForeverDB (2026.12.29.365) records trainers for 434 of its 2255
   recipes, and 64 have neither a trainer nor an item; the card then reads "none recorded", or has no section
-  when neither source has a row for the recipe. No training price is shown. Of a pattern's sources past its
+  when neither source has a row for the recipe. Trainers and vendors of the other faction are left out, so a
+  pattern only they sell reads "none recorded" too. Quests that reward a pattern are named only when nothing
+  you can use sells or drops it, with no waypoint. No training price is shown. Of a pattern's sources past its
   vendors only the 40 likeliest are ranked by distance (`C.TAUGHT.RANK_MAX`). The order is kept until the
   player changes zone, so walking across one zone does not move it.
 - "Not learned" rests on the learned-recipe cache, filled when a profession is opened. A recipe of a

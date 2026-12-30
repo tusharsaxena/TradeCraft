@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1077%2F1077_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1085%2F1085_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2505/637/tradecraft-showcase-webp.webp)
 
@@ -204,7 +204,7 @@ Everything else is on the addon's page under Settings → AddOns, which `/tc` (o
 | Does it work on Retail? | No. Its recipe and source data only exist on WoW Forever, so the game does not list it on Retail. |
 | Do I need ForeverDB? | No. Without it the marks, the Recipe tree and the mats bar still work from the recipe data and your bags. ForeverDB adds drops, nodes, vendors and trainers. |
 | Does it count my bank or my alts? | Yes, with **Ka0s Loot History** (recommended) or Syndicator installed. TradeCraft reads what they record and records nothing itself. Without either, counts are your bags only. Turn it off with Count the bank and alts on the Recipe list page, and on the mats bar by clicking Character in its header (or with Count the whole account on the Mats bar page's Items tab). |
-| Who teaches a recipe I don't know? | Open it in the Recipe tree. Its card starts with Taught by: the nearest trainer of your faction, or the pattern and where it comes from. "None recorded" means ForeverDB lists no trainer you can use, or no source for the pattern. |
+| Who teaches a recipe I don't know? | Open it in the Recipe tree. Its card starts with Taught by: the nearest trainer of your faction, or the pattern and where it comes from. "None recorded" means ForeverDB lists no trainer, vendor, drop or quest you can use for it. |
 | Where is the shopping list? | It opens on its own beside a vendor who sells something on it. Any other time, type `/tc shop`, click the shop mark on the Recipe tree's title bar, or right-click a mats bar slot and pick Open the shopping list. Open at a vendor on the Shopping and tracker page stops the automatic opening. |
 | Why is the mats bar empty? | It shows the trade goods in your bags, and with Loot History or Syndicator those your bank, mail, auctions and alts hold (the Locations list on the Mats bar page's Items tab). If the header's switch is on Character, click Account to count those too. On the Mats bar page, check the Never show list and Bar shows on the Items tab (Only my Always show list shows just that list), and When the bar shows on the General tab (On hover keeps it hidden until you point at it). |
 | How do I keep a mat on the bar, hide one, or put it in another category? | Right-click its slot: Always show keeps it on the bar even at 0, Never show hides it, and Move to category files it elsewhere, one of your own categories included. The same lists are on the Mats bar page's Items tab. |

@@ -568,7 +568,7 @@ Total.
 - recipe card: every section head and row explains itself in a tooltip on hover
 - recipe card: the header's craft counts and the action buttons explain themselves on hover
 
-### test_recipe_taught.lua (12)
+### test_recipe_taught.lua (15)
 
 - recipe taught: a recipe the character knows has no answer, nor has one nothing records
 - recipe taught: a trainer recipe lists its trainers nearest first, the other faction's left out, both sides' and unknown ones kept
@@ -582,8 +582,11 @@ Total.
 - recipe taught: an answer is kept until the zone, the recipes known, ForeverDB or the stand-down move it
 - recipe taught: only a world drop's likeliest sources are ranked, and every one is counted
 - waypoint: Rank orders by distance, then far, then unplaced, ties as given, on one read of the player
+- recipe taught: a vendor ForeverDB also lists as a drop is one source, the vendor (REV-FIX)
+- recipe taught: a vendor of the other faction alone is left out, its drop row with it (REV-FIX)
+- recipe taught: a pattern with no other source names the quests that reward it (REV-FIX)
 
-### test_recipe_card_taught.lua (11)
+### test_recipe_card_taught.lua (13)
 
 - taught by: a trainer recipe names the nearest trainer, its zone and how many more
 - taught by: a trainer recipe with no trainer recorded says so
@@ -596,6 +599,8 @@ Total.
 - taught by: 25 trainers on another continent still name one, and a second paint reads no spot (Review Focus 4)
 - taught by: a click on the row sets a waypoint to the trainer named, and a row with no position sets none
 - taught by: a pattern the client has not cached is asked for, and its name repaints the row
+- taught by: a pattern from a quest names the quest and says so, with no waypoint (REV-FIX)
+- taught by: a zone change names the nearest from there on a card left open (REV-FIX)
 
 ### test_reagent_card.lua (17)
 
@@ -767,7 +772,7 @@ Total.
 - locations list: rows dim while the account count is inactive, and the tooltip says why
 - locations list: the page's Park parks the list's host with the Order tab's
 
-### test_matsbar_header.lua (19)
+### test_matsbar_header.lua (22)
 
 - mats bar header: on, the slots sit 24 px lower and the bar is 24 px taller; off, sizes and places are the old ones, in both layouts
 - mats bar header: the header off, the bar never narrower than its own layout
@@ -788,6 +793,9 @@ Total.
 - mats bar header: the strip takes no mouse, and a side under the pointer holds the bar's fade
 - mats bar header: the bar's edge sets how far in it sits
 - mats bar settings: Show header closes Look > Backdrop and border, on by default, dimmed while the bar is off, and reaches the bar at once
+- mats bar header: a flyout opening up from the top row clears the header, so the switch stays in reach (REV-FIX)
+- mats bar header: the hover close waits long enough to cross the header, whatever the delay is set to (REV-FIX)
+- mats bar header: a data addon that cannot list the account leaves Account disabled in character mode too (REV-FIX)
 
 ### test_icon_crop.lua (6)
 
@@ -1317,15 +1325,15 @@ Total.
 | test_tree_nav.lua | 23 |
 | test_recipe_card.lua | 28 |
 | test_recipe_card_layout.lua | 25 |
-| test_recipe_taught.lua | 12 |
-| test_recipe_card_taught.lua | 11 |
+| test_recipe_taught.lua | 15 |
+| test_recipe_card_taught.lua | 13 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
 | test_matsbar.lua | 47 |
 | test_matsbar_layout.lua | 20 |
 | test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
-| test_matsbar_header.lua | 19 |
+| test_matsbar_header.lua | 22 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 20 |
 | test_tooltip.lua | 26 |
@@ -1359,4 +1367,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1077** |
+| **Total** | **1085** |

@@ -426,6 +426,7 @@ test("mats bar: the flyout grows auto (away from the edge) or in the chosen dire
     NS.SetByPath("bar.flySort", "quality")
     open()
     assertEqual(first(), HERBS[2], "quality: the epic herb first")
+    NS.SetByPath("bar.header", false)   -- the bare gap: tests/test_matsbar_header.lua holds the one over the header
     local scale, rel, gap
     rawset(BL.Flyout(), "SetScale", function(_, v) scale = v end)
     rawset(BL.Flyout(), "SetPoint", function(_, _, r, _, _, y) rel, gap = r, y end)
