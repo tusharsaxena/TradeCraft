@@ -151,11 +151,12 @@ change it.
 ### The shopping list and tracker
 
 **Add to shopping list** puts the vendor mats you are missing on a list. When you talk to a vendor
-who sells one, the list opens beside them: tick what you want and click Buy. `/tc shop` opens it any
-time. **Add to tracker** puts the recipe on the tracker, a small window with a bar per mat, and a
-toast tells you once when you can craft it; click the toast to open the recipe. `/tc track` shows or
-hides the tracker. Both windows fold to their title bar with the minimize mark. At the auction
-house, Shift-click any item TradeCraft shows to search for it.
+who sells one, the list opens beside them with the mats they sell already ticked. Untick any you
+don't want and click Buy. `/tc shop` opens it any time. **Add to tracker** puts the recipe on the
+tracker, a small window with a bar per mat, and a toast tells you once when you can craft it; click
+the toast to open the recipe. `/tc track` shows or hides the tracker. Both windows fold to their
+title bar with the minimize mark. At the auction house, Shift-click any item TradeCraft shows to
+search for it.
 
 ### Test mode, skins and the minimap button
 
