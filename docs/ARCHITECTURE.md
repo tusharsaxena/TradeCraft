@@ -59,6 +59,10 @@ built from [docs/superpowers/plans/2026-12-24-matsbar-look.md](superpowers/plans
 Its round 3 (the counters stacked, the count over "/total", no gray 0; owner request 2026-12-24) is
 [docs/superpowers/specs/2026-12-24-matsbar-stack-design.md](superpowers/specs/2026-12-24-matsbar-stack-design.md),
 built from [docs/superpowers/plans/2026-12-24-matsbar-stack.md](superpowers/plans/2026-12-24-matsbar-stack.md).
+The mats bar's header with its Character and Account switch (TradeCraft#7) and who teaches an unlearned
+recipe (TradeCraft#8) are
+[docs/superpowers/specs/2026-12-30-matsbar-header-trainers-design.md](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md),
+built from [docs/superpowers/plans/2026-12-30-matsbar-header-trainers.md](superpowers/plans/2026-12-30-matsbar-header-trainers.md).
 
 **Clients: WoW Forever only (clients-§2, clients-§9).** The recipe data (LibKa0s-Recipes-1.0) and the
 optional source data (the ForeverDB addon, through LibKa0s-ForeverDB-1.0) exist only on WoW Forever.

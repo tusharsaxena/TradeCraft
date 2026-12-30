@@ -164,6 +164,9 @@ modules\MatsBarSlot.lua
 # Conventional: the bar layout and its flyout, and the grid layout; NS.MatsBar calls them at call time.
 modules\MatsBarBar.lua
 modules\MatsBarGrid.lua
+# Conventional: NS.MatsBarHeader (the bar's header and its Character | Account switch, MH-01), built on first
+# need by the bar at call time.
+modules\MatsBarHeader.lua
 # The extras (the plan's M7). Conventional: each appends stand-down and stand-up steps, NS.FEATURE_EVENTS
 # rows and handlers on NS.addon, or a bus target, at FILE SCOPE (after core\Bus.lua and
 # core\TradeCraft.lua, as every module here is), and reads the data core and the Recipe tree's model at

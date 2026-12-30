@@ -39,6 +39,11 @@ local addonName, NS = ...
 -- pools held here (category buttons, item slots, grid labels): a rebuild releases every pool and
 -- the layout acquires what it needs, so a layout switch makes no new frame once both have drawn.
 --
+-- THE HEADER (MH-01, modules/MatsBarHeader.lua) sits over either layout inside the frame: lay() reads
+-- its height once, MB.Place puts everything that much lower, and the frame grows by it and is never
+-- narrower than it needs. It follows a data addon that comes or goes in either mode (a relight, never a
+-- walk of the account while the mode is off), and holds an empty bar up while its switch could fill it.
+--
 -- A SLOT (modules/MatsBarSlot.lua): its item's icon (the question mark while the client has not
 -- cached the item, whose data is asked for once a session here; ITEM_DATA_LOAD_RESULT for an item the
 -- painted bar waits on repaints it once, next frame: Review Focus 2), its count, and the game's item
@@ -79,6 +84,7 @@ local requested, pending = {}, {}                     -- item loads asked for; i
 local queued = false                                  -- a repaint waits for the next frame
 local combatEdge                                      -- the last combat edge seen (nil before any)
 local pad = BAR.PAD                                   -- bar.padding, as last laid
+local top = 0                                         -- the header's height, as last laid (THE HEADER)
 local placed = setmetatable({}, { __mode = "k" })     -- object -> { x, y } inside the padding, as last laid
 local laid = {}                                       -- the last lay's shape and counts (PF-TC-01)
 
@@ -403,14 +409,16 @@ function MB.Acquire(name)
     return Pool.Acquire(p, function() return NS.MatsBarSlot.New(frame) end)
 end
 
---- Put `obj` at (x, y) inside the bar's padding (bar.padding), from its top left.
+--- Put `obj` at (x, y) inside the bar's padding (bar.padding), from its top left, under the header.
 function MB.Place(obj, x, y)
+    y = y + top
     obj:ClearAllPoints()
     obj:SetPoint("TOPLEFT", frame, "TOPLEFT", pad + x, -(pad + y))
     placed[obj] = { x, y }
 end
 
---- Where `obj` was last placed inside the bar's padding: x, y from its top left (the suites' read).
+--- Where `obj` was last placed inside the bar's padding: x, y from its top left, the header's height
+--- in y (the suites' read).
 --- @return number|nil, number|nil
 function MB.PlaceOf(obj)
     local p = placed[obj]
@@ -624,26 +632,30 @@ end
 
 -- ── painting ────────────────────────────────────────────────────────────────────────────────
 
--- The hint line on an empty bar (NS.MatsBarItems.Hint), shown and the bar sized to it; answers whether
--- it is up. Measured with GetUnboundedStringWidth where the client has it.
+-- The hint line on an empty bar (NS.MatsBarItems.Hint), shown under the header; answers the width and
+-- height it needs, nil while there is none. Measured with GetUnboundedStringWidth where the client has it.
 local function layHint(model)
     local hint = #model == 0 and not NS.IsTestMode() and NS.MatsBarItems.Hint() or nil
     frame.hint:SetShown(hint ~= nil)
-    if not hint then return false end
+    if not hint then return nil end
     frame.hint:SetText(hint)
     local fs = frame.hint
     NS.MatsBarSlot.LabelLook(fs)   -- the label size may have changed since the build (SkinPaint keys by target)
+    fs:ClearAllPoints()
+    fs:SetPoint("LEFT", frame, "LEFT", BAR.HINT_INSET, -top / 2)   -- the middle of what the header leaves
     local w = Compat.TextWidth(fs) or 0
-    frame:SetSize(math.max(BAR.MIN_WIDTH, w + 2 * BAR.HINT_INSET), BAR.HINT_H + 2 * pad)
-    return true
+    return math.max(BAR.MIN_WIDTH, w + 2 * BAR.HINT_INSET), BAR.HINT_H + 2 * pad
 end
 
 -- Release every pool and lay the model in bar.layout; size the bar to what was laid (an empty bar
--- keeps its least width so the unlocked drag strip can be placed, or takes the hint line's size).
+-- keeps its least width so the unlocked drag strip can be placed, or takes the hint line's size), and
+-- the header over it. Answers whether an empty bar has something to show: the hint, or the switch
+-- (NS.MatsBarHeader.Holds), a locked bar held up for the switch alone being the header and its padding.
 local function lay(model)
     for _, p in pairs(pools) do Pool.ReleaseAll(p) end
     local look = MB.Look()
-    pad = look.pad
+    local MH = NS.MatsBarHeader
+    pad, top = look.pad, MH.Height()
     local w, h
     if NS.GetSetting("bar.layout") == "grid" then
         NS.MatsBarBar.Close()
@@ -651,9 +663,18 @@ local function lay(model)
     else
         w, h = NS.MatsBarBar.Lay(model, look)
     end
-    if #model == 0 then w = math.max(w, BAR.MIN_WIDTH) end
-    frame:SetSize(w, h)
-    return layHint(model)
+    local hintW, hintH = layHint(model)
+    local held = #model == 0 and not hintW and MH.Holds()
+    if hintW then
+        w, h = hintW, hintH
+    elseif #model == 0 then
+        w = math.max(w, BAR.MIN_WIDTH)
+        if held and locked() then h = 2 * pad end
+    end
+    if top > 0 then w = math.max(w, MH.MinWidth()) end
+    frame:SetSize(w, h + top)
+    MH.Paint(frame, w)
+    return hintW ~= nil or held
 end
 
 -- The model's shape as bar.layout draws it: the layout, then each category's key and, in the bar
@@ -698,14 +719,14 @@ end
 local function paint()
     pending = {}
     local model = MB.Model()
-    local hinted = lay(model)
+    local kept = lay(model)
     remember(model)
     local unlocked = not locked()
     frame:SetScale(NS.GetSetting("scale"))
     NS.MatsBarSlot.Backdrop(frame)   -- the backdrop and border rows
     NS.MatsBarBar.PaintBackdrop()    -- an open flyout's too, its own rows or the bar's (ML-03)
     MB.UpdateFade()
-    NS.FadeSetShown(frame, #model > 0 or unlocked or hinted)   -- THE FADE
+    NS.FadeSetShown(frame, #model > 0 or unlocked or kept)   -- THE FADE
     local on = MB.IsShown()
     if not on then NS.MatsBarBar.Close() end
     if frame.handle then frame.handle:SetShown(unlocked and on) end
@@ -751,10 +772,16 @@ end
 
 --- The account's holdings changed (HOLDINGS_CHANGED): as a bag change, while the account mode is on
 --- or the model on screen was built in it (a source gone takes the bar back to the bags). Otherwise
---- nothing: Holdings bumps after every bag change, which the bar has already followed.
+--- only the header's switch follows (a data addon came or went; an empty bar may show or hide with
+--- it): Holdings bumps after every bag change, which the bar has already followed.
 function MB.OnHoldingsChanged()
-    if memo.hgen == false and not MB.AccountActive() then return end
+    if memo.hgen == false and not MB.AccountActive() then
+        if NS.MatsBarHeader.Relight() and MB.CategoryCount() == 0 and MB.Wanted() then MB.Refresh() end
+        return
+    end
     MB.OnBagsChanged()
+    -- a recount in place lays no header, and a data addon may have gone with the bags' mats unchanged
+    if MB.IsShown() then NS.MatsBarHeader.Relight() end
 end
 
 -- ── the surface the verbs, the launcher, the settings and the suites call ───────────────────

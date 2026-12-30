@@ -218,6 +218,7 @@ C.MATS_BAR = {
     FLY_COLUMN_MAX = 6, FLY_COLS = 4, FLY_PAD = 4, FLY_GAP = 4, FLY_GRACE = 0.3,
     GRID_LABEL_W = 72, ZOOM = 8,
     CUSTOM_MAX = 12, NAME_MAX = 24, HINT_H = 20, HINT_INSET = 8,
+    HEADER_H = 24,   -- the header strip over both layouts (modules/MatsBarHeader.lua, MH-01)
     TOTAL_SIZE = 10, AWAY_SHADE = 0.6, AWAY_TEXT = "tc.matsAway",
     FONT_PICK = "Ka0s Prototype", FLAGS_FROM_SKIN = "@skin", NUDGE = 20, BG_INSET = 2,
 }

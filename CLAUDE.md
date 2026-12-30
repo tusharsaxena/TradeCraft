@@ -49,5 +49,5 @@ on WoW Forever. The suite runs under the Forever kit profile only, pinned in-rep
 without an explicit instruction.
 
 Bundles [LibKa0s](https://github.com/tusharsaxena/LibKa0s) v1.149.0 (MIT).
-LibKa0s icons: add, cart, chevron-down, chevron-left, chevron-right, chevron-up, clear, close, confirm, copy, dash, expand, external-link, info, lock, minimise, move, reset, settings, task, transfer, unlock, volume-high.
+LibKa0s icons: add, cart, chevron-down, chevron-left, chevron-right, chevron-up, clear, close, confirm, copy, dash, expand, external-link, info, lock, minimise, move, people, person, reset, settings, task, transfer, unlock, volume-high.
 LibKa0s forever: yes.

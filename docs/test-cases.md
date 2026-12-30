@@ -738,6 +738,28 @@ Total.
 - locations list: rows dim while the account count is inactive, and the tooltip says why
 - locations list: the page's Park parks the list's host with the Order tab's
 
+### test_matsbar_header.lua (19)
+
+- mats bar header: on, the slots sit 24 px lower and the bar is 24 px taller; off, sizes and places are the old ones, in both layouts
+- mats bar header: the header off, the bar never narrower than its own layout
+- mats bar header: a pick writes bar.account through the seam and the lit side follows; the lit side writes nothing
+- mats bar header: with no data addon Account is disabled, writes nothing and names the two addons
+- mats bar header: a data addon that goes away lights Character and dims Account, the saved setting untouched (Review Focus 2)
+- mats bar header: in character mode a data addon that comes or goes relights the switch with no walk of the account
+- mats bar header: a source that cannot list the account leaves Character lit
+- mats bar header: wide shows the title and the words, narrower the words alone, one 24 px icon the icons, and both sides still take a click (Review Focus 1)
+- mats bar header: the empty list's hint line and an empty unlocked bar clear the header
+- mats bar header: picking Character with empty bags keeps the header up, so the switch can go back
+- mats bar header: it draws under every skin, its colors the skin's, and a skin switch repaints it
+- mats bar header: its strings take the HUD face, so Ignore fonts covers them, and a plain repaint sets none
+- mats bar header: test mode's switch flips the sample, with no data addon
+- mats bar header: a recount in place leaves it alone, and it is one frame for good
+- mats bar header: stood down, a pick writes nothing
+- mats bar header: a click on the switch in combat with a flyout open raises nothing, and the flyout follows the new counts (Review Focus 3)
+- mats bar header: the strip takes no mouse, and a side under the pointer holds the bar's fade
+- mats bar header: the bar's edge sets how far in it sits
+- mats bar settings: Show header closes Look > Backdrop and border, on by default, dimmed while the bar is off, and reaches the bar at once
+
 ### test_icon_crop.lua (6)
 
 - icon crop: the seam publishes the library's crop, its floor, CropIcon, SetIcon and IconText
@@ -1271,6 +1293,7 @@ Total.
 | test_matsbar_layout.lua | 20 |
 | test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
+| test_matsbar_header.lua | 19 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 20 |
 | test_tooltip.lua | 26 |
@@ -1304,4 +1327,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1034** |
+| **Total** | **1053** |

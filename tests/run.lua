@@ -200,6 +200,7 @@ Kit.run{
         "test_matsbar_layout",
         "test_matsbar_look",
         "test_matsbar_items",
+        "test_matsbar_header",
         -- game icon art cropped 0.08 through the library (IR-R-TradeCraft, skinning-§11)
         "test_icon_crop",
         -- the extras (the plan's M7): waypoints, the item tooltip, the shopping list, the tracker

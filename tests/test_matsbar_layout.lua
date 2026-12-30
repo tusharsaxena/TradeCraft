@@ -372,9 +372,10 @@ test("mats bar: bar grows right, left, up or down and wraps after N in the wrap 
     grow("right", 2, "down")
     rawset(f, "SetSize", nil)
     assertEqual(w, 2 * sx - look.gap + 20, "two cells wide plus the padding on each side")
-    assertEqual(h, 2 * sy - look.gap + 20, "two rows high plus the padding")
+    local head = NS.MatsBarHeader.Height()   -- MH-01: the header over the slots
+    assertEqual(h, 2 * sy - look.gap + 20 + head, "two rows high plus the padding and the header")
     local x, y = MB.PlaceOf(MB.Icons()[1])
-    assertEqual(x .. "," .. y, "0,0", "the first cell at the padding's corner")
+    assertEqual(x .. "," .. y, "0," .. head, "the first cell at the padding's corner, under the header")
     NS.SetByPath("bar.labelSize", 14)
     assertEqual(MB.Look().labelLine, NS.Skin.HudFontSize(14, true) + NS.Constants.MATS_BAR.LABEL_PAD,
         "the label's line is the label's drawn size, the skin's HUD size taken in")

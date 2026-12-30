@@ -258,12 +258,14 @@ function BL.Close()
     NS.MatsBar.UpdateFade()
 end
 
---- GLOBAL_MOUSE_DOWN while the flyout is open: a press anywhere but the flyout (its slots inside it)
---- and its own category button closes it. That button's press is its toggle's to handle; there is
---- no full-screen click catcher (frame-layering-§4).
+--- GLOBAL_MOUSE_DOWN while the flyout is open: a press anywhere but the flyout (its slots inside it),
+--- its own category button and the header's switch closes it. That button's press is its toggle's to
+--- handle, and the switch re-counts the open flyout (modules/MatsBarHeader.lua); there is no
+--- full-screen click catcher (frame-layering-§4).
 function BL.OutsidePress()
     if not (open.key and fly and fly:IsShown()) then return end
     if fly:IsMouseOver() or (open.button and open.button:IsMouseOver()) then return end
+    if NS.MatsBarHeader.IsOver() then return end
     BL.Close()
 end
 
