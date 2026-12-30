@@ -26,7 +26,7 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..11 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10); the header's switch and Taught by in test mode (TEST-11) |
+| TEST-1..12 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10); the header's switch and Taught by in test mode (TEST-11); the sample recipe not learned in Used in too (TEST-12) |
 | DIAG-1..7 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
@@ -1375,6 +1375,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   its switch flips the sample between bags and account counts, with no Loot History or Syndicator too. The sample recipe
   card reads `Not learned` and has a `Taught by` row, Lilliam Sparkspindle, Stormwind City, `+2 more`; its tooltip lists three trainers,
   and a click sets no waypoint. Put the switch back as it was (it is your own setting). `/tc test` off. Result: pass (owner-marked 2026-12-30)
+- **TEST-12. The sample recipe is not learned everywhere** (the test-sim re-look's TS-1, docs/test-sim/2026-12-30/). `/tc test` →
+  in the Recipe tree click Bronze Bar, then its `Used in` tab → Bronze Tube reads `Not learned` with `-` under Can, as the
+  Bronze Tube card itself reads `Not learned`. Click Weak Flux → the same. Point at the row → its tooltip says Not learned and
+  gives no number you can make. Click Copper Ore → Smelt Copper still reads `Known`. `/tc test` off. **Fail:** Bronze
+  Tube reads `Known` anywhere, or a Lua error. Result:
 
 ## Diagnostics
 
@@ -1837,6 +1842,7 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 | FADE-10, CARD-22 | R2-TC (2026-12-29, LibKa0s v1.149.0; `docs/revendor/2026-12-29-v1.149.0/`, Ka0sAddonsCommonTasks `docs/2026-12-29-ISSUE_BATCH_2/`) | FADE-10 (the windows Tool window scale's tooltip names) and CARD-22 (a node's kind and skill read from ForeverDB by its object id) are new; each owes a sign-off |
 | BAR-48..53, CARD-23..27, TEST-11 | the mats bar's header and Taught by (2026-12-30, MH-01, TB-01 and TB-02; TradeCraft#7 and #8; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md), branch `feat/2026-12-30-matsbar-header-trainers`) | all are new: the header's fit and look on the client's own fonts and skins, the switch in combat, `UnitFactionGroup`, ForeverDB's trainers and their positions, and the section going when a recipe is learned have only the headless suite behind them; each owes a sign-off |
 | BAR-48, BAR-49, BAR-51 | the header's switch as icons at every width (2026-12-30, MH-02, branch `feat/2026-12-30-header-icons`) | reworded and their Results cleared: the owner ruled icons in place of the words, at the right end always; each owes a sign-off |
+| TEST-12 | the test-sim re-look (2026-12-30, TS-1; docs/test-sim/2026-12-30/, branch `feat/2026-12-30-pre-release`) | new: the sample recipe's Used in rows read Not learned, with only the headless suite behind them; owes a sign-off |
 
 ## Release load check
 

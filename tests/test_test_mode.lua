@@ -410,6 +410,29 @@ test("test mode: every sample Used in recipe takes the item it is listed under",
     end
 end)
 
+test("test mode: Used in calls the sample recipe not learned, as its card does", function()
+    -- red under: Bronze Tube listed as Known under Bronze Bar and Weak Flux while the sample recipe card,
+    -- one click away, reads Not learned and says who teaches it (the 2026-12-30 test-sim re-look's TS-1)
+    local NS = T.enableAddon()
+    local L = NS.L
+    local card = NS.TestMode.CardSample()
+    assertTrue(card.taught ~= nil, "the sample recipe is one not learned")
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    for _, item in ipairs({ 2841, 2880 }) do
+        view:Select(rowOf(view, item).node.key)
+        local list = view.cardList
+        NS.TreeCardList.Tabs(list).usedIn:__fire("OnClick")
+        local rows = NS.TreeCardList.Rows(list)
+        assertEqual(#rows, 1, "item " .. item .. " goes into the sample recipe alone")
+        assertEqual(rows[1].text, "Bronze Tube")
+        assertEqual(rows[1].cells[2], L["Not learned"], "item " .. item .. "'s Used in row agrees with the card")
+        assertEqual(rows[1].cells[3], L["-"], "and counts no crafts")
+        assertEqual(NS.TestMode.ReagentLists(item).usedIn.known, 0, "none known")
+    end
+    NS.ToggleTestMode()
+end)
+
 test("test mode: the reagent sample's zones are the client's map names", function()
     -- red under: English zone literals (Elwynn Forest, Dun Morogh) where the client can give its own
     -- map name by uiMapID (localization-§4); the English stays the fallback until the map is read

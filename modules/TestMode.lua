@@ -251,7 +251,8 @@ end
 -- Copper Ore's drop and two veins, Tin Ore's vein, each bar's smelt, and the recipes each item really
 -- goes into (LibKa0s-Recipes-1.0's Forever table: Smelt Copper takes Copper Ore, Smelt Bronze Copper
 -- and Tin Bar, Rough Copper Bomb Copper Bar, Bronze Tube Bronze Bar and Weak Flux). Weak Flux has no
--- source row: its vendor cannot be checked offline, so its card says no source is recorded. The
+-- source row: its vendor cannot be checked offline, so its card says no source is recorded. Bronze Tube,
+-- the sample recipe, is not learned here either, as its own card says (docs/test-sim/2026-12-30/ TS-1). The
 -- creature, the nodes, the zones and the recipes are game content; every chance and count is INVENTED.
 -- A zone is the client's map name by uiMapID (TS-13; localization-§4), its English name the fallback
 -- until the map is read (docs/smoke-tests.md LOC-1 reads them in game). No row carries a source
@@ -273,8 +274,8 @@ local LISTS = {
     [3576] = { english = "Tin Bar", crafted = { { 3304, "Smelt Tin" } },
                used = { { 2659, 2841, "Smelt Bronze", 1, true, 0 } } },
     [2841] = { english = "Bronze Bar", crafted = { { 2659, "Smelt Bronze" } },
-               used = { { 3938, 4371, "Bronze Tube", 2, true, 0 } } },
-    [2880] = { english = "Weak Flux", used = { { 3938, 4371, "Bronze Tube", 1, true, 0 } } },
+               used = { { 3938, 4371, "Bronze Tube", 2, false } } },
+    [2880] = { english = "Weak Flux", used = { { 3938, 4371, "Bronze Tube", 1, false } } },
 }
 
 local function sampleRows(list, kind)

@@ -593,7 +593,8 @@ Ore) under a strip on its top edge whether or not anything is tracked, and the *
 previews once (`Toast:Preview`, its line led by the test marker; the payload carries the sample's skill,
 120, read in place of the player's, so the card draws Yellow and a 70% skill-up on a character without
 Engineering: the 2026-12-26 re-look's TS-2); the recipe card's sample carries a Taught by row of three
-of the game's own engineering trainers, read from no live source and with no waypoint (TradeCraft#8), and the
+of the game's own engineering trainers, read from no live source and with no waypoint (TradeCraft#8), its
+Used in rows under Bronze Bar and Weak Flux say Not learned too (the 2026-12-30 re-look's TS-1), and the
 sample bar's header switch flips the sample with no data addon (TradeCraft#7); the shopping window opens (if it was
 closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
 waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`),

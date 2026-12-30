@@ -1023,7 +1023,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (33)
+### test_test_mode.lua (34)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -1042,6 +1042,7 @@ Total.
 - test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price
 - test mode: each reagent row's card lists that reagent's own sample sources and recipes
 - test mode: every sample Used in recipe takes the item it is listed under
+- test mode: Used in calls the sample recipe not learned, as its card does
 - test mode: the reagent sample's zones are the client's map names
 - test mode: the bar sample follows bar.order
 - test mode: the Herb flyout overflows into rows and shows a grayed mat at 0
@@ -1344,7 +1345,7 @@ Total.
 | test_minimize.lua | 21 |
 | test_fade.lua | 14 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 33 |
+| test_test_mode.lua | 34 |
 | test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
@@ -1367,4 +1368,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1085** |
+| **Total** | **1086** |
