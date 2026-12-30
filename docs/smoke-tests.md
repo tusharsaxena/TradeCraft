@@ -673,19 +673,19 @@ plan's M4, and CARD with its M5.
   `/total`, and Character lights; Mats bar > Items > Count the whole account is unticked. Click Account → the
   totals return and the box is ticked. Click the lit side → nothing moves. Point at each side → a tooltip titled with its
   word. Layout Grid → the same strip over the rows. Bar grows Up, Left and Down → the strip stays on top.
-  **Fail:** a slot under the strip, a word in place of an icon, icons away from the right end, or a Lua error. Result:
+  **Fail:** a slot under the strip, a word in place of an icon, icons away from the right end, or a Lua error. Result: pass (owner-marked 2026-12-30)
 - **BAR-49. One icon wide** (TradeCraft#7). Mats bar > Layout: Bar grows Down, Icon size 24, Spacing and Padding
   at their least → `Mats` goes and the person and group icons stay, side by side at the right inside the bar's
   edge. Click each → the bar switches. Point at each → the tooltip's title is Character or Account. Raise Icon
   size and set Bar grows Right a step at a time → `Mats` comes back, and the icons stay at the right. Put the settings back.
-  **Fail:** an icon past the bar's edge, or a side that cannot be clicked. Result:
+  **Fail:** an icon past the bar's edge, or a side that cannot be clicked. Result: pass (owner-marked 2026-12-30)
 - **BAR-50. Unlocked, and Show header** (TradeCraft#7). `/tc unlock` → the drag strip docks above the bar and the header
   stays inside it. Drag by the header, beside the switch → the bar moves; `/tc lock`, drag there again → it does not. Mats bar >
   Look > Show header off → the strip goes and the bar is as it was before the header, 24 px shorter; on → back. Set the bar to
   fade → the header fades with it, and pointing at the switch brings the bar back. Result: pass (owner-marked 2026-12-30)
 - **BAR-51. Every skin** (TradeCraft#7). `/tc skin`, hover each skin in turn → the strip takes the skin's title bar
   color with a line under it, the lit side is easy to tell from the other, and both icons read clearly inside the bar's
-  border. Close the picker without Apply. Tick Ignore fonts on the General page → `Mats` changes face with the counts. Untick it again. Result:
+  border. Close the picker without Apply. Tick Ignore fonts on the General page → `Mats` changes face with the counts. Untick it again. Result: pass (owner-marked 2026-12-30)
 - **BAR-52. With and without a data addon** (TradeCraft#7). With Account lit, disable Loot History and Syndicator and
   `/reload` → Character is lit, Account is grayed out, and its tooltip names both addons; clicking it does nothing. Enable
   one again and `/reload` → Account is lit without a click. Pick Character with no mats in your bags (all of them in the
