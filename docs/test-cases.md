@@ -773,6 +773,17 @@ Total.
 - locations list: rows dim while the account count is inactive, and the tooltip says why
 - locations list: the page's Park parks the list's host with the Order tab's
 
+### test_save_boxes.lua (8)
+
+- save box: New category name starts empty with a muted Add inside it, and no Add button stands beside it
+- save box: a typed category name is not stored by leaving the box, a refresh, a redraw or the page closing
+- save box: Enter adds the category, and so does the Add inside the box; each empties it after a green Saved
+- save box: Escape empties the name box and lets go of the keys, for good
+- save box: a refused category name stays in the box, not saved, with one line saying why
+- save box: a category name saved in combat is refused and stays; it adds after the fight
+- save box: a profile switch drops an unsaved category name, there and back
+- save box: with the bar off the name box is dimmed and its Add does nothing; the text is kept
+
 ### test_matsbar_header.lua (22)
 
 - mats bar header: on, the slots sit 24 px lower and the bar is 24 px taller; off, sizes and places are the old ones, in both layouts
@@ -1335,6 +1346,7 @@ Total.
 | test_matsbar_layout.lua | 20 |
 | test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
+| test_save_boxes.lua | 8 |
 | test_matsbar_header.lua | 22 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 20 |
@@ -1369,4 +1381,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1087** |
+| **Total** | **1095** |

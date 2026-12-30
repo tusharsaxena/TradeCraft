@@ -16,7 +16,7 @@ free number in its theme, and a retired number is never reused.
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..27 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20); one row a kind of node (CARD-21); a node's required skill from ForeverDB (CARD-22); Taught by for a trainer, a pattern, a known recipe, none recorded, and its waypoint (CARD-23..27) |
-| BAR-1..53 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46); the stacked counters, the count over "/total" (BAR-47); the header and its Character and Account switch: both layouts, a narrow bar, unlocked and Show header, the skins, the data addon, combat and a reload (BAR-48..53) |
+| BAR-1..54 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46); the stacked counters, the count over "/total" (BAR-47); the header and its Character and Account switch: both layouts, a narrow bar, unlocked and Show header, the skins, the data addon, combat and a reload (BAR-48..53); the New category name save box, unsaved text through a redraw and a profile switch (BAR-54) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
@@ -478,16 +478,18 @@ plan's M4, and CARD with its M5.
   listed with `Other` beside it. Alt+click a mat on Always show → it moves to
   Never show. Remove it from Never show → it is back. In combat a change on either list is refused
   with one gray line. Result: owner reported pass (2026-12-25)
-- **BAR-25. Categories: overrides and your own.** Under My categories add `Alchemy supplies` →
-  listed with 0 items; adding `alchemy SUPPLIES` again or `Herb` → one chat line says the name is
-  taken. Under Category for an item pick Move it to Alchemy supplies and add a vial → it leaves its
+- **BAR-25. Categories: overrides and your own** (the name box reworded for SB-TC-02). Under My categories type
+  `Alchemy supplies` in New category name and press Enter → listed with 0 items; adding `alchemy SUPPLIES` again or
+  `Herb` → one chat line says the name is taken, and the name stays in the box. Under Category for an
+  item pick Move it to Alchemy supplies and add a vial → it leaves its
   category on the bar for a new Alchemy supplies button (its name under it, its accent the Other
   family's), and the list shows it with 1 item. Pick Move it to Herb and add a herb → one chat line
   says it is already in Herb, and nothing is listed. Type `Kräuter und Öle für Tränke` as a category name → the box
-  stops at 24 letters and Add takes what it holds, with no chat line (accented letters count once). In combat Add and Remove under My categories each print
-  `Categories change out of combat.` and change nothing. On the Order tab Alchemy supplies is a row like the
+  stops at 24 letters and the Add inside it takes what it holds, with no chat line (accented letters count once). In combat
+  the name box and Remove under My categories change nothing, and a name typed before the fight is still there after it. On
+  the Order tab Alchemy supplies is a row like the
   others: drag it to the top → the bar lays it first. Remove the category → the vial is back in its
-  own category, the Order tab has one row fewer and still drags. Result: owner reported pass (2026-12-25)
+  own category, the Order tab has one row fewer and still drags. Result:
 - **BAR-26. The right-click menus** (spec 9, 10). Right-click a mat in a flyout or the grid → a Ka0s
   menu at the pointer: Move to category ▸ (every category, its own ticked; your own ones too), Always
   show (ticked when on), Never show, Open the shopping list. Pick another category → the mat moves.
@@ -696,6 +698,18 @@ plan's M4, and CARD with its M5.
   lit. With the bar low on the screen, open the flyout of the category under the switch → it stands above the header, and the
   switch can be clicked. Set Opens on Hover and Close after leaving to 0, point at that category and move straight up → the
   flyout is still open when the pointer reaches it. Result: pass (owner-marked 2026-12-30)
+- **BAR-54. New category name is a save box** (SB-TC-02, LibKa0s v1.151.0). Mats bar > Items > My categories → the box has
+  a plain edge and a muted **Add** inside its right end, and no Add button beside it. Type `Potions` → orange edge, lit
+  **Add**. Click elsewhere, change Bar shows on the same tab, click the Order tab and back, close and open the settings
+  window → no category is made, and `Potions` is still there, still orange. Press Escape → empty, plain edge. Type it
+  again and press Enter → the category is listed, and the box is empty with a green edge, a check mark and **Saved** for two
+  seconds, then the muted **Add** again. Add `Scrolls` with the **Add** inside the box → the same. Type `potions` and
+  press Enter → one chat line says the name is taken, and the name stays, still orange. This addon has no text row the
+  library draws by itself, so the profile is checked here: with that name still in the box switch to another profile on the
+  Profiles page, and back → the box is empty both times and neither profile gained a category. Type again and
+  `/reload` → it is gone. Turn Show the mats bar off → the box and its Add are grayed out and a click on Add does nothing.
+  Switch to another skin and look again → the edge and the button take its colors. **Fail:** a category made by clicking away, a
+  name lost by a redraw or carried into another profile, an edge and a word that disagree, or a Lua error. Result:
 
 ## Mats tree
 
@@ -1846,6 +1860,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | BAR-48..53, CARD-23..27, TEST-11 | the mats bar's header and Taught by (2026-12-30, MH-01, TB-01 and TB-02; TradeCraft#7 and #8; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md), branch `feat/2026-12-30-matsbar-header-trainers`) | all are new: the header's fit and look on the client's own fonts and skins, the switch in combat, `UnitFactionGroup`, ForeverDB's trainers and their positions, and the section going when a recipe is learned have only the headless suite behind them; each owes a sign-off |
 | BAR-48, BAR-49, BAR-51 | the header's switch as icons at every width (2026-12-30, MH-02, branch `feat/2026-12-30-header-icons`) | reworded and their Results cleared: the owner ruled icons in place of the words, at the right end always; each owes a sign-off |
 | TEST-12 | the test-sim re-look (2026-12-30, TS-1; docs/test-sim/2026-12-30/, branch `feat/2026-12-30-pre-release`) | new: the sample recipe's Used in rows read Not learned, with only the headless suite behind them; owes a sign-off |
+| BAR-54, BAR-25 | the save box run (2026-12-31, SB-TC-01 and SB-TC-02 on LibKa0s v1.151.0; `docs/revendor/2026-12-31-v1.151.0/`, Ka0sAddonsCommonTasks `docs/2026-12-31-SAVE_BOXES/`) | BAR-54 is new: the edge, the button inside the box and its two words on the client's own edit box have only the headless suite behind them. BAR-25 was reworded for the Add inside the box and its Result cleared. Each owes a sign-off |
 
 ## Release load check
 

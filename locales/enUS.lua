@@ -497,6 +497,7 @@ L["Reset this profile to defaults"] = true
 L["Reset this profile to the addon's defaults? Everything you have configured in it is discarded \226\128\148 your other profiles are not affected."] = true
 L["Reset your Always show and Never show lists, the mats moved to another category, My categories and the category order, with every other Mats bar setting. That is every tab: General, Layout, Look, Items and Order. The Scale and Opacity drawn here belong to the General page > Master controls and are not reset here."] = true
 L["Right"] = true
+L["Saved"] = true   -- the New category name box, for two seconds after Add
 L["Say when a tracked craft is ready"] = true
 L["Scales the mats bar."] = true
 L["Schematic fields"] = true

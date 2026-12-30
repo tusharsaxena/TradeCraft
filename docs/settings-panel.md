@@ -229,9 +229,14 @@ the same tail.
   - The three lists' words (Add, Remove, the status lines) come from the locale through `O.IdList`'s
     `strings`. While the bar is off every editor on the tab is drawn dimmed (the lists, Move it to,
     the name box and each Remove), as the page's other rows are.
-  - *My categories* (`bar.custom`): a New category name box (up to 24 letters) with Add, refusing an
-    empty or taken name (a built-in one included, case aside) or a thirteenth category with one chat
-    line; then one line per category, its name and how many items are moved into it, with Remove
+  - *My categories* (`bar.custom`): a New category name box (up to 24 letters), the library's save box as an
+    add box (`O.SaveBox`, options-ui-§36; the page's one box of typed text that is stored). Enter or
+    the Add inside its right end makes the category; leaving the box does not. A name not added yet has
+    an orange edge and stays through a redraw, a tab click and the window closing, until it is added,
+    taken back with Escape, or the profile changes. An added one empties the box, which reads Saved
+    with a green edge for two seconds. A taken name (a built-in one included, case aside) or a
+    thirteenth category is refused with one chat line and stays in the box. The three lists' add boxes
+    are `O.IdList`'s own: a lookup with an Add button, not a save box. Then one line per category, its name and how many items are moved into it, with Remove
     (its items go back to their own categories and it leaves the order). Drawn here, not by
     `O.IdList` (a name is not an id); a change is refused in combat with one chat line, as the
     library's id lists refuse theirs. A name's 24 are letters, counted in UTF-8 characters as the box
