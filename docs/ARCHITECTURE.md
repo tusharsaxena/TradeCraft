@@ -283,10 +283,11 @@ or a smoke row confirms them, and 184 of the 246 smoke checks have passed in the
 Frozen and generated material is out of the map and named once per directory, in documentation-§3's
 own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`,
-`docs/test-sim/<date>/`, `docs/settings-rework/<date>/`, `docs/superpowers/` and
+`docs/test-sim/<date>/`, `docs/settings-rework/<date>/`, `docs/settings/<date>/`, `docs/superpowers/` and
 `docs/investigations/`. The kit's US-English gate skips the same stores itself (kit revision 73), so
 this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/settings-rework/2026-12-09/`,
+`docs/settings/2026-12-30/`,
 `docs/test-sim/2026-12-09/`, `docs/test-sim/2026-12-14/`, `docs/test-sim/2026-12-16/`, `docs/test-sim/2026-12-26/`, `docs/superpowers/` and
 `docs/seed-research/2026-12-04-forever-matcats/` exist today.
 
