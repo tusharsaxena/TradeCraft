@@ -1358,12 +1358,15 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **TEST-2. The shopping window** (the test-sim re-look's TS-5). With the shopping list closed and
   nothing on it, `/tc test` → the TradeCraft - Shopping List window opens where you last dropped it
   (the screen's center on a fresh install), under an amber band reading "Test mode: the shopping list
-  shows a sample list, not yours.", on one row: Weak Flux, 3, 6c, for Bronze Tube, ticked, the Footer
-  reading Total: 6c. At a vendor who sells Weak Flux it still opens there, not beside the vendor.
-  Click Buy, Later, and the row's − + × → nothing is bought, the window stays and the row is
+  shows a sample list, not yours.", on three rows: Weak Flux, 3, 6c, for Bronze Tube, ticked; Rune Thread, 24,
+  12g 34s 56c in coin icons, for Runecloth Bag, ticked, its price whole in the Price column and clear of the
+  24 (SHOP-19's width check; look at two skins); Coarse Thread, 4, grayed `not sold here` with no price and no
+  tick. The Footer reads Total: 12g 34s 62c and the button `Buy 2 items`. At a vendor who sells Weak Flux it still opens there, not beside the vendor.
+  Click Buy, Later, and a row's − + × → nothing is bought, the window stays and the rows are
   unchanged. Drag the window by its title → it moves. `/tc test` again → the window closes and
   `/tc shop` shows your own (empty) list. Open your own list first, then `/tc test` on and off → the
-  sample replaces it under the band, and your list comes back with no band. Result: pass (owner-marked 2026-12-10)
+  sample replaces it under the band, and your list comes back with no band. (Reworded for the two new rows,
+  the test-sim re-look's TS-1, docs/test-sim/2026-12-31/.) Result:
 - **TEST-3. The waypoint arrow** (the test-sim re-look's TS-6; reworded for R8-TC3 by the 2026-12-16
   re-look's TS-4). With Recipe Tree > Recipe tree > Sources > Show waypoints with on TradeCraft's
   arrow (or on TomTom with TomTom disabled), `/tc test` → the waypoint arrow shows its sample (the arrow at a sample distance,
@@ -1982,6 +1985,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | TOOLTIP-8 | the settings review (D-6; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the block with one line or none on the client's own tooltip has only the headless suite behind it |
 | PANEL-6 | the settings review (D-9 to D-14; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the words, the default lines and the labels' width have only the headless suite behind them; the rows that quote the old labels were reworded and keep their Results |
 | DIAG-6, DIAG-8..11 | the debug coverage pass (DC-1 to DC-23; 2026-12-31, `docs/debug-coverage/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | DIAG-8..11 are new and DIAG-6 was reworded for the shorter report, its Result cleared: the lines have only the headless suite's fake windows and vendor behind them; each owes a sign-off |
+| TEST-2 | the test-sim re-look (2026-12-31, TS-1; `docs/test-sim/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | reworded for the sample list's two new rows and its Result cleared: the 12g 34s 56c price in the 92 px Price column has only the headless suite behind it; owes a sign-off |
 
 ## Release load check
 

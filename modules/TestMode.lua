@@ -344,10 +344,15 @@ end
 -- ── the shopping window ──────────────────────────────────────────────────────────────────────
 
 -- The shopping window's sample (the test-sim re-look's TS-5), in its own row shape (NS.ShoppingWindow's
--- entries): the tree sample's vendor leaf, Weak Flux x3 at 2c each for Bronze Tube, sold and ticked.
--- The price is the mockup's, INVENTED; the row carries no merchant slot, so nothing can be bought.
+-- entries), laid as the live list is, the sold rows first: the tree sample's vendor leaf, Weak Flux x3
+-- at 2c each for Bronze Tube; Rune Thread x24 for Runecloth Bag, 12g 34s 56c, the three coins the Price
+-- column is sized for (C.SHOP_WINDOW.COL_PRICE); and Coarse Thread x4 for Fine Leather Boots, a row the
+-- vendor does not sell (docs/test-sim/2026-12-31/ TS-1). The items and the recipes that take them are
+-- game content; the prices are INVENTED. No row carries a merchant slot, so nothing can be bought.
 local SHOP = {
     { itemID = 2880, n = 3, need = 3, gross = 3, sold = true, checked = true, price = 2, ["for"] = { 3938 } },
+    { itemID = 14341, n = 24, need = 24, gross = 24, sold = true, checked = true, price = 5144, ["for"] = { 18405 } },
+    { itemID = 2320, n = 4, need = 4, gross = 4, sold = false, checked = false, ["for"] = { 2158 } },
 }
 
 --- The shopping window's sample rows (a fresh copy each call).

@@ -928,7 +928,7 @@ Total.
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (27)
+### test_shopping_window.lua (28)
 
 - shopping: titled TradeCraft - Shopping List; minimize, settings then close, the title fitted clear of them
 - shopping: the column header reads Item / Need / Price
@@ -955,6 +955,7 @@ Total.
 - shopping window: a drop anchored to another frame saves a point against the screen
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
 - test mode: the shopping window opens on its sample list under its strip, buys nothing, and off takes it down
+- test mode: the shopping sample shows a price over 10 gold and a row not sold here
 - shopping: a Shift left-click on a row links (or AH-searches) its item; a plain click does nothing
 - shopping: a row's item icon is game icon art, cropped 0.08 a side (skinning-§11)
 
@@ -1071,7 +1072,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (35)
+### test_test_mode.lua (36)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -1091,6 +1092,7 @@ Total.
 - test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price
 - test mode: each reagent row's card lists that reagent's own sample sources and recipes
 - test mode: every sample Used in recipe takes the item it is listed under
+- test mode: every sample shopping row is for a recipe that takes its item, by the amount it needs
 - test mode: Used in calls the sample recipe not learned, as its card does
 - test mode: the reagent sample's zones are the client's map names
 - test mode: the bar sample follows bar.order
@@ -1422,14 +1424,14 @@ Total.
 | test_waypoint.lua | 20 |
 | test_tooltip.lua | 28 |
 | test_shopping.lua | 37 |
-| test_shopping_window.lua | 27 |
+| test_shopping_window.lua | 28 |
 | test_tracker.lua | 32 |
 | test_tracker_toast.lua | 11 |
 | test_minimize.lua | 21 |
 | test_window_scale.lua | 7 |
 | test_fade.lua | 16 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 35 |
+| test_test_mode.lua | 36 |
 | test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
@@ -1453,4 +1455,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1155** |
+| **Total** | **1157** |

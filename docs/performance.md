@@ -125,7 +125,7 @@ PL-R-TradeCraft), before and after, ForeverDB mocked:
 
 The scenarios fire the loading screen before the tree's and the tracker's first opens, as the client
 does, so the idle work (the base load and the index warm) is out of those opens' frames.
-`testModeStart` measures about 16 ms offline (163 frames on its first start). The console sets
+`testModeStart` measures about 16 ms offline (175 frames on its first start). The console sets
 `stepReports = true` (core/DebugLogSetup.lua), so a `D:Report` past the library's `REPORT_SYNC_LINES`
 (100; a long `/tc probe`) fills a step a frame, and since LibKa0s#154 (DebugLogDiagnostics 19,
 v1.138.0) so does a `/tc diagnostics` that long. The report was some 110 lines until 2026-12-31 and

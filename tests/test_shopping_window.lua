@@ -630,10 +630,10 @@ test("test mode: the shopping window opens on its sample list under its strip, b
     local strip = SW.Frame().strip
     assertTrue(strip ~= nil and strip:IsShown(), "under its test strip")
     local rows = c.rows()
-    assertEqual(#rows, 1, "the sample's one row")
+    assertEqual(#rows, 3, "the sample's three rows")
     local info = SW.Info(rows[1])
     assertEqual(info.itemID .. " x" .. info.n, "2880 x3", "Weak Flux x3, the tree sample's vendor leaf")
-    assertEqual(SW.Total(), 6, "at 2c each")
+    assertEqual(SW.Total(), 123462, "Weak Flux at 2c each and the Rune Thread, never the row not sold here")
     c.buy()
     assertEqual(#c.M.buys, 0, "Buy buys nothing")
     rows[1].plus:__fire("OnClick")
@@ -641,7 +641,7 @@ test("test mode: the shopping window opens on its sample list under its strip, b
     SW.LaterButton():__fire("OnClick", "LeftButton")
     assertTrue(SW.IsShown(), "Later leaves the sample up")
     assertEqual(#NS.Shopping:List(), 0, "the player's list is untouched")
-    assertEqual(#c.rows(), 1, "and the sample row still there")
+    assertEqual(#c.rows(), 3, "and the sample rows still there")
     assertFalse(NS.ToggleTestMode(), "off")
     assertFalse(SW.IsShown(), "the window test mode opened is down")
     -- a window the player had open shows the sample, then their own list again
@@ -654,6 +654,26 @@ test("test mode: the shopping window opens on its sample list under its strip, b
     assertTrue(SW.IsShown(), "the player's window stays")
     assertEqual(#c.rows(), before, "on their own list")
     assertFalse(SW.Frame().strip:IsShown(), "with no strip")
+    c.done()
+end)
+
+test("test mode: the shopping sample shows a price over 10 gold and a row not sold here", function()
+    -- red under: a sample of one cheap row, so neither the Price column's width at three coins (sized by
+    -- rule, never measured) nor the muted row a vendor does not sell can be seen before a player meets them
+    local c = setup()
+    local NS, SW = c.NS, c.NS.ShoppingWindow
+    NS.Format.Coins = function(n) return "<coins " .. n .. ">" end
+    NS.ToggleTestMode()
+    local rows = c.rows()
+    assertEqual(#rows, 3, "three rows")
+    local thread, coarse = rows[2], rows[3]
+    assertEqual(SW.Info(thread).itemID, 14341, "Rune Thread, sold")
+    assertEqual(thread.price:GetText(), "<coins 123456>", "12g 34s 56c, the width the column is sized for")
+    assertTrue(SW.Info(thread).checked, "ticked")
+    assertEqual(SW.Info(coarse).itemID, 2320, "Coarse Thread, last as an unsold row is")
+    assertEqual(coarse.note:GetText(), NS.L["not sold here"], "it says so")
+    assertEqual(coarse.price:GetText(), "", "with no price")
+    assertFalse(SW.Info(coarse).checked, "and no tick")
     c.done()
 end)
 

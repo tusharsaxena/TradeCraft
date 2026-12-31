@@ -99,7 +99,10 @@ local CEIL = {
     -- 1354 -> 1497 API at MA-06 (the account-wide mats bar in test mode): the sample now carries account
     -- totals, so each of the 13 sample category buttons sets its total's face and corner the first time it
     -- shows one (MA-04 sets them only when shown); measured 1337 -> 1467, bytes and frames under their rows.
-    testModeStart      = { bytes = 5893900, api = 1497, frames = 166 },
+    -- The 2026-12-31 test-sim re-look's TS-1: the sample shopping list draws three rows, not one, each new
+    -- row six frames the first time; measured 5825182 -> 6005304 bytes, 163 -> 175 frames and 1395 -> 1461
+    -- API (its ceiling stands), the same in all fifteen runs.
+    testModeStart      = { bytes = 6125500, api = 1497, frames = 179 },
     -- 834300 -> 856000 at MA-04 (the account-wide mats bar): every slot builds a second font string, the
     -- account total, so the flyout's 15 first-built slots pay for one more each; measured 821413 -> 839173
     -- bytes, the API count unmoved (the total's face, shade and gray are set only when shown).

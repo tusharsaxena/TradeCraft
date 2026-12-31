@@ -424,6 +424,21 @@ test("test mode: every sample Used in recipe takes the item it is listed under",
     end
 end)
 
+test("test mode: every sample shopping row is for a recipe that takes its item, by the amount it needs", function()
+    -- red under: a sample row listed for a recipe that does not use it, or a need no whole number of crafts makes
+    local NS = T.newAddon()
+    local rows, ids = NS.TestMode.ShopRows(), {}
+    for _, r in ipairs(rows) do ids[r["for"][1]] = true end
+    local recipes = forever(ids)
+    assertEqual(#rows, 3, "three sample rows")
+    for _, r in ipairs(rows) do
+        local id = r["for"][1]
+        local uses = recipes[id][r.itemID]
+        assertTrue(uses ~= nil, "recipe " .. id .. " takes item " .. r.itemID)
+        assertEqual(r.n % uses, 0, "item " .. r.itemID .. ": a whole number of crafts")
+    end
+end)
+
 test("test mode: Used in calls the sample recipe not learned, as its card does", function()
     -- red under: Bronze Tube listed as Known under Bronze Bar and Weak Flux while the sample recipe card,
     -- one click away, reads Not learned and says who teaches it (the 2026-12-30 test-sim re-look's TS-1)

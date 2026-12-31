@@ -602,7 +602,9 @@ Engineering: the 2026-12-26 re-look's TS-2); the recipe card's sample carries a 
 of the game's own engineering trainers, read from no live source and with no waypoint (TradeCraft#8), its
 Used in rows under Bronze Bar and Weak Flux say Not learned too (the 2026-12-30 re-look's TS-1), and the
 sample bar's header switch flips the sample with no data addon (TradeCraft#7); the shopping window opens (if it was
-closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
+closed) on `NS.TestMode.ShopRows()` under its strip (Weak Flux at 6c, Rune Thread at 12g 34s 56c, the
+widest price the Price column is sized for, and Coarse Thread *not sold here*: the 2026-12-31 re-look's
+TS-1), Buy, Later and its row controls inert; the
 waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`),
 only while the resolved provider is TradeCraft's arrow (Chat only, and TomTom while TomTom is loaded,
 draw no sample, even on an arrow already built: the 2026-12-16 re-look's TS-4);
