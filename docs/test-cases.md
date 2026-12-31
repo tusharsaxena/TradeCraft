@@ -285,7 +285,7 @@ Total.
 - chooser: the card previews sit under an amber PREVIEW strip under the title band, and nothing is covered
 - choice: the stand-down takes the chooser down without answering it
 
-### test_reagent_badges.lua (30)
+### test_reagent_badges.lua (31)
 
 - reagent badges: attach once Blizzard_Professions loads, hooking Init and AllocationsModified
 - reagent badges: badge per kind
@@ -317,6 +317,7 @@ Total.
 - reagent badges: a hook that failed is tried again on the next data-source change
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
+- reagent badges: Show source badges hides the badges at once and brings them back; the two buttons stay
 
 ### test_tree_model.lua (21)
 
@@ -1353,7 +1354,7 @@ Total.
 | test_recipe_list.lua | 42 |
 | test_recipe_list_tip.lua | 15 |
 | test_profession_choice.lua | 13 |
-| test_reagent_badges.lua | 30 |
+| test_reagent_badges.lua | 31 |
 | test_tree_model.lua | 21 |
 | test_tree_view.lua | 22 |
 | test_slash.lua | 8 |
@@ -1408,4 +1409,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1118** |
+| **Total** | **1119** |

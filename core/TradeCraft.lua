@@ -191,6 +191,7 @@ local function reloadProfile()
     NS.RecipeTree.ApplySettings()
     NS.MatsBar.ApplySettings()
     NS.RecipeList:Repaint()
+    NS.ReagentBadges.ApplySettings()   -- list.badges from the new profile (D-5)
     NS.Waypoint:ApplySettings()
     NS.Tracker.Refresh()        -- its lock mark reads tracker.locked from the new profile
     NS.TrackerToast.Refresh()   -- tracker.toastPoint from the new profile (D-3)

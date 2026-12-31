@@ -21,7 +21,7 @@ free number in its theme, and a retired number is never reused.
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..24 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23); the profit and the name colors each on its own switch (ROWS-24) |
 | CHOOSE-1..10 | Profession window chooser | Beside EllesmereUI's profession restyle (R9-TC4): asked at the window's first open, × until the next session, Use TradeCraft and its reload, Use EllesmereUI and TradeCraft's bare rows, combat, the settings row, per profile written back, without EllesmereUI; the PREVIEW strip over the sample cards (CHOOSE-9); EllesmereUI's option left alone while disabled (CHOOSE-10) |
-| BADGES-1..10 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8); a mat sold in stacks is an unlimited vendor (BADGES-9, PL-TC-146); mining veins (BADGES-10) |
+| BADGES-1..11 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8); a mat sold in stacks is an unlimited vendor (BADGES-9, PL-TC-146); mining veins (BADGES-10); the badges on their own switch (BADGES-11) |
 | PANEL-1..5 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row; each feature page's tab name (PANEL-3); General's Window tab (PANEL-4) |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
@@ -1270,6 +1270,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **BADGES-10. Mining veins** (LibKa0s#144). With ForeverDB installed, open Blacksmithing or Engineering
   and look at the badges of ores, stones and gems → an ore from any vein reads as mined. Fish keep the
   badge they had. **Fail:** an ore badged as a drop, a fish badged as mined, or a Lua error. Result: pass (owner-marked 2026-12-29)
+- **BADGES-11. Show source badges** (the 2026-12-30 settings review, D-5). With a recipe selected, untick
+  Recipe list > Reagents > Show source badges → the Vendor, Gathered and Crafted lines leave every reagent at
+  once; Recipe tree › and Add to shopping list stay under them and still work. Pick another recipe → still
+  none. Tick it → they are back on the recipe you see. **Fail:** a badge left behind, or a button gone with
+  them. Result:
 
 ## Panel
 
@@ -1940,6 +1945,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | TRACK-15, TRACK-16 | the settings review (D-2; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the opacity through a fade and the hide at the combat edge have only the headless suite behind them; each owes a sign-off |
 | TRACK-17, TEST-13 | the settings review (D-3; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the drag, the drop's click and the place kept over a reload have only the headless suite behind them; each owes a sign-off |
 | ROWS-24 | the settings review (D-4; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the game's own name color given back while its list is on screen has only the headless suite behind it |
+| BADGES-11 | the settings review (D-5; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the badges leaving and coming back on the game's own slots have only the headless suite behind them |
 
 ## Release load check
 

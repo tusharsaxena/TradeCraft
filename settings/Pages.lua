@@ -96,6 +96,10 @@ local function listRows()
         L["Who styles the Professions window's recipe rows while EllesmereUI's profession restyle is installed. TradeCraft: its craftable count, name color and profit; EllesmereUI's Profession Tabs option goes off (account-wide, after a reload). EllesmereUI: its recipe icons, difficulty dot and skill-up chance; TradeCraft paints no rows but keeps its row tooltip, badges, tree, shopping list and tracker."],
         M.with(at, { disabledIf = function() return not NS.Compat.EllesmereProfessionsAvailable() end,
                      onChange = function(v) NS.ProfessionChoice.Apply(v) end }))
+    local badges = L["Show where each reagent comes from on its slot in the Professions window."]
+    M.bool("list.badges", P.list.badges, L["Show source badges"], badges,
+        M.told({ page = "list", group = LIST_TAB, subgroup = L["Reagents"],
+                 onChange = function() NS.ReagentBadges.ApplySettings() end }, badges))
 end
 
 local function treeRows()
@@ -236,7 +240,7 @@ end))
 
 local PAGES = {
     { key = "list", title = L["Recipe list"],
-      tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Show profit per craft, Color names by difficulty, Have mats filter and Count the bank and alts."] },
+      tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Show profit per craft, Color names by difficulty, Have mats filter, Count the bank and alts and Show source badges."] },
     { key = "tree", title = L["Recipe tree"],
       tip = L["Reset every Recipe tree setting to its default, Show waypoints with and whether the floating tree is minimized among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
     -- The lists lead (amendment 4 of the settings rework's approval): a page reset has no per-row

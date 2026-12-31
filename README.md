@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1118%2F1118_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1119%2F1119_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2505/637/tradecraft-showcase-webp.webp)
 
@@ -85,7 +85,7 @@ shopping list and tracker. Change it later with Profession window on the Recipe 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb`, `Vendor ·`
 and the cheapest price, or `Crafted` when one of your professions makes it. Once Auctionator has
 scanned a gathered mat, its tag adds the auction value (`Gathered · Herb · AH 89c`). Hover the tag
-for the nearest vendor, the creature that drops it most, the node or the recipe. Under the reagents,
+for the nearest vendor, the creature that drops it most, the node or the recipe; a checkbox hides the tags. Under the reagents,
 **Recipe tree ›** and **Add to shopping list** send the recipe to those two windows.
 
 Item tooltips add the best place to get the item and how many of your recipes use it. Hold Shift to

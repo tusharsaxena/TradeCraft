@@ -44,8 +44,9 @@ NS.defaults = {
         -- `elsewhere`: count the bank and alts through Loot History or Syndicator (TradeCraft #1, #3;
         -- modules/Holdings.lua), on by default; nothing without one of them.
         -- `profit`, `diffColors`: the profit at a row's right and the name's difficulty color, each with its
-        -- own switch and both needing the pips (docs/settings/2026-12-30/, D-4).
-        list = { pips = true, profit = true, diffColors = true, filterMode = "dim", elsewhere = true },
+        -- own switch and both needing the pips (docs/settings/2026-12-30/, D-4). `badges`: the source badge
+        -- on each reagent of the Professions window (D-5).
+        list = { pips = true, profit = true, diffColors = true, filterMode = "dim", elsewhere = true, badges = true },
         -- Who styles the Professions window's recipe rows while EllesmereUI's profession restyle could
         -- run too (R9-TC4, modules/ProfessionChoice.lua): "ask" (the chooser opens the first time the
         -- window does), "tradecraft" (EllesmereUI's Profession Tabs option kept off) or "ellesmere"

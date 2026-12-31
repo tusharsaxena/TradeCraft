@@ -7,7 +7,7 @@ login; each page body builds on its first show.
 |---|---|
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar, and the load-time indexing notice in chat), the skin, the Show window key binding |
-| Recipe list | Recipe list: Recipe rows, the mats pips, the profit and the name colors, the Have mats filter and the bank and alt counts |
+| Recipe list | Recipe list: Recipe rows, the mats pips, the profit and the name colors, the Have mats filter and the bank and alt counts, and Reagents, the source badges |
 | Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click, the scale), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
@@ -71,6 +71,8 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   A change writes EllesmereUI's Profession Tabs option (TradeCraft: off; EllesmereUI: on) and offers
   a reload where it changed (`TRADECRAFT_PROFESSION_RELOAD`); the first open of the window on an
   unanswered profile asks it through the chooser (`modules/ProfessionChooser.lua`).
+- *Reagents* (the same tab): Show source badges (`list.badges`, on): the source badge on each reagent of
+  the Professions window; the two buttons under the reagents stay (D-5).
 
 ## Recipe tree
 

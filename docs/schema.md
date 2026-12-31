@@ -51,6 +51,7 @@ TradeCraftDB
                 profit = true,   -- the profit at a row's right; needs the pips (D-4)
                 diffColors = true,   -- the name in its difficulty color; needs the pips (D-4)
                 filterMode = "dim",
+                badges = true,       -- the source badge on each reagent of the Professions window (D-5)
                 elsewhere = true }   -- count the bank and alts through Ka0s Loot History or Syndicator
                                      --   (modules/Holdings.lua, issues #1 and #3); nothing without one
     profession = { owner = "ask" }  -- who styles the recipe rows beside EllesmereUI's profession restyle
@@ -340,8 +341,8 @@ a new `general` table, AceDB filling their defaults: no step. `general.toolScale
 new key with a default of 1: no step. The settings review of 2026-12-30 (`docs/settings/2026-12-30/`)
 adds new keys that start at what the addon did before, so none needs a step: `tree.scale`, `shop.scale`
 and `tracker.scale` (1); `tracker.alpha` (1) and `tracker.hideInCombat` (false);
-`tracker.toastDuration` (8) and `tracker.toastPoint` (the toast library's own place); `list.profit` and
-`list.diffColors` (true).
+`tracker.toastDuration` (8) and `tracker.toastPoint` (the toast library's own place); `list.profit`,
+`list.diffColors` and `list.badges` (true).
 
 4 → 5 (owner feedback round 8, R8-TC3, every stored profile): the `waypoint.arrow` switch is folded
 into the `waypoint.provider` pick. A stored `false` (the arrow off, a chat line instead) becomes

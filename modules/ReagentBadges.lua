@@ -58,6 +58,9 @@ local addonName, NS = ...
 -- or vendor badge carries NS.TestMode.BadgePrice's invented coins in place of the live price; the
 -- badges repaint as test mode starts and ends (TEST_MODE_CHANGED). The detail tooltip stays live.
 --
+-- SHOW SOURCE BADGES (`list.badges`, on; the 2026-12-30 settings review, D-5): off draws no badge, so no
+-- badge tooltip and no ask for ForeverDB either; the two buttons stay. A change repaints at once.
+--
 -- Perf: a refresh is one `badges` bracket.
 
 NS.ReagentBadges = NS.ReagentBadges or {}
@@ -343,10 +346,12 @@ local function paint(recipeID)
         showButtons(false)
         return
     end
-    ensureSources()
-    for _, slot in ipairs(activeSlots()) do
-        local item = basicItem(slot)
-        if item then paintSlot(slot, item) end
+    if NS.GetSetting("list.badges") ~= false then
+        ensureSources()
+        for _, slot in ipairs(activeSlots()) do
+            local item = basicItem(slot)
+            if item then paintSlot(slot, item) end
+        end
     end
     anchorButtons()
     showButtons(true)
@@ -419,6 +424,11 @@ end
 local function repaintVisible()
     if not (running() and form and current) or call(form, "IsVisible") ~= true then return end
     guarded("repaint", function() RB:Refresh(current) end)
+end
+
+--- The recipe's badges again after `list.badges` or the profile changed, on screen or not.
+function RB.ApplySettings()
+    if form and running() and current then guarded("settings", function() RB:Refresh(current) end) end
 end
 
 -- ── attaching ───────────────────────────────────────────────────────────────────────────────

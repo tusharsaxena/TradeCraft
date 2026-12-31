@@ -209,6 +209,8 @@ and unregistered by the stand-down.
   detail line reads "Loading sources…". `NS.MSG.FDB_LOADED` (the base, or ForeverDB_Full asked by the
   Recipe tree) repaints the recipe on screen, so prices and kinds follow the wider data, and a skin
   switch recolors every badge (`NS.SkinPaint`).
+- **Off.** `list.badges` off (the 2026-12-30 settings review, D-5) draws no badge and asks for no ForeverDB
+  load; the two buttons still follow the recipe. A write repaints at once (`RB.ApplySettings`).
 - **Detail line.** Hovering a badge shows its best source through LibKa0s-Tooltip-1.0: the vendor on
   the player's map nearest the player (`C_Map.GetPlayerMapPosition` against the vendor's spots), else the cheapest (name and zone, from `Spots` and `C_Map`); the top drop with
   its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
