@@ -912,6 +912,22 @@
       "answer": "yes, as recommended",
       "date": "2026-12-31",
       "applied": false
+    },
+    {
+      "id": "TC-40",
+      "asked_by": "audit",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Should a disabled TradeCraft stop registering its two Professions window callbacks when that window is first opened after the disable (05_EXECUTION_PLAN.md of 2026-12-31 row 9, slash-commands-§7 MUST, Medium, with its missing test TC-40a)?",
+      "evidence": "modules/RecipeList.lua:1116, modules/ReagentBadges.lua:437",
+      "before": "Log in with TradeCraft on, turn it off, then open the Professions window for the first time: the game keeps calling TradeCraft for every recipe row, until it is turned on and off again. Nothing shows and nothing is saved.",
+      "after": "The two callbacks are registered only while TradeCraft is on, and enabling it registers them. A new test covers a window that loads after the disable.",
+      "recommendation": "Yes: a small change with a test, and the standard does not allow a release while it is open.",
+      "changes_files": true,
+      "blocks_release": true,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
