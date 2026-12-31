@@ -207,9 +207,9 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   (`tests/perf.lua`: `treeRefreshOff` 62 to 118 per iteration, `treeBuild4Off` 78 to 120; record
   `docs/automated-tests/20261205-144629/`). A counting pass traced most of it to work redone on every
   `RecipeTree.Refresh` though nothing changed: about 98 `GetLocale` calls (62 before the round) from
-  LibKa0s Skin's font resolution (`libs/LibKa0s/Skin.lua:770`) for every font set on a repaint, and
+  `LibKa0s-Skin-1.0`'s font resolution (`faceRefused`) for every font set on a repaint, and
   about 20 `CreateColor` calls (none before) from `NS.Compat.SetGradient` re-applying the skill bar's
-  gloss (`modules/TreeCardBar.lua:86`). The caching has not landed (checked 2026-12-13): the bar
+  gloss (`graded` in `modules/TreeCardBar.lua`). The caching has not landed (checked 2026-12-13): the bar
   still repaints its gloss for every new card model, and the font resolution still reads `GetLocale`
   for every font it sets. The last record, `docs/automated-tests/20261226-113229/`, has
   `treeRefreshOff` at 108 and `treeBuild4Off` at 90 calls per iteration. The fix is still open: paint
