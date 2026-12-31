@@ -27,7 +27,6 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `ItemIcon(itemID)` | `C_Item.GetItemIconByID` (no item cache needed), secret-guarded | `nil` |
 | `PathType(path)` | a dotted global path, by type, for `/tc probe` and the diagnostics; calls nothing | `"missing"` |
 | `PlainNumber(v)` | `v` itself when it is a plain number (not secret) | `nil` |
-| `PlainBool(v)` | `v` itself when it is a plain `true`; a secret is never compared | `false` |
 | `TextWidth(fs, bounded)` | `fs:GetUnboundedStringWidth()` (`GetStringWidth` with `bounded`) under pcall, a plain number only: a string drawn in a tooltip measures secret while execution is tainted (the recipe tip's skill bar, 2026-12-11); every text measurement goes through it | `nil` |
 | `TextHeight(fs)` | `fs:GetStringHeight()` under pcall, a plain number only | `nil` |
 | `ItemCount(itemID)` | `C_Item.GetItemCount(item, false)`: the bags, not the bank; secret-guarded | `0` |
@@ -114,8 +113,8 @@ reads (M4), the Recipe tree's (M5, from `ItemName` to `MerchantOpen`), the map r
 v0.2.0's (the Recipe tree's frame time and strata, M2; Show in Professions, M4; the recipe card's
 thresholds, skill, Use text, sell price and Auctionator price, M5), then the bank and alt counts'
 two data addons, round 3's paint reads (the gradient, the triangle, the spell icon) and round 9's
-(the recipe row's menu hook, EllesmereUI's profession restyle reads and its one write, the reload). `PlainBool`,
-the text measures, the auction house's search box, the profession's name, the quality reads and `EdgeColumn` sit beside their kin.
+(the recipe row's menu hook, EllesmereUI's profession restyle reads and its one write, the reload). The
+text measures, the auction house's search box, the profession's name, the quality reads and `EdgeColumn` sit beside their kin.
 `MapWorldPos` and `PlayerWorldPos` repeat LibKa0s-WaypointArrow-1.0's own reads so the waypoint stub
 (library absent) still picks a spot. The trade-skill and merchant reads are Retail's shapes, assumed
 on WoW Forever until `/tc probe` reads them ([forever-quirks.md](forever-quirks.md)); each answers its
