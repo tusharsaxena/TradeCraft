@@ -1,4 +1,4 @@
-Status: building
+Status: closed
 Lenses: coverage, layout, words
 
 # 04 Plan: Ka0s TradeCraft settings (2026-12-30)
