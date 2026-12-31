@@ -25,7 +25,8 @@
 --   Tracker       the first Track (the HUD's build), a Track, the recheck every bag change makes with 11
 --                 recipes tracked, a full repaint, a band fold
 --   Chooser       first open (two cards and their sample rows)
---   Mats bar      the full relayout over 200 held items (grid), the flyout's first open and a reopen
+--   Mats bar      the full relayout over 200 held items (grid), the flyout's first open and a reopen,
+--                 the header's Character | Account switch over that same grid
 --   Settings      the Mats bar page's two host-built tabs: Items on its first draw, then Order, then
 --                 Items again (the schema-composed pages are the library's)
 --   Reports       `/tc diagnostics` (walks the saved variables) and `/tc probe`
@@ -132,6 +133,9 @@ local CEIL = {
     -- 5 ms step budget's factor), held at 10 so a slower machine's extra steps pass; bytes 3124784
     -- measured.
     recipeIndexSteps   = { bytes = 3187300, api = 2, frames = 0, steps = 10 },
+    -- TC-33 (performance-§13: a scenario for each transition): the header's switch, the setting's write and
+    -- the grid's rebuild on the other side's counts, each way in turn. Measured 504012 bytes, 385 API calls.
+    barAccountSwitch200 = { bytes = 514100, api = 392, frames = 0 },
 }
 
 -- ── the Mats bar settings page's host-built tabs ────────────────────────────────────────
@@ -194,6 +198,40 @@ local function haveMatsBudget(T, ctx, Core, HELD, B, spec, instrument)
     assert(RL.Count() ~= nil, "the pass ran to its end")
     RL:SetFilter(false)
     c.fake.restore()
+end
+
+-- ── the mats bar header's Character | Account switch over 200 held items ────────────────
+-- The transition a click makes: bar.account written, the panel told, and the grid rebuilt on the other
+-- side's counts (MH.Pick). Every bag item is also with an alt, so the account side draws 200 totals.
+local function accountSwitchBudget(T, ctx, HELD, B, spec, instrument)
+    local slots = ctx.heldSlots()
+    local withAlt = {}
+    for i = 1, HELD do withAlt[990599 + i] = { bags = 3 } end
+    local NS, _, m = T.enableAddon({ mock = function(mm)
+        ctx.bagFake(mm, slots)
+        mm.LootHistory = { API = { v1 = {
+            Version = function() return 1 end,
+            IsAvailable = function() return true end,
+            ItemCount = function() return 0, {} end,
+            Holders = function() return { "Alt", "Me" } end,
+            HolderInfo = function(h) return { name = h, isCurrent = h == "Me", isWarband = false } end,
+            Holdings = function(h) return { items = h == "Alt" and withAlt or {}, meta = {} } end,
+            RegisterCallback = function() return true end,
+            UnregisterCallback = function() end,
+        } } }
+    end })
+    ctx.categorize(NS)
+    m.__fireEvent("BAG_UPDATE_DELAYED")
+    m.__fireTimers()
+    NS.SetByPath("bar.layout", "grid")
+    local MH = NS.MatsBarHeader
+    assert(#NS.MatsBar.Slots() == HELD, "the grid shows every held item")
+    assert(MH.State() == "account" and select(2, MH.State()), "the account side is lit")
+    local n, k = 0, instrument(m)
+    B:transition("barAccountSwitch200", function()
+        n = n + 1
+        assert(MH.Pick(n % 2 == 1 and "character" or "account"), "the pick wrote")
+    end, spec("barAccountSwitch200", { iters = 10, counters = k }))
 end
 
 return function(ctx)
@@ -488,6 +526,8 @@ return function(ctx)
         c.m.debugprofilestop = realClock
         assert(R.IndexReady(), "the stepped build ran to its end")
     end
+
+    accountSwitchBudget(T, ctx, HELD, B, spec, instrument)   -- last, so no earlier check's bytes move
 
     return B:finish(true)
 end
