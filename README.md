@@ -66,7 +66,7 @@ hold enough of one of its two mats (`0/2`, none of them), and blue `+2` means yo
 twice more by first making a missing mat with another recipe you know. The number is in the recipe's
 difficulty color. When every mat has a price and the result sells, the profit per craft shows at the
 right end of the row, red for a loss. Point at a recipe to see its mats, how many of each you hold,
-a small skill bar and the profit. The profits and the name colors each have a checkbox.
+a small skill bar and the profit. The Recipe List page can hide the profits and the name colors.
 
 The **Have mats** button above Filter dims the recipes you hold no mats for and counts the rest;
 click it again to clear. With **Ka0s Loot History** (recommended) or Syndicator installed,
@@ -85,11 +85,12 @@ shopping list and tracker. Change it later with Profession window on the Recipe 
 Select a recipe and each reagent gets a colored tag under its name: `Gathered · Herb`, `Vendor ·`
 and the cheapest price, or `Crafted` when one of your professions makes it. Once Auctionator has
 scanned a gathered mat, its tag adds the auction value (`Gathered · Herb · AH 89c`). Hover the tag
-for the nearest vendor, the creature that drops it most, the node or the recipe; a checkbox hides the tags. Under the reagents,
-**Recipe tree ›** and **Add to shopping list** send the recipe to those two windows.
+for the nearest vendor, the creature that drops it most, the node or the recipe. To hide the tags,
+untick Show source badges on the Recipe List page. Under the reagents, **Recipe tree ›** and
+**Add to shopping list** send the recipe to those two windows.
 
 Item tooltips add the best place to get the item and how many of your recipes use it. Hold Shift to
-see every source. Each of the two lines has its own checkbox.
+see every source. Either line can be turned off on the Tooltips page.
 
 ### The Recipe tree
 
@@ -102,9 +103,9 @@ double-click).
 On the tree's title bar, the shop mark opens the shopping list, the tracker mark the tracker, and
 the fold mark hides the card. Drag the title bar or click the dock mark to float the tree (the dock
 mark docks it again); the lock mark holds it still and the minimize mark folds it to its title bar.
-`/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it,
-and `/tc hide` only closes it.
-`/tc tree 2771`, or Alt+click on an item in your bags or in chat, opens it on that item.
+`/tc toggle` or a key you bind (on the General page's Keybindings tab) opens and closes it, and
+`/tc hide` only closes it. `/tc tree 2771`, or Alt+click on an item in your bags or in chat, opens
+it on that item.
 
 ### The tree's card
 
@@ -142,7 +143,7 @@ each character's last mailbox or auction house visit.
 
 The two icons in the bar's header, one person for **Character** and a group for **Account**, pick
 between your bags alone and all of the above, in combat too. Account is grayed out without Loot
-History or Syndicator. **Show header** on the Look tab removes the header.
+History or Syndicator. To remove the header, untick **Show header** on the Look tab.
 
 On the Mats Bar page, the Counts and names tab styles both numbers (font, size, color, outline,
 shadow, position), and the Look tab the slots' border and background and an optional flyout backdrop,
@@ -153,10 +154,10 @@ each following the skin until you change it.
 **Add to shopping list** puts the vendor mats you are missing on a list. When you talk to a vendor
 who sells one, the list opens beside them with the mats they sell already ticked. Untick any you
 don't want and click Buy. `/tc shop` opens it any time. **Add to tracker** puts the recipe on the
-tracker, a small window with a bar per mat, and a toast tells you once when you can craft it; click
-the toast to open the recipe, or drag it to its place in test mode. `/tc track` shows or hides the tracker. Both windows fold to their
-title bar with the minimize mark. At the auction house, Shift-click any item TradeCraft shows to
-search for it.
+tracker, a small window with a bar per mat, and a toast tells you once when you can craft it. Click
+the toast to open the recipe; to move it, drag the sample toast in test mode. `/tc track` shows or
+hides the tracker. Both windows fold to their title bar with the minimize mark. At the auction
+house, Shift-click any item TradeCraft shows to search for it.
 
 ### Test mode, skins and the minimap button
 
@@ -260,5 +261,5 @@ Please file reports there rather than in comments, so nothing gets lost.
 ## Credits
 
 The icons on the windows' title bars, buttons and menus, and the debug console's close, copy and
-clear buttons, are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT). Only the icons the addon draws are shipped, with their license text and credits
-beside them.
+clear buttons, are drawn from [Open Iconic](https://github.com/iconic/open-iconic) by Waybury (MIT).
+Only the icons the addon draws are shipped, with their license text and credits beside them.
