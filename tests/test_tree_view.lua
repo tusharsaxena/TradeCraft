@@ -296,6 +296,26 @@ test("tree view: every Add to button's longest face fits its width at 6 px a cha
     c.done()
 end)
 
+test("tree view: a vendor's price is drawn in coins in the row's note, the source lines and the footer (SIM TS-6)", function()
+    -- red under: NS.Format.Money ("60c") in NS.TreeModel's note, NS.TreeView's vendor lines or its roll-up
+    local recipes = MR.fixture()
+    recipes[990950] = { skillLine = 164, made = 990960, madeMin = 1, madeMax = 1, name = "Fixture Kit",
+        reagents = { [F.ore] = 3 } }
+    local c = setup({ recipes = recipes })
+    c.m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end }
+    local NS, L = c.NS, c.NS.L
+    NS.ForeverDB.Available()
+    NS.RecipeTree.ShowRecipe(990950)
+    local view = NS.RecipeTree.View()
+    local node = rowFor(view, F.ore).node
+    assertEqual(node.note, L["Vendor · %s"]:format("<coins 60>"), "the row's note")
+    local out = {}
+    for _, l in ipairs(NS.TreeView.SourcesFor(node)) do out[#out + 1] = l.text end
+    assertTrue(texts(out):find("Fixture Vendor · <coins 60>", 1, true) ~= nil, texts(out))
+    assertTrue(view:Status():find(L["To buy: %d (%s)"]:format(3, "<coins 180>"), 1, true) ~= nil, view:Status())
+    c.done()
+end)
+
 test("tree view: a limited vendor line carries its stock", function()
     -- red under: the design's "vendors with price and stock" drawn without the stock
     local c = setup()

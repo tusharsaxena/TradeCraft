@@ -106,7 +106,7 @@ end
 
 local function paintFooter()
     local n = #checkedRows()
-    chrome:SetStatus(L["Total: %s"]:format(NS.Format.Money(SW.Total())))
+    chrome:SetStatus(L["Total: %s"]:format(NS.Format.Coins(SW.Total())))
     frame.buy.Text:SetText(n == 1 and L["Buy %d item"]:format(n) or L["Buy %d items"]:format(n))
     frame.buy:SetEnabled(n > 0 and not busy)
 end
@@ -129,7 +129,7 @@ local function itemName(itemID)
     return L["Loading item %d"]:format(itemID)
 end
 
-local function moneyText(copper) return NS.Format.Money(math.floor((copper or 0) + 0.5)) end
+local function moneyText(copper) return NS.Format.Coins(copper) end
 
 -- What the row still needs (the list's own count), which a limited vendor's stock never lowers.
 local function needOf(info) return info.need or info.n end

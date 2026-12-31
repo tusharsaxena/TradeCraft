@@ -31,7 +31,7 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..7 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7) |
-| SHOP-1..18 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18) |
+| SHOP-1..19 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18); prices in coins here, in the item tooltip and in the Recipe tree (SHOP-19) |
 | TRACK-1..13 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13) |
 | WAY-1..8 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6); a merged vein's nearest spawn (WAY-8) |
 | FADE-1..11 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7); Tool window scale (FADE-8); a composed row's tooltip says its default (FADE-9); the windows Tool window scale's tooltip names (FADE-10); the profession window chooser (FADE-11) |
@@ -1595,6 +1595,13 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   shopping list row (`/tc shop`) → the item's name in the AH search box and the search runs. Away
   from the AH with chat open → its link goes to chat. A plain click on the row (not the box) does
   nothing; the checkbox still ticks. Result: pass (owner-marked 2026-12-18)
+- **SHOP-19. Prices in coins everywhere** (TS-6 of the 2026-12-14 test-sim re-look). With ForeverDB loaded, put a vendor
+  mat on the shopping list → its Price, the row tooltip's Each and Price and the Footer's Total show the game's coin icons,
+  not `60c`. Raise the crafts until a row passes 10 gold → its gold, silver and copper all fit in the Price column, and
+  the item's name still reads beside them. Point at a vendor mat in a bag → the TradeCraft line reads `Vendor ·` and coins; hold Shift
+  → so does each vendor's line. Open the Recipe tree on a recipe that needs that mat → the Footer's `To buy` amount is in
+  coins. `/tc test` → the samples are in coins too. **Fail:** a price in letters, a cut price, or a blank box
+  where an icon should be. Result:
 
 ## Tracker
 
@@ -1877,6 +1884,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | CHOOSE-10 | TC-28 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: no write to EllesmereUI's Profession Tabs option at a login while disabled, and the choice applied on enable, have only the headless suite, with EllesmereUI faked, behind them; owes a sign-off |
 | FADE-11 | TC-30 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: the chooser's fade-in and fade-out have only the headless suite behind them; owes a sign-off |
 | BAR-55 | TC-32 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: the header icons' tooltips placed by the chrome rule have only the kit's fake screen behind them; owes a sign-off |
+| SHOP-19 | TS-6 of the 2026-12-14 test-sim re-look (2026-12-31, `docs/test-sim/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the coin icons in the item tooltip, the Recipe tree and the shopping list, and the Price column at 92 px, sized by a 6 px-a-digit rule, have only the headless suite behind them; owes a sign-off |
 
 ## Release load check
 

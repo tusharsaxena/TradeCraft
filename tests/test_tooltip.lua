@@ -242,6 +242,20 @@ test("tooltip: a gathered item's line carries its auction price as AH coins, a v
     c.done()
 end)
 
+test("tooltip: a vendor's price is drawn in coins, on the badge line and under Shift (SIM TS-6)", function()
+    -- red under: NS.Format.Money ("60c") in badgeText or sourceText, beside the badges' and the cards' coins
+    local c = setup({ preset = "present", load = true })
+    c.m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end }
+    local short = c.hover(F.ore)
+    assertTrue(short[1] ~= nil and short[1]:find(L(c, "Vendor · %s"):format("<coins 60>"), 1, true) == 1,
+        "the badge line:\n" .. table.concat(short, "\n"))
+    c.K.shift = true
+    local long = c.hover(F.ore)
+    assertTrue(c.find(long, "Fixture Vendor · <coins 60>") ~= nil, "the vendor's line:\n" .. table.concat(long, "\n"))
+    c.K.shift = false
+    c.done()
+end)
+
 test("tooltip: an item that is no mat and no reagent gets no block", function()
     local c = setup({ preset = "present", load = true })
     assertEqual(#c.hover(F.pebble), 0)

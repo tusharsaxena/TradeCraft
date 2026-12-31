@@ -35,8 +35,8 @@ function Format.Money(copper)
 end
 
 --- `copper` as the game draws money, with its coin icons (Compat.CoinText; the plain "1g 2s 3c"
---- without it), whole coppers, a loss carrying its sign. The reagent badges, the recipe card and the
---- recipe list all draw money this way (TC-5 moved it here from NS.TreeCard).
+--- without it), whole coppers, a loss carrying its sign. Every surface draws money this way (TC-5 moved
+--- it here from NS.TreeCard; the item tooltip, the Recipe tree and the shopping list since SIM TS-6).
 --- @param copper number
 --- @return string
 function Format.Coins(copper)

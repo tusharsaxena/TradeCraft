@@ -173,7 +173,7 @@ local function vendorLines(out, src)
     for _, v in ipairs(ranked) do
         local s = v.src
         local text = s.name or L["Unknown"]
-        if type(s.price) == "number" then text = L["%s · %s"]:format(text, NS.Format.Money(s.price)) end
+        if type(s.price) == "number" then text = L["%s · %s"]:format(text, NS.Format.Coins(s.price)) end
         if s.limited then
             local stock = type(s.stock) == "number" and L["%d in stock"]:format(s.stock) or L["limited stock"]
             text = L["%s · %s"]:format(text, stock)
@@ -505,7 +505,7 @@ local function rollupText(view)
     local cost, known = sumCost(r.buy)
     local buy
     if #r.buy > 0 and known then
-        buy = L["To buy: %d (%s)"]:format(sumN(r.buy), NS.Format.Money(cost))
+        buy = L["To buy: %d (%s)"]:format(sumN(r.buy), NS.Format.Coins(cost))
     else
         buy = L["To buy: %d"]:format(sumN(r.buy))
     end

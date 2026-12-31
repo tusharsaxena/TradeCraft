@@ -329,6 +329,20 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     NS.ToggleTestMode()
 end)
 
+test("test mode: the samples draw a vendor's price in coins, as the live surfaces do (SIM TS-6)", function()
+    -- red under: NS.Format.Money ("2c") left in the sample's tree note, its status line or its tooltip line
+    local NS, _, m = T.enableAddon()
+    m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end }
+    local L = NS.L
+    NS.ToggleTestMode()
+    assertEqual(rowOf(NS.RecipeTree.View(), 2880).node.note, L["Vendor · %s"]:format("<coins 2>"), "Weak Flux's note")
+    assertTrue(NS.TestMode.TreeStatus():find(L["To buy: %d (%s)"]:format(3, "<coins 6>"), 1, true) ~= nil,
+        NS.TestMode.TreeStatus())
+    assertTrue(NS.Tooltip.Lines(2678, {})[2].text:find(L["Vendor · %s"]:format("<coins 9>"), 1, true) == 1,
+        NS.Tooltip.Lines(2678, {})[2].text)
+    NS.ToggleTestMode()
+end)
+
 test("test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price", function()
     -- red under: the header pricing a sample node with NS.TestMode.BadgePrice("vendor") (2s 50c) beside
     -- a row and a Footer that read 2c (the 2026-12-16 test-sim re-look's TS-2; R8-TC2)

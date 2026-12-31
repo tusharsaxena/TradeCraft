@@ -341,7 +341,7 @@ Total.
 - tree model: a mat root is one band with no children, keyed m<id>
 - tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them
 
-### test_tree_view.lua (21)
+### test_tree_view.lua (22)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -357,6 +357,7 @@ Total.
 - tree view: a view opened in combat and closed before it ends still gets its load
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
 - tree view: every Add to button's longest face fits its width at 6 px a character plus 16 (R9-TC2)
+- tree view: a vendor's price is drawn in coins in the row's note, the source lines and the footer (SIM TS-6)
 - tree view: a limited vendor line carries its stock
 - tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing
 - tree view: a recipe root's craft counts lead its card, not the one-line status
@@ -842,7 +843,7 @@ Total.
 - test mode: the waypoint sample shows only while the arrow shows waypoints: an arrow already built stays dark under Chat only and under TomTom loaded (R8-TC3)
 - test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
-### test_tooltip.lua (26)
+### test_tooltip.lua (27)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
@@ -854,6 +855,7 @@ Total.
 - tooltip: used in N of your recipes, with no recipe names
 - tooltip: Shift still lists every source
 - tooltip: a gathered item's line carries its auction price as AH coins, a vendor item's never (R8-TC1)
+- tooltip: a vendor's price is drawn in coins, on the badge line and under Shift (SIM TS-6)
 - tooltip: an item that is no mat and no reagent gets no block
 - tooltip: tooltip.enabled off writes nothing
 - tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor
@@ -911,7 +913,7 @@ Total.
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (26)
+### test_shopping_window.lua (27)
 
 - shopping: titled TradeCraft - Shopping List; minimize, settings then close, the title fitted clear of them
 - shopping: the column header reads Item / Need / Price
@@ -926,6 +928,7 @@ Total.
 - shopping: a row's tooltip lists at most TIP_FOR_MAX recipes, then +N more
 - shopping: a row's tooltip opens beside the window and the merchant
 - shopping: the window's height follows the chrome's layout and a skin's title height
+- shopping: the Price cell, the row's tooltip and the total are drawn in coins (SIM TS-6)
 - shopping: the Price cell is wide enough for gold, silver and copper
 - shopping window: its title bar drags it, never locked, and the drop is remembered per character
 - shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant
@@ -1038,7 +1041,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (34)
+### test_test_mode.lua (35)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -1054,6 +1057,7 @@ Total.
 - test mode: a sample item's tooltip block reads the mockup's lines
 - test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
 - test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
+- test mode: the samples draw a vendor's price in coins, as the live surfaces do (SIM TS-6)
 - test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price
 - test mode: each reagent row's card lists that reagent's own sample sources and recipes
 - test mode: every sample Used in recipe takes the item it is listed under
@@ -1333,7 +1337,7 @@ Total.
 | test_profession_choice.lua | 13 |
 | test_reagent_badges.lua | 30 |
 | test_tree_model.lua | 21 |
-| test_tree_view.lua | 21 |
+| test_tree_view.lua | 22 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 27 |
@@ -1354,15 +1358,15 @@ Total.
 | test_matsbar_header.lua | 23 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 20 |
-| test_tooltip.lua | 26 |
+| test_tooltip.lua | 27 |
 | test_shopping.lua | 37 |
-| test_shopping_window.lua | 26 |
+| test_shopping_window.lua | 27 |
 | test_tracker.lua | 30 |
 | test_tracker_toast.lua | 8 |
 | test_minimize.lua | 21 |
 | test_fade.lua | 16 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 34 |
+| test_test_mode.lua | 35 |
 | test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
@@ -1385,4 +1389,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1099** |
+| **Total** | **1103** |

@@ -106,7 +106,7 @@ local function badgeText(kind, sub, itemID, ranked)
     if kind == "gathered" then return (NS.Prices.SourceText(kind, sub, itemID)) end
     if kind ~= "vendor" then return nil end
     local v = ranked[1] and ranked[1].src
-    local text = v and type(v.price) == "number" and L["Vendor · %s"]:format(NS.Format.Money(v.price)) or L["Vendor"]
+    local text = v and type(v.price) == "number" and L["Vendor · %s"]:format(NS.Format.Coins(v.price)) or L["Vendor"]
     local n = #ranked
     return (n == 1 and L["%s · %d seller"] or L["%s · %d sellers"]):format(text, n)
 end
@@ -169,7 +169,7 @@ local function byChance(a, b) return (a.chance or 0) > (b.chance or 0) end
 local function sourceText(s, zone)
     local text = s.name or L["Unknown"]
     if s.kind == "vendor" then
-        if type(s.price) == "number" then text = L["%s · %s"]:format(text, NS.Format.Money(s.price)) end
+        if type(s.price) == "number" then text = L["%s · %s"]:format(text, NS.Format.Coins(s.price)) end
         return zone and L["%s (%s)"]:format(text, zone) or text
     end
     local pct = NS.Format.Percent(s.chance)

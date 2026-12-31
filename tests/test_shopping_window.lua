@@ -387,11 +387,34 @@ test("shopping: the window's height follows the chrome's layout and a skin's tit
     c.done()
 end)
 
+test("shopping: the Price cell, the row's tooltip and the total are drawn in coins (SIM TS-6)", function()
+    -- red under: NS.Format.Money ("1s 80c") in moneyText or the footer
+    local c = setup({ items = { { id = F.ore } } })
+    c.m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end }
+    local L = c.NS.L
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local lines, realShow = nil, Tip.ShowLines
+    Tip.ShowLines = function(el, title, got, ...) lines = got return realShow(el, title, got, ...) end
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local ore = c.row(F.ore)
+    assertEqual(ore.price:GetText(), "<coins 180>", "3 at 60c")
+    ore:__fire("OnEnter")
+    local right = {}
+    for _, line in ipairs(lines or {}) do if type(line) == "table" and line.left then right[line.left] = line.right end end
+    assertEqual(right[L["Each"]], "<coins 60>")
+    assertEqual(right[L["Price"]], "<coins 180>")
+    assertEqual(c.NS.ShoppingWindow.Chrome().footer.left:GetText(), L["Total: %s"]:format("<coins 180>"))
+    Tip.ShowLines = realShow
+    c.done()
+end)
+
 test("shopping: the Price cell is wide enough for gold, silver and copper", function()
-    -- red under: a 60px cell that cuts "12g 34s 56c" off
+    -- red under: a 60px cell that cuts "12g 34s 56c" off, or an 80px one that cuts its coins off: six digits at
+    -- about 6 px, three 14 px icons and two spaces, about 84 px
     local c = setup()
     local C = c.NS.Constants
-    assertTrue(C.SHOP_WINDOW.COL_PRICE - C.TREE.GAP >= 76, "the Price cell's width")
+    assertTrue(C.SHOP_WINDOW.COL_PRICE - C.TREE.GAP >= 88, "the Price cell's width")
     c.done()
 end)
 

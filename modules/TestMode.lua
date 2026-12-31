@@ -168,7 +168,7 @@ local function dress(node)
     node.name = NS.Compat.ItemName(node.itemID) or node.english
     node.icon = NS.Compat.ItemIcon(node.itemID) or NS.TreeModel.PLACEHOLDER_ICON
     if node.kind == "gathered" then node.note = L["Gathered · %s"]:format(NS.Format.SubLabel(node.sub)) end
-    if node.kind == "vendor" then node.note = L["Vendor · %s"]:format(NS.Format.Money(node.price or 0)) end
+    if node.kind == "vendor" then node.note = L["Vendor · %s"]:format(NS.Format.Coins(node.price or 0)) end
     if node.kind == "crafted" then node.note = L["Made by %s"]:format(node.maker) end
     for _, ch in ipairs(node.children or {}) do dress(ch) end
     return node
@@ -184,7 +184,7 @@ end
 --- 3 to buy at 2c each.
 --- @return string
 function TMODE.TreeStatus()
-    return L["%s · %s"]:format(L["To gather: %d"]:format(1), L["To buy: %d (%s)"]:format(3, NS.Format.Money(6)))
+    return L["%s · %s"]:format(L["To gather: %d"]:format(1), L["To buy: %d (%s)"]:format(3, NS.Format.Coins(6)))
 end
 
 -- ── the recipe card ──────────────────────────────────────────────────────────────────────────
@@ -400,7 +400,7 @@ local function firstLine(s)
     elseif s.kind == "crafted" then
         return L["%s · %s"]:format(L["Crafted"], L["Made by %s"]:format(s.maker)), "tc.badgeCrafted"
     end
-    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
+    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Coins(s.price)), s.sellers)
     return L["%s · %s"]:format(badge, L["Nearest: %s, %s"]:format(s.vendor, s.zone)), "tc.badgeVendor"
 end
 
