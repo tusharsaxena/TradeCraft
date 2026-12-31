@@ -229,6 +229,6 @@ function addon:OnEnable()
         runAll(NS.STAND_UP)
     end
     NS.MatsBar.ApplySettings()
-    NS.ProfessionChoice.Login()   -- EllesmereUI's restyle read for the session, the choice written back (R9-TC4)
+    NS.ProfessionChoice.Login()   -- EllesmereUI's restyle read for the session; the choice written back while enabled (R9-TC4)
     NS.MaybeShowSkinPicker()
 end

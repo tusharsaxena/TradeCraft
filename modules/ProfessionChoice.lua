@@ -18,7 +18,8 @@ local _, NS = ...
 -- of the session (it is asked again at the next login's first open, not on every open). The skin
 -- picker (core/SkinSetup.lua) waits behind it: hidden while the chooser shows, offered on its close.
 --
--- WHAT A CHOICE DOES (PC.Apply, also the settings row's onChange and every login and profile change):
+-- WHAT A CHOICE DOES (PC.Apply: a pick, the settings row's onChange, and PC.WriteBack at every login,
+-- enable and profile change, never while stood down):
 --   tradecraft  Profession Tabs written off when it is on, and a reload offered (Later allowed).
 --   ellesmere   Profession Tabs written back on (the key cleared) when it is off, and a reload offered.
 --   ask         nothing written.
@@ -85,11 +86,18 @@ function PC.Apply(owner)
     return wrote
 end
 
+--- Write the profile's choice back where nobody picked it just now: the login, the enable and a
+--- profile change. Nothing while stood down: a disabled TradeCraft leaves EllesmereUI's option alone
+--- (slash-commands-§7, TC-28), and the enable applies the choice.
+function PC.WriteBack()
+    if running() then PC.Apply() end
+end
+
 --- The login (OnEnable): read whether EllesmereUI's restyle runs this session, then write the
 --- profile's choice back (the owner's ruling: per profile, re-applied).
 function PC.Login()
     Compat.CaptureEllesmere()
-    PC.Apply()
+    PC.WriteBack()
 end
 
 --- A profile switch, copy or reset: the chooser down unanswered, the new profile's choice written back,
@@ -97,7 +105,7 @@ end
 function PC.ProfileChanged()
     dismissed, pending = false, false
     if NS.ProfessionChooser then NS.ProfessionChooser.Hide(true) end
-    PC.Apply()
+    PC.WriteBack()
 end
 
 --- The player's pick in the chooser: stored through the settings seam (whose onChange applies it).

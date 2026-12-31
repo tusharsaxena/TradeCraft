@@ -171,8 +171,10 @@ and unregistered by the stand-down.
   `EllesmereUIDB.professionTabs = false`, `ellesmere` clears it, each only when it changes and only
   while available, then `StaticPopup_Show("TRADECRAFT_PROFESSION_RELOAD")` (Reload calls
   `ReloadUI`; Later keeps the session), then `RL:Repaint()`. `OnEnable` runs
-  `ProfessionChoice.Login()` (capture, then apply) and the profile reload runs `ProfileChanged()`
-  (chooser down quietly, the session's × forgotten, apply). `/tc probe` reads the profile's choice,
+  `ProfessionChoice.Login()` (capture, then `WriteBack()`), the profile reload runs `ProfileChanged()`
+  (chooser down quietly, the session's × forgotten, `WriteBack()`), and turning TradeCraft on runs
+  `WriteBack()`: the apply, and nothing while stood down, so a disabled TradeCraft never touches
+  EllesmereUI's option. `/tc probe` reads the profile's choice,
   the row mode, availability and Profession Tabs (forever-probes P16).
 
 ## The reagent badges (the plan's M4)

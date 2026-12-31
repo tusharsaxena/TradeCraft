@@ -131,7 +131,8 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   name color or owned hint); the row tooltip (with profit), the Have mats chip and dim, the row menu
   entries, the reagent badges and buttons, the Recipe tree, the shopping list and the tracker stay.
   The option is account-wide and the choice per profile, so each login and profile change writes
-  the profile's choice back and offers a reload when it changed it. Until that reload, and while a
+  the profile's choice back and offers a reload when it changed it; while TradeCraft is disabled it
+  writes nothing, and enabling it applies the choice. Until that reload, and while a
   profile has not answered, TradeCraft steps aside as R9-TC3 did: no profit on the row and the pip at
   the row's right, 51 px in (a pip wider than 18 px can reach the end of a name EllesmereUI cut to
   its room). Closing the chooser with × asks again at the next session's first open. TradeCraft never

@@ -659,3 +659,58 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     fdb.restore()
     c.fake.restore()
 end)
+
+-- ── step 12: another addon's saved settings ─────────────────────────────────────────────────
+
+test("disabled 12: a login or a profile change while disabled leaves EllesmereUI's option alone, and enabling applies the profile's choice once", function()
+    -- red under: PC.Login or PC.ProfileChanged calling PC.Apply without the running() check
+    -- (modules/ProfessionChoice.lua), or an enable that leaves the choice to the next login (TC-28)
+    local c = Core.new(T)
+    local TC, m = c.NS, c.m
+    m.C_AddOns = m.C_AddOns or {}
+    m.C_AddOns.IsAddOnLoaded = function(name) return name == "EllesmereUIBlizzardSkin" end
+    m.EllesmereUI = { PadGamepadUI = function() return false end, BlizzWindowSkinsKilled = function() return false end }
+    m.EllesmereUIDB = {}
+    TC.db.profile.skin.pickerSeen = true
+    local PC = TC.ProfessionChoice
+    local function popups()
+        local n = 0
+        for _, p in ipairs(m.__popups) do if p == PC.POPUP then n = n + 1 end end
+        return n
+    end
+
+    TC.SetByPath("enabled", false)
+    TC.db.profile.profession = { owner = "tradecraft" }
+    m.__resetPrinted()
+    TC.addon:OnEnable()   -- the login
+    assertTrue(TC.IsStoodDown(), "precondition: logged in disabled")
+    assertTrue(TC.Compat.EllesmereProfessions(), "the session's reading is still taken")
+    assertEqual(m.EllesmereUIDB.professionTabs, nil, "the login wrote EllesmereUI's option")
+    assertEqual(popups(), 0, "the login offered a reload")
+    PC.ProfileChanged()
+    assertEqual(m.EllesmereUIDB.professionTabs, nil, "a profile change while disabled wrote it")
+    assertEqual(popups(), 0)
+    assertEqual(#m.__printed(), 0, "lines printed: " .. joined(m.__printed()))
+
+    -- a performance capture ending is not an enable: the hold left is the disabled one
+    TC.Lifecycle:Hold(TC.HOLD_PERF)
+    TC.Lifecycle:Release(TC.HOLD_PERF)
+    assertEqual(m.EllesmereUIDB.professionTabs, nil)
+
+    TC.SetByPath("enabled", true)
+    assertEqual(m.EllesmereUIDB.professionTabs, false, "enabling applies the profile's choice")
+    assertEqual(popups(), 1, "with one reload offered")
+    TC.addon:OnEnable()
+    assertEqual(popups(), 1, "the next login finds nothing to change")
+
+    -- a switch from a disabled profile to an enabled one takes the hold off and writes once
+    TC.SetByPath("enabled", false)
+    m.EllesmereUIDB.professionTabs = nil
+    TC.db.profile.enabled = true
+    TC.SyncEnabledHold()   -- reloadProfile's order (core/TradeCraft.lua): the hold, then the choice
+    PC.ProfileChanged()
+    assertEqual(m.EllesmereUIDB.professionTabs, false)
+    assertEqual(popups(), 2, "written once, one reload offered")
+    m.EllesmereUI, m.EllesmereUIDB = nil, nil
+    c.fake.restore()
+end)

@@ -1172,7 +1172,7 @@ Total.
 - docs: .pkgmeta ignores the root CLAUDE.md and DEPENDENCIES.md developer docs (packaging)
 - docs: scope.md keeps bank and alt counts in scope through the two data addons' APIs
 
-### test_disabled.lua (11)
+### test_disabled.lua (12)
 
 - disabled 1: the enabled addon registers something to stand down from
 - disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
@@ -1185,6 +1185,7 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
+- disabled 12: a login or a profile change while disabled leaves EllesmereUI's option alone, and enabling applies the profile's choice once
 
 ### test_diagnostics.lua (13)
 
@@ -1368,7 +1369,7 @@ Total.
 | test_vendor_sync.lua | 3 |
 | test_lintconfig.lua | 2 |
 | test_docs.lua | 15 |
-| test_disabled.lua | 11 |
+| test_disabled.lua | 12 |
 | test_diagnostics.lua | 13 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
@@ -1381,4 +1382,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1095** |
+| **Total** | **1096** |

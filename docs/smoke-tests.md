@@ -20,7 +20,7 @@ free number in its theme, and a retired number is never reused.
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
-| CHOOSE-1..9 | Profession window chooser | Beside EllesmereUI's profession restyle (R9-TC4): asked at the window's first open, × until the next session, Use TradeCraft and its reload, Use EllesmereUI and TradeCraft's bare rows, combat, the settings row, per profile written back, without EllesmereUI; the PREVIEW strip over the sample cards (CHOOSE-9) |
+| CHOOSE-1..10 | Profession window chooser | Beside EllesmereUI's profession restyle (R9-TC4): asked at the window's first open, × until the next session, Use TradeCraft and its reload, Use EllesmereUI and TradeCraft's bare rows, combat, the settings row, per profile written back, without EllesmereUI; the PREVIEW strip over the sample cards (CHOOSE-9); EllesmereUI's option left alone while disabled (CHOOSE-10) |
 | BADGES-1..10 | Reagent badges | The badge per kind, the first-use ForeverDB load and combat, beside Auctionator and ItemTree, the buttons, disable, a herb sold in limited stock, prices in coins and a gathered mat's auction value (BADGES-7), marked AH (BADGES-8); a mat sold in stacks is an unlimited vendor (BADGES-9, PL-TC-146); mining veins (BADGES-10) |
 | PANEL-1..5 | Panel | The landing page and the seven pages, General's tabs, the Minimap button row; each feature page's tab name (PANEL-3); General's Window tab (PANEL-4) |
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
@@ -1178,6 +1178,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   → the band takes that skin's test-strip color. Both cards' four rows read the client's
   item names and icons: Elixir of the Mongoose, Elixir of Giants, Elixir of Superior Defense, Elixir
   of Brute Force (no fallback potion icon on the EllesmereUI card). Result: pass (owner-marked 2026-12-17)
+- **CHOOSE-10. Disabled, EllesmereUI's option is left alone** (TC-28). On a profile at TradeCraft
+  (reloaded, Profession Tabs off), untick **Enabled** (or `/tc disable`). In EllesmereUI's options turn
+  **Profession Tabs** on and reload, then `/reload` a second time → no TradeCraft reload popup at
+  either login, and Profession Tabs is still on. Tick **Enabled** → TradeCraft's reload popup shows
+  once, and Profession Tabs is off again. Result:
 
 ## Reagent badges
 
@@ -1861,6 +1866,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | BAR-48, BAR-49, BAR-51 | the header's switch as icons at every width (2026-12-30, MH-02, branch `feat/2026-12-30-header-icons`) | reworded and their Results cleared: the owner ruled icons in place of the words, at the right end always; each owes a sign-off |
 | TEST-12 | the test-sim re-look (2026-12-30, TS-1; docs/test-sim/2026-12-30/, branch `feat/2026-12-30-pre-release`) | new: the sample recipe's Used in rows read Not learned, with only the headless suite behind them; owes a sign-off |
 | BAR-54, BAR-25 | the save box run (2026-12-31, SB-TC-01 and SB-TC-02 on LibKa0s v1.151.0; `docs/revendor/2026-12-31-v1.151.0/`, Ka0sAddonsCommonTasks `docs/2026-12-31-SAVE_BOXES/`) | BAR-54 is new: the edge, the button inside the box and its two words on the client's own edit box have only the headless suite behind them. BAR-25 was reworded for the Add inside the box and its Result cleared. Each owes a sign-off |
+| CHOOSE-10 | TC-28 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: no write to EllesmereUI's Profession Tabs option at a login while disabled, and the choice applied on enable, have only the headless suite, with EllesmereUI faked, behind them; owes a sign-off |
 
 ## Release load check
 

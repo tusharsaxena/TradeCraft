@@ -70,7 +70,10 @@ local masterRows, masterTail = H.MasterControls({
 
 -- The reactions, also reached by a write-through on a hollow load (settings/Schema.lua announce).
 NS.MasterReactions = {
-    enabled    = function() NS.SyncEnabledHold() end,
+    enabled    = function()
+        NS.SyncEnabledHold()
+        NS.ProfessionChoice.WriteBack()   -- not a stand-up step: a performance capture's end runs those too
+    end,
     visibility = function() NS.MatsBar.ApplySettings() end,
     scale      = function() NS.MatsBar.ApplySettings() end,
     alpha      = function() NS.MatsBar.ApplySettings() end,
