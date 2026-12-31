@@ -48,7 +48,8 @@ is generated from the client's own DB2 data and a small file of hand rulings.
   an input or an evidence source here.
 - **The bundle** keeps the extract only (about 10 KB gzipped): Item's class-7 rows with their header,
   and those items' ID and Display_lang. `docs/seed-research/2026-12-04-forever-matcats/` is the first
-  run (1.60.1.71139).
+  run (1.60.1.71139), and `docs/seed-research/2026-12-30-forever-matcats/` the one the shipped file was
+  generated from (1.60.1.71619).
 
 ## Flavor: forever-matcats
 
@@ -116,6 +117,6 @@ tools/seeds` runs the same Python cases.
 - **Names are English.** The rulings match `Display_lang` (enUS); the shipped file is keyed by item id,
   so a non-English client reads the same categories.
 - **The 1500-line cap binds the file** (`layout-§1`): it ships in the TOC. One line per written trade
-  good keeps it near 440 lines on 1.60.1.71139.
+  good keeps it near 445 lines on 1.60.1.71619.
 - **No shared helper.** The tool copies LibKa0s's seed-tool pattern (the build pin, the cache, the
   CRLF writer) and imports nothing from another repo.

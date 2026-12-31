@@ -322,7 +322,7 @@ A new fixed element is added here with its reason, or gets a setting.
 | Element | Where | Fixed value | Why | Re-open when | Ruled |
 |---|---|---|---|---|---|
 | Have mats chip over the recipe list | `modules/RecipeList.lua:1004` | shown | It is the filter's only switch; hiding it would strand the filter | The filter gets a key or a command | 2026-12-31, settings/2026-12-30 |
-| Buttons under the reagents | `modules/ReagentBadges.lua:316` | shown | They are how a player opens the tree and fills the shopping list | A player asks to hide them | 2026-12-31, settings/2026-12-30 |
+| Buttons under the reagents | `modules/ReagentBadges.lua:318` | shown | They are how a player opens the tree and fills the shopping list | A player asks to hide them | 2026-12-31, settings/2026-12-30 |
 | Recipe tree side button | `modules/TreeReopen.lua:132` | shown, sized like its neighbors | It is the way back to a closed tree and matches the game's side tabs | The documented deviation for its art is reopened | 2026-12-31, settings/2026-12-30 |
 | Font size of the count on a recipe row | `core/Constants.lua:266` | 9 | Every count draws at one size, the owner's call when it was built, and it has to fit the game's row | The game's rows get taller | 2026-12-31, settings/2026-12-30 |
 | Recipe tree size and columns | `core/Constants.lua:83` | 820 by 480, 330 tree pane | Layout of a two-pane window; scale covers its size | A player asks for a resizable tree | 2026-12-31, settings/2026-12-30 |

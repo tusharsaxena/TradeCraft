@@ -177,10 +177,11 @@ ReorderList.
 
 The SavedVariables shape, every default and the migration path: [schema.md](schema.md). One write
 seam, `NS.SetByPath` (architecture-§5), over LibKa0s-Schema-1.0; the panel, the CLI and the resets
-read the same rows. Pages: General, Recipe list, Recipe tree, Mats bar, Tooltips, Shopping and tracker,
+read the same rows. Pages: General, Recipe List, Recipe Tree, Mats Bar, Tooltips, Shopping and Tracker,
 Profiles ([settings-panel.md](settings-panel.md)). A feature page's first tab is General where it holds
-the page's switch (Mats bar, Tooltips) and is otherwise named for what it holds (options-ui-§13, G-31);
-the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`). The
+the page's switch (Mats Bar, Tooltips) and is otherwise named for what it holds (options-ui-§13, G-31);
+the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`), and the
+settings review of 2026-12-30 (`docs/settings/2026-12-30/`) added the Mats Bar's Counts and names tab. The
 account-wide mats bar adds `bar.account` (Count the whole account, default on), a tick per location
 (`bar.where.<key>`, all eight on) and their priority (`bar.whereOrder`, a `map` row), drawn first on the
 Mats Bar page's Items tab; no schema step, since AceDB fills the new keys from the defaults. The bar's
@@ -229,7 +230,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 ## Known Limitations
 
 The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
-or a smoke row confirms them, and 203 of the 268 smoke checks have passed in the client (2026-12-07 to 2026-12-30; 65 are pending). The full list is in
+or a smoke row confirms them, and 199 of the 289 smoke checks have passed in the client (counted 2026-12-31; 90 are pending). The full list is in
 [known-limitations.md](known-limitations.md).
 
 ## Documentation map

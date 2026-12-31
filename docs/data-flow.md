@@ -499,11 +499,12 @@ and unregistered by the stand-down.
   badge and the best spot in the kind's color ("Vendor · 60c · 2 sellers · Nearest: X, Zone", a
   gathered item as the recipe card's `NS.RecipeCard.Gathered` places it, "Crafted · Made by X"), read
   through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the Recipe tree"; line 2
-  "Used in N of your recipes" (the known ones; no line for none). With Shift (`tooltip.shiftDetail`)
-  the badge, then every source under it. In combat only Crafted (the recipe table) and used-in, and
+  "Used in N of your recipes" (the known ones; no line for none). Each line has its own switch
+  (`tooltip.source`, `tooltip.usedIn`, both on by default; with both off there is no block). With Shift
+  (`tooltip.shiftDetail`, which needs the source line) the badge, then every source under it. In combat only Crafted (the recipe table) and used-in, and
   those only once the recipe index is built (warmed out of combat on the stand-up's next frame); an
   item with nothing to say gets no block. The lines are memoized per item, Shift, combat,
-  ForeverDB-loaded and Shift-detail setting (the client refills a hovered tooltip about five times a
+  ForeverDB-loaded, test mode and the Shift-detail and two line settings (the client refills a hovered tooltip about five times a
   second); the memo drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the
   stand-down. One build ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's
   Guard).
@@ -691,7 +692,7 @@ own render path.
   from `bar.grow`, `bar.wrapAfter` and `bar.wrapGrow`, inside `bar.padding`) or `NS.MatsBarGrid` (one
   row per category, sorted by `bar.gridSort`; columns while the bar grows up or down), every slot
   drawn by `NS.MatsBarSlot` in the macro-bar look (v0.2.0's M7: the icon's HUD edge, the count and the
-  label in the HUD face on an overlay over that edge), as the Look tab sets it (the window redo's R5:
+  label in the HUD face on an overlay over that edge), as the Look and Counts and names tabs set it (the window redo's R5:
   the zoom, the count's corner, the label's side, text, size and accent, and a quality or category
   edge of ours over the library's), and the backdrop from the backdrop and border rows (the skin's
   `bar.bg` and `bar.border` while each color's `<color>FromSkin` companion is on; the edge as

@@ -57,8 +57,8 @@ TradeCraftDB
     profession = { owner = "ask" }  -- who styles the recipe rows beside EllesmereUI's profession restyle
                                      --   (R9-TC4, modules/ProfessionChoice.lua): ask, tradecraft or
                                      --   ellesmere; written back to EllesmereUIDB.professionTabs (the one
-                                     --   key of another addon's store TradeCraft writes) at each login
-                                     --   and profile change
+                                     --   key of another addon's store TradeCraft writes) at a pick, each
+                                     --   login, enable and profile change, never while disabled
     tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
                 open = true,     -- whether the tree docks with every show of the Professions window:
                                  --   a drawn bool row on the Recipe Tree page (round 5); no close
@@ -113,7 +113,11 @@ TradeCraftDB
                 -- O.ColorPair: the fill behind each icon; the skin's tc.matsSlotBg is clear, so none
                 slotBg = { 0, 0, 0, 0.5 }, slotBgClassColor = false, slotBgFromSkin = true,
                 iconZoom = 8,         -- percent off each side, 8 to 25 (8 is the library's ICON_CROP)
+                -- Counts and names tab, unheaded
                 counts = true,        -- Show counts: governs both numbers
+                awayGray = false,     -- Gray a 0 held only elsewhere (MS-01): the tc.matsAway gray on
+                                      --   an away mat's 0; off, the count's own color (the icon is
+                                      --   darkened either way)
                 -- Counts and names tab, Bags count (ML-01): O.FontGroup over bar.count*, then its place
                 countFont = "Ka0s Prototype", countFontSize = 12, countFontColor = { 1, 1, 1, 1 },
                 countUseClassColorFont = false, countFontFlags = "@skin", countFontShadow = false,
@@ -121,9 +125,6 @@ TradeCraftDB
                 countPoint = "BOTTOMRIGHT",  -- BOTTOMRIGHT, BOTTOMLEFT, TOPRIGHT, TOPLEFT, CENTER
                 countX = 0, countY = 0,      -- px nudge, -20 to 20, on top of the 2 px inset
                                              --   (under totalPoint "stack" it moves the pair)
-                awayGray = false,     -- Gray a 0 held only elsewhere (MS-01): the tc.matsAway gray on
-                                      --   an away mat's 0; off, the count's own color (the icon is
-                                      --   darkened either way)
                 -- Counts and names tab, Account total (ML-01): the same block over bar.total*, size 10
                 totalFont = "Ka0s Prototype", totalFontSize = 10, totalFontColor = { 1, 1, 1, 1 },
                 totalUseClassColorFont = false, totalFontFlags = "@skin", totalFontShadow = false,
