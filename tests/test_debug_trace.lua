@@ -178,12 +178,12 @@ local I, F = Core.IDS, FDB.IDS
 
 -- A recipe list of three rows (full, partial and none in hand) and a header, over an invented table.
 local FULL, PART, NONE = 990901, 990902, 990903
-local function recipeRows()
+local function recipeRows(opts)
     local recipes = {}
     for id, reagents in pairs({ [FULL] = { [I.herb] = 1 }, [PART] = { [I.herb] = 1, [I.vial] = 4 }, [NONE] = { [990998] = 2 } }) do
         recipes[id] = { skillLine = 164, made = id + 50, madeMin = 1, madeMax = 1, name = "Fixture " .. id, reagents = reagents }
     end
-    local c, P = ListEnv.setup({ recipes = recipes })
+    local c, P = ListEnv.setup({ recipes = recipes, noLoad = opts and opts.noLoad })
     c.bags[I.herb] = 5
     P.ids = { FULL, PART, NONE }
     for _, id in ipairs(P.ids) do P.row(id) end
@@ -212,6 +212,36 @@ test("debug trace: the recipe list's marks are one line per change, or why the r
     c.NS.RecipeList:Repaint()
     wrote(log, "[List] rows left plain: the marks are turned off")
     c.fake.restore()
+end)
+
+test("debug trace: a recipe list the client refuses to hook at an enable says so, and its marks are not counted", function()
+    -- red under: a stand-up that drops the refusal, "1 rows: 1 full, ... (drawn by tradecraft)" in its
+    -- place (docs/debug-coverage/2026-12-31-2/ DC-1). The window first loads while disabled (TC-40), so
+    -- the hook is asked for at the enable
+    local REFUSED = "[List] row marks unavailable on new rows: the client took no row hook"
+    for _, case in ipairs({ { gone = true, log = true }, { gone = false, log = true }, { gone = true, log = false } }) do
+        local c, P = recipeRows({ noLoad = true })
+        local NS, enabled = c.NS, "enabled"
+        NS.SetByPath(enabled, false)
+        P.load()
+        if case.gone then c.m.ScrollUtil.AddInitializedFrameCallback = nil end
+        local log = trace(NS)
+        NS.State.debug = case.log
+        NS.SetByPath(enabled, true)
+        for _ = 1, 100 do NS.RecipeList:Repaint() end
+        -- what the words rest on: a repaint marks the rows on screen, a row laid out later stays plain
+        assertTrue(NS.RecipeList.Deco(P.rows[1].frame) ~= nil, "a row on screen is marked by the repaint")
+        assertEqual(NS.RecipeList.Deco(P.row(FULL)) ~= nil, not case.gone, "a new row's mark")
+        local said = case.gone and case.log
+        wrote(log, REFUSED, said and 1 or 0)
+        wrote(log, "[List] rows not counted: no row hook, marks at a repaint only", said and 1 or 0)
+        wrote(log, "(drawn by tradecraft)", case.log and not case.gone and 1 or 0)
+        if not case.log then assertEqual(#NS.DebugLog.buffer, 0, "logging off") end
+        NS.SetByPath(enabled, false)
+        NS.SetByPath(enabled, true)
+        wrote(log, REFUSED, said and 2 or 0)   -- once per enable
+        c.fake.restore()
+    end
 end)
 
 test("debug trace: the marks' line comes after the window opens, when the client has laid its rows", function()
@@ -279,6 +309,26 @@ local function schematic(c, P, items)
     c.m.ProfessionsFrame.CraftingPage = { SchematicForm = form }
     P.load()
 end
+
+test("debug trace: a schematic form the client refuses to hook at an enable says so, once per enable", function()
+    -- red under: a stand-up that drops the refusal (docs/debug-coverage/2026-12-31-2/ DC-1)
+    local REFUSED = "[Badges] AllocationsModified unavailable: badges follow Init only"
+    for _, case in ipairs({ { gone = true, log = true }, { gone = false, log = true }, { gone = true, log = false } }) do
+        local c, P = TreeEnv.setup(T, { noLoad = true })
+        c.NS.SetByPath("enabled", false)
+        schematic(c, P, { F.ore })
+        if case.gone then c.m.ProfessionsRecipeSchematicFormMixin.Event = {} end
+        local log = trace(c.NS)
+        c.NS.State.debug = case.log
+        for _ = 1, 2 do
+            c.NS.SetByPath("enabled", true)
+            c.NS.SetByPath("enabled", false)
+        end
+        wrote(log, REFUSED, case.gone and case.log and 2 or 0)
+        if not case.log then assertEqual(#c.NS.DebugLog.buffer, 0, "logging off") end
+        c.done()
+    end
+end)
 
 test("debug trace: a recipe's source tags are one line, naming the reagents with no source", function()
     -- red under: picking a recipe writes nothing, and an untagged reagent goes unsaid (DC-4)
@@ -447,6 +497,42 @@ test("debug trace: the refusals chat shows have a log line with the id", functio
     NS.RecipeTree.ShowItem("zzz")
     wrote(log, "[Tree] zzz names no item")
     c.done()
+end)
+
+test("debug trace: a category of the player's own that is refused has its reason in the log too", function()
+    -- red under: chat alone says why (docs/debug-coverage/2026-12-31-2/ DC-2)
+    local Bar = dofile("tests/matsbar_env.lua")
+    local B = Bar.bags(Bar.HELD)
+    local NS, L = B.NS, B.NS.L
+    NS.MatsBarItems.AddCategory("Alchemy supplies")
+    local view = Bar.renderTab(B, L["Items"])
+    local name, remove = view.all("EditBox", L["New category name"])[1], nil
+    for _, w in ipairs(view.made) do
+        if w.type == "Button" and w.text == L["Remove"] then remove = w end
+    end
+    local chat = {}
+    NS.Print = function(line) chat[#chat + 1] = line end
+    local function refuse()
+        B.m.inCombat = false
+        name:__fire("OnEnterPressed", "")
+        name:__fire("OnEnterPressed", "alchemy SUPPLIES")
+        B.m.inCombat = true
+        name:__fire("OnEnterPressed", "Smithing supplies")
+        remove:__fire("OnClick")
+        B.m.inCombat = false
+    end
+    NS.DebugLog:Clear()
+    NS.State.debug = false
+    refuse()
+    assertEqual(#NS.DebugLog.buffer, 0, "logging off")
+    assertEqual(#chat, 4, "chat says each refusal")
+    local log = trace(NS)
+    refuse()
+    assertEqual(#chat, 8, "and still does with logging on")
+    wrote(log, "[Bar] category not added: " .. L["Name the category first."])
+    wrote(log, "[Bar] category not added: " .. L["There is already a category named %s."]:format("alchemy SUPPLIES"))
+    wrote(log, "[Bar] category change refused: in combat", 2)
+    assertEqual(log.n("[Bar]"), 4, log.all())
 end)
 
 -- ── the shopping list (DC-8 to DC-11) ──────────────────────────────────────────────────────────

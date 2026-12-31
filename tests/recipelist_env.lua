@@ -10,7 +10,8 @@
 -- GetData() answers `{ recipeInfo = { recipeID } }`, or `{ categoryInfo }` for a header. The
 -- initializer is called as Retail's live ScrollUtil wrapper calls it, (owner, frame, elementData)
 -- (wow-ui-source@7e99107 Blizzard_SharedXML/Shared/Scroll/ScrollUtil.lua:26-28); `P.legacy` calls it
--- the older way, (frame, elementData). `opts.noList` starts with no RecipeList built yet.
+-- the older way, (frame, elementData). `opts.noList` starts with no RecipeList built yet,
+-- `opts.noLoad` with Blizzard_Professions not loaded (the case calls `P.load()`).
 --
 -- The pointer (TC-37): every row answers IsMouseOver from `P.pointer` (the row under it, nil for
 -- none), and `P.tick()` runs one tick of the row tooltip's hover poll, the OnUpdate on whichever of
@@ -126,7 +127,7 @@ local function setup(opts)
     local P
     local c = Core.new(T, { mock = function(m) P = professions(m, opts) end, recipes = opts.recipes })
     c.P = P
-    P.load()
+    if not opts.noLoad then P.load() end
     return c, P
 end
 

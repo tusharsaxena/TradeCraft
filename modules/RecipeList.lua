@@ -1133,6 +1133,9 @@ local function noteRows()
     if not (NS.State.debug and box and running() and listShown()) then return end
     local why = plainWhy()
     if why then return NS.DebugChanged("rows", "List", "rows left plain: %s", why) end
+    if not rowInitHooked then
+        return NS.DebugChanged("rows", "List", "rows not counted: no row hook, marks at a repaint only")
+    end
     tally = { rows = 0 }
     box:ForEachFrame(countRow)
     if tally.rows == 0 then return end
@@ -1374,7 +1377,12 @@ end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     RL:Attach()
-    if box and not rowInitHooked then rowInitHooked = NS.Compat.AddRowInitializer(box, onRowInit, RL) end
+    if box and not rowInitHooked then
+        rowInitHooked = NS.Compat.AddRowInitializer(box, onRowInit, RL)
+        if not rowInitHooked then
+            NS.Debug("List", "row marks unavailable on new rows: the client took no row hook")
+        end
+    end
     RL:Repaint()
     arm()
 end

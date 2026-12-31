@@ -1235,7 +1235,7 @@ Total.
 - diagnostics: a list is cut at 40 entries, and the cut is said
 - diagnostics: the probe is one line that names the missing functions alone
 
-### test_debug_trace.lua (27)
+### test_debug_trace.lua (30)
 
 - debug trace: no debug call builds its text before the gate
 - debug trace: a handler of a shared event that raises is named with its error
@@ -1244,8 +1244,10 @@ Total.
 - debug trace: a ForeverDB that cannot be had writes one line for 100 asks
 - debug trace: the bank-and-alts source, held from login, and each error of it once
 - debug trace: the recipe list's marks are one line per change, or why the rows stay plain
+- debug trace: a recipe list the client refuses to hook at an enable says so, and its marks are not counted
 - debug trace: the marks' line comes after the window opens, when the client has laid its rows
 - debug trace: the Have mats count is written on a change alone, and a refusal says why
+- debug trace: a schematic form the client refuses to hook at an enable says so, once per enable
 - debug trace: a recipe's source tags are one line, naming the reagents with no source
 - debug trace: a reagent list that cannot be read is said once, and again after a good read
 - debug trace: the window question and the skin picker say what holds them back
@@ -1254,6 +1256,7 @@ Total.
 - debug trace: a pinned Recipe tree says once that it does not follow the list
 - debug trace: a tree build is one line: its rows, the items with no source and the names loading
 - debug trace: the refusals chat shows have a log line with the id
+- debug trace: a category of the player's own that is refused has its reason in the log too
 - debug trace: an add to the shopping list has one line for each way it can end
 - debug trace: an add that waits for ForeverDB is queued, then replayed, dropped or refused
 - debug trace: an entry leaving the shopping list says what took it off
@@ -1434,7 +1437,7 @@ Total.
 | test_docs.lua | 15 |
 | test_disabled.lua | 13 |
 | test_diagnostics.lua | 16 |
-| test_debug_trace.lua | 27 |
+| test_debug_trace.lua | 30 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1446,4 +1449,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1152** |
+| **Total** | **1155** |

@@ -25,14 +25,14 @@ is built behind `NS.State.debug` (`tests/test_debug_trace.lua` holds every flow 
 | `[Known]` | a profession's learned recipes, how many and how many before, or why a list was not recorded: not ready, a linked or guild view, an unreadable profession |
 | `[Data]` | ForeverDB and ForeverDB_Full: asked for (and waiting for combat to end), loaded, failed, not available and why, or the request withdrawn at the stand-down |
 | `[Holdings]` | the addon the bank and alt counts come from, or none, and each different error a read of it raised, once |
-| `[List]` | the recipe list attached or not found; how many rows show each mark, or why they stay plain; the Have mats filter, its count on a change, a refusal and a list that never came ready; the row menu's missing hook; the profession window question waiting for combat to end; a write to EllesmereUI's Profession Tabs option |
-| `[Badges]` | the schematic form attached or not found, a recipe's reagents and how many got a source tag, the ids with no source, the slot pool unreadable (once, until a read works again), a hook body that raised |
+| `[List]` | the recipe list attached or not found; how many rows show each mark, or why they stay plain; a row hook the client refused as TradeCraft is turned back on, once per enable (rows laid out later stay plain, so none are counted); the Have mats filter, its count on a change, a refusal and a list that never came ready; the row menu's missing hook; the profession window question waiting for combat to end; a write to EllesmereUI's Profession Tabs option |
+| `[Badges]` | the schematic form attached or not found, a recipe's reagents and how many got a source tag, the ids with no source, the slot pool unreadable (once, until a read works again), the form's change callback refused by the client, a hook body that raised |
 | `[Tree]` | the docked window opened with Professions, or what keeps it closed; a pinned window not following the list; each build's rows, the items with no source and the names still loading; a word that names no item; an Alt+click hook body that raised |
 | `[Nav]` | an item not linked and why; Show in Professions opened, refused or failed |
 | `[Waypoint]` | a waypoint set and who shows it, a source with no position, TomTom refusing one, and LibKa0s-WaypointArrow-1.0's own lines |
 | `[Shop]` | each add with its mats (or nothing to add, all held, queued, refused, replayed, dropped); an entry the bags covered, hidden, back, removed, changed or cleared; why the window did or did not open at a vendor; a Buy click's rows, copper and what it could not buy |
 | `[Track]`, `[TOAST]` | a recipe tracked, changed or removed, craftable (message shown or turned off) or short again; the list hidden by a fight, once per fight; the message library's own lines, a card that raised among them |
-| `[Bar]` | what the mats bar shows (categories, mats, bags or account), that it is empty, or what hides it |
+| `[Bar]` | what the mats bar shows (categories, mats, bags or account), that it is empty, or what hides it; why a category of the player's own was not added, or not changed in combat |
 | `[Tooltip]` | which hook attached (the TooltipDataProcessor post call or the `OnTooltipSetItem` fallback) and the recipe index's build |
 | `[Skin]` | the first-run skin picker held back, and by what |
 | `[TIMING]` | each timed open's ms and heap (LibKa0s-DebugLog-1.0's `OpenTimer`) |

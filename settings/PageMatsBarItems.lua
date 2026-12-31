@@ -271,9 +271,13 @@ local function redraw(ctx)
     H.RefreshAllPanels()
 end
 
--- A change from this block, refused in combat as the library's id lists refuse theirs.
+-- A change from this block, refused in combat as the library's id lists refuse theirs. A refusal is
+-- logged beside its chat line: a pasted log carries no chat.
 local function guarded(ctx, fn)
-    if NS.Compat.InCombatLockdown() then return NS.Print(L["Categories change out of combat."]) end
+    if NS.Compat.InCombatLockdown() then
+        NS.Debug("Bar", "category change refused: in combat")
+        return NS.Print(L["Categories change out of combat."])
+    end
     fn()
     redraw(ctx)
 end
@@ -281,7 +285,10 @@ end
 local function addCategory(ctx, text)
     guarded(ctx, function()
         local key, why = MI().AddCategory(text)
-        if not key and why then NS.Print(why) end
+        if not key and why then
+            NS.Debug("Bar", "category not added: %s", why)
+            NS.Print(why)
+        end
     end)
 end
 
