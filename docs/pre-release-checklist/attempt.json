@@ -1008,6 +1008,38 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "DEBUG:missing:modules/RecipeList.lua:stand-up",
+      "asked_by": "debug",
+      "apply_in": "debug",
+      "kind": "debug",
+      "question": "Should the debug log say when the client refuses the recipe marks as TradeCraft is turned back on?",
+      "evidence": "modules/RecipeList.lua:1377",
+      "before": "If the Professions window is first opened while TradeCraft is disabled, and a client patch has removed the function the marks hang on, enabling TradeCraft draws no marks. The log says nothing about it and reads as if they were drawn. Only the diagnostics report names the missing function.",
+      "after": "One line per enable says the row marks are unavailable, one says the same for the reagent tags, and the log no longer counts marked rows in that state. A normal session writes nothing new.",
+      "recommendation": "Yes. It is rare, but the log as it stands points the reader the wrong way.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
+    },
+    {
+      "id": "DEBUG:missing:settings/PageMatsBarItems.lua:addCategory",
+      "asked_by": "debug",
+      "apply_in": "debug",
+      "kind": "debug",
+      "question": "Should the debug log say why a category of your own was not added?",
+      "evidence": "settings/PageMatsBarItems.lua:281",
+      "before": "A refused category name, or adding or removing one in combat, writes one chat line and nothing in the debug log.",
+      "after": "The chat line stays, and one [Bar] line in the log gives the same reason.",
+      "recommendation": "Yes. A pasted log does not carry chat, and the addon's other refusals already have a line.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
