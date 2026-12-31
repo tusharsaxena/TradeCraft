@@ -91,7 +91,7 @@ the first bag scan), and the order alternates scenario by scenario:
 once with `--iters 1` inside the gate, as a smoke of the runner and the pin, never as a timing.
 
 **Frame budgets (performance-§13).** Before that table, `tests/perf.lua` runs `tests/perf_budgets.lua`:
-36 checks through the kit's `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run
+38 checks through the kit's `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run
 exits 1 when any is over. Wall clock (the largest iteration, or the largest step) is held to the owner's
 budgets times the kit's machine factor of 2: a first open 50 ms, a transition, a repaint or any other
 frame 16 ms, one step of stepped work 5 ms. The deterministic figures are held strictly to the file's
@@ -181,5 +181,6 @@ library's scheduler, each out of combat and in a frame of its own: the base idle
 screen (or on the next safe frame after a recipe, a tree or an add asked first), ForeverDB_Full
 after the first tree opened asked for it (unless `tree.fullDB` is "never"). A tooltip hover never
 loads it. The recipe index is warmed in the idle slot, and the tracker repaints in place when its
-shape is unchanged (*Data addons* above, *Frame budgets*). In-game captures live in
-[perf-analysis/README.md](perf-analysis/README.md); none has been taken.
+shape is unchanged (*Data addons* above, *Frame budgets*). In-game captures are
+indexed in [perf-analysis/README.md](perf-analysis/README.md#capture-index); the one so far is
+[2026-12-10's](perf-analysis/20261210-122656/ANALYSIS.md), on WoW Forever.
