@@ -307,3 +307,30 @@ AceDBOptions drawn by AceConfigDialog into a canvas page, untabbed ([profiles.md
 The minimap button and broker object (launcher): left-click opens this panel, right-click the menu
 Enabled · Locked (the mats bar) · Test mode · Show window (the Recipe tree) · Mats bar, each entry onto
 its verb's own handler. The Show window entry, `/tc toggle` and the key binding share one handler.
+
+## Fixed by design
+
+What the addon draws or times with no setting on purpose, ruled by the owner (*Ruled* names the day and the
+settings review's bundle). A review does not ask about a row again unless its *Re-open when* has happened.
+A new fixed element is added here with its reason, or gets a setting.
+
+| Element | Where | Fixed value | Why | Re-open when | Ruled |
+|---|---|---|---|---|---|
+| Have mats chip over the recipe list | `modules/RecipeList.lua:1004` | shown | It is the filter's only switch; hiding it would strand the filter | The filter gets a key or a command | 2026-12-31, settings/2026-12-30 |
+| Buttons under the reagents | `modules/ReagentBadges.lua:316` | shown | They are how a player opens the tree and fills the shopping list | A player asks to hide them | 2026-12-31, settings/2026-12-30 |
+| Recipe tree side button | `modules/TreeReopen.lua:132` | shown, sized like its neighbors | It is the way back to a closed tree and matches the game's side tabs | The documented deviation for its art is reopened | 2026-12-31, settings/2026-12-30 |
+| Font size of the count on a recipe row | `core/Constants.lua:266` | 9 | Every count draws at one size, the owner's call when it was built, and it has to fit the game's row | The game's rows get taller | 2026-12-31, settings/2026-12-30 |
+| Recipe tree size and columns | `core/Constants.lua:83` | 820 by 480, 330 tree pane | Layout of a two-pane window; scale covers its size | A player asks for a resizable tree | 2026-12-31, settings/2026-12-30 |
+| Shopping window width and rows | `core/Constants.lua:240` | 300 px, 12 rows | Layout inside the window; what a vendor sells comes first | A player's list passes 12 often | 2026-12-31, settings/2026-12-30 |
+| Tracker width and row heights | `core/Constants.lua:248` | 310 px, 26 and 36 px | The title has to clear four marks; scale covers its size | A mark leaves the title band | 2026-12-31, settings/2026-12-30 |
+| Ready to craft toast size | `core/Constants.lua:253` | 360 by 72 | Four lines of text are laid for it | The card's lines change | 2026-12-31, settings/2026-12-30 |
+| Mats bar header height, least width and flyout padding | `core/Constants.lua:225` | 24, 160 and 4 px | The title and two icons need that room | The header's content changes | 2026-12-31, settings/2026-12-30 |
+| Darkening of an icon held only elsewhere | `core/Constants.lua:226` | 0.6 | A state mark that must read the same beside every skin | A player cannot tell the two apart | 2026-12-31, settings/2026-12-30 |
+| Profession chooser layout | `modules/ProfessionChooser.lua` | fixed | A dialog answered once per profile | The chooser gains a third choice | 2026-12-31, settings/2026-12-30 |
+| Deepest sub-recipe level | `modules/Craftability.lua:31` | 4 | It bounds the work of one tree, and Sub-recipe depth picks any level up to it | A player needs a fifth level | 2026-12-31, settings/2026-12-30 |
+| Most crafts at once | `core/Constants.lua:128` | 99 | A ceiling against a typing slip; no player crafts more in one go | A player asks for more | 2026-12-31, settings/2026-12-30 |
+| Player-made categories | `core/Constants.lua:224` | 12, names of 24 letters | Keeps the bar and its menus on screen | A player reaches 12 | 2026-12-31, settings/2026-12-30 |
+| Auction house's cut | `core/Constants.lua:183` | 5% | The game's own fee, not a preference | The game changes its fee | 2026-12-31, settings/2026-12-30 |
+| Wait after a purchase | `core/Constants.lua:240` | 1.5 seconds | Stops a second click from buying the same mats again | The game confirms a purchase sooner | 2026-12-31, settings/2026-12-30 |
+| Lines in tooltips and source lists | `modules/Tooltip.lua:68` | 12 sources, 8 recipes, 8 teachers | A longer tooltip leaves the screen; the rest is counted as +N more | A player asks for the full list | 2026-12-31, settings/2026-12-30 |
+| Work timings: passes, slices and polls | `core/Constants.lua:268` | 0.25 s, 2 ms, 0.05 s, 0.25 s | They keep the list inside the frame budget and mean nothing to a player | The performance budgets change | 2026-12-31, settings/2026-12-30 |
