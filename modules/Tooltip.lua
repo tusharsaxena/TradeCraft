@@ -5,7 +5,8 @@ local addonName, NS = ...
 -- ("Vendor · 60c · 2 sellers · Nearest: X", "Gathered · Herb node · Herbalism 50 · Ashenvale",
 -- R8-TC1: " · AH <coins>" after a gathered line when Auctionator has a price),
 -- line 2 "Used in N of your recipes" (known ones; no line for none). Shift (tooltip.shiftDetail) still
--- lists every source under the badge. The block is never written on TradeCraft's own surfaces.
+-- lists every source under the badge. Each line has its own switch, `tooltip.source` and `tooltip.usedIn`
+-- (the 2026-12-30 settings review, D-6); with both off there is no block. The block is never written on TradeCraft's own surfaces.
 --
 -- THE HOOK is LibKa0s-TooltipBlock-1.0's: one post call for Enum.TooltipDataType.Item through
 -- TooltipDataProcessor (registered once, ever; the client cannot remove it, so the body gates on
@@ -31,8 +32,8 @@ local addonName, NS = ...
 -- first lookup (the library's sync fallback, from where the steps were).
 --
 -- THE MEMO: the client refills a hovered tooltip about five times a second (TooltipBlock's docs),
--- so the lines are kept per item, Shift, combat, ForeverDB-loaded, Shift-detail setting and test
--- mode (no line reads the bags since R3), and the whole memo is dropped on KNOWN_CHANGED, FDB_LOADED,
+-- so the lines are kept per item, Shift, combat, ForeverDB-loaded, the Shift-detail and two line
+-- settings and test mode (no line reads the bags since R3), and the whole memo is dropped on KNOWN_CHANGED, FDB_LOADED,
 -- TEST_MODE_CHANGED, ZONE_CHANGED_NEW_AREA (the "Nearest" spot), the stand-down and past MEMO_MAX
 -- items. In test mode a sample item (modules/TestMode.lua) shows the mockup's block instead, marked
 -- as test data on its first line. One build ranks the vendors once (Classify:RankVendors) for the
@@ -222,6 +223,10 @@ local function usedInRow(rows, users)
     if known > 0 then add(rows, L["Used in %d of your recipes"]:format(known)) end
 end
 
+-- The two lines' own switches (D-6), both on by default.
+local function showsSource() return NS.GetSetting("tooltip.source") ~= false end
+local function showsUsedIn() return NS.GetSetting("tooltip.usedIn") ~= false end
+
 --- The block's lines for `itemID`: { { text, token, kind } }, at most two (Shift adds every source
 --- under line 1); nil for an item that is no mat and no reagent, or with nothing to say. `opts.shift`
 --- lists every source; `opts.combat` keeps to the cheap lines. Reads ForeverDB only while it is
@@ -231,8 +236,10 @@ end
 --- @return table|nil
 function TT.Lines(itemID, opts)
     if type(itemID) ~= "number" then return nil end
+    local source, usedIn = showsSource(), showsUsedIn()
+    if not (source or usedIn) then return nil end
     -- test mode: the mockup's sample block for a sample item (modules/TestMode.lua)
-    local sample = NS.IsTestMode() and NS.TestMode.TooltipLines(itemID)
+    local sample = NS.IsTestMode() and NS.TestMode.TooltipLines(itemID, source, usedIn)
     if sample then return sample end
     opts = opts or {}
     local cat = NS.Classify:MatCategory(itemID)
@@ -241,8 +248,8 @@ function TT.Lines(itemID, opts)
     if not opts.combat then indexed = true end
     if not cat and #users == 0 then return nil end
     local rows = {}
-    sourceRows(rows, itemID, opts)
-    usedInRow(rows, users)
+    if source then sourceRows(rows, itemID, opts) end
+    if usedIn then usedInRow(rows, users) end
     return #rows > 0 and rows or nil
 end
 
@@ -299,7 +306,7 @@ end
 
 local function shiftNow()
     local _, shift = Compat.Modifiers()
-    return shift and NS.GetSetting("tooltip.shiftDetail") == true
+    return shift and showsSource() and NS.GetSetting("tooltip.shiftDetail") == true
 end
 
 local memo, memoCount = {}, 0   -- key -> the lines (false: no block for that item)
@@ -312,7 +319,7 @@ end
 local function memoLines(itemID, shift, combat)
     local key = table.concat({ itemID, shift and 1 or 0, combat and 1 or 0,
         NS.ForeverDB.IsLoaded() and 1 or 0, NS.GetSetting("tooltip.shiftDetail") == true and 1 or 0,
-        NS.IsTestMode() and 1 or 0 }, ":")
+        NS.IsTestMode() and 1 or 0, showsSource() and 1 or 0, showsUsedIn() and 1 or 0 }, ":")
     local hit = memo[key]
     if hit ~= nil then return hit or nil end
     local lines = TT.Lines(itemID, { shift = shift, combat = combat })

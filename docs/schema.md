@@ -154,7 +154,8 @@ TradeCraftDB
                                "altBags", "altBank", "altMail", "altAuctions" },
                                       -- their priority: a mat ranks by the first ticked one holding it
                 -- drag-only, no default: point }
-    tooltip = { enabled = true, shiftDetail = true }
+    tooltip = { enabled = true, source = true, usedIn = true,   -- the block and its two lines (D-6)
+                shiftDetail = true }                            -- every source under Shift
     shop    = { autoOpen = true, minimized = false,    -- minimized (MIN-TC): folded to its title bar
                 scale = 1 }                            -- the window's own size (0.5 .. 2)
     tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
@@ -342,7 +343,8 @@ new key with a default of 1: no step. The settings review of 2026-12-30 (`docs/s
 adds new keys that start at what the addon did before, so none needs a step: `tree.scale`, `shop.scale`
 and `tracker.scale` (1); `tracker.alpha` (1) and `tracker.hideInCombat` (false);
 `tracker.toastDuration` (8) and `tracker.toastPoint` (the toast library's own place); `list.profit`,
-`list.diffColors` and `list.badges` (true).
+`list.diffColors`, `list.badges`, `tooltip.source` and
+`tooltip.usedIn` (true).
 
 4 → 5 (owner feedback round 8, R8-TC3, every stored profile): the `waypoint.arrow` switch is folded
 into the `waypoint.provider` pick. A stored `false` (the arrow off, a chat line instead) becomes

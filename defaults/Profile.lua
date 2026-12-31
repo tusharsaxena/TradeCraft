@@ -140,8 +140,9 @@ NS.defaults = {
         -- every show and hide (W.RegisterFade, core/WidgetsSetup.lua); the library's own windows follow it.
         -- `toolScale` (LibKa0s#167) is the size of those library windows, read from the same table.
         general = { fade = true, fadeIn = 0.2, fadeOut = 0.2, toolScale = 1 },
-        -- The item tooltip's "used in" lines (the plan's M7) and their Shift detail.
-        tooltip = { enabled = true, shiftDetail = true },
+        -- The item tooltip's block (the plan's M7), its two lines, each with its own switch
+        -- (docs/settings/2026-12-30/, D-6), and the Shift detail of the first.
+        tooltip = { enabled = true, source = true, usedIn = true, shiftDetail = true },
         -- The shopping list's auto-open at a vendor, and the tracker's done toast and its lock (the
         -- tracker header's lock mark, like the mats bar's `locked`) (the plan's M7).
         -- `minimized` on each (MIN-TC): the window folded to its title bar by its minimize mark, a row

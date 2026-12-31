@@ -10,7 +10,7 @@ login; each page body builds on its first show.
 | Recipe list | Recipe list: Recipe rows, the mats pips, the profit and the name colors, the Have mats filter and the bank and alt counts, and Reagents, the source badges |
 | Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click, the scale), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
-| Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
+| Tooltips | General: the TradeCraft block on item tooltips, its two lines and its Shift detail |
 | Shopping and tracker | Shopping and tracker: Shopping list (the auto-open, the scale) and Tracker (the ready toast and how long it stays, the lock, hiding in combat, the scale and opacity) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
@@ -272,9 +272,11 @@ click; none of them holds a curated list.
 
 ## Tooltips
 
-- **General** (tab, the page's only one): Add TradeCraft to item tooltips (`tooltip.enabled`), Hold
-  Shift for detail (`tooltip.shiftDetail`, dimmed while the first is off; its tooltip ends *Needs Add
-  TradeCraft to item tooltips.*).
+- **General** (tab, the page's only one): Add TradeCraft to item tooltips (`tooltip.enabled`), Show
+  where it comes from (`tooltip.source`) and Show recipes that use it (`tooltip.usedIn`), the block's two
+  lines, both on (D-6), Hold Shift for detail (`tooltip.shiftDetail`). The last three dim while the first
+  is off, and Hold Shift for detail while Show where it comes from is; each tooltip ends with what it
+  needs.
 
 ## Shopping and tracker
 

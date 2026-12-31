@@ -163,14 +163,19 @@ local function tooltipRows()
     local at = { page = "tooltip", group = GENERAL }
     M.bool("tooltip.enabled", P.tooltip.enabled, L["Add TradeCraft to item tooltips"],
         L["Add a short TradeCraft block to item tooltips outside TradeCraft: where the item comes from, and how many of your recipes use it."], at)
-    M.bool("tooltip.shiftDetail", P.tooltip.shiftDetail, L["Hold Shift for detail"],
-        -- A function tooltip (LibKa0s#133), so the base sentence stays an enUS key: the dependent tail
-        -- (options-ui-§21), same tab, so no location.
-        function()
-            return L["%s %s"]:format(L["Hold Shift over an item to list every source: vendors first, then drops, nodes and containers."],
-                L["Needs Add TradeCraft to item tooltips."])
-        end,
-        M.with(at, { disabledIf = M.unless("tooltip.enabled", true) }))
+    -- The dependent tails (options-ui-§21) name this same tab's rows, so no location.
+    local needsBlock = L["Needs Add TradeCraft to item tooltips."]
+    local blockOff = M.unless("tooltip.enabled", true)
+    local line = M.with(at, { disabledIf = blockOff })
+    local source = L["Show the item's source in its tooltip."]
+    M.bool("tooltip.source", P.tooltip.source, L["Show where it comes from"], source, M.told(line, source, needsBlock))
+    local usedIn = L["Show how many of your recipes use the item in its tooltip."]
+    M.bool("tooltip.usedIn", P.tooltip.usedIn, L["Show recipes that use it"], usedIn, M.told(line, usedIn, needsBlock))
+    local shift = L["Hold Shift over an item to list every source: vendors first, then drops, nodes and containers."]
+    local sourceOff = M.unless("tooltip.source", true)
+    M.bool("tooltip.shiftDetail", P.tooltip.shiftDetail, L["Hold Shift for detail"], shift,
+        M.with(M.told(at, shift, needsBlock, L["Needs Show where it comes from."]),
+            { disabledIf = function() return blockOff() or sourceOff() end }))
 end
 
 -- The toast's place in the toast library's shape: { point, relativePoint, x, y }, a client's anchor names.
@@ -250,7 +255,7 @@ local PAGES = {
       tip = L["Reset your Always show and Never show lists, the mats moved to another category, My categories and the category order, with every other Mats bar setting. That is every tab: General, Layout, Look, Items and Order. The Scale and Opacity drawn here belong to the General page > Master controls and are not reset here."],
       opts = BAR_PAGE.opts, park = BAR_PAGE.Park, confirm = "TRADECRAFT_RESET_MATSBAR_PAGE" },
     { key = "tooltip", title = L["Tooltips"],
-      tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] },
+      tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips, Show where it comes from, Show recipes that use it and Hold Shift for detail."] },
     { key = "shop", title = L["Shopping and tracker"],
       tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, the toast's duration and place, Lock the tracker, Hide in combat, Tracker opacity, the scale of each, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
 }

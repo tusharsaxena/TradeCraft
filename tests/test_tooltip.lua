@@ -591,3 +591,50 @@ test("tooltip: a combat fill reads the index another addon's build made ready (I
     assertTrue(#lines > 0, "the used-in line from the ready index")
     c.done()
 end)
+
+test("tooltip: Show where it comes from and Show recipes that use it each pick a line; with both off there is no block", function()
+    -- red under: no settings (the 2026-12-30 settings review, D-6), a change that waits for the memo to go, the
+    -- Shift list left without its source line, or a test-mode sample that ignores the two
+    local c = setup({ preset = "present", load = true, recipes = {
+        [990911] = { skillLine = 164, made = 990931, madeMin = 1, madeMax = 1, name = "Fixture Ore Use",
+            reagents = { [F.ore] = 1 } } } })
+    local NS = c.NS
+    c.learn(990911)
+    local usedIn = L(c, "Used in %d of your recipes"):format(1)
+    local full = c.hover(F.ore)
+    assertEqual(#full, 2, "both lines by default")
+    for _, path in ipairs({ "tooltip.source", "tooltip.usedIn" }) do
+        local row = NS.FindSchemaRow(path)
+        assertTrue(row ~= nil and row.default == true, path .. " starts on")
+        assertFalse(row.disabledIf(), path .. " is live with the block on")
+    end
+    NS.SetByPath("tooltip.source", false)
+    local lines = c.hover(F.ore)
+    assertEqual(table.concat(lines, "|"), usedIn, "the used-in line alone, at once")
+    c.K.shift = true
+    assertEqual(table.concat(c.hover(F.ore), "|"), usedIn, "Shift lists no source while the line is off")
+    c.K.shift = false
+    local shiftRow = NS.FindSchemaRow("tooltip.shiftDetail")
+    assertTrue(shiftRow.disabledIf(), "Hold Shift for detail dims with it")
+    NS.SetByPath("tooltip.source", true)
+    assertFalse(shiftRow.disabledIf())
+    NS.SetByPath("tooltip.usedIn", false)
+    assertEqual(table.concat(c.hover(F.ore), "|"), full[1], "the source alone")
+    NS.SetByPath("tooltip.source", false)
+    assertEqual(#c.hover(F.ore), 0, "both off: no block")
+    NS.ToggleTestMode()
+    local sample
+    for id = 1, 30000 do
+        if NS.TestMode.TooltipLines(id) then sample = id break end
+    end
+    assertEqual(#c.hover(sample), 0, "nor in test mode")
+    NS.SetByPath("tooltip.usedIn", true)
+    assertEqual(#c.hover(sample), 2, "the sample's mark and its used-in line")
+    NS.SetByPath("tooltip.source", true)
+    assertEqual(#c.hover(sample), 3, "and the source line")
+    NS.ToggleTestMode()
+    NS.SetByPath("tooltip.enabled", false)
+    assertTrue(NS.FindSchemaRow("tooltip.source").disabledIf() and NS.FindSchemaRow("tooltip.usedIn").disabledIf()
+        and shiftRow.disabledIf(), "all three dim with the block off")
+    c.done()
+end)

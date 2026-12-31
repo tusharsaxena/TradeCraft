@@ -847,7 +847,7 @@ Total.
 - test mode: the waypoint sample shows only while the arrow shows waypoints: an arrow already built stays dark under Chat only and under TomTom loaded (R8-TC3)
 - test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
-### test_tooltip.lua (27)
+### test_tooltip.lua (28)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
@@ -876,6 +876,7 @@ Total.
 - tooltip: the block is written by the library's line roles, a badge keeping its meaning color (LibKa0s#142)
 - tooltip: the idle warm builds the recipe index stepped, never in the job's frame, and the stand-down cancels it (LibKa0s#158)
 - tooltip: a combat fill reads the index another addon's build made ready (IndexReady, LibKa0s#158)
+- tooltip: Show where it comes from and Show recipes that use it each pick a line; with both off there is no block
 
 ### test_shopping.lua (37)
 
@@ -1377,7 +1378,7 @@ Total.
 | test_matsbar_header.lua | 23 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 20 |
-| test_tooltip.lua | 27 |
+| test_tooltip.lua | 28 |
 | test_shopping.lua | 37 |
 | test_shopping_window.lua | 27 |
 | test_tracker.lua | 32 |
@@ -1409,4 +1410,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1119** |
+| **Total** | **1120** |

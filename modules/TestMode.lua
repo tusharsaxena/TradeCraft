@@ -406,16 +406,22 @@ end
 
 --- The tooltip block's sample lines for `itemID`, in NS.Tooltip.Lines' row shape ({ text, token,
 --- kind }), or nil for an item with no sample: the test marker (preview-mode: the block says it is
---- sample data), then the live block's two lines.
+--- sample data), then the live block's two lines, each unless its argument is false (`tooltip.source` and
+--- `tooltip.usedIn`).
 --- @param itemID number
+--- @param source boolean|nil
+--- @param usedIn boolean|nil
 --- @return table|nil
-function TMODE.TooltipLines(itemID)
+function TMODE.TooltipLines(itemID, source, usedIn)
     local s = TOOLTIP[itemID]
     if not s then return nil end
-    local text, token = firstLine(s)
-    return {
-        { text = L["Test mode: sample data"], token = "gtip.muted", role = "note" },
-        { text = text, token = token, kind = s.kind },
-        { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" },
-    }
+    local lines = { { text = L["Test mode: sample data"], token = "gtip.muted", role = "note" } }
+    if source ~= false then
+        local text, token = firstLine(s)
+        lines[#lines + 1] = { text = text, token = token, kind = s.kind }
+    end
+    if usedIn ~= false then
+        lines[#lines + 1] = { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" }
+    end
+    return lines
 end

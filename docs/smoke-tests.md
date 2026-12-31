@@ -30,7 +30,7 @@ free number in its theme, and a retired number is never reused.
 | DIAG-1..7 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
-| TOOLTIP-1..7 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7) |
+| TOOLTIP-1..8 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7); each line on its own switch (TOOLTIP-8) |
 | SHOP-1..20 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18); prices in coins here, in the item tooltip and in the Recipe tree (SHOP-19); its own scale (SHOP-20) |
 | TRACK-1..17 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13); its own scale (TRACK-14); its opacity (TRACK-15); hiding in combat (TRACK-16); how long the toast stays (TRACK-17) |
 | WAY-1..8 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6); a merged vein's nearest spawn (WAY-8) |
@@ -1525,6 +1525,12 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **TOOLTIP-7. Chances in one wording** (LibKa0s#144). Hold Shift over a mat with a rare drop → a small
   chance reads as a number such as 0.03%, not <0.1%, and none reads 0%. **Fail:** 0%, 5.0%, or a Lua
   error. Result: pass (owner-marked 2026-12-29)
+- **TOOLTIP-8. Each line on its own switch** (the 2026-12-30 settings review, D-6). Hover a mat in your bags
+  with ForeverDB loaded → two TradeCraft lines. Untick Tooltips > Show where it comes from and hover it again
+  → only "Used in ... of your recipes"; holding Shift adds nothing, and Hold Shift for detail is dim. Tick it,
+  untick Show recipes that use it → only the source line, and Shift lists every source. Untick both → no
+  TradeCraft line at all; other addons' lines stay. **Fail:** a line that stays until you hover another item,
+  or an empty line left in the tooltip. Result:
 
 ## Shopping list
 
@@ -1946,6 +1952,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | TRACK-17, TEST-13 | the settings review (D-3; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the drag, the drop's click and the place kept over a reload have only the headless suite behind them; each owes a sign-off |
 | ROWS-24 | the settings review (D-4; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the game's own name color given back while its list is on screen has only the headless suite behind it |
 | BADGES-11 | the settings review (D-5; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the badges leaving and coming back on the game's own slots have only the headless suite behind them |
+| TOOLTIP-8 | the settings review (D-6; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the block with one line or none on the client's own tooltip has only the headless suite behind it |
 
 ## Release load check
 

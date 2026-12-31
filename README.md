@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1119%2F1119_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1120%2F1120_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2505/637/tradecraft-showcase-webp.webp)
 
@@ -89,7 +89,7 @@ for the nearest vendor, the creature that drops it most, the node or the recipe;
 **Recipe tree ›** and **Add to shopping list** send the recipe to those two windows.
 
 Item tooltips add the best place to get the item and how many of your recipes use it. Hold Shift to
-see every source.
+see every source. Each of the two lines has its own checkbox.
 
 ### The Recipe tree
 
