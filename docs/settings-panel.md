@@ -40,7 +40,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   with this addon's locale words: Fade windows and displays (`general.fade`, on), Fade-in duration (s)
   and Fade-out duration (s) (`general.fadeIn` / `general.fadeOut`, 0.2; 0 to 1 in 0.05 steps, 0 = no
   fade; both disabled while the fade is off). The shopping list, the tracker, the Recipe tree, the mats
-  bar and the library's own windows (the debug console, the copy window, the perf panel, the waypoint
+  bar, the profession window chooser and the library's own windows (the debug console, the copy window, the perf panel, the waypoint
   arrow) read it at every show and hide (`NS.RegisterFadeConfig`, `core/WidgetsSetup.lua`). Last, Tool
   window scale (`general.toolScale`, LibKa0s#167; 0.5 to 2 in 0.05 steps, 1): the size of the debug
   console, the copy window, the perf panel and the skin picker, each around its own center, at once.

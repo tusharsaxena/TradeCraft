@@ -34,7 +34,7 @@ free number in its theme, and a retired number is never reused.
 | SHOP-1..18 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18) |
 | TRACK-1..13 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13) |
 | WAY-1..8 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6); a merged vein's nearest spawn (WAY-8) |
-| FADE-1..10 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7); Tool window scale (FADE-8); a composed row's tooltip says its default (FADE-9); the windows Tool window scale's tooltip names (FADE-10) |
+| FADE-1..11 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7); Tool window scale (FADE-8); a composed row's tooltip says its default (FADE-9); the windows Tool window scale's tooltip names (FADE-10); the profession window chooser (FADE-11) |
 | PERF-1..10 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch; the load-time indexing notice in chat and its setting (PERF-10, LN-AD-TradeCraft) |
 
 The TOOLTIP, SHOP, TRACK and WAY themes arrived with the plan's M7; MATS and NAV with the v0.2.0
@@ -1750,6 +1750,11 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
   Separate from Master scale.", then "Default: 1." Open each: `/tc debug`, the console's **Copy**, `/tc perf`
   and `/tc skin`. **Fail:** an export, simulator or icon window named, one of the four missing, or a Lua
   error. Result:
+- **FADE-11. The TradeCraft or EllesmereUI chooser fades (TC-30).** With EllesmereUI installed and
+  Recipe list → **Profession window** at Ask, open a profession → the chooser fades in. Press a card's
+  button → the choice is stored at once and the chooser fades out. Set the row back to Ask, `/reload`,
+  open a profession and close the chooser with its close mark → it fades out. With **Fade windows and
+  displays** off it appears and goes at once. Result:
 
 ## Perf and loads
 
@@ -1867,6 +1872,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | TEST-12 | the test-sim re-look (2026-12-30, TS-1; docs/test-sim/2026-12-30/, branch `feat/2026-12-30-pre-release`) | new: the sample recipe's Used in rows read Not learned, with only the headless suite behind them; owes a sign-off |
 | BAR-54, BAR-25 | the save box run (2026-12-31, SB-TC-01 and SB-TC-02 on LibKa0s v1.151.0; `docs/revendor/2026-12-31-v1.151.0/`, Ka0sAddonsCommonTasks `docs/2026-12-31-SAVE_BOXES/`) | BAR-54 is new: the edge, the button inside the box and its two words on the client's own edit box have only the headless suite behind them. BAR-25 was reworded for the Add inside the box and its Result cleared. Each owes a sign-off |
 | CHOOSE-10 | TC-28 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: no write to EllesmereUI's Profession Tabs option at a login while disabled, and the choice applied on enable, have only the headless suite, with EllesmereUI faked, behind them; owes a sign-off |
+| FADE-11 | TC-30 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: the chooser's fade-in and fade-out have only the headless suite behind them; owes a sign-off |
 
 ## Release load check
 

@@ -1007,7 +1007,7 @@ Total.
 - minimize: a window dropped expanded still saves the point the client gave it
 - minimize: every minimized row is a profile bool drawn by no control, default false
 
-### test_fade.lua (14)
+### test_fade.lua (16)
 
 - fade: the General page's Window tab carries the fade rows, after Master controls and before the skin
 - window tab: Tool window scale is the fourth row, 0.5 to 2, default 1, in this addon's words
@@ -1022,6 +1022,8 @@ Total.
 - fade: a docked Recipe tree closing with the Professions window mid-fade keeps the player's close
 - fade: the stand-down takes the Recipe tree down at once, writing nothing
 - fade: the mats bar fades in to its opacity and out when it is no longer wanted; a lock press mid-fade reverses
+- fade: the profession chooser fades in, and out after a pick, which is not a dismissal
+- fade: a silent hide takes the profession chooser down at once, mid-fade included, neither dismissed nor followed by the skin picker
 - fade: test mode fades the shopping list, the tracker and the mats bar in and out, and the test-opened Recipe tree in; its hide lands at once (FF-2's quiet hide)
 
 ### test_probe.lua (8)
@@ -1357,7 +1359,7 @@ Total.
 | test_tracker.lua | 30 |
 | test_tracker_toast.lua | 8 |
 | test_minimize.lua | 21 |
-| test_fade.lua | 14 |
+| test_fade.lua | 16 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 34 |
 | test_announce.lua | 8 |
@@ -1382,4 +1384,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1096** |
+| **Total** | **1098** |

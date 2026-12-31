@@ -348,7 +348,8 @@ If the owner reads the tracker as a standalone window, that becomes a Documented
 
 The **profession window chooser** (`modules/ProfessionChooser.lua`, R9-TC4) is a one-time question,
 like the library's skin picker, not a primary window: DIALOG strata (frame-layering-§1, the T6 row in
-`NS.Constants.LAYERS`' header), toplevel, clamped, closed by its × and Escape (UISpecialFrames),
+`NS.Constants.LAYERS`' header), toplevel, clamped, faded in and out by the General page's Window tab
+(the stand-down's and a profile change's hides land at once), closed by its × and Escape (UISpecialFrames),
 dragged by its title bar and centered on each show, with no saved position and no settings mark (its
 footer names the settings row). Its skin picker ordering follows AuraMaster's preset picker: the
 chooser first, the picker after it closes.
