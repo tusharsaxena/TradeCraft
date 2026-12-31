@@ -925,8 +925,8 @@
       "recommendation": "Yes: a small change with a test, and the standard does not allow a release while it is open.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -941,8 +941,8 @@
       "recommendation": "Yes. It is the same gap the mats bar had, and it came with the new setting.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -957,8 +957,24 @@
       "recommendation": "Yes. The repeats would push the useful lines out of the log just when they are needed.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
+      "applied": false
+    },
+    {
+      "id": "CCN:modules/Tooltip.lua",
+      "asked_by": "fixes",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Split memoLines and TT.Lines in modules/Tooltip.lua, which are over the release's complexity limit?",
+      "evidence": "modules/Tooltip.lua:319",
+      "before": "memoLines scores 19 and TT.Lines 17 where a release allows 15.",
+      "after": "Each is split into smaller functions in the same file; nothing changes in game.",
+      "recommendation": "Yes. The release needs it and the tooltip tests cover it.",
+      "changes_files": true,
+      "blocks_release": true,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     }
   ],
