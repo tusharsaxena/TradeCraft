@@ -78,7 +78,7 @@ function PC.Apply(owner)
         local on = owner == "ellesmere"
         wrote = Compat.SetEllesmereTabs(on)
         if wrote then
-            NS.Debug("List", "EllesmereUI Profession Tabs %s for profession.owner %s", on and "on" or "off", owner)
+            NS.DebugAtEnable("List", "EllesmereUI Profession Tabs %s for profession.owner %s", on and "on" or "off", owner)
             StaticPopup_Show(PC.POPUP, on and L["on"] or L["off"])
         end
     end
@@ -135,6 +135,7 @@ end
 function PC.MaybeAsk()
     if not PC.Due() or not NS.ProfessionChooser then return nil end
     if Compat.InCombatLockdown() then
+        if not pending then NS.Debug("List", "profession window question waits for combat to end") end
         pending = true
         return nil
     end

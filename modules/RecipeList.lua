@@ -1044,7 +1044,7 @@ end
 local function finish(j)
     job, slice = nil, nil
     count = j.matched
-    NS.Debug("List", "Have mats pass: %d of %d learned recipes have a pip", j.matched, j.learned)
+    NS.DebugChanged("haveMats", "List", "Have mats pass: %d of %d learned recipes have a pip", j.matched, j.learned)
     paintChip()
 end
 
@@ -1074,7 +1074,11 @@ local function startJob(g)
         return job
     end
     waits = waits + 1
-    if waits <= LIST.READY_TRIES then schedule(g, LIST.PASS_DELAY) end
+    if waits <= LIST.READY_TRIES then
+        schedule(g, LIST.PASS_DELAY)
+    else
+        NS.Debug("List", "Have mats: the list was never ready, no count")
+    end
     return nil
 end
 
@@ -1105,6 +1109,43 @@ local function stopPass()
     paintChip()
 end
 
+-- ── the marks' trace (debug-logging-§9) ─────────────────────────────────────────────────────
+
+-- Why the rows carry no mark, or nil while TradeCraft draws them.
+local function plainWhy()
+    if NS.Compat.TradeSkillForeign() then return "a linked or guild view" end
+    if bare then return "EllesmereUI draws them" end
+    if not rowsWanted() then return "the marks are turned off" end
+    return nil
+end
+
+local tally   -- state -> rows on screen, noteRows' alone
+local function countRow(row, data)
+    local id = recipeOf(row, data)
+    if not id then return end
+    local state = NS.Craft:Evaluate(id).state
+    tally[state], tally.rows = (tally[state] or 0) + 1, tally.rows + 1
+end
+
+-- One line for what the rows on screen show, written when it differs from the last. With logging off
+-- it walks nothing.
+local function noteRows()
+    if not (NS.State.debug and box and running() and listShown()) then return end
+    local why = plainWhy()
+    if why then return NS.DebugChanged("rows", "List", "rows left plain: %s", why) end
+    tally = { rows = 0 }
+    box:ForEachFrame(countRow)
+    if tally.rows == 0 then return end
+    NS.DebugChanged("rows", "List", "%s rows: %s full, %s with sub-crafts, %s partial, %s none (drawn by %s)", tally.rows,
+        tally.full or 0, tally.sub or 0, tally.partial or 0, tally.none or 0,
+        euiOn and "tradecraft beside EllesmereUI" or "tradecraft")
+end
+
+-- The client lays a list's rows after its show or its new data source, so the line waits for them.
+local function noteRowsSoon()
+    if NS.State.debug then NS.addon:ScheduleTimer(noteRows, LIST.PASS_DELAY) end
+end
+
 -- ── attaching ───────────────────────────────────────────────────────────────────────────────
 
 -- The list came on screen: rows that went stale while it was hidden, then the pass.
@@ -1112,6 +1153,7 @@ local function onListShow()
     RL:Repaint()
     restartPass()
     arm()
+    noteRowsSoon()
     -- R9-TC4: the first open of the window on a profile that has not chosen asks who styles the rows.
     if running() and NS.ProfessionChoice then NS.ProfessionChoice.MaybeAsk() end
 end
@@ -1170,6 +1212,7 @@ end
 -- is registered once and gated. `opened` counts the menus it saw for `/tc probe` (forever-probes P15).
 RL.MENU_TAG = "MENU_PROFESSIONS_RECIPE_LIST_FAVORITE"
 local menuHooked = false
+local menuMissing = false   -- its absence was traced: once, however often a stand-up or a switch asks again
 local menuOpened = 0
 
 --- The callback for RL.MENU_TAG: `owner` is the row the menu opened on, `root` its root description.
@@ -1196,7 +1239,10 @@ end
 function RL.HookMenu()
     if menuHooked then return true end
     menuHooked = NS.Compat.ModifyMenu(RL.MENU_TAG, function(owner, root) RL.OnRowMenu(owner, root) end)
-    if not menuHooked then NS.Debug("List", "Menu.ModifyMenu missing: no TradeCraft entries on the recipe row's menu") end
+    if not menuHooked and not menuMissing then
+        menuMissing = true
+        NS.DebugAtEnable("List", "Menu.ModifyMenu missing: no TradeCraft entries on the recipe row's menu")
+    end
     return menuHooked
 end
 
@@ -1225,6 +1271,7 @@ function RL:Repaint()
     paintChip()
     if not listShown() then return end
     bracket("rows", repaintRows)
+    noteRows()
 end
 
 --- Turn the Have mats filter on or off for the session. Refused while stood down, and turning it on
@@ -1234,10 +1281,12 @@ end
 function RL:SetFilter(on)
     if not running() then return false end
     if on == true and NS.Compat.TradeSkillForeign() then
+        NS.Debug("List", "Have mats refused: a linked or guild view")
         paintChip()
         return false
     end
     NS.State.listFilter = on == true
+    NS.DebugForget("haveMats")   -- each turn-on says its count again
     NS.Debug("List", "Have mats filter %s", NS.State.listFilter and "on" or "off")
     RL:Repaint()
     if NS.State.listFilter then
@@ -1294,6 +1343,7 @@ function NS.addon:OnRecipeListSource()
     if not running() then return end
     RL:Attach()
     paintChip()
+    noteRowsSoon()
     if NS.State.listFilter then restartPass() end
 end
 

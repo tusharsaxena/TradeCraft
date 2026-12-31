@@ -465,7 +465,7 @@ function TT:Attach()
     elseif hookScript() then
         mode = "script"
     end
-    NS.Debug("Tooltip", "hook: %s", mode)
+    NS.DebugAtEnable("Tooltip", "hook: %s", mode)   -- the login attaches it, before logging can be on
     return mode
 end
 

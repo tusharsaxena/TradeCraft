@@ -162,3 +162,174 @@ test("debug trace: the bank-and-alts source, held from login, and each error of 
     assertEqual(log.n("[Holdings]"), 4, log.all())
     c.fake.restore()
 end)
+
+-- ── the Professions window: marks, tags, the Have mats filter and the questions (DC-3, DC-4,
+-- DC-14, DC-16, DC-17, DC-21) ───────────────────────────────────────────────────────────────────
+
+local ListEnv = dofile("tests/recipelist_env.lua")
+local FDB = dofile("tests/_kit/mock_foreverdb.lua")
+local I, F = Core.IDS, FDB.IDS
+
+-- A recipe list of three rows (full, partial and none in hand) and a header, over an invented table.
+local FULL, PART, NONE = 990901, 990902, 990903
+local function recipeRows()
+    local recipes = {}
+    for id, reagents in pairs({ [FULL] = { [I.herb] = 1 }, [PART] = { [I.herb] = 1, [I.vial] = 4 }, [NONE] = { [990998] = 2 } }) do
+        recipes[id] = { skillLine = 164, made = id + 50, madeMin = 1, madeMax = 1, name = "Fixture " .. id, reagents = reagents }
+    end
+    local c, P = ListEnv.setup({ recipes = recipes })
+    c.bags[I.herb] = 5
+    P.ids = { FULL, PART, NONE }
+    for _, id in ipairs(P.ids) do P.row(id) end
+    P.row(nil)
+    return c, P
+end
+
+test("debug trace: the recipe list's marks are one line per change, or why the rows stay plain", function()
+    -- red under: no line for a repaint, so "no numbers on my recipes" has no answer (DC-3)
+    local c, P = recipeRows()
+    local log = trace(c.NS)
+    for _ = 1, 100 do c.NS.RecipeList:Repaint() end
+    wrote(log, "[List] 3 rows: 1 full, 0 with sub-crafts, 1 partial, 1 none (drawn by tradecraft)")
+    assertEqual(#log, 1, log.all())
+    P.linked = true
+    c.NS.RecipeList:Repaint()
+    wrote(log, "[List] rows left plain: a linked or guild view")
+    P.linked = false
+    c.NS.ProfessionChoice.RowMode = function() return "bare" end
+    c.NS.RecipeList:Repaint()
+    wrote(log, "[List] rows left plain: EllesmereUI draws them")
+    c.NS.ProfessionChoice.RowMode = function() return "aside" end
+    c.NS.RecipeList:Repaint()
+    wrote(log, "(drawn by tradecraft beside EllesmereUI)")
+    c.NS.SetByPath("list.pips", false)
+    c.NS.RecipeList:Repaint()
+    wrote(log, "[List] rows left plain: the marks are turned off")
+    c.fake.restore()
+end)
+
+test("debug trace: the marks' line comes after the window opens, when the client has laid its rows", function()
+    -- red under: a line only on a bag change, none for a list just opened (DC-3)
+    local c, P = recipeRows()
+    local log = trace(c.NS)
+    P.list:__fire("OnShow")
+    for _ = 1, 3 do c.m.__fireTimers() end
+    wrote(log, "[List] 3 rows: ")
+    c.NS.State.debug = false
+    log.wipe()
+    P.list:__fire("OnShow")
+    for _ = 1, 3 do c.m.__fireTimers() end
+    assertEqual(#log, 0, log.all())
+    c.fake.restore()
+end)
+
+test("debug trace: the Have mats count is written on a change alone, and a refusal says why", function()
+    -- red under: the count after every bag update (100 lines for 100), no line for a refusal or for
+    -- a list that never came ready (DC-14, DC-21)
+    local c, P = recipeRows()
+    local log = trace(c.NS)
+    local function pass()
+        c.bump()
+        for _ = 1, 6 do c.m.__fireTimers() end
+    end
+    c.NS.RecipeList:SetFilter(true)
+    for _ = 1, 100 do pass() end
+    wrote(log, "Have mats pass: 2 of 3 learned recipes have a pip")
+    c.bags[990998] = 2
+    pass()
+    wrote(log, "Have mats pass: 3 of 3 learned recipes have a pip")
+    c.NS.RecipeList:SetFilter(false)
+    P.linked = true
+    c.NS.RecipeList:SetFilter(true)
+    wrote(log, "[List] Have mats refused: a linked or guild view")
+    P.linked, P.ready = false, false
+    c.NS.RecipeList:SetFilter(true)
+    for _ = 1, 20 do c.m.__fireTimers() end
+    wrote(log, "[List] Have mats: the list was never ready, no count")
+    c.fake.restore()
+end)
+
+-- A schematic form with one slot per item of `items`, attached to `c`'s Professions window.
+local function schematic(c, P, items)
+    local form = c.m.CreateFrame("Frame", nil, P.pf)
+    form.Reagents = c.m.CreateFrame("Frame", nil, form)
+    local slots = {}
+    for i, id in ipairs(items) do
+        local s = c.m.CreateFrame("Frame", nil, form.Reagents)
+        s.Name = s:CreateFontString()
+        s.GetReagentSlotSchematic = function()
+            return { reagentType = 1, quantityRequired = 1, reagents = { { itemID = id } } }
+        end
+        slots[i] = s
+    end
+    form.reagentSlotPool = { EnumerateActive = function()
+        local n = 0
+        return function() n = n + 1; return slots[n] end
+    end }
+    function form.Init() end
+    function form.GetRecipeInfo() return nil end
+    function form.RegisterCallback() end
+    c.m.ProfessionsRecipeSchematicFormMixin = { Event = { AllocationsModified = 2 } }
+    c.m.ProfessionsFrame.CraftingPage = { SchematicForm = form }
+    P.load()
+end
+
+test("debug trace: a recipe's source tags are one line, naming the reagents with no source", function()
+    -- red under: picking a recipe writes nothing, and an untagged reagent goes unsaid (DC-4)
+    local c, P = TreeEnv.setup(T, { noLoad = true })
+    schematic(c, P, { F.ore, I.herb, 990998 })
+    P.pf:Show()
+    local log = trace(c.NS)
+    for _ = 1, 100 do c.NS.ReagentBadges:Refresh(990001) end
+    wrote(log, "[Badges] recipe 990001: 3 reagents, 1 tagged; no source for " .. F.ore .. ", 990998 (ForeverDB loading)")
+    c.m.__fireTimers()
+    c.m.__fireTimers()
+    wrote(log, "[Badges] recipe 990001: 3 reagents, 2 tagged; no source for 990998")
+    assertEqual(log.n("[Badges]"), 2, log.all())
+    c.NS.SetByPath("list.badges", false)
+    c.NS.ReagentBadges:Refresh(990001)
+    wrote(log, "[Badges] recipe 990001: the source tags are turned off")
+    c.done()
+end)
+
+test("debug trace: the window question and the skin picker say what holds them back", function()
+    -- red under: both waiting or skipped in silence (DC-16)
+    local c = Core.new(T)
+    local NS = c.NS
+    local fighting, holding = true, false
+    NS.Compat.InCombatLockdown = function() return fighting end
+    NS.ProfessionChoice.Due = function() return true end
+    NS.ProfessionChoice.Holding = function() return holding end
+    NS.ProfessionChooser.Show = function() return {} end
+    local log = trace(NS)
+    NS.ProfessionChoice.MaybeAsk()
+    NS.ProfessionChoice.MaybeAsk()
+    wrote(log, "[List] profession window question waits for combat to end")
+    NS.db.profile.skin.pickerSeen = false
+    NS.MaybeShowSkinPicker()
+    wrote(log, "[Skin] picker not shown: in combat")
+    fighting, holding = false, true
+    NS.MaybeShowSkinPicker()
+    wrote(log, "[Skin] picker not shown: behind the profession window question")
+    c.fake.restore()
+end)
+
+test("debug trace: what the login found is held until logging is on, each line once", function()
+    -- red under: the tooltip hook, the missing row menu and the write to EllesmereUI's option lost at
+    -- login, and the menu line again on every profession switch (DC-17)
+    local c = ListEnv.setup()
+    local NS = c.NS
+    NS.Compat.EllesmereProfessionsAvailable = function() return true end
+    NS.Compat.SetEllesmereTabs = function() return true end
+    c.m.StaticPopup_Show = function() end
+    NS.ProfessionChoice.Apply("tradecraft")
+    NS.DebugLog:SetEnabled(true)
+    local text = table.concat(NS.DebugLog.buffer, "\n")
+    for _, needle in ipairs({ "hook: ", "Menu.ModifyMenu missing", "EllesmereUI Profession Tabs off for profession.owner tradecraft" }) do
+        assertTrue(text:find(needle, 1, true) ~= nil, "missing '" .. needle .. "' in:\n" .. text)
+    end
+    local log = trace(NS)
+    for _ = 1, 3 do c.m.__fireEvent("TRADE_SKILL_DATA_SOURCE_CHANGED") end
+    assertEqual(log.n("Menu.ModifyMenu"), 0, log.all())
+    c.fake.restore()
+end)

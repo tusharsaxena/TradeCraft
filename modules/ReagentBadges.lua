@@ -262,13 +262,14 @@ local function recolor()
     for _, d in pairs(deco) do color(d) end
 end
 
+-- Paint one slot's badge; answers whether it has one.
 local function paintSlot(slot, itemID)
     local kind, sub = NS.Classify:Primary(itemID)
     local token = TOKEN[kind]
     local d = deco[slot]
     if not token then
         if d then d.holder:Hide() end
-        return
+        return false
     end
     d = d or decorate(slot)
     d.item, d.kind, d.sub = itemID, kind, sub
@@ -276,6 +277,7 @@ local function paintSlot(slot, itemID)
     color(d)
     d.holder:SetWidth((Compat.TextWidth(d.text, true) or 0) + 2 * B.PAD)
     d.holder:Show()
+    return true
 end
 
 local function hideAll()
@@ -339,6 +341,39 @@ end
 
 -- ── the refresh ─────────────────────────────────────────────────────────────────────────────
 
+-- One line for a recipe's tags, written when it differs from the last: `missing` holds the items with
+-- no source. Called only while logging is on.
+local function notePaint(recipeID, reagents, tagged, missing)
+    local tail = ""
+    if #missing > 0 then
+        local load = ""
+        if NS.Classify:SourcesLoading() then
+            load = " (ForeverDB loading)"
+        elseif not NS.ForeverDB.IsLoaded() then
+            load = " (ForeverDB not loaded)"
+        end
+        tail = "; no source for " .. NS.DebugList(missing) .. load
+    end
+    NS.DebugChanged("badges", "Badges", "recipe %s: %s reagents, %s tagged%s", recipeID, reagents, tagged, tail)
+end
+
+local function paintSlots(recipeID)
+    local missing = NS.State.debug and {} or nil
+    local n, tagged = 0, 0
+    for _, slot in ipairs(activeSlots()) do
+        local item = basicItem(slot)
+        if item then
+            n = n + 1
+            if paintSlot(slot, item) then
+                tagged = tagged + 1
+            elseif missing then
+                missing[#missing + 1] = item
+            end
+        end
+    end
+    if missing then notePaint(recipeID, n, tagged, missing) end
+end
+
 local function paint(recipeID)
     current = recipeID
     hideAll()
@@ -348,10 +383,9 @@ local function paint(recipeID)
     end
     if NS.GetSetting("list.badges") ~= false then
         ensureSources()
-        for _, slot in ipairs(activeSlots()) do
-            local item = basicItem(slot)
-            if item then paintSlot(slot, item) end
-        end
+        paintSlots(recipeID)
+    else
+        NS.DebugChanged("badges", "Badges", "recipe %s: the source tags are turned off", recipeID)
     end
     anchorButtons()
     showButtons(true)

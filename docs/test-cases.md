@@ -1240,7 +1240,7 @@ Total.
 - diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)
 - diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)
 
-### test_debug_trace.lua (6)
+### test_debug_trace.lua (12)
 
 - debug trace: no debug call builds its text before the gate
 - debug trace: a handler of a shared event that raises is named with its error
@@ -1248,6 +1248,12 @@ Total.
 - debug trace: a ForeverDB ask, its wait, its answer and its withdrawal pair up
 - debug trace: a ForeverDB that cannot be had writes one line for 100 asks
 - debug trace: the bank-and-alts source, held from login, and each error of it once
+- debug trace: the recipe list's marks are one line per change, or why the rows stay plain
+- debug trace: the marks' line comes after the window opens, when the client has laid its rows
+- debug trace: the Have mats count is written on a change alone, and a refusal says why
+- debug trace: a recipe's source tags are one line, naming the reagents with no source
+- debug trace: the window question and the skin picker say what holds them back
+- debug trace: what the login found is held until logging is on, each line once
 
 ### test_diagnostics_contract.lua (9)
 
@@ -1419,7 +1425,7 @@ Total.
 | test_docs.lua | 15 |
 | test_disabled.lua | 12 |
 | test_diagnostics.lua | 13 |
-| test_debug_trace.lua | 6 |
+| test_debug_trace.lua | 12 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1431,4 +1437,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1133** |
+| **Total** | **1139** |
