@@ -784,7 +784,7 @@ Total.
 - save box: a profile switch drops an unsaved category name, there and back
 - save box: with the bar off the name box is dimmed and its Add does nothing; the text is kept
 
-### test_matsbar_header.lua (22)
+### test_matsbar_header.lua (23)
 
 - mats bar header: on, the slots sit 24 px lower and the bar is 24 px taller; off, sizes and places are the old ones, in both layouts
 - mats bar header: the header off, the bar never narrower than its own layout
@@ -808,6 +808,7 @@ Total.
 - mats bar header: a flyout opening up from the top row clears the header, so the switch stays in reach (REV-FIX)
 - mats bar header: the hover close waits long enough to cross the header, whatever the delay is set to (REV-FIX)
 - mats bar header: a data addon that cannot list the account leaves Account disabled in character mode too (REV-FIX)
+- mats bar header: a side's tooltip opens centered above its icon, not beside the bar (TC-32)
 
 ### test_icon_crop.lua (6)
 
@@ -1350,7 +1351,7 @@ Total.
 | test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
 | test_save_boxes.lua | 8 |
-| test_matsbar_header.lua | 22 |
+| test_matsbar_header.lua | 23 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 20 |
 | test_tooltip.lua | 26 |
@@ -1384,4 +1385,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1098** |
+| **Total** | **1099** |
