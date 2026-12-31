@@ -37,5 +37,12 @@
   { "subclass": 11, "match": "^(Malachite|Tigerseye|Moss Agate|Shadowgem|Jade|Lesser Moonstone|Citrine|Aquamarine|Star Ruby|Blue Sapphire|Large Opal|Huge Emerald|Azerothian Diamond|Arcane Crystal|Souldarite|Torbernite|Fel Crystal)$", "category": "Stone", "why": "gems and crystals mined from veins" },
   { "subclass": 11, "match": "^(Blood of the Mountain|Fiery Core|Lava Core|Righteous Orb)$", "category": "Elemental", "why": "elemental reagents filed under Other" }
  ],
- "items": {}
+ "items": {
+  "266138": { "category": "Other", "why": "Peculiar Fungus: the game does not file it as an herb, and nothing confirms it is gathered; the owner's ruling, 2026-12-31" },
+  "266139": { "category": "Elemental", "why": "Incendius' Fury: a rune beside Fiery Core, Lava Core and Righteous Orb; the owner's ruling, 2026-12-31" },
+  "266140": { "category": "Other", "why": "Scholomance Ritual Candle: not filed as an enchanting material, and no earlier ruling is close; the owner's ruling, 2026-12-31" },
+  "266141": { "category": "Other", "why": "Radiant Power Crystal: nothing shows it is mined from a vein, as the Stone crystals are; the owner's ruling, 2026-12-31" },
+  "266142": { "category": "Leather", "why": "Smoldering Hide of the Beast: a hide, beside Fel Hide and Pristine Hide; the owner's ruling, 2026-12-31" },
+  "266143": { "category": "Cloth", "why": "Hexxed Cloth: a special cloth, beside Mooncloth and Felcloth; the owner's ruling, 2026-12-31" }
+ }
 }

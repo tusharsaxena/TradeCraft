@@ -30,7 +30,19 @@ Where the six come from is not in the tables read here, so no source is claimed.
 
 ## Rulings
 
-None made. No recorded precedent names any of these ids, so each is a question for the owner in
-`docs/pre-release-checklist/attempt.json`. `apply` was not run: the shipped file stays on
-1.60.1.71139, and until it is regenerated the six show as Other through the subclass fallback.
-A ruling of Other is recorded as an `items` entry with category `Other` and its `why`.
+No recorded precedent names any of these ids, so each was a question for the owner
+(`docs/pre-release-checklist/attempt.json`). The owner answered all six on 2026-12-31, each as proposed in
+the table above. They are `items` entries in `tools/seeds/matcats_rulings.json`, each with its `why`:
+
+- **Elemental:** Incendius' Fury (266139).
+- **Leather:** Smoldering Hide of the Beast (266142). The Leather category makes its source badge
+  read as gathered by Skinning; that is likely for a hide, and not confirmed.
+- **Cloth:** Hexxed Cloth (266143).
+- **Other, as before:** Peculiar Fungus (266138), Scholomance Ritual Candle (266140) and Radiant Power
+  Crystal (266141). Recorded so they are not asked again; an item ruled Other gets no row in the file.
+
+## Result
+
+Applied on 2026-12-31 from this bundle, without deriving again. The shipped file now holds 415 trade goods,
+up from 412: Cloth 24, Elemental 21 and Leather 64, each one more than before, and the rest unchanged.
+`MANIFEST.json` and `SOURCES.md` keep the counts of the derive on 2026-12-30, before these rulings (412).
