@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1117%2F1117_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1118%2F1118_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2505/637/tradecraft-showcase-webp.webp)
 
@@ -66,7 +66,7 @@ hold enough of one of its two mats (`0/2`, none of them), and blue `+2` means yo
 twice more by first making a missing mat with another recipe you know. The number is in the recipe's
 difficulty color. When every mat has a price and the result sells, the profit per craft shows at the
 right end of the row, red for a loss. Point at a recipe to see its mats, how many of each you hold,
-a small skill bar and the profit.
+a small skill bar and the profit. The profits and the name colors each have a checkbox.
 
 The **Have mats** button above Filter dims the recipes you hold no mats for and counts the rest;
 click it again to clear. With **Ka0s Loot History** (recommended) or Syndicator installed,

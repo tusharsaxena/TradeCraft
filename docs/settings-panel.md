@@ -7,7 +7,7 @@ login; each page body builds on its first show.
 |---|---|
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar, and the load-time indexing notice in chat), the skin, the Show window key binding |
-| Recipe list | Recipe list: the mats pips, the Have mats filter and the bank and alt counts |
+| Recipe list | Recipe list: Recipe rows, the mats pips, the profit and the name colors, the Have mats filter and the bank and alt counts |
 | Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click, the scale), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
@@ -54,16 +54,18 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Recipe list
 
-- **Recipe list** (tab, the page's only one): Show mats pips (`list.pips`), Have mats filter (`list.filterMode`: Dim or
+- **Recipe list** (tab, the page's only one), *Recipe rows*: Show mats pips (`list.pips`), Show profit per
+  craft (`list.profit`) and Color names by difficulty (`list.diffColors`), both on, dimmed and off while
+  the pips are (the 2026-12-30 settings review, D-4), Have mats filter (`list.filterMode`: Dim or
   Hide; Hide dims too until a safe hiding path is measured), Count the bank and alts
   (`list.elsewhere`, on; grayed without Ka0s Loot History or Syndicator, issues #1 and #3; its
   tooltip names the surfaces the counts reach, the recipe list's pips, the Recipe tree's Have column
   and the shopping list, then the source counting now, read on each hover through
-  `NS.Holdings:CurrentSource()`, LibKa0s#133). Either change repaints the rows on
+  `NS.Holdings:CurrentSource()`, LibKa0s#133). Any change repaints the rows on
   screen. The pip colors are skin owner tokens (`tc.pip*`, `core/SkinSetup.lua`), drawn by the
   chosen skin, not rows. The filter's on/off is the Have mats chip on the Professions window, for
   the session.
-- **Profession window** (`profession.owner`, R9-TC4, the same tab): Ask when the window opens /
+- **Profession window** (`profession.owner`, R9-TC4, the same subsection): Ask when the window opens /
   TradeCraft / EllesmereUI, who styles the recipe rows beside EllesmereUI's profession restyle;
   grayed unless EllesmereUI could restyle the window (`NS.Compat.EllesmereProfessionsAvailable`).
   A change writes EllesmereUI's Profession Tabs option (TradeCraft: off; EllesmereUI: on) and offers

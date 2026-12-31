@@ -127,6 +127,9 @@ and unregistered by the stand-down.
   the chip's count uses. Otherwise `NS.Craft:Evaluate(recipeID)` (memoized) sets the pip: `×N`,
   `satisfied/total`, `+N`, or none; the row's decoration (our holder frame, pip and dim texture) is
   kept in a weak-keyed side table, never on the row.
+- **The row's parts.** The profit (`list.profit`) and the name's difficulty color (`list.diffColors`)
+  each need the pips too; the three are read once per repaint (`readParts`), never per row, and a name
+  gets the client's own color back when its switch goes off.
 - **Repaints.** `BAGS_CHANGED`, `KNOWN_CHANGED`, a `list.*` setting, a profile switch, the stand-up
   and the list's `OnShow` repaint the rows on screen (`ScrollBox:ForEachFrame`), one `rows`
   bracket. While the list is hidden only the chip is repainted; the rows wait for the `OnShow`.

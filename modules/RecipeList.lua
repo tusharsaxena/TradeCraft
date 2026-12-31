@@ -125,6 +125,15 @@ local waits = 0           -- how often this pass has waited for the list to be r
 local count               -- the last finished pass's count, nil while none is current
 local euiOn = false       -- EllesmereUI's restyle draws and TradeCraft steps aside (R9-TC3), read on each repaint
 local bare = false        -- EllesmereUI styles the rows (the profile chose it, R9-TC4): TradeCraft paints none
+-- The row parts with their own switch (the 2026-12-30 settings review, D-4), each needing the pips: read
+-- once per repaint, never per row. Every write and every profile change repaints.
+local profitOn, namesOn = true, true
+
+local function readParts()
+    local pips = NS.GetSetting("list.pips") == true
+    profitOn = pips and NS.GetSetting("list.profit") ~= false
+    namesOn = pips and NS.GetSetting("list.diffColors") ~= false
+end
 
 -- ── brackets and reads ──────────────────────────────────────────────────────────────────────
 
@@ -765,7 +774,7 @@ paintName = function(row, d)
     showCount(row, d, not (running() and d.holder:IsShown() and d.pip:IsShown()))
     if not (label and type(label.SetTextColor) == "function") then return end
     -- R9-TC4: never with EllesmereUI styling the rows (its SetLabelFontColors hook paints the name).
-    local token = not bare and running() and d.holder:IsShown() and d.recipeID and RL.DiffToken(d.recipeID)
+    local token = namesOn and not bare and running() and d.holder:IsShown() and d.recipeID and RL.DiffToken(d.recipeID)
     if not token then return restoreName(row, d) end
     local cur = labelColor(label)
     if not same(cur, d.ours) then d.host = cur end   -- the client's color, not one we painted
@@ -844,11 +853,12 @@ local function showPip(d, e)
 end
 
 -- The row's profit per craft (NS.RecipeCard.Profit's best: the auction house's, else the vendor's), a
--- loss in `sem.danger`; nothing without a sale price, with a reagent unpriced, or with pips off.
+-- loss in `sem.danger`; nothing without a sale price, with a reagent unpriced, or with `list.profit` or
+-- the pips off.
 local function showProfit(d)
     -- R9-TC3: under EllesmereUI's restyle its dot and chance column hold the row's right; the profit
     -- stays in the row's tooltip (and EllesmereUI's own Most profitable list).
-    local p = not (euiOn or bare) and NS.GetSetting("list.pips") == true and NS.RecipeCard.Profit(d.recipeID) or nil
+    local p = profitOn and not (euiOn or bare) and NS.RecipeCard.Profit(d.recipeID) or nil
     if not (p and p.best) then
         d.profit:SetText("")   -- the hint anchors on it: no width while hidden
         d.profit:Hide()
@@ -1118,6 +1128,7 @@ function RL:Hook()
         return false
     end
     box, list = sb, l
+    readParts()
     rowInitHooked = true
     buildChip()
     buildWatcher(l)
@@ -1210,6 +1221,7 @@ function RL:Repaint()
     if not box or not running() then return end
     local mode = NS.ProfessionChoice and NS.ProfessionChoice.RowMode() or "tradecraft"
     euiOn, bare = mode == "aside", mode == "bare"
+    readParts()
     paintChip()
     if not listShown() then return end
     bracket("rows", repaintRows)

@@ -122,7 +122,8 @@ test("schema: a first tab is General only where it holds the page's switch, and 
     -- or a per-character skipRender row carrying a subgroup (a heading drawn twice)
     local L = NS.L
     local G = L["General"]
-    assertEqual(strip("list"), L["Recipe list"], "Recipe list: one tab named for what it holds, no subsection")
+    assertEqual(strip("list"), table.concat({ L["Recipe list"], "> " .. L["Recipe rows"] }, " | "),
+        "Recipe list: one tab named for what it holds")
     assertEqual(strip("tree"), table.concat({ L["Recipe tree"], "> " .. L["Window"], "> " .. L["What it shows"],
         "> " .. L["Sources"] }, " | "), "Recipe tree: one Recipe tree tab with Window, What it shows and Sources")
     assertEqual(strip("tooltip"), G, "Tooltips: one General tab, led by the page's switch")

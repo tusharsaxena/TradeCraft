@@ -60,9 +60,17 @@ local function scaleRow(path, default, label, tip, at)
 end
 
 local function listRows()
-    local at = { page = "list", group = LIST_TAB, onChange = listChanged }
+    local at = { page = "list", group = LIST_TAB, subgroup = L["Recipe rows"], onChange = listChanged }
     M.bool("list.pips", P.list.pips, L["Show mats pips"],
         L["Mark each recipe in the Professions window's list with how many you can craft from the mats in your bags."], at)
+    local needsPips = M.with(at, { disabledIf = M.unless("list.pips", true) })
+    local function part(path, default, label, words)
+        M.bool(path, default, label, words, M.told(needsPips, words, L["Needs Show mats pips."]))
+    end
+    part("list.profit", P.list.profit, L["Show profit per craft"],
+        L["Show the profit per craft at the right of each recipe."])
+    part("list.diffColors", P.list.diffColors, L["Color names by difficulty"],
+        L["Color each recipe's name by how likely it is to raise your skill."])
     M.pick("list.filterMode", P.list.filterMode, M.choices{ "dim", L["Dim"], "hide", L["Hide"] },
         L["Have mats filter"],
         L["What the Have mats filter does to recipes you hold no mats for: dim them, or hide them. Hide dims too until hiding rows is confirmed safe on WoW Forever."], at)
@@ -228,7 +236,7 @@ end))
 
 local PAGES = {
     { key = "list", title = L["Recipe list"],
-      tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Have mats filter and Count the bank and alts."] },
+      tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Show profit per craft, Color names by difficulty, Have mats filter and Count the bank and alts."] },
     { key = "tree", title = L["Recipe tree"],
       tip = L["Reset every Recipe tree setting to its default, Show waypoints with and whether the floating tree is minimized among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
     -- The lists lead (amendment 4 of the settings rework's approval): a page reset has no per-row

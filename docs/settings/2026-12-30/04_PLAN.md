@@ -68,7 +68,7 @@ In build order. One item is one commit, each with the gate green. *Commit* gives
 | SET-01 | D-1 | SC-1 | build | `modules/TreeChrome.lua`, `RecipeTree.lua`, `ShoppingWindow.lua`, `Tracker.lua`, `settings/Pages.lua` | `test_window_scale` | TREE-38, SHOP-20, TRACK-14 | done | `SETTINGS:gap:modules/TreeChrome.lua:window-scale` |
 | SET-02 | D-2 | SC-2 | build | `modules/Tracker.lua`, `settings/Pages.lua` | `test_tracker` | TRACK-15, TRACK-16 | done | `SETTINGS:gap:modules/Tracker.lua:opacity-and-combat` |
 | SET-03 | D-3 | SC-3 | build | `modules/TrackerToast.lua`, `settings/Pages.lua` | `test_tracker_toast` | TRACK-17, TEST-13 | done | `SETTINGS:gap:modules/TrackerToast.lua:duration-and-place` |
-| SET-04 | D-4 | SC-4 | build | `modules/RecipeList.lua`, `settings/Pages.lua` | `test_recipe_list` | ROWS-24 | waiting |  |
+| SET-04 | D-4 | SC-4 | build | `modules/RecipeList.lua`, `settings/Pages.lua` | `test_recipe_list` | ROWS-24 | done | `SETTINGS:gap:modules/RecipeList.lua:row-parts` |
 | SET-05 | D-5 | SC-5 | build | `modules/ReagentBadges.lua`, `settings/Pages.lua` | `test_reagent_badges` | BADGES-11 | waiting |  |
 | SET-06 | D-6 | SC-6 | build | `modules/Tooltip.lua`, `settings/Pages.lua` | `test_tooltip` | TOOLTIP-8 | waiting |  |
 | SET-11 | D-7 | SC-7 | fixed | `docs/settings-panel.md` | none, documentation only | none | waiting |  |
