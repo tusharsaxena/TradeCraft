@@ -989,8 +989,8 @@
       "recommendation": "Yes. It is a one-line check and one test. Left open, it blocks the release.",
       "changes_files": true,
       "blocks_release": true,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -1005,8 +1005,8 @@
       "recommendation": "Yes: a small docs edit that ends this kind of drift.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -1021,8 +1021,8 @@
       "recommendation": "Yes. It is rare, but the log as it stands points the reader the wrong way.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     },
     {
@@ -1037,8 +1037,8 @@
       "recommendation": "Yes. A pasted log does not carry chat, and the addon's other refusals already have a line.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2026-12-31",
       "applied": false
     }
   ],
