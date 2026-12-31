@@ -496,6 +496,7 @@ end
 local function itemArg(item)
     local id = tonumber(item) or Compat.ItemFromLink(item)
     if isId(id) then return id end
+    NS.Debug("Tree", "%s names no item", item)
     NS.Print(L["Usage: /tc tree <item id or item link>"])
     return nil
 end
@@ -545,6 +546,7 @@ function RT.ShowRecipe(recipeID)
     if refused() then return false end
     local id = tonumber(recipeID)
     if id then
+        NS.DebugForget("treePin")   -- following again: a later pin says so afresh
         following = true
         if not (root and root.recipeID == id) then root = { recipeID = id } end
     end
@@ -676,17 +678,32 @@ local function hostHidden()
     end
 end
 
+-- Why the host's show brings no tree up: the first thing that keeps it closed.
+local function closedWhy()
+    if not dockWanted() then return "set not to dock" end
+    if NS.GetSetting("tree.open") ~= true then return "set not to open" end
+    if closedVisit then return "closed this visit" end
+    return "closed by the player"
+end
+
 hostShown = function(shown)
     if frame then paintMarks() end   -- the dock mark's tooltip follows the host on both edges
     if not shown then
         hostHidden()
         return
     end
-    if not (running() and dockWanted()) then return end
-    if not ((openWanted() and not closedVisit) or RT.IsShown()) then return end
+    if not running() then return end
+    local up = RT.IsShown()
+    if not (dockWanted() and ((openWanted() and not closedVisit) or up)) then
+        if not up then NS.Debug("Tree", "stays closed: %s", closedWhy()) end
+        return
+    end
     local f = ensureFrame()
     placeSoon()
-    if not RT.IsShown() then quietly(function() NS.FadeShow(f) end) end
+    if not up then
+        quietly(function() NS.FadeShow(f) end)
+        NS.Debug("Tree", "opened with Professions (docked)")
+    end
     RT.Refresh()
 end
 
@@ -772,7 +789,14 @@ end
 -- RECIPE_SELECTED's subscriber: the tree follows the list, and a recipe picked there also takes the
 -- tree back from a mat view (round 3 R4 review: the mats bar's click must not pin it against the list).
 local function follow(_, recipeID)
-    if not recipeID or not (following or (root and root.mat)) then return end
+    if not recipeID then return end
+    if not (following or (root and root.mat)) then
+        local item = root and root.itemID
+        NS.DebugChanged("treePin", "Tree", "not following the list: pinned to %s %s", item and "item" or "recipe",
+            item or RT.Current())
+        return
+    end
+    NS.DebugForget("treePin")
     following = true
     if not (root and root.recipeID == recipeID) then root = { recipeID = recipeID } end
     RT.Refresh()

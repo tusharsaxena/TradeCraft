@@ -83,6 +83,7 @@ function TN.IsShiftLeft(button)
 end
 
 local function loading(itemID)
+    NS.Debug("Nav", "item %s not linked: still loading", itemID)
     Compat.RequestItem(itemID)
     NS.Print(L["Item %d is still loading. Shift-click it again in a moment."]:format(itemID))
     return false
@@ -106,6 +107,7 @@ function TN.LinkItem(itemID)
     local link = Compat.ItemLink(itemID)
     if not link then return loading(itemID) end
     if Compat.InsertLink(link) then return true end
+    NS.Debug("Nav", "item %s not linked: %s", itemID, ah and "nothing took its link" or "no chat box is open")
     if not ah then NS.Print(L["Open the chat box to link %s."]:format(link)) end
     return false
 end
@@ -132,10 +134,13 @@ end
 function TN.ShowInProfessions(recipeID)
     if not (C.NAV.SHOW_IN_PROFESSIONS and running()) then return false end
     if Compat.InCombatLockdown() then
+        NS.Debug("Nav", "Show in Professions refused: in combat (recipe %s)", recipeID)
         NS.Print(L["Show in Professions waits until combat ends."])
         return false
     end
-    return Compat.OpenRecipe(recipeID)
+    local opened = Compat.OpenRecipe(recipeID)
+    NS.Debug("Nav", opened and "Show in Professions opened recipe %s" or "Show in Professions failed (recipe %s)", recipeID)
+    return opened
 end
 
 --- Whether `node` is a recipe row: the Recipe tree's root (a recipe, or an item with a maker).

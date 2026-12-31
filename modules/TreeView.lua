@@ -643,6 +643,31 @@ end
 -- capture is off (performance-§2).
 local paintTarget
 local function paintOnly() paintTarget:Paint() end
+-- What `node`'s children hold, for one trace line: rows, items with no source, names still loading.
+local function tallyNodes(node, log)
+    for _, ch in ipairs(node.children or {}) do
+        log.rows = log.rows + 1
+        if ch.kind == "unknown" and ch.itemID then log.unknown[#log.unknown + 1] = ch.itemID end
+        if ch.itemID and not ch.cached and not NS.TreeModel:IsFailed(ch.itemID) then log.loading = log.loading + 1 end
+        tallyNodes(ch, log)
+    end
+end
+
+-- One line per change of what a rebuild made (debug-logging-§9). It walks the tree only while logging
+-- is on.
+local function noteTree(view)
+    if not NS.State.debug then return end
+    local spec, node = view.rootSpec, view.node
+    local kind, id = spec.recipeID and "recipe" or "item", spec.recipeID or spec.itemID
+    if not node then return NS.DebugChanged("tree", "Tree", "%s %s: no data", kind, id) end
+    local log = { rows = 1, loading = 0, unknown = {} }
+    if node.itemID and not node.cached and not NS.TreeModel:IsFailed(node.itemID) then log.loading = 1 end
+    tallyNodes(node, log)
+    local tail = #log.unknown > 0 and " (" .. NS.DebugList(log.unknown) .. ")" or ""
+    NS.DebugChanged("tree", "Tree", "%s %s x%s: %s rows, %s with no source%s, %s names still loading", kind, id,
+        view.qty, log.rows, #log.unknown, tail, log.loading)
+end
+
 local function rebuild()
     local self = paintTarget
     if self.rootSpec and not self.static then
@@ -650,6 +675,7 @@ local function rebuild()
         self.byKey = self.node and index(self.node, {}) or nil
         self.srcCache, self.cardWaiting = nil, nil
         self.rollText = rollupText(self)
+        noteTree(self)
     end
     self:Paint()
 end

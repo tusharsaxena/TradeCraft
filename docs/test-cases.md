@@ -1240,7 +1240,7 @@ Total.
 - diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)
 - diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)
 
-### test_debug_trace.lua (12)
+### test_debug_trace.lua (16)
 
 - debug trace: no debug call builds its text before the gate
 - debug trace: a handler of a shared event that raises is named with its error
@@ -1254,6 +1254,10 @@ Total.
 - debug trace: a recipe's source tags are one line, naming the reagents with no source
 - debug trace: the window question and the skin picker say what holds them back
 - debug trace: what the login found is held until logging is on, each line once
+- debug trace: the Recipe tree says why it opened, or stayed closed, with the Professions window
+- debug trace: a pinned Recipe tree says once that it does not follow the list
+- debug trace: a tree build is one line: its rows, the items with no source and the names loading
+- debug trace: the refusals chat shows have a log line with the id
 
 ### test_diagnostics_contract.lua (9)
 
@@ -1425,7 +1429,7 @@ Total.
 | test_docs.lua | 15 |
 | test_disabled.lua | 12 |
 | test_diagnostics.lua | 13 |
-| test_debug_trace.lua | 12 |
+| test_debug_trace.lua | 16 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1437,4 +1441,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1139** |
+| **Total** | **1143** |

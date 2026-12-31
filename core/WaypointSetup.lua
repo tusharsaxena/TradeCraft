@@ -205,6 +205,7 @@ local function saySet(spec, provider)
     local zone = Compat.MapName(spec.mapID) or L["Map %d"]:format(spec.mapID)
     local line = P and P.SetLine({ mapID = spec.mapID, x = spec.x, y = spec.y, title = title, zone = zone },
         label, SET_LINE)
+    NS.Debug("Waypoint", "set: %s on map %s, shown by %s", title, spec.mapID, label)
     NS.Print(line or SET_LINE:format(title, zone, spec.x * 100, spec.y * 100, label))
     return true
 end
@@ -229,6 +230,8 @@ function W:To(src)
     if NS.IsStoodDown() then return false end
     local spec = self:Pick(src)
     if not spec then
+        local known = type(src) == "table"
+        NS.Debug("Waypoint", "no position for %s %s", known and src.kind, known and (src.id or src.name))
         NS.Print(L["No map position is recorded for %s."]:format(type(src) == "table" and src.name or L["this source"]))
         return false
     end

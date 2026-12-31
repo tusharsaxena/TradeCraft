@@ -333,3 +333,85 @@ test("debug trace: what the login found is held until logging is on, each line o
     assertEqual(log.n("Menu.ModifyMenu"), 0, log.all())
     c.fake.restore()
 end)
+
+-- ── the Recipe tree, a row's moves and the waypoint (DC-6, DC-7, DC-19) ─────────────────────────
+
+test("debug trace: the Recipe tree says why it opened, or stayed closed, with the Professions window", function()
+    -- red under: no line at all, with four settings that can keep it closed (DC-6)
+    local function visit(set)
+        local c, P = TreeEnv.setup(T)
+        if set then set(c, P) end
+        local log = trace(c.NS)
+        P.pf:Show()
+        c.done()
+        return log
+    end
+    wrote(visit(), "[Tree] opened with Professions (docked)")
+    wrote(visit(function(c) c.NS.SetByPath("char.treeOpen", false) end), "[Tree] stays closed: closed by the player")
+    wrote(visit(function(c) c.NS.SetByPath("tree.open", false) end), "[Tree] stays closed: set not to open")
+    wrote(visit(function(c) c.NS.SetByPath("tree.dock", false) end), "[Tree] stays closed: set not to dock")
+end)
+
+test("debug trace: a pinned Recipe tree says once that it does not follow the list", function()
+    -- red under: a pick in the list that moves nothing, unexplained (DC-6)
+    local c, P = TreeEnv.setup(T)
+    P.pf:Show()
+    local log = trace(c.NS)
+    c.NS.RecipeTree.ShowItem(F.ore)
+    for _ = 1, 3 do P.select(990001) end
+    wrote(log, "[Tree] not following the list: pinned to item " .. F.ore)
+    c.NS.RecipeTree.ShowRecipe(990002)
+    c.NS.RecipeTree.ShowItem(F.ore)
+    P.select(990001)
+    wrote(log, "[Tree] not following the list: pinned to item " .. F.ore, 2)   -- a new pin says it again
+    c.done()
+end)
+
+test("debug trace: a tree build is one line: its rows, the items with no source and the names loading", function()
+    -- red under: only the TIMING line, with no recipe, size or unplaced item (DC-7)
+    local KIT = 990950
+    local c, P = TreeEnv.setup(T, { recipes = { [KIT] = { skillLine = 164, made = 990960, madeMin = 1, madeMax = 1,
+        name = "Fixture Kit", reagents = { [F.ore] = 3, [990998] = 1 } } } })
+    c.NS.ForeverDB.Available()
+    P.pf:Show()
+    local log = trace(c.NS)
+    c.NS.RecipeTree.ShowRecipe(KIT)
+    wrote(log, "[Tree] recipe 990950 x1: 3 rows, 1 with no source (990998), 2 names still loading")
+    log.wipe()
+    for _ = 1, 100 do c.bump() end
+    assertEqual(#log, 0, log.all())
+    c.done()
+end)
+
+test("debug trace: the refusals chat shows have a log line with the id", function()
+    -- red under: chat alone says why, and a pasted log carries no chat (DC-19)
+    local c = TreeEnv.setup(T)
+    local NS = c.NS
+    local log = trace(NS)
+    NS.Waypoint:To({ kind = "object", id = 990731, name = "Fixture Box" })
+    wrote(log, "[Waypoint] no position for object 990731")
+    NS.Waypoint.Pick = function() return { mapID = 990, x = 0.5, y = 0.25, label = "Fixture Vendor" } end
+    NS.Waypoint.Provider = function() return "chat" end
+    NS.Waypoint:To({ kind = "vendor", id = 990732 })
+    wrote(log, "[Waypoint] set: Fixture Vendor on map 990, shown by ")
+    NS.Compat.ItemLink = function() return nil end
+    NS.TreeNav.LinkItem(990100)
+    wrote(log, "[Nav] item 990100 not linked: still loading")
+    NS.Compat.ItemLink = function() return "[link]" end
+    NS.Compat.InsertLink = function() return false end
+    NS.TreeNav.LinkItem(990100)
+    wrote(log, "[Nav] item 990100 not linked: no chat box is open")
+    NS.Compat.InCombatLockdown = function() return true end
+    NS.TreeNav.ShowInProfessions(990001)
+    wrote(log, "[Nav] Show in Professions refused: in combat (recipe 990001)")
+    NS.Compat.InCombatLockdown = function() return false end
+    NS.Compat.OpenRecipe = function() return false end
+    NS.TreeNav.ShowInProfessions(990001)
+    wrote(log, "[Nav] Show in Professions failed (recipe 990001)")
+    NS.Compat.OpenRecipe = function() return true end
+    NS.TreeNav.ShowInProfessions(990001)
+    wrote(log, "[Nav] Show in Professions opened recipe 990001")
+    NS.RecipeTree.ShowItem("zzz")
+    wrote(log, "[Tree] zzz names no item")
+    c.done()
+end)
