@@ -116,7 +116,9 @@ local toast = NS.TrackerToast.Object()
 function TR:ToastObject() return toast end
 
 local function announce(entry)
-    if NS.GetSetting("tracker.toast") ~= true then return end
+    local on = NS.GetSetting("tracker.toast") == true
+    NS.Debug("Track", "%s x%s is craftable: %s", entry.recipeID, entry.qty, on and "message shown" or "message is turned off")
+    if not on then return end
     if toast then
         toast:Show({ recipeID = entry.recipeID, qty = entry.qty }, { key = entry.recipeID })
     else
@@ -165,7 +167,8 @@ function TR.Check()
                 entry.done = true
                 announce(entry)
             end
-        else
+        elseif entry.done then
+            NS.Debug("Track", "%s fell short again", entry.recipeID)
             entry.done = nil
         end
     end
@@ -505,6 +508,7 @@ function TR:Add(recipeID, qty)
     if type(recipeID) ~= "number" or NS.IsStoodDown() then return false end
     qty = math.max(1, math.min(math.floor(tonumber(qty) or 1), C.TREE.QTY_MAX))
     local entry = find(recipeID)
+    NS.Debug("Track", entry and "%s set to x%s" or "added %s x%s", recipeID, qty)
     if entry then
         entry.qty, entry.done = qty, nil
     else
@@ -521,6 +525,7 @@ function TR:Remove(recipeID)
     local _, i = find(recipeID)
     if not i then return false end
     table.remove(store(), i)
+    NS.Debug("Track", "removed %s", recipeID)
     folded[recipeID] = nil
     changed()
     return true

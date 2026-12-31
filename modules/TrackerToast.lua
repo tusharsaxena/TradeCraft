@@ -225,6 +225,7 @@ end
 
 toast = Toast and Toast:New({ owner = addonName, name = TRK.TOAST, width = TRK.TOAST_W, height = TRK.TOAST_H,
     build = TT.Build,
+    debug = function(tag, fmt, ...) NS.Debug(tag, fmt, ...) end,   -- shown, queued, and a card that raised
     duration = function() return NS.GetSetting("tracker.toastDuration") end,
     draggable = function() return NS.IsTestMode() end,
     getPosition = function() return NS.GetSetting("tracker.toastPoint") end,

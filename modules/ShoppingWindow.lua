@@ -374,14 +374,16 @@ local function buyQty(offer, want, budget)
     return qty
 end
 
--- One ticked row's buy. Answers the copper it spent, and whether the money fell short for it.
+-- One ticked row's buy. Answers the copper it spent, whether the money fell short for it, and why it
+-- asked for nothing (nil when it asked).
 local function buyRow(info, budget)
     local index = slotFor(info)
     local offer = index and Compat.MerchantItem(index)
-    if not (offer and offer.itemID == info.itemID and offer.purchasable) then return 0, false end
+    if not (offer and offer.itemID == info.itemID and offer.purchasable) then return 0, false, "gone" end
     local want = buyQty(offer, info.n, nil)
     local qty = buyQty(offer, info.n, budget)
-    if qty <= 0 or not Compat.BuyMerchantItem(index, qty) then return 0, qty < want end
+    if qty <= 0 then return 0, qty < want, want <= 0 and "stock" or "money" end
+    if not Compat.BuyMerchantItem(index, qty) then return 0, qty < want, "refused" end
     return math.ceil((offer.price or 0) * qty), qty < want
 end
 
@@ -390,21 +392,46 @@ local function settle()
     SW.Refresh()
 end
 
+-- One Buy click's trace: the rows that asked for nothing under their reason, and those cut short.
+local function noteRow(log, info, low, why)
+    if not why then log.asked = log.asked + 1 end
+    if low then why = "money" end
+    local list = why and log[why]
+    if list then list[#list + 1] = info.itemID end
+end
+
+local WHY = { { "money", "short of money for" }, { "gone", "no longer sold:" }, { "stock", "out of stock:" },
+              { "refused", "the client refused" } }
+local function noteBuy(log, ticked, spent)
+    local tail = ""
+    for _, w in ipairs(WHY) do
+        if #log[w[1]] > 0 then tail = tail .. "; " .. w[2] .. " " .. NS.DebugList(log[w[1]]) end
+    end
+    NS.Debug("Shop", "buy: %s of %s rows asked for, %sc%s", log.asked, ticked, spent, tail)
+end
+
 local function buy()
-    if NS.IsStoodDown() or busy or NS.IsTestMode() then return end
+    if NS.IsStoodDown() or NS.IsTestMode() then return end
+    if busy then return NS.Debug("Shop", "buy ignored: the last one is still settling") end
     if Compat.InCombatLockdown() then
+        NS.Debug("Shop", "buy refused: in combat")
         NS.Print(L["Buying waits until combat ends."])
         return
     end
     if not Compat.MerchantOpen() then
+        NS.Debug("Shop", "buy refused: no vendor is open")
         NS.Print(L["Talk to a vendor to buy from the shopping list."])
         return
     end
     local money, spent, short = Compat.Money(), 0, false
-    for _, info in ipairs(checkedRows()) do   -- a snapshot of the ticked rows, read once
-        local cost, low = buyRow(info, money and math.max(0, money - spent))
+    local ticked = checkedRows()   -- a snapshot of the ticked rows, read once
+    local log = NS.State.debug and { asked = 0, money = {}, gone = {}, stock = {}, refused = {} } or nil
+    for _, info in ipairs(ticked) do
+        local cost, low, why = buyRow(info, money and math.max(0, money - spent))
         spent, short = spent + cost, short or low
+        if log then noteRow(log, info, low, why) end
     end
+    if log then noteBuy(log, #ticked, spent) end
     if short then NS.Print(L["Not enough money for every ticked row: the rest stays on the list."]) end
     if spent > 0 then
         busy = true

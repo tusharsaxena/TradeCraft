@@ -377,6 +377,7 @@ test("debug trace: a tree build is one line: its rows, the items with no source 
     local log = trace(c.NS)
     c.NS.RecipeTree.ShowRecipe(KIT)
     wrote(log, "[Tree] recipe 990950 x1: 3 rows, 1 with no source (990998), 2 names still loading")
+    c.bump()   -- the first one says what the mats bar holds
     log.wipe()
     for _ = 1, 100 do c.bump() end
     assertEqual(#log, 0, log.all())
@@ -414,4 +415,233 @@ test("debug trace: the refusals chat shows have a log line with the id", functio
     NS.RecipeTree.ShowItem("zzz")
     wrote(log, "[Tree] zzz names no item")
     c.done()
+end)
+
+-- ── the shopping list (DC-8 to DC-11) ──────────────────────────────────────────────────────────
+
+local ShopEnv = dofile("tests/shopping_env.lua")
+
+test("debug trace: an add to the shopping list has one line for each way it can end", function()
+    -- red under: chat alone says what an add did, with no item named (DC-8)
+    local c = ShopEnv.setup({})
+    local log = trace(c.NS)
+    c.NS.Shopping:Add(ShopEnv.KIT, 1)
+    wrote(log, "[Shop] add recipe 990950 x1: " .. F.ore .. " need 3 (3 to buy)")
+    c.NS.Shopping:Clear()
+    c.bags[F.ore] = 9
+    c.bump()
+    log.wipe()
+    c.NS.Shopping:Add(ShopEnv.KIT, 1)
+    wrote(log, "[Shop] add recipe 990950 x1: all held, " .. F.ore .. " need 3 (0 to buy)")
+    c.NS.Shopping:Add(990001, 2)
+    wrote(log, "[Shop] add recipe 990001 x2: nothing to add, 0 of ")
+    wrote(log, " mats are vendor mats")
+    c.done()
+end)
+
+test("debug trace: an add that waits for ForeverDB is queued, then replayed, dropped or refused", function()
+    -- red under: a queued add with no line, and a dropped one that never says so (DC-8)
+    local c = ShopEnv.setup({ load = false })
+    local log = trace(c.NS)
+    c.NS.Shopping:Add(ShopEnv.KIT, 1)
+    c.NS.Shopping:Add(ShopEnv.CASING, 1)
+    wrote(log, "[Shop] add recipe 990950 x1: queued, ForeverDB is loading")
+    c.m.__fireTimers()
+    c.m.__fireTimers()
+    wrote(log, "[Shop] 2 queued adds replayed")
+    c.done()
+    c = ShopEnv.setup({ load = false })
+    log = trace(c.NS)
+    c.NS.Shopping:Add(ShopEnv.KIT, 1)
+    c.NS.bus:SendMessage(c.NS.MSG.FDB_LOADED, false, "corrupt", "base")
+    wrote(log, "[Shop] 1 queued adds dropped: ForeverDB did not load")
+    c.done()
+    c = TreeEnv.setup(T, { preset = "missing" })
+    log = trace(c.NS)
+    c.NS.Shopping:Add(990001, 1)
+    wrote(log, "[Shop] add recipe 990001 x1: refused, no ForeverDB")
+    c.done()
+end)
+
+test("debug trace: an entry leaving the shopping list says what took it off", function()
+    -- red under: an entry the bags cover, removed, changed or cleared, gone without a line (DC-9)
+    local c = ShopEnv.setup({})
+    local SH = c.NS.Shopping
+    SH:Add(ShopEnv.KIT, 1)
+    local log = trace(c.NS)
+    c.bump()   -- the first one says what the mats bar holds
+    log.wipe()
+    for _ = 1, 100 do c.bump() end
+    assertEqual(#log, 0, log.all())
+    c.bags[F.ore] = 3
+    c.bump()
+    wrote(log, "[Shop] bags cover " .. F.ore .. ": off the list")
+    c.bags[F.ore] = 0
+    c.bump()
+    SH:Add(ShopEnv.BLADE_KIT, 1)
+    SH:SetNeed(F.ore, 5)
+    wrote(log, "[Shop] need of " .. F.ore .. " set to 5")
+    SH:Remove(F.ore)
+    wrote(log, "[Shop] removed " .. F.ore)
+    SH:Clear()
+    wrote(log, "[Shop] cleared 1 entries")
+    -- the bank covers it: hidden, and shown again when the bank count goes
+    local owned = 0
+    c.NS.Holdings.Owned = function(_, id) return c.NS.Counts:Have(id) + owned end
+    SH:Add(ShopEnv.KIT, 1)
+    owned = 3
+    c.bump()
+    wrote(log, "[Shop] hidden, held in bank or alts: " .. F.ore)
+    owned = 0
+    c.bump()
+    wrote(log, "[Shop] to buy again: " .. F.ore)
+    c.done()
+end)
+
+test("debug trace: a vendor visit says why the shopping window opened, or did not", function()
+    -- red under: nothing at a vendor that sells none of the list, or with the setting off (DC-10)
+    local c = ShopEnv.setup({ items = { { id = F.ore, price = 60 }, { id = 990997, price = 5 } } })
+    local M = c.M
+    local log = trace(c.NS)
+    M.open()
+    wrote(log, "[Shop] vendor: the list is empty")
+    M.close()
+    c.NS.Shopping:Add(ShopEnv.KIT, 1)
+    local items = M.items
+    M.items = { items[2] }
+    M.open()
+    for _ = 1, 100 do
+        c.m.__fireEvent("MERCHANT_UPDATE")
+        c.m.__fireTimers()
+    end
+    wrote(log, "[Shop] vendor: none of 1 entries sold here (1 items read)")
+    M.close()
+    M.items = items
+    M.open()
+    wrote(log, "[Shop] vendor: 1 of 1 entries sold here, window opened")
+    M.close()
+    c.NS.SetByPath("shop.autoOpen", false)
+    M.open()
+    wrote(log, "[Shop] vendor: opening is turned off")
+    M.close()
+    c.done()
+end)
+
+test("debug trace: a Buy click says what it asked for, and why it asked for less or nothing", function()
+    -- red under: no line in any of the plays, and a row the vendor no longer sells skipped unsaid (DC-11)
+    local c = ShopEnv.setup({ items = { { id = F.ore, price = 60 }, { id = F.blade, price = 25 } } })
+    local M = c.M
+    c.NS.Shopping:Add(ShopEnv.BLADE_KIT, 1)
+    M.open()
+    local log = trace(c.NS)
+    local fighting = true
+    c.NS.Compat.InCombatLockdown = function() return fighting end
+    c.buy()
+    wrote(log, "[Shop] buy refused: in combat")
+    fighting = false
+    M.money = 0
+    c.buy()
+    wrote(log, "[Shop] buy: 0 of 2 rows asked for, 0c; short of money for " .. F.blade .. ", " .. F.ore)
+    M.money, M.deliver = 1000000, false
+    M.items[2] = { id = 990997, price = 5 }
+    c.buy()
+    wrote(log, "[Shop] buy: 1 of 2 rows asked for, 60c; no longer sold: " .. F.blade)
+    c.buy()
+    wrote(log, "[Shop] buy ignored: the last one is still settling")
+    c.m.__fireTimers()
+    c.m.MerchantFrame:Hide()
+    c.buy()
+    wrote(log, "[Shop] buy refused: no vendor is open")
+    c.done()
+end)
+
+-- ── the tracker, the mats bar and the setting values (DC-12, DC-13, DC-18) ─────────────────────
+
+test("debug trace: a tracked recipe is followed from its add to its message and its removal", function()
+    -- red under: no line, so "I never got the message" has no answer (DC-12)
+    local c = ShopEnv.setup({})
+    local TR, CASING = c.NS.Tracker, ShopEnv.CASING
+    local log = trace(c.NS)
+    TR:Add(CASING, 1)
+    wrote(log, "[Track] added 990952 x1")
+    TR:Add(CASING, 2)
+    wrote(log, "[Track] 990952 set to x2")
+    c.bags[F.ore] = 4
+    c.bump()
+    wrote(log, "[Track] 990952 x2 is craftable: message shown")
+    wrote(log, "toast shown")   -- the message library's own line
+    log.wipe()
+    for _ = 1, 100 do c.bump() end
+    assertEqual(log.n("[Track]"), 0, log.all())
+    c.bags[F.ore] = 0
+    c.bump()
+    wrote(log, "[Track] 990952 fell short again")
+    c.NS.SetByPath("tracker.toast", false)
+    c.bags[F.ore] = 4
+    c.bump()
+    wrote(log, "[Track] 990952 x2 is craftable: message is turned off")
+    TR:Remove(CASING)
+    wrote(log, "[Track] removed 990952")
+    c.done()
+end)
+
+test("debug trace: the mats bar says what it shows, or what hides it, on a change alone", function()
+    -- red under: "my mats bar is gone" with five settings that can cause it and no line (DC-13)
+    local E = dofile("tests/matsbar_env.lua")
+    local B = E.bags(E.HELD)
+    local NS = B.NS
+    local log = trace(NS)
+    for _ = 1, 100 do
+        B.bump()
+        B.m.__fireEvent("PLAYER_REGEN_DISABLED")
+        B.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    end
+    wrote(log, "[Bar] shown: 2 categories, 3 mats (bags)")
+    assertEqual(log.n("[Bar]"), 1, log.all())
+    local function because(path, value, why)
+        NS.SetByPath(path, value)
+        wrote(log, "[Bar] hidden: " .. why)
+        NS.SetByPath(path, NS.SchemaRuntime.Default(path))
+        log.wipe()
+    end
+    because("bar.enabled", false, "turned off")
+    because("visibility", "never", "visibility is set to never")
+    because("visibility", "inCombat", "visible in combat only")
+    NS.SetByPath("bar.show", "nocombat")
+    log.wipe()
+    B.m.__fireEvent("PLAYER_REGEN_DISABLED")
+    B.m.__fireEvent("PLAYER_REGEN_ENABLED")
+    wrote(log, "[Bar] hidden: in combat")
+    assertEqual(log.n("[Bar]"), 2, log.all())
+    for i = #B.slots, 1, -1 do B.slots[i] = nil end
+    B.bump()
+    wrote(log, "[Bar] empty: no mats held")
+end)
+
+test("debug trace: a written list or color shows its value, never a table address", function()
+    -- red under: "[Set] bar.hidden = table: 0x..." (DC-18)
+    local E = dofile("tests/matsbar_env.lua")
+    local B = E.bags(E.HELD)
+    local NS = B.NS
+    local log = trace(NS)
+    NS.SetByPath("bar.hidden", { [990501] = true })
+    wrote(log, "[Set] bar.hidden = {990501}")
+    NS.SetByPath("bar.order", NS.MatsBar.Order())
+    wrote(log, "[Set] bar.order = " .. NS.MatsBar.Order()[1] .. ", ")
+    NS.SetByPath("bar.custom", { { key = "c1", name = "Fixture" } })
+    wrote(log, "[Set] bar.custom = {key=c1, name=Fixture}")
+    NS.SetByPath("bar.catOf", { [990501] = "c1" })
+    wrote(log, "[Set] bar.catOf = 990501=c1")
+    NS.SetByPath("bar.custom", {})
+    wrote(log, "[Set] bar.custom = {}")
+    NS.SetByPath("bar.labels", true)
+    wrote(log, "[Set] bar.labels = true")
+    local color
+    for _, row in ipairs(NS.Schema) do
+        if row.type == "color" then color = color or row.path end
+    end
+    assertTrue(color ~= nil, "a color row")
+    NS.SetByPath(color, { 0.25, 0.5, 1, 1 })
+    wrote(log, "[Set] " .. color .. " = 0.25, 0.50, 1, 1")
+    assertEqual(log.n("table:"), 0, log.all())
 end)

@@ -100,14 +100,15 @@ end
 local function fighting() return Compat.InCombatLockdown() or combatEdge == true end
 
 -- The Master controls' visibility (options-ui-§15), read against the combat state, then the Mats bar
--- page's Show the bar: out of combat only hides it in combat too (both apply).
+-- page's Show the bar: out of combat only hides it in combat too (both apply). The second answer is
+-- why not, for the trace and the diagnostics report.
 local function visibleNow()
     local mode = NS.GetSetting("visibility")
-    if mode == "never" then return false end
+    if mode == "never" then return false, "visibility is set to never" end
     local inCombat = fighting()
-    if inCombat and NS.GetSetting("bar.show") == "nocombat" then return false end
-    if mode == "inCombat" then return inCombat end
-    if mode == "outOfCombat" then return not inCombat end
+    if inCombat and NS.GetSetting("bar.show") == "nocombat" then return false, "in combat" end
+    if mode == "inCombat" then return inCombat, "visible in combat only" end
+    if mode == "outOfCombat" then return not inCombat, "in combat" end
     return true
 end
 
@@ -344,11 +345,25 @@ end
 
 --- Whether the bar should be on screen now: standing up, and either test mode or the bar switched
 --- on and visible by the Master controls.
---- @return boolean
+--- @return boolean, string|nil why, read only when the first is false
 function MB.Wanted()
-    if NS.IsStoodDown() then return false end
+    if NS.IsStoodDown() then return false, "the addon is disabled" end
     if NS.IsTestMode() then return true end
-    return NS.GetSetting("bar.enabled") == true and visibleNow()
+    if NS.GetSetting("bar.enabled") ~= true then return false, "turned off" end
+    return visibleNow()
+end
+
+-- One line when what the bar shows, or what hides it, differs from the last (debug-logging-§9): a bag
+-- update or a fight that changes neither writes nothing.
+local function noteBar()
+    if not NS.State.debug or NS.IsStoodDown() then return end
+    local wanted, why = MB.Wanted()
+    if not wanted then return NS.DebugChanged("bar", "Bar", "hidden: %s", why) end
+    local model, mats = MB.Model(), 0
+    if #model == 0 then return NS.DebugChanged("bar", "Bar", "empty: no mats held") end
+    for _, cat in ipairs(model) do mats = mats + #cat.items end
+    local from = NS.IsTestMode() and "test sample" or MB.AccountActive() and "account" or "bags"
+    NS.DebugChanged("bar", "Bar", "shown: %s categories, %s mats (%s)", #model, mats, from)
 end
 
 -- ── position: drag-only state, written here alone (profile.bar.point, no default) ───────────
@@ -739,10 +754,12 @@ function MB.Refresh()
     if not MB.Wanted() then
         if frame then NS.FadeHide(frame) end
         NS.MatsBarBar.Close()
+        noteBar()
         return
     end
     ensureFrame()
     bracket("bar", paint)
+    noteBar()
 end
 
 -- A bag change (BAGS_CHANGED, inside the `bags` bump): the model is scanned again, then a model of
@@ -768,6 +785,7 @@ end
 function MB.OnBagsChanged()
     if not (MB.IsShown() and MB.Wanted()) then return MB.Refresh() end
     bracket("bar", bagsBody)
+    noteBar()
 end
 
 --- The account's holdings changed (HOLDINGS_CHANGED): as a bag change, while the account mode is on

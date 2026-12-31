@@ -1240,7 +1240,7 @@ Total.
 - diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)
 - diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)
 
-### test_debug_trace.lua (16)
+### test_debug_trace.lua (24)
 
 - debug trace: no debug call builds its text before the gate
 - debug trace: a handler of a shared event that raises is named with its error
@@ -1258,6 +1258,14 @@ Total.
 - debug trace: a pinned Recipe tree says once that it does not follow the list
 - debug trace: a tree build is one line: its rows, the items with no source and the names loading
 - debug trace: the refusals chat shows have a log line with the id
+- debug trace: an add to the shopping list has one line for each way it can end
+- debug trace: an add that waits for ForeverDB is queued, then replayed, dropped or refused
+- debug trace: an entry leaving the shopping list says what took it off
+- debug trace: a vendor visit says why the shopping window opened, or did not
+- debug trace: a Buy click says what it asked for, and why it asked for less or nothing
+- debug trace: a tracked recipe is followed from its add to its message and its removal
+- debug trace: the mats bar says what it shows, or what hides it, on a change alone
+- debug trace: a written list or color shows its value, never a table address
 
 ### test_diagnostics_contract.lua (9)
 
@@ -1429,7 +1437,7 @@ Total.
 | test_docs.lua | 15 |
 | test_disabled.lua | 12 |
 | test_diagnostics.lua | 13 |
-| test_debug_trace.lua | 16 |
+| test_debug_trace.lua | 24 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1441,4 +1449,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1143** |
+| **Total** | **1151** |

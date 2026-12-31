@@ -184,6 +184,48 @@ NS.__schemaLib = SchemaLib   -- the surface-parity case reads the stub through t
 
 local MINIMAP_PATH = NS.Constants.MINIMAP_PATH
 
+-- ── a table value in the `[Set]` line (debug-logging-§10) ─────────────────────────────────────
+
+local TEXT_MAX = 200   -- a longer value is cut
+
+local function scalar(v)
+    if type(v) == "number" and v % 1 ~= 0 then return ("%.2f"):format(v) end
+    return NS.SafeToString(v)
+end
+
+-- One entry of a keyed table: a set's member by its key alone, else `key=value`.
+local function entryText(k, v, inner)
+    if v == true then return scalar(k) end
+    return scalar(k) .. "=" .. inner(v)
+end
+
+-- A list's items in order ("Herb, Ore"; a color's four numbers), a set of ids in braces ("{2880}"),
+-- any other table as sorted key=value pairs. A nested table is braced.
+local function tableText(t, nested)
+    local function inner(v) return type(v) == "table" and tableText(v, true) or scalar(v) end
+    local parts, set = {}, next(t) == nil
+    if #t > 0 then
+        for i, v in ipairs(t) do parts[i] = inner(v) end
+    else
+        for k, v in pairs(t) do
+            set = set or v == true
+            parts[#parts + 1] = entryText(k, v, inner)
+        end
+        table.sort(parts)
+    end
+    local text = table.concat(parts, ", ")
+    if set or nested then text = "{" .. text .. "}" end
+    return text
+end
+
+-- The schema's `format`: nil (the library's own text) for anything but a table. The library calls it
+-- only while logging is on.
+local function valueText(_, value)
+    if type(value) ~= "table" then return nil end
+    local text = tableText(value)
+    return #text > TEXT_MAX and text:sub(1, TEXT_MAX) .. "..." or text
+end
+
 local S = SchemaLib:New({
     rows = NS.Schema,
     -- The composed Master-controls rows the host verbs write (options-ui-§1, route (a)).
@@ -205,6 +247,7 @@ local S = SchemaLib:New({
     end,
     debug        = function(tag, fmt, ...) NS.Debug(tag, fmt, ...) end,
     debugEnabled = function() return NS.State.debug == true end,
+    format       = valueText,
     print        = function(line) NS.Print(line) end,
     -- The minimap row survives every reset (launcher-§3, anti-pattern #83).
     resetExempt  = { [MINIMAP_PATH] = true },
