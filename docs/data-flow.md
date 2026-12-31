@@ -120,7 +120,8 @@ and unregistered by the stand-down.
   elementData)` on Retail's live ScrollUtil or `(frame, elementData)` on an older one; both are read.
   The stand-down unregisters it (`Compat.RemoveRowInitializer`, by owner) and the stand-up
   registers it again (slash-commands-§7); a registry that refuses keeps it, and it returns at once
-  while stood down. The list's `OnShow` hook has no undo and stays, gated. A header (no
+  while stood down. When the window first loads after a disable, the hook attaches the frames and
+  leaves the initializer to the stand-up (TC-40). The list's `OnShow` hook has no undo and stays, gated. A header (no
   `recipeInfo`), a linked or guild view, and every row while `list.pips` is off and the filter is
   off are left bare and unevaluated. A recipe the profession lists as not learned
   (`GetRecipeInfo().learned`) paints as "none": no pip, and dimmed under the filter, the same rule
@@ -193,7 +194,8 @@ and unregistered by the stand-down.
   changed recipe is repainted once on the next frame, however many callbacks arrived. Both hook
   bodies run under pcall (an error goes to the `[Badges]` debug line). The stand-down unregisters the
   `AllocationsModified` callback (`Compat.OffAllocationsModified`, by owner) and the stand-up
-  registers it again (slash-commands-§7); the `Init` post-hook has no undo, so it stays and returns
+  registers it again (slash-commands-§7), and a form found while stood down waits for that stand-up
+  too (TC-40); the `Init` post-hook has no undo, so it stays and returns
   at once while stood down. The refresh hides every badge, walks the
   slot pool (`EnumerateActive`, pcall-guarded, as is each slot's `GetReagentSlotSchematic`), and on
   each Basic slot sets the badge from `NS.Classify:Primary(item)`: `Gathered · <sub>` (then

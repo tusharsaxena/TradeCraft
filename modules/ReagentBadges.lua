@@ -468,7 +468,8 @@ end
 -- ── attaching ───────────────────────────────────────────────────────────────────────────────
 
 --- Hang on the SchematicForm: the Init post-hook, the AllocationsModified callback and the two
---- buttons. Once; true when attached.
+--- buttons. Once; true when attached. A window first opened after a disable lands here stood down: the
+--- callback is then left to the stand-up (slash-commands-§7).
 --- @return boolean
 function RB:Hook()
     if form then return true end
@@ -478,9 +479,11 @@ function RB:Hook()
         return false
     end
     form = f
-    allocHooked = Compat.OnAllocationsModified(f, onAllocations, RB)
-    if not allocHooked then
-        NS.Debug("Badges", "AllocationsModified unavailable: badges follow Init only")
+    if running() then
+        allocHooked = Compat.OnAllocationsModified(f, onAllocations, RB)
+        if not allocHooked then
+            NS.Debug("Badges", "AllocationsModified unavailable: badges follow Init only")
+        end
     end
     buildButtons()
     NS.SkinPaint(RB, recolor)

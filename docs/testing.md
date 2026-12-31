@@ -83,7 +83,8 @@ surface M3 to M8 added, the recipe list, badges, the Recipe tree (docked), bar, 
 shopping window, tracker and waypoint arrow, stood down with none of their entry points firing, and
 the row initializer and `AllocationsModified` callback unregistered by owner and registered again on
 the stand-up; and a twelfth, EllesmereUI's option untouched by a login or a profile change while disabled
-and written once on the enable, TC-28). The counts live in
+and written once on the enable, TC-28; and a thirteenth, a Professions window that first loads after the
+disable: neither callback registered, and one of each on the enable, TC-40). The counts live in
 [test-cases.md](test-cases.md) alone.
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.

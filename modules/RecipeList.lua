@@ -1159,19 +1159,22 @@ local function onListShow()
 end
 
 --- Hang on the open recipe list: the row initializer, the chip, the list's OnShow. Once; true when
---- attached. Called by Attach's EventUtil callback (and by Attach itself without EventUtil).
+--- attached. Called by Attach's EventUtil callback (and by Attach itself without EventUtil). That wait
+--- cannot be canceled, so a window first opened after a disable lands here stood down: the frames are
+--- attached and the row initializer is left to the stand-up (slash-commands-§7).
 --- @return boolean
 function RL:Hook()
     if box then return true end
     local l = NS.Compat.RecipeListFrame()
     local sb = l and l.ScrollBox
-    if type(sb) ~= "table" or not NS.Compat.AddRowInitializer(sb, onRowInit, RL) then
+    local on = running()
+    if type(sb) ~= "table" or (on and not NS.Compat.AddRowInitializer(sb, onRowInit, RL)) then
         NS.Debug("List", "recipe list not found: pips not attached")
         return false
     end
     box, list = sb, l
     readParts()
-    rowInitHooked = true
+    rowInitHooked = on
     buildChip()
     buildWatcher(l)
     arm()
@@ -1250,7 +1253,7 @@ end
 --- @return boolean, number
 function RL.MenuState() return menuHooked, menuOpened end
 
---- Whether the row initializer is registered (diagnostics).
+--- Whether the list was found and attached to (diagnostics); its row initializer is off while stood down.
 --- @return boolean
 function RL:IsAttached()
     return box ~= nil
