@@ -1056,6 +1056,22 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "DOCS:core/WaypointSetup.lua:who-loads-ForeverDB",
+      "asked_by": "docs",
+      "apply_in": "docs",
+      "kind": "docs",
+      "question": "May the header comment of core/WaypointSetup.lua be corrected, so that it says what loads ForeverDB (comment text only)?",
+      "evidence": "core/WaypointSetup.lua:6",
+      "before": "only while ForeverDB is already loaded (the tree or the reagent badges loaded it; a Spots read is a lookup, and the first lookup loads 12 MB)",
+      "after": "only while ForeverDB is already loaded (LibKa0s-ForeverDB-1.0's scheduler loads it, see modules/Classify.lua; a Spots read is a lookup, and a lookup made before that would load its 12 MB in the caller's frame)",
+      "recommendation": "Yes, together with DOCS:core/ForeverDBSetup.lua:first-reader, which is the same mistake. Nothing changes in game. Both touch Lua files, so one re-run of the release battery covers the two. The answer `leave` also clears it for this release.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
