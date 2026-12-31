@@ -161,6 +161,16 @@ local function tooltipRows()
         M.with(at, { disabledIf = M.unless("tooltip.enabled", true) }))
 end
 
+-- The toast's place in the toast library's shape: { point, relativePoint, x, y }, a client's anchor names.
+local ANCHORS = { TOPLEFT = true, TOP = true, TOPRIGHT = true, LEFT = true, CENTER = true, RIGHT = true,
+    BOTTOMLEFT = true, BOTTOM = true, BOTTOMRIGHT = true }
+local isOffset = NS.Settings.Checks.inRange(-100000, 100000)
+
+local function isToastPoint(v)
+    return type(v) == "table" and ANCHORS[v[1]] == true and ANCHORS[v[2]] == true
+        and isOffset(v[3]) and isOffset(v[4])
+end
+
 -- A tracker change repaints the list (its lock mark).
 local function trackerChanged() NS.Tracker.Refresh() end
 
@@ -174,6 +184,10 @@ local function shopRows()
     local tracker = { page = "shop", group = SHOP_TAB, subgroup = L["Tracker"], onChange = trackerChanged }
     M.bool("tracker.toast", P.tracker.toast, L["Say when a tracked craft is ready"],
         L["Show a message when your bags hold the mats for a tracked craft."], tracker)
+    local stays = L["How long the Ready to craft toast stays on screen."]
+    M.slider("tracker.toastDuration", P.tracker.toastDuration, 2, 30, 1, L["Toast duration (seconds)"], stays,
+        M.with(M.told(tracker, stays, L["Needs Say when a tracked craft is ready."]),
+            { validate = M.wholeIn(2, 30), disabledIf = M.unless("tracker.toast", true) }))
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
         L["Keep the tracker where it is. Unlock it to drag it by its title bar."], tracker)
     local inCombat = L["Hide the tracker in combat."]
@@ -196,6 +210,9 @@ local function shopRows()
         L["Whether the shopping list is folded to its title bar. The minimize mark on its title bar sets it."],
         { page = "shop", group = SHOP_TAB, skipRender = true,
           onChange = function() NS.ShoppingWindow.ApplyFold() end })
+    M.map("tracker.toastPoint", P.tracker.toastPoint, isToastPoint, L["Toast place"],
+        L["Where the Ready to craft toast shows. Drag it in test mode to set it."],
+        { page = "shop", group = SHOP_TAB, onChange = function() NS.TrackerToast.Refresh() end })
     M.bool("tracker.minimized", P.tracker.minimized, L["Minimize the tracker"],
         L["Whether the tracker is folded to its title band. The minimize mark on its title band sets it."],
         { page = "shop", group = SHOP_TAB, skipRender = true, onChange = trackerChanged })
@@ -223,7 +240,7 @@ local PAGES = {
     { key = "tooltip", title = L["Tooltips"],
       tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] },
     { key = "shop", title = L["Shopping and tracker"],
-      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, Hide in combat, Tracker opacity, the scale of each, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
+      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, the toast's duration and place, Lock the tracker, Hide in combat, Tracker opacity, the scale of each, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
 }
 
 -- The Mats bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,

@@ -163,3 +163,106 @@ test("tracker toast: hovering the card shows the made item's tooltip", function(
     toast:Clear()
     c.done()
 end)
+
+-- ── how long it stays and where (the 2026-12-30 settings review, D-3) ───────────────────────
+
+-- The last timer asked for while `fn` runs, in seconds: the card's countdown, started once it is drawn.
+local function delay(c, fn)
+    local got, real = {}, c.m.C_Timer.NewTimer
+    c.m.C_Timer.NewTimer = function(s, ...) got[#got + 1] = s return real(s, ...) end
+    fn()
+    c.m.C_Timer.NewTimer = real
+    return got[#got]
+end
+
+test("tracker toast: Toast duration is how long it stays, 8 seconds by default, 2 to 30, read as each one shows", function()
+    -- red under: no setting, another default than the library's 8, or a length read once when the toast is made
+    local c = setup()
+    local NS = c.NS
+    local row = NS.FindSchemaRow("tracker.toastDuration")
+    assertTrue(row ~= nil, "a schema row")
+    assertEqual(table.concat({ row.min, row.max, row.step, row.default }, ","), "2,30,1,8")
+    assertFalse(NS.SetByPath("tracker.toastDuration", 2.5), "whole seconds")
+    assertFalse(row.disabledIf(), "live while the toast is on")
+    NS.SetByPath("tracker.toast", false)
+    assertTrue(row.disabledIf(), "dimmed while it is off")
+    NS.SetByPath("tracker.toast", true)
+    local toast = NS.TrackerToast.Object()
+    assertEqual(delay(c, function() toast:Show({ recipeID = KIT, qty = 1 }, { key = KIT }) end), 8, "as before by default")
+    toast:Clear()
+    NS.SetByPath("tracker.toastDuration", 20)
+    assertEqual(delay(c, function() toast:Show({ recipeID = KIT, qty = 1 }, { key = KIT }) end), 20, "the next one stays 20")
+    toast:Clear()
+    c.done()
+end)
+
+-- The card's anchor, recorded from its SetPoint.
+local function anchorOf(f)
+    local a = {}
+    rawset(f, "SetPoint", function(_, p, _, rp, x, y) a.pt = table.concat({ p, rp, x, y }, ",") end)
+    rawset(f, "GetPoint", function() return "LEFT", nil, "LEFT", 40, 25 end)
+    return a
+end
+
+test("tracker toast: test mode drags it and saves the place; outside test mode it does not move; the page Defaults puts it back", function()
+    -- red under: the header's own claim without the code (the preview never moved), a place not saved, a
+    -- live toast that drags outside test mode, a saved place lost on a profile switch or by Reset position
+    local c = setup()
+    local NS = c.NS
+    local toast = NS.TrackerToast.Object()
+    toast:Show({ recipeID = KIT, qty = 1 }, { key = KIT })
+    local f = toast:FrameFor(KIT)
+    local at = anchorOf(f)
+    toast:Refresh()
+    assertEqual(at.pt, "TOP,TOP,0,-160", "where it always was")
+    local moved = 0
+    rawset(f, "StartMoving", function() moved = moved + 1 end)
+    f:__fire("OnDragStart", "LeftButton")
+    f:__fire("OnDragStop")
+    assertEqual(moved, 0, "it does not drag outside test mode")
+    NS.ToggleTestMode()
+    f:__fire("OnDragStart", "LeftButton")
+    assertEqual(moved, 1, "it drags in test mode")
+    f:__fire("OnDragStop")
+    assertEqual(table.concat(NS.GetSetting("tracker.toastPoint"), ","), "LEFT,LEFT,40,25", "its place is saved")
+    toast:Refresh()
+    assertEqual(at.pt, "LEFT,LEFT,40,25", "and used")
+    NS.MatsBar.ResetPosition()
+    assertEqual(NS.GetSetting("tracker.toastPoint")[1], "LEFT", "Reset position is the mats bar's")
+    toast:Show({ recipeID = KIT, qty = 1 }, { key = KIT })
+    NS.db:SetProfile("Other")
+    assertEqual(at.pt, "TOP,TOP,0,-160", "the other profile's own place, at once")
+    NS.SetByPath("tracker.toastPoint", { "LEFT", "LEFT", 1, 2 })
+    assertEqual(at.pt, "LEFT,LEFT,1,2")
+    assertFalse(NS.SetByPath("tracker.toastPoint", { "NOWHERE", "TOP", 0, 0 }), "a point the client has")
+    assertFalse(NS.SetByPath("tracker.toastPoint", { "TOP", "TOP", "0" }), "and two numbers")
+    NS.Helpers.RestoreDefaults("shop")
+    assertEqual(at.pt, "TOP,TOP,0,-160", "the page's Defaults puts it back")
+    NS.ToggleTestMode()
+    toast:Clear()
+    c.done()
+end)
+
+test("tracker toast: letting go of a drag is not a click", function()
+    -- red under: a live card dragged in test mode opening Professions as the button comes up
+    local c = setup()
+    local NS = c.NS
+    local s = spyClick(c)
+    local toast = NS.TrackerToast.Object()
+    toast:Show({ recipeID = KIT, qty = 1 }, { key = KIT })
+    local f = toast:FrameFor(KIT)
+    NS.ToggleTestMode()
+    f.tcModel = NS.TrackerToast.Model({ recipeID = KIT, qty = 1 })
+    f:__fire("OnMouseDown", "LeftButton")
+    f:__fire("OnDragStart", "LeftButton")
+    f:__fire("OnMouseUp", "LeftButton")
+    f:__fire("OnDragStop")
+    assertEqual(#s.opened, 0, "the drag opens nothing")
+    f:__fire("OnMouseDown", "LeftButton")
+    f:__fire("OnMouseUp", "LeftButton")
+    assertEqual(s.opened[1], KIT, "the next click does")
+    NS.ToggleTestMode()
+    s.restore()
+    toast:Clear()
+    c.done()
+end)

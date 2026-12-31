@@ -591,7 +591,7 @@ holdings are split by location and weighed through the player's *Locations* list
 live bar: the 2026-12-26 re-look's TS-1; with it off the bags-only sample, the away mats gone), each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
 sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper
 Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
-previews once (`Toast:Preview`, its line led by the test marker; the payload carries the sample's skill,
+previews once (`Toast:Preview`, its line led by the test marker; a left drag places it, `tracker.toastPoint`; the payload carries the sample's skill,
 120, read in place of the player's, so the card draws Yellow and a 70% skill-up on a character without
 Engineering: the 2026-12-26 re-look's TS-2); the recipe card's sample carries a Taught by row of three
 of the game's own engineering trainers, read from no live source and with no waypoint (TradeCraft#8), its

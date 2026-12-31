@@ -144,9 +144,12 @@ NS.defaults = {
         -- `minimized` on each (MIN-TC): the window folded to its title bar by its minimize mark, a row
         -- drawn by no control (the mark writes it), like the lock, in the profile. `scale` on each: the
         -- window's own size, 0.5 to 2 (docs/settings/2026-12-30/, D-1). `alpha`: the tracker's opacity, 0.1
-        -- to 1; `hideInCombat`: down for the fight (D-2).
+        -- to 1; `hideInCombat`: down for the fight (D-2). `toastDuration`: how long the
+        -- Ready to craft toast stays, in seconds; `toastPoint`: its place, in the toast library's shape and
+        -- at its own default, written by a drag in test mode (D-3).
         shop = { autoOpen = true, minimized = false, scale = 1 },
-        tracker = { toast = true, locked = false, minimized = false, scale = 1, alpha = 1, hideInCombat = false },
+        tracker = { toast = true, locked = false, minimized = false, scale = 1, alpha = 1, hideInCombat = false,
+                    toastDuration = 8, toastPoint = { "TOP", "TOP", 0, -160 } },
         -- A source's waypoint (the plan's M8; R8-TC3 folded the old `arrow` switch into this pick, schema
         -- 5; LibKa0s#141 moved it onto the library's shared list, schema 7): "auto" (TomTom's arrow,
         -- TradeCraft's when TomTom is not loaded), "tomtom" (the same, the player's explicit pick),

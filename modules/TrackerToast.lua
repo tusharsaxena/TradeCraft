@@ -18,6 +18,11 @@ local addonName, NS = ...
 -- click does nothing (its close mark and a right click close it). Hover shows the made
 -- item's game tooltip (NS.Tooltip.ShowItem); the library holds the countdown on hover. Right click
 -- and the close mark close it, as the library does.
+--
+-- HOW LONG AND WHERE (the 2026-12-30 settings review, D-3): `tracker.toastDuration` is read as each toast
+-- shows, and `tracker.toastPoint` is its place, in the library's shape { point, relativePoint, x, y } in
+-- the screen's units. Test mode alone lets a left drag move it, a live card as well as the preview, and
+-- the button coming up at a drag's end is no click. A profile change re-places it (TT.Refresh).
 
 NS.TrackerToast = NS.TrackerToast or {}
 local TT = NS.TrackerToast
@@ -149,8 +154,12 @@ local function onLeave(f)
     if NS.Tooltip and NS.Tooltip.HideItem then NS.Tooltip.HideItem(f) end
 end
 
+-- A press starts clean; a drag in it (test mode's) makes the button coming up no click.
+local function onMouseDown(f) f.tcDragged = nil end
+local function onDragStart(f) f.tcDragged = NS.IsTestMode() or nil end
+
 local function onMouseUp(f, button)
-    if button ~= "LeftButton" or not f.tcModel then return end
+    if button ~= "LeftButton" or not f.tcModel or f.tcDragged then return end
     TT.Click(f.tcModel)
 end
 
@@ -167,6 +176,8 @@ local function buildParts(f)
     text(f, "hint", "muted", f.detail, -2)
     f:HookScript("OnEnter", onEnter)
     f:HookScript("OnLeave", onLeave)
+    f:HookScript("OnMouseDown", onMouseDown)
+    f:HookScript("OnDragStart", onDragStart)
     f:HookScript("OnMouseUp", onMouseUp)
 end
 
@@ -213,7 +224,16 @@ function TT.Click(m)
 end
 
 toast = Toast and Toast:New({ owner = addonName, name = TRK.TOAST, width = TRK.TOAST_W, height = TRK.TOAST_H,
-    build = TT.Build })
+    build = TT.Build,
+    duration = function() return NS.GetSetting("tracker.toastDuration") end,
+    draggable = function() return NS.IsTestMode() end,
+    getPosition = function() return NS.GetSetting("tracker.toastPoint") end,
+    setPosition = function(pt) NS.SetByPath("tracker.toastPoint", pt or NS.defaults.profile.tracker.toastPoint) end })
+
+--- The toast placed again from the settings (its row's onChange, a profile change).
+function TT.Refresh()
+    if toast then toast:Refresh() end
+end
 
 --- The toast instance (LibKa0s-Toast-1.0), or nil without the library.
 function TT.Object() return toast end

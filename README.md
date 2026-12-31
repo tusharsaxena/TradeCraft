@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1114%2F1114_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1117%2F1117_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2505/637/tradecraft-showcase-webp.webp)
 
@@ -154,7 +154,7 @@ each following the skin until you change it.
 who sells one, the list opens beside them with the mats they sell already ticked. Untick any you
 don't want and click Buy. `/tc shop` opens it any time. **Add to tracker** puts the recipe on the
 tracker, a small window with a bar per mat, and a toast tells you once when you can craft it; click
-the toast to open the recipe. `/tc track` shows or hides the tracker. Both windows fold to their
+the toast to open the recipe, or drag it to its place in test mode. `/tc track` shows or hides the tracker. Both windows fold to their
 title bar with the minimize mark. At the auction house, Shift-click any item TradeCraft shows to
 search for it.
 

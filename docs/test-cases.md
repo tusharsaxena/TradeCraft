@@ -980,7 +980,7 @@ Total.
 - tracker: Tracker opacity is the list's alpha, 100% by default, 10% at the least, a change showing at once
 - tracker: Hide in combat takes the list down for the fight and brings it back; off, combat changes nothing
 
-### test_tracker_toast.lua (8)
+### test_tracker_toast.lua (11)
 
 - tracker toast: the card reads icon, quality name ×N, profession and skill, difficulty, chance and the click hint
 - tracker toast: a gray recipe says no skill-up; a partial chance reads as a percent
@@ -990,6 +990,9 @@ Total.
 - tracker toast: in combat the click waits (TreeNav's line) and the toast stays; a failed open says so
 - tracker toast: test mode's preview never opens anything on a left click (a left drag places it)
 - tracker toast: hovering the card shows the made item's tooltip
+- tracker toast: Toast duration is how long it stays, 8 seconds by default, 2 to 30, read as each one shows
+- tracker toast: test mode drags it and saves the place; outside test mode it does not move; the page Defaults puts it back
+- tracker toast: letting go of a drag is not a click
 
 ### test_minimize.lua (21)
 
@@ -1376,7 +1379,7 @@ Total.
 | test_shopping.lua | 37 |
 | test_shopping_window.lua | 27 |
 | test_tracker.lua | 32 |
-| test_tracker_toast.lua | 8 |
+| test_tracker_toast.lua | 11 |
 | test_minimize.lua | 21 |
 | test_window_scale.lua | 7 |
 | test_fade.lua | 16 |
@@ -1404,4 +1407,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1114** |
+| **Total** | **1117** |

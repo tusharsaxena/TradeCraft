@@ -26,13 +26,13 @@ free number in its theme, and a retired number is never reused.
 | PROFILE-1 | Profile | A profile switch re-applies the bar |
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
-| TEST-1..12 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10); the header's switch and Taught by in test mode (TEST-11); the sample recipe not learned in Used in too (TEST-12) |
+| TEST-1..13 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10); the header's switch and Taught by in test mode (TEST-11); the sample recipe not learned in Used in too (TEST-12); the toast dragged to its place (TEST-13) |
 | DIAG-1..7 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..7 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7) |
 | SHOP-1..20 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18); prices in coins here, in the item tooltip and in the Recipe tree (SHOP-19); its own scale (SHOP-20) |
-| TRACK-1..16 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13); its own scale (TRACK-14); its opacity (TRACK-15); hiding in combat (TRACK-16) |
+| TRACK-1..17 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13); its own scale (TRACK-14); its opacity (TRACK-15); hiding in combat (TRACK-16); how long the toast stays (TRACK-17) |
 | WAY-1..8 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6); a merged vein's nearest spawn (WAY-8) |
 | FADE-1..11 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7); Tool window scale (FADE-8); a composed row's tooltip says its default (FADE-9); the windows Tool window scale's tooltip names (FADE-10); the profession window chooser (FADE-11) |
 | PERF-1..10 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch; the load-time indexing notice in chat and its setting (PERF-10, LN-AD-TradeCraft) |
@@ -1416,6 +1416,12 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Bronze Tube card itself reads `Not learned`. Click Weak Flux → the same. Point at the row → its tooltip says Not learned and
   gives no number you can make. Click Copper Ore → Smelt Copper still reads `Known`. `/tc test` off. **Fail:** Bronze
   Tube reads `Known` anywhere, or a Lua error. Result:
+- **TEST-13. The toast is placed in test mode** (the 2026-12-30 settings review, D-3). `/tc test` with Say
+  when a tracked craft is ready on → drag the sample toast to a corner → it follows the pointer, opens nothing
+  when you let go and stays there. End test mode and make a tracked recipe ready → the live toast shows in
+  that corner. `/reload` → still there. General > Reset position → it does not move; Defaults on the Shopping
+  and tracker page → back under the top of the screen. **Fail:** a toast that will not drag, one that jumps
+  when it next shows, or a click fired by the drop. Result:
 
 ## Diagnostics
 
@@ -1703,6 +1709,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   in when it ends. Loot a tracked mat in a fight → it stays away. Close the tracker with its close mark, fight
   again → it does not come back after. Untick the box → it stays up in combat, as before. No blocked-action
   message. **Fail:** a tracker still up in the fight, or one that stays away after it. Result:
+- **TRACK-17. Toast duration and place** (the 2026-12-30 settings review, D-3). Set Shopping and tracker >
+  Tracker > Toast duration (seconds) to 3 and make a tracked recipe ready → the toast goes after about 3
+  seconds; at 20 it stays about 20, and holding the pointer over it still stops the countdown. Untick Say when
+  a tracked craft is ready → the slider dims. Outside test mode drag the toast → it does not move. **Fail:** a
+  toast that closes at 8 seconds whatever the slider says. Result:
 
 ## Waypoints
 
@@ -1921,6 +1932,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | BAR-56, BAR-18 | the settings review (D-8; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | BAR-56 is new and BAR-18 was reworded for the sixth tab and the grid's note, its Result cleared: the page's layout has only the headless suite behind it; each owes a sign-off |
 | TREE-38, SHOP-20, TRACK-14 | the settings review (D-1; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: a scaled window's place, its docked gap and its text have only the headless suite's frames behind them; each owes a sign-off |
 | TRACK-15, TRACK-16 | the settings review (D-2; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the opacity through a fade and the hide at the combat edge have only the headless suite behind them; each owes a sign-off |
+| TRACK-17, TEST-13 | the settings review (D-3; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the drag, the drop's click and the place kept over a reload have only the headless suite behind them; each owes a sign-off |
 
 ## Release load check
 

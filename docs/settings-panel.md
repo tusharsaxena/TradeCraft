@@ -11,7 +11,7 @@ login; each page body builds on its first show.
 | Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click, the scale), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
-| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open, the scale) and Tracker (the ready toast, the lock, hiding in combat, the scale and opacity) |
+| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open, the scale) and Tracker (the ready toast and how long it stays, the lock, hiding in combat, the scale and opacity) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows, and its tooltip names
@@ -277,7 +277,10 @@ click; none of them holds a curated list.
 - **Shopping and tracker** (tab, the page's only one):
   - *Shopping list*: Open at a vendor (`shop.autoOpen`), Shopping list scale (`shop.scale`, as Recipe
     tree scale).
-  - *Tracker*: Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
+  - *Tracker*: Say when a tracked craft is ready (`tracker.toast`), Toast duration
+    (seconds) (`tracker.toastDuration`, 2 to 30, 8, dimmed while the toast is off; its place,
+    `tracker.toastPoint`, is a drag in test mode, drawn by no control and put back by the page's Defaults;
+    D-3), Lock the tracker
     (`tracker.locked`), Hide in combat (`tracker.hideInCombat`, off: down at the combat edge, back
     after it, the player's own open or close untouched), Tracker scale (`tracker.scale`, as Recipe tree
     scale), Tracker opacity (`tracker.alpha`, 10% to 100%, 100%; D-2).
