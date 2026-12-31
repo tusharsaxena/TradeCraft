@@ -1,7 +1,8 @@
 local addonName, NS = ...
 -- settings/PageMatsBar.lua — the Mats bar page's rows and its two host tabs (the window redo's R5,
--- spec 8; laid out again by the settings rework, docs/settings-rework/2026-12-09/), out of
--- settings/Pages.lua, which builds the page. Five tabs, one per schema group:
+-- spec 8; laid out again by the settings rework, docs/settings-rework/2026-12-09/, and the settings
+-- review of 2026-12-30, docs/settings/2026-12-30/), out of settings/Pages.lua, which builds the page.
+-- Six tabs, one per schema group:
 --
 --   General  Show the mats bar (the page's switch, unheaded, options-ui-§7 and §14), then Visibility:
 --            when the bar shows (always, out of combat only, on hover), its combat and faded opacity,
@@ -12,10 +13,12 @@ local addonName, NS = ...
 --            flyout are hidden under the grid, the grid's sort under the bar (options-ui-§22)
 --   Look     backdrop and border (each on or off, a color with its Use the skin's color companion,
 --            the thickness) and Show header (TradeCraft#7), the flyout's own backdrop and border
---            (ML-03: a switch, then the same block over bar.fly*), the slots (the edge's color source, the shared slot look: a composed
---            Border block and background pair (ML-02), zoom, Show counts, labels, the category
---            accents), then the Bags count and the Account total, each a composed Font block and its
---            place (ML-01)
+--            (ML-03: a switch, then the same block over bar.fly*; a note in its place under the
+--            grid), the slots (the edge's color source, the shared slot look: a composed Border block
+--            and background pair (ML-02), zoom)
+--   Counts and names   Show counts and the gray 0, unheaded, the Bags count and the Account total,
+--            each a composed Font block and its place (ML-01), then the category names: their switch,
+--            text, place, size and accents
 --
 -- The border block (the bar's and the flyout's own, one writer) is written here, not composed by
 -- O.BorderGroup (options-ui-§16, anti-pattern #73):
@@ -45,6 +48,7 @@ local M = NS.Settings.RowMakers
 local Items = NS.Settings.MatsBarItems
 
 local GENERAL, LAYOUT, LOOK, ITEMS, ORDER_TAB = L["General"], L["Layout"], L["Look"], L["Items"], L["Order"]
+local COUNTS = L["Counts and names"]
 local VISIBILITY_SUB, BAR_SUB, FLYOUT_SUB = L["Visibility"], L["Bar"], L["Flyout"]
 local BORDER_SUB, SLOTS_SUB = L["Backdrop and border"], L["Slots"]
 local FLY_LOOK_SUB = FLYOUT_SUB   -- the Look tab's Flyout (ML-03): the same word, its own tab
@@ -249,6 +253,10 @@ local function flyLookRows(on)
         edge = L["Flyout border"],
         edgeTip = L["Draw an edge around the flyout. A skin with a border style of its own draws it while Border thickness is 0."],
     }, notOwnLook)
+    -- The grid hides the whole section, by a choice made on another tab: one line in its place says so
+    -- (options-ui-§22). Text, not a setting: no path, no value, nothing to reset.
+    M.add({ type = "note", page = on.page, group = on.group, subgroup = FLY_LOOK_SUB, shownWhen = GRID_ONLY,
+        text = L["The flyout settings are hidden while Layout is Grid (Mats bar > Layout)."] })
 end
 
 -- ── the counters (ML-01, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ─────────────
@@ -267,7 +275,7 @@ end
 -- drawn row to a locale key. With no library the composer is the hollow stub and only the place rows
 -- draw; the defaults still answer every read.
 
-local BAGS_SUB, TOTAL_SUB = L["Bags count"], L["Account total"]
+local BAGS_SUB, TOTAL_SUB, NAMES_SUB = L["Bags count"], L["Account total"], L["Category names"]
 local NUDGE = NS.Constants.MATS_BAR.NUDGE
 
 local FONT_LEAVES = { "font", "fontSize", "fontColor", "useClassColorFont", "fontFlags", "fontShadow",
@@ -406,10 +414,13 @@ local function slotRows(on)
     M.slider("bar.iconZoom", P.bar.iconZoom, 8, 25, 1, L["Icon zoom (%)"],
         L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge. 8% is the least."],
         M.with(slot, { validate = M.wholeIn(8, 25) }))
-    M.bool("bar.counts", P.bar.counts, L["Show counts"],
-        L["Write how many you hold on each icon, and the account total beside it while Count the whole account is on."], slot)
-    M.bool("bar.labels", P.bar.labels, L["Show category names"], L["Write each category's name by its icon."], slot)
-    local label = M.with(slot, { disabledIf = offOr(settingNot("bar.labels", true)) })
+end
+
+-- The category names: their switch, then what they say, where and how big, and the accents.
+local function nameRows(on)
+    local sub = M.with(on, { subgroup = NAMES_SUB })
+    M.bool("bar.labels", P.bar.labels, L["Show category names"], L["Write each category's name by its icon."], sub)
+    local label = M.with(sub, { disabledIf = offOr(settingNot("bar.labels", true)) })
     M.pick("bar.labelText", P.bar.labelText, M.choices{ "name", L["Category name"], "short", L["Short name"] },
         L["Label text"], L["The category's name in full, or a shorter form of the longer names."], label)
     M.pick("bar.labelPoint", P.bar.labelPoint, M.choices{ "below", L["Below the slot"], "above", L["Above the slot"] },
@@ -418,9 +429,8 @@ local function slotRows(on)
         L["The size of the category names, before the skin's HUD text size scales it."],
         M.with(label, { validate = M.wholeIn(6, 16) }))
     M.bool("bar.accents", P.bar.accents, L["Category accents"],
-        L["Write each category's name in its category's color."], slot)
+        L["Write each category's name in its category's color."], sub)
 end
-
 
 local POINTS = { "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
     "TOPLEFT", L["Top left"], "CENTER", L["Center"] }
@@ -443,18 +453,21 @@ end
 local function countsOff() return NS.GetSetting("bar.counts") ~= true end
 local function totalIdle() return countsOff() or not NS.MatsBar.AccountActive() end
 
-local function counterRows(look)
+-- Show counts and the gray 0, which touches both numbers, lead the tab unheaded; then one block each.
+local function counterRows(on)
     local countDim, totalDim = offOr(countsOff), offOr(totalIdle)
-    local bags = M.with(look, { subgroup = BAGS_SUB, disabledIf = countDim })
-    fontBlock(look, "bar.count", BAGS_SUB, countDim)
+    M.bool("bar.counts", P.bar.counts, L["Show counts"],
+        L["Write how many you hold on each icon, and the account total beside it while Count the whole account is on."], on)
+    M.bool("bar.awayGray", P.bar.awayGray, L["Gray a 0 held only elsewhere"],
+        L["Draws the bags count of a mat you hold only elsewhere (bank, mail, auctions or alts) in gray. Off, its 0 is in the count's own color; the icon is darkened either way."],
+        M.with(on, { disabledIf = totalDim }))
+    local bags = M.with(on, { subgroup = BAGS_SUB, disabledIf = countDim })
+    fontBlock(on, "bar.count", BAGS_SUB, countDim)
     M.pick("bar.countPoint", P.bar.countPoint, M.choices(POINTS), L["Count position"],
         L["Which corner of the icon the count sits in."], M.with(bags, { startsLine = true }))
     nudgeRows("bar.count", bags)
-    M.bool("bar.awayGray", P.bar.awayGray, L["Gray a 0 held only elsewhere"],
-        L["Draws the bags count of a mat you hold only elsewhere (bank, mail, auctions or alts) in gray. Off, its 0 is in the count's own color; the icon is darkened either way."],
-        M.with(bags, { startsLine = true, disabledIf = offOr(totalIdle) }))
-    local total = M.with(look, { subgroup = TOTAL_SUB, disabledIf = totalDim })
-    fontBlock(look, "bar.total", TOTAL_SUB, totalDim)
+    local total = M.with(on, { subgroup = TOTAL_SUB, disabledIf = totalDim })
+    fontBlock(on, "bar.total", TOTAL_SUB, totalDim)
     M.pick("bar.totalPoint", P.bar.totalPoint, M.choices(TOTAL_POINTS), L["Total position"],
         L["Where the account total sits on the icon. Under the count stacks it below the count as /total; Opposite the count takes the corner across from the count. Drawn while Count the whole account is on and Loot History or Syndicator answers."],
         M.with(total, { startsLine = true }))
@@ -507,13 +520,15 @@ local function rows()
         borderRows(look)
         flyLookRows(look)
         slotRows(look)
-        counterRows(look)
+        local counts = M.with(on, { group = COUNTS, disabledIf = offOr() })
+        counterRows(counts)
+        nameRows(counts)
         -- The Items tab's rows (settings/PageMatsBarItems.lua) and the category order: tables written
         -- whole through the seam, drawn by the page's own tabs, never by the flow engine.
         Items.Rows(M.with(on, { group = ITEMS, disabledIf = offOr() }))
     end)
     for _, row in ipairs(declared) do
-        if row.path ~= "bar.enabled" and row.type ~= "map" then needsBar(row) end
+        if row.path ~= "bar.enabled" and row.type ~= "map" and row.type ~= "note" then needsBar(row) end
         M.add(row)
     end
     M.map("bar.order", P.bar.order, isOrder, L["Category order"],

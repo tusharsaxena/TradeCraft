@@ -471,7 +471,7 @@ test("mats bar page: no note sits flush on the control under it, on any tab (Lib
         [L["No mats are hidden. Alt+click a mat on the bar to hide it."]] = true,
         [L["No mats are moved to another category."]] = true,
     }
-    for _, tab in ipairs({ L["General"], L["Layout"], L["Look"], L["Items"], L["Order"] }) do
+    for _, tab in ipairs({ L["General"], L["Layout"], L["Look"], L["Counts and names"], L["Items"], L["Order"] }) do
         E.renderTab(B, tab)
         local scroll = NS.Helpers.__panelFor("bar").scroll
         assertTrue(scroll ~= nil, tab .. ": the page's scroll")

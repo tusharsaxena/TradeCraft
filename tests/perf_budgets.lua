@@ -110,7 +110,8 @@ local CEIL = {
     -- the list once, its host, the pool's frame and eight rows (each a frame, a handle and an AceGUI box),
     -- and draws the Locations heading, Count the whole account, the help and the holder. Measured
     -- 2017272 bytes, 183 API calls, 34 frames, 149 widgets (from 1460500 / 139 / 7 / 135).
-    settingsItemsFirst = { bytes = 2057600, api = 186, frames = 34, widgets = 149 },
+    -- D-8 (docs/settings/2026-12-30/): the page's sixth tab, Counts and names, is one more tab button: 35.
+    settingsItemsFirst = { bytes = 2057600, api = 186, frames = 35, widgets = 149 },
     -- IR-R-TradeCraft (LibKa0s#161): the Order tab on the library's ReorderPool, its rows made once;
     -- measured 798730 bytes (the ceiling was 1251800 on ReorderList, rebuilt every render) and 45 frames (the
     -- pool's own frame over the host's, then each row's frame, handle and box), API 134.

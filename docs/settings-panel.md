@@ -9,7 +9,7 @@ login; each page body builds on its first show.
 | General | Master controls (for the mats bar, and the load-time indexing notice in chat), the skin, the Show window key binding |
 | Recipe list | Recipe list: the mats pips, the Have mats filter and the bank and alt counts |
 | Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
-| Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots, bags count, account total), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
+| Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
 | Shopping and tracker | Shopping and tracker: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
@@ -97,8 +97,8 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 
 ## Mats bar
 
-Five tabs (the window redo's R5, spec 8; the General tab since the settings rework), one per schema
-group; the rows and the two host tabs are `settings/PageMatsBar.lua`'s, the Items tab's
+Six tabs (the window redo's R5, spec 8; the General tab since the settings rework; Counts and names
+since the settings review of 2026-12-30, D-8), one per schema group; the rows and the two host tabs are `settings/PageMatsBar.lua`'s, the Items tab's
 `settings/PageMatsBarItems.lua`'s (R6, spec 9). Every row but Show the mats bar is dimmed while the bar
 is off, and its tooltip ends *Needs Show the mats bar.* on the General tab or *Needs Show the mats bar
 (Mats bar > General).* on the others (options-ui-§21, *Dependent rows*); the Items tab's editors carry
@@ -149,7 +149,8 @@ the same tail.
     dimmed meanwhile. The border block is written by hand, not composed by `O.BorderGroup` (a register
     row in docs/ARCHITECTURE.md). A color is dimmed while its switch is off.
   - *Flyout* (the look design's ML-03, [the design](superpowers/specs/2026-12-24-matsbar-look-design.md);
-    hidden under the grid, which has no flyout, options-ui-§22): Give the flyout its own backdrop and
+    hidden under the grid, which has no flyout, options-ui-§22, one note in its place saying so and
+    where Layout is picked): Give the flyout its own backdrop and
     border (`bar.flyOwnLook`, default off: the flyout shares the bar's), then the same hand-written
     block over `bar.fly*`: Flyout backdrop (`bar.flyBackdrop`), Backdrop color
     (`bar.flyBackdropColor`) with its Use class color and Use the skin's color, Flyout border
@@ -168,22 +169,19 @@ the same tail.
     composed by `O.ColorPair` (Background color `bar.slotBg` beside its Use class color, Use the
     skin's color `bar.slotBgFromSkin`, on by default: the skin's `tc.matsSlotBg`, clear, so no
     fill). While a fill shows, the icon is inset `C.MATS_BAR.BG_INSET` (2) pixels past any edge of
-    ours, at most a quarter of the slot, so the fill reads as a frame around opaque icons (ML-05). Then Icon zoom (%) (`bar.iconZoom`, 8 to 25 off each side: 8 is the library's `ICON_CROP`, the least, and a smaller stored value draws at 8), Show counts (`bar.counts`, both numbers),
-    Show category names (`bar.labels`),
-    Label text (`bar.labelText`: the name, or a short name for Elemental, Enchant and Leather), Label
-    position (`bar.labelPoint`: below or above the slot), Label size (`bar.labelSize`, 6 to 16, scaled
-    by the skin's HUD size), Category accents (`bar.accents`: each category's name in its family's
-    accent token, `tc.catHerb` ... `tc.catOther`).
+    ours, at most a quarter of the slot, so the fill reads as a frame around opaque icons (ML-05). Then Icon zoom (%) (`bar.iconZoom`, 8 to 25 off each side: 8 is the library's `ICON_CROP`, the least, and a smaller stored value draws at 8).
+- **Counts and names** (tab, out of Look and its Slots since D-8 of the 2026-12-30 settings review:
+  options-ui-§31 and §34).
+  - Show counts (`bar.counts`, both numbers) and Gray a 0 held only elsewhere (`bar.awayGray`, off: a
+    mat held only elsewhere draws its 0 in the count's own color, its icon still darkened; on, the
+    `tc.matsAway` gray of before; MS-01, [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md);
+    dimmed while Show counts is off or the account mode is inactive), unheaded.
   - *Bags count* (ML-01): the canonical Font block composed by `O.FontGroup` over `bar.count*` (Font,
     Font size (default 12), Font color beside its Use class color, Font flags, Font shadow, then Use
     the skin's font, Use the skin's color and Use the skin's shadow, all three on by default, so the
     count draws in the skin's HUD font and `hud.text` as before), then Count position
     (`bar.countPoint`: a corner or the center) and X offset (px) and Y offset (px) (`bar.countX`,
-    `bar.countY`, -20 to 20, on top of the 2 px inset; under Under the count they move the pair),
-    then Gray a 0 held only elsewhere (`bar.awayGray`, off: a mat held only elsewhere draws its 0 in
-    the count's own color, its icon still darkened; on, the `tc.matsAway` gray of before; MS-01,
-    [the design](superpowers/specs/2026-12-24-matsbar-stack-design.md); also dimmed while the account
-    mode is inactive). Dimmed while Show counts is off.
+    `bar.countY`, -20 to 20, on top of the 2 px inset; under Under the count they move the pair). Dimmed while Show counts is off.
   - *Account total* (ML-01): the same block over `bar.total*` (Font size default 10; the color
     follows the skin like the count's, so the total draws in the count's color), then Total position
     (`bar.totalPoint`: Under the count, the default since MS-01, which stacks the total as `/N`
@@ -192,6 +190,11 @@ the same tail.
     bare number; or a fixed corner, the center, the top or the bottom) and its X and Y offset
     (`bar.totalX`, `bar.totalY`; under Under the count, the second line's nudge off the count). Dimmed while Show counts is off or the account mode is inactive
     (Count the whole account off, or neither Loot History nor Syndicator answers).
+  - *Category names*: Show category names (`bar.labels`),
+    Label text (`bar.labelText`: the name, or a short name for Elemental, Enchant and Leather), Label
+    position (`bar.labelPoint`: below or above the slot), Label size (`bar.labelSize`, 6 to 16, scaled
+    by the skin's HUD size), Category accents (`bar.accents`: each category's name in its family's
+    accent token, `tc.catHerb` ... `tc.catOther`).
   The composed rows' labels and tooltips are this addon's enUS keys, passed to the composer.
 - **Items** (tab, the page's own render, `opts.tabs` keyed by the Items group; the window redo's R6,
   `settings/PageMatsBarItems.lua`):

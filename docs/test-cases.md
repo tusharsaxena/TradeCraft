@@ -633,7 +633,7 @@ Total.
 - prices: the sell price is nil for an uncached item or a raising read
 - prices: SourceText words a reagent's source with its price: gathered as AH coins, vendor never AH, test mode's sample with no Auctionator read (R8-TC1)
 
-### test_matsbar.lua (47)
+### test_matsbar.lua (49)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -663,10 +663,12 @@ Total.
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
-- mats bar settings: the page has General, Layout, Look, Items and Order tabs, and every new row is a schema row with a default
+- mats bar settings: the page has General, Layout, Look, Counts and names, Items and Order tabs, and every new row is a schema row with a default
 - mats bar settings: every row but Show the mats bar is dimmed while the bar is off; each layout's own rows switch with it
 - mats bar settings: Layout draws only the rows its layout uses, and the Scale mirror once after the last of Bar
 - mats bar settings: General leads with the unheaded switch, then Visibility; Look and Layout keep their subsections
+- mats bar settings: no section passes 12 rows, no tab 6 sections (options-ui-§34)
+- mats bar settings: under the grid, Look says why its flyout settings are gone (options-ui-§22)
 - mats bar settings: every row the bar's switch dims names it, with its location off the General tab
 - mats bar settings: the page's Defaults tooltip leads with the player's lists it resets
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
@@ -1350,7 +1352,7 @@ Total.
 | test_recipe_card_taught.lua | 13 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
-| test_matsbar.lua | 47 |
+| test_matsbar.lua | 49 |
 | test_matsbar_layout.lua | 20 |
 | test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
@@ -1389,4 +1391,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1103** |
+| **Total** | **1105** |

@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1103%2F1103_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1105%2F1105_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2505/637/tradecraft-showcase-webp.webp)
 
@@ -144,9 +144,9 @@ The two icons in the bar's header, one person for **Character** and a group for 
 between your bags alone and all of the above, in combat too. Account is grayed out without Loot
 History or Syndicator. **Show header** on the Look tab removes the header.
 
-The Mats bar page's Look tab styles both numbers (font, size, color, outline, shadow, position), the
-slots' border and background, and an optional flyout backdrop, each following the skin until you
-change it.
+On the Mats bar page, the Counts and names tab styles both numbers (font, size, color, outline,
+shadow, position), and the Look tab the slots' border and background and an optional flyout backdrop,
+each following the skin until you change it.
 
 ### The shopping list and tracker
 

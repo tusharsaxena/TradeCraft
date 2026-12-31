@@ -17,7 +17,7 @@ second, used-in tree window and the moves between the trees (retired in round 3)
 and [docs/superpowers/plans/2026-12-04-tradecraft-v0.2.0.md](superpowers/plans/2026-12-04-tradecraft-v0.2.0.md).
 The window redo after v0.2.0 (the Recipe tree at one width with Character Ledger header bands, a go
 column and the shop mark; the card in ItemTree's layout; no TradeCraft block on our own surfaces and
-two lines elsewhere; the tracker as a Ka0s HUD; the mats bar's Layout, Look, Items and Order tabs,
+two lines elsewhere; the tracker as a Ka0s HUD; the mats bar's Layout, Look, Counts and names, Items and Order tabs,
 its item resolver and its right-click menus) is
 [docs/superpowers/specs/2026-12-04-tradecraft-window-redo-design.md](superpowers/specs/2026-12-04-tradecraft-window-redo-design.md)
 and [docs/superpowers/plans/2026-12-04-tradecraft-window-redo.md](superpowers/plans/2026-12-04-tradecraft-window-redo.md).
@@ -128,7 +128,7 @@ Every surface the two designs name ships, in five layers:
   `settings/LocationList.lua`; the account-wide design of 2026-12-24); a header over either layout
   switches between the bags and the account (`NS.MatsBarHeader`, TradeCraft#7); deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
-  window redo's R6), laid out and painted by the Mats bar page's General, Layout and Look tabs (R5; the General tab
+  window redo's R6), laid out and painted by the Mats bar page's General, Layout, Look and Counts and names tabs (R5; the General tab
   since the settings rework, `docs/settings-rework/2026-12-09/`), and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`), every slot in ConsumableMaster's
   macro-bar look from the skin's HUD tokens (`NS.MatsBarSlot`, v0.2.0's M7) and its tooltip the

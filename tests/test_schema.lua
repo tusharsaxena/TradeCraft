@@ -7,8 +7,15 @@ test("schema: every row resolves against the defaults tree", function()
     assertEqual(NS.ValidateSchema(), 0)
 end)
 
+-- The settings: every row but the text ones (`type = "note"`, no path and no value).
+local function settingRows()
+    local out = {}
+    for _, row in ipairs(NS.Schema) do if row.type ~= "note" then out[#out + 1] = row end end
+    return out
+end
+
 test("schema: every row carries a group, a label and a desc (options-ui-§13)", function()
-    for _, row in ipairs(NS.Schema) do
+    for _, row in ipairs(settingRows()) do
         assertTrue(type(row.group) == "string", tostring(row.path) .. " has no group")
         assertTrue(type(row.label) == "string", tostring(row.path) .. " has no label")
         -- a function tooltip (LibKa0s#133) counts when it answers a non-empty string
@@ -20,7 +27,7 @@ end)
 
 test("schema: the Master controls come first, the mats bar's visibility and Test mode present", function()
     local paths = {}
-    for i, row in ipairs(NS.Schema) do paths[row.path] = i end
+    for i, row in ipairs(settingRows()) do paths[row.path] = i end
     assertEqual(paths.enabled, 1, "Enable Ka0s TradeCraft opens the General page")
     assertTrue(paths.visibility ~= nil, "the visibility row: the mats bar is a HUD")
     assertTrue(paths["state.testMode"] ~= nil, "Test mode row")
@@ -73,7 +80,7 @@ test("schema: every page the plan lists carries its rows, the pages in the plan'
     -- red under: a plan row missing from its page (M8 added `waypoint.arrow`; the settings rework moved
     -- it to tree), or a page out of order
     local pageOf, order, seen = {}, {}, {}
-    for _, row in ipairs(NS.Schema) do
+    for _, row in ipairs(settingRows()) do
         pageOf[row.path] = row.page
         if row.page and not seen[row.page] then
             seen[row.page] = true
@@ -189,7 +196,7 @@ test("schema: every schema row has defaults + enUS", function()
     local L = NS.L
     local libraryRow = {}
     for _, row in ipairs(NS.Schema) do if row.group == NS.Helpers.MASTER_GROUP then libraryRow[row] = true end end
-    for _, row in ipairs(NS.Schema) do
+    for _, row in ipairs(settingRows()) do
         local stored = type(row.get) ~= "function" and not row.sessionOnly and row.page ~= "profiles"
         if stored then
             assertTrue(row.default ~= nil, row.path .. " has a default")

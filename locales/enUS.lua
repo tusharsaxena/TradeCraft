@@ -126,6 +126,7 @@ L["Category"] = true
 L["Category accents"] = true
 L["Category for an item"] = true
 L["Category name"] = true
+L["Category names"] = true
 L["Category order"] = true
 L["Caught by fishing"] = true
 L["Center"] = true
@@ -217,6 +218,7 @@ L["The edge each icon wears. Solid is a flat edge; None draws no edge of ours, l
 L["The edge's color, drawn while Use class color and Use the skin's color are off. Read while Slot border color is The border color below."] = true
 L["The edge's width. 0 keeps the skin's 1 px. Not read while Use the skin's border is on."] = true
 L["The face this number is drawn in. Not read while Use the skin's font is on."] = true
+L["The flyout settings are hidden while Layout is Grid (Mats bar > Layout)."] = true
 L["The number's color, drawn while Use class color and Use the skin's color are off."] = true
 L["The number's size. While it is drawn in the skin's font, the skin's HUD text size scales it."] = true
 L["The order of the locations: each mat shows by the highest ticked location that holds it."] = true
@@ -687,6 +689,7 @@ L["Whether the Recipe tree comes back with the Professions window. Closing it se
 L["Count what your bank and your other characters hold, through Ka0s Loot History (recommended) or Syndicator. Without either, TradeCraft counts your bags alone. The counts reach the recipe list's pips, the Recipe tree's Have column and the shopping list."] = true
 L["Counting through Ka0s Loot History."] = true
 L["Counting through Syndicator."] = true
+L["Counts and names"] = true
 L["Total"] = true                  -- the recipe card's Cost total (round 5c: was Reagents)
 L["Vendor sell price"] = true
 L["Vendor profit"] = true          -- the recipe card's Profit / Loss, the row tooltip

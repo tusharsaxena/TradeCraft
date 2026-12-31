@@ -65,7 +65,7 @@ test("fade: the General page's Window tab carries the fade rows, after Master co
     local NS = T.enableAddon()
     local at, last = {}, {}
     for i, row in ipairs(NS.Schema) do
-        at[row.path] = i
+        if row.path then at[row.path] = i end   -- a note row has none
         if row.page == "general" then last[row.group or ""] = i end
     end
     for _, key in ipairs({ "fade", "fadeIn", "fadeOut" }) do

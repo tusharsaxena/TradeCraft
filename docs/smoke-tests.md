@@ -16,7 +16,7 @@ free number in its theme, and a retired number is never reused.
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..27 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20); one row a kind of node (CARD-21); a node's required skill from ForeverDB (CARD-22); Taught by for a trainer, a pattern, a known recipe, none recorded, and its waypoint (CARD-23..27) |
-| BAR-1..55 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46); the stacked counters, the count over "/total" (BAR-47); the header and its Character and Account switch: both layouts, a narrow bar, unlocked and Show header, the skins, the data addon, combat and a reload (BAR-48..53); the New category name save box, unsaved text through a redraw and a profile switch (BAR-54); the header's tooltips above their icons (BAR-55) |
+| BAR-1..56 | Mats bar | The switch, unlock and drag, visibility, scale and opacity; the bag scan, the flyout, the grid, the three clicks, the category order, the hidden mats, uncached items and combat, and where a slot's tooltip opens; the macro-bar look in two skins, the rows-of-four flyout, the slot's game item tooltip and the drag strip's title; the page's five tabs, grow and wrap, the flyout's settings, the backdrop, border and slot colors, and the Visibility block; Always show, Never show's add box, category moves and your own categories, the right-click menus; a slot click opens the Recipe tree's mat view (BAR-27); the Order tab note's gap (BAR-28); the page's Defaults asking first (BAR-29); Use class color on the backdrop and border (BAR-30); the account-wide mats bar: two numbers per slot, away dimmed, the priority order, the Locations list, the switch off, without Loot History, an alt's mail and auctions, the total's corner (BAR-33..40); the look settings: the total in the count's color, the counters' Font blocks and places, the shared slot border and background, the flyout's own backdrop and border, a skin switch (BAR-41..46); the stacked counters, the count over "/total" (BAR-47); the header and its Character and Account switch: both layouts, a narrow bar, unlocked and Show header, the skins, the data addon, combat and a reload (BAR-48..53); the New category name save box, unsaved text through a redraw and a profile switch (BAR-54); the header's tooltips above their icons (BAR-55); the numbers and names on their own tab (BAR-56) |
 | PROBE-1, PROBE-YIELD | Probe | `/tc probe`'s facts; the recipe yield check |
 | DATA-1..3 | Data core | The learned-recipe cache, a linked view left alone, the bag-update events |
 | ROWS-1..23 | Recipe list | The mats pips, their repaint, the Have mats chip and dim, a linked view, disable, beside SkillUpForever, the row's reagent tooltip (ROWS-7), the pip's difficulty color (ROWS-8); round 5b: the name's color and a pip on every row (ROWS-9), the tooltip everywhere, its skill bar and its side (ROWS-10), the profit on the row and in the one-width tooltip (ROWS-11); the bank and alt counts (ROWS-12); no client `[N]` after the name (ROWS-13), one pip size (ROWS-14), the tooltip clear of the side tabs (ROWS-15); the bank and alts row naming its source on hover (ROWS-16); a click selecting the recipe under the hover poll (ROWS-17); the X/Y prefix showing the row's tooltip and selecting on click (ROWS-18); every name in its color with no hover (ROWS-19); round 9: Add to shopping list and Add to tracker on the row's right-click menu (ROWS-20), and where it must not act (ROWS-21); stepping aside for EllesmereUI's profession restyle (ROWS-22) and the layout without it (ROWS-23) |
@@ -405,8 +405,9 @@ plan's M4, and CARD with its M5.
 - **BAR-17. The drag strip's title.** `/tc unlock` → the bar's drag strip reads `TradeCraft - Mats
   bar` (no "Ka0s"), and pointing at the strip shows the same title over "Drag to move the mats bar.";
   `/tc lock` hides it. Result: owner reported pass (2026-12-25)
-- **BAR-18. The Mats bar page's five tabs** (the window redo's R5; rewritten by the settings rework,
-  2026-12-09). Open Mats bar → the tabs read General, Layout, Look, Items and Order. General shows
+- **BAR-18. The Mats bar page's six tabs** (the window redo's R5; rewritten by the settings rework,
+  2026-12-09, and the settings review of 2026-12-30; five tabs passed on 2026-12-24). Open Mats bar →
+  the tabs read General, Layout, Look, Counts and names, Items and Order. General shows
   Show the mats bar alone at the top with no heading over it, then a Visibility block (When the bar
   shows, Combat opacity (%), Faded opacity (%) beside it on the next line, then Opacity). Layout shows a
   Bar block (Layout, Bar grows, Buttons before wrap (0 = never), Wrap grows, Icon size (px), Spacing
@@ -416,16 +417,16 @@ plan's M4, and CARD with its M5.
   Use the skin's color on the next line, Bar border alone, Border color beside its own Use class color
   with its Use the skin's color on the next line, Border thickness (px, 0 = the skin's)), Flyout (Give
   the flyout its own backdrop and border, then the same block for the flyout), Slots (Slot border
-  color, the Border block, the Background color pair, Icon zoom (%), Show counts, the label rows,
-  Category accents last), then Bags count and Account total (the look design, 2026-12-24: each a Font
-  block, then its position and X and Y offset). Moving Scale or Opacity here moves General's Master
+  color, the Border block, the Background color pair, Icon zoom (%)). Counts and names shows Show counts and Gray
+  a 0 held only elsewhere with no heading, then Bags count and Account total (each a Font block, then its
+  position and X and Y offset), then Category names (the switch, the label rows, Category accents last). Moving Scale or Opacity here moves General's Master
   controls slider too. Turn Show the mats bar off → every other row on every tab dims, and pointing at
   one on Layout says Needs Show the mats bar (Mats bar > General). Point at Defaults → its first
   sentence names Always show, Never show, the moved mats, My categories and the category order.
   Layout Grid → Buttons before wrap, Wrap grows and the whole Flyout block (its heading too) are gone,
   Sort the grid appears, and Scale is still drawn once, last on the tab; Layout Bar → they are back,
-  Sort the grid is gone, and Scale sits right after Padding (px); under Grid, Look's Flyout block is
-  gone too. Result: pass (owner, WoW Forever, 2026-12-24).
+  Sort the grid is gone, and Scale sits right after Padding (px); under Grid, Look's Flyout
+  block shows one line saying its settings are hidden and where Layout is picked. Result:
 - **BAR-19. Grow and wrap.** With five or more categories held: Bar grows Left → the first category
   is at the right end; Up and Down → one column, the first at the bottom or the top. Set Buttons
   before wrap (0 = never) to 2 → the bar breaks into lines of two, the next line below (Wrap grows Down) or above
@@ -584,7 +585,7 @@ plan's M4, and CARD with its M5.
   counts before the main opens a mailbox. Open the mailbox → the mail counts (in Mail, this
   character's). Take it → the total stays the same and the bags count rises, with no `/reload` (the
   bar follows Loot History's holdings change). Result: pass (owner, WoW Forever, 2026-12-24).
-- **BAR-40. The total's corner follows Count position** (the account-wide mats bar, MA-07; 2026-12-24 design). Mats bar > Look > Bags count > Count
+- **BAR-40. The total's corner follows Count position** (the account-wide mats bar, MA-07; 2026-12-24 design). Mats bar > Counts and names > Bags count > Count
   position (with Account total > Total position set to Opposite the count, the old default): Bottom right → the total at top right; Bottom left → top left; Top right → bottom
   right; Top left → bottom left; Center → the total along the top edge, centered. The two numbers never
   overlap, at Icon size 24 and at 64. Switch skins → the total stays in the count's color (the new skin's
@@ -596,7 +597,7 @@ plan's M4, and CARD with its M5.
   anywhere; the total is smaller (10 against the count's 12). The away `0` draws in the count's color
   too (not gray). Switch to every
   shipped skin → the two numbers change color together and always match. Result: pass (owner, WoW Forever, 2026-12-24).
-- **BAR-42. The counters' Font blocks** (the look design, ML-01). Mats bar > Look > Bags count: Font,
+- **BAR-42. The counters' Font blocks** (the look design, ML-01). Mats bar > Counts and names > Bags count: Font,
   Font size, Font color beside Use class color, Font flags, Font shadow, then Use the skin's font, Use
   the skin's color and Use the skin's shadow (all three ticked); then Count position and X offset (px)
   and Y offset (px). Account total has the same block, then Total position and its offsets. Untick
@@ -643,7 +644,7 @@ plan's M4, and CARD with its M5.
   dark red backdrop, Border thickness 3, a gold border → only the flyout changes; the bar keeps its own
   look. Untick Flyout backdrop → the flyout has no fill while the bar keeps its. Untick the switch →
   the flyout is back on the bar's look, the flyout's rows kept for next time. Layout Grid → the Look
-  tab's Flyout block is gone. With the switch on, under WoW Default with the flyout's thickness 0 → its tooltip border
+  tab's flyout rows are gone. With the switch on, under WoW Default with the flyout's thickness 0 → its tooltip border
   draws and Flyout border reads ticked and dimmed, as Bar border does. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-46. The look through a skin switch and a reload** (the look design, ML-01 to ML-03). With a
   picked counter face and color, a custom slot edge and fill, and the flyout's own look on, switch
@@ -658,7 +659,7 @@ plan's M4, and CARD with its M5.
   just above it in the larger font (12 against 10), both white under Ka0s Default. A mat held only
   elsewhere → its `0` is white too, its icon still darker (not gray). A mat whose bags hold all you own
   → `9` over `/9`, the second line still shown. The category buttons, the flyout and the grid all draw
-  the pair. Mats bar > Look > Account total > Total position reads Under the count; pick Opposite the
+  the pair. Mats bar > Counts and names > Account total > Total position reads Under the count; pick Opposite the
   count → the total moves to the top right as a bare number (no `/`); pick Bottom left → it sits there,
   bare; back to Under the count → the stack returns. Bags count > Count position Top right → the count
   in the top corner with `/total` under it; Center → the pair in the middle, the count over the total;
@@ -666,7 +667,7 @@ plan's M4, and CARD with its M5.
   on their icon and never overlap. Bags count X offset (px) 5 → the whole pair moves 5 px right;
   Account total Y offset (px) -3 → only the `/total` line moves down, the count staying where it was.
   Untick Count the whole account → each count sits alone in its corner, no `/` line; tick it again →
-  the stack returns without a `/reload`. Bags count > Gray a 0 held only elsewhere (unticked, dimmed
+  the stack returns without a `/reload`. Gray a 0 held only elsewhere, at the top of the tab (unticked, dimmed
   while the account mode is off) → tick it → the away `0`s turn gray, their icons unchanged; untick →
   white again. `/reload` → as left. No Lua error. Result: pass (owner, WoW Forever, 2026-12-24).
 - **BAR-48. The header in both layouts** (TradeCraft#7; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md)).
@@ -713,6 +714,11 @@ plan's M4, and CARD with its M5.
 - **BAR-55. The header's tooltips sit above their icons** (TC-32). Point at the person icon, then the group icon on
   the mats bar's header → each tooltip opens centered just above its icon, not beside the bar. With the bar at the top of
   the screen it opens below the icon instead. **Fail:** a tooltip beside the bar or over the icon. Result:
+- **BAR-56. The numbers and names on their own tab** (the 2026-12-30 settings review, D-8). Note a few
+  settings on Mats bar > Counts and names that you had changed before the update (a font size, a position,
+  Label text) → each still shows your value, and the bar looks as it did. Change Font size under Bags count,
+  then Label text under Category names → each shows on the bar at once. **Fail:** a value back at its default,
+  a heading with nothing under it, or a Lua error. Result:
 
 ## Mats tree
 
@@ -1885,6 +1891,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | FADE-11 | TC-30 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: the chooser's fade-in and fade-out have only the headless suite behind them; owes a sign-off |
 | BAR-55 | TC-32 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: the header icons' tooltips placed by the chrome rule have only the kit's fake screen behind them; owes a sign-off |
 | SHOP-19 | TS-6 of the 2026-12-14 test-sim re-look (2026-12-31, `docs/test-sim/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the coin icons in the item tooltip, the Recipe tree and the shopping list, and the Price column at 92 px, sized by a 6 px-a-digit rule, have only the headless suite behind them; owes a sign-off |
+| BAR-56, BAR-18 | the settings review (D-8; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | BAR-56 is new and BAR-18 was reworded for the sixth tab and the grid's note, its Result cleared: the page's layout has only the headless suite behind it; each owes a sign-off |
 
 ## Release load check
 
