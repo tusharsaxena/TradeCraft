@@ -1040,6 +1040,22 @@
       "answer": "yes, as recommended",
       "date": "2026-12-31",
       "applied": true
+    },
+    {
+      "id": "DOCS:core/ForeverDBSetup.lua:first-reader",
+      "asked_by": "checklist",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "May the header comment of core/ForeverDBSetup.lua be corrected, so that it says when ForeverDB really loads (comment text only)?",
+      "evidence": "core/ForeverDBSetup.lua:8",
+      "before": "The comment says the library's first lookup loads ForeverDB, that the Recipe tree is the first reader, on its first open, and never at login.",
+      "after": "The comment says the library's scheduler loads ForeverDB once a session, a few seconds after the loading screen and out of combat, or sooner when the Recipe tree, a reagent badge or a shopping list add asks (modules/Classify.lua, Classify.Schedule and Classify:RequestSources).",
+      "recommendation": "Yes. Nothing changes in game. It touches a Lua file, so the release battery (about a minute) has to run again after it. The answer `leave` also clears it for this release.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
