@@ -176,23 +176,73 @@ function TC.ShowQtyControls(parent, on)
     end
 end
 
+-- THE WINDOW SCALE (`tree.scale`, `shop.scale`, `tracker.scale`: docs/settings/2026-12-30/, D-1). A
+-- frame's own points and box are in its own scaled units, while every saved drop is in the screen's
+-- (UIParent's), so a window keeps its place while its size changes: ScreenPoint multiplies on the way
+-- out, PlaceAt divides on the way in. At scale 1 both are what they always were.
+
+local function scaleOf(frame)
+    local s = tonumber(frame:GetScale())
+    return s and s > 0 and s or 1
+end
+
+--- `v` of the screen's units in `frame`'s own.
+--- @param frame table
+--- @param v number
+--- @return number
+function TC.Unscaled(frame, v) return v / scaleOf(frame) end
+
+--- Give `frame` the scale its setting asks for. Answers whether it changed: its points are in its
+--- own units, so the caller places it again.
+--- @param frame table
+--- @param path string "tree.scale", "shop.scale" or "tracker.scale"
+--- @return boolean changed
+function TC.ApplyScale(frame, path)
+    local want = tonumber(NS.GetSetting(path)) or 1
+    if want == scaleOf(frame) then return false end
+    frame:SetScale(want)
+    return true
+end
+
+--- Anchor `frame` (its points cleared by the caller) at a saved point { point, relativePoint, x, y },
+--- against UIParent. `expandedH`, the expanded window's height in its own units, is given for a window
+--- folded to its title bar: it then stands by its top edge (TC.FoldPoint).
+--- @param frame table
+--- @param pt table
+--- @param expandedH number|nil
+function TC.PlaceAt(frame, pt, expandedH)
+    local s = scaleOf(frame)
+    if expandedH then pt = TC.FoldPoint(pt, expandedH * s) end
+    frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], (tonumber(pt[3]) or 0) / s, (tonumber(pt[4]) or 0) / s)
+end
+
+--- The window's top-left corner against the screen's bottom-left, as a saved point; nil with no box to
+--- read (a window not yet on screen).
+--- @param frame table
+--- @return table|nil { point, relativePoint, x, y }
+function TC.TopLeft(frame)
+    local left, top = tonumber(frame:GetLeft()), tonumber(frame:GetTop())
+    if not (left and top) then return nil end
+    local s = scaleOf(frame)
+    return { "TOPLEFT", "BOTTOMLEFT", left * s, top * s }
+end
+
 --- Where a dragged window was dropped, as the point its window saves and restores against UIParent:
 --- its own first anchor while that is against UIParent (or the screen), else its top-left against
 --- UIParent's bottom-left, so a window still anchored to another frame (the merchant) is saved
 --- where it stands. `byTop` (a window dropped while folded, TC-M6REV) always saves the top-left:
 --- the client re-anchors a drop by its nearest point, and a BOTTOM or CENTER point read off the
 --- folded frame would be restored against the expanded one's height (TC.FoldPoint), moving the
---- title bar. Nil with no anchor, or no box to read.
+--- title bar. In the screen's units (THE WINDOW SCALE). Nil with no anchor, or no box to read.
 --- @param frame table
 --- @param byTop boolean|nil
 --- @return table|nil { point, relativePoint, x, y }
 function TC.ScreenPoint(frame, byTop)
     local point, rel, relativePoint, x, y = frame:GetPoint(1)
     if not point then return nil end
-    if not byTop and (rel == nil or rel == UIParent) then return { point, relativePoint, x, y } end
-    local left, top = frame:GetLeft(), frame:GetTop()
-    if not (tonumber(left) and tonumber(top)) then return nil end
-    return { "TOPLEFT", "BOTTOMLEFT", left, top }
+    if byTop or not (rel == nil or rel == UIParent) then return TC.TopLeft(frame) end
+    local s = scaleOf(frame)
+    return { point, relativePoint, (tonumber(x) or 0) * s, (tonumber(y) or 0) * s }
 end
 
 -- ── the title bar ───────────────────────────────────────────────────────────────────────────

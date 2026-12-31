@@ -189,9 +189,8 @@ local function placeFloating(w)
     local pt = store and store.point
     if not (type(pt) == "table" and type(pt[1]) == "string") then pt = { "CENTER", "CENTER", 0, 0 } end
     local down = shownMinimized()
-    if down then pt = NS.TreeChrome.FoldPoint(pt, WIN.FLOAT_H) end
     frame:ClearAllPoints()
-    frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
+    NS.TreeChrome.PlaceAt(frame, pt, down and WIN.FLOAT_H or nil)
     frame:SetSize(w, down and chrome:FoldedHeight() or WIN.FLOAT_H)
     laidW = w
     frame:SetClampedToScreen(true)
@@ -214,7 +213,7 @@ function RT.DockX(skip)
 end
 
 local function placeDocked(w)
-    local x = RT.DockX()
+    local x = NS.TreeChrome.Unscaled(frame, RT.DockX())   -- the same gap on screen at any scale
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, 0)
     frame:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", x, 0)
@@ -239,6 +238,7 @@ local paintMarks   -- defined with the marks below
 -- Lay the window out for its placement, and the marks' faces for it.
 local function place()
     if not frame then return end
+    NS.TreeChrome.ApplyScale(frame, "tree.scale")   -- D-1: before the points, which are in its units
     placed = RT.Placement()
     local fold = shownFolded()
     laidFolded = fold
@@ -579,8 +579,8 @@ end
 -- has none to take, and keeps its point).
 local function keepTopLeft(f)
     local store = treeStore()
-    local left, top = tonumber(f:GetLeft()), tonumber(f:GetTop())
-    if store and left and top then store.point = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+    local pt = store and NS.TreeChrome.TopLeft(f)
+    if pt then store.point = pt end
 end
 
 --- Float the window where it is now (the docked title bar's drag, the dock mark): tree.point takes

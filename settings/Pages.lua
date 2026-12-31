@@ -54,6 +54,11 @@ local GENERAL = L["General"]
 -- The one tab of each page that has no switch, identity or acts, named for what it holds.
 local LIST_TAB, TREE_TAB, SHOP_TAB = L["Recipe list"], L["Recipe tree"], L["Shopping and tracker"]
 
+-- A window's own scale (docs/settings/2026-12-30/, D-1): 50% to 200% of the size it was built at.
+local function scaleRow(path, default, label, tip, at)
+    M.slider(path, default, 0.5, 2, 0.05, label, tip, M.told(at, tip))
+end
+
 local function listRows()
     local at = { page = "list", group = LIST_TAB, onChange = listChanged }
     M.bool("list.pips", P.list.pips, L["Show mats pips"],
@@ -98,6 +103,7 @@ local function treeRows()
         L["Keep the Recipe tree from moving: its title bar does not drag, so a docked tree does not tear off to float. The lock mark on its title bar also sets this."], window)
     M.bool("tree.altClick", P.tree.altClick, L["Alt+click opens the Recipe tree"],
         L["Alt+click an item link to open the Recipe tree on that item."], window)
+    scaleRow("tree.scale", P.tree.scale, L["Recipe tree scale"], L["Scales the Recipe tree window."], window)
     local shows = M.with(at, { subgroup = L["What it shows"] })
     M.slider("tree.depth", P.tree.depth, 1, 4, 1, L["Sub-recipe depth"],
         L["How many levels of sub-recipes the Recipe tree expands."], M.with(shows, { validate = M.wholeIn(1, 4) }))
@@ -159,14 +165,18 @@ end
 local function trackerChanged() NS.Tracker.Refresh() end
 
 local function shopRows()
+    local shopping = { page = "shop", group = SHOP_TAB, subgroup = L["Shopping list"] }
     M.bool("shop.autoOpen", P.shop.autoOpen, L["Open at a vendor"],
         L["Open the shopping list when you talk to a vendor who sells something on it."],
-        { page = "shop", group = SHOP_TAB, subgroup = L["Shopping list"] })
+        shopping)
+    scaleRow("shop.scale", P.shop.scale, L["Shopping list scale"], L["Scales the shopping list window."],
+        M.with(shopping, { onChange = function() NS.ShoppingWindow.ApplyScale() end }))
     local tracker = { page = "shop", group = SHOP_TAB, subgroup = L["Tracker"], onChange = trackerChanged }
     M.bool("tracker.toast", P.tracker.toast, L["Say when a tracked craft is ready"],
         L["Show a message when your bags hold the mats for a tracked craft."], tracker)
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
         L["Keep the tracker where it is. Unlock it to drag it by its title bar."], tracker)
+    scaleRow("tracker.scale", P.tracker.scale, L["Tracker scale"], L["Scales the tracker."], tracker)
     -- Whether the tracker is open (round 5): its close mark, the Recipe tree's tracker mark, `/tc
     -- track` and a new Track write it (modules/Tracker.lua, its one writer) into this character's
     -- store, so a reload keeps a closed tracker closed and no profile switch reaches it. A preference
@@ -207,7 +217,7 @@ local PAGES = {
     { key = "tooltip", title = L["Tooltips"],
       tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] },
     { key = "shop", title = L["Shopping and tracker"],
-      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
+      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, the scale of each, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
 }
 
 -- The Mats bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,

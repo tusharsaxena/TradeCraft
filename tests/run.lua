@@ -217,6 +217,8 @@ Kit.run{
         "test_tracker_toast",
         -- the stock minimize mark and its fold on the titled windows (MIN-TC)
         "test_minimize",
+        -- the three windows' own scale settings (the 2026-12-30 settings review, D-1)
+        "test_window_scale",
         -- the window fade (FF-2, LibKa0s#98): the Window tab and every window and display through the fader
         "test_fade",
         "test_probe",

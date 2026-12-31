@@ -65,7 +65,7 @@ In build order. One item is one commit, each with the gate green. *Commit* gives
 | Item | Decision | Findings | Ruling | Files | Test | Smoke row | Status | Commit |
 |---|---|---|---|---|---|---|---|---|
 | SET-07 | D-8 | SL-1, SL-2, SL-3 | move | `settings/PageMatsBar.lua` | `test_matsbar` | BAR-56, BAR-18 | done | `SETTINGS:move:bar/Look` |
-| SET-01 | D-1 | SC-1 | build | `modules/TreeChrome.lua`, `RecipeTree.lua`, `ShoppingWindow.lua`, `Tracker.lua`, `settings/Pages.lua` | `test_window_scale` | TREE-38, SHOP-20, TRACK-14 | waiting |  |
+| SET-01 | D-1 | SC-1 | build | `modules/TreeChrome.lua`, `RecipeTree.lua`, `ShoppingWindow.lua`, `Tracker.lua`, `settings/Pages.lua` | `test_window_scale` | TREE-38, SHOP-20, TRACK-14 | done | `SETTINGS:gap:modules/TreeChrome.lua:window-scale` |
 | SET-02 | D-2 | SC-2 | build | `modules/Tracker.lua`, `settings/Pages.lua` | `test_tracker` | TRACK-15, TRACK-16 | waiting |  |
 | SET-03 | D-3 | SC-3 | build | `modules/TrackerToast.lua`, `settings/Pages.lua` | `test_tracker_toast` | TRACK-17, TEST-13 | waiting |  |
 | SET-04 | D-4 | SC-4 | build | `modules/RecipeList.lua`, `settings/Pages.lua` | `test_recipe_list` | ROWS-24 | waiting |  |

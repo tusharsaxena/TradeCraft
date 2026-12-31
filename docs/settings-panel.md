@@ -8,10 +8,10 @@ login; each page body builds on its first show.
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar, and the load-time indexing notice in chat), the skin, the Show window key binding |
 | Recipe list | Recipe list: the mats pips, the Have mats filter and the bank and alt counts |
-| Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
+| Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click, the scale), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
-| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open) and Tracker (the ready toast and lock) |
+| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open, the scale) and Tracker (the ready toast, the lock, the scale) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows, and its tooltip names
@@ -76,7 +76,8 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
   - *Window*: Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn), Dock
     beside the Professions window (`tree.dock`; the dock mark and dragging the docked title bar also
     set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets it), Alt+click opens the
-    Recipe tree (`tree.altClick`).
+    Recipe tree (`tree.altClick`), Recipe tree scale (`tree.scale`, 0.5 to 2 in 0.05 steps, 1: the
+    window's own size, docked or floating; the 2026-12-30 settings review, D-1).
   - *What it shows*: Sub-recipe depth (`tree.depth`, 1 to 4; the Recipe tree's display only, the
     shopping list always reads every level), Show predicted yield (`tree.showPredicted`).
   - *Sources*: Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never), Show
@@ -274,9 +275,10 @@ click; none of them holds a curated list.
 ## Shopping and tracker
 
 - **Shopping and tracker** (tab, the page's only one):
-  - *Shopping list*: Open at a vendor (`shop.autoOpen`).
+  - *Shopping list*: Open at a vendor (`shop.autoOpen`), Shopping list scale (`shop.scale`, as Recipe
+    tree scale).
   - *Tracker*: Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
-    (`tracker.locked`).
+    (`tracker.locked`), Tracker scale (`tracker.scale`, as Recipe tree scale).
   - `char.trackerOpen` (round 5: whether the tracker shows) is a char-scope row drawn by no control
     (`skipRender`), declared last with no subsection: the tracker's close mark, the Recipe tree's
     tracker mark and `/tc track` write it, for this character, and the page's Defaults resets it.

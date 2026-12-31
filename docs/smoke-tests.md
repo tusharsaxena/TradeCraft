@@ -12,7 +12,7 @@ free number in its theme, and a retired number is never reused.
 |---|---|---|
 | INSTALL-1..3 | Install | Load on Forever, absent on Retail, the first-run skin picker |
 | SLASH-1..2 | Slash | `/tc` and `/tradecraft`, help, the bare command |
-| TREE-1..37 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33); minimize while floating, Hide details / Show details (TREE-34); round 9: the Add to buttons' names and widths (TREE-35) |
+| TREE-1..38 | Recipe tree | Toggle, the key binding, the item opener, the title-bar marks (TREE-5, the collapse tab, retired); beside other addons' side tabs, nodes and sources, the footer, the first-open ForeverDB_Full load and combat, Alt+click, uncached items and disable, the window's strata; the button and opening with every Professions window, drag to float and the dock mark, docked clear of side tabs and pushed panels, the binding with Professions closed and the lock mark, Escape with both windows open; the Ka0s chrome: the title band and marks, the column header and rows, the row tooltips, the Footer; a reagent row's game item tooltip (TREE-22); the window redo: one width, the header bands, the shop mark (TREE-23..25); the reopen tab (TREE-26); round 3: 820 px with the separated right pane, the fold mark (TREE-27, TREE-28); round 4: the right pane on the window's fill, the rows' hover and selection (TREE-29, TREE-30); round 5: the side tab in the host's art (TREE-26), the tracker mark (TREE-32); the bank and alt chip and Fetch (TREE-33); minimize while floating, Hide details / Show details (TREE-34); round 9: the Add to buttons' names and widths (TREE-35); its own scale, floating, docked and minimized (TREE-38) |
 | MATS-1..5 | Mats tree (retired) | All five retired in round 3 R4 with the window; CARD-12 and BAR-27 cover its job |
 | NAV-1..7 | A row's moves | Ctrl-click shows where it's used, Shift-click links, the row menu, Show in Professions then a craft with no taint (NAV-1 and NAV-7, the ↗, retired in round 4; NAV-5 retired) |
 | CARD-1..27 | Recipe card | The probe's recipe-info fields, the sections and the skill bar, the skill-up chance in its band color, no Use section (round 5c), a gathered reagent's line, the cost table in coins with and without Auctionator, the reagent card's header, Sources and Used in tabs and waypoint, the bar against ItemTree's; round 3: the card beside ItemTree's, the icon header on both cards, the Sources tab, the Used in tab; round 4: the card's bands and stripes, the icon's tooltip, the slim pin (CARD-13..15); round 5d: the tooltips (CARD-16), the list's scroll bar (CARD-17); round 8: the Cost rows' AH source (CARD-18), the reagent header's two lines (CARD-19) and its rise (CARD-20); one row a kind of node (CARD-21); a node's required skill from ForeverDB (CARD-22); Taught by for a trainer, a pattern, a known recipe, none recorded, and its waypoint (CARD-23..27) |
@@ -31,8 +31,8 @@ free number in its theme, and a retired number is never reused.
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..7 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7) |
-| SHOP-1..19 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18); prices in coins here, in the item tooltip and in the Recipe tree (SHOP-19) |
-| TRACK-1..13 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13) |
+| SHOP-1..20 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18); prices in coins here, in the item tooltip and in the Recipe tree (SHOP-19); its own scale (SHOP-20) |
+| TRACK-1..14 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13); its own scale (TRACK-14) |
 | WAY-1..8 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6); a merged vein's nearest spawn (WAY-8) |
 | FADE-1..11 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7); Tool window scale (FADE-8); a composed row's tooltip says its default (FADE-9); the windows Tool window scale's tooltip names (FADE-10); the profession window chooser (FADE-11) |
 | PERF-1..10 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch; the load-time indexing notice in chat and its setting (PERF-10, LN-AD-TradeCraft) |
@@ -319,6 +319,14 @@ plan's M4, and CARD with its M5.
   and minimize the floating Recipe tree and the shopping list → the `TEST` word sits at the title bar's
   left and the title follows it, neither cut nor overlapping a mark. End test mode → the titles are back
   as they were. Try a second skin. Result: owner reported pass (2026-12-25)
+- **TREE-38. Recipe tree scale** (the 2026-12-30 settings review, D-1). With the Recipe tree floating at the
+  side of the screen, drag Recipe tree > Window > Recipe tree scale to 1.5 → the whole window grows from the
+  spot where it stands, its text, icons and marks with it, and the mats bar and the other windows do not. Drag
+  the window to another spot, close it and open it → it is where you dropped it. Set 0.6 → it shrinks, still
+  readable. Dock it beside the Professions window → it starts just right of it with the same small gap as at
+  1, and stands as tall. Minimize it while floating → the title bar stays at the window's top edge. Defaults
+  on the page → 1. **Fail:** a window that jumps, a gap or an overlap beside the Professions window, or a cut
+  row at the bottom. Result:
 
 ## Mats bar
 
@@ -1608,6 +1616,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   → so does each vendor's line. Open the Recipe tree on a recipe that needs that mat → the Footer's `To buy` amount is in
   coins. `/tc test` → the samples are in coins too. **Fail:** a price in letters, a cut price, or a blank box
   where an icon should be. Result:
+- **SHOP-20. Shopping list scale** (the 2026-12-30 settings review, D-1). `/tc shop`, then drag Shopping and
+  tracker > Shopping list > Shopping list scale to 1.5 and to 0.6 → only the shopping list changes size, from
+  where you last dropped it. Drop it elsewhere, close and open it → it is there. Open it beside a merchant at
+  1.5 → it stands just right of the merchant's window and Buy works. **Fail:** a window that jumps when it
+  opens, or rows cut at the bottom. Result:
 
 ## Tracker
 
@@ -1676,6 +1689,10 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Auctionator searches it (no "Open the chat box" line). Close the AH, open chat and Shift-click a
   tracker mat row → its link goes to chat. A plain click on a mat row does nothing. Note which AH
   window WoW Forever shows (the modern search bar or the old Browse tab). Result: pass (owner-marked 2026-12-18)
+- **TRACK-14. Tracker scale** (the 2026-12-30 settings review, D-1). Track a recipe, then drag Shopping and
+  tracker > Tracker > Tracker scale to 1.5 and to 0.6 → only the tracker changes size, from where you last
+  dropped it. Drop it elsewhere and `/reload` → it is there, at the same size. Minimize it → its title band
+  stays at the top edge. **Fail:** a list that jumps, or a title under its marks. Result:
 
 ## Waypoints
 
@@ -1892,6 +1909,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | BAR-55 | TC-32 (2026-12-31, `docs/audits/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: the header icons' tooltips placed by the chrome rule have only the kit's fake screen behind them; owes a sign-off |
 | SHOP-19 | TS-6 of the 2026-12-14 test-sim re-look (2026-12-31, `docs/test-sim/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the coin icons in the item tooltip, the Recipe tree and the shopping list, and the Price column at 92 px, sized by a 6 px-a-digit rule, have only the headless suite behind them; owes a sign-off |
 | BAR-56, BAR-18 | the settings review (D-8; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | BAR-56 is new and BAR-18 was reworded for the sixth tab and the grid's note, its Result cleared: the page's layout has only the headless suite behind it; each owes a sign-off |
+| TREE-38, SHOP-20, TRACK-14 | the settings review (D-1; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: a scaled window's place, its docked gap and its text have only the headless suite's frames behind them; each owes a sign-off |
 
 ## Release load check
 

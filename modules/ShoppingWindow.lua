@@ -535,8 +535,7 @@ local function place()
         return
     end
     if not (type(pt) == "table" and type(pt[1]) == "string") then pt = { "CENTER", "CENTER", 0, 0 } end
-    if chrome:IsFolded() then pt = NS.TreeChrome.FoldPoint(pt, height(laidCount)) end
-    frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
+    NS.TreeChrome.PlaceAt(frame, pt, chrome:IsFolded() and height(laidCount) or nil)
 end
 
 local function lay(list)
@@ -570,6 +569,7 @@ function SW.Show(a, b)
     local open = not SW.IsShown()
     local timer = NS.OpenTimer(open and "Shopping list open" or "Shopping list show", open and "open" or "transition")
     if not frame then build() end
+    NS.TreeChrome.ApplyScale(frame, "shop.scale")   -- D-1: before place()
     lay(entries(matches))
     place()   -- after the rows: a folded window stands by the top its rows give it
     NS.FadeShow(frame)   -- FF-2: fades in, or reverses a fade-out under way
@@ -599,6 +599,12 @@ function SW.ApplyFold()
     if not chrome then return end
     chrome:ApplyFold()
     setHeight()
+end
+
+--- Scale the window for `shop.scale` (the row's onChange, a profile switch), kept where it stands: beside
+--- the merchant, or at the player's drop. A no-op before the window exists.
+function SW.ApplyScale()
+    if frame and NS.TreeChrome.ApplyScale(frame, "shop.scale") then place() end
 end
 
 --- Whether the window is folded to its title bar (`shop.minimized`, MIN-TC).

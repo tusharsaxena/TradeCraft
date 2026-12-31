@@ -1013,6 +1013,16 @@ Total.
 - minimize: a window dropped expanded still saves the point the client gave it
 - minimize: every minimized row is a profile bool drawn by no control, default false
 
+### test_window_scale.lua (7)
+
+- window scale: three settings, 0.5 to 2 in steps of 0.05, 1 by default, each beside its window's rows
+- window scale: a change reaches the open window at once and keeps the place it was dropped at
+- window scale: a drop of a scaled window saves the screen's units
+- window scale: folding the scaled tree's details keeps its corner where it stands
+- window scale: a scaled window folded to its title bar stands by the top it had expanded
+- window scale: the docked tree keeps its gap from the Professions window at any scale
+- window scale: a profile switch brings each window to the new profile's scale
+
 ### test_fade.lua (16)
 
 - fade: the General page's Window tab carries the fade rows, after Master controls and before the skin
@@ -1366,6 +1376,7 @@ Total.
 | test_tracker.lua | 30 |
 | test_tracker_toast.lua | 8 |
 | test_minimize.lua | 21 |
+| test_window_scale.lua | 7 |
 | test_fade.lua | 16 |
 | test_probe.lua | 8 |
 | test_test_mode.lua | 35 |
@@ -1391,4 +1402,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1105** |
+| **Total** | **1112** |

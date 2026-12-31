@@ -193,6 +193,7 @@ local function reloadProfile()
     NS.RecipeList:Repaint()
     NS.Waypoint:ApplySettings()
     NS.Tracker.Refresh()        -- its lock mark reads tracker.locked from the new profile
+    NS.ShoppingWindow.ApplyScale()  -- shop.scale from the new profile, before the fold's height (D-1)
     NS.ShoppingWindow.ApplyFold()   -- shop.minimized from the new profile (MIN-TC)
     NS.ProfessionChoice.ProfileChanged()   -- the new profile's profession.owner written back (R9-TC4)
     if NS.Helpers and NS.Helpers.RefreshAllPanels then NS.Helpers.RefreshAllPanels() end

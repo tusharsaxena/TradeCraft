@@ -186,9 +186,8 @@ local function applyPoint()
     local ch = charStore()
     local pt = ch and ch.trackerPoint
     if not (type(pt) == "table" and type(pt[1]) == "string") then pt = { "RIGHT", "RIGHT", -80, 80 } end
-    if frame.chrome:IsFolded() then pt = NS.TreeChrome.FoldPoint(pt, laidH) end
     frame:ClearAllPoints()
-    frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
+    NS.TreeChrome.PlaceAt(frame, pt, frame.chrome:IsFolded() and laidH or nil)
 end
 
 -- The lock mark's art and its tooltip (what a click does), from the `tracker.locked` row: the mark
@@ -464,7 +463,9 @@ function TR.Refresh()
     paintLock()
     frame.chrome:ApplyFold()
     lay()
-    if first then applyPoint() end   -- after the rows: a folded list stands by the top they give it
+    -- D-1: a new scale places the list again, its points being in its own units
+    local scaled = NS.TreeChrome.ApplyScale(frame, "tracker.scale")
+    if first or scaled then applyPoint() end   -- after the rows: a folded list stands by the top they give it
     NS.FadeShow(frame)   -- FF-2: fades in, or reverses a fade-out under way
     if frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
     if timer then timer:Done() end

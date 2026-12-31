@@ -63,6 +63,7 @@ TradeCraftDB
                                  --   the lock mark and the row write it
                 minimized = false,  -- MIN-TC: the floating tree folded to its title bar; a bool row
                                  --   with skipRender, written by the minimize mark (RT.Minimize)
+                scale = 1,       -- the window's own size (0.5 .. 2; the settings review, D-1)
                 -- drag-only, no default: point (the floating placement's drop point); the retired
                 --   used-in window's matsPoint is dropped by the 2 -> 3 step (round 3 R4) }
     bar     = { -- General tab (enabled, unheaded) and Layout tab, Bar (the window redo's R5; the settings
@@ -150,9 +151,11 @@ TradeCraftDB
                                       -- their priority: a mat ranks by the first ticked one holding it
                 -- drag-only, no default: point }
     tooltip = { enabled = true, shiftDetail = true }
-    shop    = { autoOpen = true, minimized = false }   -- minimized (MIN-TC): folded to its title bar
+    shop    = { autoOpen = true, minimized = false,    -- minimized (MIN-TC): folded to its title bar
+                scale = 1 }                            -- the window's own size (0.5 .. 2)
     tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
-                minimized = false }                    -- minimized (MIN-TC): folded to its title band
+                minimized = false,                     -- minimized (MIN-TC): folded to its title band
+                scale = 1 }                            -- the list's own size (0.5 .. 2)
     waypoint = { provider = "auto" }              -- "auto" | "tomtom" | "arrow" | "chat" (LibKa0s#141; was "tomtom")
     general = { fade = true, fadeIn = 0.2, fadeOut = 0.2,    -- General > Window (FF-2): the window fade
                 toolScale = 1 }                       -- the library's own windows' size (LibKa0s#167)
@@ -327,7 +330,9 @@ char keys: no step. `tree.minimized`, `shop.minimized` and `tracker.minimized` (
 with a false default: no step, and every existing profile starts expanded. `general.fade`,
 `general.fadeIn` and `general.fadeOut` (FF-2, the General > Window tab, LibKa0s#98) are new keys under
 a new `general` table, AceDB filling their defaults: no step. `general.toolScale` (LibKa0s#167) is a
-new key with a default of 1: no step.
+new key with a default of 1: no step. The settings review of 2026-12-30 (`docs/settings/2026-12-30/`)
+adds new keys that start at what the addon did before, so none needs a step: `tree.scale`, `shop.scale`
+and `tracker.scale` (1).
 
 4 → 5 (owner feedback round 8, R8-TC3, every stored profile): the `waypoint.arrow` switch is folded
 into the `waypoint.provider` pick. A stored `false` (the arrow off, a chat line instead) becomes

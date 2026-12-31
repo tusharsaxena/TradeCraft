@@ -5,7 +5,7 @@
 <br>
 [![License](https://img.shields.io/badge/License-MIT-orange)](LICENSE)
 [![Standard](https://img.shields.io/badge/Ka0s-WoW_Addon_Standard-yellow)](https://github.com/tusharsaxena/WowAddonStandards)
-[![Tests](https://img.shields.io/badge/Tests-1105%2F1105_passing-green)](docs/automated-tests/RESULTS.md)
+[![Tests](https://img.shields.io/badge/Tests-1112%2F1112_passing-green)](docs/automated-tests/RESULTS.md)
 
 ![TradeCraft: What a recipe needs, where to get it, and how much you carry](https://media.forgecdn.net/attachments/2505/637/tradecraft-showcase-webp.webp)
 
@@ -172,7 +172,7 @@ turns the addon, the mats bar, its lock, test mode and the Recipe tree on and of
 skin picker. `/tc disable` switches the whole addon off until `/tc enable`.
 
 Windows and the mats bar fade in and out; the General page's Window tab sets the fade or turns it
-off.
+off. The Recipe tree, the shopping list and the tracker each have their own scale on their pages.
 
 Everything else is on the addon's page under Settings → AddOns, which `/tc` (or `/tc config`) opens, and
 `/tc help` (or `/tradecraft help`) lists every command.
