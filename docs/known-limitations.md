@@ -211,7 +211,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   about 20 `CreateColor` calls (none before) from `NS.Compat.SetGradient` re-applying the skill bar's
   gloss (`graded` in `modules/TreeCardBar.lua`). The caching has not landed (checked 2026-12-13): the bar
   still repaints its gloss for every new card model, and the font resolution still reads `GetLocale`
-  for every font it sets. The last record, `docs/automated-tests/20261226-113229/`, has
+  for every font it sets. The last record, `docs/automated-tests/20270101-035944/`, has
   `treeRefreshOff` at 108 and `treeBuild4Off` at 90 calls per iteration. The fix is still open: paint
   the bar's gloss and the icon header and card list fonts when built and on a skin switch (the
   `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile `treeRefresh` and
