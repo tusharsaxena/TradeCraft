@@ -84,7 +84,8 @@ shopping window, tracker and waypoint arrow, stood down with none of their entry
 the row initializer and `AllocationsModified` callback unregistered by owner and registered again on
 the stand-up; and a twelfth, EllesmereUI's option untouched by a login or a profile change while disabled
 and written once on the enable, TC-28; and a thirteenth, a Professions window that first loads after the
-disable: neither callback registered, and one of each on the enable, TC-40). The counts live in
+disable: neither callback registered, no debug timer started with logging on (TC-41), and one of each
+on the enable, TC-40). The counts live in
 [test-cases.md](test-cases.md) alone.
 
 Several kit suites read `git ls-files`, so a new file must be staged before it is checked.
