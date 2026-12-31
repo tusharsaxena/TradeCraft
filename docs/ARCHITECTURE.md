@@ -284,11 +284,11 @@ Frozen and generated material is out of the map and named once per directory, in
 own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`,
 `docs/test-sim/<date>/`, `docs/settings-rework/<date>/`, `docs/settings/<date>/`,
-`docs/debug-coverage/<date>/`, `docs/superpowers/` and
+`docs/debug-coverage/<date>/`, `docs/pre-release-checklist/`, `docs/superpowers/` and
 `docs/investigations/`. The kit's US-English gate skips the same stores itself (kit revision 73), so
 this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/settings-rework/2026-12-09/`,
-`docs/settings/2026-12-30/`, `docs/debug-coverage/2026-12-30/`,
+`docs/settings/2026-12-30/`, `docs/debug-coverage/2026-12-30/`, `docs/pre-release-checklist/`,
 `docs/test-sim/2026-12-09/`, `docs/test-sim/2026-12-14/`, `docs/test-sim/2026-12-16/`, `docs/test-sim/2026-12-26/`, `docs/test-sim/2026-12-30/`, `docs/superpowers/`,
 `docs/seed-research/2026-12-04-forever-matcats/` and `docs/seed-research/2026-12-30-forever-matcats/` exist today.
 
