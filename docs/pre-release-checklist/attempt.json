@@ -928,6 +928,38 @@
       "answer": null,
       "date": null,
       "applied": false
+    },
+    {
+      "id": "DEBUG:missing:modules/Tracker.lua:Refresh",
+      "asked_by": "debug",
+      "apply_in": "debug",
+      "kind": "debug",
+      "question": "Should the debug log say when a fight hides the tracked recipes?",
+      "evidence": "modules/Tracker.lua:469",
+      "before": "With the new Hide in combat setting on (it is off by default), the tracked list leaves the screen at the pull and the log says nothing, so a report that my tracked recipes disappeared cannot be explained from it.",
+      "after": "One line per fight, such as [Track] list hidden: in combat, and the same reason on the tracker line of the diagnostics report. Nothing is written while the setting is off.",
+      "recommendation": "Yes. It is the same gap the mats bar had, and it came with the new setting.",
+      "changes_files": true,
+      "blocks_release": true,
+      "answer": null,
+      "date": null,
+      "applied": false
+    },
+    {
+      "id": "DEBUG:noise:modules/ReagentBadges.lua:activeSlots",
+      "asked_by": "debug",
+      "apply_in": "debug",
+      "kind": "debug",
+      "question": "Should the line that says the reagent list cannot be read be written once instead of at every repaint?",
+      "evidence": "modules/ReagentBadges.lua:111",
+      "before": "If a client patch makes the recipe's reagent list unreadable, the same line is written at every repaint: 100 repaints wrote it 100 times.",
+      "after": "The line is written once, and again only if the list could be read in between.",
+      "recommendation": "Yes. The repeats would push the useful lines out of the log just when they are needed.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
