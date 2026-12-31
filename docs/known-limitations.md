@@ -139,7 +139,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   writes EllesmereUI's Professions card (`reskinProfessions`); at Blizz Default nothing is asked. The
   chooser's EllesmereUI preview is TradeCraft's imitation of `DecorateRow`, not EllesmereUI's frames.
   The docked Recipe tree beside EllesmereUI's side lists is unverified. Smoke rows ROWS-22..23 and
-  CHOOSE-1..8. SkillUpForever's own placement is unchanged (ROWS-4).
+  CHOOSE-1..10. SkillUpForever's own placement is unchanged (ROWS-4).
 - The **SKILL UP** panel under the recipe in the details pane (the chance of a skill point with the
   orange / yellow / green / gray breakpoints) is EllesmereUI's, not TradeCraft's; TradeCraft's skill
   bar is on the Recipe tree's card and in the recipe row's tooltip.

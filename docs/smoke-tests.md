@@ -1904,7 +1904,7 @@ within 16 ms. ForeverDB loads idle after the loading screen, once a session, sha
 ## Pending sign-off
 
 Each row records why its checks were owed when they were added, or last changed. A check's own `Result:`
-line says whether it has passed since; 89 of the 288 checks had none on 2026-12-31.
+line says whether it has passed since; 90 of the 289 checks had none on 2026-12-31.
 
 | ID | Origin | Why it is owed |
 |---|---|---|

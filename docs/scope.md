@@ -59,8 +59,10 @@ round 3), the recipe card and the bar's new look. What was built in which milest
   Buy button's click, out of combat; nothing buys on its own.
 - **Hide recipe rows.** The Have mats filter dims; hiding needs a write into Blizzard's recipe list
   that is not yet measured safe on WoW Forever ([forever-quirks.md](forever-quirks.md)).
-- **Read other addons' data.** It never reads another addon's SavedVariables; ForeverDB is read only
-  through LibKa0s-ForeverDB-1.0. Of the other addons it sits beside, it reads only whether they are
+- **Read other addons' data.** It reads another addon's SavedVariables in one case only: two keys of
+  EllesmereUI's, one of them also written, for the choice of who styles the recipe rows (R9-TC4, a
+  register row in [ARCHITECTURE.md](ARCHITECTURE.md)). ForeverDB is read only through
+  LibKa0s-ForeverDB-1.0. Of the other addons it sits beside, it reads only whether they are
   loaded (the diagnostics report), Auctionator's crafting frame, to place its buttons under it, and
   (v0.2.0, the owner's approval lifting v0.1's auction non-goal) Auctionator's auction prices through
   its public API, `Auctionator.API.v1.GetAuctionPriceByItemID`, read when the card paints. With

@@ -7,7 +7,10 @@ Exactly two (savedvariables-§4, toc-file-§2):
 - `TradeCraftDB` — AceDB-3.0, defaults from `defaults/Profile.lua`.
 - `TradeCraftPerfDB` — LibKa0s-Perf-1.0's capture ring, outside the profile tree (performance-§5).
 
-Nothing is read from any other addon's SavedVariables (library-stack-§6).
+Of other addons' SavedVariables, TradeCraft touches two keys of EllesmereUI's alone:
+`EllesmereUIDB.reskinProfessions`, read, and `EllesmereUIDB.professionTabs`, read and written from
+`profession.owner` (`core/Compat.lua`; a register row for library-stack-§6 in
+[ARCHITECTURE.md](ARCHITECTURE.md)).
 
 ## Shape and defaults
 
