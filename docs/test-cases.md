@@ -1243,7 +1243,7 @@ Total.
 - diagnostics: a list is cut at 40 entries, and the cut is said
 - diagnostics: the probe is one line that names the missing functions alone
 
-### test_debug_trace.lua (24)
+### test_debug_trace.lua (25)
 
 - debug trace: no debug call builds its text before the gate
 - debug trace: a handler of a shared event that raises is named with its error
@@ -1269,6 +1269,7 @@ Total.
 - debug trace: a tracked recipe is followed from its add to its message and its removal
 - debug trace: the mats bar says what it shows, or what hides it, on a change alone
 - debug trace: a written list or color shows its value, never a table address
+- debug trace: with logging off a session writes nothing and builds no list
 
 ### test_diagnostics_contract.lua (9)
 
@@ -1440,7 +1441,7 @@ Total.
 | test_docs.lua | 15 |
 | test_disabled.lua | 12 |
 | test_diagnostics.lua | 16 |
-| test_debug_trace.lua | 24 |
+| test_debug_trace.lua | 25 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1452,4 +1453,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1154** |
+| **Total** | **1155** |

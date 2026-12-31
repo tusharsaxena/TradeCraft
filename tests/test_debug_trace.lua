@@ -33,25 +33,31 @@ local function wrote(log, text, n)
     assertEqual(log.n(text), n or 1, "'" .. text .. "' in:\n" .. log.all())
 end
 
+-- Whether `line` hands a debug call text it built itself.
+local BUILDERS = { "tostring(", "SafeToString(", "concat(", "format(" }
+local function eager(line)
+    if not line:find("NS%.Debug%a*%(") or line:find("^function NS") or line:find("^%s*%-%-") then return false end
+    for _, name in ipairs(BUILDERS) do if line:find(name, 1, true) then return true end end
+    return false
+end
+
+-- `path`'s eager lines into `bad`. A line that tests the flag guards itself and the next two.
+local function scan(path, bad)
+    local f = assert(io.open(path))
+    local n, guard = 0, -9
+    for line in f:lines() do
+        n = n + 1
+        if line:find("NS.State.debug", 1, true) then guard = n end
+        if eager(line) and n - guard > 2 then bad[#bad + 1] = path .. ":" .. n end
+    end
+    f:close()
+end
+
 test("debug trace: no debug call builds its text before the gate", function()
     -- red under: tostring, SafeToString, table.concat or :format on an NS.Debug line that no
     -- NS.State.debug guards, at eight sites (DC-1): built with logging off too
     local bad = {}
-    for _, path in ipairs(T.loadedAddonFiles) do
-        local f = path:find("^libs/") == nil and io.open(path)
-        local n, guard = 0, -9   -- the last line that tests the flag: it guards its own line and the next two
-        for line in (f and f:lines() or function() end) do
-            n = n + 1
-            if line:find("NS.State.debug", 1, true) then guard = n end
-            local eager = line:find("tostring(", 1, true) or line:find("SafeToString(", 1, true)
-                or line:find("concat(", 1, true) or line:find("format(", 1, true)
-            if eager and line:find("NS%.Debug%a*%(") and n - guard > 2
-                and not line:find("^function NS") and not line:find("^%s*%-%-") then
-                bad[#bad + 1] = path .. ":" .. n
-            end
-        end
-        if f then f:close() end
-    end
+    for _, path in ipairs(T.loadedAddonFiles) do scan(path, bad) end
     assertEqual(table.concat(bad, ", "), "")
 end)
 
@@ -644,4 +650,26 @@ test("debug trace: a written list or color shows its value, never a table addres
     NS.SetByPath(color, { 0.25, 0.5, 1, 1 })
     wrote(log, "[Set] " .. color .. " = 0.25, 0.50, 1, 1")
     assertEqual(log.n("table:"), 0, log.all())
+end)
+
+test("debug trace: with logging off a session writes nothing and builds no list", function()
+    -- red under: a tally, a list or a line built before the gate (debug-logging-§8)
+    local c = ShopEnv.setup({ items = { { id = F.ore, price = 60 } } })
+    local NS, lists = c.NS, 0
+    local real = NS.DebugList
+    NS.DebugList = function(...) lists = lists + 1 return real(...) end
+    NS.DebugLog:Clear()
+    NS.State.debug = false
+    NS.Shopping:Add(ShopEnv.KIT, 1)
+    NS.Tracker:Add(ShopEnv.CASING, 1)
+    NS.RecipeTree.ShowRecipe(ShopEnv.KIT)
+    c.M.open()
+    c.buy()
+    c.bump()
+    c.M.close()
+    NS.Shopping:Clear()
+    NS.SetByPath("bar.hidden", { [990501] = true })
+    assertEqual(#NS.DebugLog.buffer, 0, "lines written with logging off")
+    assertEqual(lists, 0, "lists built with logging off")
+    c.done()
 end)
