@@ -1143,7 +1143,7 @@ end
 
 -- The client lays a list's rows after its show or its new data source, so the line waits for them.
 local function noteRowsSoon()
-    if NS.State.debug then NS.addon:ScheduleTimer(noteRows, LIST.PASS_DELAY) end
+    if NS.State.debug and running() then NS.addon:ScheduleTimer(noteRows, LIST.PASS_DELAY) end
 end
 
 -- ── attaching ───────────────────────────────────────────────────────────────────────────────

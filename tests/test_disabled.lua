@@ -752,6 +752,12 @@ test("disabled 13: a Professions window that first loads while disabled register
     assertFalse(shopBtn:IsShown(), "the Add to shopping list button shown while stood down")
     assertEqual(#m.__printed(), 0, "lines printed: " .. joined(m.__printed()))
     assertEqual(#m.__svWrites(), 0, "SavedVariables written while stood down")
+    -- the list shown again with debug logging on (this mock's Show runs no OnShow: fire the script)
+    -- red under: noteRowsSoon's ScheduleTimer without the running() check (modules/RecipeList.lua, TC-41)
+    TC.State.debug = true
+    P.list:__fire("OnShow")
+    TC.State.debug = false
+    assertEqual(#m.__timers(), 0, "a debug timer armed while stood down")
     -- a registration put off is a finished attach: nothing is left to hook the frames a second time
     assertTrue(TC.RecipeList:IsAttached(), "the list attached")
     assertTrue(TC.ReagentBadges:IsAttached(), "the form attached")
