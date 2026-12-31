@@ -976,6 +976,22 @@
       "answer": "yes, as recommended",
       "date": "2026-12-31",
       "applied": false
+    },
+    {
+      "id": "TC-41",
+      "asked_by": "audit",
+      "apply_in": "fixes",
+      "kind": "code",
+      "question": "Should a disabled TradeCraft stop starting a short debug timer each time the recipe list opens while debug logging is on (docs/audits/2026-12-31-2/05_EXECUTION_PLAN.md row 10, slash-commands-§7 MUST, Medium, with its missing test TC-41a)?",
+      "evidence": "modules/RecipeList.lua:1146",
+      "before": "With TradeCraft disabled and debug logging on, each opening of the recipe list starts a 0.25 second timer that wakes and does nothing. Nothing is drawn, printed or saved, and with logging off nothing starts.",
+      "after": "The timer starts only while TradeCraft is enabled, and the disabled-state suite checks it.",
+      "recommendation": "Yes. It is a one-line check, done together with TC-40, which shares its test. Left open, it blocks the release.",
+      "changes_files": true,
+      "blocks_release": true,
+      "answer": null,
+      "date": null,
+      "applied": false
     }
   ],
   "version": null,
