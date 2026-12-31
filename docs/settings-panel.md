@@ -11,7 +11,7 @@ login; each page body builds on its first show.
 | Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click, the scale), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
 | Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips and its Shift detail |
-| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open, the scale) and Tracker (the ready toast, the lock, the scale) |
+| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open, the scale) and Tracker (the ready toast, the lock, hiding in combat, the scale and opacity) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows, and its tooltip names
@@ -278,7 +278,9 @@ click; none of them holds a curated list.
   - *Shopping list*: Open at a vendor (`shop.autoOpen`), Shopping list scale (`shop.scale`, as Recipe
     tree scale).
   - *Tracker*: Say when a tracked craft is ready (`tracker.toast`), Lock the tracker
-    (`tracker.locked`), Tracker scale (`tracker.scale`, as Recipe tree scale).
+    (`tracker.locked`), Hide in combat (`tracker.hideInCombat`, off: down at the combat edge, back
+    after it, the player's own open or close untouched), Tracker scale (`tracker.scale`, as Recipe tree
+    scale), Tracker opacity (`tracker.alpha`, 10% to 100%, 100%; D-2).
   - `char.trackerOpen` (round 5: whether the tracker shows) is a char-scope row drawn by no control
     (`skipRender`), declared last with no subsection: the tracker's close mark, the Recipe tree's
     tracker mark and `/tc track` write it, for this character, and the page's Defaults resets it.

@@ -945,7 +945,7 @@ Total.
 - shopping: a Shift left-click on a row links (or AH-searches) its item; a plain click does nothing
 - shopping: a row's item icon is game icon art, cropped 0.08 a side (skinning-§11)
 
-### test_tracker.lua (30)
+### test_tracker.lua (32)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -977,6 +977,8 @@ Total.
 - tracker: drawn above the Recipe tree, docked or floating
 - tracker: a Shift left-click on a mat row links (or AH-searches) that mat; a plain click does nothing
 - tracker: a recheck that moved nothing repaints no line; a moved bar repaints in place; one build per state
+- tracker: Tracker opacity is the list's alpha, 100% by default, 10% at the least, a change showing at once
+- tracker: Hide in combat takes the list down for the fight and brings it back; off, combat changes nothing
 
 ### test_tracker_toast.lua (8)
 
@@ -1373,7 +1375,7 @@ Total.
 | test_tooltip.lua | 27 |
 | test_shopping.lua | 37 |
 | test_shopping_window.lua | 27 |
-| test_tracker.lua | 30 |
+| test_tracker.lua | 32 |
 | test_tracker_toast.lua | 8 |
 | test_minimize.lua | 21 |
 | test_window_scale.lua | 7 |
@@ -1402,4 +1404,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1112** |
+| **Total** | **1114** |

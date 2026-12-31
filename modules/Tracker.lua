@@ -44,7 +44,10 @@ local addonName, NS = ...
 -- THE FADE (FF-2, LibKa0s#98): the list shows and hides through LibKa0s-Widgets-1.0's fader
 -- (core/WidgetsSetup.lua NS.FadeShow / NS.FadeHide), with the General > Window tab's switch and
 -- durations; TR.IsShown is the logical state, so `/tc track` pressed during a fade-out brings it back.
--- Its bands and rows are parts of the display and never fade on their own (C8).
+-- Its bands and rows are parts of the display and never fade on their own (C8). Its resting alpha is
+-- `tracker.alpha` (the 2026-12-30 settings review, D-2). `tracker.hideInCombat` takes the list down at the
+-- combat-start edge and brings it back at the end; it writes nothing, so char.trackerOpen stays the
+-- player's own choice, and test mode's sample ends with the fight anyway.
 --
 -- TEST MODE (preview-mode, the plan's M8): the list shows test mode's sample (modules/TestMode.lua,
 -- the mockup's Bronze Tube x3) in place of the tracked recipes, under LibKa0s-Widgets' test strip
@@ -172,6 +175,8 @@ end
 
 local function locked() return NS.GetSetting("tracker.locked") == true end
 local function minimized() return NS.GetSetting("tracker.minimized") == true end
+-- The list's opacity setting (D-2), its fader's resting alpha.
+local function opacity() return tonumber(NS.GetSetting("tracker.alpha")) or 1 end
 local laidH                    -- the list's expanded height at the last lay (a folded list's anchor)
 
 local function savePoint()
@@ -432,7 +437,15 @@ local function build()
     })
     if f.strip then f.strip:Hide() end
     paintLock()
+    NS.Fader(f, opacity)   -- THE FADE: the opacity setting is its resting alpha
     return f
+end
+
+-- Hidden for the fight (`tracker.hideInCombat`). Inside the PLAYER_REGEN_DISABLED handler
+-- InCombatLockdown() is still false (events-frames-taint-§2), so the last edge seen counts too.
+local combatEdge
+local function combatHides()
+    return NS.GetSetting("tracker.hideInCombat") == true and (Compat.InCombatLockdown() or combatEdge == true)
 end
 
 -- On screen: standing up, and test mode (its sample), or something tracked the player has not put
@@ -440,7 +453,7 @@ end
 local function wanted()
     if NS.IsStoodDown() then return false end
     if NS.IsTestMode() then return true end
-    return NS.GetSetting("char.trackerOpen") ~= false and #store() > 0
+    return NS.GetSetting("char.trackerOpen") ~= false and #store() > 0 and not combatHides()
 end
 
 -- Remember the tracker open or closed for this character (char.trackerOpen; its onChange repaints).
@@ -467,6 +480,7 @@ function TR.Refresh()
     local scaled = NS.TreeChrome.ApplyScale(frame, "tracker.scale")
     if first or scaled then applyPoint() end   -- after the rows: a folded list stands by the top they give it
     NS.FadeShow(frame)   -- FF-2: fades in, or reverses a fade-out under way
+    if not NS.FadeIsFading(frame) then frame:SetAlpha(opacity()) end
     if frame.strip then frame.strip:SetShown(NS.IsTestMode()) end
     if timer then timer:Done() end
 end
@@ -522,7 +536,8 @@ function TR:List() return store() end
 --- @param on boolean|nil nil flips it
 function TR.Toggle(on)
     if NS.IsTestMode() then return end
-    if on == nil then on = not TR.IsShown() end
+    -- put away for a fight (D-2) is still open to the player: the next press puts it away for good
+    if on == nil then on = not (TR.IsShown() or (combatHides() and NS.GetSetting("char.trackerOpen") ~= false)) end
     if on and #store() == 0 then NS.Print(L["Nothing is tracked. Track a recipe from the Recipe tree's footer."]) end
     setOpen(on == true)
 end
@@ -589,6 +604,15 @@ end
 NS.FEATURE_EVENTS = NS.FEATURE_EVENTS or {}
 NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "ITEM_DATA_LOAD_RESULT", "OnTrackerItemData" }
 
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_DISABLED", "OnTrackerCombat" }
+NS.FEATURE_EVENTS[#NS.FEATURE_EVENTS + 1] = { "PLAYER_REGEN_ENABLED", "OnTrackerCombat" }
+
+-- The two combat edges: nothing to do unless the list hides in combat.
+function NS.addon:OnTrackerCombat(event)
+    combatEdge = event == "PLAYER_REGEN_DISABLED"
+    if NS.GetSetting("tracker.hideInCombat") == true then TR.Refresh() end
+end
+
 function NS.addon:OnTrackerItemData(_, itemID, success)
     if success ~= true or not pending[itemID] or queued then return end
     queued = true
@@ -600,7 +624,7 @@ end
 
 NS.STAND_DOWN = NS.STAND_DOWN or {}
 NS.STAND_DOWN[#NS.STAND_DOWN + 1] = function()
-    queued = false
+    queued, combatEdge = false, nil
     pending = {}
     progressMemo, laidShape = {}, nil
     if frame then NS.FadeHide(frame) end

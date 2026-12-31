@@ -696,3 +696,68 @@ test("tracker: a recheck that moved nothing repaints no line; a moved bar repain
     NS.TrackerRows.PaintLeaf, NS.TrackerRows.PaintBand, NS.TreeModel.Build = realLeaf, realBand, realBuild
     c.done()
 end)
+
+-- ── its opacity and combat (the 2026-12-30 settings review, D-2) ─────────────────────────────
+
+test("tracker: Tracker opacity is the list's alpha, 100% by default, 10% at the least, a change showing at once", function()
+    -- red under: no setting, a list drawn at another alpha by default, one read only when the list is
+    -- built or lost on a profile switch, or a value at which the list cannot be seen
+    local c = setup()
+    local NS = c.NS
+    local row = NS.FindSchemaRow("tracker.alpha")
+    assertTrue(row ~= nil and row.isPercent == true, "a percent row")
+    assertEqual(table.concat({ row.min, row.max, row.step, row.default }, ","), "0.1,1,0.05,1")
+    assertFalse(NS.SetByPath("tracker.alpha", 0), "never invisible")
+    NS.Tracker:Add(I.dagger, 1)
+    local f = NS.Tracker.Frame()
+    local alpha = f:GetAlpha()
+    rawset(f, "SetAlpha", function(_, a) alpha = a end)
+    NS.Tracker.Refresh()
+    assertEqual(alpha, 1, "opaque by default")
+    NS.SetByPath("tracker.alpha", 0.4)
+    assertEqual(alpha, 0.4, "the open list follows the write")
+    NS.Tracker.Toggle(false)
+    NS.Tracker.Toggle(true)
+    assertEqual(alpha, 0.4, "and comes back at it")
+    NS.db:SetProfile("Other")
+    assertEqual(alpha, 1, "the other profile's own")
+    c.done()
+end)
+
+test("tracker: Hide in combat takes the list down for the fight and brings it back; off, combat changes nothing", function()
+    -- red under: no setting, a list hidden by default, one that stays up because InCombatLockdown() is
+    -- still false inside the combat-start handler, or a hide that writes the player's own open or close
+    local c = setup()
+    local NS, m = c.NS, c.m
+    local function fight(on)
+        -- the client locks down after the start event, and unlocks before the end one
+        if not on then m.InCombatLockdown = function() return false end end
+        m.__fireEvent(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+        m.InCombatLockdown = function() return on end
+    end
+    NS.Tracker:Add(I.dagger, 1)
+    assertEqual(NS.GetSetting("tracker.hideInCombat"), false, "off by default")
+    fight(true)
+    assertTrue(NS.Tracker.IsShown(), "off: it stays up in combat, as before")
+    NS.SetByPath("tracker.hideInCombat", true)
+    assertFalse(NS.Tracker.IsShown(), "turned on in a fight: down at once")
+    NS.SetByPath("tracker.hideInCombat", false)
+    assertTrue(NS.Tracker.IsShown(), "and off again: back")
+    NS.SetByPath("tracker.hideInCombat", true)
+    fight(false)
+    assertTrue(NS.Tracker.IsShown(), "back when the fight ends")
+    fight(true)
+    assertFalse(NS.Tracker.IsShown(), "down at the combat edge")
+    c.bags[I.herb] = 1
+    c.bump()
+    assertFalse(NS.Tracker.IsShown(), "a bag change in the fight does not bring it back")
+    assertTrue(NS.GetSetting("char.trackerOpen") ~= false, "the player's own choice is not written")
+    NS.Tracker.Toggle()
+    assertEqual(NS.GetSetting("char.trackerOpen"), false, "/tc track in the fight puts it away")
+    NS.Tracker.Toggle()
+    assertEqual(NS.GetSetting("char.trackerOpen"), true, "and again asks for it back")
+    assertFalse(NS.Tracker.IsShown(), "which waits for the fight's end")
+    fight(false)
+    assertTrue(NS.Tracker.IsShown())
+    c.done()
+end)

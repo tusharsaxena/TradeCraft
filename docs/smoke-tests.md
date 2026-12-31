@@ -32,7 +32,7 @@ free number in its theme, and a retired number is never reused.
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..7 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7) |
 | SHOP-1..20 | Shopping list | Adding from the badges and the tree, the window beside a merchant, Buy, "not sold here", auto-open, a shared held stack, a bundle vendor and short gold, the window's strata, the Ka0s chrome (title band, column header, striped rows, row tooltip) and its Footer and action bar; round 5: drag and open-on-add (SHOP-11), the row controls (SHOP-12); round 5b: the controls' size (SHOP-13); what the bank holds is not left to buy (SHOP-14); the bank and alts hide an entry, only the bags remove it (SHOP-15); the settings mark (SHOP-16); minimize (SHOP-17); Shift-click a row at the auction house (SHOP-18); prices in coins here, in the item tooltip and in the Recipe tree (SHOP-19); its own scale (SHOP-20) |
-| TRACK-1..14 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13); its own scale (TRACK-14) |
+| TRACK-1..16 | Tracker | Add to tracker ×N, progress bars, the one toast, lock and drag, the Ka0s HUD look, folding bands; round 5: the remembered close (TRACK-7), the band controls (TRACK-8); round 5b: over the Recipe tree (TRACK-9); minimize (TRACK-10); the Ready to craft card (TRACK-11), its click and hover (TRACK-12), Shift-click at the auction house (TRACK-13); its own scale (TRACK-14); its opacity (TRACK-15); hiding in combat (TRACK-16) |
 | WAY-1..8 | Waypoints | A source line's arrow, another continent and no spot, the arrow row off (WAY-3, retired by R8-TC3's pick: WAY-6 covers Chat only); round 8: TomTom (WAY-4), the arrow without TomTom and the chat line (WAY-5), Show waypoints with and the old setting's migration (WAY-6); a merged vein's nearest spawn (WAY-8) |
 | FADE-1..11 | Fade | The shopping list, the tracker, the Recipe tree (floating and docked) and the mats bar fade in and out, a second press mid-fade reverses; 0 s and the switch off; the library's debug console follows the tab (FF-2, LibKa0s#98); test mode's shows and hides (FADE-7); Tool window scale (FADE-8); a composed row's tooltip says its default (FADE-9); the windows Tool window scale's tooltip names (FADE-10); the profession window chooser (FADE-11) |
 | PERF-1..10 | Perf and loads | The perf-loads run (2026-12-20, PL-R-TradeCraft): ForeverDB's idle load and its diagnostics line, a first open before it, combat, the shopping list's queued add, the TIMING lines and the timing section, the tracker's in-place repaint, the recipe index's idle warm, the long-frame watch; the load-time indexing notice in chat and its setting (PERF-10, LN-AD-TradeCraft) |
@@ -1693,6 +1693,16 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   tracker > Tracker > Tracker scale to 1.5 and to 0.6 → only the tracker changes size, from where you last
   dropped it. Drop it elsewhere and `/reload` → it is there, at the same size. Minimize it → its title band
   stays at the top edge. **Fail:** a list that jumps, or a title under its marks. Result:
+- **TRACK-15. Tracker opacity** (the 2026-12-30 settings review, D-2). With a recipe tracked, drag Shopping
+  and tracker > Tracker > Tracker opacity to 40% → the whole tracker turns see-through at once and nothing
+  else does. `/tc track` twice → it fades out and comes back at 40%. `/reload` → still 40%. Drag to the left
+  end → it stops at 10%, still visible. **Fail:** a flash to full on the way in, or a tracker you cannot see.
+  Result:
+- **TRACK-16. Hide in combat** (the 2026-12-30 settings review, D-2). Tick Shopping and tracker > Tracker >
+  Hide in combat, close the settings and start a fight → the tracker fades out as the fight starts, and back
+  in when it ends. Loot a tracked mat in a fight → it stays away. Close the tracker with its close mark, fight
+  again → it does not come back after. Untick the box → it stays up in combat, as before. No blocked-action
+  message. **Fail:** a tracker still up in the fight, or one that stays away after it. Result:
 
 ## Waypoints
 
@@ -1910,6 +1920,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | SHOP-19 | TS-6 of the 2026-12-14 test-sim re-look (2026-12-31, `docs/test-sim/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the coin icons in the item tooltip, the Recipe tree and the shopping list, and the Price column at 92 px, sized by a 6 px-a-digit rule, have only the headless suite behind them; owes a sign-off |
 | BAR-56, BAR-18 | the settings review (D-8; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | BAR-56 is new and BAR-18 was reworded for the sixth tab and the grid's note, its Result cleared: the page's layout has only the headless suite behind it; each owes a sign-off |
 | TREE-38, SHOP-20, TRACK-14 | the settings review (D-1; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: a scaled window's place, its docked gap and its text have only the headless suite's frames behind them; each owes a sign-off |
+| TRACK-15, TRACK-16 | the settings review (D-2; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the opacity through a fade and the hide at the combat edge have only the headless suite behind them; each owes a sign-off |
 
 ## Release load check
 

@@ -176,7 +176,13 @@ local function shopRows()
         L["Show a message when your bags hold the mats for a tracked craft."], tracker)
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
         L["Keep the tracker where it is. Unlock it to drag it by its title bar."], tracker)
+    local inCombat = L["Hide the tracker in combat."]
+    M.bool("tracker.hideInCombat", P.tracker.hideInCombat, L["Hide in combat"], inCombat, M.told(tracker, inCombat))
     scaleRow("tracker.scale", P.tracker.scale, L["Tracker scale"], L["Scales the tracker."], tracker)
+    -- 10% at the least: the list cannot be lost while its marks still work.
+    local opacity = L["Opacity of the tracker."]
+    M.slider("tracker.alpha", P.tracker.alpha, 0.1, 1, 0.05, L["Tracker opacity"], opacity,
+        M.with(M.told(tracker, opacity), { isPercent = true }))
     -- Whether the tracker is open (round 5): its close mark, the Recipe tree's tracker mark, `/tc
     -- track` and a new Track write it (modules/Tracker.lua, its one writer) into this character's
     -- store, so a reload keeps a closed tracker closed and no profile switch reaches it. A preference
@@ -217,7 +223,7 @@ local PAGES = {
     { key = "tooltip", title = L["Tooltips"],
       tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips and Hold Shift for detail."] },
     { key = "shop", title = L["Shopping and tracker"],
-      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, the scale of each, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
+      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, Lock the tracker, Hide in combat, Tracker opacity, the scale of each, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
 }
 
 -- The Mats bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,

@@ -155,7 +155,9 @@ TradeCraftDB
                 scale = 1 }                            -- the window's own size (0.5 .. 2)
     tracker = { toast = true, locked = false,          -- locked: the tracker header's lock mark
                 minimized = false,                     -- minimized (MIN-TC): folded to its title band
-                scale = 1 }                            -- the list's own size (0.5 .. 2)
+                scale = 1,                             -- the list's own size (0.5 .. 2)
+                alpha = 1,                             -- the list's opacity (0.1 .. 1; D-2)
+                hideInCombat = false }                 -- down for the fight, written nowhere else
     waypoint = { provider = "auto" }              -- "auto" | "tomtom" | "arrow" | "chat" (LibKa0s#141; was "tomtom")
     general = { fade = true, fadeIn = 0.2, fadeOut = 0.2,    -- General > Window (FF-2): the window fade
                 toolScale = 1 }                       -- the library's own windows' size (LibKa0s#167)
@@ -332,7 +334,7 @@ with a false default: no step, and every existing profile starts expanded. `gene
 a new `general` table, AceDB filling their defaults: no step. `general.toolScale` (LibKa0s#167) is a
 new key with a default of 1: no step. The settings review of 2026-12-30 (`docs/settings/2026-12-30/`)
 adds new keys that start at what the addon did before, so none needs a step: `tree.scale`, `shop.scale`
-and `tracker.scale` (1).
+and `tracker.scale` (1); `tracker.alpha` (1) and `tracker.hideInCombat` (false).
 
 4 → 5 (owner feedback round 8, R8-TC3, every stored profile): the `waypoint.arrow` switch is folded
 into the `waypoint.provider` pick. A stored `false` (the arrow off, a chat line instead) becomes

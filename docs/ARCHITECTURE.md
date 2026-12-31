@@ -205,7 +205,7 @@ opened that window, so nothing was aliased, removed or added (pinned by `tests/t
 ## Event Subscriptions
 
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
-the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the profession window chooser held back by combat; no
+the bar's visibility ladder; the tracker's Hide in combat), `PLAYER_REGEN_ENABLED` (the ladder; the tracker back; the profession window chooser held back by combat; no
 ForeverDB load runs here since the perf-loads run: LibKa0s-ForeverDB-1.0's scheduler hears combat's
 end itself and loads on a later frame, `docs/performance.md` *Data addons*),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
