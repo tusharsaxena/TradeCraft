@@ -109,10 +109,6 @@ if not lib then
     H.SkinPicker         = function() return nil end
     H.SkinVerb           = function() return nil, "absent" end
     H.SkinNotice         = function() return nil, "unavailable" end
-    -- The save box (LibKa0s v1.151.0, options-ui-§36): no page is drawn, so no box and nothing unsaved.
-    H.SaveBox            = function() return nil end
-    H.SaveBoxState       = function() return nil end
-    H.DropSaveDrafts     = function() end
     H.PositionBlock      = function() return {}, function() end end
     H.__panels           = function() return {} end
     H.__panelFor         = function() return nil end

@@ -7,8 +7,8 @@ local _, NS = ...
 --   Never show        bar.hidden (v0.2.0's hidden list), now with an add box; Alt+click still adds
 --   Category for an item   bar.catOf: a category dropdown (built-in and the player's own), an add box
 --                     and the overrides, each with its category
---   My categories     bar.custom: a name box with Add inside it (the library's save box) and the
---                     categories with Remove; they join the Order tab and the bar like the built-in ones
+--   My categories     bar.custom: a name box with Add and the categories with Remove; they join the
+--                     Order tab and the bar like the built-in ones
 --   Locations         bar.account (Count the whole account) and the account locations: a tick each
 --                     (bar.where.<key>, skipRender) and their priority (bar.whereOrder, a map row),
 --                     drawn first on the tab by settings/LocationList.lua's list
@@ -271,30 +271,18 @@ local function redraw(ctx)
     H.RefreshAllPanels()
 end
 
--- Is a change from this block refused in combat, as the library's id lists refuse theirs? Says so.
-local function lockedNow()
-    if not NS.Compat.InCombatLockdown() then return false end
-    NS.Print(L["Categories change out of combat."])
-    return true
+-- A change from this block, refused in combat as the library's id lists refuse theirs.
+local function guarded(ctx, fn)
+    if NS.Compat.InCombatLockdown() then return NS.Print(L["Categories change out of combat."]) end
+    fn()
+    redraw(ctx)
 end
 
--- The name box's save. Answers whether the category was made: a refusal is said in chat, and the name
--- stays in the box, still not added, to be corrected.
 local function addCategory(ctx, text)
-    if lockedNow() then return false end
-    local key, why = MI().AddCategory(text)
-    if not key then
-        if why then NS.Print(why) end
-        return false
-    end
-    redraw(ctx)
-    return true
-end
-
-local function removeCategory(ctx, key)
-    if lockedNow() then return end
-    MI().RemoveCategory(key)
-    redraw(ctx)
+    guarded(ctx, function()
+        local key, why = MI().AddCategory(text)
+        if not key and why then NS.Print(why) end
+    end)
 end
 
 -- One line of the AceGUI Flow: a full-width group holding `widgets`.
@@ -306,22 +294,24 @@ local function line(scroll, widgets)
     scroll:AddChild(group)
 end
 
--- An add box (options-ui-§36): Enter or the Add inside it makes the category and empties it, leaving it
--- does neither. The tab is drawn again on every change, so the key brings an unsaved name back; a profile
--- change drops it (core/TradeCraft.lua, reloadProfile). The letter limit goes on before the library's call.
 local function nameBox(ctx, scroll)
     local eb = NS.AceGUI:Create("EditBox")
     eb:SetLabel(L["New category name"])
-    eb:SetRelativeWidth(0.98)   -- its right end over the Remove buttons' below
+    eb:SetRelativeWidth(0.78)
     eb:SetMaxLetters(BAR.NAME_MAX)
-    H.SaveBox(eb, {
-        add = true, draftKey = "bar.custom:new", word = L["Add"], savedWord = L["Saved"],
-        onSave = function(text) return addCategory(ctx, text) end,
-    })
+    if eb.DisableButton then eb:DisableButton(true) end
+    eb:SetCallback("OnEnterPressed", function(_, _, text) addCategory(ctx, text) end)
+    local add = NS.AceGUI:Create("Button")
+    add:SetText(L["Add"])
+    add:SetRelativeWidth(0.2)
+    add:SetCallback("OnClick", function() addCategory(ctx, eb:GetText()) end)
     H.AttachTooltip(eb, L["New category name"],
         needsBar(L["A name for a category of your own, up to %d letters."]:format(BAR.NAME_MAX)))
-    if barOff() then eb:SetDisabled(true) end
-    line(scroll, { eb })
+    if barOff() then
+        eb:SetDisabled(true)
+        add:SetDisabled(true)
+    end
+    line(scroll, { eb, add })
 end
 
 local function categoryLine(ctx, scroll, e)
@@ -332,7 +322,7 @@ local function categoryLine(ctx, scroll, e)
     local remove = NS.AceGUI:Create("Button")
     remove:SetText(L["Remove"])
     remove:SetRelativeWidth(0.2)
-    remove:SetCallback("OnClick", function() removeCategory(ctx, e.key) end)
+    remove:SetCallback("OnClick", function() guarded(ctx, function() MI().RemoveCategory(e.key) end) end)
     H.AttachTooltip(remove, L["Remove"], L["Remove this category. Its mats go back to their own categories."])
     if barOff() then remove:SetDisabled(true) end
     line(scroll, { label, remove })

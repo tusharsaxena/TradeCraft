@@ -181,9 +181,6 @@ end
 -- ---------------------------------------------------------------------------------------------
 
 local function reloadProfile()
-    -- First (options-ui-§36): text typed into a settings box under the old profile and not saved is
-    -- dropped, or the redraw below would bring it back into the new profile's box.
-    NS.Helpers.DropSaveDrafts()
     NS.HideSkinPicker()
     NS:RunMigrations()
     NS.SyncEnabledHold()

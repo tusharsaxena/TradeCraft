@@ -521,7 +521,6 @@ L["Restore every Recipe Tree setting on this profile to its default: Recipe tree
 L["Restore every Shopping and Tracker setting on this profile to its default: Open at a vendor, Say when a tracked craft is ready, Toast duration and the toast's place, Lock the tracker, Hide in combat, Tracker opacity, the scale of each window and whether each is minimized. Also resets whether the tracker shows for this character."] = true
 L["Restore every Tooltips setting on this profile to its default: Add TradeCraft to item tooltips, Show where it comes from, Show recipes that use it and Hold Shift for detail."] = true
 L["Right"] = true
-L["Saved"] = true   -- the New category name box, for two seconds after Add
 L["Say when a tracked craft is ready"] = true
 L["Scales the Recipe tree window."] = true
 L["Scales the flyout."] = true
