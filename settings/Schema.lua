@@ -214,7 +214,6 @@ NS.RegisterSchemaRows = S.AddRows
 NS.FindSchemaRow      = S.FindRow
 NS.SetByPath          = S.Set          -- THE single write seam (architecture-§5)
 NS.ApplyDefault       = S.ApplyDefault
-NS.ResolvePath        = SchemaLib.Read
 
 --- A setting's current value, falling back to the defaults tree before the store exists.
 function NS.GetSetting(path)
