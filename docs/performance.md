@@ -128,9 +128,11 @@ does, so the idle work (the base load and the index warm) is out of those opens'
 `testModeStart` measures about 16 ms offline (163 frames on its first start). The console sets
 `stepReports = true` (core/DebugLogSetup.lua), so a `D:Report` past the library's `REPORT_SYNC_LINES`
 (100; a long `/tc probe`) fills a step a frame, and since LibKa0s#154 (DebugLogDiagnostics 19,
-v1.138.0) so does `/tc diagnostics`: `reportDiagnostics` (some 110 lines) is the verb's frame, which
-gathers every section, writes the head and queues the rest, saying "N lines written, M to come" in
-chat. The stand-down calls `D:CancelReport()`.
+v1.138.0) so does a `/tc diagnostics` that long. The report was some 110 lines until 2026-12-31 and
+is some 60 since its probe facts became one line (docs/debug-coverage/2026-12-30/, DC-22), so
+`reportDiagnostics` now writes all of it in the verb's frame; full shopping, tracked and rejected
+lists can still take it past 100, and then it writes the head and queues the rest, saying "N lines
+written, M to come" in chat. The stand-down calls `D:CancelReport()`.
 
 ## Deviations from the perf-loads fix list
 

@@ -1224,7 +1224,7 @@ Total.
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
 - disabled 12: a login or a profile change while disabled leaves EllesmereUI's option alone, and enabling applies the profile's choice once
 
-### test_diagnostics.lua (13)
+### test_diagnostics.lua (16)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
@@ -1239,6 +1239,9 @@ Total.
 - diagnostics: a long report fills a step a frame and the stand-down stops it
 - diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)
 - diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)
+- diagnostics: the shopping entries, the tracked recipes, each profession and the row painter are listed
+- diagnostics: a list is cut at 40 entries, and the cut is said
+- diagnostics: the probe is one line that names the missing functions alone
 
 ### test_debug_trace.lua (24)
 
@@ -1436,7 +1439,7 @@ Total.
 | test_lintconfig.lua | 2 |
 | test_docs.lua | 15 |
 | test_disabled.lua | 12 |
-| test_diagnostics.lua | 13 |
+| test_diagnostics.lua | 16 |
 | test_debug_trace.lua | 24 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
@@ -1449,4 +1452,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1151** |
+| **Total** | **1154** |

@@ -27,7 +27,7 @@ free number in its theme, and a retired number is never reused.
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
 | TEST-1..13 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10); the header's switch and Taught by in test mode (TEST-11); the sample recipe not learned in Used in too (TEST-12); the toast dragged to its place (TEST-13) |
-| DIAG-1..7 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5) |
+| DIAG-1..11 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5), the trace of the Professions window, the shopping list, the tracker and the mats bar (DIAG-8..10), the report's lists (DIAG-11) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..8 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7); each line on its own switch (TOOLTIP-8) |
@@ -1468,10 +1468,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   which stays where it was; the log, the scrollbar, the footer and the resize grip are gone. Click
   again → it is back at the height it had. Close and reopen it in the same session → still folded;
   `/reload` → it opens expanded. No Lua error. Result: pass (owner-marked 2026-12-16)
-- **DIAG-6. The diagnostics report fills in steps** (IR-R-TradeCraft, LibKa0s#154). `/tc diagnostics`
-  → the console opens and the report's head shows at once; chat says `<n> lines written, <m> to come`,
-  and the rest fills over the next few frames with no hitch. Close the console mid-fill → no error.
-  Result: owner reported pass (2026-12-25)
+- **DIAG-6. The diagnostics report in the console** (IR-R-TradeCraft, LibKa0s#154; shorter since
+  docs/debug-coverage/2026-12-30/ DC-22). `/tc diagnostics` → the console opens with the whole report,
+  some 60 lines, and chat says once how many were written, with no hitch. A report past 100 lines (long
+  shopping and tracked lists) shows its head at once, chat adds `<m> to come`, and the rest fills over
+  the next few frames. Result:
 - **DIAG-7. A failed ForeverDB_Full load** (IR-R-TradeCraft, LibKa0s#155). With Load the full ForeverDB
   on When the Recipe tree first opens, disable ForeverDB (leave ForeverDB_Full enabled) or otherwise
   stop Full from loading, `/reload` and open the Recipe tree → no Lua error, and `/tc diagnostics` reads
@@ -1479,6 +1480,24 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   will not ask again`. Reopen the tree → it does not try again. Turn the addon off on General within two
   seconds of a `/reload` → no ForeverDB load lands afterwards (`/tc diagnostics` after turning it on
   again shows the load only then). Result: owner reported pass (2026-12-25)
+- **DIAG-8. The Professions window's trace** (docs/debug-coverage/2026-12-30/, DC-3 to DC-7, DC-14).
+  `/tc debug on`, open Professions, pick a recipe → `[Tree] opened with Professions (docked)`, one
+  `[List] <n> rows: ...` line whose counts match the marks you see, one `[Badges] recipe <id>: ...` line
+  whose tags match, and one `[Tree] recipe <id> x1: ...` line. Close the tree, close Professions and open
+  it again → `[Tree] stays closed: closed by the player`. Turn Have mats on and loot or craft for a
+  while → its count is written on a change alone. Open a linked profession and press Have mats →
+  `[List] Have mats refused: a linked or guild view`. Result:
+- **DIAG-9. The shopping list's trace** (DC-8 to DC-11). With logging on, add a recipe to the list →
+  one `[Shop] add recipe <id> x<n>: ...` line naming each mat. Visit a vendor that sells one of them,
+  then one that sells none → `[Shop] vendor: ...` says so each time, once. Buy → `[Shop] buy: ...` with
+  the rows and the copper, then `[Shop] bags cover <id>: off the list`. Result:
+- **DIAG-10. The tracker's and the mats bar's trace** (DC-12, DC-13). With logging on, track a recipe
+  and gather its mats → `[Track] added ...`, then `[Track] <id> x<n> is craftable: message shown` as the
+  message appears. Set the mats bar's Show the bar to Out of combat only and fight → `[Bar] hidden: in
+  combat`, then `[Bar] shown: ...`; loot without a new kind of mat → no `[Bar]` line. Result:
+- **DIAG-11. The report's lists** (DC-20, DC-22). With something on the shopping list and a tracked
+  recipe, `/tc diagnostics` → `shopping:`, `tracked:` and `known:` lines with the right ids and counts,
+  `rows drawn by ...`, and one `probe:` line; `/tc probe` still lists every function. Result:
 
 ## Degraded
 
@@ -1962,6 +1981,7 @@ line says whether it has passed since; 65 of the 268 checks had none on 2026-12-
 | BADGES-11 | the settings review (D-5; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the badges leaving and coming back on the game's own slots have only the headless suite behind them |
 | TOOLTIP-8 | the settings review (D-6; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the block with one line or none on the client's own tooltip has only the headless suite behind it |
 | PANEL-6 | the settings review (D-9 to D-14; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the words, the default lines and the labels' width have only the headless suite behind them; the rows that quote the old labels were reworded and keep their Results |
+| DIAG-6, DIAG-8..11 | the debug coverage pass (DC-1 to DC-23; 2026-12-31, `docs/debug-coverage/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | DIAG-8..11 are new and DIAG-6 was reworded for the shorter report, its Result cleared: the lines have only the headless suite's fake windows and vendor behind them; each owes a sign-off |
 
 ## Release load check
 
