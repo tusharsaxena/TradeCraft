@@ -1,5 +1,5 @@
 local _, NS = ...
--- settings/PageMatsBarItems.lua — the Mats bar page's Items tab (the window redo's R6, spec 9), out of
+-- settings/PageMatsBarItems.lua — the Mats Bar page's Items tab (the window redo's R6, spec 9), out of
 -- settings/PageMatsBar.lua: its schema rows and the host tab that draws them.
 --
 --   Which items       Bar shows (bar.mode): every mat held less Never show, or only Always show
@@ -126,7 +126,8 @@ local function rows(on)
     -- The account-wide mats (MA-02): the switch, drawn by this tab's Locations section, and the
     -- Locations list's ticks and order, drawn by that list and never by the flow engine.
     M.bool("bar.account", P.bar.account, L["Count the whole account"],
-        L["Show mats from your bank, mail, auctions and alts too, with the account total in each slot's corner. Needs Loot History or Syndicator."], on)
+        L["Show mats from your bank, mail, auctions and alts too, with the account total in each slot's corner."],
+        M.with(on, { tails = { L["Needs Loot History or Syndicator."] } }))
     for _, key in ipairs(NS.Constants.LOCATIONS) do
         M.bool("bar.where." .. key, P.bar.where[key], LOCATION_LABEL[key], LOCATION_TIP[key],
             M.with(on, { skipRender = true }))
@@ -141,7 +142,7 @@ local MI = function() return NS.MatsBarItems end
 
 -- Every editor on this tab is dimmed while the bar is off (the page's offOr rule), and says so.
 local function barOff() return NS.GetSetting("bar.enabled") ~= true end
-local function needsBar(tip) return L["%s %s"]:format(tip, L["Needs Show the mats bar (Mats bar > General)."]) end
+local function needsBar(tip) return L["%s %s"]:format(tip, L["Needs Show the mats bar (Mats Bar > General)."]) end
 
 -- O.IdList's words in this addon's locale (its `{name}` tokens are the library's).
 local function idWords()
@@ -370,7 +371,7 @@ local LOCATION_SPEC = {
     end,
     disabled = function() return barOff() or not NS.MatsBar.AccountActive() end,
     why = function()
-        if barOff() then return L["Needs Show the mats bar (Mats bar > General)."] end
+        if barOff() then return L["Needs Show the mats bar (Mats Bar > General)."] end
         return L["Needs Count the whole account, and Loot History or Syndicator."]
     end,
     help = L["Tick a location to count the mats it holds. Drag a location by its handle to set the priority: each mat shows by the highest location that holds it. Mail and auctions count as of each character's last visit."],

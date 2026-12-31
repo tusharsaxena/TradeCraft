@@ -61,9 +61,9 @@ TradeCraftDB
                                      --   and profile change
     tree    = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
                 open = true,     -- whether the tree docks with every show of the Professions window:
-                                 --   a drawn bool row on the Recipe tree page (round 5); no close
+                                 --   a drawn bool row on the Recipe Tree page (round 5); no close
                                  --   writes it (a close is char.treeOpen)
-                locked = false,  -- the Recipe tree's lock: a drawn bool row on the Recipe tree page;
+                locked = false,  -- the Recipe tree's lock: a drawn bool row on the Recipe Tree page;
                                  --   the lock mark and the row write it
                 minimized = false,  -- MIN-TC: the floating tree folded to its title bar; a bool row
                                  --   with skipRender, written by the minimize mark (RT.Minimize)
@@ -196,7 +196,7 @@ per character, is `char.trackerPoint` (modules/Tracker.lua's header drag), and a
 character, `char.shopPoint` (round 5: modules/ShoppingWindow.lua's title-bar drag, read whenever the
 list opens away from a vendor). `bar.order` and
 `bar.hidden` are `map` rows (a table written whole through the seam, never drawn by the flow
-engine): `NS.MatsBar.MoveCategoryTo(from, to)` writes the whole order from the Mats bar page's drag list
+engine): `NS.MatsBar.MoveCategoryTo(from, to)` writes the whole order from the Mats Bar page's drag list
 (LibKa0s-Widgets-1.0 ReorderPool, LibKa0s#161, options-ui-§18), and
 `NS.MatsBar.HideItem` / `UnhideItem` write the hidden list from a slot's Alt+click and the Items
 tab's Never show list. The window redo's R6 adds `bar.mode` (a `pick` row) and three more `map` rows,
@@ -230,11 +230,11 @@ added with the page's fields, a check by their type and their own dimming joined
 `keys` capitalize each leaf (`bar.countFontSize`, `bar.slotBorderStyle`), so no path collides with
 `bar.slotBorder`, which keeps its key and names the edge's color source. Each color resolves class,
 then skin, then swatch, so at defaults the total draws in the count's color (`hud.text`; the gold
-`tc.matsTotal` token is retired). The Mats bar page's Scale and
+`tc.matsTotal` token is retired). The Mats Bar page's Scale and
 Opacity are path-less mirrors of the Master controls' `scale` and `alpha`, written through the same
 seam, so neither has a second path. A stored order missing keys (hand-edited) still lists every category: the bar
 appends the missing ones in the default order. The account-wide mats bar's settings (the
-2026-12-24 design) are written from the Mats bar page's Items tab: `bar.account` is a bool row drawn
+2026-12-24 design) are written from the Mats Bar page's Items tab: `bar.account` is a bool row drawn
 there by hand (the mats bar header's Character | Account switch writes the same path through
 `NS.SetByPath`, TradeCraft#7, so there is no second setting), the eight `bar.where.<key>` ticks are bool rows with `skipRender`, each written by its
 box in the Locations list (`settings/LocationList.lua`'s `Toggle`), and `bar.whereOrder` is a `map` row
@@ -254,20 +254,19 @@ sets it), written through `NS.SetByPath` by the tracker's lock mark (`NS.Tracker
 its settings row, profile-scoped like the mats bar's `locked`. The tooltip, shopping and tracker rows
 (`tooltip.*`, `shop.autoOpen`, `tracker.toast`) were declared by the scaffold and are read from the
 plan's M7; `tracker.locked` arrived with the M7 review. `waypoint.arrow` arrived with the plan's M8
-(Shopping and tracker page, Waypoints tab; on Recipe tree > Recipe tree > Sources since the settings
+(Shopping and Tracker page, Waypoints tab; on Recipe Tree > Recipe tree > Sources since the settings
 rework, its path unchanged): off, `NS.Waypoint:To` builds no arrow and names the spot
 (map name, x and y in map percent) in one chat line; turning it off, or a profile switch, copy or
 reset to a profile where it is off, clears a shown arrow (`NS.Waypoint:ApplySettings`). R8-TC3 (owner
 feedback round 8) replaced it with the `pick` row `waypoint.provider`, "Show waypoints with": TomTom
 (the default until step 6 → 7 made it Automatic; our arrow while TomTom is not loaded), TradeCraft's
 arrow, or Chat only (the old off); a provider other than the arrow clears a shown arrow the same way (schema step 4 → 5). `tree.open` (v0.2.0's M2) is a
-`bool` row; since round 5 it is drawn on the Recipe tree page (`Open the Recipe tree with the
-Professions window`) and nothing else writes it: a close is remembered in `char.treeOpen`
+`bool` row; since round 5 it is drawn on the Recipe Tree page (`Open with the Professions window`) and nothing else writes it: a close is remembered in `char.treeOpen`
 (round 5d, modules/RecipeTree.lua; Escape closing both windows in one frame is not a close), and `/tc set` and the resets reach it as rows. `char.trackerOpen` (round 5)
 is a second char-scope row, drawn by no control (`skipRender`): modules/Tracker.lua is its one writer
 (the tracker's close mark writes false; the Recipe tree's tracker mark, `/tc track` and a new Track
 write true), so a closed tracker stays closed across a `/reload`. `tree.locked` has two writers, both through `NS.SetByPath`: the Recipe tree's lock mark and
-the Recipe tree page's row. `char.treeFolded` (round 3 R2) was the schema's first char-scope row: the
+the Recipe Tree page's row. `char.treeFolded` (round 3 R2) was the schema's first char-scope row: the
 schema's `resolveRoot` sends a `char.*` path to AceDB's per-character store (`NS.db.char`, as
 `global.*` goes to `NS.db.global`), so `NS.SetByPath("char.treeFolded", v)` never writes the profile,
 and `NS.GetSetting` falls back to `NS.defaults.char`. Its one writer is the Recipe tree's fold mark
@@ -275,7 +274,7 @@ and `NS.GetSetting` falls back to `NS.defaults.char`. Its one writer is the Reci
 (`RT.ApplyFold`) re-places the window on every write (the mark, the page's Defaults, `/tc set`), so
 the window and the setting never disagree. A profile switch, copy or reset
 never reaches it (AceDB's profile reset leaves the char store, and Reset all settings only walks
-session rows), so the fold is per character, as the spec asks; the Recipe tree page's own Defaults
+session rows), so the fold is per character, as the spec asks; the Recipe Tree page's own Defaults
 button does reset it with that page's rows, as it does `tree.open`. `tree.minimized`,
 `shop.minimized` and `tracker.minimized` (MIN-TC, the M6 minimize rollout) are profile bool rows drawn
 by no control (`skipRender`), default false, like a lock: each window's stock minimize mark writes its

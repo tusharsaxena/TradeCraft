@@ -9,7 +9,7 @@ local E = dofile("tests/matsbar_env.lua")
 
 local NAME = "Alchemy supplies"
 
---- Run `body(c)` on the Mats bar page's Items tab of a fresh addon. `c.box()` is the name box on screen now,
+--- Run `body(c)` on the Mats Bar page's Items tab of a fresh addon. `c.box()` is the name box on screen now,
 --- `c.state()` its state, `c.names()` the stored categories joined, `c.draw(tab)` draws the page again and
 --- `c.said(fn)` the chat lines `fn` printed.
 local function onItems(body)

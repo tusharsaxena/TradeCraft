@@ -36,6 +36,16 @@ Total.
 - schema: bar.whereOrder takes every location once and nothing else
 - schema: each mats bar counter is a composed Font block with its place, defaults from the tree (ML-01)
 
+### test_settings_words.lua (7)
+
+- settings words: the sidebar names are in Title Case, the tabs in sentence case, and each page's Defaults follows one pattern
+- settings words: a page's Defaults tooltip names every setting the page draws, where it lists them
+- settings words: every drawn setting says its default
+- settings words: the default says what the player sees: a choice's label, a percent, a unit, the skin's color
+- settings words: the shared labels, none over 40 letters
+- settings words: a dimmed setting names every switch it needs, its own first, and the reset warns of what was added
+- settings words: Close delay dims while the flyout opens on a click, and Category accents while the names are off
+
 ### test_locale.lua (9)
 
 - locale: the TOC loads one enUS file, locales/enUS.lua
@@ -92,7 +102,7 @@ Total.
 - holdings: a data addon ready only after enable is hooked on the next read, and the source change bumps once
 - holdings: an unreadable holder or an unknown current character counts nothing elsewhere
 - holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate stays the bags
-- holdings: the Count the bank and alts row sits on the Recipe list page, grayed with neither data addon
+- holdings: the Count the bank and alts row sits on the Recipe List page, grayed with neither data addon
 - holdings: no cached count outlives a bag generation
 - settings: Count the bank and alts names Ka0s Loot History while it counts
 - settings: Count the bank and alts names Syndicator while it counts
@@ -391,7 +401,7 @@ Total.
 - recipe tree: the close mark, Escape and /tc hide keep it closed across Professions windows until a show
 - recipe tree: with Open with the Professions window off the host's show leaves it closed, and the button opens it
 - recipe tree: the button shows this recipe when the tree shows another root
-- recipe tree: tree.open is a schema row, default true, drawn on the Recipe tree page
+- recipe tree: tree.open is a schema row, default true, drawn on the Recipe Tree page
 - recipe tree: docked hides with ProfessionsFrame and returns on its next show only when left open; floating stays
 - recipe tree: the whole UI hidden (Alt+Z) leaves tree.open alone
 - recipe tree: a profile whose tree.open is false leaves an open tree up; the next host show leaves it closed
@@ -482,7 +492,7 @@ Total.
 - recipe tree: folding a floating window keeps its left edge; docked, the left edge stays on the host
 - recipe tree: the fold survives a reload and a profile switch, copy or reset leaves it alone
 - tree chrome: folded at 342 px the title never overlaps the marks
-- recipe tree: the Recipe tree page's Defaults puts a folded window back to 820, its left edge kept
+- recipe tree: the Recipe Tree page's Defaults puts a folded window back to 820, its left edge kept
 - recipe tree: the panes are laid out in the body's width, so the folded tree pane has even margins
 - recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
 - tree chrome: folded without the library's marks, the title stops at the fallback close button
@@ -720,7 +730,7 @@ Total.
 - mats bar: backdrop and border on or off, their colors follow the skin through a companion, a custom color survives a skin switch, the companion returns to skin
 - mats bar: Use class color draws the backdrop and border in the player's class, ahead of the skin, the stored alpha kept (LibKa0s#135 S-2)
 - mats bar: Use class color with a class that does not resolve falls through to the skin, then the swatch
-- mats bar: a skin's real border style wins over Bar border, read through S.BarBorder
+- mats bar: a skin's real border style wins over Show bar border, read through S.BarBorder
 - mats bar: the category accents keep their hue under every skin (skinning-§9 meaning colors)
 - mats bar: an item's quality falls back to GetItemInfo's third answer
 - mats bar: a repaint re-styles a slot only when its look changed; a skin switch re-styles every slot
@@ -1342,6 +1352,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 9 |
 | test_schema.lua | 13 |
+| test_settings_words.lua | 7 |
 | test_locale.lua | 9 |
 | test_database.lua | 11 |
 | test_bus.lua | 5 |
@@ -1410,4 +1421,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1120** |
+| **Total** | **1127** |

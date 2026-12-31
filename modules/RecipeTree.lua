@@ -57,8 +57,8 @@ local _, NS = ...
 -- call NS.TreeReopen (Update, Hide) at call time.
 --
 -- OPENING WITH THE HOST (round 5, the owner: "the recipe tree window should open by default whenever
--- I open a profession window"): tree.open is a drawn preference on the Recipe tree page, `Open the
--- Recipe tree with the Professions window` (default on), and nothing in this file writes it. While it
+-- I open a profession window"): tree.open is a drawn preference on the Recipe Tree page, `Open
+-- with the Professions window` (default on), and nothing in this file writes it. While it
 -- holds, every show of the Professions window docks the tree (while tree.dock). A hide the player
 -- makes (the close mark, Escape, `/tc hide`, the button, the side button) is remembered for this
 -- character (char.treeOpen = false, round 5d, the owner: "if i closed it; next time i reopen the

@@ -720,7 +720,7 @@ own render path.
   on another category than the open one does not hold the open flyout, which closes after its grace.
   A slot's click
   opens the Recipe tree's mat view on it (`NS.RecipeTree.ShowUsedIn(item)`, round 3 R4), Shift+click inserts its chat link, Alt+click adds it
-  to `bar.hidden` (through the seam, taking it off Always show; the Mats bar page's Never show list
+  to `bar.hidden` (through the seam, taking it off Always show; the Mats Bar page's Never show list
   removes it). A right-click opens a LibKa0s-Widgets ContextMenu at the pointer
   (`NS.MatsBarSlot.MenuRows`): on an item slot Move to category (`NS.MatsBarItems.SetCategory`),
   Always show, Never show and Open the shopping list (`NS.ShoppingWindow.Toggle`); on a category

@@ -501,7 +501,7 @@ test("mats bar header: a flyout opening up from the top row clears the header, s
 end)
 
 test("mats bar header: the hover close waits long enough to cross the header, whatever the delay is set to (REV-FIX)", function()
-    -- red under: Close after leaving at 0 shutting an upward flyout before the pointer is over the header
+    -- red under: Close delay at 0 shutting an upward flyout before the pointer is over the header
     local B = withSource()
     local NS, MB = B.NS, B.NS.MatsBar
     local delay

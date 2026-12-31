@@ -160,6 +160,7 @@ Kit.run{
     suites = {
         "test_loadorder",
         "test_schema",
+        "test_settings_words",
         "test_locale",
         "test_database",
         "test_bus",

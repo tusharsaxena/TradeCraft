@@ -72,9 +72,9 @@ In build order. One item is one commit, each with the gate green. *Commit* gives
 | SET-05 | D-5 | SC-5 | build | `modules/ReagentBadges.lua`, `settings/Pages.lua` | `test_reagent_badges` | BADGES-11 | done | `SETTINGS:gap:modules/ReagentBadges.lua:badges` |
 | SET-06 | D-6 | SC-6 | build | `modules/Tooltip.lua`, `settings/Pages.lua` | `test_tooltip` | TOOLTIP-8 | done | `SETTINGS:gap:modules/Tooltip.lua:lines` |
 | SET-11 | D-7 | SC-7 | fixed | `docs/settings-panel.md` | none, documentation only | none | done | `SETTINGS:gap:docs/settings-panel.md:fixed-by-design` |
-| SET-10 | D-9 | SR-1 | fix | `settings/`, `modules/MatsBar.lua`, `modules/MatsBarItems.lua`, the locale file | `test_settings_words` | PANEL-6 | waiting |  |
-| SET-09 | D-10 | SR-2 | fix | `settings/` | `test_settings_words` | PANEL-6 | waiting |  |
-| SET-10 | D-11 | SR-3 | fix | `settings/General.lua` | `test_settings_words` | PANEL-6 | waiting |  |
-| SET-08 | D-12 | SR-4 | fix | `settings/Pages.lua` | `test_settings_words` | PANEL-6 | waiting |  |
-| SET-08 | D-13 | SR-5 | fix | `settings/PageMatsBar.lua` | `test_settings_words` | PANEL-6 | waiting |  |
-| SET-08 | D-14 | SR-6 | fix | `settings/PageMatsBar.lua` | `test_settings_words` | PANEL-6 | waiting |  |
+| SET-10 | D-9 | SR-1 | fix | `settings/`, `modules/MatsBar.lua`, `modules/MatsBarItems.lua`, the locale file | `test_settings_words` | PANEL-6 | done | `SETTINGS:words:all` |
+| SET-09 | D-10 | SR-2 | fix | `settings/` | `test_settings_words` | PANEL-6 | done | `SETTINGS:words:all` |
+| SET-10 | D-11 | SR-3 | fix | `settings/General.lua` | `test_settings_words` | PANEL-6 | done | `SETTINGS:words:all` |
+| SET-08 | D-12 | SR-4 | fix | `settings/Pages.lua` | `test_settings_words` | PANEL-6 | done | `SETTINGS:words:all` |
+| SET-08 | D-13 | SR-5 | fix | `settings/PageMatsBar.lua` | `test_settings_words` | PANEL-6 | done | `SETTINGS:words:all` |
+| SET-08 | D-14 | SR-6 | fix | `settings/PageMatsBar.lua` | `test_settings_words` | PANEL-6 | done | `SETTINGS:words:all` |

@@ -6,7 +6,7 @@ local addonName, NS = ...
 -- does not sell is grayed, unticked, and reads "not sold here".
 --
 -- THE CHROME is NS.TreeChrome's: the title `TradeCraft - Shopping List` with the settings and close
--- marks (the settings mark opens the Shopping and tracker page). It is not a companion of the merchant
+-- marks (the settings mark opens the Shopping and Tracker page). It is not a companion of the merchant
 -- window (standalone-windows): MERCHANT_SHOW and /tc shop open it, it opens away from a vendor too,
 -- and it keeps its own saved point, so it owes the settings mark. Below the title: the column
 -- header (an unlabeled check column, Item, Need, Price), striped rows with a hover wash (S.ListRow,
@@ -489,7 +489,7 @@ local function build()
     frame = f
     chrome = NS.TreeChrome.Build(f, {
         title = NS.TreeChrome.Title(L["Shopping List"]), close = function() SW.Hide() end,
-        -- The settings mark opens the Shopping and tracker page (C06: not a companion, below).
+        -- The settings mark opens the Shopping and Tracker page (C06: not a companion, below).
         settings = function() NS.OpenOptionsPanel("shop") end,
         columns = columns(), actions = true,
         testText = L["Test mode: the shopping list shows a sample list, not yours."],

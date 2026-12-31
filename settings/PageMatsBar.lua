@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- settings/PageMatsBar.lua — the Mats bar page's rows and its two host tabs (the window redo's R5,
+-- settings/PageMatsBar.lua — the Mats Bar page's rows and its two host tabs (the window redo's R5,
 -- spec 8; laid out again by the settings rework, docs/settings-rework/2026-12-09/, and the settings
 -- review of 2026-12-30, docs/settings/2026-12-30/), out of settings/Pages.lua, which builds the page.
 -- Six tabs, one per schema group:
@@ -111,7 +111,7 @@ local function oneOfDirections(v)
 end
 
 -- bar.grow changed: a stored wrap that no longer runs across it is written as the one the bar reads
--- (NS.MatsBar.Look's), so the Wrap grows dropdown always shows one of its values.
+-- (NS.MatsBar.Look's), so the Wrap growth direction dropdown always shows one of its values.
 local function growChanged()
     local want = NS.MatsBar.Look().wrapGrow
     if NS.GetSetting("bar.wrapGrow") ~= want then NS.SetByPath("bar.wrapGrow", want) end
@@ -121,24 +121,26 @@ end
 local function barLayoutRows(on)
     local sub = M.with(on, { subgroup = BAR_SUB, disabledIf = offOr() })
     local wrap = M.with(sub, { shownWhen = BAR_ONLY })
-    M.pick("bar.layout", P.bar.layout, M.choices{ "bar", L["Bar"], "grid", L["Grid"] }, L["Layout"],
+    M.pick("bar.layout", P.bar.layout, M.choices{ "bar", L["Bar"], "grid", L["Grid"] }, L["Bar layout"],
         L["A row of categories with a flyout each, or a grid of every item."], sub)
-    M.pick("bar.grow", P.bar.grow, DIRECTIONS, L["Bar grows"],
-        L["Which way the bar adds buttons from its first category. The grid takes only whether this runs across or down: Up or Down lays its rows as columns."],
+    M.pick("bar.grow", P.bar.grow, DIRECTIONS, L["Growth direction"],
+        L["Which way new buttons are added from the first category. The grid takes only whether this runs across or down: Up or Down lays its rows as columns."],
         M.with(sub, { onChange = growChanged }))
     M.slider("bar.wrapAfter", P.bar.wrapAfter, 0, 24, 1, L["Buttons before wrap (0 = never)"],
         L["How many buttons stand in a line before the bar starts another. 0 never wraps. The grid never wraps."],
         M.with(wrap, { validate = M.wholeIn(0, 24) }))
-    M.pick("bar.wrapGrow", P.bar.wrapGrow, DIRECTIONS, L["Wrap grows"],
-        L["Which way each new line of buttons goes, across the way the bar grows."],
+    M.pick("bar.wrapGrow", P.bar.wrapGrow, DIRECTIONS, L["Wrap growth direction"],
+        L["Which way new lines of buttons are added, across the way the bar grows."],
         M.with(sub, { values = wrapChoices, validate = oneOfDirections,
-            shownWhen = BAR_ONLY, disabledIf = offOr(settingIs("bar.wrapAfter", 0)) }))
-    M.slider("bar.iconSize", P.bar.iconSize, 24, 64, 1, L["Icon size (px)"], L["The size of each icon."],
+            shownWhen = BAR_ONLY, disabledIf = offOr(settingIs("bar.wrapAfter", 0)),
+            defaultText = L["Down"],   -- its list turns with the bar, so the default is said, not looked up
+            tails = { L["Needs Buttons before wrap (0 = never) above 0."] } }))
+    M.slider("bar.iconSize", P.bar.iconSize, 24, 64, 1, L["Icon size (px)"], L["Width and height of each icon, in pixels."],
         M.with(sub, { validate = M.wholeIn(24, 64) }))
-    M.slider("bar.spacing", P.bar.spacing, 0, 16, 1, L["Spacing (px)"], L["The gap between icons."],
+    M.slider("bar.spacing", P.bar.spacing, 0, 16, 1, L["Spacing (px)"], L["Gap between icons, in pixels."],
         M.with(sub, { validate = M.wholeIn(0, 16) }))
     M.slider("bar.padding", P.bar.padding, 0, 16, 1, L["Padding (px)"],
-        L["The space between the bar's edge and its icons."], M.with(sub, { validate = M.wholeIn(0, 16) }))
+        L["Space between the bar's edge and its icons, in pixels."], M.with(sub, { validate = M.wholeIn(0, 16) }))
     M.pick("bar.gridSort", P.bar.gridSort, M.choices{ "count", L["Most held first"], "name", L["By name"] },
         L["Sort the grid"], L["How the grid orders the items in each category's row."],
         M.with(sub, { shownWhen = GRID_ONLY }))
@@ -151,24 +153,26 @@ local function flyoutRows(on)
     M.pick("bar.flyGrow", P.bar.flyGrow,
         M.choices{ "auto", L["Away from the screen edge"], "up", L["Up"], "down", L["Down"], "left", L["Left"],
             "right", L["Right"] },
-        L["Icons grow"], L["Which way a category's items open from its button: away from the nearer screen edge, or always one way."], fly)
-    M.slider("bar.flyColumnMax", P.bar.flyColumnMax, 1, 12, 1, L["Column holds up to"],
-        L["How many items open as one column. More than that open in rows."], M.with(fly, { validate = M.wholeIn(1, 12) }))
-    M.slider("bar.flyCols", P.bar.flyCols, 1, 12, 1, L["Then rows of"],
+        L["Flyout growth direction"], L["Which way new items are added from a category's button: away from the nearer screen edge, or always one way."], fly)
+    M.slider("bar.flyColumnMax", P.bar.flyColumnMax, 1, 12, 1, L["Maximum items in one column"],
+        L["The most items the flyout shows as one column. More than that open in rows."], M.with(fly, { validate = M.wholeIn(1, 12) }))
+    M.slider("bar.flyCols", P.bar.flyCols, 1, 12, 1, L["Items per row after that"],
         L["How many items stand in each row once a category holds more than one column does."],
         M.with(fly, { validate = M.wholeIn(1, 12) }))
     M.pick("bar.flySort", P.bar.flySort,
         M.choices{ "count", L["Biggest stack first"], "name", L["By name"], "quality", L["By quality"] },
-        L["Sort"], L["How a category's items are ordered, the first nearest its button."], fly)
+        L["Sort the flyout"], L["How a category's items are ordered, the first nearest its button."], fly)
     M.slider("bar.flyScale", P.bar.flyScale, 0.5, 2, 0.05, L["Flyout scale (%)"],
-        L["The flyout's size against the bar's."], M.with(fly, { isPercent = true, masterTail = "scale" }))
-    M.slider("bar.flyGap", P.bar.flyGap, 0, 16, 1, L["Gap from the bar (px)"],
-        L["The space between a category's button and its flyout."], M.with(fly, { validate = M.wholeIn(0, 16) }))
-    M.slider("bar.flyCloseDelay", P.bar.flyCloseDelay, 0, 2, 0.1, L["Close after leaving (seconds)"],
-        L["How long a flyout opened on hover stays up after the pointer leaves it."], fly)
+        L["Scales the flyout."], M.with(fly, { isPercent = true, masterTail = "scale" }))
+    M.slider("bar.flyGap", P.bar.flyGap, 0, 16, 1, L["Flyout spacing (px)"],
+        L["Gap between a category's button and its flyout, in pixels."], M.with(fly, { validate = M.wholeIn(0, 16) }))
+    M.slider("bar.flyCloseDelay", P.bar.flyCloseDelay, 0, 2, 0.1, L["Close delay (seconds)"],
+        L["How long to wait before a flyout opened on hover closes, after the pointer leaves it."],
+        M.with(fly, { disabledIf = offOr(settingNot("bar.flyout", "hover")),
+            tails = { L["Needs Opens on set to On hover."] } }))
 end
 
--- Bar border under a skin whose real border style wins (thickness 0: the skin's border): the toggle
+-- Show bar border under a skin whose real border style wins (thickness 0: the skin's border): the toggle
 -- reads ticked and is dimmed meanwhile, as the library's composed Show border is (compose minor 18).
 -- `fly` reads the flyout's own thickness (ML-03), not the bar's.
 local function skinStyleWins(fly) return NS.MatsBarSlot.SkinBorderWins(fly) end
@@ -185,19 +189,29 @@ local function skinStyleWins(fly) return NS.MatsBarSlot.SkinBorderWins(fly) end
 -- (D-4 of the settings rework) flows to the next line. The bar is no unit's, so the class is the
 -- player's (classColorSource = "player"). Neither swatch is dimmed by its companions: under Use class
 -- color its opacity is still read (anti-pattern #74).
+--
+-- `words.fillNeeds` and `words.edgeNeeds` are the tails of the rows under each toggle, `words.needs` the
+-- flyout's own switch before them (options-ui-§21). A swatch starts on the skin's color and says so.
 local function backdropBlock(edge, paths, words, also)
     local fly = also ~= nil
+    local function needs(tail)
+        local out = {}
+        if words.needs then out[1] = words.needs end
+        out[#out + 1] = tail
+        return out
+    end
+    local function skinColor() return "color" end
     local function dimWith(extra)
         return offOr(function() return (also ~= nil and also() == true) or (extra ~= nil and extra() == true) end)
     end
     local function default(path) return P.bar[path:sub(5)] end
     local fill, line = paths.fill, paths.edge
-    local own = M.with(edge, { disabledIf = dimWith() })
-    local filled = M.with(edge, { disabledIf = dimWith(settingNot(fill, true)) })
+    local own = M.with(edge, { disabledIf = dimWith(), tails = needs() })
+    local filled = M.with(edge, { disabledIf = dimWith(settingNot(fill, true)), tails = needs(words.fillNeeds) })
     M.bool(fill, default(fill), words.fill, words.fillTip, M.with(own, { solo = true }))
     M.color(fill .. "Color", default(fill .. "Color"), L["Backdrop color"],
         L["The backdrop's color, drawn while Use class color and Use the skin's color are off. Not read while Use class color is on, except for its opacity, which always applies."],
-        M.with(filled, { startsLine = true, classColorSource = "player" }))
+        M.with(filled, { startsLine = true, classColorSource = "player", defaultSkin = skinColor }))
     M.bool(fill .. "ColorClassColor", default(fill .. "ColorClassColor"), L["Use class color"],
         L["Draw the backdrop in your class's color, ahead of the skin's. The Backdrop color swatch's opacity still applies."],
         M.with(filled, { classColorSource = "player" }))
@@ -206,13 +220,13 @@ local function backdropBlock(edge, paths, words, also)
         filled)
     local function wins() return skinStyleWins(fly) end
     M.bool(line, default(line), words.edge, words.edgeTip,
-        M.with(edge, { solo = true, disabledIf = dimWith(wins), skinValue = function() return wins() or nil end }))
+        M.with(edge, { solo = true, tails = needs(), disabledIf = dimWith(wins), skinValue = function() return wins() or nil end }))
     local bordered = M.with(edge, { disabledIf = dimWith(function()
         return NS.GetSetting(line) ~= true and not wins()
-    end) })
+    end), tails = needs(words.edgeNeeds) })
     M.color(line .. "Color", default(line .. "Color"), L["Border color"],
         L["The border's color, drawn while Use class color and Use the skin's color are off. Not read while Use class color is on, except for its opacity, which always applies."],
-        M.with(bordered, { startsLine = true, classColorSource = "player" }))
+        M.with(bordered, { startsLine = true, classColorSource = "player", defaultSkin = skinColor }))
     M.bool(line .. "ColorClassColor", default(line .. "ColorClassColor"), L["Use class color"],
         L["Draw the border in your class's color, ahead of the skin's. The Border color swatch's opacity still applies."],
         M.with(bordered, { classColorSource = "player" }))
@@ -220,15 +234,16 @@ local function backdropBlock(edge, paths, words, also)
         L["Draw the border in the skin's color. The Border color swatch is not read while this is on, and Use class color comes first."],
         bordered)
     M.slider(line .. "Size", default(line .. "Size"), 0, 8, 1, L["Border thickness (px, 0 = the skin's)"],
-        L["The border's width. 0 keeps the skin's own border."],
+        L["Border edge width, in pixels. 0 keeps the skin's own border."],
         M.with(bordered, { validate = M.wholeIn(0, 8) }))
 end
 
 local function borderRows(on)
     backdropBlock(M.with(on, { subgroup = BORDER_SUB }), { fill = "bar.backdrop", edge = "bar.border" }, {
-        fill = L["Bar backdrop"], fillTip = L["Fill the bar and its flyouts behind the icons."],
-        edge = L["Bar border"],
+        fill = L["Show bar backdrop"], fillTip = L["Fill the bar and its flyouts behind the icons."],
+        edge = L["Show bar border"],
         edgeTip = L["Draw an edge around the bar and its flyouts. A skin with a border style of its own draws it while Border thickness is 0."],
+        fillNeeds = L["Needs Show bar backdrop."], edgeNeeds = L["Needs Show bar border."],
     })
     -- the bar's header (TradeCraft#7): one row, so it closes the bar's own subsection (options-ui-§7)
     M.bool("bar.header", P.bar.header, L["Show header"],
@@ -245,18 +260,20 @@ local function notOwnLook() return NS.GetSetting("bar.flyOwnLook") ~= true end
 
 local function flyLookRows(on)
     local sub = M.with(on, { subgroup = FLY_LOOK_SUB, shownWhen = BAR_ONLY })   -- the grid has no flyout
-    M.bool("bar.flyOwnLook", P.bar.flyOwnLook, L["Give the flyout its own backdrop and border"],
+    M.bool("bar.flyOwnLook", P.bar.flyOwnLook, L["Use its own backdrop and border"],
         L["Draw the flyout with the backdrop and border below. While this is off the flyout shares the bar's."],
         M.with(sub, { solo = true }))
     backdropBlock(sub, { fill = "bar.flyBackdrop", edge = "bar.flyBorder" }, {
-        fill = L["Flyout backdrop"], fillTip = L["Fill the flyout behind its icons."],
-        edge = L["Flyout border"],
+        fill = L["Show flyout backdrop"], fillTip = L["Fill the flyout behind its icons."],
+        edge = L["Show flyout border"],
         edgeTip = L["Draw an edge around the flyout. A skin with a border style of its own draws it while Border thickness is 0."],
+        needs = L["Needs Use its own backdrop and border."],
+        fillNeeds = L["Needs Show flyout backdrop."], edgeNeeds = L["Needs Show flyout border."],
     }, notOwnLook)
     -- The grid hides the whole section, by a choice made on another tab: one line in its place says so
     -- (options-ui-§22). Text, not a setting: no path, no value, nothing to reset.
     M.add({ type = "note", page = on.page, group = on.group, subgroup = FLY_LOOK_SUB, shownWhen = GRID_ONLY,
-        text = L["The flyout settings are hidden while Layout is Grid (Mats bar > Layout)."] })
+        text = L["The flyout settings are hidden while Bar layout is Grid (Mats Bar > Layout)."] })
 end
 
 -- ── the counters (ML-01, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ─────────────
@@ -323,25 +340,26 @@ local function joinDim(own, dim)
 end
 
 -- A composer's rows added to the list M.Collect is filling, each with the page's fields, the check
--- its type asks for and its own dimming joined to `dim`, or to `dims[path]` where a row has a
--- condition of its own on top of the page's.
-local function addComposed(rows, base, dim, dims)
+-- its type asks for, its own dimming joined to `dim`, or to `dims[path]` where a row has a
+-- condition of its own on top of the page's, and the `tails` that say what `dim` needs.
+local function addComposed(rows, base, dim, dims, tails)
     for _, row in ipairs(rows) do
         row.onChange = base.onChange
         row.validate = row.validate or checkFor(row)
         row.disabledIf = joinDim(row.disabledIf, (dims and dims[row.path]) or dim)
+        row.tails = tails
         M.add(row)
     end
 end
 
 -- The Font block over `prefix` ("bar.count", "bar.total"), its defaults from defaults/Profile.lua,
--- added to the list M.Collect is filling with the page's fields and `dim`.
-local function fontBlock(base, prefix, subgroup, dim)
+-- added to the list M.Collect is filling with the page's fields, `dim` and the `tails` it needs.
+local function fontBlock(base, prefix, subgroup, dim, tails)
     local defaults = {}
     for _, leaf in ipairs(FONT_LEAVES) do defaults[leaf] = P.bar[prefix:sub(5) .. FONT_KEYS[leaf]] end
     addComposed(NS.Helpers.FontGroup({ prefix = prefix, keys = FONT_KEYS, page = base.page, group = base.group,
         subgroup = subgroup, labels = FONT_LABELS, tooltips = FONT_TIPS, defaults = defaults,
-        classColor = { source = "player" } }), base, dim)
+        classColor = { source = "player" } }), base, dim, nil, tails)
 end
 
 -- ── the shared slot look (ML-02, docs/superpowers/specs/2026-12-24-matsbar-look-design.md) ──────
@@ -413,23 +431,24 @@ local function slotRows(on)
     slotLookRows(on, offOr())
     M.slider("bar.iconZoom", P.bar.iconZoom, 8, 25, 1, L["Icon zoom (%)"],
         L["How much of each icon's art is cut off each side, so its own dark rim does not read as a second edge. 8% is the least."],
-        M.with(slot, { validate = M.wholeIn(8, 25) }))
+        M.with(slot, { validate = M.wholeIn(8, 25), defaultText = ("%d%%"):format(P.bar.iconZoom) }))
 end
 
 -- The category names: their switch, then what they say, where and how big, and the accents.
 local function nameRows(on)
     local sub = M.with(on, { subgroup = NAMES_SUB })
     M.bool("bar.labels", P.bar.labels, L["Show category names"], L["Write each category's name by its icon."], sub)
-    local label = M.with(sub, { disabledIf = offOr(settingNot("bar.labels", true)) })
+    local label = M.with(sub, { disabledIf = offOr(settingNot("bar.labels", true)),
+        tails = { L["Needs Show category names."] } })
     M.pick("bar.labelText", P.bar.labelText, M.choices{ "name", L["Category name"], "short", L["Short name"] },
         L["Label text"], L["The category's name in full, or a shorter form of the longer names."], label)
     M.pick("bar.labelPoint", P.bar.labelPoint, M.choices{ "below", L["Below the slot"], "above", L["Above the slot"] },
         L["Label position"], L["Whether a category's name sits under its icon or over it."], label)
-    M.slider("bar.labelSize", P.bar.labelSize, 6, 16, 1, L["Label size"],
-        L["The size of the category names, before the skin's HUD text size scales it."],
+    M.slider("bar.labelSize", P.bar.labelSize, 6, 16, 1, L["Label font size"],
+        L["Height of the category names, in points, before the skin's HUD text size scales it."],
         M.with(label, { validate = M.wholeIn(6, 16) }))
     M.bool("bar.accents", P.bar.accents, L["Category accents"],
-        L["Write each category's name in its category's color."], sub)
+        L["Write each category's name in its category's color."], label)
 end
 
 local POINTS = { "BOTTOMRIGHT", L["Bottom right"], "BOTTOMLEFT", L["Bottom left"], "TOPRIGHT", L["Top right"],
@@ -453,6 +472,9 @@ end
 local function countsOff() return NS.GetSetting("bar.counts") ~= true end
 local function totalIdle() return countsOff() or not NS.MatsBar.AccountActive() end
 
+local NEEDS_COUNTS = { L["Needs Show counts."] }
+local NEEDS_ACCOUNT = { L["Needs Show counts."], L["Needs Count the whole account (Mats Bar > Items)."] }
+
 -- Show counts and the gray 0, which touches both numbers, lead the tab unheaded; then one block each.
 local function counterRows(on)
     local countDim, totalDim = offOr(countsOff), offOr(totalIdle)
@@ -460,14 +482,14 @@ local function counterRows(on)
         L["Write how many you hold on each icon, and the account total beside it while Count the whole account is on."], on)
     M.bool("bar.awayGray", P.bar.awayGray, L["Gray a 0 held only elsewhere"],
         L["Draws the bags count of a mat you hold only elsewhere (bank, mail, auctions or alts) in gray. Off, its 0 is in the count's own color; the icon is darkened either way."],
-        M.with(on, { disabledIf = totalDim }))
-    local bags = M.with(on, { subgroup = BAGS_SUB, disabledIf = countDim })
-    fontBlock(on, "bar.count", BAGS_SUB, countDim)
+        M.with(on, { disabledIf = totalDim, tails = NEEDS_ACCOUNT }))
+    local bags = M.with(on, { subgroup = BAGS_SUB, disabledIf = countDim, tails = NEEDS_COUNTS })
+    fontBlock(on, "bar.count", BAGS_SUB, countDim, NEEDS_COUNTS)
     M.pick("bar.countPoint", P.bar.countPoint, M.choices(POINTS), L["Count position"],
         L["Which corner of the icon the count sits in."], M.with(bags, { startsLine = true }))
     nudgeRows("bar.count", bags)
-    local total = M.with(on, { subgroup = TOTAL_SUB, disabledIf = totalDim })
-    fontBlock(on, "bar.total", TOTAL_SUB, totalDim)
+    local total = M.with(on, { subgroup = TOTAL_SUB, disabledIf = totalDim, tails = NEEDS_ACCOUNT })
+    fontBlock(on, "bar.total", TOTAL_SUB, totalDim, NEEDS_ACCOUNT)
     M.pick("bar.totalPoint", P.bar.totalPoint, M.choices(TOTAL_POINTS), L["Total position"],
         L["Where the account total sits on the icon. Under the count stacks it below the count as /total; Opposite the count takes the corner across from the count. Drawn while Count the whole account is on and Loot History or Syndicator answers."],
         M.with(total, { startsLine = true }))
@@ -484,29 +506,32 @@ local function generalRows(on)
         L["When the bar shows"],
         L["When the bar is seen: always, only out of combat, or only while you point at it. General visibility on the General page > Master controls applies as well, so Out of combat only with its Only in combat never shows the bar."], vis)
     M.slider("bar.combatAlpha", P.bar.combatAlpha, 0, 1, 0.05, L["Combat opacity (%)"],
-        L["How opaque the bar is in combat. 100% does not change it."],
+        L["Opacity of the mats bar in combat. 100% does not change it."],
         M.with(vis, { isPercent = true, masterTail = "alpha" }))
     M.slider("bar.fadeAlpha", P.bar.fadeAlpha, 0, 1, 0.05, L["Faded opacity (%)"],
-        L["How opaque the bar is while you are not pointing at it or its open flyout. 100% does not fade."],
+        L["Opacity of the mats bar while you are not pointing at it or its open flyout. 100% does not fade."],
         M.with(vis, { isPercent = true, masterTail = "alpha" }))
 end
 
--- The tails a row's tooltip ends with (options-ui-§21): the switch it needs, named with its location
--- off the General tab (Dependent rows), then the Master row that multiplies it, last (Rows a Master
--- row multiplies). A function tooltip (LibKa0s#133), so the base sentence stays an enUS key.
+-- The tails a row's tooltip ends with (options-ui-§21): what the row itself needs (its `tails`), then
+-- the bar's switch, named with its location off the General tab (Dependent rows), then the Master row
+-- that multiplies it, last (Rows a Master row multiplies). A function tooltip (LibKa0s#133), so the base
+-- sentence stays an enUS key.
 local NEEDS_HERE = L["Needs Show the mats bar."]
-local NEEDS_ELSEWHERE = L["Needs Show the mats bar (Mats bar > General)."]
+local NEEDS_ELSEWHERE = L["Needs Show the mats bar (Mats Bar > General)."]
 local MULTIPLIED = { scale = L["Multiplied by Master scale on the General page > Master controls."],
                      alpha = L["Multiplied by Master opacity on the General page > Master controls."] }
 
 local function needsBar(row)
-    local base, tail = row.tooltip, row.group == GENERAL and NEEDS_HERE or NEEDS_ELSEWHERE
-    local multiplied = MULTIPLIED[row.masterTail]
-    row.masterTail = nil
+    local base, tails = row.tooltip, {}
+    for _, tail in ipairs(row.tails or {}) do tails[#tails + 1] = tail end
+    tails[#tails + 1] = row.group == GENERAL and NEEDS_HERE or NEEDS_ELSEWHERE
+    tails[#tails + 1] = MULTIPLIED[row.masterTail]
+    row.masterTail, row.tails = nil, nil
     row.tooltip = function(...)
         local text = type(base) == "function" and base(...) or base
-        text = L["%s %s"]:format(text, tail)
-        return multiplied and L["%s %s"]:format(text, multiplied) or text
+        for _, tail in ipairs(tails) do text = L["%s %s"]:format(text, tail) end
+        return text
     end
 end
 
@@ -543,7 +568,8 @@ local function mirror(path, group, subgroup)
     return function(ctx)
         local src = NS.FindSchemaRow(path)
         if not src then return end
-        local row = { type = "number", label = src.label, tooltip = src.tooltip or src.desc,
+        local row = { type = "number", label = src.label, tooltip = src.tooltip or src.desc, default = src.default,
+            defaultAfter = src.defaultAfter,
             min = src.min, max = src.max, step = src.step, isPercent = src.isPercent,
             group = group, subgroup = subgroup,
             get = function() return NS.GetSetting(path) end,

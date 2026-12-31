@@ -262,7 +262,7 @@ test("recipe tree: the button shows this recipe when the tree shows another root
     c.done()
 end)
 
-test("recipe tree: tree.open is a schema row, default true, drawn on the Recipe tree page", function()
+test("recipe tree: tree.open is a schema row, default true, drawn on the Recipe Tree page", function()
     -- red under: a preference the player cannot reach (round 5: it became a drawn setting), or a
     -- default written outside defaults/
     local c = setup()
@@ -293,7 +293,7 @@ test("recipe tree: tree.open is a schema row, default true, drawn on the Recipe 
         return false
     end
     assertTrue(drawn(NS.L["Lock the Recipe tree"]), "the page draws its rows (tree.locked)")
-    assertTrue(drawn(NS.L["Open the Recipe tree with the Professions window"]), "tree.open's checkbox")
+    assertTrue(drawn(NS.L["Open with the Professions window"]), "tree.open's checkbox")
     c.done()
 end)
 

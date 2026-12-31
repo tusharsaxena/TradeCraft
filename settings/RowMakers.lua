@@ -7,6 +7,7 @@ local _, NS = ...
 --
 --   M.bool / M.pick / M.slider / M.map   a row of that kind, added to the list M.Collect is filling
 --   M.color(path, default, ...)          a color swatch storing { r, g, b, a } (its skin companion is a bool row)
+--                                        bool, pick, slider and color stamp the row's default line themselves
 --   M.add(row)                           a row built by hand
 --   M.with(base, fields)                 a copy of `base` with `fields` over it (shared group fields)
 --   M.told(base, words, tail, ...)       `base` for a row whose tooltip is `words`, its default, then the tails
@@ -79,9 +80,9 @@ local function with(base, fields)
     return out
 end
 
--- The tooltip a row ends up with (options-ui-§32): its words, the library's default sentence right
--- after them (`defaultAfter`, LibKa0s#168), then each tail ("Needs ..."). With no tail the words are the
--- tooltip; with one it is a function (LibKa0s#133), so the words stay an enUS key.
+-- The tooltip of a row with tails (options-ui-§21, §32): its words, the library's default sentence
+-- right after them (`defaultAfter`, LibKa0s#168), then each tail ("Needs ..."). With a tail it is a function
+-- (LibKa0s#133), so the words stay an enUS key.
 local function told(base, words, ...)
     local tails = { ... }
     if #tails == 0 then return with(base, { defaultAfter = words, tooltip = words }) end
@@ -102,8 +103,11 @@ local function add(row)
     return row
 end
 
+-- Every row says its default (options-ui-§32): the library puts "Default: <value>." right after the words
+-- stamped here, worked out from the row at each hover, so no value is typed into a tooltip.
 local function extend(row, extra)
     for k, v in pairs(extra or {}) do row[k] = v end
+    if row.defaultAfter == nil and type(row.tooltip) == "string" then row.defaultAfter = row.tooltip end
     return add(row)
 end
 

@@ -63,7 +63,7 @@ test("shopping: titled TradeCraft - Shopping List; minimize, settings then close
     c.NS.OpenOptionsPanel = function(key) page = key end
     hb.settings:__fire("OnClick", "LeftButton")
     c.NS.OpenOptionsPanel = realOpen
-    assertEqual(page, "shop", "the settings mark opens the Shopping and tracker page")
+    assertEqual(page, "shop", "the settings mark opens the Shopping and Tracker page")
     hb.close:__fire("OnClick", "LeftButton")
     assertFalse(SW.IsShown(), "the close mark closes it")
     assertEqual(c.NS.Constants.SHOP_WINDOW.TITLE_H, nil, "no copy of title.height (D7 retired)")

@@ -1,5 +1,5 @@
 local addonName, NS = ...
--- settings/LocationList.lua — the Mats bar page's Locations list (MA-05,
+-- settings/LocationList.lua — the Mats Bar page's Locations list (MA-05,
 -- docs/superpowers/specs/2026-12-24-matsbar-account-design.md): one drag list, a row a location the
 -- account-wide bar counts, each row the library's drag handle and an enabled checkbox carrying the
 -- location's label and hint. Dragging a row writes the whole order (bar.whereOrder, the priority a mat

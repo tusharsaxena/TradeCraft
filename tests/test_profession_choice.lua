@@ -269,7 +269,7 @@ test("settings: the Profession window row is live only with EllesmereUI availabl
     local c = setup()
     local NS, m = c.NS, c.m
     local row = NS.FindSchemaRow("profession.owner")
-    assertTrue(row ~= nil, "on the Recipe list page")
+    assertTrue(row ~= nil, "on the Recipe List page")
     assertTrue(row.disabledIf(row) == true, "grayed without EllesmereUI")
     local undo = ellesmere(c, {})
     assertTrue(row.disabledIf(row) == false, "live with it")

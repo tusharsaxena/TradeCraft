@@ -154,11 +154,11 @@ local function defaultsNode(path)
     return node
 end
 
--- Whether a function tooltip's answer opens on an enUS key (LibKa0s#133): the sentences it adds are
--- L[...] literals, which test_locale's static scan holds to enUS keys.
+-- Whether a function tooltip's answer opens on an enUS key (LibKa0s#133), at 18 letters or more: the
+-- sentences it adds are L[...] literals, which test_locale's static scan holds to enUS keys.
 local function opensOnKey(L, answer)
     for key in pairs(L) do
-        if type(key) == "string" and #key > 20 and answer:sub(1, #key) == key then return true end
+        if type(key) == "string" and #key >= 18 and answer:sub(1, #key) == key then return true end
     end
     return false
 end
@@ -210,7 +210,7 @@ end)
 
 test("schema: char.treeFolded is a char-scope bool row with a default, drawn by no control", function()
     -- red under: the fold stored in the profile (a profile switch or reset would unfold it), a row with
-    -- no default, or one the Recipe tree page draws
+    -- no default, or one the Recipe Tree page draws
     local Core = dofile("tests/datacore_env.lua")
     local c = Core.new(T)
     local iNS = c.NS
@@ -249,7 +249,7 @@ test("schema: the mats bar counts the whole account by default, every location t
     assertEqual(NS.FindSchemaRow("bar.account").type, "bool", "bar.account is a bool row")
     local order = NS.FindSchemaRow("bar.whereOrder")
     assertTrue(order ~= nil and order.type == "map" and order.skipRender == true, "bar.whereOrder is a map row")
-    assertEqual(order.page, "bar", "on the Mats bar page")
+    assertEqual(order.page, "bar", "on the Mats Bar page")
 end)
 
 test("schema: bar.whereOrder takes every location once and nothing else", function()

@@ -61,7 +61,7 @@ C.LAYERS = {
     LEVEL  = { CONTENT = 2, SLOT_EDGE = 2, SLOT_TEXT = 3, OVERLAY = 4, CHROME = 10, HANDLE = 50 },
 }
 
--- The Mats bar page's category order (settings/PageMatsBar.lua), a LibKa0s-Widgets-1.0 ReorderPool: a row's
+-- The Mats Bar page's category order (settings/PageMatsBar.lua), a LibKa0s-Widgets-1.0 ReorderPool: a row's
 -- box height, the stride from one row's top to the next (the drop arithmetic's step), the gap between
 -- the handle's gutter and the label, and that gutter's width when the library is absent.
 C.ORDER_LIST = { ROW_H = 24, STRIDE = 28, LABEL_GAP = 8, HANDLE_W = 30 }
@@ -203,7 +203,7 @@ C.LOCATIONS = { "bags", "bank", "mail", "auctions", "altBags", "altBank", "altMa
 -- from, the hover grace before a flyout closes (seconds), the grid's label column, and the default
 -- icon zoom (percent off each side, the library's ICON_CROP of 0.08; a lower stored value draws
 -- floored at it, NS.IconFloor). PAD, LABEL_SIZE, FLY_COLUMN_MAX,
--- FLY_COLS, FLY_GAP, FLY_GRACE and ZOOM are the defaults of the Mats bar page's rows (the window
+-- FLY_COLS, FLY_GAP, FLY_GRACE and ZOOM are the defaults of the Mats Bar page's rows (the window
 -- redo's R5: bar.padding, bar.labelSize, bar.flyColumnMax, bar.flyCols, bar.flyGap,
 -- bar.flyCloseDelay, bar.iconZoom), read by defaults/Profile.lua. The items (the window redo's R6,
 -- modules/MatsBarItems.lua): the most categories of the player's own the bar takes, the longest name

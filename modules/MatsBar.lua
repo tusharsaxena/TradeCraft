@@ -51,7 +51,7 @@ local addonName, NS = ...
 -- round 3 R4: the item alone, its card on Used in), Shift+click puts its link in chat, Alt+click
 -- hides it, a right-click opens its menu (modules/MatsBarSlot.lua).
 --
--- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7), set by the Mats bar page's
+-- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7), set by the Mats Bar page's
 -- Look tab (the window redo's R5): the backdrop and its edge as bar.backdrop*/bar.border* say
 -- (NS.MatsBarSlot.Backdrop: the skin's bar.bg and bar.border while each color's companion is on), padded by
 -- bar.padding, and the unlocked drag strip reads "TradeCraft - Mats bar" (owner ruling 1). Its alpha
@@ -494,7 +494,7 @@ end
 function MB.ClickItem(itemID, alt, shift)
     if alt then
         if MB.HideItem(itemID) then
-            NS.Print(L["%s is hidden from the mats bar. Unhide it on Mats bar > Items."]:format(
+            NS.Print(L["%s is hidden from the mats bar. Unhide it on Mats Bar > Items."]:format(
                 MB.ItemName(itemID) or L["Item %d"]:format(itemID)))
         end
         return
@@ -511,7 +511,7 @@ end
 --- @return boolean
 function MB.HideItem(itemID) return NS.MatsBarItems.SetNever(itemID, true) end
 
---- Show `itemID` on the bar again (the Never show list on the Mats bar page's Items tab). Answers
+--- Show `itemID` on the bar again (the Never show list on the Mats Bar page's Items tab). Answers
 --- whether it landed; false when it was not hidden.
 --- @return boolean
 function MB.UnhideItem(itemID)
@@ -519,7 +519,7 @@ function MB.UnhideItem(itemID)
     return NS.MatsBarItems.SetNever(itemID, false)
 end
 
---- Move the category at place `from` of bar.order to place `to` (the Mats bar page's drag list,
+--- Move the category at place `from` of bar.order to place `to` (the Mats Bar page's drag list,
 --- LibKa0s-Widgets-1.0 ReorderPool's onMove), writing the whole order through the seam. Answers
 --- whether it moved: a drop where it started, or a place outside the list, writes nothing.
 --- @param from number
@@ -841,7 +841,7 @@ function MB.Toggle(on)
     return NS.GetSetting("bar.enabled") == true
 end
 
---- Write bar.layout ("bar" or "grid") through the seam: what the Mats bar page's Layout row and
+--- Write bar.layout ("bar" or "grid") through the seam: what the Mats Bar page's Layout row and
 --- `/tc set bar.layout <bar|grid>` write. Takes both call forms, MB.SetLayout(v) and MB:SetLayout(v).
 --- @return boolean ok
 function MB.SetLayout(a, b)

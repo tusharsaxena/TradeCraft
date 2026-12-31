@@ -444,7 +444,7 @@ end)
 
 -- ── the settings page: General, Layout, Look, Counts and names, Items and Order ─────────────────────────
 
--- Render the Mats bar page on its tab `tab` (default Order): tests/matsbar_env.lua's.
+-- Render the Mats Bar page on its tab `tab` (default Order): tests/matsbar_env.lua's.
 local renderListsTab = E.renderTab
 
 -- A rendered tab's labels and subsection headings in the order they were made: a heading reads
@@ -462,7 +462,7 @@ local function indexOf(list, value)
     for i, v in ipairs(list) do if v == value then return i end end
 end
 
--- Every row the window redo's R5 adds to the Mats bar page (the plan's bar schema paths).
+-- Every row the window redo's R5 adds to the Mats Bar page (the plan's bar schema paths).
 local R5_ROWS = {
     "bar.grow", "bar.wrapAfter", "bar.wrapGrow", "bar.padding",
     "bar.flyGrow", "bar.flyColumnMax", "bar.flyCols", "bar.flySort", "bar.flyScale", "bar.flyGap",
@@ -507,8 +507,8 @@ test("mats bar settings: the page has General, Layout, Look, Counts and names, I
     end
     assertTrue(general.labeled(NS.FindSchemaRow("alpha").label) ~= nil, "General draws the Master controls' Opacity")
     local layout = renderListsTab(B, L["Layout"])
-    for _, label in ipairs({ L["Bar grows"], L["Buttons before wrap (0 = never)"], L["Wrap grows"], L["Padding (px)"],
-        L["Icons grow"], L["Column holds up to"], L["Then rows of"], L["Close after leaving (seconds)"] }) do
+    for _, label in ipairs({ L["Growth direction"], L["Buttons before wrap (0 = never)"], L["Wrap growth direction"], L["Padding (px)"],
+        L["Flyout growth direction"], L["Maximum items in one column"], L["Items per row after that"], L["Close delay (seconds)"] }) do
         assertTrue(layout.has(label), "Layout draws " .. label)
     end
     assertEqual(layout.labeled(L["Show the mats bar"]), nil, "the page's switch left Layout")
@@ -518,13 +518,13 @@ test("mats bar settings: the page has General, Layout, Look, Counts and names, I
     scale:__fire("OnMouseUp", 1.25)
     assertEqual(NS.GetSetting("scale"), 1.25, "and it writes the Master controls' path")
     local look = renderListsTab(B, L["Look"])
-    for _, label in ipairs({ L["Bar backdrop"], L["Backdrop color"], L["Bar border"], L["Border color"],
+    for _, label in ipairs({ L["Show bar backdrop"], L["Backdrop color"], L["Show bar border"], L["Border color"],
         L["Border thickness (px, 0 = the skin's)"], L["Slot border color"], L["Border style"], L["Background color"], L["Icon zoom (%)"] }) do
         assertTrue(look.has(label), "Look draws " .. label)
     end
     local names = renderListsTab(B, L["Counts and names"])
     for _, label in ipairs({ L["Show counts"], L["Gray a 0 held only elsewhere"], L["Count position"], L["Total position"],
-        L["Show category names"], L["Label text"], L["Label position"], L["Label size"], L["Category accents"] }) do
+        L["Show category names"], L["Label text"], L["Label position"], L["Label font size"], L["Category accents"] }) do
         assertTrue(names.has(label), "Counts and names draws " .. label)
         assertFalse(look.has(label), "and Look no longer does: " .. label)
     end
@@ -577,19 +577,19 @@ test("mats bar settings: every row but Show the mats bar is dimmed while the bar
     assertFalse(dimmed("bar.flyGrow"), "a hidden row is not dimmed by the layout as well")
     NS.SetByPath("bar.wrapAfter", 0)
     NS.SetByPath("bar.layout", "bar")
-    assertTrue(dimmed("bar.wrapGrow"), "Wrap grows still dims at Buttons before wrap 0 (a boolean-style dependency)")
+    assertTrue(dimmed("bar.wrapGrow"), "Wrap growth direction still dims at Buttons before wrap 0 (a boolean-style dependency)")
 end)
 
 test("mats bar settings: Layout draws only the rows its layout uses, and the Scale mirror once after the last of Bar", function()
-    -- red under: the Flyout block, Buttons before wrap or Wrap grows drawn under the grid, Sort the
+    -- red under: the Flyout block, Buttons before wrap or Wrap growth direction drawn under the grid, Sort the
     -- grid drawn under the bar (options-ui-§22; settings rework S-1, amendment 3), or the Scale mirror
     -- (afterSubgroup[Bar]) lost or drawn twice once the subsection's last declared row is hidden
     local B = bags(HELD)
     local NS, L = B.NS, B.NS.L
     local scaleLabel = NS.FindSchemaRow("scale").label
-    local barOnly = { L["Buttons before wrap (0 = never)"], L["Wrap grows"], L["Opens on"], L["Icons grow"],
-        L["Column holds up to"], L["Then rows of"], L["Sort"], L["Flyout scale (%)"], L["Gap from the bar (px)"],
-        L["Close after leaving (seconds)"] }
+    local barOnly = { L["Buttons before wrap (0 = never)"], L["Wrap growth direction"], L["Opens on"], L["Flyout growth direction"],
+        L["Maximum items in one column"], L["Items per row after that"], L["Sort the flyout"], L["Flyout scale (%)"], L["Flyout spacing (px)"],
+        L["Close delay (seconds)"] }
     local function count(order, value)
         local n = 0
         for _, v in ipairs(order) do if v == value then n = n + 1 end end
@@ -631,10 +631,10 @@ test("mats bar settings: General leads with the unheaded switch, then Visibility
     assertEqual(table.concat(headings, ","),
         table.concat({ L["Backdrop and border"], L["Flyout"], L["Slots"] }, ","),
         "Look holds three subsections: the flyout's own look follows the bar's (ML-03)")
-    assertTrue(indexOf(look, L["Flyout backdrop"]) > indexOf(look, "# " .. L["Flyout"]), "the flyout's own rows sit under Look > Flyout")
+    assertTrue(indexOf(look, L["Show flyout backdrop"]) > indexOf(look, "# " .. L["Flyout"]), "the flyout's own rows sit under Look > Flyout")
     NS.SetByPath("bar.layout", "grid")
     local gridLook = drawnOrder(renderListsTab(B, L["Look"]))
-    assertEqual(indexOf(gridLook, L["Flyout backdrop"]), nil, "the grid has no flyout: Look hides its rows (options-ui-§22)")
+    assertEqual(indexOf(gridLook, L["Show flyout backdrop"]), nil, "the grid has no flyout: Look hides its rows (options-ui-§22)")
     assertTrue(indexOf(gridLook, "# " .. L["Flyout"]) ~= nil, "a note stands in their place, under the heading")
     NS.SetByPath("bar.layout", "bar")
     local names = drawnOrder(renderListsTab(B, L["Counts and names"]))
@@ -645,8 +645,8 @@ test("mats bar settings: General leads with the unheaded switch, then Visibility
     assertTrue(indexOf(names, "# " .. L["Account total"]) > indexOf(names, L["Count position"]), "then the Account total")
     assertTrue(indexOf(names, L["Total position"]) > indexOf(names, "# " .. L["Account total"]), "with the total's place")
     assertEqual(indexOf(names, L["Show category names"]), indexOf(names, "# " .. L["Category names"]) + 1, "then the names, their switch first")
-    assertTrue(indexOf(names, L["Category accents"]) > indexOf(names, L["Label size"]), "the accents follow the name rows")
-    assertTrue(indexOf(look, L["Backdrop color"]) == indexOf(look, L["Bar backdrop"]) + 1, "the backdrop's swatch follows its toggle")
+    assertTrue(indexOf(names, L["Category accents"]) > indexOf(names, L["Label font size"]), "the accents follow the name rows")
+    assertTrue(indexOf(look, L["Backdrop color"]) == indexOf(look, L["Show bar backdrop"]) + 1, "the backdrop's swatch follows its toggle")
     -- LibKa0s#135 S-2 (options-ui-§17): Use class color sits immediately right of each swatch, and Use
     -- the skin's color follows it onto the next line
     for _, sw in ipairs({ L["Backdrop color"], L["Border color"] }) do
@@ -700,7 +700,7 @@ test("mats bar settings: every row the bar's switch dims names it, with its loca
         local row = NS.FindSchemaRow(path)
         return type(row.tooltip) == "function" and row.tooltip(row) or row.tooltip
     end
-    local here, there = L["Needs Show the mats bar."], L["Needs Show the mats bar (Mats bar > General)."]
+    local here, there = L["Needs Show the mats bar."], L["Needs Show the mats bar (Mats Bar > General)."]
     for _, row in ipairs(NS.SchemaForPage("bar")) do
         if row.path and row.path ~= "bar.enabled" and row.type ~= "map" then
             local want = row.group == L["General"] and here or there
@@ -727,7 +727,7 @@ test("mats bar settings: the page's Defaults tooltip leads with the player's lis
     for _, needle in ipairs({ "Always show", "Never show", "moved to another category", "My categories", "category order" }) do
         assertTrue(first:find(needle, 1, true) ~= nil, "the first sentence names " .. needle)
     end
-    assertTrue(tip:find("General page > Master controls", 1, true) ~= nil, "and says Scale and Opacity are not this page's")
+    assertTrue(tip:find("belong to the General page and stay", 1, true) ~= nil, "and says Scale and Opacity are not this page's")
 end)
 
 test("mats bar: MoveCategoryTo moves one category to a new place and writes the whole order", function()

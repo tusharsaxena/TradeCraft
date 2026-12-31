@@ -409,7 +409,7 @@ local function build()
     frame = f
     bands, leaves = Pool.New(), Pool.New()
     -- The title band and its marks (spec 7): lock · settings · close. The settings mark opens the
-    -- Shopping and tracker page; the standard owes it on a display that is not a companion.
+    -- Shopping and Tracker page; the standard owes it on a display that is not a companion.
     f.chrome = NS.TreeChrome.BuildHud(f, {
         title = NS.TreeChrome.Title(L["Tracker"]),
         close = function() TR.Toggle(false) end,

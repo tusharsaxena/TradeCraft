@@ -27,7 +27,7 @@
 --   Chooser       first open (two cards and their sample rows)
 --   Mats bar      the full relayout over 200 held items (grid), the flyout's first open and a reopen,
 --                 the header's Character | Account switch over that same grid
---   Settings      the Mats bar page's two host-built tabs: Items on its first draw, then Order, then
+--   Settings      the Mats Bar page's two host-built tabs: Items on its first draw, then Order, then
 --                 Items again (the schema-composed pages are the library's)
 --   Reports       `/tc diagnostics` (walks the saved variables) and `/tc probe`
 --   Test mode     its start (`/tc test`); TradeCraft ships no simulator

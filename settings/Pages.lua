@@ -2,12 +2,12 @@ local addonName, NS = ...
 -- settings/Pages.lua — the feature pages, in the plan's order (its M8), between General
 -- (settings/General.lua, registered first) and Profiles (settings/Profiles.lua, last):
 --
---   Recipe list            the mats pips, the Have mats filter and the bank and alt counts (the plan's M3)
---   Recipe tree            the one window, docked or floating (M5; v0.2.0's M2): Window, What it shows
+--   Recipe List            the mats pips, the Have mats filter and the bank and alt counts (the plan's M3)
+--   Recipe Tree            the one window, docked or floating (M5; v0.2.0's M2): Window, What it shows
 --                          and Sources, the waypoint provider among them (M8; R8-TC3)
---   Mats bar               the HUD's General, Layout, Look, Items and Order tabs (M6; settings/PageMatsBar.lua)
+--   Mats Bar               the HUD's General, Layout, Look, Items and Order tabs (M6; settings/PageMatsBar.lua)
 --   Tooltips               the item tooltip's "used in" lines (M7)
---   Shopping and tracker   the shopping list and the tracker (M7), under two headings
+--   Shopping and Tracker   the shopping list and the tracker (M7), under two headings
 --
 -- A feature page's first tab is General where it holds the page's switch, identity or acts (Mats bar,
 -- Tooltips), and is otherwise named for what it does hold (Recipe list, Recipe tree, Shopping and
@@ -62,7 +62,7 @@ end
 local function listRows()
     local at = { page = "list", group = LIST_TAB, subgroup = L["Recipe rows"], onChange = listChanged }
     M.bool("list.pips", P.list.pips, L["Show mats pips"],
-        L["Mark each recipe in the Professions window's list with how many you can craft from the mats in your bags."], at)
+        L["Mark each recipe in the Professions window's list with how many you can craft from the mats in your bags. Off also hides the profit per craft, the name colors and how many of the made item you own."], at)
     local needsPips = M.with(at, { disabledIf = M.unless("list.pips", true) })
     local function part(path, default, label, words)
         M.bool(path, default, label, words, M.told(needsPips, words, L["Needs Show mats pips."]))
@@ -85,7 +85,7 @@ local function listRows()
         return now and L["%s %s"]:format(baseTip, now) or baseTip
     end
     M.bool("list.elsewhere", P.list.elsewhere, L["Count the bank and alts"], elsewhereTip,
-        M.with(at, { disabledIf = function() return NS.Holdings:Source() == nil end,
+        M.with(at, { defaultAfter = baseTip, disabledIf = function() return NS.Holdings:Source() == nil end,
                      onChange = function() NS.Holdings:Changed(); listChanged() end }))
     -- Who styles the recipe rows beside EllesmereUI's restyle (R9-TC4, modules/ProfessionChoice.lua):
     -- live only while EllesmereUI could restyle the window; a change writes its Profession Tabs
@@ -107,12 +107,12 @@ local function treeRows()
     local window = M.with(at, { subgroup = L["Window"] })
     -- Whether the tree opens with the Professions window (round 5: a drawn preference; a close hides
     -- the tree for that visit only and writes nothing, modules/RecipeTree.lua).
-    M.bool("tree.open", P.tree.open, L["Open the Recipe tree with the Professions window"],
+    M.bool("tree.open", P.tree.open, L["Open with the Professions window"],
         L["Dock the Recipe tree beside the Professions window every time it opens. Closing the tree hides it until the Professions window opens again."], window)
     M.bool("tree.dock", P.tree.dock, L["Dock beside the Professions window"],
         L["Show the Recipe tree on the Professions window's right edge while it is open. The dock mark and dragging the title bar also set this."], window)
     M.bool("tree.locked", P.tree.locked, L["Lock the Recipe tree"],
-        L["Keep the Recipe tree from moving: its title bar does not drag, so a docked tree does not tear off to float. The lock mark on its title bar also sets this."], window)
+        L["Stop the Recipe tree being dragged, so a docked tree does not tear off to float. The lock mark on its title bar also sets this."], window)
     M.bool("tree.altClick", P.tree.altClick, L["Alt+click opens the Recipe tree"],
         L["Alt+click an item link to open the Recipe tree on that item."], window)
     scaleRow("tree.scale", P.tree.scale, L["Recipe tree scale"], L["Scales the Recipe tree window."], window)
@@ -124,8 +124,8 @@ local function treeRows()
     local sources = M.with(at, { subgroup = L["Sources"] })
     M.pick("tree.fullDB", P.tree.fullDB,
         M.choices{ "tree", L["When the Recipe tree first opens"], "never", L["Never"] },
-        L["Load ForeverDB_Full"],
-        L["When the full ForeverDB loads for drop rates and spots: on the Recipe tree's first open, out of combat, or never. A tooltip never loads it."], sources)
+        L["Load the full ForeverDB"],
+        L["When ForeverDB_Full, the drop rates and spots, loads: on the Recipe tree's first open, out of combat, or never. A tooltip never loads it."], sources)
     -- What a source click in the tree does (modules/TreeCardList.lua, core/WaypointSetup.lua): TomTom's
     -- waypoint, our arrow, or a chat line (R8-TC3: this pick replaced the arrow switch, schema 5). On
     -- this page since the settings rework (it was Shopping and tracker > Waypoints). Since LibKa0s#141
@@ -155,7 +155,7 @@ local function treeRows()
           onChange = function() NS.RecipeTree.ApplyMinimize() end })
 end
 
--- The Mats bar page's rows and its two host tabs are settings/PageMatsBar.lua's (the window
+-- The Mats Bar page's rows and its two host tabs are settings/PageMatsBar.lua's (the window
 -- redo's R5; General, Layout, Look, Items and Order since the settings rework).
 local BAR_PAGE = NS.Settings.MatsBarPage
 
@@ -206,7 +206,7 @@ local function shopRows()
         M.with(M.told(tracker, stays, L["Needs Say when a tracked craft is ready."]),
             { validate = M.wholeIn(2, 30), disabledIf = M.unless("tracker.toast", true) }))
     M.bool("tracker.locked", P.tracker.locked, L["Lock the tracker"],
-        L["Keep the tracker where it is. Unlock it to drag it by its title bar."], tracker)
+        L["Stop the tracker being dragged by its title bar."], tracker)
     local inCombat = L["Hide the tracker in combat."]
     M.bool("tracker.hideInCombat", P.tracker.hideInCombat, L["Hide in combat"], inCombat, M.told(tracker, inCombat))
     scaleRow("tracker.scale", P.tracker.scale, L["Tracker scale"], L["Scales the tracker."], tracker)
@@ -244,35 +244,35 @@ NS.RegisterSchemaRows(M.Collect(function()
 end))
 
 local PAGES = {
-    { key = "list", title = L["Recipe list"],
-      tip = L["Reset the Recipe list page's settings to their defaults: Show mats pips, Show profit per craft, Color names by difficulty, Have mats filter, Count the bank and alts and Show source badges."] },
-    { key = "tree", title = L["Recipe tree"],
-      tip = L["Reset every Recipe tree setting to its default, Show waypoints with and whether the floating tree is minimized among them, and this character's fold of the details pane and whether the tree comes back with the Professions window."] },
+    { key = "list", title = L["Recipe List"],
+      tip = L["Restore every Recipe List setting on this profile to its default: Show mats pips, Show profit per craft, Color names by difficulty, Have mats filter, Count the bank and alts, Profession window and Show source badges."] },
+    { key = "tree", title = L["Recipe Tree"],
+      tip = L["Restore every Recipe Tree setting on this profile to its default: Recipe tree scale, Show waypoints with and whether the floating tree is minimized among them. Also resets, for this character, the fold of the details pane and whether the tree comes back with the Professions window."] },
     -- The lists lead (amendment 4 of the settings rework's approval): a page reset has no per-row
     -- veto (LibKa0s Options' RestoreDefaults), so this Defaults wipes the player's own lists too and confirms first
     -- (`confirm`, options-ui-§13).
-    { key = "bar", title = L["Mats bar"],
-      tip = L["Reset your Always show and Never show lists, the mats moved to another category, My categories and the category order, with every other Mats bar setting. That is every tab: General, Layout, Look, Items and Order. The Scale and Opacity drawn here belong to the General page > Master controls and are not reset here."],
+    { key = "bar", title = L["Mats Bar"],
+      tip = L["Restore every Mats Bar setting on this profile to its default: your Always show and Never show lists, the mats moved to another category, My categories, the category order and every tab of this page. The Scale and Opacity drawn here belong to the General page and stay."],
       opts = BAR_PAGE.opts, park = BAR_PAGE.Park, confirm = "TRADECRAFT_RESET_MATSBAR_PAGE" },
     { key = "tooltip", title = L["Tooltips"],
-      tip = L["Reset the Tooltips page's settings to their defaults: Add TradeCraft to item tooltips, Show where it comes from, Show recipes that use it and Hold Shift for detail."] },
-    { key = "shop", title = L["Shopping and tracker"],
-      tip = L["Reset the Shopping and tracker page's settings to their defaults: Open at a vendor, Say when a tracked craft is ready, the toast's duration and place, Lock the tracker, Hide in combat, Tracker opacity, the scale of each, whether the shopping list and the tracker are minimized, and whether the tracker shows for this character."] },
+      tip = L["Restore every Tooltips setting on this profile to its default: Add TradeCraft to item tooltips, Show where it comes from, Show recipes that use it and Hold Shift for detail."] },
+    { key = "shop", title = L["Shopping and Tracker"],
+      tip = L["Restore every Shopping and Tracker setting on this profile to its default: Open at a vendor, Say when a tracked craft is ready, Toast duration and the toast's place, Lock the tracker, Hide in combat, Tracker opacity, the scale of each window and whether each is minimized. Also resets whether the tracker shows for this character."] },
 }
 
--- The Mats bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,
+-- The Mats Bar page's Defaults reaches the player's own lists, so it confirms first (options-ui-§13,
 -- v2.129.0): the house pair of options-ui-§12, the page and the lists named in the tooltip's words.
 -- The library refuses the click in combat; the press and the accept refuse again through
 -- O.RefuseInCombat, because a popup can stay open into a pull (options-ui-§2). `data` is the page's ctx.
 StaticPopupDialogs.TRADECRAFT_RESET_MATSBAR_PAGE = {
-    text         = L["Reset the Mats bar page to its defaults? Your Always show and Never show lists, the mats moved to another category, My categories and the category order are discarded with every other Mats bar setting."],
+    text         = L["Reset the Mats Bar page to its defaults? Your Always show and Never show lists, the mats moved to another category, My categories and the category order are discarded with every other Mats Bar setting."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
     whileDead    = true,
     hideOnEscape = true,
     OnAccept     = function(_, ctx)
-        if H.RefuseInCombat("defaults", L["Mats bar"]) then return end
+        if H.RefuseInCombat("defaults", L["Mats Bar"]) then return end
         H.RestoreDefaults("bar", ctx)
     end,
 }

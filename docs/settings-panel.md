@@ -7,20 +7,26 @@ login; each page body builds on its first show.
 |---|---|
 | Ka0s TradeCraft (landing) | The logo, the tagline and the slash command list |
 | General | Master controls (for the mats bar, and the load-time indexing notice in chat), the skin, the Show window key binding |
-| Recipe list | Recipe list: Recipe rows, the mats pips, the profit and the name colors, the Have mats filter and the bank and alt counts, and Reagents, the source badges |
-| Recipe tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click, the scale), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
-| Mats bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
+| Recipe List | Recipe list: Recipe rows, the mats pips, the profit and the name colors, the Have mats filter and the bank and alt counts, and Reagents, the source badges |
+| Recipe Tree | Recipe tree: Window (opening with the Professions window, docking, the lock, Alt+click, the scale), What it shows (sub-recipe depth, the predicted yield) and Sources (when ForeverDB_Full loads, who shows waypoints) |
+| Mats Bar | General (the bar's switch; Visibility), Layout (the bar and its flyout), Look (backdrop and border, flyout, slots), Counts and names (the bags count, the account total, the category names), Items (Locations, Bar shows, Always show, Never show, Category for an item, My categories) and Order (the category order, the player's own categories included) |
 | Tooltips | General: the TradeCraft block on item tooltips, its two lines and its Shift detail |
-| Shopping and tracker | Shopping and tracker: Shopping list (the auto-open, the scale) and Tracker (the ready toast and how long it stays, the lock, hiding in combat, the scale and opacity) |
+| Shopping and Tracker | Shopping and tracker: Shopping list (the auto-open, the scale) and Tracker (the ready toast and how long it stays, the lock, hiding in combat, the scale and opacity) |
 | Profiles | AceDB profiles: switch, copy, reset, delete |
 
 Every page but the landing has a Defaults button that resets that page's rows, and its tooltip names
 them; the global reset is General's. The feature pages are registered by `settings/Pages.lua`. A tab is
 a row's `group`, a subsection heading its `subgroup`. A feature page's first tab is *General* where it
-holds the page's switch, identity or acts (Mats bar, Tooltips), and is otherwise named for what it
+holds the page's switch, identity or acts (Mats Bar, Tooltips), and is otherwise named for what it
 holds (Recipe list, Recipe tree, Shopping and tracker): options-ui-§13 as of the standard's v2.129.0
 (G-31). The settings rework (`docs/settings-rework/2026-12-09/`) had named every first tab *General*;
 LibKa0s#135's G-31-follow-up renamed the three. A one-tab page draws a one-tab strip.
+
+The words (the 2026-12-30 settings review, D-9 to D-14): a page's name is in Title Case, a tab's in sentence
+case. Every drawn row says its default once, right after its words: the library works it out from the row
+(`defaultAfter`, stamped by `settings/RowMakers.lua` and by the composers), so no value is typed into a
+tooltip. After it come the switches the row needs, its own first, then the bar's, then the Master row that
+multiplies it. `tests/test_settings_words.lua` holds all of it.
 
 ## Landing
 
@@ -52,7 +58,7 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - **Keybindings** (tab, last): the Show window binding, Toggle Recipe tree (`NS.BINDINGS`), beside the
   launcher's Show window entry; also under Options → Keybindings → Ka0s TradeCraft (launcher-§6).
 
-## Recipe list
+## Recipe List
 
 - **Recipe list** (tab, the page's only one), *Recipe rows*: Show mats pips (`list.pips`), Show profit per
   craft (`list.profit`) and Color names by difficulty (`list.diffColors`), both on, dimmed and off while
@@ -74,17 +80,17 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
 - *Reagents* (the same tab): Show source badges (`list.badges`, on): the source badge on each reagent of
   the Professions window; the two buttons under the reagents stay (D-5).
 
-## Recipe tree
+## Recipe Tree
 
 - **Recipe tree** (tab, the page's only one), in three subsections:
-  - *Window*: Open the Recipe tree with the Professions window (`tree.open`, round 5: drawn), Dock
+  - *Window*: Open with the Professions window (`tree.open`, round 5: drawn), Dock
     beside the Professions window (`tree.dock`; the dock mark and dragging the docked title bar also
     set it), Lock the Recipe tree (`tree.locked`; the lock mark also sets it), Alt+click opens the
     Recipe tree (`tree.altClick`), Recipe tree scale (`tree.scale`, 0.5 to 2 in 0.05 steps, 1: the
     window's own size, docked or floating; the 2026-12-30 settings review, D-1).
   - *What it shows*: Sub-recipe depth (`tree.depth`, 1 to 4; the Recipe tree's display only, the
     shopping list always reads every level), Show predicted yield (`tree.showPredicted`).
-  - *Sources*: Load ForeverDB_Full (`tree.fullDB`: When the Recipe tree first opens or Never), Show
+  - *Sources*: Load the full ForeverDB (`tree.fullDB`: When the Recipe tree first opens or Never), Show
     waypoints with (`waypoint.provider`, R8-TC3, a pick that replaced the `waypoint.arrow` switch;
     since LibKa0s#141 the library's shared list and labels, `WA.ProviderRow`: Automatic, the default,
     TomTom's waypoint while TomTom is loaded, else TradeCraft's arrow; TomTom; TradeCraft's arrow; or
@@ -100,13 +106,13 @@ the TOC's `## Notes`, and one row per `NS.COMMANDS` entry. No tab strip (options
     control, written by the minimize mark (shown only while the tree floats); the page's Defaults
     resets it with the page's rows and expands the window through its onChange.
 
-## Mats bar
+## Mats Bar
 
 Six tabs (the window redo's R5, spec 8; the General tab since the settings rework; Counts and names
 since the settings review of 2026-12-30, D-8), one per schema group; the rows and the two host tabs are `settings/PageMatsBar.lua`'s, the Items tab's
 `settings/PageMatsBarItems.lua`'s (R6, spec 9). Every row but Show the mats bar is dimmed while the bar
 is off, and its tooltip ends *Needs Show the mats bar.* on the General tab or *Needs Show the mats bar
-(Mats bar > General).* on the others (options-ui-§21, *Dependent rows*); the Items tab's editors carry
+(Mats Bar > General).* on the others (options-ui-§21, *Dependent rows*); the Items tab's editors carry
 the same tail.
 
 - **General** (tab, first).
@@ -118,28 +124,28 @@ the same tail.
     mirror of the Master controls' `alpha` (the `afterSubgroup[Visibility]` hook). Both opacity rows'
     tooltips end *Multiplied by Master opacity on the General page > Master controls.*
 - **Layout** (tab).
-  - *Bar*: Layout (`bar.layout`: bar or grid), Bar grows
+  - *Bar*: Bar layout (`bar.layout`: bar or grid), Growth direction
     (`bar.grow`: right, left, up, down), Buttons before wrap (0 = never) (`bar.wrapAfter`, 0 to 24),
-    Wrap grows (`bar.wrapGrow`: down or up for a bar growing sideways, right or left for one growing
-    up or down; dimmed at 0; a change of Bar grows writes the wrap the bar reads, so the dropdown
+    Wrap growth direction (`bar.wrapGrow`: down or up for a bar growing sideways, right or left for one growing
+    up or down; dimmed at 0; a change of Growth direction writes the wrap the bar reads, so the dropdown
     always shows one of its values), Icon size (px) (`bar.iconSize`, 24 to 64), Spacing (px)
     (`bar.spacing`, 0 to 16), Padding (px) (`bar.padding`, 0 to 16), Sort the grid (`bar.gridSort`:
     most held first, or by name), then Scale, a path-less mirror of the Master controls' `scale` (the
     `afterSubgroup[Bar]` hook, drawn once after the last row shown). Under the grid, Buttons before
-    wrap, Wrap grows and the whole Flyout block are hidden (`shownWhen`: the grid neither wraps nor
-    opens a flyout), and under the bar Sort the grid is hidden; the page redraws when Layout changes
-    (options-ui-§22, side finding S-1 of the settings rework). Wrap grows still dims at Buttons before
+    wrap, Wrap growth direction and the whole Flyout block are hidden (`shownWhen`: the grid neither wraps nor
+    opens a flyout), and under the bar Sort the grid is hidden; the page redraws when Bar layout changes
+    (options-ui-§22, side finding S-1 of the settings rework). Wrap growth direction still dims at Buttons before
     wrap 0.
-  - *Flyout*: Opens on (`bar.flyout`: hover or click), Icons grow (`bar.flyGrow`: away from the
-    screen edge, up, down, left, right), Column holds up to (`bar.flyColumnMax`, 1 to 12), Then rows of
-    (`bar.flyCols`, 1 to 12), Sort (`bar.flySort`: biggest stack first, by name, by quality), Flyout
+  - *Flyout*: Opens on (`bar.flyout`: hover or click), Flyout growth direction (`bar.flyGrow`: away from the
+    screen edge, up, down, left, right), Maximum items in one column (`bar.flyColumnMax`, 1 to 12), Items per row after that
+    (`bar.flyCols`, 1 to 12), Sort the flyout (`bar.flySort`: biggest stack first, by name, by quality), Flyout
     scale (%) (`bar.flyScale`, 50% to 200%; its tooltip ends *Multiplied by Master scale on the General
-    page > Master controls.*), Gap from the bar (px) (`bar.flyGap`, 0 to 16), Close after leaving
-    (seconds) (`bar.flyCloseDelay`, 0 to 2).
+    page > Master controls.*), Flyout spacing (px) (`bar.flyGap`, 0 to 16), Close delay
+    (seconds) (`bar.flyCloseDelay`, 0 to 2; dimmed while Opens on is On click).
 - **Look** (tab).
-  - *Backdrop and border*: Bar backdrop (`bar.backdrop`, alone on its line), Backdrop color
+  - *Backdrop and border*: Show bar backdrop (`bar.backdrop`, alone on its line), Backdrop color
     (`bar.backdropColor`) beside its Use class color (`bar.backdropColorClassColor`), its Use the skin's
-    color (`bar.backdropColorFromSkin`) on the next line, Bar border (`bar.border`, alone on its line),
+    color (`bar.backdropColorFromSkin`) on the next line, Show bar border (`bar.border`, alone on its line),
     Border color (`bar.borderColor`) beside its Use class color (`bar.borderColorClassColor`), its Use
     the skin's color (`bar.borderColorFromSkin`) on the next line, Border thickness (px, 0 = the skin's)
     (`bar.borderSize`, 0 to 8; 0 follows the skin's bar border), and Show header (`bar.header`, on: the
@@ -150,15 +156,14 @@ the same tail.
     Each Use the skin's color starts on (the skin's `bar.bg` or
     `bar.border` draws, the swatch stays live and is not read); off, the swatch's color draws and
     survives a skin switch; on again, the row is back on the skin with nothing else reset. A skin
-    with a real border style draws it while the thickness is 0, so Bar border reads ticked and is
+    with a real border style draws it while the thickness is 0, so Show bar border reads ticked and is
     dimmed meanwhile. The border block is written by hand, not composed by `O.BorderGroup` (a register
     row in docs/ARCHITECTURE.md). A color is dimmed while its switch is off.
   - *Flyout* (the look design's ML-03, [the design](superpowers/specs/2026-12-24-matsbar-look-design.md);
     hidden under the grid, which has no flyout, options-ui-§22, one note in its place saying so and
-    where Layout is picked): Give the flyout its own backdrop and
-    border (`bar.flyOwnLook`, default off: the flyout shares the bar's), then the same hand-written
-    block over `bar.fly*`: Flyout backdrop (`bar.flyBackdrop`), Backdrop color
-    (`bar.flyBackdropColor`) with its Use class color and Use the skin's color, Flyout border
+    where Bar layout is picked): Use its own backdrop and border (`bar.flyOwnLook`, default off: the flyout shares the bar's), then the same hand-written
+    block over `bar.fly*`: Show flyout backdrop (`bar.flyBackdrop`), Backdrop color
+    (`bar.flyBackdropColor`) with its Use class color and Use the skin's color, Show flyout border
     (`bar.flyBorder`), Border color (`bar.flyBorderColor`) with its two companions, Border thickness
     (`bar.flyBorderSize`, 0 to 8, 0 the skin's). Every default copies the bar's, so ticking the switch
     changes nothing until a row moves; every row but the switch is dimmed while it is off. Part of
@@ -197,9 +202,9 @@ the same tail.
     (Count the whole account off, or neither Loot History nor Syndicator answers).
   - *Category names*: Show category names (`bar.labels`),
     Label text (`bar.labelText`: the name, or a short name for Elemental, Enchant and Leather), Label
-    position (`bar.labelPoint`: below or above the slot), Label size (`bar.labelSize`, 6 to 16, scaled
+    position (`bar.labelPoint`: below or above the slot), Label font size (`bar.labelSize`, 6 to 16, scaled
     by the skin's HUD size), Category accents (`bar.accents`: each category's name in its family's
-    accent token, `tc.catHerb` ... `tc.catOther`).
+    accent token, `tc.catHerb` ... `tc.catOther`). Every row under the switch dims while it is off.
   The composed rows' labels and tooltips are this addon's enUS keys, passed to the composer.
 - **Items** (tab, the page's own render, `opts.tabs` keyed by the Items group; the window redo's R6,
   `settings/PageMatsBarItems.lua`):
@@ -218,7 +223,7 @@ the same tail.
     by the page's Park; the box and the drop each refuse in combat (`O.RefuseInCombat`) and write
     nothing. The boxes are dimmed while the bar is off or the account count is inactive (the switch
     off, or no source that can enumerate the account: `NS.MatsBar.AccountActive`), and their tooltip
-    ends *Needs Show the mats bar (Mats bar > General).* or *Needs Count the whole account, and Loot
+    ends *Needs Show the mats bar (Mats Bar > General).* or *Needs Count the whole account, and Loot
     History or Syndicator.*
   - *Which items*: Bar shows (`bar.mode`: every mat I hold, minus Never show; or only my Always show
     list), with a caption line under it.
@@ -278,7 +283,7 @@ click; none of them holds a curated list.
   is off, and Hold Shift for detail while Show where it comes from is; each tooltip ends with what it
   needs.
 
-## Shopping and tracker
+## Shopping and Tracker
 
 - **Shopping and tracker** (tab, the page's only one):
   - *Shopping list*: Open at a vendor (`shop.autoOpen`), Shopping list scale (`shop.scale`, as Recipe
@@ -296,7 +301,7 @@ click; none of them holds a curated list.
   - `shop.minimized` and `tracker.minimized` (MIN-TC: the window folded to its title bar) are profile
     rows drawn by no control, declared last: each window's minimize mark writes its own, and the
     page's Defaults resets both (the Defaults tooltip names them).
-- The waypoint arrow moved to Recipe tree > Sources in the settings rework (its tab named General until LibKa0s#135's G-31-follow-up).
+- The waypoint arrow moved to Recipe Tree > Sources in the settings rework (its tab named General until LibKa0s#135's G-31-follow-up).
 
 ## Profiles
 

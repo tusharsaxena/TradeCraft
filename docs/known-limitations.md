@@ -8,9 +8,9 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
   nothing to show hides, except under Bar shows Only my Always show list with that list empty, where
   it shows a hint line instead, and while its header's switch is on Character and Account can be
-  picked, where the header stays up alone so the switch can go back. Under Icons grow Auto the flyout opens up or down by the screen half
+  picked, where the header stays up alone so the switch can go back. Under Flyout growth direction Auto the flyout opens up or down by the screen half
   its button sits in (sideways on a bar growing up or down), not by measured room; a fixed direction
-  is set on the Layout tab. Column holds up to (6) and Then rows of (4) set its shape, the biggest
+  is set on the Layout tab. Maximum items in one column (6) and Items per row after that (4) set its shape, the biggest
   stack next to the button. It is clamped to the screen (a long category near a screen edge is
   pushed back on screen rather than reopened the other way).
 - The mats bar's header (TradeCraft#7) sits on top whichever way the bar grows, and a flyout has none.
@@ -20,8 +20,8 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   bar's top row stands over the header, so it sits a header's height further from its button, and closes
   no sooner than 0.3 s after the pointer leaves; one opening up from a lower row, or pushed back on
   screen at the top edge, can still cover the switch.
-- The mats bar's grid never wraps (Buttons before wrap and Wrap grows are hidden under it) and does
-  not mirror: Bar grows Left lays it as Right, and Up as Down; it takes only whether the bar runs
+- The mats bar's grid never wraps (Buttons before wrap and Wrap growth direction are hidden under it) and does
+  not mirror: Growth direction Left lays it as Right, and Up as Down; it takes only whether the bar runs
   across or down (the window redo's R5).
 - The mats bar's item quality (Slot border color Item quality, the flyout's By quality sort) reads
   `C_Item.GetItemQualityByID`, else `C_Item.GetItemInfo`'s third answer, and its color
@@ -35,7 +35,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The mats bar's own categories (the window redo's R6) take the Other family's accent and keep their
   full name under Label text Short name; at most 12, each up to 24 letters. An Always show item's
   count is the bags' alone, so a mat in the bank still reads 0, grayed.
-- The Mats bar page's When the bar shows (`bar.show`, Mats bar > General > Visibility) and General
+- The Mats Bar page's When the bar shows (`bar.show`, Mats Bar > General > Visibility) and General
   visibility on the General page > Master controls both apply: a bar set to out of combat only or on
   hover still follows the Master row, and Out of combat only under a Master Only in combat never shows
   the bar. Folding one into the other is a schema reshape that
@@ -123,7 +123,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   difficulty dot and a 34 px chance column in the 50 px it keeps at the row's right. The two cannot
   both style a row, so the player picks one per profile (R9-TC4, `profession.owner`): a chooser opens
   the first time the Professions window does while EllesmereUI could restyle it (not at login, never
-  in combat), and the Recipe list page's **Profession window** row changes it later.
+  in combat), and the Recipe List page's **Profession window** row changes it later.
   **TradeCraft** turns EllesmereUI's **Profession Tabs** option off (`EllesmereUIDB.professionTabs`,
   account-wide: its recipe icons, skill-up chance, SKILL UP panel, profession tabs and its Most
   profitable and Unlearned lists go with it) and needs a reload, since EllesmereUI reads it when it

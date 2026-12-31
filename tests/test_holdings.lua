@@ -299,11 +299,11 @@ test("holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate sta
     assertEqual(NS.Craft:Owned(I.potion), NS.Craft:Possible(I.potion), "inactive: the bags' count")
 end)
 
-test("holdings: the Count the bank and alts row sits on the Recipe list page, grayed with neither data addon", function()
+test("holdings: the Count the bank and alts row sits on the Recipe List page, grayed with neither data addon", function()
     -- red under: a live switch with nothing to count, or one still grayed once Loot History answers
     local c = Core.new(T)
     local row = c.NS.FindSchemaRow("list.elsewhere")
-    assertTrue(row ~= nil and row.page == "list", "on the Recipe list page")
+    assertTrue(row ~= nil and row.page == "list", "on the Recipe List page")
     assertTrue(row.disabledIf(row) == true, "grayed with no source")
     lootHistory(c.m, {})
     assertTrue(row.disabledIf(row) == false, "live with Loot History")

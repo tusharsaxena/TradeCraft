@@ -125,7 +125,7 @@ test("mats bar items: mode always shows only the whitelist; an empty whitelist s
     assertEqual(#B.model(), 0, "nothing is on the list yet")
     local f = NS.MatsBar.Frame()
     assertTrue(NS.MatsBar.IsShown(), "the locked bar stays on screen")
-    assertEqual(MI.Hint(), L["Always show is empty. Add mats on Mats bar > Items."])
+    assertEqual(MI.Hint(), L["Always show is empty. Add mats on Mats Bar > Items."])
     assertTrue(f.hint:IsShown(), "it shows the hint")
     assertEqual(f.hint:GetText(), MI.Hint())
     assertTrue(f.hint:CanWordWrap() == false, "on one line")
@@ -497,7 +497,7 @@ test("mats bar page: Defaults confirms first, names the curated lists, and refus
     -- the press parks the popup and writes nothing
     ctx.panel.defaultsOnClick()
     assertEqual(#m.__popups, popups + 1, "the press shows one popup")
-    assertEqual(m.__popups[#m.__popups], "TRADECRAFT_RESET_MATSBAR_PAGE", "the Mats bar page's own")
+    assertEqual(m.__popups[#m.__popups], "TRADECRAFT_RESET_MATSBAR_PAGE", "the Mats Bar page's own")
     assertEqual(NS.GetSetting("bar.catOf")[HERB_B], "Cloth", "nothing reset on the press")
     local d = m.StaticPopupDialogs.TRADECRAFT_RESET_MATSBAR_PAGE
     assertTrue(d ~= nil, "the dialog is declared")
@@ -505,7 +505,7 @@ test("mats bar page: Defaults confirms first, names the curated lists, and refus
     assertEqual(d.button2, m.NO, "No")
     assertEqual(d.timeout, 0, "no timeout")
     assertTrue(d.whileDead == true and d.hideOnEscape == true, "whileDead and hideOnEscape")
-    for _, name in ipairs({ "Mats bar", "Always show", "Never show", "My categories", "category order" }) do
+    for _, name in ipairs({ "Mats Bar", "Always show", "Never show", "My categories", "category order" }) do
         assertTrue(d.text:find(name, 1, true) ~= nil, "the popup names " .. name)
     end
     -- an accept under the combat lock writes nothing
