@@ -227,6 +227,19 @@ end
 local function showsSource() return NS.GetSetting("tooltip.source") ~= false end
 local function showsUsedIn() return NS.GetSetting("tooltip.usedIn") ~= false end
 
+-- The live lines: nil for an item that is no mat and no reagent, or with nothing to say.
+local function liveLines(itemID, opts, source, usedIn)
+    local cat = NS.Classify:MatCategory(itemID)
+    -- in combat, the recipe index only once it is built (never a first build inside combat)
+    local users = (not opts.combat or ready()) and NS.Recipes.ByReagent(itemID) or {}
+    if not opts.combat then indexed = true end
+    if not cat and #users == 0 then return nil end
+    local rows = {}
+    if source then sourceRows(rows, itemID, opts) end
+    if usedIn then usedInRow(rows, users) end
+    return #rows > 0 and rows or nil
+end
+
 --- The block's lines for `itemID`: { { text, token, kind } }, at most two (Shift adds every source
 --- under line 1); nil for an item that is no mat and no reagent, or with nothing to say. `opts.shift`
 --- lists every source; `opts.combat` keeps to the cheap lines. Reads ForeverDB only while it is
@@ -241,16 +254,7 @@ function TT.Lines(itemID, opts)
     -- test mode: the mockup's sample block for a sample item (modules/TestMode.lua)
     local sample = NS.IsTestMode() and NS.TestMode.TooltipLines(itemID, source, usedIn)
     if sample then return sample end
-    opts = opts or {}
-    local cat = NS.Classify:MatCategory(itemID)
-    -- in combat, the recipe index only once it is built (never a first build inside combat)
-    local users = (not opts.combat or ready()) and NS.Recipes.ByReagent(itemID) or {}
-    if not opts.combat then indexed = true end
-    if not cat and #users == 0 then return nil end
-    local rows = {}
-    if source then sourceRows(rows, itemID, opts) end
-    if usedIn then usedInRow(rows, users) end
-    return #rows > 0 and rows or nil
+    return liveLines(itemID, opts or {}, source, usedIn)
 end
 
 -- ── writing ─────────────────────────────────────────────────────────────────────────────────
@@ -315,11 +319,18 @@ local function forget()
     memo, memoCount = {}, 0
 end
 
+local function bit(on) return on and 1 or 0 end
+
+-- The memo's key: the item and every state its lines depend on.
+local function memoKey(itemID, shift, combat)
+    return table.concat({ itemID, bit(shift), bit(combat), bit(NS.ForeverDB.IsLoaded()),
+        bit(NS.GetSetting("tooltip.shiftDetail") == true), bit(NS.IsTestMode()), bit(showsSource()),
+        bit(showsUsedIn()) }, ":")
+end
+
 -- TT.Lines through the memo (see the header): one build per item and state, not one per refill.
 local function memoLines(itemID, shift, combat)
-    local key = table.concat({ itemID, shift and 1 or 0, combat and 1 or 0,
-        NS.ForeverDB.IsLoaded() and 1 or 0, NS.GetSetting("tooltip.shiftDetail") == true and 1 or 0,
-        NS.IsTestMode() and 1 or 0, showsSource() and 1 or 0, showsUsedIn() and 1 or 0 }, ":")
+    local key = memoKey(itemID, shift, combat)
     local hit = memo[key]
     if hit ~= nil then return hit or nil end
     local lines = TT.Lines(itemID, { shift = shift, combat = combat })

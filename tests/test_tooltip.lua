@@ -638,3 +638,58 @@ test("tooltip: Show where it comes from and Show recipes that use it each pick a
         and shiftRow.disabledIf(), "all three dim with the block off")
     c.done()
 end)
+
+test("tooltip: the memo keeps one build per item and state, and an item with no block is remembered too", function()
+    -- red under: a state left out of the memo's key (a fill answers another state's lines), or a miss
+    -- that is built again on every refill (CCN:modules/Tooltip.lua's split)
+    local c = setup({ preset = "present" })
+    local NS, TT = c.NS, c.NS.Tooltip
+    local realLines, builds = TT.Lines, {}
+    TT.Lines = function(id, opts)
+        builds[#builds + 1] = ("%d:%s:%s"):format(id, tostring(opts.shift == true), tostring(opts.combat == true))
+        return realLines(id, opts)
+    end
+    -- One new build for the state just entered, and none for a second fill in it.
+    local function buildsOnce(what, want)
+        local before = #builds
+        c.hover(F.ore)
+        assertEqual(#builds, before + 1, what .. " builds once")
+        c.hover(F.ore)
+        assertEqual(#builds, before + 1, what .. " answers the memo after")
+        assertEqual(builds[#builds], want, what .. " passes its state on")
+    end
+    local plain = F.ore .. ":false:false"
+    TT.Forget()
+    buildsOnce("the first fill", plain)
+    c.K.shift = true
+    buildsOnce("Shift", F.ore .. ":true:false")
+    c.K.shift = false
+    local realCombat = NS.Compat.InCombatLockdown
+    NS.Compat.InCombatLockdown = function() return true end
+    buildsOnce("combat", F.ore .. ":false:true")
+    NS.Compat.InCombatLockdown = realCombat
+    for _, path in ipairs({ "tooltip.shiftDetail", "tooltip.source", "tooltip.usedIn" }) do
+        NS.SetByPath(path, false)
+        buildsOnce(path .. " off", plain)
+        NS.SetByPath(path, true)
+    end
+    local realLoaded, realTest = NS.ForeverDB.IsLoaded, NS.IsTestMode
+    local loaded = realLoaded()
+    NS.ForeverDB.IsLoaded = function() return not loaded end
+    buildsOnce("ForeverDB's other load state", plain)
+    NS.ForeverDB.IsLoaded = realLoaded
+    NS.IsTestMode = function() return true end
+    buildsOnce("test mode", plain)
+    NS.IsTestMode = realTest
+
+    local before = #builds
+    c.hover(F.ore)
+    assertEqual(#builds, before, "back in the first state: its lines are still kept")
+    c.hover(F.pebble)
+    assertEqual(#c.hover(F.pebble), 0, "no block for the pebble")
+    assertEqual(#builds, before + 1, "and the answer is remembered")
+    TT.Lines = realLines
+    assertEqual(TT.Lines(nil), nil, "no item, no lines")
+    assertEqual(TT.Lines("7"), nil, "nor for an id that is no number")
+    c.done()
+end)
