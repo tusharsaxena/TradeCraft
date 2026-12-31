@@ -51,18 +51,34 @@ local function learnedSet()
     return set
 end
 
+-- One line when the answer differs from the last (the list updates after every craft and keystroke).
+local function skipped(why) NS.DebugChanged("known", "Known", "not recorded: %s", why) end
+
+local function size(set)
+    local n = 0
+    for _ in pairs(set or {}) do n = n + 1 end
+    return n
+end
+
+local function noteSet(parent, was, set)
+    if not NS.State.debug then return end
+    NS.DebugChanged("known", "Known", "profession %s: %s learned (was %s)", parent, size(set), was and size(was) or "none")
+end
+
 --- Record the open profession's learned recipes. Skips a list that is not ready, a linked or guild
 --- view, and a profession whose parent line cannot be read.
 function Known:Refresh()
     local s = store()
-    if not s or not NS.Compat.TradeSkillReady() or NS.Compat.TradeSkillForeign() then return end
+    if not s then return end
+    if not NS.Compat.TradeSkillReady() then return skipped("the list is not ready") end
+    if NS.Compat.TradeSkillForeign() then return skipped("a linked or guild view") end
     local parent = NS.Compat.OpenProfessionParent()
-    if not parent then return end
-    local set = learnedSet()
-    if s[parent] and sameSet(s[parent], set) then return end
+    if not parent then return skipped("the profession cannot be read") end
+    local set, was = learnedSet(), s[parent]
+    if was and sameSet(was, set) then return end
     s[parent] = set
     Known:Touch()
-    NS.Debug("Known", "profession %d: learned set replaced", parent)
+    noteSet(parent, was, set)
     NS.bus:SendMessage(NS.MSG.KNOWN_CHANGED, parent)
 end
 

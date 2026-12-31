@@ -802,7 +802,7 @@ function RT.HookItemClicks()
     if hooked then return true end
     hooked = Compat.PostHookGlobal("HandleModifiedItemClick", function(link, itemLocation)
         local ok, err = pcall(onItemClick, link, itemLocation)
-        if not ok then NS.Debug("Tree", "Alt+click failed: %s", tostring(err)) end
+        if not ok then NS.Debug("Tree", "Alt+click failed: %s", err) end
     end)
     return hooked
 end

@@ -556,7 +556,7 @@ local function warm()
     indexer = type(R.StartIndexing) == "function" and R.StartIndexing({
         name = "TradeCraft recipes", lifecycle = NS.Lifecycle,
         onDone = function() indexer, indexed = nil, true end,
-        debug = function(tag, msg) NS.Debug("Tooltip", "%s %s", tostring(tag), tostring(msg)) end,
+        debug = function(tag, msg) NS.Debug("Tooltip", "%s %s", tag, msg) end,
     }) or nil
     if indexer or ready() then return end
     R.Count()   -- no Stepper major: the one-call build, as before LibKa0s#158

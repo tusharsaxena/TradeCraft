@@ -189,7 +189,7 @@ local function build()
         onArrive = function(spec)
             NS.Print(L["You have reached %s."]:format(spec and spec.label or L["the waypoint"]))
         end,
-        debug = function(tag, msg) NS.Debug("Waypoint", "%s %s", tostring(tag), tostring(msg)) end,
+        debug = function(tag, msg) NS.Debug("Waypoint", "%s %s", tag, msg) end,
     })
     return arrow
 end
@@ -238,7 +238,7 @@ function W:To(src)
             self:Clear()   -- one waypoint shown: our arrow lets go of an older target
             return saySet(spec, "tomtom")
         end
-        NS.Debug("Waypoint", "TomTom refused %s; falling back", tostring(spec.label))
+        NS.Debug("Waypoint", "TomTom refused %s; falling back", spec.label)
         provider = WA and "arrow" or "chat"
     end
     if provider == "arrow" then return toArrow(spec) end

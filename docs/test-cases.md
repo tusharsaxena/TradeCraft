@@ -1240,6 +1240,15 @@ Total.
 - diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)
 - diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)
 
+### test_debug_trace.lua (6)
+
+- debug trace: no debug call builds its text before the gate
+- debug trace: a handler of a shared event that raises is named with its error
+- debug trace: the learned recipes say how many changed, or why nothing was recorded
+- debug trace: a ForeverDB ask, its wait, its answer and its withdrawal pair up
+- debug trace: a ForeverDB that cannot be had writes one line for 100 asks
+- debug trace: the bank-and-alts source, held from login, and each error of it once
+
 ### test_diagnostics_contract.lua (9)
 
 - diagnostics contract: both forms run the report
@@ -1410,6 +1419,7 @@ Total.
 | test_docs.lua | 15 |
 | test_disabled.lua | 12 |
 | test_diagnostics.lua | 13 |
+| test_debug_trace.lua | 6 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1421,4 +1431,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1127** |
+| **Total** | **1133** |

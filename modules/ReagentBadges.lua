@@ -382,7 +382,7 @@ end
 -- form's TriggerEvent (and never stops a hook added after ours).
 local function guarded(where, fn, ...)
     local ok, err = pcall(fn, ...)
-    if not ok then NS.Debug("Badges", "%s failed: %s", where, tostring(err)) end
+    if not ok then NS.Debug("Badges", "%s failed: %s", where, err) end
 end
 
 -- The Init post-hook: (form, recipeInfo). The latch: a no-op while stood down.
