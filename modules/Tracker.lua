@@ -451,12 +451,33 @@ local function combatHides()
     return NS.GetSetting("tracker.hideInCombat") == true and (Compat.InCombatLockdown() or combatEdge == true)
 end
 
--- On screen: standing up, and test mode (its sample), or something tracked the player has not put
--- away.
+-- Something is tracked and the player has not put the list away.
+local function listed() return NS.GetSetting("char.trackerOpen") ~= false and #store() > 0 end
+
+-- On screen: standing up, and test mode (its sample), or a list to show that no fight hides.
 local function wanted()
     if NS.IsStoodDown() then return false end
     if NS.IsTestMode() then return true end
-    return NS.GetSetting("char.trackerOpen") ~= false and #store() > 0 and not combatHides()
+    return listed() and not combatHides()
+end
+
+--- What keeps a list the player left open off the screen, or nil (shown, put away, nothing tracked,
+--- stood down). The debug line's and the diagnostics report's reason.
+--- @return string|nil
+function TR.HiddenWhy()
+    if NS.IsStoodDown() or NS.IsTestMode() then return nil end
+    return listed() and combatHides() and "in combat" or nil
+end
+
+-- One line per fight that hides the list, re-armed as the fight lets it go (debug-logging-§9).
+local function noteHidden()
+    if not NS.State.debug then return end
+    local why = TR.HiddenWhy()
+    if why then
+        NS.DebugOnce("tracker", "Track", "list hidden: %s", why)
+    elseif not combatHides() then
+        NS.DebugForget("tracker")
+    end
 end
 
 -- Remember the tracker open or closed for this character (char.trackerOpen; its onChange repaints).
@@ -467,6 +488,7 @@ end
 
 --- Repaint the list from the tracked recipes, or hide it (nothing tracked, put away, stood down).
 function TR.Refresh()
+    noteHidden()
     if not wanted() then
         if frame then NS.FadeHide(frame) end   -- FF-2: fades out, then the real Hide
         return

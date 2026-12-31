@@ -1235,7 +1235,7 @@ Total.
 - diagnostics: a list is cut at 40 entries, and the cut is said
 - diagnostics: the probe is one line that names the missing functions alone
 
-### test_debug_trace.lua (25)
+### test_debug_trace.lua (27)
 
 - debug trace: no debug call builds its text before the gate
 - debug trace: a handler of a shared event that raises is named with its error
@@ -1247,6 +1247,7 @@ Total.
 - debug trace: the marks' line comes after the window opens, when the client has laid its rows
 - debug trace: the Have mats count is written on a change alone, and a refusal says why
 - debug trace: a recipe's source tags are one line, naming the reagents with no source
+- debug trace: a reagent list that cannot be read is said once, and again after a good read
 - debug trace: the window question and the skin picker say what holds them back
 - debug trace: what the login found is held until logging is on, each line once
 - debug trace: the Recipe tree says why it opened, or stayed closed, with the Professions window
@@ -1259,6 +1260,7 @@ Total.
 - debug trace: a vendor visit says why the shopping window opened, or did not
 - debug trace: a Buy click says what it asked for, and why it asked for less or nothing
 - debug trace: a tracked recipe is followed from its add to its message and its removal
+- debug trace: a tracked list a fight hides says so once per fight, and the report gives the reason
 - debug trace: the mats bar says what it shows, or what hides it, on a change alone
 - debug trace: a written list or color shows its value, never a table address
 - debug trace: with logging off a session writes nothing and builds no list
@@ -1432,7 +1434,7 @@ Total.
 | test_docs.lua | 15 |
 | test_disabled.lua | 13 |
 | test_diagnostics.lua | 16 |
-| test_debug_trace.lua | 25 |
+| test_debug_trace.lua | 27 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1444,4 +1446,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1150** |
+| **Total** | **1152** |

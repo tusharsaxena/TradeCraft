@@ -37,6 +37,8 @@ local function state(out)
     out:add(TAG, "shopping stored=%d window=%s rows=%d", NS.Shopping:StoredCount(), NS.ShoppingWindow.IsShown(),
         #NS.ShoppingWindow.Rows())
     out:add(TAG, "tracker recipes=%d shown=%s lines=%d", #NS.Tracker:List(), NS.Tracker.IsShown(), #NS.Tracker.Rows())
+    local hidden = NS.Tracker.HiddenWhy()
+    if hidden then out:add(TAG, "tracker hidden: %s", hidden) end
 end
 
 local function skin(out)

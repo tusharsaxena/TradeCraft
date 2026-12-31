@@ -99,7 +99,8 @@ local percent = NS.Format.Percent
 local function bestVendor(src) return NS.Classify:BestVendor(src) end
 
 -- The form's active reagent slots. The pool walk is pcall-guarded: a pool that is gone, or that
--- changes under the walk, yields nothing rather than an error inside Blizzard's Init path.
+-- changes under the walk, yields nothing rather than an error inside Blizzard's Init path. A repaint
+-- repeats, so the failure is said once until a walk works again (debug-logging-§9).
 local function activeSlots()
     local pool = field(form, "reagentSlotPool")
     if type(pool) ~= "table" or type(field(pool, "EnumerateActive")) ~= "function" then return {} end
@@ -108,9 +109,10 @@ local function activeSlots()
         for slot in pool:EnumerateActive() do out[#out + 1] = slot end
     end)
     if not ok then
-        NS.Debug("Badges", "reagent slot pool unreadable: no badges")
+        NS.DebugOnce("slotPool", "Badges", "reagent slot pool unreadable: no badges")
         return {}
     end
+    NS.DebugForget("slotPool")
     return out
 end
 

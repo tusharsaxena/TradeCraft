@@ -298,6 +298,32 @@ test("debug trace: a recipe's source tags are one line, naming the reagents with
     c.done()
 end)
 
+test("debug trace: a reagent list that cannot be read is said once, and again after a good read", function()
+    -- red under: the line at every repaint, 100 for 100 (docs/debug-coverage/2026-12-31/ DC-2), or
+    -- one that stays silent when the list breaks a second time
+    local c, P = TreeEnv.setup(T, { noLoad = true })
+    schematic(c, P, { F.ore })
+    P.pf:Show()
+    local pool = c.m.ProfessionsFrame.CraftingPage.SchematicForm.reagentSlotPool
+    local good = pool.EnumerateActive
+    local function broken() error("pool gone") end
+    local BAD = "[Badges] reagent slot pool unreadable: no badges"
+    pool.EnumerateActive = broken
+    c.NS.State.debug = false
+    c.NS.DebugLog:Clear()
+    c.NS.ReagentBadges:Refresh(990001)
+    assertEqual(#c.NS.DebugLog.buffer, 0, "logging off")
+    local log = trace(c.NS)
+    for _ = 1, 100 do c.NS.ReagentBadges:Refresh(990001) end
+    wrote(log, BAD)
+    pool.EnumerateActive = good
+    c.NS.ReagentBadges:Refresh(990001)
+    pool.EnumerateActive = broken
+    c.NS.ReagentBadges:Refresh(990001)
+    wrote(log, BAD, 2)
+    c.done()
+end)
+
 test("debug trace: the window question and the skin picker say what holds them back", function()
     -- red under: both waiting or skipped in silence (DC-16)
     local c = Core.new(T)
@@ -588,6 +614,50 @@ test("debug trace: a tracked recipe is followed from its add to its message and 
     wrote(log, "[Track] 990952 x2 is craftable: message is turned off")
     TR:Remove(CASING)
     wrote(log, "[Track] removed 990952")
+    c.done()
+end)
+
+test("debug trace: a tracked list a fight hides says so once per fight, and the report gives the reason", function()
+    -- red under: Hide in combat takes the list down with no line, "my tracked recipes disappeared"
+    -- (docs/debug-coverage/2026-12-31/ DC-1); a line per bag update of the fight; a second fight unsaid
+    local c = ShopEnv.setup({})
+    local NS, m = c.NS, c.m
+    local function fight(on)
+        m.InCombatLockdown = function() return false end   -- still false inside the start event
+        m.__fireEvent(on and "PLAYER_REGEN_DISABLED" or "PLAYER_REGEN_ENABLED")
+        m.InCombatLockdown = function() return on end
+    end
+    local function report()
+        local out = {}
+        for i, line in ipairs(NS.DebugLog:BuildDiagnostics().lines) do out[i] = tostring(line[2]) end
+        return table.concat(out, "\n")
+    end
+    local HIDDEN = "[Track] list hidden: in combat"
+    NS.Tracker:Add(ShopEnv.CASING, 1)
+    NS.State.debug = false
+    NS.DebugLog:Clear()
+    NS.SetByPath("tracker.hideInCombat", true)
+    fight(true)
+    fight(false)
+    assertEqual(#NS.DebugLog.buffer, 0, "logging off")
+    NS.SetByPath("tracker.hideInCombat", false)
+    local log = trace(NS)
+    for _ = 1, 100 do fight(true) fight(false) end
+    assertEqual(log.n("[Track]"), 0, "the setting off: " .. log.all())
+    NS.SetByPath("tracker.hideInCombat", true)
+    fight(true)
+    for _ = 1, 100 do NS.Tracker.Refresh() end
+    wrote(log, HIDDEN)
+    assertTrue(report():find("tracker hidden: in combat", 1, true) ~= nil, report())
+    fight(false)
+    assertTrue(report():find("tracker hidden", 1, true) == nil, "back on screen: no reason")
+    fight(true)
+    wrote(log, HIDDEN, 2)
+    fight(false)
+    NS.Tracker.Toggle(false)
+    fight(true)
+    wrote(log, HIDDEN, 2)   -- put away by hand: its [Set] line has said so
+    fight(false)
     c.done()
 end)
 

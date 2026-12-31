@@ -27,7 +27,7 @@ free number in its theme, and a retired number is never reused.
 | STATE-1 | State | Disable and enable |
 | COMBAT-1 | Combat | Combat ends test mode |
 | TEST-1..13 | Test mode | The mockup's samples on the bar, the tree, the tracker and a tooltip; the shopping window's sample (TEST-2); the waypoint arrow's (TEST-3); Reset all settings ending it (TEST-4); nothing in test mode names you (TEST-5); a folded window's marker (TEST-6); the reagent badges' sample prices (TEST-7); round 8's surfaces in test mode (TEST-8); the account-wide mats bar's sample (TEST-9); the sample following the Locations list (TEST-10); the header's switch and Taught by in test mode (TEST-11); the sample recipe not learned in Used in too (TEST-12); the toast dragged to its place (TEST-13) |
-| DIAG-1..11 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5), the trace of the Professions window, the shopping list, the tracker and the mats bar (DIAG-8..10), the report's lists (DIAG-11) |
+| DIAG-1..12 | Diagnostics | The report and the console's title, the perf workflow and the panel's title, the verbs refused during a capture, a capture's client and Forever identity (DIAG-4), the console's fold (DIAG-5), the trace of the Professions window, the shopping list, the tracker and the mats bar (DIAG-8..10), the report's lists (DIAG-11), the tracker hidden by a fight (DIAG-12) |
 | DEGRADED-1 | Degraded | A library-absent install |
 | LOC-1 | Non-English client | What the addon reads that a translation could break |
 | TOOLTIP-1..8 | Item tooltip | The block's two lines (none on our own surfaces), Shift for every source, before ForeverDB loads and in combat, beside other tooltip addons, a gathered item's AH price (TOOLTIP-5), small chances (TOOLTIP-7); each line on its own switch (TOOLTIP-8) |
@@ -1487,6 +1487,11 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **DIAG-11. The report's lists** (DC-20, DC-22). With something on the shopping list and a tracked
   recipe, `/tc diagnostics` → `shopping:`, `tracked:` and `known:` lines with the right ids and counts,
   `rows drawn by ...`, and one `probe:` line; `/tc probe` still lists every function. Result:
+- **DIAG-12. The tracker hidden by a fight** (docs/debug-coverage/2026-12-31/, DC-1). With logging on and a
+  recipe tracked, tick Shopping and Tracker > Tracker > Hide in combat and start a fight → one
+  `[Track] list hidden: in combat` line, and no second one while you loot in it. `/tc diagnostics` in the
+  fight → a `tracker hidden: in combat` line; after the fight the report has none. Fight again → one new
+  line. Untick the box and fight → no such line. Result:
 
 ## Degraded
 
@@ -1971,6 +1976,7 @@ line says whether it has passed since; 89 of the 288 checks had none on 2026-12-
 | TOOLTIP-8 | the settings review (D-6; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the block with one line or none on the client's own tooltip has only the headless suite behind it |
 | PANEL-6 | the settings review (D-9 to D-14; 2026-12-31, `docs/settings/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | new: the words, the default lines and the labels' width have only the headless suite behind them; the rows that quote the old labels were reworded and keep their Results |
 | DIAG-6, DIAG-8..11 | the debug coverage pass (DC-1 to DC-23; 2026-12-31, `docs/debug-coverage/2026-12-30/`, branch `feat/2026-12-30-pre-release`) | DIAG-8..11 are new and DIAG-6 was reworded for the shorter report, its Result cleared: the lines have only the headless suite's fake windows and vendor behind them; each owes a sign-off |
+| DIAG-12 | the debug coverage pass (DC-1; 2026-12-31, `docs/debug-coverage/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | new: the line and the report's reason at a real combat edge have only the headless suite behind them; owes a sign-off |
 | TEST-2 | the test-sim re-look (2026-12-31, TS-1; `docs/test-sim/2026-12-31/`, branch `feat/2026-12-30-pre-release`) | reworded for the sample list's two new rows and its Result cleared: the 12g 34s 56c price in the 92 px Price column has only the headless suite behind it; owes a sign-off |
 
 ## Release load check
