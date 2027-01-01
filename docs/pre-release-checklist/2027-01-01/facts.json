@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/TradeCraft",
   "addon": "TradeCraft",
-  "head": "481e89b99bc1420bb163d5b84ae1eeeca9f7dd64",
+  "head": "ae7cf0bb8b108d1fae4222b135db49ea09d9d925",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -24,7 +24,7 @@
     "date": "2026-12-26",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 106,
+  "commits_since_tag": 107,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 297,
@@ -1041,6 +1041,12 @@
       }
     ],
     "commits": [
+      {
+        "sha": "ae7cf0bb8b",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "481e89b99b",
         "subject": "Smoke tests: the open release checks passed, the owner's word 2027-01-01",

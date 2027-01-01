@@ -4,20 +4,18 @@ Nothing is owed in game: the 26 smoke rows are passed (B8) and the capture is wa
 
 ## The owner, a decision
 
-Confirm version 2.3.0 and its release notes (03_VERSION.md).
+Confirm version 2.3.0 and its release notes (03_VERSION.md). Nothing blocks the release.
 
 Warnings to read (01_CHECKLIST.md): 72 older smoke checks (W1), one low enhancement, #2 (W2), screenshots older than the look (W3), two debug
 rows that wait for LibKa0s (W7).
 
 ## A command
 
-- The commit gate at HEAD (B4), as CLAUDE.md writes it, by running `/dev-copilot:wow-release-checklist` again with the gate allowed. This is
-  the only thing that blocks. The battery itself still covers the tree and does not need another run.
 - The screenshots (W3), if you want them fresh: `/dev-copilot:wow-screenshot-showcase`.
 
 ## The bump
 
-B12: `/dev-copilot:bump-version 2.3.0`, once this check says ready.
+B12: `/dev-copilot:bump-version 2.3.0`; `/dev-copilot:wow-release` runs it.
 
 ## After the bump is merged and pushed
 

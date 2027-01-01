@@ -1,13 +1,13 @@
 # TradeCraft: checklist, 2027-01-01
 
-Moment: check. Standard v2.154.0. HEAD 481e89b on feat/2026-12-30-pre-release.
+Moment: check. Standard v2.154.0. HEAD ae7cf0b on feat/2026-12-30-pre-release.
 
 | Id | Check | State | Evidence |
 |---|---|---|---|
 | releasing-§2.B1 | Clean, current branch | pass | `git status --porcelain` empty (record left out); `git rev-list --count HEAD..origin/master` printed 0 after a fetch; on feat/2026-12-30-pre-release |
-| releasing-§2.B2 | Newest LibKa0s | pass | `CLAUDE.md:51` v1.152.0 = newest tag v1.152.0; the payload test last passed in the commit gate at 30c7ac4, and nothing under libs/ or tests/ changed since |
+| releasing-§2.B2 | Newest LibKa0s | pass | `CLAUDE.md:51` v1.152.0 = newest tag v1.152.0; the payload test passed in the commit gate (B4) |
 | releasing-§2.B3 | Standard reference | pass | TOC line, README badge and CLAUDE.md section all present; docs/forever-quirks.md stamped v2.154.0, the current version |
-| releasing-§2.B4 | Four-suite battery | not evaluated | The commit gate was not run at this HEAD: this run was told to run no suite. It last passed at 30c7ac4 (1155 passed, 0 failed, 1 skipped; luacheck 0/0; seed gate OK), and docs/smoke-tests.md, which `tests/test_docs.lua` reads, changed after that. The other half is met: docs/automated-tests/20270101-113540, release 2.3.0, has lint, tests, perf and complexity at pass, 0 warnings, blindFiles 0, crashedFiles 0; `holds --step tests --version 2.3.0`: holds |
+| releasing-§2.B4 | Four-suite battery | pass | Commit gate at ae7cf0b, 2027-01-01: `KA0S_KIT_CLIENT=forever lua tests/run.lua` 1155 passed, 0 failed, 1 skipped; the same with `--jobs 4` (4 shards, in place of `--jobs auto`, because other repos were running) gave the same totals; `ka0s-bounded luacheck .` 0 warnings, 0 errors in 148 files; `python3 tools/seeds/test_matcats.py` 11 tests, OK. Battery: docs/automated-tests/20270101-113540, release 2.3.0, lint, tests, perf and complexity at pass, 0 complexity warnings, blindFiles 0, crashedFiles 0; `holds --step tests --version 2.3.0`: holds |
 | releasing-§2.B5 | Interface numbers | pass | `TradeCraft.toc:1` 16001 = the Forever number of clients-§1 and `forever=16001`, passed by the chain; the roster says Forever only, so there is no Retail number; README badge 1.60.1 matches |
 | releasing-§2.B6 | Quirks catalog | pass | docs/forever-quirks.md present, v2.154.0; no docs/midnight-quirks.md, as a Forever-only addon should have |
 | releasing-§2.B7 | Loads clean on each client | n/a | the roster's Clients value is Forever alone, so this dual-client check does not apply |
@@ -32,7 +32,7 @@ Moment: check. Standard v2.154.0. HEAD 481e89b on feat/2026-12-30-pre-release.
 
 ## B8: smoke rows the owner passed on 2027-01-01
 
-These were blank at the third check. Each now reads `pass (the owner's word, 2027-01-01)`.
+These were blank at the third check of the day. Each now reads `pass (the owner's word, 2027-01-01)`.
 
 - TREE-38, `docs/smoke-tests.md:322`: the Recipe tree scale (new since tag)
 - BAR-18, `docs/smoke-tests.md:416`: the Mats Bar page's six tabs (reworded, so its old result was cleared) (id line changed since tag)
@@ -90,7 +90,7 @@ rest stands from the day's earlier checks, which read everything else with no fi
 `Compat.AuctionatorLoaded` and `MatsBar.MoveCategory` among them; as in the earlier records, they are not counted.
 
 Since the third check (d77a3f9) the only live doc that changed is docs/smoke-tests.md, and only its `Result:` text
-(`git diff --stat 30c7ac4..HEAD`), so no doc claim moved.
+(`git diff --stat 30c7ac4..HEAD`, the checklist record and the attempt file aside), so no doc claim moved.
 
 ## B16: Usage words
 
