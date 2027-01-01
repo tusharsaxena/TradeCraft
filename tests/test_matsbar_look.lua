@@ -243,9 +243,9 @@ test("mats bar: Use class color with a class that does not resolve falls through
     assertEqual(rgba(f:GetBackdropBorderColor()), "0,1,0,0.6", "then the stored swatch")
 end)
 
-test("mats bar: a skin's real border style wins over Bar border, read through S.BarBorder", function()
+test("mats bar: a skin's real border style wins over Show bar border, read through S.BarBorder", function()
     -- red under: the stored toggle checked ahead of S.BarBorder (skinning-§6), so a real style is
-    -- lost while Bar border is off
+    -- lost while Show bar border is off
     local B = bags(HELD)
     local NS = B.NS
     local f = NS.MatsBar.Frame()
@@ -257,7 +257,7 @@ test("mats bar: a skin's real border style wins over Bar border, read through S.
     local bd = f:GetBackdrop()
     assertTrue(bd ~= nil and bd.edgeFile == TOOLTIP_EDGE, "WoW Default's style still draws")
     local row = NS.FindSchemaRow("bar.border")
-    assertTrue(row.disabledIf(row) == true, "Bar border is dimmed while the skin's style wins")
+    assertTrue(row.disabledIf(row) == true, "Show bar border is dimmed while the skin's style wins")
     assertEqual(row.skinValue(row), true, "and reads ticked")
     NS.SetByPath("bar.borderSize", 2)
     assertEqual(f:GetBackdrop().edgeFile, nil, "a set thickness is the player's: off is off")

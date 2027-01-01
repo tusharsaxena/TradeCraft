@@ -329,6 +329,20 @@ test("test mode: the reagent card shows the header, both tabs and the sample lis
     NS.ToggleTestMode()
 end)
 
+test("test mode: the samples draw a vendor's price in coins, as the live surfaces do (SIM TS-6)", function()
+    -- red under: NS.Format.Money ("2c") left in the sample's tree note, its status line or its tooltip line
+    local NS, _, m = T.enableAddon()
+    m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end }
+    local L = NS.L
+    NS.ToggleTestMode()
+    assertEqual(rowOf(NS.RecipeTree.View(), 2880).node.note, L["Vendor · %s"]:format("<coins 2>"), "Weak Flux's note")
+    assertTrue(NS.TestMode.TreeStatus():find(L["To buy: %d (%s)"]:format(3, "<coins 6>"), 1, true) ~= nil,
+        NS.TestMode.TreeStatus())
+    assertTrue(NS.Tooltip.Lines(2678, {})[2].text:find(L["Vendor · %s"]:format("<coins 9>"), 1, true) == 1,
+        NS.Tooltip.Lines(2678, {})[2].text)
+    NS.ToggleTestMode()
+end)
+
 test("test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price", function()
     -- red under: the header pricing a sample node with NS.TestMode.BadgePrice("vendor") (2s 50c) beside
     -- a row and a Footer that read 2c (the 2026-12-16 test-sim re-look's TS-2; R8-TC2)
@@ -408,6 +422,44 @@ test("test mode: every sample Used in recipe takes the item it is listed under",
             assertEqual(recipes[r.recipeID][item], r.uses, "recipe " .. r.recipeID .. " takes " .. r.uses .. " of item " .. item)
         end
     end
+end)
+
+test("test mode: every sample shopping row is for a recipe that takes its item, by the amount it needs", function()
+    -- red under: a sample row listed for a recipe that does not use it, or a need no whole number of crafts makes
+    local NS = T.newAddon()
+    local rows, ids = NS.TestMode.ShopRows(), {}
+    for _, r in ipairs(rows) do ids[r["for"][1]] = true end
+    local recipes = forever(ids)
+    assertEqual(#rows, 3, "three sample rows")
+    for _, r in ipairs(rows) do
+        local id = r["for"][1]
+        local uses = recipes[id][r.itemID]
+        assertTrue(uses ~= nil, "recipe " .. id .. " takes item " .. r.itemID)
+        assertEqual(r.n % uses, 0, "item " .. r.itemID .. ": a whole number of crafts")
+    end
+end)
+
+test("test mode: Used in calls the sample recipe not learned, as its card does", function()
+    -- red under: Bronze Tube listed as Known under Bronze Bar and Weak Flux while the sample recipe card,
+    -- one click away, reads Not learned and says who teaches it (the 2026-12-30 test-sim re-look's TS-1)
+    local NS = T.enableAddon()
+    local L = NS.L
+    local card = NS.TestMode.CardSample()
+    assertTrue(card.taught ~= nil, "the sample recipe is one not learned")
+    NS.ToggleTestMode()
+    local view = NS.RecipeTree.View()
+    for _, item in ipairs({ 2841, 2880 }) do
+        view:Select(rowOf(view, item).node.key)
+        local list = view.cardList
+        NS.TreeCardList.Tabs(list).usedIn:__fire("OnClick")
+        local rows = NS.TreeCardList.Rows(list)
+        assertEqual(#rows, 1, "item " .. item .. " goes into the sample recipe alone")
+        assertEqual(rows[1].text, "Bronze Tube")
+        assertEqual(rows[1].cells[2], L["Not learned"], "item " .. item .. "'s Used in row agrees with the card")
+        assertEqual(rows[1].cells[3], L["-"], "and counts no crafts")
+        assertEqual(NS.TestMode.ReagentLists(item).usedIn.known, 0, "none known")
+    end
+    NS.ToggleTestMode()
 end)
 
 test("test mode: the reagent sample's zones are the client's map names", function()

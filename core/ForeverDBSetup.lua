@@ -5,9 +5,9 @@ local _, NS = ...
 -- ForeverDB is an OPTIONAL WoW Forever data addon (`## OptionalDeps`, never `## Dependencies`): it
 -- knows what the client's own data cannot, which creature drops an item and how often, and who
 -- sells it. The library is the one reader of it; this addon never touches the `ForeverDB` global or
--- loads it itself. The library's first lookup is what loads it (some 12 MB), and nothing in the
--- scaffold makes one: the Recipe tree (the plan's M5) is the first reader, on its first open, out of
--- combat, never at login (clients-§11).
+-- loads it itself. The library's scheduler loads it (some 12 MB), once a session and out of combat: a
+-- few seconds after the loading screen (Classify.Schedule, modules/Classify.lua), or sooner when the
+-- Recipe tree, a reagent badge or a shopping list add asks (Classify:RequestSources) (clients-§11).
 --
 -- The library-absent stand-in answers the all-absent values of the library's own *Degradation*
 -- section (docs/api/ForeverDB/version-12.6.3.1.1.2-docs.md), member for member (minor 2's list members answer

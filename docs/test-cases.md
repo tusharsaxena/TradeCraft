@@ -36,6 +36,16 @@ Total.
 - schema: bar.whereOrder takes every location once and nothing else
 - schema: each mats bar counter is a composed Font block with its place, defaults from the tree (ML-01)
 
+### test_settings_words.lua (7)
+
+- settings words: the sidebar names are in Title Case, the tabs in sentence case, and each page's Defaults follows one pattern
+- settings words: a page's Defaults tooltip names every setting the page draws, where it lists them
+- settings words: every drawn setting says its default
+- settings words: the default says what the player sees: a choice's label, a percent, a unit, the skin's color
+- settings words: the shared labels, none over 40 letters
+- settings words: a dimmed setting names every switch it needs, its own first, and the reset warns of what was added
+- settings words: Close delay dims while the flyout opens on a click, and Category accents while the names are off
+
 ### test_locale.lua (9)
 
 - locale: the TOC loads one enUS file, locales/enUS.lua
@@ -91,7 +101,7 @@ Total.
 - holdings: a data addon ready only after enable is hooked on the next read, and the source change bumps once
 - holdings: an unreadable holder or an unknown current character counts nothing elsewhere
 - holdings: NS.Craft:Owned is the crafts from everything owned; Evaluate stays the bags
-- holdings: the Count the bank and alts row sits on the Recipe list page, grayed with neither data addon
+- holdings: the Count the bank and alts row sits on the Recipe List page, grayed with neither data addon
 - holdings: no cached count outlives a bag generation
 - settings: Count the bank and alts names Ka0s Loot History while it counts
 - settings: Count the bank and alts names Syndicator while it counts
@@ -205,7 +215,7 @@ Total.
 - matcats: every seed value and subclass fallback is one of the fourteen category keys
 - matcats: the generated file names its build and bundle in its header
 
-### test_recipe_list.lua (41)
+### test_recipe_list.lua (42)
 
 - recipe list: attaches once Blizzard_Professions loads, through the ScrollBox's init callback
 - recipe list: pip text per state
@@ -248,6 +258,7 @@ Total.
 - recipe list: without Menu.ModifyMenu the row menu is left alone and nothing errors
 - recipe list: under EllesmereUI's profession restyle the row draws no profit, and its tooltip still has it
 - recipe list: under EllesmereUI's restyle the pip stands at the row's right, clear of the skill-up mark and EllesmereUI's icon
+- recipe list: Show profit per craft hides the profit alone, and Color names by difficulty the name's color alone; both need the pips
 
 ### test_recipe_list_tip.lua (15)
 
@@ -283,7 +294,7 @@ Total.
 - chooser: the card previews sit under an amber PREVIEW strip under the title band, and nothing is covered
 - choice: the stand-down takes the chooser down without answering it
 
-### test_reagent_badges.lua (30)
+### test_reagent_badges.lua (31)
 
 - reagent badges: attach once Blizzard_Professions loads, hooking Init and AllocationsModified
 - reagent badges: badge per kind
@@ -315,6 +326,7 @@ Total.
 - reagent badges: a hook that failed is tried again on the next data-source change
 - reagent badges: a refresh is one badges bracket
 - reagent badges: the probe records the first slot's fields
+- reagent badges: Show source badges hides the badges at once and brings them back; the two buttons stay
 
 ### test_tree_model.lua (21)
 
@@ -340,7 +352,7 @@ Total.
 - tree model: a mat root is one band with no children, keyed m<id>
 - tree model: with Loot History, the roll-up fetches what the bank and alts hold before gathering or buying, and a short node carries them
 
-### test_tree_view.lua (21)
+### test_tree_view.lua (22)
 
 - tree view: satisfied child collapsed by default
 - tree view: a node row holds a toggle and a separate select button, never one inside the other
@@ -356,6 +368,7 @@ Total.
 - tree view: a view opened in combat and closed before it ends still gets its load
 - tree view: an item root's action bar sends crafts of its maker, and refuses an unlearned maker
 - tree view: every Add to button's longest face fits its width at 6 px a character plus 16 (R9-TC2)
+- tree view: a vendor's price is drawn in coins in the row's note, the source lines and the footer (SIM TS-6)
 - tree view: a limited vendor line carries its stock
 - tree view: the mat view's root stands alone, counts the recipes using the item, and acts on nothing
 - tree view: a recipe root's craft counts lead its card, not the one-line status
@@ -387,7 +400,7 @@ Total.
 - recipe tree: the close mark, Escape and /tc hide keep it closed across Professions windows until a show
 - recipe tree: with Open with the Professions window off the host's show leaves it closed, and the button opens it
 - recipe tree: the button shows this recipe when the tree shows another root
-- recipe tree: tree.open is a schema row, default true, drawn on the Recipe tree page
+- recipe tree: tree.open is a schema row, default true, drawn on the Recipe Tree page
 - recipe tree: docked hides with ProfessionsFrame and returns on its next show only when left open; floating stays
 - recipe tree: the whole UI hidden (Alt+Z) leaves tree.open alone
 - recipe tree: a profile whose tree.open is false leaves an open tree up; the next host show leaves it closed
@@ -478,7 +491,7 @@ Total.
 - recipe tree: folding a floating window keeps its left edge; docked, the left edge stays on the host
 - recipe tree: the fold survives a reload and a profile switch, copy or reset leaves it alone
 - tree chrome: folded at 342 px the title never overlaps the marks
-- recipe tree: the Recipe tree page's Defaults puts a folded window back to 820, its left edge kept
+- recipe tree: the Recipe Tree page's Defaults puts a folded window back to 820, its left edge kept
 - recipe tree: the panes are laid out in the body's width, so the folded tree pane has even margins
 - recipe tree: the split reaches the top of the body; the column header spans the tree pane alone
 - tree chrome: folded without the library's marks, the title stops at the fallback close button
@@ -631,7 +644,7 @@ Total.
 - prices: the sell price is nil for an uncached item or a raising read
 - prices: SourceText words a reagent's source with its price: gathered as AH coins, vendor never AH, test mode's sample with no Auctionator read (R8-TC1)
 
-### test_matsbar.lua (47)
+### test_matsbar.lua (49)
 
 - mats bar: the model is empty with empty bags, so a locked bar hides
 - mats bar: unlocked, it stays on screen to be placed, its drag strip shown
@@ -661,10 +674,12 @@ Total.
 - mats bar: uncached item renders a placeholder, asks once and refreshes on ITEM_DATA_LOAD_RESULT
 - mats bar: test mode sample data replaces the bags and shows the strip
 - mats bar: stand-down hides the bar and its flyout
-- mats bar settings: the page has General, Layout, Look, Items and Order tabs, and every new row is a schema row with a default
+- mats bar settings: the page has General, Layout, Look, Counts and names, Items and Order tabs, and every new row is a schema row with a default
 - mats bar settings: every row but Show the mats bar is dimmed while the bar is off; each layout's own rows switch with it
 - mats bar settings: Layout draws only the rows its layout uses, and the Scale mirror once after the last of Bar
 - mats bar settings: General leads with the unheaded switch, then Visibility; Look and Layout keep their subsections
+- mats bar settings: no section passes 12 rows, no tab 6 sections (options-ui-§34)
+- mats bar settings: under the grid, Look says why its flyout settings are gone (options-ui-§22)
 - mats bar settings: every row the bar's switch dims names it, with its location off the General tab
 - mats bar settings: the page's Defaults tooltip leads with the player's lists it resets
 - mats bar: MoveCategoryTo moves one category to a new place and writes the whole order
@@ -714,7 +729,7 @@ Total.
 - mats bar: backdrop and border on or off, their colors follow the skin through a companion, a custom color survives a skin switch, the companion returns to skin
 - mats bar: Use class color draws the backdrop and border in the player's class, ahead of the skin, the stored alpha kept (LibKa0s#135 S-2)
 - mats bar: Use class color with a class that does not resolve falls through to the skin, then the swatch
-- mats bar: a skin's real border style wins over Bar border, read through S.BarBorder
+- mats bar: a skin's real border style wins over Show bar border, read through S.BarBorder
 - mats bar: the category accents keep their hue under every skin (skinning-§9 meaning colors)
 - mats bar: an item's quality falls back to GetItemInfo's third answer
 - mats bar: a repaint re-styles a slot only when its look changed; a skin switch re-styles every slot
@@ -772,7 +787,7 @@ Total.
 - locations list: rows dim while the account count is inactive, and the tooltip says why
 - locations list: the page's Park parks the list's host with the Order tab's
 
-### test_matsbar_header.lua (22)
+### test_matsbar_header.lua (23)
 
 - mats bar header: on, the slots sit 24 px lower and the bar is 24 px taller; off, sizes and places are the old ones, in both layouts
 - mats bar header: the header off, the bar never narrower than its own layout
@@ -796,6 +811,7 @@ Total.
 - mats bar header: a flyout opening up from the top row clears the header, so the switch stays in reach (REV-FIX)
 - mats bar header: the hover close waits long enough to cross the header, whatever the delay is set to (REV-FIX)
 - mats bar header: a data addon that cannot list the account leaves Account disabled in character mode too (REV-FIX)
+- mats bar header: a side's tooltip opens centered above its icon, not beside the bar (TC-32)
 
 ### test_icon_crop.lua (6)
 
@@ -829,7 +845,7 @@ Total.
 - test mode: the waypoint sample shows only while the arrow shows waypoints: an arrow already built stays dark under Chat only and under TomTom loaded (R8-TC3)
 - test mode: the stand-down hides the waypoint arrow's sample strip, and a second sample reuses it
 
-### test_tooltip.lua (26)
+### test_tooltip.lua (29)
 
 - tooltip: the post call is registered once, through TooltipBlock
 - tooltip never triggers a load
@@ -841,6 +857,7 @@ Total.
 - tooltip: used in N of your recipes, with no recipe names
 - tooltip: Shift still lists every source
 - tooltip: a gathered item's line carries its auction price as AH coins, a vendor item's never (R8-TC1)
+- tooltip: a vendor's price is drawn in coins, on the badge line and under Shift (SIM TS-6)
 - tooltip: an item that is no mat and no reagent gets no block
 - tooltip: tooltip.enabled off writes nothing
 - tooltip: falls back to OnTooltipSetItem without TooltipDataProcessor
@@ -857,6 +874,8 @@ Total.
 - tooltip: the block is written by the library's line roles, a badge keeping its meaning color (LibKa0s#142)
 - tooltip: the idle warm builds the recipe index stepped, never in the job's frame, and the stand-down cancels it (LibKa0s#158)
 - tooltip: a combat fill reads the index another addon's build made ready (IndexReady, LibKa0s#158)
+- tooltip: Show where it comes from and Show recipes that use it each pick a line; with both off there is no block
+- tooltip: the memo keeps one build per item and state, and an item with no block is remembered too
 
 ### test_shopping.lua (37)
 
@@ -898,7 +917,7 @@ Total.
 - shopping: turning Count the bank and alts on hides a covered entry and off shows it again
 - shopping: a data addon counting the bags twice hides an entry, never deletes it
 
-### test_shopping_window.lua (26)
+### test_shopping_window.lua (28)
 
 - shopping: titled TradeCraft - Shopping List; minimize, settings then close, the title fitted clear of them
 - shopping: the column header reads Item / Need / Price
@@ -913,6 +932,7 @@ Total.
 - shopping: a row's tooltip lists at most TIP_FOR_MAX recipes, then +N more
 - shopping: a row's tooltip opens beside the window and the merchant
 - shopping: the window's height follows the chrome's layout and a skin's title height
+- shopping: the Price cell, the row's tooltip and the total are drawn in coins (SIM TS-6)
 - shopping: the Price cell is wide enough for gold, silver and copper
 - shopping window: its title bar drags it, never locked, and the drop is remembered per character
 - shopping window: away from a vendor it opens at the remembered point; at a vendor beside the merchant
@@ -924,10 +944,11 @@ Total.
 - shopping window: a drop anchored to another frame saves a point against the screen
 - shopping window: the − + × art draws at one small size, the − cropped to its ink so all three read alike
 - test mode: the shopping window opens on its sample list under its strip, buys nothing, and off takes it down
+- test mode: the shopping sample shows a price over 10 gold and a row not sold here
 - shopping: a Shift left-click on a row links (or AH-searches) its item; a plain click does nothing
 - shopping: a row's item icon is game icon art, cropped 0.08 a side (skinning-§11)
 
-### test_tracker.lua (30)
+### test_tracker.lua (32)
 
 - tracker: Add, the per-character list and TRACK_CHANGED
 - tracker: TRACK_ADD from the tree footer tracks through the bus
@@ -959,8 +980,10 @@ Total.
 - tracker: drawn above the Recipe tree, docked or floating
 - tracker: a Shift left-click on a mat row links (or AH-searches) that mat; a plain click does nothing
 - tracker: a recheck that moved nothing repaints no line; a moved bar repaints in place; one build per state
+- tracker: Tracker opacity is the list's alpha, 100% by default, 10% at the least, a change showing at once
+- tracker: Hide in combat takes the list down for the fight and brings it back; off, combat changes nothing
 
-### test_tracker_toast.lua (8)
+### test_tracker_toast.lua (11)
 
 - tracker toast: the card reads icon, quality name ×N, profession and skill, difficulty, chance and the click hint
 - tracker toast: a gray recipe says no skill-up; a partial chance reads as a percent
@@ -970,6 +993,9 @@ Total.
 - tracker toast: in combat the click waits (TreeNav's line) and the toast stays; a failed open says so
 - tracker toast: test mode's preview never opens anything on a left click (a left drag places it)
 - tracker toast: hovering the card shows the made item's tooltip
+- tracker toast: Toast duration is how long it stays, 8 seconds by default, 2 to 30, read as each one shows
+- tracker toast: test mode drags it and saves the place; outside test mode it does not move; the page Defaults puts it back
+- tracker toast: letting go of a drag is not a click
 
 ### test_minimize.lua (21)
 
@@ -995,7 +1021,17 @@ Total.
 - minimize: a window dropped expanded still saves the point the client gave it
 - minimize: every minimized row is a profile bool drawn by no control, default false
 
-### test_fade.lua (14)
+### test_window_scale.lua (7)
+
+- window scale: three settings, 0.5 to 2 in steps of 0.05, 1 by default, each beside its window's rows
+- window scale: a change reaches the open window at once and keeps the place it was dropped at
+- window scale: a drop of a scaled window saves the screen's units
+- window scale: folding the scaled tree's details keeps its corner where it stands
+- window scale: a scaled window folded to its title bar stands by the top it had expanded
+- window scale: the docked tree keeps its gap from the Professions window at any scale
+- window scale: a profile switch brings each window to the new profile's scale
+
+### test_fade.lua (16)
 
 - fade: the General page's Window tab carries the fade rows, after Master controls and before the skin
 - window tab: Tool window scale is the fourth row, 0.5 to 2, default 1, in this addon's words
@@ -1010,6 +1046,8 @@ Total.
 - fade: a docked Recipe tree closing with the Professions window mid-fade keeps the player's close
 - fade: the stand-down takes the Recipe tree down at once, writing nothing
 - fade: the mats bar fades in to its opacity and out when it is no longer wanted; a lock press mid-fade reverses
+- fade: the profession chooser fades in, and out after a pick, which is not a dismissal
+- fade: a silent hide takes the profession chooser down at once, mid-fade included, neither dismissed nor followed by the skin picker
 - fade: test mode fades the shopping list, the tracker and the mats bar in and out, and the test-opened Recipe tree in; its hide lands at once (FF-2's quiet hide)
 
 ### test_probe.lua (8)
@@ -1023,7 +1061,7 @@ Total.
 - probe: reports the recipe-info field names, GetProfessionInfoByRecipeID, the profession skill read, GetItemSpell, GetSpellDescription, ContinueOnSpellLoad and Auctionator.API.v1
 - probe: the dispatcher counts every feature event, whichever module handles it
 
-### test_test_mode.lua (33)
+### test_test_mode.lua (36)
 
 - test mode: on opens the tree window and the bar on the samples, each with its strip
 - test mode: off takes down the window it opened and leaves one the player opened
@@ -1039,9 +1077,12 @@ Total.
 - test mode: a sample item's tooltip block reads the mockup's lines
 - test mode: a folded tree shows the sample unfolded, and the fold mark moves no state
 - test mode: the reagent card shows the header, both tabs and the sample lists; a row's click and Shift-click do nothing
+- test mode: the samples draw a vendor's price in coins, as the live surfaces do (SIM TS-6)
 - test mode: a vendor reagent's header prices it as its sample row does (Weak Flux, Vendor · 2c), not at the badges' sample price
 - test mode: each reagent row's card lists that reagent's own sample sources and recipes
 - test mode: every sample Used in recipe takes the item it is listed under
+- test mode: every sample shopping row is for a recipe that takes its item, by the amount it needs
+- test mode: Used in calls the sample recipe not learned, as its card does
 - test mode: the reagent sample's zones are the client's map names
 - test mode: the bar sample follows bar.order
 - test mode: the Herb flyout overflows into rows and shows a grayed mat at 0
@@ -1159,7 +1200,7 @@ Total.
 - docs: .pkgmeta ignores the root CLAUDE.md and DEPENDENCIES.md developer docs (packaging)
 - docs: scope.md keeps bank and alt counts in scope through the two data addons' APIs
 
-### test_disabled.lua (11)
+### test_disabled.lua (13)
 
 - disabled 1: the enabled addon registers something to stand down from
 - disabled 2-3: writing `enabled` through the seam leaves NOTHING registered
@@ -1172,8 +1213,10 @@ Total.
 - disabled 9: re-enabling restores the registration set from current state
 - disabled 10: releasing ONE hold does not resurrect an addon the other holds down
 - disabled 11: every surface since the scaffold stands down, and no handler of theirs fires
+- disabled 12: a login or a profile change while disabled leaves EllesmereUI's option alone, and enabling applies the profile's choice once
+- disabled 13: a Professions window that first loads while disabled registers nothing, and enabling registers each callback once
 
-### test_diagnostics.lua (13)
+### test_diagnostics.lua (16)
 
 - diagnostics: the report carries this addon's sections and raises in none
 - diagnostics: stood down, the state section says so and reads nothing else
@@ -1188,6 +1231,42 @@ Total.
 - diagnostics: a long report fills a step a frame and the stand-down stops it
 - diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)
 - diagnostics: a failed ForeverDB_Full load reads failed, with why and that it will not be asked again (LibKa0s#155)
+- diagnostics: the shopping entries, the tracked recipes, each profession and the row painter are listed
+- diagnostics: a list is cut at 40 entries, and the cut is said
+- diagnostics: the probe is one line that names the missing functions alone
+
+### test_debug_trace.lua (30)
+
+- debug trace: no debug call builds its text before the gate
+- debug trace: a handler of a shared event that raises is named with its error
+- debug trace: the learned recipes say how many changed, or why nothing was recorded
+- debug trace: a ForeverDB ask, its wait, its answer and its withdrawal pair up
+- debug trace: a ForeverDB that cannot be had writes one line for 100 asks
+- debug trace: the bank-and-alts source, held from login, and each error of it once
+- debug trace: the recipe list's marks are one line per change, or why the rows stay plain
+- debug trace: a recipe list the client refuses to hook at an enable says so, and its marks are not counted
+- debug trace: the marks' line comes after the window opens, when the client has laid its rows
+- debug trace: the Have mats count is written on a change alone, and a refusal says why
+- debug trace: a schematic form the client refuses to hook at an enable says so, once per enable
+- debug trace: a recipe's source tags are one line, naming the reagents with no source
+- debug trace: a reagent list that cannot be read is said once, and again after a good read
+- debug trace: the window question and the skin picker say what holds them back
+- debug trace: what the login found is held until logging is on, each line once
+- debug trace: the Recipe tree says why it opened, or stayed closed, with the Professions window
+- debug trace: a pinned Recipe tree says once that it does not follow the list
+- debug trace: a tree build is one line: its rows, the items with no source and the names loading
+- debug trace: the refusals chat shows have a log line with the id
+- debug trace: a category of the player's own that is refused has its reason in the log too
+- debug trace: an add to the shopping list has one line for each way it can end
+- debug trace: an add that waits for ForeverDB is queued, then replayed, dropped or refused
+- debug trace: an entry leaving the shopping list says what took it off
+- debug trace: a vendor visit says why the shopping window opened, or did not
+- debug trace: a Buy click says what it asked for, and why it asked for less or nothing
+- debug trace: a tracked recipe is followed from its add to its message and its removal
+- debug trace: a tracked list a fight hides says so once per fight, and the report gives the reason
+- debug trace: the mats bar says what it shows, or what hides it, on a change alone
+- debug trace: a written list or color shows its value, never a table address
+- debug trace: with logging off a session writes nothing and builds no list
 
 ### test_diagnostics_contract.lua (9)
 
@@ -1301,6 +1380,7 @@ Total.
 |-------|------:|
 | test_loadorder.lua | 9 |
 | test_schema.lua | 13 |
+| test_settings_words.lua | 7 |
 | test_locale.lua | 9 |
 | test_database.lua | 10 |
 | test_bus.lua | 5 |
@@ -1311,12 +1391,12 @@ Total.
 | test_craftability.lua | 20 |
 | test_classify.lua | 38 |
 | test_matcats.lua | 7 |
-| test_recipe_list.lua | 41 |
+| test_recipe_list.lua | 42 |
 | test_recipe_list_tip.lua | 15 |
 | test_profession_choice.lua | 13 |
-| test_reagent_badges.lua | 30 |
+| test_reagent_badges.lua | 31 |
 | test_tree_model.lua | 21 |
-| test_tree_view.lua | 21 |
+| test_tree_view.lua | 22 |
 | test_slash.lua | 8 |
 | test_recipe_tree.lua | 42 |
 | test_tree_reopen.lua | 27 |
@@ -1329,22 +1409,23 @@ Total.
 | test_recipe_card_taught.lua | 13 |
 | test_reagent_card.lua | 17 |
 | test_prices.lua | 6 |
-| test_matsbar.lua | 47 |
+| test_matsbar.lua | 49 |
 | test_matsbar_layout.lua | 20 |
 | test_matsbar_look.lua | 39 |
 | test_matsbar_items.lua | 23 |
-| test_matsbar_header.lua | 22 |
+| test_matsbar_header.lua | 23 |
 | test_icon_crop.lua | 6 |
 | test_waypoint.lua | 20 |
-| test_tooltip.lua | 26 |
+| test_tooltip.lua | 29 |
 | test_shopping.lua | 37 |
-| test_shopping_window.lua | 26 |
-| test_tracker.lua | 30 |
-| test_tracker_toast.lua | 8 |
+| test_shopping_window.lua | 28 |
+| test_tracker.lua | 32 |
+| test_tracker_toast.lua | 11 |
 | test_minimize.lua | 21 |
-| test_fade.lua | 14 |
+| test_window_scale.lua | 7 |
+| test_fade.lua | 16 |
 | test_probe.lua | 8 |
-| test_test_mode.lua | 33 |
+| test_test_mode.lua | 36 |
 | test_announce.lua | 8 |
 | test_launcher.lua | 5 |
 | test_keybinds.lua | 5 |
@@ -1354,8 +1435,9 @@ Total.
 | test_vendor_sync.lua | 3 |
 | test_lintconfig.lua | 2 |
 | test_docs.lua | 15 |
-| test_disabled.lua | 11 |
-| test_diagnostics.lua | 13 |
+| test_disabled.lua | 13 |
+| test_diagnostics.lua | 16 |
+| test_debug_trace.lua | 30 |
 | test_diagnostics_contract.lua | 8 |
 | test_eol.lua | 2 |
 | test_prose.lua | 16 |
@@ -1367,4 +1449,4 @@ Total.
 | test_toc_paths.lua | 2 |
 | test_foreverdb_loads.lua | 3 |
 | Skipped | 1 |
-| **Total** | **1085** |
+| **Total** | **1155** |

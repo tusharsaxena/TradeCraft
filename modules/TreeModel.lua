@@ -118,7 +118,7 @@ local function sourceNote(node)
     if not src then return NS.Classify:NoSourcesNote() end
     if node.kind == "vendor" then
         local price = NS.Prices.Vendor(node.itemID, src)
-        return price and L["Vendor · %s"]:format(NS.Format.Money(price)) or L["Vendor"]
+        return price and L["Vendor · %s"]:format(NS.Format.Coins(price)) or L["Vendor"]
     end
     if node.kind == "gathered" then return L["Gathered · %s"]:format(NS.Format.SubLabel(node.sub)) end
     return L["No source recorded"]

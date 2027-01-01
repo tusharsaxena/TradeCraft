@@ -202,10 +202,17 @@ test("diagnostics: a long report fills a step a frame and the stand-down stops i
 end)
 
 test("diagnostics: /tc diagnostics fills a step a frame on this stepReports console (LibKa0s#154)", function()
-    -- red under: RunDiagnostics writing all its 110-odd lines in the verb's frame (the S-1 deviation
-    -- docs/performance.md recorded until v1.138.0), or a fill that drops lines
+    -- red under: RunDiagnostics writing every line of a long report in the verb's frame (the S-1
+    -- deviation docs/performance.md recorded until v1.138.0), or a fill that drops lines. A full list
+    -- of each kind makes a real report long; a section of 100 lines stands in for one here.
     local NS2, _, m = T.enableAddon{}
     local D = NS2.DebugLog
+    local sections = NS2.Diagnostics.Sections
+    NS2.Diagnostics.Sections = function()
+        local list = sections()
+        list[#list + 1] = { "long", function(out) for i = 1, 100 do out:add("Diag", "line %s", i) end end }
+        return list
+    end
     D:Clear()
     local before = #m.__printed()
     local n = D:RunDiagnostics()
@@ -240,4 +247,57 @@ test("diagnostics: a failed ForeverDB_Full load reads failed, with why and that 
     assertTrue(text:find("foreverDB: full=failed", 1, true) ~= nil, text)
     assertTrue(text:find("ForeverDB_Full failed to load this session (", 1, true) ~= nil, "the reason line:\n" .. text)
     fake.restore()
+end)
+
+test("diagnostics: the shopping entries, the tracked recipes, each profession and the row painter are listed", function()
+    -- red under: sizes alone ("shopping stored=1"), so a report cannot say which item is wrong, and why
+    -- the bar is hidden in no line (docs/debug-coverage/2026-12-30/ DC-20)
+    local E = dofile("tests/shopping_env.lua")
+    local c = E.setup({})
+    local NS2 = c.NS
+    NS2.db.char.known = { [164] = { [990001] = true, [990002] = true }, [186] = { [990003] = true } }
+    NS2.Tracker:Add(E.CASING, 2)
+    c.bags[I_ORE] = 4
+    c.bump()   -- the tracked recipe becomes craftable
+    NS2.db.char.shopping[1] = { itemID = I_ORE, need = 3, n = 3, bagsN = 3 }
+    NS2.SetByPath("bar.enabled", false)
+    local text = flat(NS2.DebugLog:BuildDiagnostics())
+    for _, needle in ipairs({ "shopping: " .. I_ORE .. " need 3 left 3 in bags ", "tracked: 990952 x2 (craftable)",
+                              "known: 164=2, 186=1", "rows drawn by tradecraft, choice ask", "bar hidden: turned off" }) do
+        assertTrue(text:find(needle, 1, true) ~= nil, "missing '" .. needle .. "' in:\n" .. text)
+    end
+    NS2.SetByPath("enabled", false)
+    text = flat(NS2.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("shopping: " .. I_ORE .. " need 3", 1, true) ~= nil, "stored lists read while disabled:\n" .. text)
+    assertFalse(text:find("raised", 1, true) ~= nil, text)
+    assertEqual(NS2.db.char.shopping[1].n, 3, "the read changed an entry")
+    c.done()
+end)
+
+test("diagnostics: a list is cut at 40 entries, and the cut is said", function()
+    -- red under: an uncapped list flooding the report (DC-20)
+    local E = dofile("tests/shopping_env.lua")
+    local c = E.setup({})
+    for i = 1, 60 do c.NS.db.char.shopping[i] = { itemID = 990200 + i, need = 1, n = 1, bagsN = 1 } end
+    local text = flat(c.NS.DebugLog:BuildDiagnostics())
+    assertTrue(text:find("(+20 more)", 1, true) ~= nil, text)
+    assertTrue(text:find("990241 need", 1, true) == nil, "the 41st entry is cut")
+    c.done()
+end)
+
+test("diagnostics: the probe is one line that names the missing functions alone", function()
+    -- red under: a line per client function, 63 of the report's 117 (DC-22)
+    local c = dofile("tests/datacore_env.lua").new(T)
+    local paths, real = c.NS.Probe.PATHS, c.NS.Compat.PathType
+    local gone = { [paths[1][2]] = true, [paths[3][2]] = true }
+    c.NS.Compat.PathType = function(p) return gone[p] and "missing" or "function" end
+    local report = c.NS.DebugLog:BuildDiagnostics()
+    c.NS.Compat.PathType = real
+    local found = {}
+    for _, line in ipairs(report.lines) do
+        if tostring(line[2]):find("^probe:") then found[#found + 1] = line[2] end
+    end
+    assertEqual(#found, 1, table.concat(found, "\n"))
+    assertEqual(found[1], ("probe: %d checked, missing: %s, %s"):format(#paths, paths[1][1], paths[3][1]))
+    c.fake.restore()
 end)

@@ -1,6 +1,7 @@
 local addonName, NS = ...
 -- core/DebugLogSetup.lua — NS.DebugLog from LibKa0s-DebugLog-1.0 (debug-logging), and the bare
--- gated sink NS.Debug with its gates NS.DebugOnce / NS.DebugChanged / NS.DebugAtEnable.
+-- gated sink NS.Debug with its gates NS.DebugOnce / NS.DebugChanged / NS.DebugAtEnable, and
+-- NS.DebugForget, which re-arms one key of the first two.
 --
 -- LOAD-BEARING: after core/Constants.lua (FONT_MONO), core/State.lua (the flag) and
 -- core/CoreSetup.lua (the printer); before any NS.Debug call.
@@ -18,6 +19,19 @@ function NS.OpenTimer(label, kind)
     local D = NS.DebugLog
     if type(D.OpenTimer) == "function" then return D:OpenTimer(label, kind) end
     return { Mark = function() return nil end, Done = function() return nil end }
+end
+
+--- `items` as one short text for a debug line: "a, b, c", past `max` (12 by default) "and N more".
+--- It builds a string, so call it only behind `NS.State.debug` (debug-logging-§8).
+--- @param items table
+--- @param max number|nil
+--- @return string
+function NS.DebugList(items, max)
+    max = max or 12
+    local parts = {}
+    for i = 1, math.min(#items, max) do parts[i] = NS.SafeToString(items[i]) end
+    if #items > max then parts[max + 1] = ("and %d more"):format(#items - max) end
+    return table.concat(parts, ", ")
 end
 
 if not lib then
@@ -109,6 +123,7 @@ if not lib then
     NS.DebugOnce     = NS.DebugLog.DebugOnce
     NS.DebugChanged  = NS.DebugLog.DebugChanged
     NS.DebugAtEnable = NS.DebugLog.DebugAtEnable
+    NS.DebugForget   = NS.DebugLog.DebugForget
     return
 end
 
@@ -122,8 +137,8 @@ NS.DebugLog = lib:New({
     title     = NS.L["%s - %s"]:format(NS.Constants.BRAND_SHORT, NS.L["Debug"]),
     font      = NS.Constants.FONT_MONO,
     slash     = NS.SLASH,
-    -- performance-§13: a report past REPORT_SYNC_LINES (the diagnostics report runs to some 110
-    -- lines) writes its header in the verb's frame and the rest a step a frame; the stand-down calls
+    -- performance-§13: a report past REPORT_SYNC_LINES (a long /tc probe, a diagnostics report with
+    -- long lists) writes its header in the verb's frame and the rest a step a frame; the stand-down calls
     -- CancelReport (core/TradeCraft.lua NS.StandDown).
     stepReports = true,
 
@@ -170,3 +185,4 @@ NS.Debug         = NS.DebugLog.Debug
 NS.DebugOnce     = NS.DebugLog.DebugOnce
 NS.DebugChanged  = NS.DebugLog.DebugChanged
 NS.DebugAtEnable = NS.DebugLog.DebugAtEnable
+NS.DebugForget   = NS.DebugLog.DebugForget

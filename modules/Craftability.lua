@@ -240,6 +240,10 @@ function Craft:Owned(recipeID)
         seed = function(item) return NS.Holdings:Owned(item) end
         local ok, v = pcall(Craft.Simulate, Craft, recipeID, {}, 0, { [recipeID] = true })
         seed = bagsOf
+        if not ok and NS.State.debug then
+            NS.DebugOnce("ownedCrafts" .. NS.SafeToString(v), "Holdings", "crafts of %s from everything owned failed: %s",
+                recipeID, v)
+        end
         n = ok and v or 0
         owned[recipeID] = n
     end

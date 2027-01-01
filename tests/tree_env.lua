@@ -14,6 +14,8 @@
 --   Show / Hide / SetShown fire OnShow / OnHide when the frame's visibility changes, on the frame and
 --     on every shown descendant, as the client does; IsVisible walks the parents.
 --   SetPoint / ClearAllPoints / GetPoint / GetNumPoints record the anchors.
+--   SetScale / GetScale record the scale (1 until set), only under `opts.scale`: the Footer's pixel
+--     watch is told by a frame that gains a SetScale of its own (tests/test_tree_chrome.lua).
 --   SetMovable / IsMovable record the flag (false until set); StartMoving counts into `__moves`;
 --   SetUserPlaced records `__userPlaced`.
 --
@@ -105,6 +107,15 @@ end
 --- Install the frame fidelity on `m` (before any source loads).
 function Env.frames(m, opts)
     local create = m.CreateFrame
+    if opts and opts.scale then
+        local plain = create
+        create = function(...)
+            local f = plain(...)
+            rawset(f, "SetScale", function(self, s) rawset(self, "__scale", s) return self end)
+            rawset(f, "GetScale", function(self) return rawget(self, "__scale") or 1 end)
+            return f
+        end
+    end
     m.CreateFrame = function(frameType, name, parent, template, ...)
         if template == "LargeSideTabButtonTemplate" then
             if opts and opts.noSideTemplate then error("unknown template LargeSideTabButtonTemplate") end

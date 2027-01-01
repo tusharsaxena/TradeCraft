@@ -63,7 +63,7 @@ test("shopping: titled TradeCraft - Shopping List; minimize, settings then close
     c.NS.OpenOptionsPanel = function(key) page = key end
     hb.settings:__fire("OnClick", "LeftButton")
     c.NS.OpenOptionsPanel = realOpen
-    assertEqual(page, "shop", "the settings mark opens the Shopping and tracker page")
+    assertEqual(page, "shop", "the settings mark opens the Shopping and Tracker page")
     hb.close:__fire("OnClick", "LeftButton")
     assertFalse(SW.IsShown(), "the close mark closes it")
     assertEqual(c.NS.Constants.SHOP_WINDOW.TITLE_H, nil, "no copy of title.height (D7 retired)")
@@ -387,11 +387,34 @@ test("shopping: the window's height follows the chrome's layout and a skin's tit
     c.done()
 end)
 
+test("shopping: the Price cell, the row's tooltip and the total are drawn in coins (SIM TS-6)", function()
+    -- red under: NS.Format.Money ("1s 80c") in moneyText or the footer
+    local c = setup({ items = { { id = F.ore } } })
+    c.m.C_CurrencyInfo = { GetCoinTextureString = function(n) return "<coins " .. n .. ">" end }
+    local L = c.NS.L
+    local Tip = c.m.LibStub("LibKa0s-Tooltip-1.0")
+    local lines, realShow = nil, Tip.ShowLines
+    Tip.ShowLines = function(el, title, got, ...) lines = got return realShow(el, title, got, ...) end
+    c.NS.Shopping:Add(KIT, 1)
+    c.M.open()
+    local ore = c.row(F.ore)
+    assertEqual(ore.price:GetText(), "<coins 180>", "3 at 60c")
+    ore:__fire("OnEnter")
+    local right = {}
+    for _, line in ipairs(lines or {}) do if type(line) == "table" and line.left then right[line.left] = line.right end end
+    assertEqual(right[L["Each"]], "<coins 60>")
+    assertEqual(right[L["Price"]], "<coins 180>")
+    assertEqual(c.NS.ShoppingWindow.Chrome().footer.left:GetText(), L["Total: %s"]:format("<coins 180>"))
+    Tip.ShowLines = realShow
+    c.done()
+end)
+
 test("shopping: the Price cell is wide enough for gold, silver and copper", function()
-    -- red under: a 60px cell that cuts "12g 34s 56c" off
+    -- red under: a 60px cell that cuts "12g 34s 56c" off, or an 80px one that cuts its coins off: six digits at
+    -- about 6 px, three 14 px icons and two spaces, about 84 px
     local c = setup()
     local C = c.NS.Constants
-    assertTrue(C.SHOP_WINDOW.COL_PRICE - C.TREE.GAP >= 76, "the Price cell's width")
+    assertTrue(C.SHOP_WINDOW.COL_PRICE - C.TREE.GAP >= 88, "the Price cell's width")
     c.done()
 end)
 
@@ -607,10 +630,10 @@ test("test mode: the shopping window opens on its sample list under its strip, b
     local strip = SW.Frame().strip
     assertTrue(strip ~= nil and strip:IsShown(), "under its test strip")
     local rows = c.rows()
-    assertEqual(#rows, 1, "the sample's one row")
+    assertEqual(#rows, 3, "the sample's three rows")
     local info = SW.Info(rows[1])
     assertEqual(info.itemID .. " x" .. info.n, "2880 x3", "Weak Flux x3, the tree sample's vendor leaf")
-    assertEqual(SW.Total(), 6, "at 2c each")
+    assertEqual(SW.Total(), 123462, "Weak Flux at 2c each and the Rune Thread, never the row not sold here")
     c.buy()
     assertEqual(#c.M.buys, 0, "Buy buys nothing")
     rows[1].plus:__fire("OnClick")
@@ -618,7 +641,7 @@ test("test mode: the shopping window opens on its sample list under its strip, b
     SW.LaterButton():__fire("OnClick", "LeftButton")
     assertTrue(SW.IsShown(), "Later leaves the sample up")
     assertEqual(#NS.Shopping:List(), 0, "the player's list is untouched")
-    assertEqual(#c.rows(), 1, "and the sample row still there")
+    assertEqual(#c.rows(), 3, "and the sample rows still there")
     assertFalse(NS.ToggleTestMode(), "off")
     assertFalse(SW.IsShown(), "the window test mode opened is down")
     -- a window the player had open shows the sample, then their own list again
@@ -631,6 +654,26 @@ test("test mode: the shopping window opens on its sample list under its strip, b
     assertTrue(SW.IsShown(), "the player's window stays")
     assertEqual(#c.rows(), before, "on their own list")
     assertFalse(SW.Frame().strip:IsShown(), "with no strip")
+    c.done()
+end)
+
+test("test mode: the shopping sample shows a price over 10 gold and a row not sold here", function()
+    -- red under: a sample of one cheap row, so neither the Price column's width at three coins (sized by
+    -- rule, never measured) nor the muted row a vendor does not sell can be seen before a player meets them
+    local c = setup()
+    local NS, SW = c.NS, c.NS.ShoppingWindow
+    NS.Format.Coins = function(n) return "<coins " .. n .. ">" end
+    NS.ToggleTestMode()
+    local rows = c.rows()
+    assertEqual(#rows, 3, "three rows")
+    local thread, coarse = rows[2], rows[3]
+    assertEqual(SW.Info(thread).itemID, 14341, "Rune Thread, sold")
+    assertEqual(thread.price:GetText(), "<coins 123456>", "12g 34s 56c, the width the column is sized for")
+    assertTrue(SW.Info(thread).checked, "ticked")
+    assertEqual(SW.Info(coarse).itemID, 2320, "Coarse Thread, last as an unsold row is")
+    assertEqual(coarse.note:GetText(), NS.L["not sold here"], "it says so")
+    assertEqual(coarse.price:GetText(), "", "with no price")
+    assertFalse(SW.Info(coarse).checked, "and no tick")
     c.done()
 end)
 

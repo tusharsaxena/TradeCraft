@@ -44,7 +44,7 @@ local addonName, NS = ...
 -- NOTHING IS WRITTEN TO A BLIZZARD FRAME. Each slot's badge lives in `deco`, a weak-keyed side table.
 -- Only Basic slots (Enum.CraftingReagentType.Basic) carry one; an item no source places carries
 -- none. The pool walk, every slot method and every field read off a Blizzard frame are
--- pcall-guarded, and a forbidden form or slot is left alone (client-quirks §4).
+-- pcall-guarded, and a forbidden form or slot is left alone (client-quirks-§4).
 --
 -- FOREVERDB. A recipe shown while the base ForeverDB is unloaded ASKS for it
 -- (NS.Classify:RequestSources; performance-§14): LibKa0s-ForeverDB-1.0's scheduler loads it on a
@@ -57,6 +57,9 @@ local addonName, NS = ...
 -- TEST MODE (the 2026-12-14 test-sim re-look's TS-2): every badge leads with `TEST · ` and a gathered
 -- or vendor badge carries NS.TestMode.BadgePrice's invented coins in place of the live price; the
 -- badges repaint as test mode starts and ends (TEST_MODE_CHANGED). The detail tooltip stays live.
+--
+-- SHOW SOURCE BADGES (`list.badges`, on; the 2026-12-30 settings review, D-5): off draws no badge, so no
+-- badge tooltip and no ask for ForeverDB either; the two buttons stay. A change repaints at once.
 --
 -- Perf: a refresh is one `badges` bracket.
 
@@ -96,7 +99,8 @@ local percent = NS.Format.Percent
 local function bestVendor(src) return NS.Classify:BestVendor(src) end
 
 -- The form's active reagent slots. The pool walk is pcall-guarded: a pool that is gone, or that
--- changes under the walk, yields nothing rather than an error inside Blizzard's Init path.
+-- changes under the walk, yields nothing rather than an error inside Blizzard's Init path. A repaint
+-- repeats, so the failure is said once until a walk works again (debug-logging-§9).
 local function activeSlots()
     local pool = field(form, "reagentSlotPool")
     if type(pool) ~= "table" or type(field(pool, "EnumerateActive")) ~= "function" then return {} end
@@ -105,9 +109,10 @@ local function activeSlots()
         for slot in pool:EnumerateActive() do out[#out + 1] = slot end
     end)
     if not ok then
-        NS.Debug("Badges", "reagent slot pool unreadable: no badges")
+        NS.DebugOnce("slotPool", "Badges", "reagent slot pool unreadable: no badges")
         return {}
     end
+    NS.DebugForget("slotPool")
     return out
 end
 
@@ -259,13 +264,14 @@ local function recolor()
     for _, d in pairs(deco) do color(d) end
 end
 
+-- Paint one slot's badge; answers whether it has one.
 local function paintSlot(slot, itemID)
     local kind, sub = NS.Classify:Primary(itemID)
     local token = TOKEN[kind]
     local d = deco[slot]
     if not token then
         if d then d.holder:Hide() end
-        return
+        return false
     end
     d = d or decorate(slot)
     d.item, d.kind, d.sub = itemID, kind, sub
@@ -273,6 +279,7 @@ local function paintSlot(slot, itemID)
     color(d)
     d.holder:SetWidth((Compat.TextWidth(d.text, true) or 0) + 2 * B.PAD)
     d.holder:Show()
+    return true
 end
 
 local function hideAll()
@@ -336,6 +343,39 @@ end
 
 -- ── the refresh ─────────────────────────────────────────────────────────────────────────────
 
+-- One line for a recipe's tags, written when it differs from the last: `missing` holds the items with
+-- no source. Called only while logging is on.
+local function notePaint(recipeID, reagents, tagged, missing)
+    local tail = ""
+    if #missing > 0 then
+        local load = ""
+        if NS.Classify:SourcesLoading() then
+            load = " (ForeverDB loading)"
+        elseif not NS.ForeverDB.IsLoaded() then
+            load = " (ForeverDB not loaded)"
+        end
+        tail = "; no source for " .. NS.DebugList(missing) .. load
+    end
+    NS.DebugChanged("badges", "Badges", "recipe %s: %s reagents, %s tagged%s", recipeID, reagents, tagged, tail)
+end
+
+local function paintSlots(recipeID)
+    local missing = NS.State.debug and {} or nil
+    local n, tagged = 0, 0
+    for _, slot in ipairs(activeSlots()) do
+        local item = basicItem(slot)
+        if item then
+            n = n + 1
+            if paintSlot(slot, item) then
+                tagged = tagged + 1
+            elseif missing then
+                missing[#missing + 1] = item
+            end
+        end
+    end
+    if missing then notePaint(recipeID, n, tagged, missing) end
+end
+
 local function paint(recipeID)
     current = recipeID
     hideAll()
@@ -343,10 +383,11 @@ local function paint(recipeID)
         showButtons(false)
         return
     end
-    ensureSources()
-    for _, slot in ipairs(activeSlots()) do
-        local item = basicItem(slot)
-        if item then paintSlot(slot, item) end
+    if NS.GetSetting("list.badges") ~= false then
+        ensureSources()
+        paintSlots(recipeID)
+    else
+        NS.DebugChanged("badges", "Badges", "recipe %s: the source tags are turned off", recipeID)
     end
     anchorButtons()
     showButtons(true)
@@ -377,7 +418,7 @@ end
 -- form's TriggerEvent (and never stops a hook added after ours).
 local function guarded(where, fn, ...)
     local ok, err = pcall(fn, ...)
-    if not ok then NS.Debug("Badges", "%s failed: %s", where, tostring(err)) end
+    if not ok then NS.Debug("Badges", "%s failed: %s", where, err) end
 end
 
 -- The Init post-hook: (form, recipeInfo). The latch: a no-op while stood down.
@@ -421,10 +462,24 @@ local function repaintVisible()
     guarded("repaint", function() RB:Refresh(current) end)
 end
 
+--- The recipe's badges again after `list.badges` or the profile changed, on screen or not.
+function RB.ApplySettings()
+    if form and running() and current then guarded("settings", function() RB:Refresh(current) end) end
+end
+
 -- ── attaching ───────────────────────────────────────────────────────────────────────────────
 
+-- Register the AllocationsModified callback on the form; a client that refuses it is traced.
+local function hookAllocations()
+    allocHooked = Compat.OnAllocationsModified(form, onAllocations, RB)
+    if not allocHooked then
+        NS.Debug("Badges", "AllocationsModified unavailable: badges follow Init only")
+    end
+end
+
 --- Hang on the SchematicForm: the Init post-hook, the AllocationsModified callback and the two
---- buttons. Once; true when attached.
+--- buttons. Once; true when attached. A window first opened after a disable lands here stood down: the
+--- callback is then left to the stand-up (slash-commands-§7).
 --- @return boolean
 function RB:Hook()
     if form then return true end
@@ -434,10 +489,7 @@ function RB:Hook()
         return false
     end
     form = f
-    allocHooked = Compat.OnAllocationsModified(f, onAllocations, RB)
-    if not allocHooked then
-        NS.Debug("Badges", "AllocationsModified unavailable: badges follow Init only")
-    end
+    if running() then hookAllocations() end
     buildButtons()
     NS.SkinPaint(RB, recolor)
     NS.Debug("Badges", "schematic form attached")
@@ -506,6 +558,6 @@ end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     RB:Attach()
-    if form and not allocHooked then allocHooked = Compat.OnAllocationsModified(form, onAllocations, RB) end
+    if form and not allocHooked then hookAllocations() end
     if form and call(form, "IsVisible") == true then RB:Refresh(recipeOf()) end
 end

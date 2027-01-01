@@ -112,9 +112,8 @@ page holds the hub's Taint Notes section, spilled here once it passed 60 lines (
 - `/tc probe` reads presence by type and calls nothing it reports on; its recipe rows read the
   selected recipe's `GetRecipeInfo` fields and skill through `NS.Compat`.
 - The recipe card (v0.2.0's M5) only reads: `GetRecipeInfo`'s fields, the profession's `skillLevel`,
-  `C_Item.GetItemSpell` / `C_Spell.GetSpellDescription`, `C_Item.GetItemInfo`'s sell price and
-  Auctionator's `GetAuctionPriceByItemID`, each through `NS.Compat`, secret-guarded and (the API and
-  spell reads) under pcall; its skill bar and lines are our own frames. Nothing is stored.
+  `C_Item.GetItemInfo`'s sell price and Auctionator's `GetAuctionPriceByItemID`, each through
+  `NS.Compat`, secret-guarded and (the API reads) under pcall; its skill bar and lines are our own frames. Nothing is stored.
 - "Show in Professions" (the tree row menu, v0.2.0's M4) calls `C_TradeSkillUI.OpenRecipe` alone,
   through `NS.Compat.OpenRecipe` under pcall: a documented C call whose answer Blizzard's own event
   handler acts on, so nothing of ours touches the Professions window. It is offered only for a

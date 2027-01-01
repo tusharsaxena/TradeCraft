@@ -659,3 +659,118 @@ test("disabled 11: every surface since the scaffold stands down, and no handler 
     fdb.restore()
     c.fake.restore()
 end)
+
+-- ── step 12: another addon's saved settings ─────────────────────────────────────────────────
+
+test("disabled 12: a login or a profile change while disabled leaves EllesmereUI's option alone, and enabling applies the profile's choice once", function()
+    -- red under: PC.Login or PC.ProfileChanged calling PC.Apply without the running() check
+    -- (modules/ProfessionChoice.lua), or an enable that leaves the choice to the next login (TC-28)
+    local c = Core.new(T)
+    local TC, m = c.NS, c.m
+    m.C_AddOns = m.C_AddOns or {}
+    m.C_AddOns.IsAddOnLoaded = function(name) return name == "EllesmereUIBlizzardSkin" end
+    m.EllesmereUI = { PadGamepadUI = function() return false end, BlizzWindowSkinsKilled = function() return false end }
+    m.EllesmereUIDB = {}
+    TC.db.profile.skin.pickerSeen = true
+    local PC = TC.ProfessionChoice
+    local function popups()
+        local n = 0
+        for _, p in ipairs(m.__popups) do if p == PC.POPUP then n = n + 1 end end
+        return n
+    end
+
+    TC.SetByPath("enabled", false)
+    TC.db.profile.profession = { owner = "tradecraft" }
+    m.__resetPrinted()
+    TC.addon:OnEnable()   -- the login
+    assertTrue(TC.IsStoodDown(), "precondition: logged in disabled")
+    assertTrue(TC.Compat.EllesmereProfessions(), "the session's reading is still taken")
+    assertEqual(m.EllesmereUIDB.professionTabs, nil, "the login wrote EllesmereUI's option")
+    assertEqual(popups(), 0, "the login offered a reload")
+    PC.ProfileChanged()
+    assertEqual(m.EllesmereUIDB.professionTabs, nil, "a profile change while disabled wrote it")
+    assertEqual(popups(), 0)
+    assertEqual(#m.__printed(), 0, "lines printed: " .. joined(m.__printed()))
+
+    -- a performance capture ending is not an enable: the hold left is the disabled one
+    TC.Lifecycle:Hold(TC.HOLD_PERF)
+    TC.Lifecycle:Release(TC.HOLD_PERF)
+    assertEqual(m.EllesmereUIDB.professionTabs, nil)
+
+    TC.SetByPath("enabled", true)
+    assertEqual(m.EllesmereUIDB.professionTabs, false, "enabling applies the profile's choice")
+    assertEqual(popups(), 1, "with one reload offered")
+    TC.addon:OnEnable()
+    assertEqual(popups(), 1, "the next login finds nothing to change")
+
+    -- a switch from a disabled profile to an enabled one takes the hold off and writes once
+    TC.SetByPath("enabled", false)
+    m.EllesmereUIDB.professionTabs = nil
+    TC.db.profile.enabled = true
+    TC.SyncEnabledHold()   -- reloadProfile's order (core/TradeCraft.lua): the hold, then the choice
+    PC.ProfileChanged()
+    assertEqual(m.EllesmereUIDB.professionTabs, false)
+    assertEqual(popups(), 2, "written once, one reload offered")
+    m.EllesmereUI, m.EllesmereUIDB = nil, nil
+    c.fake.restore()
+end)
+
+-- ── step 13: the Professions window loading after the disable ───────────────────────────────
+
+test("disabled 13: a Professions window that first loads while disabled registers nothing, and enabling registers each callback once", function()
+    -- red under: RL:Hook or RB:Hook registering its callback without the running() check
+    -- (modules/RecipeList.lua, modules/ReagentBadges.lua): the wait on Blizzard_Professions cannot be
+    -- canceled, so it attaches a disabled addon too (TC-40)
+    local I = Core.IDS
+    local P = { rows = {}, slots = {}, inits = {}, alloc = {}, posts = {}, recipe = I.smelt }
+    local waits = {}   -- the callbacks held until Blizzard_Professions loads
+    local c = Core.new(T, { mock = function(m)
+        professionsWindow(m, P)
+        m.EventUtil = { ContinueOnAddOnLoaded = function(_, fn) waits[#waits + 1] = fn end }
+    end })
+    local TC, m = c.NS, c.m
+    c.learn(I.smelt)
+    TC.db.profile.skin.pickerSeen = true
+    m.__fireTimers()
+    assertTrue(#waits >= 2, "precondition: the attaches wait for the window's addon")
+    assertFalse(TC.RecipeList:IsAttached(), "precondition: the list not attached yet")
+    local function rowInits() return count(P.inits.OnInitializedFrame or {}) end
+    local function allocs() return count(P.alloc[2] or {}) end
+
+    TC.SetByPath("enabled", false)
+    for i = #m.__timers, 1, -1 do m.__timers[i] = nil end
+    m.__resetPrinted()
+    m.__resetSvWrites()
+    local shown = shownTopOf(m)
+    for _, fn in ipairs(waits) do fn() end   -- the player opens the window for the first time
+    assertEqual(rowInits(), 0, "the row initializer registered on a stood-down addon")
+    assertEqual(allocs(), 0, "AllocationsModified registered on a stood-down addon")
+    assertEqual(#m.__timers(), 0, "a timer armed while stood down")
+    assertEqual(joined(newShows(shown, shownTopOf(m))), "", "frames shown while stood down")
+    local treeBtn, shopBtn = TC.ReagentBadges.Buttons()
+    assertFalse(treeBtn:IsShown(), "the Recipe tree button shown while stood down")
+    assertFalse(shopBtn:IsShown(), "the Add to shopping list button shown while stood down")
+    assertEqual(#m.__printed(), 0, "lines printed: " .. joined(m.__printed()))
+    assertEqual(#m.__svWrites(), 0, "SavedVariables written while stood down")
+    -- the list shown again with debug logging on (this mock's Show runs no OnShow: fire the script)
+    -- red under: noteRowsSoon's ScheduleTimer without the running() check (modules/RecipeList.lua, TC-41)
+    TC.State.debug = true
+    P.list:__fire("OnShow")
+    TC.State.debug = false
+    assertEqual(#m.__timers(), 0, "a debug timer armed while stood down")
+    -- a registration put off is a finished attach: nothing is left to hook the frames a second time
+    assertTrue(TC.RecipeList:IsAttached(), "the list attached")
+    assertTrue(TC.ReagentBadges:IsAttached(), "the form attached")
+
+    local waited = #waits
+    TC.SetByPath("enabled", true)
+    assertEqual(#waits, waited, "the enable waits for the window again")
+    assertEqual(rowInits(), 1, "one row initializer after the enable")
+    assertEqual(allocs(), 1, "one AllocationsModified callback after the enable")
+    local r1, n1 = row(m, P, I.smelt)
+    for owner, cb in pairs(P.inits.OnInitializedFrame) do cb(owner, r1, n1) end
+    assertTrue(TC.RecipeList.Deco(r1) ~= nil, "a row laid out after the enable is decorated")
+    TC.SetByPath("enabled", false)
+    assertEqual(rowInits() + allocs(), 0, "and the next disable takes both off again")
+    c.fake.restore()
+end)

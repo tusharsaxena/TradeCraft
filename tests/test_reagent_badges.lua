@@ -575,7 +575,7 @@ test("reagent badges: FDB_LOADED repaints the recipe on screen", function()
 end)
 
 test("reagent badges: a forbidden form or slot is left alone", function()
-    -- red under: a forbidden frame inspected or decorated (client-quirks §4)
+    -- red under: a forbidden frame inspected or decorated (client-quirks-§4)
     local c, P = setup({ noForm = true })
     local NS = c.NS
     P.form.IsForbidden = function() return true end
@@ -680,5 +680,35 @@ test("reagent badges: the probe records the first slot's fields", function()
     -- (the kit's frames answer every unknown key with a function, so Button reads "function" here)
     assertTrue(text:find(c.NS.L["Reagent slot fields"] .. ": Name=table, Button=", 1, true) ~= nil, text)
     assertTrue(text:find("GetReagentSlotSchematic=function", 1, true) ~= nil, text)
+    c.done()
+end)
+
+test("reagent badges: Show source badges hides the badges at once and brings them back; the two buttons stay", function()
+    -- red under: no setting (the 2026-12-30 settings review, D-5), the buttons hidden with the badges, a change
+    -- that waits for the next recipe, a profile switch that keeps the old answer, or ForeverDB asked for
+    -- by badges that are not drawn
+    local c, P = setup({ noLoad = true })
+    local NS = c.NS
+    local row = NS.FindSchemaRow("list.badges")
+    assertTrue(row ~= nil and row.default == true, "on by default")
+    local herb = P.slot(I.herb)
+    P.select(I.dagger)
+    assertTrue(badge(c, herb) ~= nil, "a badge, as before")
+    local tree, shop = NS.ReagentBadges.Buttons()
+    NS.SetByPath("list.badges", false)
+    assertEqual(badge(c, herb), nil, "gone at once")
+    assertTrue(tree:IsShown() and shop:IsShown(), "the buttons stay")
+    local asked, request = 0, NS.Classify.RequestSources
+    NS.Classify.RequestSources = function(...) asked = asked + 1 return request(...) end
+    P.select(I.potion)
+    assertEqual(badge(c, herb), nil, "and none on the next recipe")
+    assertEqual(asked, 0, "ForeverDB is not asked for")
+    NS.Classify.RequestSources = request
+    assertEqual(NS.ReagentBadges.Current(), I.potion, "the buttons follow the recipe")
+    NS.SetByPath("list.badges", true)
+    assertTrue(badge(c, herb) ~= nil, "back at once")
+    NS.SetByPath("list.badges", false)
+    NS.db:SetProfile("Other")
+    assertTrue(badge(c, herb) ~= nil, "the other profile's own answer")
     c.done()
 end)

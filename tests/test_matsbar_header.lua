@@ -501,7 +501,7 @@ test("mats bar header: a flyout opening up from the top row clears the header, s
 end)
 
 test("mats bar header: the hover close waits long enough to cross the header, whatever the delay is set to (REV-FIX)", function()
-    -- red under: Close after leaving at 0 shutting an upward flyout before the pointer is over the header
+    -- red under: Close delay at 0 shutting an upward flyout before the pointer is over the header
     local B = withSource()
     local NS, MB = B.NS, B.NS.MatsBar
     local delay
@@ -549,4 +549,32 @@ test("mats bar header: a data addon that cannot list the account leaves Account 
     B.m.Syndicator.API.GetByCharacterFullName = function() walks = walks + 1 return {} end
     assertEqual(select(2, MH.State()), true, "one that can is offered")
     assertEqual(walks, 0, "without a walk")
+end)
+
+test("mats bar header: a side's tooltip opens centered above its icon, not beside the bar (TC-32)", function()
+    -- red under: the body placement (Tip.ShowLines' "body" with the bar as its group) on the header, which
+    -- is the bar's title bar: standalone-windows, Tooltip placement, the chrome rule
+    local B = withSource()
+    local scr = dofile("tests/_kit/mock_screen.lua")(B.m, { width = 1920, height = 1080, scale = 1 })
+    local function at(f, left, bottom, w, h)
+        for name, v in pairs({ GetLeft = left, GetBottom = bottom, GetRight = left + w, GetTop = bottom + h,
+                               GetWidth = w, GetHeight = h, GetEffectiveScale = 1 }) do
+            rawset(f, name, function() return v end)
+        end
+    end
+    local tip = scr.tooltip{ width = 200, height = 60 }
+    B.m.GameTooltip = tip
+    local MH = B.NS.MatsBarHeader
+    at(B.NS.MatsBar.Frame(), 800, 400, 300, 80)
+    for side, x in pairs({ character = 1050, account = 1070 }) do
+        local b = MH.Side(side)
+        at(b, x, 460, 20, 18)
+        b:__fire("OnEnter")
+        local l, bottom, r = scr.rectOf(tip)
+        assertTrue(l ~= nil, side .. ": placed")
+        assertEqual((l + r) / 2, x + 10, side .. ": centered on its icon")
+        assertTrue(bottom >= 478, side .. ": above it")
+        b:__fire("OnLeave")
+    end
+    scr.restore()
 end)

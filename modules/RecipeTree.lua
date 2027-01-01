@@ -57,8 +57,8 @@ local _, NS = ...
 -- call NS.TreeReopen (Update, Hide) at call time.
 --
 -- OPENING WITH THE HOST (round 5, the owner: "the recipe tree window should open by default whenever
--- I open a profession window"): tree.open is a drawn preference on the Recipe tree page, `Open the
--- Recipe tree with the Professions window` (default on), and nothing in this file writes it. While it
+-- I open a profession window"): tree.open is a drawn preference on the Recipe Tree page, `Open
+-- with the Professions window` (default on), and nothing in this file writes it. While it
 -- holds, every show of the Professions window docks the tree (while tree.dock). A hide the player
 -- makes (the close mark, Escape, `/tc hide`, the button, the side button) is remembered for this
 -- character (char.treeOpen = false, round 5d, the owner: "if i closed it; next time i reopen the
@@ -189,9 +189,8 @@ local function placeFloating(w)
     local pt = store and store.point
     if not (type(pt) == "table" and type(pt[1]) == "string") then pt = { "CENTER", "CENTER", 0, 0 } end
     local down = shownMinimized()
-    if down then pt = NS.TreeChrome.FoldPoint(pt, WIN.FLOAT_H) end
     frame:ClearAllPoints()
-    frame:SetPoint(pt[1], UIParent, pt[2] or pt[1], tonumber(pt[3]) or 0, tonumber(pt[4]) or 0)
+    NS.TreeChrome.PlaceAt(frame, pt, down and WIN.FLOAT_H or nil)
     frame:SetSize(w, down and chrome:FoldedHeight() or WIN.FLOAT_H)
     laidW = w
     frame:SetClampedToScreen(true)
@@ -214,7 +213,7 @@ function RT.DockX(skip)
 end
 
 local function placeDocked(w)
-    local x = RT.DockX()
+    local x = NS.TreeChrome.Unscaled(frame, RT.DockX())   -- the same gap on screen at any scale
     frame:ClearAllPoints()
     frame:SetPoint("TOPLEFT", pf, "TOPRIGHT", x, 0)
     frame:SetPoint("BOTTOMLEFT", pf, "BOTTOMRIGHT", x, 0)
@@ -239,6 +238,7 @@ local paintMarks   -- defined with the marks below
 -- Lay the window out for its placement, and the marks' faces for it.
 local function place()
     if not frame then return end
+    NS.TreeChrome.ApplyScale(frame, "tree.scale")   -- D-1: before the points, which are in its units
     placed = RT.Placement()
     local fold = shownFolded()
     laidFolded = fold
@@ -496,6 +496,7 @@ end
 local function itemArg(item)
     local id = tonumber(item) or Compat.ItemFromLink(item)
     if isId(id) then return id end
+    NS.Debug("Tree", "%s names no item", item)
     NS.Print(L["Usage: /tc tree <item id or item link>"])
     return nil
 end
@@ -545,6 +546,7 @@ function RT.ShowRecipe(recipeID)
     if refused() then return false end
     local id = tonumber(recipeID)
     if id then
+        NS.DebugForget("treePin")   -- following again: a later pin says so afresh
         following = true
         if not (root and root.recipeID == id) then root = { recipeID = id } end
     end
@@ -579,8 +581,8 @@ end
 -- has none to take, and keeps its point).
 local function keepTopLeft(f)
     local store = treeStore()
-    local left, top = tonumber(f:GetLeft()), tonumber(f:GetTop())
-    if store and left and top then store.point = { "TOPLEFT", "BOTTOMLEFT", left, top } end
+    local pt = store and NS.TreeChrome.TopLeft(f)
+    if pt then store.point = pt end
 end
 
 --- Float the window where it is now (the docked title bar's drag, the dock mark): tree.point takes
@@ -676,17 +678,32 @@ local function hostHidden()
     end
 end
 
+-- Why the host's show brings no tree up: the first thing that keeps it closed.
+local function closedWhy()
+    if not dockWanted() then return "set not to dock" end
+    if NS.GetSetting("tree.open") ~= true then return "set not to open" end
+    if closedVisit then return "closed this visit" end
+    return "closed by the player"
+end
+
 hostShown = function(shown)
     if frame then paintMarks() end   -- the dock mark's tooltip follows the host on both edges
     if not shown then
         hostHidden()
         return
     end
-    if not (running() and dockWanted()) then return end
-    if not ((openWanted() and not closedVisit) or RT.IsShown()) then return end
+    if not running() then return end
+    local up = RT.IsShown()
+    if not (dockWanted() and ((openWanted() and not closedVisit) or up)) then
+        if not up then NS.Debug("Tree", "stays closed: %s", closedWhy()) end
+        return
+    end
     local f = ensureFrame()
     placeSoon()
-    if not RT.IsShown() then quietly(function() NS.FadeShow(f) end) end
+    if not up then
+        quietly(function() NS.FadeShow(f) end)
+        NS.Debug("Tree", "opened with Professions (docked)")
+    end
     RT.Refresh()
 end
 
@@ -772,7 +789,14 @@ end
 -- RECIPE_SELECTED's subscriber: the tree follows the list, and a recipe picked there also takes the
 -- tree back from a mat view (round 3 R4 review: the mats bar's click must not pin it against the list).
 local function follow(_, recipeID)
-    if not recipeID or not (following or (root and root.mat)) then return end
+    if not recipeID then return end
+    if not (following or (root and root.mat)) then
+        local item = root and root.itemID
+        NS.DebugChanged("treePin", "Tree", "not following the list: pinned to %s %s", item and "item" or "recipe",
+            item or RT.Current())
+        return
+    end
+    NS.DebugForget("treePin")
     following = true
     if not (root and root.recipeID == recipeID) then root = { recipeID = recipeID } end
     RT.Refresh()
@@ -802,7 +826,7 @@ function RT.HookItemClicks()
     if hooked then return true end
     hooked = Compat.PostHookGlobal("HandleModifiedItemClick", function(link, itemLocation)
         local ok, err = pcall(onItemClick, link, itemLocation)
-        if not ok then NS.Debug("Tree", "Alt+click failed: %s", tostring(err)) end
+        if not ok then NS.Debug("Tree", "Alt+click failed: %s", err) end
     end)
     return hooked
 end

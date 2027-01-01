@@ -7,8 +7,15 @@ test("schema: every row resolves against the defaults tree", function()
     assertEqual(NS.ValidateSchema(), 0)
 end)
 
+-- The settings: every row but the text ones (`type = "note"`, no path and no value).
+local function settingRows()
+    local out = {}
+    for _, row in ipairs(NS.Schema) do if row.type ~= "note" then out[#out + 1] = row end end
+    return out
+end
+
 test("schema: every row carries a group, a label and a desc (options-ui-§13)", function()
-    for _, row in ipairs(NS.Schema) do
+    for _, row in ipairs(settingRows()) do
         assertTrue(type(row.group) == "string", tostring(row.path) .. " has no group")
         assertTrue(type(row.label) == "string", tostring(row.path) .. " has no label")
         -- a function tooltip (LibKa0s#133) counts when it answers a non-empty string
@@ -20,7 +27,7 @@ end)
 
 test("schema: the Master controls come first, the mats bar's visibility and Test mode present", function()
     local paths = {}
-    for i, row in ipairs(NS.Schema) do paths[row.path] = i end
+    for i, row in ipairs(settingRows()) do paths[row.path] = i end
     assertEqual(paths.enabled, 1, "Enable Ka0s TradeCraft opens the General page")
     assertTrue(paths.visibility ~= nil, "the visibility row: the mats bar is a HUD")
     assertTrue(paths["state.testMode"] ~= nil, "Test mode row")
@@ -73,7 +80,7 @@ test("schema: every page the plan lists carries its rows, the pages in the plan'
     -- red under: a plan row missing from its page (M8 added `waypoint.arrow`; the settings rework moved
     -- it to tree), or a page out of order
     local pageOf, order, seen = {}, {}, {}
-    for _, row in ipairs(NS.Schema) do
+    for _, row in ipairs(settingRows()) do
         pageOf[row.path] = row.page
         if row.page and not seen[row.page] then
             seen[row.page] = true
@@ -115,7 +122,8 @@ test("schema: a first tab is General only where it holds the page's switch, and 
     -- or a per-character skipRender row carrying a subgroup (a heading drawn twice)
     local L = NS.L
     local G = L["General"]
-    assertEqual(strip("list"), L["Recipe list"], "Recipe list: one tab named for what it holds, no subsection")
+    assertEqual(strip("list"), table.concat({ L["Recipe list"], "> " .. L["Recipe rows"], "> " .. L["Reagents"] }, " | "),
+        "Recipe list: one tab named for what it holds, its rows and the reagents apart")
     assertEqual(strip("tree"), table.concat({ L["Recipe tree"], "> " .. L["Window"], "> " .. L["What it shows"],
         "> " .. L["Sources"] }, " | "), "Recipe tree: one Recipe tree tab with Window, What it shows and Sources")
     assertEqual(strip("tooltip"), G, "Tooltips: one General tab, led by the page's switch")
@@ -146,11 +154,11 @@ local function defaultsNode(path)
     return node
 end
 
--- Whether a function tooltip's answer opens on an enUS key (LibKa0s#133): the sentences it adds are
--- L[...] literals, which test_locale's static scan holds to enUS keys.
+-- Whether a function tooltip's answer opens on an enUS key (LibKa0s#133), at 18 letters or more: the
+-- sentences it adds are L[...] literals, which test_locale's static scan holds to enUS keys.
 local function opensOnKey(L, answer)
     for key in pairs(L) do
-        if type(key) == "string" and #key > 20 and answer:sub(1, #key) == key then return true end
+        if type(key) == "string" and #key >= 18 and answer:sub(1, #key) == key then return true end
     end
     return false
 end
@@ -189,7 +197,7 @@ test("schema: every schema row has defaults + enUS", function()
     local L = NS.L
     local libraryRow = {}
     for _, row in ipairs(NS.Schema) do if row.group == NS.Helpers.MASTER_GROUP then libraryRow[row] = true end end
-    for _, row in ipairs(NS.Schema) do
+    for _, row in ipairs(settingRows()) do
         local stored = type(row.get) ~= "function" and not row.sessionOnly and row.page ~= "profiles"
         if stored then
             assertTrue(row.default ~= nil, row.path .. " has a default")
@@ -202,7 +210,7 @@ end)
 
 test("schema: char.treeFolded is a char-scope bool row with a default, drawn by no control", function()
     -- red under: the fold stored in the profile (a profile switch or reset would unfold it), a row with
-    -- no default, or one the Recipe tree page draws
+    -- no default, or one the Recipe Tree page draws
     local Core = dofile("tests/datacore_env.lua")
     local c = Core.new(T)
     local iNS = c.NS
@@ -241,7 +249,7 @@ test("schema: the mats bar counts the whole account by default, every location t
     assertEqual(NS.FindSchemaRow("bar.account").type, "bool", "bar.account is a bool row")
     local order = NS.FindSchemaRow("bar.whereOrder")
     assertTrue(order ~= nil and order.type == "map" and order.skipRender == true, "bar.whereOrder is a map row")
-    assertEqual(order.page, "bar", "on the Mats bar page")
+    assertEqual(order.page, "bar", "on the Mats Bar page")
 end)
 
 test("schema: bar.whereOrder takes every location once and nothing else", function()

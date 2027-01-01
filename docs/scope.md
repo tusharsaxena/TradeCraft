@@ -42,8 +42,10 @@ round 3), the recipe card and the bar's new look. What was built in which milest
   `CraftingPage:Init` and never `ShowUIPanel`s a Blizzard panel; the docked tree sits beside the
   window as its own frame.
 - **Ship ForeverDB.** Sources beyond the recipe data come from the separate ForeverDB addon, an
-  optional dependency read through LibKa0s-ForeverDB-1.0. It is never loaded at login or from a
-  tooltip; ForeverDB_Full loads only when the Recipe tree first opens, out of combat.
+  optional dependency read through LibKa0s-ForeverDB-1.0. The library's
+  scheduler loads it once a session, idle a few seconds after the loading screen or sooner when a
+  recipe, a tree or a shopping-list add asks, never in combat or from a tooltip; ForeverDB_Full is
+  asked for only by the Recipe tree's first open.
 - **Carry GPL or ARR data.** No ForeverDB row, SkillUpForever, ItemTree or FarmingBar data is copied
   into this repository; test fixtures use invented ids (990000 and up), and the mat categories are
   generated from wago.tools' `wowf` DB2 extract (`tools/seeds/matcats.py`, [validate-seeds.md](validate-seeds.md)).
@@ -57,8 +59,10 @@ round 3), the recipe card and the bar's new look. What was built in which milest
   Buy button's click, out of combat; nothing buys on its own.
 - **Hide recipe rows.** The Have mats filter dims; hiding needs a write into Blizzard's recipe list
   that is not yet measured safe on WoW Forever ([forever-quirks.md](forever-quirks.md)).
-- **Read other addons' data.** It never reads another addon's SavedVariables; ForeverDB is read only
-  through LibKa0s-ForeverDB-1.0. Of the other addons it sits beside, it reads only whether they are
+- **Read other addons' data.** It reads another addon's SavedVariables in one case only: two keys of
+  EllesmereUI's, one of them also written, for the choice of who styles the recipe rows (R9-TC4, a
+  register row in [ARCHITECTURE.md](ARCHITECTURE.md)). ForeverDB is read only through
+  LibKa0s-ForeverDB-1.0. Of the other addons it sits beside, it reads only whether they are
   loaded (the diagnostics report), Auctionator's crafting frame, to place its buttons under it, and
   (v0.2.0, the owner's approval lifting v0.1's auction non-goal) Auctionator's auction prices through
   its public API, `Auctionator.API.v1.GetAuctionPriceByItemID`, read when the card paints. With

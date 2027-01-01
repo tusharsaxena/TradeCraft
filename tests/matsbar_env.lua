@@ -10,7 +10,7 @@
 --
 --   local E = dofile("tests/matsbar_env.lua")
 --   local B = E.bags(E.HELD)   -- E.HERB_A, E.HERB_B, E.CLOTH, E.STONE, E.SWORD, E.HERBS, E.keys
---   local view = E.renderTab(B, B.NS.L["Items"])   -- the Mats bar page on one tab, every widget made
+--   local view = E.renderTab(B, B.NS.L["Items"])   -- the Mats Bar page on one tab, every widget made
 --   E.lootHistory(B, byItem)   -- a Loot History over B's mock (the account-wide bar), B.holdingsChanged()
 local T = _G.TC_TEST
 
@@ -161,7 +161,7 @@ local function bags(slots, opts)
     return B
 end
 
--- Render the Mats bar page on its tab `tab` (default Order), recording every AceGUI widget made.
+-- Render the Mats Bar page on its tab `tab` (default Order), recording every AceGUI widget made.
 local function renderTab(B, tab)
     local AceGUI = B.m.LibStub("AceGUI-3.0")
     local made, create = {}, AceGUI.Create

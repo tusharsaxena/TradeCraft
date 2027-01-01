@@ -125,6 +125,15 @@ local waits = 0           -- how often this pass has waited for the list to be r
 local count               -- the last finished pass's count, nil while none is current
 local euiOn = false       -- EllesmereUI's restyle draws and TradeCraft steps aside (R9-TC3), read on each repaint
 local bare = false        -- EllesmereUI styles the rows (the profile chose it, R9-TC4): TradeCraft paints none
+-- The row parts with their own switch (the 2026-12-30 settings review, D-4), each needing the pips: read
+-- once per repaint, never per row. Every write and every profile change repaints.
+local profitOn, namesOn = true, true
+
+local function readParts()
+    local pips = NS.GetSetting("list.pips") == true
+    profitOn = pips and NS.GetSetting("list.profit") ~= false
+    namesOn = pips and NS.GetSetting("list.diffColors") ~= false
+end
 
 -- ── brackets and reads ──────────────────────────────────────────────────────────────────────
 
@@ -765,7 +774,7 @@ paintName = function(row, d)
     showCount(row, d, not (running() and d.holder:IsShown() and d.pip:IsShown()))
     if not (label and type(label.SetTextColor) == "function") then return end
     -- R9-TC4: never with EllesmereUI styling the rows (its SetLabelFontColors hook paints the name).
-    local token = not bare and running() and d.holder:IsShown() and d.recipeID and RL.DiffToken(d.recipeID)
+    local token = namesOn and not bare and running() and d.holder:IsShown() and d.recipeID and RL.DiffToken(d.recipeID)
     if not token then return restoreName(row, d) end
     local cur = labelColor(label)
     if not same(cur, d.ours) then d.host = cur end   -- the client's color, not one we painted
@@ -844,11 +853,12 @@ local function showPip(d, e)
 end
 
 -- The row's profit per craft (NS.RecipeCard.Profit's best: the auction house's, else the vendor's), a
--- loss in `sem.danger`; nothing without a sale price, with a reagent unpriced, or with pips off.
+-- loss in `sem.danger`; nothing without a sale price, with a reagent unpriced, or with `list.profit` or
+-- the pips off.
 local function showProfit(d)
     -- R9-TC3: under EllesmereUI's restyle its dot and chance column hold the row's right; the profit
     -- stays in the row's tooltip (and EllesmereUI's own Most profitable list).
-    local p = not (euiOn or bare) and NS.GetSetting("list.pips") == true and NS.RecipeCard.Profit(d.recipeID) or nil
+    local p = profitOn and not (euiOn or bare) and NS.RecipeCard.Profit(d.recipeID) or nil
     if not (p and p.best) then
         d.profit:SetText("")   -- the hint anchors on it: no width while hidden
         d.profit:Hide()
@@ -1034,7 +1044,7 @@ end
 local function finish(j)
     job, slice = nil, nil
     count = j.matched
-    NS.Debug("List", "Have mats pass: %d of %d learned recipes have a pip", j.matched, j.learned)
+    NS.DebugChanged("haveMats", "List", "Have mats pass: %d of %d learned recipes have a pip", j.matched, j.learned)
     paintChip()
 end
 
@@ -1064,7 +1074,11 @@ local function startJob(g)
         return job
     end
     waits = waits + 1
-    if waits <= LIST.READY_TRIES then schedule(g, LIST.PASS_DELAY) end
+    if waits <= LIST.READY_TRIES then
+        schedule(g, LIST.PASS_DELAY)
+    else
+        NS.Debug("List", "Have mats: the list was never ready, no count")
+    end
     return nil
 end
 
@@ -1095,6 +1109,46 @@ local function stopPass()
     paintChip()
 end
 
+-- ── the marks' trace (debug-logging-§9) ─────────────────────────────────────────────────────
+
+-- Why the rows carry no mark, or nil while TradeCraft draws them.
+local function plainWhy()
+    if NS.Compat.TradeSkillForeign() then return "a linked or guild view" end
+    if bare then return "EllesmereUI draws them" end
+    if not rowsWanted() then return "the marks are turned off" end
+    return nil
+end
+
+local tally   -- state -> rows on screen, noteRows' alone
+local function countRow(row, data)
+    local id = recipeOf(row, data)
+    if not id then return end
+    local state = NS.Craft:Evaluate(id).state
+    tally[state], tally.rows = (tally[state] or 0) + 1, tally.rows + 1
+end
+
+-- One line for what the rows on screen show, written when it differs from the last. With logging off
+-- it walks nothing.
+local function noteRows()
+    if not (NS.State.debug and box and running() and listShown()) then return end
+    local why = plainWhy()
+    if why then return NS.DebugChanged("rows", "List", "rows left plain: %s", why) end
+    if not rowInitHooked then
+        return NS.DebugChanged("rows", "List", "rows not counted: no row hook, marks at a repaint only")
+    end
+    tally = { rows = 0 }
+    box:ForEachFrame(countRow)
+    if tally.rows == 0 then return end
+    NS.DebugChanged("rows", "List", "%s rows: %s full, %s with sub-crafts, %s partial, %s none (drawn by %s)", tally.rows,
+        tally.full or 0, tally.sub or 0, tally.partial or 0, tally.none or 0,
+        euiOn and "tradecraft beside EllesmereUI" or "tradecraft")
+end
+
+-- The client lays a list's rows after its show or its new data source, so the line waits for them.
+local function noteRowsSoon()
+    if NS.State.debug and running() then NS.addon:ScheduleTimer(noteRows, LIST.PASS_DELAY) end
+end
+
 -- ── attaching ───────────────────────────────────────────────────────────────────────────────
 
 -- The list came on screen: rows that went stale while it was hidden, then the pass.
@@ -1102,23 +1156,28 @@ local function onListShow()
     RL:Repaint()
     restartPass()
     arm()
+    noteRowsSoon()
     -- R9-TC4: the first open of the window on a profile that has not chosen asks who styles the rows.
     if running() and NS.ProfessionChoice then NS.ProfessionChoice.MaybeAsk() end
 end
 
 --- Hang on the open recipe list: the row initializer, the chip, the list's OnShow. Once; true when
---- attached. Called by Attach's EventUtil callback (and by Attach itself without EventUtil).
+--- attached. Called by Attach's EventUtil callback (and by Attach itself without EventUtil). That wait
+--- cannot be canceled, so a window first opened after a disable lands here stood down: the frames are
+--- attached and the row initializer is left to the stand-up (slash-commands-§7).
 --- @return boolean
 function RL:Hook()
     if box then return true end
     local l = NS.Compat.RecipeListFrame()
     local sb = l and l.ScrollBox
-    if type(sb) ~= "table" or not NS.Compat.AddRowInitializer(sb, onRowInit, RL) then
+    local on = running()
+    if type(sb) ~= "table" or (on and not NS.Compat.AddRowInitializer(sb, onRowInit, RL)) then
         NS.Debug("List", "recipe list not found: pips not attached")
         return false
     end
     box, list = sb, l
-    rowInitHooked = true
+    readParts()
+    rowInitHooked = on
     buildChip()
     buildWatcher(l)
     arm()
@@ -1159,6 +1218,7 @@ end
 -- is registered once and gated. `opened` counts the menus it saw for `/tc probe` (forever-probes P15).
 RL.MENU_TAG = "MENU_PROFESSIONS_RECIPE_LIST_FAVORITE"
 local menuHooked = false
+local menuMissing = false   -- its absence was traced: once, however often a stand-up or a switch asks again
 local menuOpened = 0
 
 --- The callback for RL.MENU_TAG: `owner` is the row the menu opened on, `root` its root description.
@@ -1185,7 +1245,10 @@ end
 function RL.HookMenu()
     if menuHooked then return true end
     menuHooked = NS.Compat.ModifyMenu(RL.MENU_TAG, function(owner, root) RL.OnRowMenu(owner, root) end)
-    if not menuHooked then NS.Debug("List", "Menu.ModifyMenu missing: no TradeCraft entries on the recipe row's menu") end
+    if not menuHooked and not menuMissing then
+        menuMissing = true
+        NS.DebugAtEnable("List", "Menu.ModifyMenu missing: no TradeCraft entries on the recipe row's menu")
+    end
     return menuHooked
 end
 
@@ -1193,7 +1256,7 @@ end
 --- @return boolean, number
 function RL.MenuState() return menuHooked, menuOpened end
 
---- Whether the row initializer is registered (diagnostics).
+--- Whether the list was found and attached to (diagnostics); its row initializer is off while stood down.
 --- @return boolean
 function RL:IsAttached()
     return box ~= nil
@@ -1210,9 +1273,11 @@ function RL:Repaint()
     if not box or not running() then return end
     local mode = NS.ProfessionChoice and NS.ProfessionChoice.RowMode() or "tradecraft"
     euiOn, bare = mode == "aside", mode == "bare"
+    readParts()
     paintChip()
     if not listShown() then return end
     bracket("rows", repaintRows)
+    noteRows()
 end
 
 --- Turn the Have mats filter on or off for the session. Refused while stood down, and turning it on
@@ -1222,10 +1287,12 @@ end
 function RL:SetFilter(on)
     if not running() then return false end
     if on == true and NS.Compat.TradeSkillForeign() then
+        NS.Debug("List", "Have mats refused: a linked or guild view")
         paintChip()
         return false
     end
     NS.State.listFilter = on == true
+    NS.DebugForget("haveMats")   -- each turn-on says its count again
     NS.Debug("List", "Have mats filter %s", NS.State.listFilter and "on" or "off")
     RL:Repaint()
     if NS.State.listFilter then
@@ -1282,6 +1349,7 @@ function NS.addon:OnRecipeListSource()
     if not running() then return end
     RL:Attach()
     paintChip()
+    noteRowsSoon()
     if NS.State.listFilter then restartPass() end
 end
 
@@ -1309,7 +1377,12 @@ end
 NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     RL:Attach()
-    if box and not rowInitHooked then rowInitHooked = NS.Compat.AddRowInitializer(box, onRowInit, RL) end
+    if box and not rowInitHooked then
+        rowInitHooked = NS.Compat.AddRowInitializer(box, onRowInit, RL)
+        if not rowInitHooked then
+            NS.Debug("List", "row marks unavailable on new rows: the client took no row hook")
+        end
+    end
     RL:Repaint()
     arm()
 end

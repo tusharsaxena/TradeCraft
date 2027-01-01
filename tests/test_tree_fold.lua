@@ -241,7 +241,7 @@ end)
 
 -- ── the review fixes (R2) ───────────────────────────────────────────────────────────────────
 
-test("recipe tree: the Recipe tree page's Defaults puts a folded window back to 820, its left edge kept", function()
+test("recipe tree: the Recipe Tree page's Defaults puts a folded window back to 820, its left edge kept", function()
     -- red under: a char.treeFolded row with no reaction, so the reset leaves the window folded while
     -- the setting reads false (the next fold click then changes nothing on screen)
     local c = setup()
@@ -255,7 +255,7 @@ test("recipe tree: the Recipe tree page's Defaults puts a folded window back to 
     assertEqual(RT.Width(), 342, "folded")
     local row
     for _, r in ipairs(NS.SchemaForPage("tree")) do if r.path == "char.treeFolded" then row = r end end
-    assertTrue(row ~= nil, "the row is on the Recipe tree page")
+    assertTrue(row ~= nil, "the row is on the Recipe Tree page")
     NS.ApplyDefault(row)
     assertFalse(NS.GetSetting("char.treeFolded"), "the setting is back to its default")
     assertEqual(RT.Width(), 820, "and the window unfolded with it")

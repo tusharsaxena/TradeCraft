@@ -55,7 +55,7 @@ function addon:OnSharedFeatureEvent(event, ...)
     for _, method in ipairs(sharedHandlers[event] or {}) do
         local ok, err = pcall(self[method], self, event, ...)
         if not ok then
-            NS.Debug("Init", "%s: %s raised: %s", tostring(event), tostring(method), NS.SafeToString(err))
+            NS.Debug("Init", "%s: %s raised: %s", event, method, err)
             if first == nil then first = err end
         end
     end
@@ -188,8 +188,11 @@ local function reloadProfile()
     NS.RecipeTree.ApplySettings()
     NS.MatsBar.ApplySettings()
     NS.RecipeList:Repaint()
+    NS.ReagentBadges.ApplySettings()   -- list.badges from the new profile (D-5)
     NS.Waypoint:ApplySettings()
     NS.Tracker.Refresh()        -- its lock mark reads tracker.locked from the new profile
+    NS.TrackerToast.Refresh()   -- tracker.toastPoint from the new profile (D-3)
+    NS.ShoppingWindow.ApplyScale()  -- shop.scale from the new profile, before the fold's height (D-1)
     NS.ShoppingWindow.ApplyFold()   -- shop.minimized from the new profile (MIN-TC)
     NS.ProfessionChoice.ProfileChanged()   -- the new profile's profession.owner written back (R9-TC4)
     if NS.Helpers and NS.Helpers.RefreshAllPanels then NS.Helpers.RefreshAllPanels() end
@@ -226,6 +229,6 @@ function addon:OnEnable()
         runAll(NS.STAND_UP)
     end
     NS.MatsBar.ApplySettings()
-    NS.ProfessionChoice.Login()   -- EllesmereUI's restyle read for the session, the choice written back (R9-TC4)
+    NS.ProfessionChoice.Login()   -- EllesmereUI's restyle read for the session; the choice written back while enabled (R9-TC4)
     NS.MaybeShowSkinPicker()
 end

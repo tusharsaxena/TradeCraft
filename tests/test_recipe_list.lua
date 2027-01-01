@@ -892,3 +892,54 @@ test("recipe list: under EllesmereUI's restyle the pip stands at the row's right
     assertTrue(pt == "RIGHT" and rel == row.Label and rp == "LEFT" and x == -LIST.PIP_GAP, "back left of the label")
     c.fake.restore()
 end)
+
+-- ── the row's parts, each with its own switch (the 2026-12-30 settings review, D-4) ─────────
+
+test("recipe list: Show profit per craft hides the profit alone, and Color names by difficulty the name's color alone; both need the pips", function()
+    -- red under: no settings, either one hiding the pip or the other's mark, a name left in our color, a
+    -- profile switch that keeps the old profile's answer, or a setting read again for every row
+    local c, P = setup()
+    local NS = c.NS
+    local RL = NS.RecipeList
+    c.bags[I.bar], c.bags[I.herb] = 5, 3
+    difficulty(c, BANDS, 233)
+    local real = NS.RecipeCard.Profit
+    NS.RecipeCard.Profit = function() return { best = 250 } end
+    local row = P.row(I.dagger)
+    row.Label:SetTextColor(0.5, 0.5, 0.5, 1)
+    RL:Repaint()
+    local d = RL.Deco(row)
+    local function named() return (row.Label:GetTextColor()) == (NS.SkinColor("tc.diffYellow")) end
+    for _, path in ipairs({ "list.profit", "list.diffColors" }) do
+        local schema = NS.FindSchemaRow(path)
+        assertTrue(schema ~= nil and schema.default == true, path .. " starts on")
+        assertFalse(schema.disabledIf(), path .. " is live with the pips on")
+    end
+    assertTrue(d.profit:IsShown() and named(), "both by default, as before")
+    NS.SetByPath("list.profit", false)
+    assertFalse(d.profit:IsShown(), "no profit")
+    assertTrue(d.pip:IsShown() and named(), "the pip and the color stay")
+    NS.SetByPath("list.profit", true)
+    NS.SetByPath("list.diffColors", false)
+    assertEqual((row.Label:GetTextColor()), 0.5, "the game's own color given back")
+    assertTrue(d.pip:IsShown() and d.profit:IsShown(), "the pip and the profit stay")
+    assertEqual((d.text:GetTextColor()), (NS.SkinColor("tc.diffYellow")), "the pip's number keeps its color")
+    local reads, get = 0, NS.GetSetting
+    NS.GetSetting = function(path, ...)
+        if path == "list.profit" or path == "list.diffColors" then reads = reads + 1 end
+        return get(path, ...)
+    end
+    P.row(I.potion)
+    P.row(I.enchant)
+    NS.GetSetting = get
+    assertEqual(reads, 0, "a row laid out reads neither")
+    NS.db:SetProfile("Other")
+    assertTrue(named(), "the other profile's own answer")
+    NS.SetByPath("list.pips", false)
+    assertTrue(NS.FindSchemaRow("list.profit").disabledIf() and NS.FindSchemaRow("list.diffColors").disabledIf(),
+        "both dim with the pips off")
+    RL:SetFilter(true)
+    assertFalse(named(), "and the filter alone colors no name")
+    NS.RecipeCard.Profit = real
+    c.fake.restore()
+end)

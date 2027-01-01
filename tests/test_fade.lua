@@ -10,6 +10,7 @@ local test, assertEqual, assertTrue, assertFalse = T.test, T.assertEqual, T.asse
 local Core = dofile("tests/datacore_env.lua")
 local Env = dofile("tests/tree_env.lua")
 local SE = dofile("tests/shopping_env.lua")
+local RL = dofile("tests/recipelist_env.lua")
 local FDBK = dofile("tests/_kit/mock_foreverdb.lua")
 local F = FDBK.IDS
 local I = Core.IDS
@@ -64,7 +65,7 @@ test("fade: the General page's Window tab carries the fade rows, after Master co
     local NS = T.enableAddon()
     local at, last = {}, {}
     for i, row in ipairs(NS.Schema) do
-        at[row.path] = i
+        if row.path then at[row.path] = i end   -- a note row has none
         if row.page == "general" then last[row.group or ""] = i end
     end
     for _, key in ipairs({ "fade", "fadeIn", "fadeOut" }) do
@@ -318,6 +319,88 @@ test("fade: the mats bar fades in to its opacity and out when it is no longer wa
         W.FadeStep(1)
         NS.SetByPath("alpha", 0.4)
         assertTrue(near(MB.Frame():GetAlpha(), 0.4), "a shown bar takes an opacity change at once")
+    end)
+end)
+
+-- ── the profession window chooser ───────────────────────────────────────────────────────────
+
+-- The chooser on the recipe list's fake window with EllesmereUI faked, its OnHide run by its real Hide
+-- as the client does; `fn(W, NS, f)` with the fades live and the chooser fading in.
+local function chooser(fn)
+    local c, P = RL.setup()
+    local NS, m = c.NS, c.m
+    m.C_AddOns = m.C_AddOns or {}
+    m.C_AddOns.IsAddOnLoaded = function(name) return name == "EllesmereUIBlizzardSkin" end
+    m.EllesmereUI = { PadGamepadUI = function() return false end, BlizzWindowSkinsKilled = function() return false end }
+    m.EllesmereUIDB = {}
+    NS.Compat.CaptureEllesmere()
+    live(NS, function(W)
+        P.list:__fire("OnShow")
+        local f = NS.ProfessionChooser.Frame()
+        assertTrue(f ~= nil, "precondition: the chooser asked")
+        local hide = f.Hide
+        rawset(f, "Hide", function(self)
+            local was = self:IsShown()
+            hide(self)
+            if was then self:__fire("OnHide") end
+        end)
+        assertEqual(W.FadeIsFading(f), "in", "it fades in")
+        assertTrue(f:IsShown() and NS.ProfessionChooser.IsShown(), "shown at once")
+        W.FadeStep(1)
+        fn(W, NS, f, P)
+    end)
+    m.EllesmereUI, m.EllesmereUIDB = nil, nil
+    c.fake.restore()
+end
+
+test("fade: the profession chooser fades in, and out after a pick, which is not a dismissal", function()
+    -- red under: a bare Show or Hide on the chooser (TC-30), an IsShown that reads the frame, a second
+    -- pick taken while it fades, or `answered` lost before the fade's OnHide
+    chooser(function(W, NS, f, P)
+        local PCW, dismissed = NS.ProfessionChooser, 0
+        local real = NS.ProfessionChoice.Dismiss
+        NS.ProfessionChoice.Dismiss = function() dismissed = dismissed + 1 return real() end
+        PCW.Card("ellesmere").button:__fire("OnClick")
+        assertEqual(NS.GetSetting("profession.owner"), "ellesmere", "stored at once")
+        assertEqual(W.FadeIsFading(f), "out", "fading out")
+        assertTrue(f:IsShown(), "still on screen while it fades")
+        assertFalse(PCW.IsShown(), "logically down from the start of the fade-out")
+        PCW.Card("tradecraft").button:__fire("OnClick")
+        assertEqual(NS.GetSetting("profession.owner"), "ellesmere", "one pick a showing")
+        W.FadeStep(1)
+        assertFalse(f:IsShown(), "hidden after the fade-out")
+        assertEqual(dismissed, 0, "a pick is no dismissal")
+        -- the close mark's: unanswered, so it is one, once, at the fade's end
+        NS.db.profile.profession.owner = "ask"
+        P.list:__fire("OnShow")
+        W.FadeStep(1)
+        f.closeButton:__fire("OnClick")
+        assertEqual(W.FadeIsFading(f), "out", "the close mark fades it too")
+        W.FadeStep(1)
+        assertFalse(f:IsShown())
+        assertEqual(dismissed, 1, "closed unanswered")
+    end)
+end)
+
+test("fade: a silent hide takes the profession chooser down at once, mid-fade included, neither dismissed nor followed by the skin picker", function()
+    -- red under: the stand-down's or a profile change's hide routed through the fade-out, whose late
+    -- OnHide runs outside the `quiet` bracket and reads as the player's close (TC-30)
+    chooser(function(W, NS, f, P)
+        local dismissed, offered = 0, 0
+        NS.ProfessionChoice.Dismiss = function() dismissed = dismissed + 1 end
+        local real = NS.MaybeShowSkinPicker
+        NS.MaybeShowSkinPicker = function() offered = offered + 1 end
+        NS.ProfessionChooser.Hide(true)
+        assertTrue(W.FadeIsFading(f) == nil and not f:IsShown(), "down at once")
+        P.list:__fire("OnShow")
+        W.FadeStep(1)
+        NS.ProfessionChooser.Card("ellesmere").button:__fire("OnClick")
+        assertEqual(W.FadeIsFading(f), "out", "precondition: a pick's fade-out under way")
+        NS.ProfessionChooser.Hide(true)
+        assertTrue(W.FadeIsFading(f) == nil and not f:IsShown(), "a fade-out under way ends too")
+        assertEqual(dismissed, 0, "not the player's close")
+        assertEqual(offered, 0, "no skin picker behind it")
+        NS.MaybeShowSkinPicker = real
     end)
 end)
 

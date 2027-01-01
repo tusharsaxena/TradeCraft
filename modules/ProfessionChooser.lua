@@ -23,6 +23,8 @@ local addonName, NS = ...
 -- A button stores the pick (NS.ProfessionChoice.Choose) and closes the window. The close mark and
 -- Escape close it unanswered (ProfessionChoice.Dismiss: quiet until the next session). Every close
 -- but a quiet one (the stand-down, a profile change) offers the skin picker, which waited behind it.
+-- THE FADE (TC-30, FF-2): shown and closed through the library's fader (NS.FadeShow, NS.FadeHide), so
+-- its OnHide runs at the fade-out's end; the quiet hides land at once (NS.HideNow), inside `quiet`.
 -- Layering: DIALOG strata, toplevel, clamped, dragged by its title bar (frame-layering-§1, T6).
 
 NS.ProfessionChooser = NS.ProfessionChooser or {}
@@ -139,9 +141,10 @@ local function button(parent, label, onClick)
 end
 
 local function pick(owner)
+    if answered then return end   -- a second press while the pick's fade-out runs
     answered = true
     NS.ProfessionChoice.Choose(owner)
-    if frame then frame:Hide() end
+    if frame then NS.FadeHide(frame) end
 end
 
 -- One card: its name, the preview (a header and four rows), three bullets and its button.
@@ -213,7 +216,7 @@ local function build()
     f:Hide()
     frame = f
     chrome = NS.TreeChrome.BuildHud(f, {
-        title = C.BRAND_SHORT, close = function() f:Hide() end,
+        title = C.BRAND_SHORT, close = function() NS.FadeHide(f) end,
         onDragStart = function() f:StartMoving() end,
         onDragStop = function() f:StopMovingOrSizing() end,
     })
@@ -252,25 +255,26 @@ function PCW.Show()
     answered = false
     frame:ClearAllPoints()
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-    frame:Show()
+    NS.FadeShow(frame)
     frame:Raise()
     NS.Debug("List", "profession window chooser shown")
     return frame
 end
 
---- Take the chooser down. `silent`: ours (the stand-down, a profile change), so it is neither
---- dismissed for the session nor followed by the skin picker.
+--- Take the chooser down. `silent`: ours (the stand-down, a profile change), so it goes at once, is
+--- not dismissed for the session and is not followed by the skin picker.
 --- @param silent boolean|nil
 function PCW.Hide(silent)
-    if not (frame and frame:IsShown()) then return end
-    quiet = silent == true
-    frame:Hide()
+    if not frame then return end
+    if not silent then NS.FadeHide(frame) return end
+    quiet = true
+    NS.HideNow(frame)
     quiet = false
 end
 
---- Whether the chooser is on screen.
+--- Whether the chooser is up, false from the start of its fade-out.
 --- @return boolean
-function PCW.IsShown() return frame ~= nil and frame:IsShown() == true end
+function PCW.IsShown() return frame ~= nil and NS.FadeShown(frame) end
 
 --- The window, nil until first shown (diagnostics, the suites).
 function PCW.Frame() return frame end

@@ -62,12 +62,21 @@ local asked = { base = false, full = false }   -- a request of ours is in flight
 -- was told (the diagnostics line names it), and also stands for "failed" under a library older than 9.
 local fullReason = nil
 
+-- The load's one trace: asked for, held, loaded, failed, refused or withdrawn. A line per change of
+-- answer, so a client without ForeverDB writes one however often the tree and the badges ask.
+local NAME = { base = "ForeverDB", full = "ForeverDB_Full" }
+local TRACE_KEY = { base = "fdbBase", full = "fdbFull" }
+local function note(which, what, why)
+    if why == nil then return NS.DebugChanged(TRACE_KEY[which], "Data", "%s %s", NAME[which], what) end
+    NS.DebugChanged(TRACE_KEY[which], "Data", "%s %s: %s", NAME[which], what, why)
+end
+
 -- One FDB_LOADED per load this addon asked for, a frame after it (the scheduler's onDone).
 local function told(which)
     return function(ok, reason)
         asked[which] = false
         if which == "full" and ok ~= true and reason ~= "combat" then fullReason = tostring(reason) end
-        NS.Debug("Data", "ForeverDB %s: %s %s", which, tostring(ok), tostring(reason))
+        if ok == true then note(which, "loaded") else note(which, "load failed", reason or "no reason given") end
         if NS.bus then NS.bus:SendMessage(NS.MSG.FDB_LOADED, ok == true, reason, which) end
     end
 end
@@ -94,6 +103,13 @@ function Classify:FullFailed()
     return fullReason ~= nil, fullReason
 end
 
+-- What RequestLoad answered: readable now, armed, waiting for combat's end, or refused and why.
+local function noteAsk(which, ok, how)
+    if not ok then return note(which, "not available", how) end
+    if how == "loaded" then return note(which, "loaded") end
+    note(which, "asked for", how == "combat" and "waits for combat to end" or "loads on a later frame")
+end
+
 --- Ask for the base ForeverDB (or, `full`, ForeverDB_Full) where the player asked for sources: never
 --- in this frame. Answers whether that data can be read now; when it cannot, the scheduler loads it
 --- on the next safe frame (out of combat) and FDB_LOADED follows a frame after the load.
@@ -103,15 +119,18 @@ function Classify:RequestSources(full)
     local F, which = fdb(), full and "full" or "base"
     if full then
         if F.FullStatus() == "loaded" then return true end
-        if self:FullFailed() then return false end   -- failed this session: never asked again
+        if self:FullFailed() then   -- failed this session: never asked again
+            if fullReason == nil then note(which, "not available", "it failed to load this session") end
+            return false
+        end
     elseif sourcesReady() then
         return true
     end
     if asked[which] or type(F.RequestLoad) ~= "function" then return false end
     local ok, how = F.RequestLoad{ host = HOST, full = full and true or nil, onDone = told(which) }
     asked[which] = ok == true and how ~= "loaded"
-    if ok and how == "loaded" then return true end
-    return false
+    noteAsk(which, ok, how)
+    return ok == true and how == "loaded"
 end
 
 --- Whether a base load this addon asked for is on its way (armed for a later frame or waiting for
@@ -381,6 +400,8 @@ end
 function Classify.Withdraw()
     local F = fdb()
     local had = asked.base or asked.full
+    if asked.base then note("base", "request withdrawn") end
+    if asked.full then note("full", "request withdrawn") end
     asked.base, asked.full = false, false
     if type(F.WithdrawLoad) ~= "function" then return had end
     local ok, withdrawn = pcall(F.WithdrawLoad, HOST)

@@ -19,7 +19,9 @@ and writes nothing.
   run, and never gate a commit (automated-tests-§3, testing-§4).
 - **The release (the tag)**: all four suites passing, zero functions above CCN 15, `blindFiles` at 0
   and a run on which `lizard` did not raise (automated-tests-§3, *The complexity gate is sighted*),
-  evaluated by `/dev-copilot:bump-version` from the run's `manifest.json`.
+  judged from the run's `manifest.json` by `/dev-copilot:wow-automated-tests release=X.Y.Z` and
+  answered in the pre-release record by `/dev-copilot:wow-release-checklist`;
+  `/dev-copilot:bump-version` refuses without that ready record.
 
 A missing tool is a recorded skip with its reason, never a pass, and a skip is not a pass for the
 release gate. Each release bundle gets a hand-written `ANALYSIS.md`; `/dev-copilot:wow-automated-tests`

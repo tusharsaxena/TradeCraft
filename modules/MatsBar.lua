@@ -51,7 +51,7 @@ local addonName, NS = ...
 -- round 3 R4: the item alone, its card on Used in), Shift+click puts its link in chat, Alt+click
 -- hides it, a right-click opens its menu (modules/MatsBarSlot.lua).
 --
--- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7), set by the Mats bar page's
+-- THE LOOK is the HUD's, ConsumableMaster's macro-bar look (v0.2.0's M7), set by the Mats Bar page's
 -- Look tab (the window redo's R5): the backdrop and its edge as bar.backdrop*/bar.border* say
 -- (NS.MatsBarSlot.Backdrop: the skin's bar.bg and bar.border while each color's companion is on), padded by
 -- bar.padding, and the unlocked drag strip reads "TradeCraft - Mats bar" (owner ruling 1). Its alpha
@@ -100,14 +100,15 @@ end
 local function fighting() return Compat.InCombatLockdown() or combatEdge == true end
 
 -- The Master controls' visibility (options-ui-§15), read against the combat state, then the Mats bar
--- page's Show the bar: out of combat only hides it in combat too (both apply).
+-- page's Show the bar: out of combat only hides it in combat too (both apply). The second answer is
+-- why not, for the trace and the diagnostics report.
 local function visibleNow()
     local mode = NS.GetSetting("visibility")
-    if mode == "never" then return false end
+    if mode == "never" then return false, "visibility is set to never" end
     local inCombat = fighting()
-    if inCombat and NS.GetSetting("bar.show") == "nocombat" then return false end
-    if mode == "inCombat" then return inCombat end
-    if mode == "outOfCombat" then return not inCombat end
+    if inCombat and NS.GetSetting("bar.show") == "nocombat" then return false, "in combat" end
+    if mode == "inCombat" then return inCombat, "visible in combat only" end
+    if mode == "outOfCombat" then return not inCombat, "in combat" end
     return true
 end
 
@@ -344,11 +345,25 @@ end
 
 --- Whether the bar should be on screen now: standing up, and either test mode or the bar switched
 --- on and visible by the Master controls.
---- @return boolean
+--- @return boolean, string|nil why, read only when the first is false
 function MB.Wanted()
-    if NS.IsStoodDown() then return false end
+    if NS.IsStoodDown() then return false, "the addon is disabled" end
     if NS.IsTestMode() then return true end
-    return NS.GetSetting("bar.enabled") == true and visibleNow()
+    if NS.GetSetting("bar.enabled") ~= true then return false, "turned off" end
+    return visibleNow()
+end
+
+-- One line when what the bar shows, or what hides it, differs from the last (debug-logging-§9): a bag
+-- update or a fight that changes neither writes nothing.
+local function noteBar()
+    if not NS.State.debug or NS.IsStoodDown() then return end
+    local wanted, why = MB.Wanted()
+    if not wanted then return NS.DebugChanged("bar", "Bar", "hidden: %s", why) end
+    local model, mats = MB.Model(), 0
+    if #model == 0 then return NS.DebugChanged("bar", "Bar", "empty: no mats held") end
+    for _, cat in ipairs(model) do mats = mats + #cat.items end
+    local from = NS.IsTestMode() and "test sample" or MB.AccountActive() and "account" or "bags"
+    NS.DebugChanged("bar", "Bar", "shown: %s categories, %s mats (%s)", #model, mats, from)
 end
 
 -- ── position: drag-only state, written here alone (profile.bar.point, no default) ───────────
@@ -494,7 +509,7 @@ end
 function MB.ClickItem(itemID, alt, shift)
     if alt then
         if MB.HideItem(itemID) then
-            NS.Print(L["%s is hidden from the mats bar. Unhide it on Mats bar > Items."]:format(
+            NS.Print(L["%s is hidden from the mats bar. Unhide it on Mats Bar > Items."]:format(
                 MB.ItemName(itemID) or L["Item %d"]:format(itemID)))
         end
         return
@@ -511,7 +526,7 @@ end
 --- @return boolean
 function MB.HideItem(itemID) return NS.MatsBarItems.SetNever(itemID, true) end
 
---- Show `itemID` on the bar again (the Never show list on the Mats bar page's Items tab). Answers
+--- Show `itemID` on the bar again (the Never show list on the Mats Bar page's Items tab). Answers
 --- whether it landed; false when it was not hidden.
 --- @return boolean
 function MB.UnhideItem(itemID)
@@ -519,7 +534,7 @@ function MB.UnhideItem(itemID)
     return NS.MatsBarItems.SetNever(itemID, false)
 end
 
---- Move the category at place `from` of bar.order to place `to` (the Mats bar page's drag list,
+--- Move the category at place `from` of bar.order to place `to` (the Mats Bar page's drag list,
 --- LibKa0s-Widgets-1.0 ReorderPool's onMove), writing the whole order through the seam. Answers
 --- whether it moved: a drop where it started, or a place outside the list, writes nothing.
 --- @param from number
@@ -739,10 +754,12 @@ function MB.Refresh()
     if not MB.Wanted() then
         if frame then NS.FadeHide(frame) end
         NS.MatsBarBar.Close()
+        noteBar()
         return
     end
     ensureFrame()
     bracket("bar", paint)
+    noteBar()
 end
 
 -- A bag change (BAGS_CHANGED, inside the `bags` bump): the model is scanned again, then a model of
@@ -768,6 +785,7 @@ end
 function MB.OnBagsChanged()
     if not (MB.IsShown() and MB.Wanted()) then return MB.Refresh() end
     bracket("bar", bagsBody)
+    noteBar()
 end
 
 --- The account's holdings changed (HOLDINGS_CHANGED): as a bag change, while the account mode is on
@@ -841,7 +859,7 @@ function MB.Toggle(on)
     return NS.GetSetting("bar.enabled") == true
 end
 
---- Write bar.layout ("bar" or "grid") through the seam: what the Mats bar page's Layout row and
+--- Write bar.layout ("bar" or "grid") through the seam: what the Mats Bar page's Layout row and
 --- `/tc set bar.layout <bar|grid>` write. Takes both call forms, MB.SetLayout(v) and MB:SetLayout(v).
 --- @return boolean ok
 function MB.SetLayout(a, b)

@@ -15,7 +15,7 @@ descriptor's `L.PANEL_TITLE_SUFFIX`).
 | `known` | `modules/Known.lua`, the debounce timer's callback | — | one known-recipe refresh: the open profession's learned list read and compared, and `KNOWN_CHANGED` sent when it changed |
 | `rows` | `modules/RecipeList.lua` `RL:Repaint` | — | one pass over the recipe rows on screen (`ScrollBox:ForEachFrame`): each row's pip evaluated (memoized) and painted |
 | `filter` | `modules/RecipeList.lua`, one slice of the Have mats pass | — | one slice of the filter's full pass: learned recipes evaluated until `C.RECIPE_LIST.SLICE_MS` (2 ms) is spent |
-| `badges` | `modules/ReagentBadges.lua` `RB:Refresh` | — | one pass over the selected recipe's reagent slots: each Basic slot classified and its badge painted, the buttons re-anchored (the first one also holds the first-use ForeverDB load) |
+| `badges` | `modules/ReagentBadges.lua` `RB:Refresh` | — | one pass over the selected recipe's reagent slots: each Basic slot classified and its badge painted, the buttons re-anchored (it asks for ForeverDB, which loads in a later frame, outside this bucket) |
 | `tooltip` | `modules/Tooltip.lua`, one item tooltip fill (LibKa0s-TooltipBlock-1.0's `Guard` brackets it through the block's `perf`; the library-absent fallback brackets it with `NS.PerfBracket`) | — | one fill: the memo read or one build of the lines, the rows appended |
 | `tracker` | `modules/Tracker.lua`, the `BAGS_CHANGED` / `KNOWN_CHANGED` handler | — | one re-check (`NS.Craft:Possible` per tracked recipe) and one repaint (a tree per tracked recipe) |
 | `shop` | `modules/Shopping.lua`, the `BAGS_CHANGED` reconcile, the `MERCHANT_SHOW` auto-open and the coalesced `MERCHANT_UPDATE` pass | — | one reconcile of the list against the bags, or one match against the merchant's slots and the window's repaint |
@@ -91,7 +91,7 @@ the first bag scan), and the order alternates scenario by scenario:
 once with `--iters 1` inside the gate, as a smoke of the runner and the pin, never as a timing.
 
 **Frame budgets (performance-§13).** Before that table, `tests/perf.lua` runs `tests/perf_budgets.lua`:
-36 checks through the kit's `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run
+38 checks through the kit's `tests/_kit/perf_budget.lua`, each printing one `budget:` line, and the run
 exits 1 when any is over. Wall clock (the largest iteration, or the largest step) is held to the owner's
 budgets times the kit's machine factor of 2: a first open 50 ms, a transition, a repaint or any other
 frame 16 ms, one step of stepped work 5 ms. The deterministic figures are held strictly to the file's
@@ -106,8 +106,8 @@ shared by every instance).
 | Recipe tree | `treeFirstOpen` (frame, chrome, panes and the first root over a five-deep chain), `treeRepaint`, `treeHide`, `treeReopen`, `treeSelect` (a reagent and the root in turn), `treeUsedInTab` (a reagent 150 recipes use) and `treeSourcesTab`, `treeNodeFold`, `treeQty`, `treeDetailsFold`, `treeFloat`, `treeDock`, `treeMinimize`, `treeMatView`, `treeBagRebuild` (the rebuild a bag change makes while it is open) |
 | Shopping list | `shopAddFirst` (the first add), `shopFirstOpen` (on `MERCHANT_SHOW`), `shopRepaint`, `shopReopen` |
 | Tracker | `trackerFirstOpen` (the first Track builds the HUD), `trackerAdd`, `trackerRecheck11` (a bag change with 11 recipes tracked), `trackerRepaint`, `trackerBandFold` |
-| Chooser, mats bar | `chooserFirstOpen`; `flyoutFirstOpen`, `flyoutReopen`, `barRelayout200` (the grid over 200 held items) |
-| Settings | the Mats bar page's two host-built tabs: `settingsItemsFirst` (first draw), `settingsOrderTab`, `settingsItemsTab` |
+| Chooser, mats bar | `chooserFirstOpen`; `flyoutFirstOpen`, `flyoutReopen`, `barRelayout200` (the grid over 200 held items), `barAccountSwitch200` (the header's Character and Account switch over that grid, every item also with an alt, each way in turn) |
+| Settings | the Mats Bar page's two host-built tabs: `settingsItemsFirst` (first draw), `settingsOrderTab`, `settingsItemsTab` |
 | Reports, test mode | `reportDiagnostics` (`/tc diagnostics`, which walks the saved variables), `reportProbe` (`/tc probe`); `testModeStart` (`/tc test`; there is no simulator) |
 | Stepped, index | `haveMatsPass` (the Have mats pass, a slice a frame, on a clock that reads 0.1 ms more at every client call, so the slice count is the same on every run); `recipeIndexWarm` (the recipe index build in one call: a first lookup's sync fallback); `recipeIndexSteps` (the idle slot's warm since LibKa0s#158: Recipes 3's `IndexStep` on the wall clock, 2 or 3 steps, the largest about 5.1 ms offline) |
 
@@ -125,12 +125,14 @@ PL-R-TradeCraft), before and after, ForeverDB mocked:
 
 The scenarios fire the loading screen before the tree's and the tracker's first opens, as the client
 does, so the idle work (the base load and the index warm) is out of those opens' frames.
-`testModeStart` measures about 16 ms offline (163 frames on its first start). The console sets
+`testModeStart` measures about 16 ms offline (175 frames on its first start). The console sets
 `stepReports = true` (core/DebugLogSetup.lua), so a `D:Report` past the library's `REPORT_SYNC_LINES`
 (100; a long `/tc probe`) fills a step a frame, and since LibKa0s#154 (DebugLogDiagnostics 19,
-v1.138.0) so does `/tc diagnostics`: `reportDiagnostics` (some 110 lines) is the verb's frame, which
-gathers every section, writes the head and queues the rest, saying "N lines written, M to come" in
-chat. The stand-down calls `D:CancelReport()`.
+v1.138.0) so does a `/tc diagnostics` that long. The report was some 110 lines until 2026-12-31 and
+is some 60 since its probe facts became one line (docs/debug-coverage/2026-12-30/, DC-22), so
+`reportDiagnostics` now writes all of it in the verb's frame; full shopping, tracked and rejected
+lists can still take it past 100, and then it writes the head and queues the rest, saying "N lines
+written, M to come" in chat. The stand-down calls `D:CancelReport()`.
 
 ## Deviations from the perf-loads fix list
 
@@ -181,5 +183,6 @@ library's scheduler, each out of combat and in a frame of its own: the base idle
 screen (or on the next safe frame after a recipe, a tree or an add asked first), ForeverDB_Full
 after the first tree opened asked for it (unless `tree.fullDB` is "never"). A tooltip hover never
 loads it. The recipe index is warmed in the idle slot, and the tracker repaints in place when its
-shape is unchanged (*Data addons* above, *Frame budgets*). In-game captures live in
-[perf-analysis/README.md](perf-analysis/README.md); none has been taken.
+shape is unchanged (*Data addons* above, *Frame budgets*). In-game captures are
+indexed in [perf-analysis/README.md](perf-analysis/README.md#capture-index); the one so far is
+[2026-12-10's](perf-analysis/20261210-122656/ANALYSIS.md), on WoW Forever.

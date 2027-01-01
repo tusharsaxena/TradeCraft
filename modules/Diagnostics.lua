@@ -31,10 +31,14 @@ local function state(out)
     out:add(TAG, "bar shown=%s wanted=%s locked=%s testMode=%s layout=%s categories=%d buttons=%d slots=%d",
         NS.MatsBar.IsShown(), NS.MatsBar.Wanted(), NS.GetSetting("locked"), NS.IsTestMode(),
         NS.GetSetting("bar.layout"), NS.MatsBar.CategoryCount(), #NS.MatsBar.Icons(), #NS.MatsBar.Slots())
+    local wanted, why = NS.MatsBar.Wanted()
+    if not wanted then out:add(TAG, "bar hidden: %s", why) end
     -- the stored count, never SH:List (which reconciles and can drop an entry)
     out:add(TAG, "shopping stored=%d window=%s rows=%d", NS.Shopping:StoredCount(), NS.ShoppingWindow.IsShown(),
         #NS.ShoppingWindow.Rows())
     out:add(TAG, "tracker recipes=%d shown=%s lines=%d", #NS.Tracker:List(), NS.Tracker.IsShown(), #NS.Tracker.Rows())
+    local hidden = NS.Tracker.HiddenWhy()
+    if hidden then out:add(TAG, "tracker hidden: %s", hidden) end
 end
 
 local function skin(out)
@@ -93,6 +97,27 @@ local function count2(t)
     return n
 end
 
+-- The stored lists themselves, a line each, cut at the library's per-list cap (40): the shopping
+-- entries as stored (never SH:List, which reconciles), the tracked recipes and the learned recipes per
+-- profession.
+local function lists(out, ch)
+    local shopping, tracked, known = {}, {}, {}
+    for i, e in ipairs(type(ch.shopping) == "table" and ch.shopping or {}) do
+        shopping[i] = ("%s need %s left %s in bags %s"):format(tostring(e.itemID), tostring(e.need), tostring(e.n),
+            tostring(read(NS.Counts.Have, NS.Counts, e.itemID)))
+    end
+    for i, e in ipairs(type(ch.tracked) == "table" and ch.tracked or {}) do
+        tracked[i] = ("%s x%s%s"):format(tostring(e.recipeID), tostring(e.qty), e.done and " (craftable)" or "")
+    end
+    for line, set in pairs(type(ch.known) == "table" and ch.known or {}) do
+        known[#known + 1] = ("%s=%d"):format(tostring(line), count2({ set }))
+    end
+    table.sort(known)
+    out:list(TAG, "shopping:", shopping)
+    out:list(TAG, "tracked:", tracked)
+    out:list(TAG, "known:", known)
+end
+
 -- The caches and stored lists, by size: the learned recipes (per character), the tooltip's memo, the
 -- shopping list and the tracked recipes. Stored data reads as normal while stood down.
 local function caches(out)
@@ -103,6 +128,7 @@ local function caches(out)
     out:add(TAG, "caches: known=%s lines=%s tooltip memo=%s shopping=%s tracked=%s", count2(ch.known), lines,
         NS.Tooltip.MemoSize(), #(type(ch.shopping) == "table" and ch.shopping or {}),
         #(type(ch.tracked) == "table" and ch.tracked or {}))
+    lists(out, ch)
 end
 
 -- The addons TradeCraft sits beside or reads (the design's §8 "coexisting addons detected"): the
@@ -125,6 +151,8 @@ local function integrations(out)
     local RL = NS.RecipeList
     out:add(TAG, "recipe list: attached=%s filter=%s passCount=%s", read(RL.IsAttached, RL),
         read(RL.IsFilterOn, RL), tostring(RL.Count()))
+    local PC = NS.ProfessionChoice
+    out:add(TAG, "rows drawn by %s, choice %s", read(PC.RowMode), read(PC.Owner))
     local RB = NS.ReagentBadges
     out:add(TAG, "reagent badges: attached=%s recipe=%s loadPending=%s", read(RB.IsAttached, RB),
         tostring(RB.Current()), tostring(RB.LoadPending()))
@@ -136,9 +164,12 @@ local function integrations(out)
     local source = H:CurrentSource()
     out:add(TAG, "holdings: source=%s active=%s generation=%s", tostring(source),
         tostring(NS.GetSetting("list.elsewhere") ~= false and source ~= nil), tostring(H:Generation()))
+    -- the client functions TradeCraft can use, the missing ones named: /tc probe lists every one
+    local missing = {}
     for _, fact in ipairs(NS.Probe.PATHS) do
-        out:add(TAG, "probe: %s=%s", fact[1], NS.Compat.PathType(fact[2]))
+        if NS.Compat.PathType(fact[2]) == "missing" then missing[#missing + 1] = fact[1] end
     end
+    out:list(TAG, ("probe: %d checked, missing:"):format(#NS.Probe.PATHS), missing)
 end
 
 --- The sections, in report order (read at RUN time by core/DebugLogSetup.lua's descriptor).

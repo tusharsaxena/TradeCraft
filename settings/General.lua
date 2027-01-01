@@ -20,7 +20,7 @@ NS.LANDING = {
 
 -- The global reset's confirmation (options-ui-§12).
 StaticPopupDialogs.TRADECRAFT_RESET_ALL = {
-    text         = L["Reset this profile to the addon's defaults? Everything you have configured in it is discarded \226\128\148 your other profiles are not affected."],
+    text         = L["Reset this profile to the addon's defaults? Everything you have configured or added in it is discarded \226\128\148 your other profiles are not affected."],
     button1      = YES,
     button2      = NO,
     timeout      = 0,
@@ -67,10 +67,17 @@ local masterRows, masterTail = H.MasterControls({
         validate = function(v) return type(v) == "boolean" end,
     } },
 })
+-- The host's own row is not stamped by the composer: its default line goes after its words too.
+for _, row in ipairs(masterRows) do
+    if row.path == "announceLoad" then row.defaultAfter = row.tooltip end
+end
 
 -- The reactions, also reached by a write-through on a hollow load (settings/Schema.lua announce).
 NS.MasterReactions = {
-    enabled    = function() NS.SyncEnabledHold() end,
+    enabled    = function()
+        NS.SyncEnabledHold()
+        NS.ProfessionChoice.WriteBack()   -- not a stand-up step: a performance capture's end runs those too
+    end,
     visibility = function() NS.MatsBar.ApplySettings() end,
     scale      = function() NS.MatsBar.ApplySettings() end,
     alpha      = function() NS.MatsBar.ApplySettings() end,

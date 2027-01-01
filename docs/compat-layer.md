@@ -27,7 +27,6 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `ItemIcon(itemID)` | `C_Item.GetItemIconByID` (no item cache needed), secret-guarded | `nil` |
 | `PathType(path)` | a dotted global path, by type, for `/tc probe` and the diagnostics; calls nothing | `"missing"` |
 | `PlainNumber(v)` | `v` itself when it is a plain number (not secret) | `nil` |
-| `PlainBool(v)` | `v` itself when it is a plain `true`; a secret is never compared | `false` |
 | `TextWidth(fs, bounded)` | `fs:GetUnboundedStringWidth()` (`GetStringWidth` with `bounded`) under pcall, a plain number only: a string drawn in a tooltip measures secret while execution is tainted (the recipe tip's skill bar, 2026-12-11); every text measurement goes through it | `nil` |
 | `TextHeight(fs)` | `fs:GetStringHeight()` under pcall, a plain number only | `nil` |
 | `ItemCount(itemID)` | `C_Item.GetItemCount(item, false)`: the bags, not the bank; secret-guarded | `0` |
@@ -71,13 +70,15 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `BagItems()` | `C_Container.GetContainerNumSlots` / `GetContainerItemInfo` over bags 0..4 and `Enum.BagIndex.ReagentBag` when defined: item id -> count, stacks summed; secret-guarded per slot | `{}` |
 | `ItemLink(itemID)` | `C_Item.GetItemInfo(id)`'s link (needs the item cached), secret-guarded | `nil` |
 | `InsertLink(link)` | `ChatFrameUtil.InsertLink`, else `ChatEdit_InsertLink` | `false` |
+| `AuctionHouseOpen()` | `AuctionHouseFrame`, else the legacy `AuctionFrame`, visible (a Shift-click searches the auction house in place of a chat link, `NS.TreeNav.LinkItem`) | `false` |
+| `AuctionSearch(name)` | writes `name` into the open auction house's search box and starts its search: `AuctionHouseFrame.SearchBar` with `StartSearch`, else the legacy `BrowseName` with `AuctionFrameBrowse_Search`, each start under pcall | `false` (no search box on screen, or no name) |
 | `MapWorldPos(uiMapID, x, y)` | `C_Map.GetWorldPosFromMapPos(id, CreateVector2D(x, y))`: instance, world x, world y; pcall- and secret-guarded | `nil` |
 | `PlayerWorldPos()` | `PlayerMap`, `PlayerMapPosition`, then `MapWorldPos` | `nil` |
 | `MerchantNumItems()` | `GetMerchantNumItems` | `0` |
 | `MerchantItemID(index)` | `GetMerchantItemID` | `nil` |
 | `MerchantItem(index)` | `C_MerchantFrame.GetItemInfo` with `GetMerchantItemMaxStack`: `{ itemID, price (per item), stack (bundle size), available (items; -1 unlimited), maxStack, purchasable }` | `nil` |
 | `Money()` | `GetMoney`, secret-guarded | `nil` |
-| `CoinText(copper)` | `C_CurrencyInfo.GetCoinTextureString`, else the global `GetCoinTextureString`, under pcall: a non-empty plain string with the coin icons (`NS.Format.Coins`: the recipe card's prices, the window redo's R2, and the reagent badges' prices, TC-5) | `nil` (`NS.Format.Coins` writes `NS.Format.Money`) |
+| `CoinText(copper)` | `C_CurrencyInfo.GetCoinTextureString`, else the global `GetCoinTextureString`, under pcall: a non-empty plain string with the coin icons (`NS.Format.Coins`: every price the addon draws) | `nil` (`NS.Format.Coins` writes `NS.Format.Money`) |
 | `BuyMerchantItem(index, qty)` | `BuyMerchantItem`; the shopping window's Buy click is its one caller | `false` |
 | `FrameTime()` | `GetTime`, pcall- and secret-guarded (the Recipe tree's Escape rule, v0.2.0's M2) | `nil` |
 | `MouseFocusWithin(frame)` | `GetMouseFoci` (both clients), pcall-guarded, its topmost frame walked up its parents: is the focus `frame` or its child (the recipe row's hover poll, the TC-37 review) | `nil` (the caller falls back on its rect read) |
@@ -87,6 +88,7 @@ LibKa0s-Recipes-1.0's; neither is repeated here.
 | `RecipeSkillThresholds(recipeID)` | `C_TradeSkillUI.GetRecipeInfo`'s four fields named in `C.SKILL_THRESHOLD_FIELDS` (all plain numbers, source `"client"`; the table ships empty until the probe names them), else LibKa0s-Recipes-1.0's `min` / `yellow` / `gray` with green the record's own or `floor((yellow + gray) / 2)` (source `"recipes"`; yellow or gray at 0 or below is no record, and orange is clamped to yellow); a partial or secret client answer counts as absent | `nil` |
 | `RecipeInfoFields(recipeID)` | every field of `C_TradeSkillUI.GetRecipeInfo(id)` as sorted `name=type` strings (a secret value reads `secret`); `/tc probe`'s row | `{}` |
 | `ProfessionSkill(recipeID)` | `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).skillLevel` under pcall where present; else the open profession's `skillLevel` (`GetChildProfessionInfo`, then `GetBaseProfessionInfo`) only when the recipe's LibKa0s-Recipes-1.0 skill line is the open one (`OpenProfessionParent`); secret-guarded; a skill of 0 is none, and a linked or guild view (`TradeSkillForeign`) reads none | `nil` |
+| `ProfessionName(recipeID, skillLine)` | `C_TradeSkillUI.GetProfessionInfoByRecipeID(id).professionName`, else `C_TradeSkillUI.GetTradeSkillDisplayName(skillLine)`, each under pcall and secret-guarded (the *Ready to craft* card and the Taught by section) | `nil` |
 | `ItemUseText(itemID)` | `C_Item.GetItemSpell(id)`'s spell id, then `C_Spell.GetSpellDescription(spellID)`, both under pcall: a non-empty plain string, then the spell id (so a caller can wait on a description still loading; no module calls it since round 5c dropped the card's Use section) | `nil` (and the spell id when only the text is missing; nothing without `GetSpellDescription`) |
 | `ItemSellPrice(itemID)` | `C_Item.GetItemInfo(id)`'s 11th answer under pcall (copper; 0 for an item no vendor buys), secret-guarded | `nil` (uncached too) |
 | `LootHistoryAPI()` | Ka0s Loot History's public API v1 (`LootHistory.API.v1`, with `ItemCount`) while its `IsAvailable()` answers true (`NS.Holdings`, issues #1 and #3) | `nil` |
@@ -111,8 +113,8 @@ reads (M4), the Recipe tree's (M5, from `ItemName` to `MerchantOpen`), the map r
 v0.2.0's (the Recipe tree's frame time and strata, M2; Show in Professions, M4; the recipe card's
 thresholds, skill, Use text, sell price and Auctionator price, M5), then the bank and alt counts'
 two data addons, round 3's paint reads (the gradient, the triangle, the spell icon) and round 9's
-(the recipe row's menu hook, EllesmereUI's profession restyle reads and its one write, the reload). `PlainBool`,
-the text measures, the quality reads and `EdgeColumn` sit beside their kin.
+(the recipe row's menu hook, EllesmereUI's profession restyle reads and its one write, the reload). The
+text measures, the auction house's search box, the profession's name, the quality reads and `EdgeColumn` sit beside their kin.
 `MapWorldPos` and `PlayerWorldPos` repeat LibKa0s-WaypointArrow-1.0's own reads so the waypoint stub
 (library absent) still picks a spot. The trade-skill and merchant reads are Retail's shapes, assumed
 on WoW Forever until `/tc probe` reads them ([forever-quirks.md](forever-quirks.md)); each answers its

@@ -285,9 +285,15 @@ function NS.MaybeShowSkinPicker()
         NS.HideSkinPicker()
         return nil
     end
-    if NS.Compat.InCombatLockdown() then return nil end
+    if NS.Compat.InCombatLockdown() then
+        NS.DebugAtEnable("Skin", "picker not shown: in combat")   -- a login's too, held until logging is on
+        return nil
+    end
     -- R9-TC4: the profession window chooser goes first; its close offers this picker again.
-    if NS.ProfessionChoice and NS.ProfessionChoice.Holding() then return nil end
+    if NS.ProfessionChoice and NS.ProfessionChoice.Holding() then
+        NS.DebugAtEnable("Skin", "picker not shown: behind the profession window question")
+        return nil
+    end
     return O.SkinPicker(pickerSpec())
 end
 

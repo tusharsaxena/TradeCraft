@@ -84,22 +84,47 @@ local function bagsLeft(entry)
     return math.max(0, needOf(entry) - NS.Counts:Have(entry.itemID))
 end
 
+-- What one reconcile moved, for its one trace line; nil while logging is off.
+local function newMoves()
+    return NS.State.debug and { gone = {}, hidden = {}, back = {} } or nil
+end
+
+-- `was` is the entry's shown count before the read, `n` after it.
+local function noteMove(moves, e, was, n)
+    if was > 0 and n == 0 then
+        moves.hidden[#moves.hidden + 1] = e.itemID
+    elseif was == 0 and n > 0 then
+        moves.back[#moves.back + 1] = e.itemID
+    end
+end
+
+local function noteMoves(moves)
+    if #moves.gone > 0 then NS.Debug("Shop", "bags cover %s: off the list", NS.DebugList(moves.gone)) end
+    if #moves.hidden > 0 then NS.Debug("Shop", "hidden, held in bank or alts: %s", NS.DebugList(moves.hidden)) end
+    if #moves.back > 0 then NS.Debug("Shop", "to buy again: %s", NS.DebugList(moves.back)) end
+end
+
 -- Every entry's `n` and `bagsN` read again; an entry the bags cover from above leaves, one the bank
 -- and alts cover stays at `n` 0 (hidden). Answers whether anything shown changed.
 local function reconcile(list)
-    local moved = false
+    local moved, moves = false, newMoves()
     for i = #list, 1, -1 do
         local e = list[i]
         local left = bagsLeft(e)
         if left == 0 and (tonumber(e.bagsN) or tonumber(e.n) or 0) > 0 then
             table.remove(list, i)
             moved = true
+            if moves then moves.gone[#moves.gone + 1] = e.itemID end
         else
             e.bagsN = left
             local n = outstanding(e)
-            if n ~= e.n then e.n, moved = n, true end
+            if n ~= e.n then
+                if moves then noteMove(moves, e, tonumber(e.n) or 0, n) end
+                e.n, moved = n, true
+            end
         end
     end
+    if moves then noteMoves(moves) end
     return moved
 end
 
@@ -125,12 +150,16 @@ local deferred = {}   -- adds made before ForeverDB was readable, { recipeID, qt
 local function notReady(recipeID, qty)
     if NS.Classify:SourcesLoading() then
         deferred[#deferred + 1] = { recipeID = recipeID, qty = qty }
-        if Compat.InCombatLockdown() then
+        local fighting = Compat.InCombatLockdown()
+        NS.Debug("Shop", "add recipe %s x%s: queued, %s", recipeID, qty,
+            fighting and "ForeverDB waits for combat to end" or "ForeverDB is loading")
+        if fighting then
             NS.Print(L["Adding to the shopping list waits until combat ends."])
         else
             NS.Print(L["Loading ForeverDB: the shopping list adds it next."])
         end
     else
+        NS.Debug("Shop", "add recipe %s x%s: refused, no ForeverDB", recipeID, qty)
         NS.Print(L["The shopping list needs ForeverDB."])
     end
     return 0
@@ -150,6 +179,20 @@ local function merge(list, itemID, need, recipeID)
     return entry.n - before
 end
 
+-- One line for what an add did: each vendor mat's need and what is left of it to buy, or that the
+-- recipe has none.
+local function noteAdd(recipeID, qty, mats, needs, list, added)
+    if not NS.State.debug then return end
+    if #needs.order == 0 then
+        return NS.Debug("Shop", "add recipe %s x%s: nothing to add, 0 of %s mats are vendor mats", recipeID, qty, mats)
+    end
+    local parts = {}
+    for i, itemID in ipairs(needs.order) do
+        parts[i] = ("%d need %d (%d to buy)"):format(itemID, needs[itemID], find(list, itemID).n)
+    end
+    NS.Debug("Shop", "add recipe %s x%s: %s%s", recipeID, qty, added > 0 and "" or "all held, ", NS.DebugList(parts))
+end
+
 --- Add `qty` crafts of `recipeID`'s vendor mats to the list. Answers how many more items are to buy
 --- (what the bags lack, over every add); says so in one chat line.
 --- @param recipeID number
@@ -162,10 +205,12 @@ function SH:Add(recipeID, qty)
     -- reagent capped there would drop its vendor mats from the list
     local root = NS.TreeModel:Build({ recipeID = recipeID }, qty, { maxDepth = NS.Craft.MAX_DEPTH })
     local needs = { order = {} }
-    for _, ch in ipairs(root and root.children or {}) do vendorNeeds(ch, needs) end
+    local children = root and root.children or {}
+    for _, ch in ipairs(children) do vendorNeeds(ch, needs) end
     local list, added = store(), 0
     reconcile(list)
     for _, itemID in ipairs(needs.order) do added = added + merge(list, itemID, needs[itemID], recipeID) end
+    noteAdd(recipeID, qty, #children, needs, list, added)
     if #needs.order > 0 then changed() end
     if added > 0 then
         NS.Print(L["Shopping list: +%d for %s."]:format(added, recipeName(recipeID)))
@@ -183,6 +228,7 @@ function SH:Remove(itemID)
     local _, i = find(list, itemID)
     if not i then return false end
     table.remove(list, i)
+    NS.Debug("Shop", "removed %s", itemID)
     changed()
     return true
 end
@@ -202,7 +248,9 @@ function SH:SetNeed(itemID, need)
     entry.need = need
     entry.n = need > 0 and outstanding(entry) or 0
     entry.bagsN = need > 0 and bagsLeft(entry) or 0
-    if need <= 0 or entry.bagsN == 0 then table.remove(list, i) end
+    local off = need <= 0 or entry.bagsN == 0
+    if off then table.remove(list, i) end
+    NS.Debug("Shop", "need of %s set to %s: %s", itemID, need, off and "off the list" or "kept")
     changed()
     return true
 end
@@ -217,6 +265,7 @@ end
 --- Empty the list.
 function SH:Clear()
     local list = store()
+    NS.Debug("Shop", "cleared %s entries", #list)
     for i = #list, 1, -1 do list[i] = nil end
     changed()
 end
@@ -275,10 +324,12 @@ local function onSourcesLoaded(_, ok, _, which)
     deferred = {}
     if NS.IsStoodDown() then return end
     if ok ~= true then
+        NS.Debug("Shop", "%s queued adds dropped: ForeverDB did not load", #waiting)
         NS.Print(L["The shopping list needs ForeverDB."])
         return
     end
     local added = 0
+    NS.Debug("Shop", "%s queued adds replayed", #waiting)
     for _, add in ipairs(waiting) do added = added + SH:Add(add.recipeID, add.qty) end
     if added > 0 then SH.Verb() end   -- the clicks' open, now they landed
 end
@@ -286,17 +337,32 @@ end
 local autoOpened = false    -- the window auto-opened (or was dismissed) this merchant visit
 local updateQueued = false  -- a MERCHANT_UPDATE pass waits for the next frame
 
+-- A visit's trace: a line when the answer changes, the key let go at each visit's two ends, so 100
+-- merchant updates that change nothing add none.
+local function noteVendor(fmt, ...)
+    if NS.State.debug then NS.DebugChanged("vendor", "Shop", "vendor: " .. fmt, ...) end
+end
+local function noteNoMatch()
+    if not NS.State.debug then return end
+    local n = #SH:List()
+    if n == 0 then return noteVendor("the list is empty") end
+    noteVendor("none of %s entries sold here (%s items read)", n, Compat.MerchantNumItems())
+end
+
 -- Auto-open once a visit, when the setting is on and the merchant sells something still to buy.
 local function autoOpen()
-    if autoOpened or NS.GetSetting("shop.autoOpen") ~= true then return end
+    if autoOpened then return end
+    if NS.GetSetting("shop.autoOpen") ~= true then return noteVendor("opening is turned off") end
     local matches = SH:OnMerchantShow()
-    if #matches == 0 then return end
+    if #matches == 0 then return noteNoMatch() end
     autoOpened = true
+    if NS.State.debug then noteVendor("%s of %s entries sold here, window opened", #matches, #SH:List()) end
     NS.ShoppingWindow:Show(matches)
 end
 
 function NS.addon:OnShoppingMerchantShow()
     autoOpened = false
+    NS.DebugForget("vendor")
     bracket("shop", autoOpen)
 end
 

@@ -43,7 +43,10 @@ NS.defaults = {
         -- Forever (the plan's conservative defaults). Its on/off is session state (NS.State).
         -- `elsewhere`: count the bank and alts through Loot History or Syndicator (TradeCraft #1, #3;
         -- modules/Holdings.lua), on by default; nothing without one of them.
-        list = { pips = true, filterMode = "dim", elsewhere = true },
+        -- `profit`, `diffColors`: the profit at a row's right and the name's difficulty color, each with its
+        -- own switch and both needing the pips (docs/settings/2026-12-30/, D-4). `badges`: the source badge
+        -- on each reagent of the Professions window (D-5).
+        list = { pips = true, profit = true, diffColors = true, filterMode = "dim", elsewhere = true, badges = true },
         -- Who styles the Professions window's recipe rows while EllesmereUI's profession restyle could
         -- run too (R9-TC4, modules/ProfessionChoice.lua): "ask" (the chooser opens the first time the
         -- window does), "tradecraft" (EllesmereUI's Profession Tabs option kept off) or "ellesmere"
@@ -57,10 +60,11 @@ NS.defaults = {
         -- is drag-only state no control sets (`point`), with no default: it starts at the screen's center.
         -- `minimized` (MIN-TC): the floating window folded to its title bar by its minimize mark, a
         -- row drawn by no control (the mark writes it), like the lock, in the profile.
+        -- `scale`: the window's own size, 0.5 to 2 (docs/settings/2026-12-30/, D-1).
         -- (v0.2.0's second window kept its own drop point here until round 3 R4 retired it: core/Database.lua's
         -- 2 -> 3 step drops it.)
         tree = { dock = true, depth = 4, fullDB = "tree", showPredicted = true, altClick = true,
-                 open = true, locked = false, minimized = false },
+                 open = true, locked = false, minimized = false, scale = 1 },
         -- The mats bar (the plan's M6; its Layout and Look tabs the window redo's R5). Layout: its
         -- switch, layout, which way the bar grows ("right", "left", "up", "down"; v0.2.0's
         -- bar.orientation, folded in by core/Database.lua's 1 -> 2 step), how many buttons before it
@@ -136,14 +140,20 @@ NS.defaults = {
         -- every show and hide (W.RegisterFade, core/WidgetsSetup.lua); the library's own windows follow it.
         -- `toolScale` (LibKa0s#167) is the size of those library windows, read from the same table.
         general = { fade = true, fadeIn = 0.2, fadeOut = 0.2, toolScale = 1 },
-        -- The item tooltip's "used in" lines (the plan's M7) and their Shift detail.
-        tooltip = { enabled = true, shiftDetail = true },
+        -- The item tooltip's block (the plan's M7), its two lines, each with its own switch
+        -- (docs/settings/2026-12-30/, D-6), and the Shift detail of the first.
+        tooltip = { enabled = true, source = true, usedIn = true, shiftDetail = true },
         -- The shopping list's auto-open at a vendor, and the tracker's done toast and its lock (the
         -- tracker header's lock mark, like the mats bar's `locked`) (the plan's M7).
         -- `minimized` on each (MIN-TC): the window folded to its title bar by its minimize mark, a row
-        -- drawn by no control (the mark writes it), like the lock, in the profile.
-        shop = { autoOpen = true, minimized = false },
-        tracker = { toast = true, locked = false, minimized = false },
+        -- drawn by no control (the mark writes it), like the lock, in the profile. `scale` on each: the
+        -- window's own size, 0.5 to 2 (docs/settings/2026-12-30/, D-1). `alpha`: the tracker's opacity, 0.1
+        -- to 1; `hideInCombat`: down for the fight (D-2). `toastDuration`: how long the
+        -- Ready to craft toast stays, in seconds; `toastPoint`: its place, in the toast library's shape and
+        -- at its own default, written by a drag in test mode (D-3).
+        shop = { autoOpen = true, minimized = false, scale = 1 },
+        tracker = { toast = true, locked = false, minimized = false, scale = 1, alpha = 1, hideInCombat = false,
+                    toastDuration = 8, toastPoint = { "TOP", "TOP", 0, -160 } },
         -- A source's waypoint (the plan's M8; R8-TC3 folded the old `arrow` switch into this pick, schema
         -- 5; LibKa0s#141 moved it onto the library's shared list, schema 7): "auto" (TomTom's arrow,
         -- TradeCraft's when TomTom is not loaded), "tomtom" (the same, the player's explicit pick),

@@ -21,8 +21,8 @@ under pcall) to every handler of a shared event.
 
 | Event | Handler | Module |
 |---|---|---|
-| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder, `bar.show` "out of combat only" and the combat alpha) | `core/TradeCraft.lua`, `modules/MatsBar.lua` |
-| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), then `OnChoiceRegen` (the profession window chooser a combat start held back asks again, R9-TC4). No ForeverDB load runs here: LibKa0s-ForeverDB-1.0's scheduler hears combat's end itself and loads on a later frame (PL-R-TradeCraft SCHED) | `modules/MatsBar.lua`, `modules/ProfessionChoice.lua` |
+| `PLAYER_REGEN_DISABLED` | `OnEnterCombat` (ends test mode), then `OnMatsBarCombat` (records the combat-start edge, since `InCombatLockdown()` is still false here: events-frames-taint-§2, and re-reads the visibility ladder, `bar.show` "out of combat only" and the combat alpha), and `OnTrackerCombat` (the tracker goes down while `tracker.hideInCombat` is on) | `core/TradeCraft.lua`, `modules/MatsBar.lua`, `modules/Tracker.lua` |
+| `PLAYER_REGEN_ENABLED` | `OnMatsBarCombat` (the visibility ladder), `OnTrackerCombat` (the tracker comes back), then `OnChoiceRegen` (the profession window chooser a combat start held back asks again, R9-TC4). No ForeverDB load runs here: LibKa0s-ForeverDB-1.0's scheduler hears combat's end itself and loads on a later frame (PL-R-TradeCraft SCHED) | `modules/MatsBar.lua`, `modules/Tracker.lua`, `modules/ProfessionChoice.lua` |
 | `ITEM_DATA_LOAD_RESULT` | `OnTreeItemData` (on success a tree waiting on that item rebuilds once, on the next frame; a failed load marks the item, rebuilding nothing), then `OnMatsBarItemData` (on success the bar repaints once, on the next frame, when its painted slots wait on that item), then `OnShoppingItemData` and `OnTrackerItemData` (the same, for the shopping window's rows and the tracker's lines) | `modules/TreeView.lua`, `modules/MatsBar.lua`, `modules/ShoppingWindow.lua`, `modules/Tracker.lua` |
 | `MERCHANT_SHOW` | `OnShoppingMerchantShow` (with `shop.autoOpen` on, matches the list against the merchant and opens the shopping window when anything matches, once a visit) | `modules/Shopping.lua` |
 | `MERCHANT_UPDATE` | `OnShoppingMerchantUpdate` (one pass on the next frame: repaints the open shopping window with the merchant's new stock, else makes the visit's auto-open a late-cached slot allows) | `modules/Shopping.lua` |
@@ -120,13 +120,17 @@ and unregistered by the stand-down.
   elementData)` on Retail's live ScrollUtil or `(frame, elementData)` on an older one; both are read.
   The stand-down unregisters it (`Compat.RemoveRowInitializer`, by owner) and the stand-up
   registers it again (slash-commands-§7); a registry that refuses keeps it, and it returns at once
-  while stood down. The list's `OnShow` hook has no undo and stays, gated. A header (no
+  while stood down. When the window first loads after a disable, the hook attaches the frames and
+  leaves the initializer to the stand-up (TC-40). The list's `OnShow` hook has no undo and stays, gated. A header (no
   `recipeInfo`), a linked or guild view, and every row while `list.pips` is off and the filter is
   off are left bare and unevaluated. A recipe the profession lists as not learned
   (`GetRecipeInfo().learned`) paints as "none": no pip, and dimmed under the filter, the same rule
   the chip's count uses. Otherwise `NS.Craft:Evaluate(recipeID)` (memoized) sets the pip: `×N`,
   `satisfied/total`, `+N`, or none; the row's decoration (our holder frame, pip and dim texture) is
   kept in a weak-keyed side table, never on the row.
+- **The row's parts.** The profit (`list.profit`) and the name's difficulty color (`list.diffColors`)
+  each need the pips too; the three are read once per repaint (`readParts`), never per row, and a name
+  gets the client's own color back when its switch goes off.
 - **Repaints.** `BAGS_CHANGED`, `KNOWN_CHANGED`, a `list.*` setting, a profile switch, the stand-up
   and the list's `OnShow` repaint the rows on screen (`ScrollBox:ForEachFrame`), one `rows`
   bracket. While the list is hidden only the chip is repainted; the rows wait for the `OnShow`.
@@ -171,8 +175,10 @@ and unregistered by the stand-down.
   `EllesmereUIDB.professionTabs = false`, `ellesmere` clears it, each only when it changes and only
   while available, then `StaticPopup_Show("TRADECRAFT_PROFESSION_RELOAD")` (Reload calls
   `ReloadUI`; Later keeps the session), then `RL:Repaint()`. `OnEnable` runs
-  `ProfessionChoice.Login()` (capture, then apply) and the profile reload runs `ProfileChanged()`
-  (chooser down quietly, the session's × forgotten, apply). `/tc probe` reads the profile's choice,
+  `ProfessionChoice.Login()` (capture, then `WriteBack()`), the profile reload runs `ProfileChanged()`
+  (chooser down quietly, the session's × forgotten, `WriteBack()`), and turning TradeCraft on runs
+  `WriteBack()`: the apply, and nothing while stood down, so a disabled TradeCraft never touches
+  EllesmereUI's option. `/tc probe` reads the profile's choice,
   the row mode, availability and Profession Tabs (forever-probes P16).
 
 ## The reagent badges (the plan's M4)
@@ -188,7 +194,8 @@ and unregistered by the stand-down.
   changed recipe is repainted once on the next frame, however many callbacks arrived. Both hook
   bodies run under pcall (an error goes to the `[Badges]` debug line). The stand-down unregisters the
   `AllocationsModified` callback (`Compat.OffAllocationsModified`, by owner) and the stand-up
-  registers it again (slash-commands-§7); the `Init` post-hook has no undo, so it stays and returns
+  registers it again (slash-commands-§7), and a form found while stood down waits for that stand-up
+  too (TC-40); the `Init` post-hook has no undo, so it stays and returns
   at once while stood down. The refresh hides every badge, walks the
   slot pool (`EnumerateActive`, pcall-guarded, as is each slot's `GetReagentSlotSchematic`), and on
   each Basic slot sets the badge from `NS.Classify:Primary(item)`: `Gathered · <sub>` (then
@@ -204,6 +211,8 @@ and unregistered by the stand-down.
   detail line reads "Loading sources…". `NS.MSG.FDB_LOADED` (the base, or ForeverDB_Full asked by the
   Recipe tree) repaints the recipe on screen, so prices and kinds follow the wider data, and a skin
   switch recolors every badge (`NS.SkinPaint`).
+- **Off.** `list.badges` off (the 2026-12-30 settings review, D-5) draws no badge and asks for no ForeverDB
+  load; the two buttons still follow the recipe. A write repaints at once (`RB.ApplySettings`).
 - **Detail line.** Hovering a badge shows its best source through LibKa0s-Tooltip-1.0: the vendor on
   the player's map nearest the player (`C_Map.GetPlayerMapPosition` against the vendor's spots), else the cheapest (name and zone, from `Spots` and `C_Map`); the top drop with
   its chance; the gathering node; the skinned creature; the container; or the recipe that makes it.
@@ -314,12 +323,11 @@ and unregistered by the stand-down.
   one) with its price source (vendor, or `AH`: Auctionator's scan, R8-TC1) as a small muted note and its price at the right in coins (`NS.TreeCard.Coins`, which is
   `NS.Format.Coins`: `Compat.CoinText`, else `NS.Format.Money`), priced by `NS.Prices.Unit` (the best vendor's price from
   ForeverDB through `Classify:BestVendor`, else Auctionator's `GetAuctionPriceByItemID` under the
-  caller id `TradeCraft`); then Reagents (the total, marked partial while a reagent is unpriced),
+  caller id `TradeCraft`); then Total (marked partial while a reagent is unpriced). **Profit / Loss**:
   Vendor sell price (`Compat.ItemSellPrice` x madeMin) and Auction price (net of the house's
-  `C.PRICES.AUCTION_CUT`), each sale with its profit after its value (per skill-up, profit / chance;
-  per craft without a chance or at gray), a loss in `sem.danger`, and a muted caption naming the
-  figure ("no skill-ups" at gray, "N reagents have no price" while partial, when the profit is
-  withheld); "No auction data" without Auctionator or a scan. Any other row draws
+  `C.PRICES.AUCTION_CUT`), each sale's profit per craft on a row of its own under it (Vendor profit,
+  Auction profit; a loss in `sem.danger`, no row while the total is partial); "No auction data"
+  without Auctionator or a scan. Any other row draws
   the reagent card: the icon header (`NS.RecipeCard.Reagent(node)`: the name, then (R8-TC2) the
   source with its price from `NS.Prices.SourceText`, whole in its kind's badge token (a crafted or
   unknown reagent's row note), then `held N · needed N` with the numbers in the Have column's
@@ -374,7 +382,7 @@ and unregistered by the stand-down.
   where it stands first (its `tree.point`), so its left edge stays; docked, the left edge is anchored
   to the host either way. The panes are laid out in the body's width (`Chrome:BodyWidth`: the folded
   pane is 328 px with PAD each side); unfolded, the column header spans the tree pane alone
-  (`Chrome:SetHeaderSpan`) and the right pane's fill, divider and hairline rise beside it to the top
+  (`Chrome:SetHeaderSpan`) and the right pane and its hairline rise beside it to the top
   of the body. Test mode's sample window is laid out unfolded and its fold mark writes nothing.
   Every `place()` reads the fold, so a `/reload` keeps it, and a profile
   switch, copy or reset (which re-place through `ApplySettings`) never touches the char store.
@@ -387,9 +395,10 @@ and unregistered by the stand-down.
   open one down.
 - **Opening with the host** (round 5). `tree.open` is a preference only the settings page and `/tc
   set` write. The window's own OnHide while the Professions window shows (the close mark, Escape,
-  `/tc hide`, the button, the side button) marks the visit closed (`closedVisit`); the follower's
-  OnHide clears it, so Escape in either order and the next show bring the tree back. A show the
-  player asks for clears it too. A hide an ancestor caused (UIParent hidden by Alt+Z or a cinematic,
+  `/tc hide`, the button, the side button) marks the visit closed (`closedVisit`) and writes
+  `char.treeOpen` false (round 5d), so the tree stays closed on later visits too, until a show the
+  player asks for undoes both. The follower's OnHide ends the visit and takes back a close made in
+  the same frame, so Escape, in either order, leaves the tree coming back. A hide an ancestor caused (UIParent hidden by Alt+Z or a cinematic,
   the window's own shown flag still set) marks nothing, nor do the follower's and the stand-down's
   hides and test mode's own show and hide. A refused open (stood down) moves neither the root nor
   the pin.
@@ -493,11 +502,12 @@ and unregistered by the stand-down.
   badge and the best spot in the kind's color ("Vendor · 60c · 2 sellers · Nearest: X, Zone", a
   gathered item as the recipe card's `NS.RecipeCard.Gathered` places it, "Crafted · Made by X"), read
   through `NS.Classify` only while ForeverDB is loaded, else "Sources: open the Recipe tree"; line 2
-  "Used in N of your recipes" (the known ones; no line for none). With Shift (`tooltip.shiftDetail`)
-  the badge, then every source under it. In combat only Crafted (the recipe table) and used-in, and
+  "Used in N of your recipes" (the known ones; no line for none). Each line has its own switch
+  (`tooltip.source`, `tooltip.usedIn`, both on by default; with both off there is no block). With Shift
+  (`tooltip.shiftDetail`, which needs the source line) the badge, then every source under it. In combat only Crafted (the recipe table) and used-in, and
   those only once the recipe index is built (warmed out of combat on the stand-up's next frame); an
   item with nothing to say gets no block. The lines are memoized per item, Shift, combat,
-  ForeverDB-loaded and Shift-detail setting (the client refills a hovered tooltip about five times a
+  ForeverDB-loaded, test mode and the Shift-detail and two line settings (the client refills a hovered tooltip about five times a
   second); the memo drops on `KNOWN_CHANGED`, `FDB_LOADED`, `ZONE_CHANGED_NEW_AREA` and the
   stand-down. One build ranks the vendors once. Each fill is one `tooltip` perf bracket (the block's
   Guard).
@@ -548,7 +558,7 @@ and unregistered by the stand-down.
   count), `TRACK_CHANGED`, a re-check and a repaint. `Progress(recipeID)` is
   `NS.TreeModel:Leaves(Build({ recipeID }, qty))`: one entry per leaf item (a satisfied node, an unlearned
   maker's node or one that does not expand), have and need summed. The list (the window redo's R4):
-  under the title band `TradeCraft - Tracker` (lock · settings · close), one header band per recipe
+  under the title band `TradeCraft - Tracker` (lock · minimize · settings · close), one header band per recipe
   (the chevron, "name", joined with "ready" once craftable, and "×N"; a plain left click folds that
   band alone, a modified click does nothing; session state, cleared when the recipe is untracked or
   tracked anew) and, while it is open, one row per leaf (the item's name, then a bar: the
@@ -560,7 +570,8 @@ and unregistered by the stand-down.
   nothing tracked) the re-check and repaint are one `tracker` perf bracket. Each tracked recipe's
   tree is built from the whole bags, so two tracked recipes sharing a mat each count the same stock
   (progress per recipe). The title band drags the list unless locked (the `tracker.locked` row, written
-  through `NS.SetByPath` by its lock mark); its close mark and `/tc track` put it away for the session.
+  through `NS.SetByPath` by its lock mark); its close mark and `/tc track` put it
+  away, remembered for this character (`char.trackerOpen`).
 
 ## The stand-down
 
@@ -568,11 +579,10 @@ and unregistered by the stand-down.
 (`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
 off, its pass dropped, every recipe-row decoration and the chip hidden and the row initializer
 unregistered, every reagent badge and the two schematic buttons hidden and the `AllocationsModified`
-callback unregistered, the docked tree and its tab hidden and its EventRegistry callback
+callback unregistered, the docked tree and its side button hidden and its EventRegistry callback
 unregistered, a pending tree load and the card's item waits dropped, the waypoint arrow suspended, the tooltip block's
-regions released, the shopping window closed, the tracker hidden and its toast cleared), the two
-Recipe tree and the
-mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
+regions released, the shopping window closed, the tracker hidden and its toast cleared), the
+Recipe tree and the mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and
 every bus target stood down. Up: the bus targets back, the events re-registered from current state,
 every `NS.STAND_UP` step, then the window and the bar re-applied from current settings.
 
@@ -590,12 +600,15 @@ holdings are split by location and weighed through the player's *Locations* list
 live bar: the 2026-12-26 re-look's TS-1; with it off the bags-only sample, the away mats gone), each reagent row's card reads `NS.TestMode.ReagentLists(itemID)` (that reagent's own
 sample lists), the tracker shows `NS.TestMode.Tracked()` (Bronze Tube x3: Tin Ore, Weak Flux, Copper
 Ore) under a strip on its top edge whether or not anything is tracked, and the *Ready to craft* toast
-previews once (`Toast:Preview`, its line led by the test marker; the payload carries the sample's skill,
+previews once (`Toast:Preview`, its line led by the test marker; a left drag places it, `tracker.toastPoint`; the payload carries the sample's skill,
 120, read in place of the player's, so the card draws Yellow and a 70% skill-up on a character without
 Engineering: the 2026-12-26 re-look's TS-2); the recipe card's sample carries a Taught by row of three
-of the game's own engineering trainers, read from no live source and with no waypoint (TradeCraft#8), and the
+of the game's own engineering trainers, read from no live source and with no waypoint (TradeCraft#8), its
+Used in rows under Bronze Bar and Weak Flux say Not learned too (the 2026-12-30 re-look's TS-1), and the
 sample bar's header switch flips the sample with no data addon (TradeCraft#7); the shopping window opens (if it was
-closed) on `NS.TestMode.ShopRows()` under its strip, Buy, Later and its row controls inert; the
+closed) on `NS.TestMode.ShopRows()` under its strip (Weak Flux at 6c, Rune Thread at 12g 34s 56c, the
+widest price the Price column is sized for, and Coarse Thread *not sold here*: the 2026-12-31 re-look's
+TS-1), Buy, Later and its row controls inert; the
 waypoint arrow shows the library's sample (`NS.Waypoint:ShowSample`) under the arrow's own strip (`sampleStrip`),
 only while the resolved provider is TradeCraft's arrow (Chat only, and TomTom while TomTom is loaded,
 draw no sample, even on an arrow already built: the 2026-12-16 re-look's TS-4);
@@ -682,7 +695,7 @@ own render path.
   from `bar.grow`, `bar.wrapAfter` and `bar.wrapGrow`, inside `bar.padding`) or `NS.MatsBarGrid` (one
   row per category, sorted by `bar.gridSort`; columns while the bar grows up or down), every slot
   drawn by `NS.MatsBarSlot` in the macro-bar look (v0.2.0's M7: the icon's HUD edge, the count and the
-  label in the HUD face on an overlay over that edge), as the Look tab sets it (the window redo's R5:
+  label in the HUD face on an overlay over that edge), as the Look and Counts and names tabs set it (the window redo's R5:
   the zoom, the count's corner, the label's side, text, size and accent, and a quality or category
   edge of ours over the library's), and the backdrop from the backdrop and border rows (the skin's
   `bar.bg` and `bar.border` while each color's `<color>FromSkin` companion is on; the edge as
@@ -713,7 +726,7 @@ own render path.
   on another category than the open one does not hold the open flyout, which closes after its grace.
   A slot's click
   opens the Recipe tree's mat view on it (`NS.RecipeTree.ShowUsedIn(item)`, round 3 R4), Shift+click inserts its chat link, Alt+click adds it
-  to `bar.hidden` (through the seam, taking it off Always show; the Mats bar page's Never show list
+  to `bar.hidden` (through the seam, taking it off Always show; the Mats Bar page's Never show list
   removes it). A right-click opens a LibKa0s-Widgets ContextMenu at the pointer
   (`NS.MatsBarSlot.MenuRows`): on an item slot Move to category (`NS.MatsBarItems.SetCategory`),
   Always show, Never show and Open the shopping list (`NS.ShoppingWindow.Toggle`); on a category

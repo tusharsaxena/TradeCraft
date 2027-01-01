@@ -7,8 +7,10 @@ local _, NS = ...
 --
 --   M.bool / M.pick / M.slider / M.map   a row of that kind, added to the list M.Collect is filling
 --   M.color(path, default, ...)          a color swatch storing { r, g, b, a } (its skin companion is a bool row)
+--                                        bool, pick, slider and color stamp the row's default line themselves
 --   M.add(row)                           a row built by hand
 --   M.with(base, fields)                 a copy of `base` with `fields` over it (shared group fields)
+--   M.told(base, words, tail, ...)       `base` for a row whose tooltip is `words`, its default, then the tails
 --   M.unless(path, want)                 the library's `disabledIf` predicate: dimmed while `path` is not `want`
 --   M.choices{ v1, label1, ... }         a dropdown's ordered { value, text } list
 --   M.wholeIn(lo, hi), M.isColor         checks
@@ -78,6 +80,19 @@ local function with(base, fields)
     return out
 end
 
+-- The tooltip of a row with tails (options-ui-§21, §32): its words, the library's default sentence
+-- right after them (`defaultAfter`, LibKa0s#168), then each tail ("Needs ..."). With a tail it is a function
+-- (LibKa0s#133), so the words stay an enUS key.
+local function told(base, words, ...)
+    local tails = { ... }
+    if #tails == 0 then return with(base, { defaultAfter = words, tooltip = words }) end
+    return with(base, { defaultAfter = words, tooltip = function()
+        local text = words
+        for _, tail in ipairs(tails) do text = NS.L["%s %s"]:format(text, tail) end
+        return text
+    end })
+end
+
 -- ── the row makers ──────────────────────────────────────────────────────────────────────────
 
 -- The list a maker adds to: the one M.Collect is filling.
@@ -88,8 +103,11 @@ local function add(row)
     return row
 end
 
+-- Every row says its default (options-ui-§32): the library puts "Default: <value>." right after the words
+-- stamped here, worked out from the row at each hover, so no value is typed into a tooltip.
 local function extend(row, extra)
     for k, v in pairs(extra or {}) do row[k] = v end
+    if row.defaultAfter == nil and type(row.tooltip) == "string" then row.defaultAfter = row.tooltip end
     return add(row)
 end
 
@@ -123,7 +141,7 @@ end
 
 Settings.RowMakers = {
     add = add, bool = bool, pick = pick, slider = slider, map = map, color = color,
-    with = with, unless = unless, choices = choices, wholeIn = wholeIn, isColor = isColor,
+    with = with, told = told, unless = unless, choices = choices, wholeIn = wholeIn, isColor = isColor,
     Collect = function(fn)
         local out, saved = {}, into
         into = out

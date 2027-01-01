@@ -62,6 +62,22 @@ local function num(v)
     return v and v > 0 and math.floor(v) or 0
 end
 
+-- `fn(...)` under pcall, answering as pcall does; an error is traced once per different text, so a
+-- data addon that raises on every read writes one line per function.
+local function try(source, name, fn, ...)
+    local ok, a, b = pcall(fn, ...)
+    if not ok and NS.State.debug then
+        NS.DebugOnce(source .. name .. NS.SafeToString(a), "Holdings", "%s %s failed: %s", source, name, a)
+    end
+    return ok, a, b
+end
+
+-- Which addon counts the bank and the alts: at the stand-up (held until logging is on) and on a change.
+local function noteSource(source)
+    if source then return NS.DebugAtEnable("Holdings", "counting with %s", source) end
+    NS.DebugAtEnable("Holdings", "no source: the bags alone count")
+end
+
 -- The source as it stands, with no side effect.
 local function current()
     if NS.Compat.LootHistoryAPI() then return "loothistory" end
@@ -79,6 +95,7 @@ function H:Source()
         if source and not hooked[source] then H:Hook() end
         if source ~= lastSource then
             lastSource = source
+            noteSource(source)
             H:Changed()
         end
     end
@@ -100,11 +117,11 @@ end
 
 -- Loot History: this character's bank, the others' bags + bank + mail; the warband never.
 local function fromLootHistory(api, itemID)
-    local ok, _, per = pcall(api.ItemCount, itemID)
+    local ok, _, per = try("loothistory", "ItemCount", api.ItemCount, itemID)
     if not ok or type(per) ~= "table" then return 0, 0 end
     local bank, alts = 0, 0
     for holder, cs in pairs(per) do
-        local okInfo, info = pcall(api.HolderInfo, holder)
+        local okInfo, info = try("loothistory", "HolderInfo", api.HolderInfo, holder)
         -- an unreadable holder is skipped: it may be the current character, already in the bags
         if okInfo and type(info) == "table" and type(cs) == "table" and not info.isWarband then
             if info.isCurrent then
@@ -120,9 +137,9 @@ end
 -- Syndicator: the same split over its characters list (the connected realms), its guilds and
 -- warband ignored.
 local function fromSyndicator(api, itemID)
-    local ok, info = pcall(api.GetInventoryInfoByItemID, itemID, true, false)
+    local ok, info = try("syndicator", "GetInventoryInfoByItemID", api.GetInventoryInfoByItemID, itemID, true, false)
     if not ok or type(info) ~= "table" or type(info.characters) ~= "table" then return 0, 0 end
-    local okMe, me = pcall(api.GetCurrentCharacter)
+    local okMe, me = try("syndicator", "GetCurrentCharacter", api.GetCurrentCharacter)
     -- no current character, no split: every character would count as an alt, the bags twice
     if not okMe or type(me) ~= "string" then return 0, 0 end
     local bank, alts = 0, 0
@@ -193,9 +210,9 @@ local ALT = { bags = "altBags", bank = "altBank", mail = "altMail", auctions = "
 -- One Loot History holder's items into `out`; the warband and an unreadable holder (it may be the
 -- current character) add nothing.
 local function addLootHistoryHolder(out, api, holder)
-    local okInfo, info = pcall(api.HolderInfo, holder)
+    local okInfo, info = try("loothistory", "HolderInfo", api.HolderInfo, holder)
     if not okInfo or type(info) ~= "table" or info.isWarband then return end
-    local okH, h = pcall(api.Holdings, holder)
+    local okH, h = try("loothistory", "Holdings", api.Holdings, holder)
     if not okH or type(h) ~= "table" or type(h.items) ~= "table" then return end
     local keys = info.isCurrent and CURRENT or ALT
     for id, row in pairs(h.items) do
@@ -225,7 +242,7 @@ end
 -- bags / bank / mail / auctions counted, equipped and tabs never). nil when it cannot enumerate.
 local function accountFromLootHistory(api)
     if not lootHistoryLists(api) then return nil end
-    local ok, holders = pcall(api.Holders)
+    local ok, holders = try("loothistory", "Holders", api.Holders)
     if not ok or type(holders) ~= "table" then return nil end
     local out = {}
     for _, holder in ipairs(holders) do addLootHistoryHolder(out, api, holder) end
@@ -250,7 +267,7 @@ end
 -- A Syndicator character's data, or nil for one that raises, answers no table or was hidden by the
 -- player in Syndicator.
 local function syndicatorCharacter(api, name)
-    local ok, ch = pcall(api.GetByCharacterFullName, name)
+    local ok, ch = try("syndicator", "GetByCharacterFullName", api.GetByCharacterFullName, name)
     if not ok or type(ch) ~= "table" then return nil end
     if type(ch.details) == "table" and ch.details.hidden then return nil end
     return ch
@@ -261,8 +278,8 @@ end
 -- counted twice). A character the player hid in Syndicator is skipped. nil when it cannot enumerate.
 local function accountFromSyndicator(api)
     if not syndicatorLists(api) then return nil end
-    local okMe, me = pcall(api.GetCurrentCharacter)
-    local ok, names = pcall(api.GetAllCharacters)
+    local okMe, me = try("syndicator", "GetCurrentCharacter", api.GetCurrentCharacter)
+    local ok, names = try("syndicator", "GetAllCharacters", api.GetAllCharacters)
     if not okMe or type(me) ~= "string" or not ok or type(names) ~= "table" then return nil end
     local out = {}
     for _, name in ipairs(names) do
@@ -404,6 +421,7 @@ NS.STAND_UP = NS.STAND_UP or {}
 NS.STAND_UP[#NS.STAND_UP + 1] = function()
     H:Hook()
     lastSource = current()   -- this bump covers it: the first read arms no second one
+    noteSource(lastSource)
     generation = generation + 1
     cache, cacheKey = {}, nil
 end

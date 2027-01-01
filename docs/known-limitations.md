@@ -8,9 +8,9 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   on WoW Forever, [forever-quirks.md](forever-quirks.md)); the bank is not scanned. A locked bar with
   nothing to show hides, except under Bar shows Only my Always show list with that list empty, where
   it shows a hint line instead, and while its header's switch is on Character and Account can be
-  picked, where the header stays up alone so the switch can go back. Under Icons grow Auto the flyout opens up or down by the screen half
+  picked, where the header stays up alone so the switch can go back. Under Flyout growth direction Auto the flyout opens up or down by the screen half
   its button sits in (sideways on a bar growing up or down), not by measured room; a fixed direction
-  is set on the Layout tab. Column holds up to (6) and Then rows of (4) set its shape, the biggest
+  is set on the Layout tab. Maximum items in one column (6) and Items per row after that (4) set its shape, the biggest
   stack next to the button. It is clamped to the screen (a long category near a screen edge is
   pushed back on screen rather than reopened the other way).
 - The mats bar's header (TradeCraft#7) sits on top whichever way the bar grows, and a flyout has none.
@@ -20,8 +20,8 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   bar's top row stands over the header, so it sits a header's height further from its button, and closes
   no sooner than 0.3 s after the pointer leaves; one opening up from a lower row, or pushed back on
   screen at the top edge, can still cover the switch.
-- The mats bar's grid never wraps (Buttons before wrap and Wrap grows are hidden under it) and does
-  not mirror: Bar grows Left lays it as Right, and Up as Down; it takes only whether the bar runs
+- The mats bar's grid never wraps (Buttons before wrap and Wrap growth direction are hidden under it) and does
+  not mirror: Growth direction Left lays it as Right, and Up as Down; it takes only whether the bar runs
   across or down (the window redo's R5).
 - The mats bar's item quality (Slot border color Item quality, the flyout's By quality sort) reads
   `C_Item.GetItemQualityByID`, else `C_Item.GetItemInfo`'s third answer, and its color
@@ -35,7 +35,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The mats bar's own categories (the window redo's R6) take the Other family's accent and keep their
   full name under Label text Short name; at most 12, each up to 24 letters. An Always show item's
   count is the bags' alone, so a mat in the bank still reads 0, grayed.
-- The Mats bar page's When the bar shows (`bar.show`, Mats bar > General > Visibility) and General
+- The Mats Bar page's When the bar shows (`bar.show`, Mats Bar > General > Visibility) and General
   visibility on the General page > Master controls both apply: a bar set to out of combat only or on
   hover still follows the Master row, and Out of combat only under a Master Only in combat never shows
   the bar. Folding one into the other is a schema reshape that
@@ -43,8 +43,8 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - The Recipe tree's root band selects on a plain click (the recipe card comes back) and folds only
   on its chevron; a crafted reagent's band folds on a plain click. That narrows the design's "a click
   anywhere on the band folds" for the root alone, pending the owner's ruling (the window redo's R1).
-- The tracker is 310 px wide, not the mockup's 270, so its centered title clears the lock, settings
-  and close marks; the settings mark stays pending the owner's ruling (the window redo's R4).
+- The tracker is 310 px wide, not the mockup's 270, its title fitted left of the lock, minimize,
+  settings and close marks; the settings mark stays pending the owner's ruling (the window redo's R4).
 - The bank and alts count only with Ka0s Loot History (recommended) or Syndicator installed; without
   either, counts are the bags alone. TradeCraft captures nothing itself (issues #1, #3). Loot History
   names a character without its realm on WoW Forever, so every character it knows counts; Syndicator
@@ -123,7 +123,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   difficulty dot and a 34 px chance column in the 50 px it keeps at the row's right. The two cannot
   both style a row, so the player picks one per profile (R9-TC4, `profession.owner`): a chooser opens
   the first time the Professions window does while EllesmereUI could restyle it (not at login, never
-  in combat), and the Recipe list page's **Profession window** row changes it later.
+  in combat), and the Recipe List page's **Profession window** row changes it later.
   **TradeCraft** turns EllesmereUI's **Profession Tabs** option off (`EllesmereUIDB.professionTabs`,
   account-wide: its recipe icons, skill-up chance, SKILL UP panel, profession tabs and its Most
   profitable and Unlearned lists go with it) and needs a reload, since EllesmereUI reads it when it
@@ -131,14 +131,15 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   name color or owned hint); the row tooltip (with profit), the Have mats chip and dim, the row menu
   entries, the reagent badges and buttons, the Recipe tree, the shopping list and the tracker stay.
   The option is account-wide and the choice per profile, so each login and profile change writes
-  the profile's choice back and offers a reload when it changed it. Until that reload, and while a
+  the profile's choice back and offers a reload when it changed it; while TradeCraft is disabled it
+  writes nothing, and enabling it applies the choice. Until that reload, and while a
   profile has not answered, TradeCraft steps aside as R9-TC3 did: no profit on the row and the pip at
   the row's right, 51 px in (a pip wider than 18 px can reach the end of a name EllesmereUI cut to
   its room). Closing the chooser with × asks again at the next session's first open. TradeCraft never
   writes EllesmereUI's Professions card (`reskinProfessions`); at Blizz Default nothing is asked. The
   chooser's EllesmereUI preview is TradeCraft's imitation of `DecorateRow`, not EllesmereUI's frames.
   The docked Recipe tree beside EllesmereUI's side lists is unverified. Smoke rows ROWS-22..23 and
-  CHOOSE-1..8. SkillUpForever's own placement is unchanged (ROWS-4).
+  CHOOSE-1..10. SkillUpForever's own placement is unchanged (ROWS-4).
 - The **SKILL UP** panel under the recipe in the details pane (the chance of a skill point with the
   orange / yellow / green / gray breakpoints) is EllesmereUI's, not TradeCraft's; TradeCraft's skill
   bar is on the Recipe tree's card and in the recipe row's tooltip.
@@ -163,7 +164,7 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   `C.SKILL_THRESHOLD_FIELDS` is filled (smoke row CARD-1); the bar and the chance hide only for a
   recipe neither knows. The player's skill is read for the recipe's own profession: without
   `C_TradeSkillUI.GetProfessionInfoByRecipeID` (unverified on WoW Forever) a recipe of a profession
-  that is not open shows no bar or chance, and its profit reads per craft. The bar's four bands
+  that is not open shows no bar or chance. The bar's four bands
   (the window redo's R2) are plain textures, not LibKa0s's W.Bar (its segments shade one hue).
 - LibKa0s-Recipes-1.0's `min` is the recipe's MinSkillLineRank, not the rank its orange band starts
   at: it is 1 for 2,475 of the 2,491 recipes with thresholds. So for nearly every recipe the bar's
@@ -206,18 +207,18 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
   (`tests/perf.lua`: `treeRefreshOff` 62 to 118 per iteration, `treeBuild4Off` 78 to 120; record
   `docs/automated-tests/20261205-144629/`). A counting pass traced most of it to work redone on every
   `RecipeTree.Refresh` though nothing changed: about 98 `GetLocale` calls (62 before the round) from
-  LibKa0s Skin's font resolution (`libs/LibKa0s/Skin.lua:770`) for every font set on a repaint, and
+  `LibKa0s-Skin-1.0`'s font resolution (`faceRefused`) for every font set on a repaint, and
   about 20 `CreateColor` calls (none before) from `NS.Compat.SetGradient` re-applying the skill bar's
-  gloss (`modules/TreeCardBar.lua:86`). The caching has not landed (checked 2026-12-13): the bar
+  gloss (`graded` in `modules/TreeCardBar.lua`). The caching has not landed (checked 2026-12-13): the bar
   still repaints its gloss for every new card model, and the font resolution still reads `GetLocale`
-  for every font it sets. The last record, `docs/automated-tests/20261210-234344/`, has
-  `treeRefreshOff` at 108 and `treeBuild4Off` at 90 calls per iteration. The fix is still open: paint
+  for every font it sets. In the record `docs/automated-tests/20270101-035944/`,
+  `treeRefreshOff` is at 108 and `treeBuild4Off` at 90 calls per iteration. The fix is still open: paint
   the bar's gloss and the icon header and card list fonts when built and on a skin switch (the
   `NS.SkinPaint` path), or cache the resolved font per skin and size, then profile `treeRefresh` and
   `treeBuild4` again.
 - A mining vein ForeverDB does not file as a node, and outside LibKa0s-Recipes-1.0's node list, is recognized by its name (Vein, Deposit,
   Obsidian Chunk; `Recipes.GatherKind`, LibKa0s#144), so another object with such a name would read as
   one, and its row shows no required skill.
-- Part of the client is unchecked: 184 of the 246 smoke checks have passed in game (owner, WoW
-  Forever, 2026-12-07 to 2026-12-25, counted 2026-12-25) and the other 62 are pending
+- Part of the client is unchecked: 225 of the 289 smoke checks have passed in game (owner, WoW
+  Forever, counted 2027-01-01) and the other 64 are pending
   ([smoke-tests.md](smoke-tests.md)).

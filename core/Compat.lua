@@ -159,7 +159,6 @@ local function plainBool(v)
     if Compat.IsSecret(v) then return false end
     return v == true
 end
-Compat.PlainBool = plainBool
 
 --- A font string's drawn width as a plain number: GetUnboundedStringWidth where the client has it
 --- (GetStringWidth with `bounded`, the width cut to the string's box), nil when it has no measure or
@@ -335,7 +334,7 @@ end
 
 -- ── the SchematicForm (the plan's M4) ────────────────────────────────────────────────────────
 
---- `frame[key]`, read under pcall (client-quirks §4: a read that raises is treated as forbidden),
+--- `frame[key]`, read under pcall (client-quirks-§4: a read that raises is treated as forbidden),
 --- or nil.
 --- @return any
 function Compat.Field(frame, key)

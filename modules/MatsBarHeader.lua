@@ -20,7 +20,8 @@ local addonName, NS = ...
 -- Test mode's sample needs no data addon, so there the switch follows bar.account alone.
 --
 -- THE FIT. The two icons keep the strip's right end; the title goes when the bar is too narrow for both,
--- and the bar is never narrower than the icons (MH.MinWidth). Each side's tooltip is titled with its word.
+-- and the bar is never narrower than the icons (MH.MinWidth). Each side's tooltip is titled with its word
+-- and opens centered above its icon.
 --
 -- THE LOOK is the skin's: S.TitleBar's fill with a S.Divider under it, the sides through S.Button (the
 -- lit one its primary), each icon in its button's label color, and the title in the HUD face (S.HudFont,
@@ -112,7 +113,7 @@ end
 local function showTip(b)
     hovered = b
     if not (Tip and type(Tip.ShowLines) == "function") then return end
-    Tip.ShowLines(b, b.word, { tipBody(b.side) }, "body", { skin = addonName, group = NS.MatsBar.Frame() })
+    Tip.ShowLines(b, b.word, { tipBody(b.side) }, "chrome", { skin = addonName })   -- the bar's title bar
 end
 
 local function hideTip(b)

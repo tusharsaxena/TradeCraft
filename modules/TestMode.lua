@@ -168,7 +168,7 @@ local function dress(node)
     node.name = NS.Compat.ItemName(node.itemID) or node.english
     node.icon = NS.Compat.ItemIcon(node.itemID) or NS.TreeModel.PLACEHOLDER_ICON
     if node.kind == "gathered" then node.note = L["Gathered · %s"]:format(NS.Format.SubLabel(node.sub)) end
-    if node.kind == "vendor" then node.note = L["Vendor · %s"]:format(NS.Format.Money(node.price or 0)) end
+    if node.kind == "vendor" then node.note = L["Vendor · %s"]:format(NS.Format.Coins(node.price or 0)) end
     if node.kind == "crafted" then node.note = L["Made by %s"]:format(node.maker) end
     for _, ch in ipairs(node.children or {}) do dress(ch) end
     return node
@@ -184,7 +184,7 @@ end
 --- 3 to buy at 2c each.
 --- @return string
 function TMODE.TreeStatus()
-    return L["%s · %s"]:format(L["To gather: %d"]:format(1), L["To buy: %d (%s)"]:format(3, NS.Format.Money(6)))
+    return L["%s · %s"]:format(L["To gather: %d"]:format(1), L["To buy: %d (%s)"]:format(3, NS.Format.Coins(6)))
 end
 
 -- ── the recipe card ──────────────────────────────────────────────────────────────────────────
@@ -251,7 +251,8 @@ end
 -- Copper Ore's drop and two veins, Tin Ore's vein, each bar's smelt, and the recipes each item really
 -- goes into (LibKa0s-Recipes-1.0's Forever table: Smelt Copper takes Copper Ore, Smelt Bronze Copper
 -- and Tin Bar, Rough Copper Bomb Copper Bar, Bronze Tube Bronze Bar and Weak Flux). Weak Flux has no
--- source row: its vendor cannot be checked offline, so its card says no source is recorded. The
+-- source row: its vendor cannot be checked offline, so its card says no source is recorded. Bronze Tube,
+-- the sample recipe, is not learned here either, as its own card says (docs/test-sim/2026-12-30/ TS-1). The
 -- creature, the nodes, the zones and the recipes are game content; every chance and count is INVENTED.
 -- A zone is the client's map name by uiMapID (TS-13; localization-§4), its English name the fallback
 -- until the map is read (docs/smoke-tests.md LOC-1 reads them in game). No row carries a source
@@ -273,8 +274,8 @@ local LISTS = {
     [3576] = { english = "Tin Bar", crafted = { { 3304, "Smelt Tin" } },
                used = { { 2659, 2841, "Smelt Bronze", 1, true, 0 } } },
     [2841] = { english = "Bronze Bar", crafted = { { 2659, "Smelt Bronze" } },
-               used = { { 3938, 4371, "Bronze Tube", 2, true, 0 } } },
-    [2880] = { english = "Weak Flux", used = { { 3938, 4371, "Bronze Tube", 1, true, 0 } } },
+               used = { { 3938, 4371, "Bronze Tube", 2, false } } },
+    [2880] = { english = "Weak Flux", used = { { 3938, 4371, "Bronze Tube", 1, false } } },
 }
 
 local function sampleRows(list, kind)
@@ -343,10 +344,15 @@ end
 -- ── the shopping window ──────────────────────────────────────────────────────────────────────
 
 -- The shopping window's sample (the test-sim re-look's TS-5), in its own row shape (NS.ShoppingWindow's
--- entries): the tree sample's vendor leaf, Weak Flux x3 at 2c each for Bronze Tube, sold and ticked.
--- The price is the mockup's, INVENTED; the row carries no merchant slot, so nothing can be bought.
+-- entries), laid as the live list is, the sold rows first: the tree sample's vendor leaf, Weak Flux x3
+-- at 2c each for Bronze Tube; Rune Thread x24 for Runecloth Bag, 12g 34s 56c, the three coins the Price
+-- column is sized for (C.SHOP_WINDOW.COL_PRICE); and Coarse Thread x4 for Fine Leather Boots, a row the
+-- vendor does not sell (docs/test-sim/2026-12-31/ TS-1). The items and the recipes that take them are
+-- game content; the prices are INVENTED. No row carries a merchant slot, so nothing can be bought.
 local SHOP = {
     { itemID = 2880, n = 3, need = 3, gross = 3, sold = true, checked = true, price = 2, ["for"] = { 3938 } },
+    { itemID = 14341, n = 24, need = 24, gross = 24, sold = true, checked = true, price = 5144, ["for"] = { 18405 } },
+    { itemID = 2320, n = 4, need = 4, gross = 4, sold = false, checked = false, ["for"] = { 2158 } },
 }
 
 --- The shopping window's sample rows (a fresh copy each call).
@@ -399,22 +405,28 @@ local function firstLine(s)
     elseif s.kind == "crafted" then
         return L["%s · %s"]:format(L["Crafted"], L["Made by %s"]:format(s.maker)), "tc.badgeCrafted"
     end
-    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Money(s.price)), s.sellers)
+    local badge = L["%s · %d sellers"]:format(L["Vendor · %s"]:format(NS.Format.Coins(s.price)), s.sellers)
     return L["%s · %s"]:format(badge, L["Nearest: %s, %s"]:format(s.vendor, s.zone)), "tc.badgeVendor"
 end
 
 --- The tooltip block's sample lines for `itemID`, in NS.Tooltip.Lines' row shape ({ text, token,
 --- kind }), or nil for an item with no sample: the test marker (preview-mode: the block says it is
---- sample data), then the live block's two lines.
+--- sample data), then the live block's two lines, each unless its argument is false (`tooltip.source` and
+--- `tooltip.usedIn`).
 --- @param itemID number
+--- @param source boolean|nil
+--- @param usedIn boolean|nil
 --- @return table|nil
-function TMODE.TooltipLines(itemID)
+function TMODE.TooltipLines(itemID, source, usedIn)
     local s = TOOLTIP[itemID]
     if not s then return nil end
-    local text, token = firstLine(s)
-    return {
-        { text = L["Test mode: sample data"], token = "gtip.muted", role = "note" },
-        { text = text, token = token, kind = s.kind },
-        { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" },
-    }
+    local lines = { { text = L["Test mode: sample data"], token = "gtip.muted", role = "note" } }
+    if source ~= false then
+        local text, token = firstLine(s)
+        lines[#lines + 1] = { text = text, token = token, kind = s.kind }
+    end
+    if usedIn ~= false then
+        lines[#lines + 1] = { text = L["Used in %d of your recipes"]:format(s.usedIn), token = "gtip.body" }
+    end
+    return lines
 end

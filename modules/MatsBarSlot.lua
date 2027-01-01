@@ -265,7 +265,7 @@ end
 
 -- The bar border as S.BarBorder answers it (skinning-§6: style, show and size through the reader,
 -- never the stored toggle ahead of it): a thickness of 0 follows the skin's border, and a skin with a
--- real style draws it whatever Bar border says; under None, or at a set thickness, the stored toggle
+-- real style draws it whatever Show bar border says; under None, or at a set thickness, the stored toggle
 -- and thickness. Read from `rows` (the bar's or the flyout's own). Answers show, then the edge file
 -- and size to draw.
 local function borderSpec(f, rows)
@@ -282,8 +282,8 @@ local function borderSpec(f, rows)
     return show, WHITE, pixels(f, size)
 end
 
---- True while a skin's real border style wins over Bar border (or, with `fly`, over the flyout's own
---- Flyout border): its thickness is 0 (the skin's) and the skin states a style other than None (the
+--- True while a skin's real border style wins over Show bar border (or, with `fly`, over the flyout's own
+--- Show flyout border): its thickness is 0 (the skin's) and the skin states a style other than None (the
 --- settings page dims the toggle and shows it ticked).
 --- @param fly boolean|nil the flyout's own rows (ML-03), not the bar's
 --- @return boolean

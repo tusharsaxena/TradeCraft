@@ -17,7 +17,7 @@ second, used-in tree window and the moves between the trees (retired in round 3)
 and [docs/superpowers/plans/2026-12-04-tradecraft-v0.2.0.md](superpowers/plans/2026-12-04-tradecraft-v0.2.0.md).
 The window redo after v0.2.0 (the Recipe tree at one width with Character Ledger header bands, a go
 column and the shop mark; the card in ItemTree's layout; no TradeCraft block on our own surfaces and
-two lines elsewhere; the tracker as a Ka0s HUD; the mats bar's Layout, Look, Items and Order tabs,
+two lines elsewhere; the tracker as a Ka0s HUD; the mats bar's Layout, Look, Counts and names, Items and Order tabs,
 its item resolver and its right-click menus) is
 [docs/superpowers/specs/2026-12-04-tradecraft-window-redo-design.md](superpowers/specs/2026-12-04-tradecraft-window-redo-design.md)
 and [docs/superpowers/plans/2026-12-04-tradecraft-window-redo.md](superpowers/plans/2026-12-04-tradecraft-window-redo.md).
@@ -91,22 +91,22 @@ Every surface the two designs name ships, in five layers:
   UIParent with two placements: docked beside the Professions window's right edge (past other
   addons' side tabs, following the window through a follower frame of ours) or floating. Its
   `Recipe tree ›` button opens and closes it; since round 5 it docks with every show of the
-  Professions window while `tree.open` (a drawn preference) holds, and a close hides it for that
-  visit only. The Professions window carries the tree's own side tab while it shows, made from the
+  Professions window while `tree.open` (a drawn preference) holds, unless the player left it closed
+  (`char.treeOpen`, round 5d). The Professions window carries the tree's own side tab while it shows, made from the
   client's `LargeSideTabButtonTemplate` (`Ability_Repair`, checked while the tree shows, a click
   toggles it) in the column of side tabs on the window's right edge, in the first slot no other
   addon's tab takes (`NS.TreeReopen`; its host look is an accepted deviation below); dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
-  `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, fold, dock, lock,
-  settings and close; the fold mark folds the right pane away to the 342 px tree pane alone,
+  `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, track, fold, dock, lock,
+  minimize (only while it floats), settings and close; the fold mark folds the right pane away to the 342 px tree pane alone,
   remembered per character in `char.treeFolded`; the right pane sits on the window's own fill, as the
-  tree pane does, behind a black divider and a hairline, round 4), the column header, Character
+  tree pane does, behind a 1 px hairline, round 4), the column header, Character
   Ledger-style header bands for the recipe and its crafted reagents, striped rows with tooltips, a
   neutral hover and a gold selection with a left edge (`NS.TreeRows`, round 4; the go column went), an
   action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
   `NS.TreeCard` over the pure `NS.RecipeCard`, laid out as ItemTree's tooltip by the window redo's R2:
-  a gold title, gold section heads 12 px apart, right-aligned values in coins): the recipe row shows
+  a gold title, gold section heads 8 px apart, right-aligned values in coins): the recipe row shows
   the recipe card (craft counts, the four-band skill bar with its thresholds under it,
   `NS.TreeCardBar`, the skill-up chance in its band's color, where each gathered
   reagent comes from,
@@ -128,7 +128,7 @@ Every surface the two designs name ships, in five layers:
   `settings/LocationList.lua`; the account-wide design of 2026-12-24); a header over either layout
   switches between the bags and the account (`NS.MatsBarHeader`, TradeCraft#7); deciding what shows and where through one resolver
   (`NS.MatsBarItems`: Always show, Never show, category moves and the player's own categories, the
-  window redo's R6), laid out and painted by the Mats bar page's General, Layout and Look tabs (R5; the General tab
+  window redo's R6), laid out and painted by the Mats Bar page's General, Layout, Look and Counts and names tabs (R5; the General tab
   since the settings rework, `docs/settings-rework/2026-12-09/`), and draws one button per category with a flyout
   (`NS.MatsBarBar`) or one row per category (`NS.MatsBarGrid`), every slot in ConsumableMaster's
   macro-bar look from the skin's HUD tokens (`NS.MatsBarSlot`, v0.2.0's M7) and its tooltip the
@@ -160,7 +160,7 @@ layer, the AceAddon entry with the event dispatcher and test mode (`core/TradeCr
 store (`core/Database.lua`); `defaults/` holds the defaults tree and the generated mat-category
 seed; `modules/` holds the data core (counts, bank and alt holdings, known recipes, recipe facts,
 craftability, classification), the recipe list's pips and Have mats filter, the reagent source badges, test mode's samples, the Recipe tree (model, view, its one window, the card and a row's moves), who teaches a recipe, the mats bar and its header, the item tooltip's block, the
-shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table, the panel's pages and the Mats bar page's Locations drag list (`settings/LocationList.lua`).
+shopping list and its window, the tracker, the probe and the diagnostics sections; `settings/` the schema, the slash table, the panel's pages and the Mats Bar page's Locations drag list (`settings/LocationList.lua`).
 
 **Library surfaces taken over (IR-R-TradeCraft, LibKa0s v1.138.0).** Every icon's art is cropped by
 LibKa0s-Core-1.0's `ICON_CROP` (0.08) through `core/CoreSetup.lua`'s seam (`NS.CropIcon`,
@@ -169,7 +169,7 @@ seam and the tree chrome sets texture coordinates. The waypoint provider list, i
 and its TomTom call are LibKa0s-WaypointArrow-1.0's (LibKa0s#141; `core/Compat.lua` no longer reads
 TomTom). The item tooltip block's colors come from LibKa0s-TooltipBlock-1.0's line roles (#142). The
 stand-down withdraws a pending ForeverDB load and Full's `"failed"` is the library's (#155). The
-tooltip's idle warm builds the recipe index stepped (#158). The Mats bar page's category order and its Locations list are
+tooltip's idle warm builds the recipe index stepped (#158). The Mats Bar page's category order and its Locations list are
 LibKa0s-Widgets-1.0 ReorderPools (#161), TradeCraft's two reorder lists, so no site stays on
 ReorderList.
 
@@ -177,13 +177,14 @@ ReorderList.
 
 The SavedVariables shape, every default and the migration path: [schema.md](schema.md). One write
 seam, `NS.SetByPath` (architecture-§5), over LibKa0s-Schema-1.0; the panel, the CLI and the resets
-read the same rows. Pages: General, Recipe list, Recipe tree, Mats bar, Tooltips, Shopping and tracker,
+read the same rows. Pages: General, Recipe List, Recipe Tree, Mats Bar, Tooltips, Shopping and Tracker,
 Profiles ([settings-panel.md](settings-panel.md)). A feature page's first tab is General where it holds
-the page's switch (Mats bar, Tooltips) and is otherwise named for what it holds (options-ui-§13, G-31);
-the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`). The
+the page's switch (Mats Bar, Tooltips) and is otherwise named for what it holds (options-ui-§13, G-31);
+the layout was last reorganized by the settings rework (`docs/settings-rework/2026-12-09/`), and the
+settings review of 2026-12-30 (`docs/settings/2026-12-30/`) added the Mats Bar's Counts and names tab. The
 account-wide mats bar adds `bar.account` (Count the whole account, default on), a tick per location
 (`bar.where.<key>`, all eight on) and their priority (`bar.whereOrder`, a `map` row), drawn first on the
-Mats bar page's Items tab; no schema step, since AceDB fills the new keys from the defaults. The bar's
+Mats Bar page's Items tab; no schema step, since AceDB fills the new keys from the defaults. The bar's
 header adds `bar.header` (Show header, default on), and its switch writes `bar.account`.
 
 ## Message Bus
@@ -205,7 +206,7 @@ opened that window, so nothing was aliased, removed or added (pinned by `tests/t
 ## Event Subscriptions
 
 One dispatcher (`NS.FEATURE_EVENTS`, `core/TradeCraft.lua`): `PLAYER_REGEN_DISABLED` (test mode ends;
-the bar's visibility ladder), `PLAYER_REGEN_ENABLED` (the ladder; the profession window chooser held back by combat; no
+the bar's visibility ladder; the tracker's Hide in combat), `PLAYER_REGEN_ENABLED` (the ladder; the tracker back; the profession window chooser held back by combat; no
 ForeverDB load runs here since the perf-loads run: LibKa0s-ForeverDB-1.0's scheduler hears combat's
 end itself and loads on a later frame, `docs/performance.md` *Data addons*),
 `ITEM_DATA_LOAD_RESULT` (an open tree, the mats bar, the shopping window or the tracker, waiting on an uncached item, repaints once),
@@ -229,7 +230,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 ## Known Limitations
 
 The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
-or a smoke row confirms them, and 184 of the 246 smoke checks have passed in the client (2026-12-07 to 2026-12-25; 62 are pending). The full list is in
+or a smoke row confirms them, and 225 of the 289 smoke checks have passed in the client (counted 2027-01-01; 64 are pending). The full list is in
 [known-limitations.md](known-limitations.md).
 
 ## Documentation map
@@ -256,7 +257,7 @@ or a smoke row confirms them, and 184 of the 246 smoke checks have passed in the
 | `debug.md` | Present | The diagnostics dump and the probe are debug surfaces beyond the default console (debug-logging-§14) |
 | `profiles.md` | Present | The Profiles page ships in the options UI |
 | `perf-analysis/README.md` | Present | The performance harness is wired (`core/PerfSetup.lua`) |
-| `compat-layer.md` | Present | The compat family (`core/Compat.lua`, `core/CompatMerchant.lua`) publishes three or more addon-specific shims (82 counted by the standard's grep, 2026-12-25: 76 in `core/Compat.lua`, 6 in `core/CompatMerchant.lua`) |
+| `compat-layer.md` | Present | The compat family (`core/Compat.lua`, `core/CompatMerchant.lua`) publishes three or more addon-specific shims (83 counted by the standard's grep, 2026-12-30: 77 in `core/Compat.lua`, 6 in `core/CompatMerchant.lua`) |
 | `known-limitations.md` | Present | Known Limitations passed 60 lines (74 at v0.2.0); the hub keeps a pointer |
 | `taint.md` | Present | Taint Notes passed 60 lines (76 at v0.2.0); the hub keeps a pointer |
 | `midnight-quirks.md` | Not applicable | Clients is `Forever`: the Retail catalog is carried only where Clients includes Retail |
@@ -283,12 +284,14 @@ or a smoke row confirms them, and 184 of the 246 smoke checks have passed in the
 Frozen and generated material is out of the map and named once per directory, in documentation-§3's
 own list (v2.129.0): `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/seed-research/<date>-<flavor>/`,
-`docs/test-sim/<date>/`, `docs/settings-rework/<date>/`, `docs/superpowers/` and
+`docs/test-sim/<date>/`, `docs/settings-rework/<date>/`, `docs/settings/<date>/`,
+`docs/debug-coverage/<date>/`, `docs/pre-release-checklist/`, `docs/superpowers/` and
 `docs/investigations/`. The kit's US-English gate skips the same stores itself (kit revision 73), so
 this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/automated-tests/<run>/`,
 `docs/perf-analysis/<run>/`, `docs/revendor/<date>-v<tag>/`, `docs/settings-rework/2026-12-09/`,
-`docs/test-sim/2026-12-09/`, `docs/test-sim/2026-12-14/`, `docs/test-sim/2026-12-16/`, `docs/test-sim/2026-12-26/`, `docs/superpowers/` and
-`docs/seed-research/2026-12-04-forever-matcats/` exist today.
+`docs/settings/2026-12-30/`, `docs/settings/2026-12-31/`, `docs/settings/2026-12-31-2/`, `docs/settings/2026-12-31-3/`, `docs/settings/2026-12-31-4/`, `docs/debug-coverage/2026-12-30/`, `docs/debug-coverage/2026-12-31/`, `docs/debug-coverage/2026-12-31-2/`, `docs/debug-coverage/2026-12-31-3/`, `docs/pre-release-checklist/`,
+`docs/test-sim/2026-12-09/`, `docs/test-sim/2026-12-14/`, `docs/test-sim/2026-12-16/`, `docs/test-sim/2026-12-26/`, `docs/test-sim/2026-12-30/`, `docs/test-sim/2026-12-31/`, `docs/test-sim/2026-12-31-2/`, `docs/test-sim/2026-12-31-3/`, `docs/superpowers/`,
+`docs/seed-research/2026-12-04-forever-matcats/` and `docs/seed-research/2026-12-30-forever-matcats/` exist today.
 
 ## Documented deviations
 
@@ -299,9 +302,10 @@ this repo declares no prose waiver. `docs/audits/`, `docs/reviews/`, `docs/autom
 | frame-layering-§1 (T1: a HUD at `MEDIUM`) | The tracker (`modules/Tracker.lua`), a HUD display, sits at `HIGH` (`LAYERS.STRATA.TRACKER`), toplevel, and is raised again each time the Recipe tree's window shows, so it is drawn over the tree, docked or floating. It can also cover other `HIGH` windows where they overlap, the Settings panel among them | The owner wants the tracker readable over the Recipe tree while crafting (round 5b: "raise the strata of the tracker window to be higher than the recipe tree window"); the floating tree is a T4 window at `HIGH`, so `MEDIUM` cannot be over it | 2026-12-06 owner ruling (round 5b) | The standard gains a tier for a HUD that must sit over the addon's own windows, or the owner reports it covering the Settings panel |
 | frame-layering-§1 (T4, the window tier) | The docked Recipe tree takes ProfessionsFrame's strata (`Compat.FrameStrata`, MEDIUM when unreadable); only the floating placement is `HIGH` (`LAYERS.STRATA.WINDOW`) (v0.2.0 plan D10) | Docked, the tree is part of the Professions window's layout: at HIGH it would cover the panels the client pushes beside ProfessionsFrame (the character pane) and other addons' side tabs. This keeps v0.1.0's docked layering | 2026-12-04, v0.2.0 plan | Smoke TREE-15 fails, or the standard adds a docked-companion tier |
 | library-stack-§7 (a documented-internal `__` member is not contract) | Three header marks set `btn.__tip`, `LibKa0s-Widgets-1.0`'s private field that `WidgetsHeader` reads on each hover, so their tooltips follow the state: the Recipe tree's dock mark (the placement: Undock / Dock beside the Professions window / Docks beside the Professions window when it opens), its fold mark (round 3 R2, the fold: Hide details / Show details since the M6 minimize rollout's ruling D6, `modules/RecipeTree.lua` `paintFold`), and the tracker's lock mark (`modules/Tracker.lua`, locked or not) | v1.135.0 (re-checked 2026-12-16: `WidgetsHeader` moves to minor 7 for the locked grip on expand, and its minimize mark and `W.Fold` still write `__tip`; no `SetTip` arrives) publishes no tooltip setter on a header mark (only `spec.tip` at build); rebuilding the mark on each state change would drop its art and crop | 2026-12-04, v0.2.0 M2 review; widened 2026-12-05 (round 3 R2 review) to the fold mark and the tracker's lock mark | Every re-vendor of LibKa0s: a public `btn:SetTip` (or a tip function) replaces the writes; a renamed field turns `recipe tree: the dock mark docks and undocks`, the `test_tree_fold` fold-mark case (`recipe tree: the fold mark folds the right pane away to 342 px and back`) and `tracker: a title band TradeCraft - Tracker with lock, minimize, settings and close marks` (its tooltip read through the library's OnEnter) red |
-| options-ui-§16 (border groups composed by `O.BorderGroup`; anti-pattern #73) | The Mats bar page's Look tab writes its border block by hand in `settings/PageMatsBar.lua` (Bar border, Border color with `bar.borderColorClassColor` and `bar.borderColorFromSkin`, Border thickness), and the backdrop's swatch with `bar.backdropColorClassColor` and `bar.backdropColorFromSkin`, instead of composing them. The flyout's own backdrop and border (Look > Flyout, `bar.flyOwnLook` and `bar.fly*`: Flyout backdrop, Backdrop color with its two companions, Flyout border, Border color with its two companions, Border thickness; the look design's ML-03, 2026-12-24) is the same block from the same writer (`backdropBlock`), so the two cannot drift. The slots' border (ML-02) is composed by `O.BorderGroup` and is not part of this row | The bar draws no border-style picker (a thickness of 0 follows the skin's bar border through `S.BarBorder`), so the composer's Border style row would govern nothing; its words are English, not locale keys. Everything options-ui-§17 and skinning-§6 ask is kept: each swatch's Use class color immediately to its right (default off, player-scoped, LibKa0s#135 S-2, 2026-12-13), its `<color>FromSkin` companion (default true in the row and the defaults) on the next line, the swatch live, the color resolved class, then skin, then swatch through `NS.FollowColor`, and the border read through `S.BarBorder` with a real style winning | 2026-12-05, window redo R5 review; the flyout block 2026-12-24 ([the look design](superpowers/specs/2026-12-24-matsbar-look-design.md)) | A LibKa0s re-vendor whose `O.BorderGroup` composes without a style picker and takes host words, or the owner rules the bar should offer a border style |
+| options-ui-§16 (border groups composed by `O.BorderGroup`; anti-pattern #73) | The Mats Bar page's Look tab writes its border block by hand in `settings/PageMatsBar.lua` (Show bar border, Border color with `bar.borderColorClassColor` and `bar.borderColorFromSkin`, Border thickness), and the backdrop's swatch with `bar.backdropColorClassColor` and `bar.backdropColorFromSkin`, instead of composing them. The flyout's own backdrop and border (Look > Flyout, `bar.flyOwnLook` and `bar.fly*`: Show flyout backdrop, Backdrop color with its two companions, Show flyout border, Border color with its two companions, Border thickness; the look design's ML-03, 2026-12-24) is the same block from the same writer (`backdropBlock`), so the two cannot drift. The slots' border (ML-02) is composed by `O.BorderGroup` and is not part of this row | The bar draws no border-style picker (a thickness of 0 follows the skin's bar border through `S.BarBorder`), so the composer's Border style row would govern nothing; its words are English, not locale keys. Everything options-ui-§17 and skinning-§6 ask is kept: each swatch's Use class color immediately to its right (default off, player-scoped, LibKa0s#135 S-2, 2026-12-13), its `<color>FromSkin` companion (default true in the row and the defaults) on the next line, the swatch live, the color resolved class, then skin, then swatch through `NS.FollowColor`, and the border read through `S.BarBorder` with a real style winning | 2026-12-05, window redo R5 review; the flyout block 2026-12-24 ([the look design](superpowers/specs/2026-12-24-matsbar-look-design.md)) | A LibKa0s re-vendor whose `O.BorderGroup` composes without a style picker and takes host words, or the owner rules the bar should offer a border style |
 | skinning-§6 (`S.BarGloss(statusBar, fromSkin)` replaces a host's gloss layer) | The recipe card's skill bar (`modules/TreeCardBar.lua`) draws its own gloss: a light over each band's top half (`tc.barGlossHi` to clear) and a shade over its bottom half (clear to `tc.barGlossLo`), through `Compat.SetGradient`, on every skin | `S.BarGloss` draws only where the skin sets `bar.gloss` (Glass alone), as one top-half white gradient at 0.25; the owner-approved round 3 spec (decision 2) wants ItemTree's light and shade on every skin. The bar is not a `W.Bar` either (its file header's WHY NOT) | 2026-12-05, round 3 R1 review | A LibKa0s re-vendor where `S.BarGloss` can be forced on regardless of the skin or takes host tokens for its light and shade |
-| localization-§1 (user-facing strings routed through `NS.L`) | The settings shell's own lines stay English: the gray combat notice (`lib.STRINGS.COMBAT_LOCKED_NOTICE`) printed when an `O.IdList` change on the Mats bar page's Items tab (Always show, Never show, Move a mat) is refused in combat, and the shell's `BUTTON_FAILED` line. The lists' own words (Add, Remove, the status lines) are routed, through `O.IdList`'s `strings` | LibKa0s-Options' `lib.STRINGS` is one library-wide table with no host override, and `libs/` is never edited; the notice is the same line every settings page of every Ka0s addon prints | 2026-12-05, window redo R6 review | A LibKa0s re-vendor whose Options shell takes host words for its refusal lines, or the first non-English locale file added to `locales/` |
+| localization-§1 (user-facing strings routed through `NS.L`) | The settings shell's own lines stay English: the gray combat notice (`lib.STRINGS.COMBAT_LOCKED_NOTICE`) printed when an `O.IdList` change on the Mats Bar page's Items tab (Always show, Never show, Move a mat) is refused in combat, and the shell's `BUTTON_FAILED` line. The lists' own words (Add, Remove, the status lines) are routed, through `O.IdList`'s `strings` | LibKa0s-Options' `lib.STRINGS` is one library-wide table with no host override, and `libs/` is never edited; the notice is the same line every settings page of every Ka0s addon prints | 2026-12-05, window redo R6 review | A LibKa0s re-vendor whose Options shell takes host words for its refusal lines, or the first non-English locale file added to `locales/` |
+| library-stack-§6 (an addon does not read `EllesmereUIDB` itself; the skin library's provider is the only exception) | `core/Compat.lua` reads two keys of EllesmereUI's saved settings, `EllesmereUIDB.reskinProfessions` and `EllesmereUIDB.professionTabs` (its Profession Tabs option), and writes `professionTabs` alone, from the profile's `profession.owner`: at a pick, a login, an enable and a profile change, never while TradeCraft is disabled, with a reload offered where it changed ([known limitations](known-limitations.md)) | Both addons draw on the same recipe rows, and EllesmereUI publishes no query or setter for the option, so the player's choice of one styler can only be read and kept through its table | 2026-12-16 owner ruling (feedback round 9, R9-TC4) | EllesmereUI publishes an API for its Profession Tabs option, or stops restyling the recipe rows |
 
 The plan lists Skin as a page of its own; skinning-§3 puts the skin on General as the Skin tab (key
 `Appearance`) before Keybindings, and the scaffold follows the standard, so no row is needed for it.
@@ -318,7 +322,7 @@ persisted position) are not owed in full, and no deviation row is needed:
   its title band
   (`NS.TreeChrome.BuildHud`) carries lock · settings · close: it is a display the player keeps on
   screen and moves with Locked, so standalone-windows' primary-window marks apply (the settings mark
-  opens the Shopping and tracker page). The tracker is 310 px wide, not the mockup's 270. Since the
+  opens the Shopping and Tracker page). The tracker is 310 px wide, not the mockup's 270. Since the
   M6 minimize rollout (MIN-TC, ruling D8: a HUD with a permanent title band takes the mark) the band
   carries lock · minimize · settings · close and folds to itself (`tracker.minimized`), and the title
   is fitted left of the four marks (the chrome's SetTitleFit), which a centered title no longer clears.
@@ -331,7 +335,7 @@ persisted position) are not owed in full, and no deviation row is needed:
   away from a vendor (the screen's center before any drop); it takes the window tier, SetToplevel and Escape
   (UISpecialFrames), so the standalone-window placement rules need no register row. Since v0.2.0's
   M6 it is built on the shared chrome (`NS.TreeChrome`; its marks are settings · close through
-  `HeaderButtons`, the settings mark opening the Shopping and tracker page, and no lock; since the M6
+  `HeaderButtons`, the settings mark opening the Shopping and Tracker page, and no lock; since the M6
   minimize rollout minimize · settings · close, the minimize mark folding it to its title bar,
   `shop.minimized`, with the title fitted left of the three marks), titled `TradeCraft - Shopping List`, with the column header, striped rows, the action bar (Later
   and Buy) and the library Footer (the total, the version); its title bar takes `title.height`
@@ -345,7 +349,8 @@ If the owner reads the tracker as a standalone window, that becomes a Documented
 
 The **profession window chooser** (`modules/ProfessionChooser.lua`, R9-TC4) is a one-time question,
 like the library's skin picker, not a primary window: DIALOG strata (frame-layering-§1, the T6 row in
-`NS.Constants.LAYERS`' header), toplevel, clamped, closed by its × and Escape (UISpecialFrames),
+`NS.Constants.LAYERS`' header), toplevel, clamped, faded in and out by the General page's Window tab
+(the stand-down's and a profile change's hides land at once), closed by its × and Escape (UISpecialFrames),
 dragged by its title bar and centered on each show, with no saved position and no settings mark (its
 footer names the settings row). Its skin picker ordering follows AuraMaster's preset picker: the
 chooser first, the picker after it closes.

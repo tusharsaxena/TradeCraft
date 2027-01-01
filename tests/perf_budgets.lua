@@ -25,8 +25,9 @@
 --   Tracker       the first Track (the HUD's build), a Track, the recheck every bag change makes with 11
 --                 recipes tracked, a full repaint, a band fold
 --   Chooser       first open (two cards and their sample rows)
---   Mats bar      the full relayout over 200 held items (grid), the flyout's first open and a reopen
---   Settings      the Mats bar page's two host-built tabs: Items on its first draw, then Order, then
+--   Mats bar      the full relayout over 200 held items (grid), the flyout's first open and a reopen,
+--                 the header's Character | Account switch over that same grid
+--   Settings      the Mats Bar page's two host-built tabs: Items on its first draw, then Order, then
 --                 Items again (the schema-composed pages are the library's)
 --   Reports       `/tc diagnostics` (walks the saved variables) and `/tc probe`
 --   Test mode     its start (`/tc test`); TradeCraft ships no simulator
@@ -98,7 +99,10 @@ local CEIL = {
     -- 1354 -> 1497 API at MA-06 (the account-wide mats bar in test mode): the sample now carries account
     -- totals, so each of the 13 sample category buttons sets its total's face and corner the first time it
     -- shows one (MA-04 sets them only when shown); measured 1337 -> 1467, bytes and frames under their rows.
-    testModeStart      = { bytes = 5893900, api = 1497, frames = 166 },
+    -- The 2026-12-31 test-sim re-look's TS-1: the sample shopping list draws three rows, not one, each new
+    -- row six frames the first time; measured 5825182 -> 6005304 bytes, 163 -> 175 frames and 1395 -> 1461
+    -- API (its ceiling stands), the same in all fifteen runs.
+    testModeStart      = { bytes = 6125500, api = 1497, frames = 179 },
     -- 834300 -> 856000 at MA-04 (the account-wide mats bar): every slot builds a second font string, the
     -- account total, so the flyout's 15 first-built slots pay for one more each; measured 821413 -> 839173
     -- bytes, the API count unmoved (the total's face, shade and gray are set only when shown).
@@ -109,7 +113,8 @@ local CEIL = {
     -- the list once, its host, the pool's frame and eight rows (each a frame, a handle and an AceGUI box),
     -- and draws the Locations heading, Count the whole account, the help and the holder. Measured
     -- 2017272 bytes, 183 API calls, 34 frames, 149 widgets (from 1460500 / 139 / 7 / 135).
-    settingsItemsFirst = { bytes = 2057600, api = 186, frames = 34, widgets = 149 },
+    -- D-8 (docs/settings/2026-12-30/): the page's sixth tab, Counts and names, is one more tab button: 35.
+    settingsItemsFirst = { bytes = 2057600, api = 186, frames = 35, widgets = 149 },
     -- IR-R-TradeCraft (LibKa0s#161): the Order tab on the library's ReorderPool, its rows made once;
     -- measured 798730 bytes (the ceiling was 1251800 on ReorderList, rebuilt every render) and 45 frames (the
     -- pool's own frame over the host's, then each row's frame, handle and box), API 134.
@@ -132,6 +137,9 @@ local CEIL = {
     -- 5 ms step budget's factor), held at 10 so a slower machine's extra steps pass; bytes 3124784
     -- measured.
     recipeIndexSteps   = { bytes = 3187300, api = 2, frames = 0, steps = 10 },
+    -- TC-33 (performance-§13: a scenario for each transition): the header's switch, the setting's write and
+    -- the grid's rebuild on the other side's counts, each way in turn. Measured 504012 bytes, 385 API calls.
+    barAccountSwitch200 = { bytes = 514100, api = 392, frames = 0 },
 }
 
 -- ── the Mats bar settings page's host-built tabs ────────────────────────────────────────
@@ -194,6 +202,40 @@ local function haveMatsBudget(T, ctx, Core, HELD, B, spec, instrument)
     assert(RL.Count() ~= nil, "the pass ran to its end")
     RL:SetFilter(false)
     c.fake.restore()
+end
+
+-- ── the mats bar header's Character | Account switch over 200 held items ────────────────
+-- The transition a click makes: bar.account written, the panel told, and the grid rebuilt on the other
+-- side's counts (MH.Pick). Every bag item is also with an alt, so the account side draws 200 totals.
+local function accountSwitchBudget(T, ctx, HELD, B, spec, instrument)
+    local slots = ctx.heldSlots()
+    local withAlt = {}
+    for i = 1, HELD do withAlt[990599 + i] = { bags = 3 } end
+    local NS, _, m = T.enableAddon({ mock = function(mm)
+        ctx.bagFake(mm, slots)
+        mm.LootHistory = { API = { v1 = {
+            Version = function() return 1 end,
+            IsAvailable = function() return true end,
+            ItemCount = function() return 0, {} end,
+            Holders = function() return { "Alt", "Me" } end,
+            HolderInfo = function(h) return { name = h, isCurrent = h == "Me", isWarband = false } end,
+            Holdings = function(h) return { items = h == "Alt" and withAlt or {}, meta = {} } end,
+            RegisterCallback = function() return true end,
+            UnregisterCallback = function() end,
+        } } }
+    end })
+    ctx.categorize(NS)
+    m.__fireEvent("BAG_UPDATE_DELAYED")
+    m.__fireTimers()
+    NS.SetByPath("bar.layout", "grid")
+    local MH = NS.MatsBarHeader
+    assert(#NS.MatsBar.Slots() == HELD, "the grid shows every held item")
+    assert(MH.State() == "account" and select(2, MH.State()), "the account side is lit")
+    local n, k = 0, instrument(m)
+    B:transition("barAccountSwitch200", function()
+        n = n + 1
+        assert(MH.Pick(n % 2 == 1 and "character" or "account"), "the pick wrote")
+    end, spec("barAccountSwitch200", { iters = 10, counters = k }))
 end
 
 return function(ctx)
@@ -488,6 +530,8 @@ return function(ctx)
         c.m.debugprofilestop = realClock
         assert(R.IndexReady(), "the stepped build ran to its end")
     end
+
+    accountSwitchBudget(T, ctx, HELD, B, spec, instrument)   -- last, so no earlier check's bytes move
 
     return B:finish(true)
 end

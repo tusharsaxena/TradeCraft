@@ -3,10 +3,11 @@ local addonName, NS = ...
 -- design's §6.4 and §8): a source line the Recipe tree lists (a creature, an object, a vendor) becomes
 -- an arrow to the nearest of its ForeverDB spots on the player's continent.
 --
--- THE PICK reads LibKa0s-ForeverDB-1.0's Spots only while ForeverDB is already loaded (the tree or
--- the reagent badges loaded it; a Spots read is a lookup, and the first lookup loads 12 MB), never
--- in a way that loads it. Each spot is placed in the world through C_Map (the library's
--- MapWorldPos / PlayerWorldPos, NS.Compat's copy of the same read only for the stub): one probe per
+-- THE PICK reads LibKa0s-ForeverDB-1.0's Spots only while ForeverDB is already loaded (the library's
+-- scheduler loads it, see modules/Classify.lua; a Spots read is a lookup, and a lookup made before that
+-- would load its 12 MB in the caller's frame), never in a way that loads it. Each spot is
+-- placed in the world through C_Map (the library's MapWorldPos / PlayerWorldPos, NS.Compat's copy of
+-- the same read only for the stub): one probe per
 -- map tells its instance, and a map on another instance is skipped whole, so a creature with
 -- hundreds of spots elsewhere costs one C_Map call per map; the nearest spot on the player's
 -- instance wins; with none there (another continent, or the
@@ -189,7 +190,7 @@ local function build()
         onArrive = function(spec)
             NS.Print(L["You have reached %s."]:format(spec and spec.label or L["the waypoint"]))
         end,
-        debug = function(tag, msg) NS.Debug("Waypoint", "%s %s", tostring(tag), tostring(msg)) end,
+        debug = function(tag, msg) NS.Debug("Waypoint", "%s %s", tag, msg) end,
     })
     return arrow
 end
@@ -205,6 +206,7 @@ local function saySet(spec, provider)
     local zone = Compat.MapName(spec.mapID) or L["Map %d"]:format(spec.mapID)
     local line = P and P.SetLine({ mapID = spec.mapID, x = spec.x, y = spec.y, title = title, zone = zone },
         label, SET_LINE)
+    NS.Debug("Waypoint", "set: %s on map %s, shown by %s", title, spec.mapID, label)
     NS.Print(line or SET_LINE:format(title, zone, spec.x * 100, spec.y * 100, label))
     return true
 end
@@ -229,6 +231,8 @@ function W:To(src)
     if NS.IsStoodDown() then return false end
     local spec = self:Pick(src)
     if not spec then
+        local known = type(src) == "table"
+        NS.Debug("Waypoint", "no position for %s %s", known and src.kind, known and (src.id or src.name))
         NS.Print(L["No map position is recorded for %s."]:format(type(src) == "table" and src.name or L["this source"]))
         return false
     end
@@ -238,7 +242,7 @@ function W:To(src)
             self:Clear()   -- one waypoint shown: our arrow lets go of an older target
             return saySet(spec, "tomtom")
         end
-        NS.Debug("Waypoint", "TomTom refused %s; falling back", tostring(spec.label))
+        NS.Debug("Waypoint", "TomTom refused %s; falling back", spec.label)
         provider = WA and "arrow" or "chat"
     end
     if provider == "arrow" then return toArrow(spec) end

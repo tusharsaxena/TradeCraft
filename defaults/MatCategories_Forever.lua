@@ -5,10 +5,10 @@ local _, NS = ...
 -- (modules/Classify.lua) reads MAT_CATEGORIES first, then MAT_SUBCLASS on the item's class-7
 -- subclass, then Other. The procedure is docs/validate-seeds.md, flavor forever-matcats.
 --
--- Build: 1.60.1.71139
--- Date: 2026-12-04
--- Inputs: sha256 f76237afb02b6c7809e9ba28a7771aa2662b5f21f016be521f28a55236b8f1e2
--- Bundle: docs/seed-research/2026-12-04-forever-matcats
+-- Build: 1.60.1.71619
+-- Date: 2026-12-30
+-- Inputs: sha256 41bbedba332e9eaec9dedf18f343885d268dff7f9d4eca4aab99f3e91f9db056
+-- Bundle: docs/seed-research/2026-12-30-forever-matcats
 
 -- A class-7 subclass's category when an item has no row below (a subclass not listed is Other).
 NS.MAT_SUBCLASS = {
@@ -429,6 +429,9 @@ NS.MAT_CATEGORIES = {
     [260811] = "Parts", -- Gnomish Army Knife
     [260813] = "Parts", -- SAF-T Tube
     [260815] = "Parts", -- EZ-Thro Shell
+    [266139] = "Elemental", -- Incendius' Fury
+    [266142] = "Leather", -- Smoldering Hide of the Beast
+    [266143] = "Cloth", -- Hexxed Cloth
     [268415] = "Herb", -- Commonplace Herb Seeds
     [268416] = "Herb", -- Uncommon Herb Seeds
     [268417] = "Herb", -- Unusual Herb Seeds

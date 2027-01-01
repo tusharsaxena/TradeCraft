@@ -92,9 +92,9 @@ Kit.diagnostics = {
 -- The typed-value gate (skinning-§1): the owner tokens' Ka0s Default values are the only colors
 -- this addon writes, and they sit in core/SkinSetup.lua's NS.SKIN_TOKENS, which the gate reads as
 -- token declarations. No meaning color and no game art is carried as a value yet. The one row: the
--- skill bar's gloss, shade and needle glow (round 3 R1) are white color textures their gradients tint
--- from the `tc.barGlossHi` / `tc.barGlossLo` / `tc.barNeedleGlow` tokens (through Compat.SetGradient,
--- which the scanner does not read as a tint).
+-- skill bar's gloss and shade (round 3 R1) are white color textures their gradients tint from the
+-- `tc.barGlossHi` / `tc.barGlossLo` tokens (through Compat.SetGradient, which the scanner does not
+-- read as a tint).
 Kit.skinValues = {
     calls = { Colored = { 2, 3, 4 }, Escape = { 2, 3, 4 }, tone = { 2, 3, 4 } },
     rows  = {
@@ -160,6 +160,7 @@ Kit.run{
     suites = {
         "test_loadorder",
         "test_schema",
+        "test_settings_words",
         "test_locale",
         "test_database",
         "test_bus",
@@ -215,6 +216,8 @@ Kit.run{
         "test_tracker_toast",
         -- the stock minimize mark and its fold on the titled windows (MIN-TC)
         "test_minimize",
+        -- the three windows' own scale settings (the 2026-12-30 settings review, D-1)
+        "test_window_scale",
         -- the window fade (FF-2, LibKa0s#98): the Window tab and every window and display through the fader
         "test_fade",
         "test_probe",
@@ -235,6 +238,7 @@ Kit.run{
         -- environment, so it runs after every suite that reads a registration set.
         "test_disabled",
         "test_diagnostics",
+        "test_debug_trace",
         { name = "test_diagnostics_contract", dir = "tests/_kit/" },
         { name = "test_eol", dir = "tests/_kit/" },
         { name = "test_prose", dir = "tests/_kit/" },
