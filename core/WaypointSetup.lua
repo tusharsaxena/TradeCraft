@@ -3,9 +3,9 @@ local addonName, NS = ...
 -- design's §6.4 and §8): a source line the Recipe tree lists (a creature, an object, a vendor) becomes
 -- an arrow to the nearest of its ForeverDB spots on the player's continent.
 --
--- THE PICK reads LibKa0s-ForeverDB-1.0's Spots only while ForeverDB is already loaded (the tree or
--- the reagent badges loaded it; a Spots read is a lookup, and the first lookup loads 12 MB), never
--- in a way that loads it. Each spot is placed in the world through C_Map (the library's
+-- THE PICK reads LibKa0s-ForeverDB-1.0's Spots only while ForeverDB is already loaded (the library's
+-- scheduler loads it, see modules/Classify.lua; a Spots read is a lookup, and a lookup made before that
+-- would load its 12 MB in the caller's frame), never in a way that loads it. Each spot is placed in the world through C_Map (the library's
 -- MapWorldPos / PlayerWorldPos, NS.Compat's copy of the same read only for the stub): one probe per
 -- map tells its instance, and a map on another instance is skipped whole, so a creature with
 -- hundreds of spots elsewhere costs one C_Map call per map; the nearest spot on the player's
