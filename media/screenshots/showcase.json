@@ -13,50 +13,40 @@
       "setup": [
         "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
         "Out of combat (combat ends test mode), chat frame hidden or empty",
-        "Test mode OFF (it writes TEST on every reagent tag)",
-        "Turn off any other addon that adds to the Professions window (the last set shows a View in ItemTree button)",
         "Open a profession you know whose recipes need mats you carry",
-        "Select a recipe with three or more reagents, one gathered and one from a vendor",
-        "Recipe tree ›, so the tree docks on the right",
+        "Select a recipe with three or more reagents, so each reagent shows its source tag",
+        "/tc test (the Recipe tree docks on the window's right, on the sample Bronze Tube, with its recipe card)",
         "Move the mouse off the window so no tooltip shows"
       ],
-      "shows": "The Professions window with its craft marks and profits on the recipe list, the Have mats button above Filter, the selected recipe's reagents with their source tags, and the Recipe tree › and Add to shopping list buttons, with the Recipe tree docked on the right"
+      "shows": "The Professions window with its craft marks on the recipe list, the Have mats button above Filter, the selected recipe's reagents with their source tags and the Recipe tree › and + Shopping list buttons, and the Recipe tree docked on the right showing its header bands and the recipe card with the skill bar, mat costs and Profit / Loss"
     },
     {
       "id": "02-recipe-tree",
       "file": "02-recipe-tree.png",
       "skin": "ka0s",
       "setup": [
-        "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
-        "Out of combat (combat ends test mode), chat frame hidden or empty",
-        "Professions window closed",
-        "/tc test",
-        "Drag the sample shopping list clear of the Recipe tree window"
+        "As 01, Professions window closed",
+        "/tc test (the Recipe tree opens as its own window on the sample Bronze Tube)"
       ],
-      "shows": "The Recipe tree as its own window on Bronze Tube, its card reading Not learned with the Taught by row, the skill bar, mat costs and profit"
+      "shows": "The Recipe tree as its own window on Bronze Tube"
     },
     {
       "id": "03-mats-bar",
       "file": "03-mats-bar.png",
       "skin": "ka0s",
       "setup": [
-        "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
-        "Out of combat (combat ends test mode), chat frame hidden or empty",
-        "Professions window closed",
-        "/tc test",
-        "Click the group icon (Account) in the mats bar's header, and put it back after the shot if you use Character"
+        "As 01, Professions window closed",
+        "/tc test (the mats bar shows its sample categories)"
       ],
-      "shows": "The mats bar with its header and the Character and Account icons, one button per category, and each total as two stacked numbers: your bags over the account"
+      "shows": "The mats bar with one button per category and its total"
     },
     {
       "id": "04-tracker",
       "file": "04-tracker.png",
       "skin": "ka0s",
       "setup": [
-        "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
-        "Out of combat (combat ends test mode), chat frame hidden or empty",
-        "Professions window closed",
-        "/tc test"
+        "As 01, Professions window closed",
+        "/tc test (the tracker shows a sample recipe)"
       ],
       "shows": "The tracker on the sample Bronze Tube with a bar per mat"
     },
@@ -65,21 +55,18 @@
       "file": "05-shopping-list.png",
       "skin": "ka0s",
       "setup": [
-        "Hide names first: /console UnitNameOwn 0, UnitNameFriendlyPlayerName 0, UnitNameEnemyPlayerName 0",
-        "Out of combat (combat ends test mode), chat frame hidden or empty",
-        "Professions window closed",
-        "/tc test",
-        "Drag the shopping list onto empty ground"
+        "As 01, Professions window closed",
+        "/tc test, then /tc shop"
       ],
-      "shows": "The shopping list with its three sample vendor mats, their needs and prices, the total and the Buy button"
+      "shows": "The shopping list with the sample vendor mat, its need and price, and the Buy button"
     },
     {
       "id": "06-recipe-tooltip",
       "file": "06-recipe-tooltip.png",
       "skin": "ka0s",
       "setup": [
-        "/tc test again to turn test mode off",
-        "Open a profession and hover a recipe in the list"
+        "Open a profession",
+        "Hover a recipe in the list"
       ],
       "shows": "The recipe's tooltip beside the Professions window: its mats with a check or a cross, the skill bar and the profit"
     }
@@ -207,58 +194,58 @@
     {
       "id": "04-recipe-tree",
       "layout": "callouts",
-      "shot": "02-recipe-tree",
+      "shot": "01-professions",
       "crop": [
-        1344,
-        353,
+        2062,
+        278,
         984,
-        576
+        713
       ],
       "kicker": "RECIPE TREE",
       "headline": [
         "The whole craft,",
         "mat by mat"
       ],
-      "body": "Docked beside the Professions window or floating on its own, the tree\nbreaks a recipe into its mats and sub-recipes, with costs and profit.",
+      "body": "Docked beside the Professions window, the tree follows the recipe\nyou select: its mats, sub-recipes, costs and profit.",
       "callouts": [
         {
-          "title": "Taught by",
-          "text": "The nearest trainer or pattern for a recipe you lack",
+          "title": "Header bands",
+          "text": "The recipe and each crafted mat, folding",
           "target": [
-            0.5,
-            0.5
+            0.152,
+            0.137
           ]
         },
         {
           "title": "Source and Have",
           "text": "Where each mat comes from, and how many you hold",
           "target": [
-            0.5,
-            0.5
+            0.283,
+            0.272
           ]
         },
         {
           "title": "Skill bar",
           "text": "Your skill and the chance of a skill-up",
           "target": [
-            0.5,
-            0.5
+            0.62,
+            0.258
           ]
         },
         {
           "title": "Cost",
           "text": "Cheapest vendor, else Auctionator's price",
           "target": [
-            0.5,
-            0.5
+            0.484,
+            0.523
           ]
         },
         {
           "title": "Profit / Loss",
           "text": "At a vendor and at the auction house",
           "target": [
-            0.5,
-            0.5
+            0.54,
+            0.675
           ]
         }
       ]
@@ -278,7 +265,7 @@
         "Buy what",
         "you're missing"
       ],
-      "body": "Add to shopping list puts the vendor mats you lack on a list.\nTalk to a vendor who sells one and it opens beside them.",
+      "body": "+ Shopping list puts the vendor mats you lack on a list.\nTalk to a vendor who sells one and it opens beside them.",
       "callouts": [
         {
           "title": "Missing mats",
@@ -321,7 +308,7 @@
         "Save up for",
         "a craft"
       ],
-      "body": "Add a recipe to the tracker and a small window keeps a bar per mat.\nA toast tells you once when you can craft it.",
+      "body": "Track a recipe and a small window keeps a bar per mat.\nA toast tells you once when you can craft it.",
       "callouts": [
         {
           "title": "Tracked recipe",
@@ -356,30 +343,22 @@
         "Your mats,",
         "on one bar"
       ],
-      "body": "One button per category of trade goods, counting your bags\nor, with Loot History or Syndicator, your whole account.",
+      "body": "One button per category of trade goods in your bags.\nPoint at one for its mats; click a mat for the recipes that use it.",
       "callouts": [
         {
-          "title": "Character or Account",
-          "text": "One click switches what the bar counts",
-          "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
-          "title": "Two counts",
-          "text": "Your bags on top, the account's total under it",
-          "target": [
-            0.5,
-            0.5
-          ]
-        },
-        {
           "title": "Categories",
-          "text": "Herb, Ore, Cloth and more, in your order",
+          "text": "Herb, Ore, Cloth and more, each with its total",
           "target": [
-            0.5,
-            0.5
+            0.995,
+            0.721
+          ]
+        },
+        {
+          "title": "Your own layout",
+          "text": "Order, grid and categories on its settings page",
+          "target": [
+            0.995,
+            0.163
           ]
         }
       ]
