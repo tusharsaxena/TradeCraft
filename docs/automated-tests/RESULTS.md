@@ -32,6 +32,7 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 
 | Run | Commit | Tree | Version | Lint w/e | Files | Tests | Perf | NLOC | Funcs | Avg NLOC | Avg CCN | Max CCN | CCN warn | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| [`20270101-113540`](20270101-113540/) | `e1aa82c` | clean | 2.2.0 → 2.3.0 | 0/0 | 148 | 1155/1/1156 | pass (budgets 38/38) | 40349 | 5159 | 7.4 | 2.5 | 15 | 0 | **green** |
 | [`20270101-035944`](20270101-035944/) | `8abd944` | clean | 2.2.0 → 2.3.0 | 0/0 | 148 | 1155/1/1156 | pass (budgets 38/38) | 40349 | 5159 | 7.4 | 2.5 | 15 | 0 | **green** |
 | [`20261226-113229`](20261226-113229/) | `2a2f238` | clean | 2.1.0 → 2.2.0 | 0/0 | 140 | 1019/1/1020 | pass (budgets 37/37) | 36210 | 4629 | 7.4 | 2.5 | 15 | 0 | **green** |
 | [`20261217-222606`](20261217-222606/) | `75a808e` | clean | 2.0.0 → 2.1.0 | 0/0 | 133 | 898/1/899 | pass | 31931 | 4101 | 7.3 | 2.5 | 15 | 0 | **green** |
@@ -50,10 +51,10 @@ archaeology, for the same reason a skip is never a pass (`automated-tests-§4`).
 ## Test suite
 
 **1156 cases** — 1155 passed, 0 failed, 1 skipped. The generated inventory
-[`20270101-035944/test-cases.md`](20270101-035944/test-cases.md) is the authority on which cases existed at this run;
+[`20270101-113540/test-cases.md`](20270101-113540/test-cases.md) is the authority on which cases existed at this run;
 `docs/test-cases.md` is that same list at HEAD.
 
-Moved **1020 → 1156** since the previous run.
+Unchanged from the previous run at 1156 cases.
 
 **1 case(s) reported a `skip`.** A skip is counted in the total and never in `passed`, and at
 the release gate it is NOT EVALUATED rather than passed (`automated-tests-§3`).
@@ -70,40 +71,40 @@ to whoever thinks to open `.luacheckrc`.
 ## Perf
 
 **30 scenarios** from `tests/perf.lua`; the measurements are in
-[`20270101-035944/perf.json`](20270101-035944/perf.json).
+[`20270101-113540/perf.json`](20270101-113540/perf.json).
 
 | `scenario` | `iters` | `ms/iter` | `api/iter` | `bytes/iter` |
 |---|---|---|---|---|
-| `treeRefreshOff` | 1000 | 0.45291 | 108.0 | 8027.8 |
-| `treeRefreshOn` | 1000 | 0.44499 | 110.0 | 7945.2 |
-| `barRefreshOff` | 1000 | 0.33408 | 12.0 | 7905.6 |
-| `barRefreshOn` | 1000 | 0.34195 | 14.0 | 7881.5 |
-| `settingsRead` | 10000 | 0.00046 | 0.0 | 0.0 |
-| `bagStormOff` | 200 | 1.28164 | 210.0 | 30197.3 |
-| `bagStormOn` | 200 | 1.28675 | 220.0 | 29012.7 |
-| `treeBuild4Off` | 500 | 0.49227 | 90.0 | 29843.2 |
-| `treeBuild4On` | 500 | 0.49666 | 92.0 | 29844.8 |
-| `barRefresh200Off` | 200 | 1.24364 | 208.0 | 111077.7 |
-| `barRefresh200On` | 200 | 1.24896 | 216.0 | 111077.7 |
-| `barRelayout200Off` | 200 | 2.46977 | 155.0 | 130423.5 |
-| `barRelayout200On` | 200 | 2.53222 | 157.0 | 130452.9 |
-| `tooltipRefillOff` | 2000 | 0.10850 | 40.0 | 1200.4 |
-| `tooltipRefillOn` | 2000 | 0.11109 | 50.0 | 1200.4 |
-| `haveMatsPassOff` | 50 | 0.24950 | 440.0 | 33036.8 |
-| `haveMatsPassOn` | 50 | 0.25660 | 446.0 | 33047.1 |
-| `rowsOff` | 50 | 6.99122 | 3800.0 | 393629.5 |
-| `rowsOn` | 50 | 7.04618 | 3800.0 | 391276.0 |
-| `rowsHoldingsOff` | 50 | 11.45350 | 4200.0 | 505286.5 |
-| `rowsHoldingsOn` | 50 | 10.97734 | 4200.0 | 507880.3 |
-| `rowsHoldingsMissOff` | 20 | 21.88105 | 4207.0 | 326617.2 |
-| `rowsHoldingsMissOn` | 20 | 22.49425 | 4211.0 | 323454.0 |
-| `rowsFdbOff` | 50 | 7.07756 | 4400.0 | 40898.1 |
-| `rowsFdbOn` | 50 | 6.65670 | 4400.0 | 42774.8 |
-| `rowsFdbMissOff` | 20 | 19.84635 | 5992.0 | 643645.2 |
-| `rowsFdbMissOn` | 20 | 19.74850 | 5992.0 | 640329.9 |
-| `recipeIndexBuild` | 5 | 6.18780 | 0.0 | 627459.2 |
-| `bracketOff` | 100000 | 0.00007 | 0.0 | 0.0 |
-| `bracketAbsent` | 100000 | 0.00003 | 0.0 | 0.0 |
+| `treeRefreshOff` | 1000 | 0.46146 | 108.0 | 7961.2 |
+| `treeRefreshOn` | 1000 | 0.49249 | 110.0 | 7958.5 |
+| `barRefreshOff` | 1000 | 0.34874 | 12.0 | 7843.2 |
+| `barRefreshOn` | 1000 | 0.34516 | 14.0 | 7867.3 |
+| `settingsRead` | 10000 | 0.00052 | 0.0 | 0.0 |
+| `bagStormOff` | 200 | 1.31552 | 210.0 | 30178.4 |
+| `bagStormOn` | 200 | 1.35788 | 220.0 | 28990.9 |
+| `treeBuild4Off` | 500 | 0.53601 | 90.0 | 29840.0 |
+| `treeBuild4On` | 500 | 0.54273 | 92.0 | 29839.2 |
+| `barRefresh200Off` | 200 | 1.24198 | 208.0 | 111077.7 |
+| `barRefresh200On` | 200 | 1.29265 | 216.0 | 111077.7 |
+| `barRelayout200Off` | 200 | 2.47342 | 155.0 | 130423.5 |
+| `barRelayout200On` | 200 | 2.65544 | 157.0 | 130452.9 |
+| `tooltipRefillOff` | 2000 | 0.10973 | 40.0 | 1200.4 |
+| `tooltipRefillOn` | 2000 | 0.10985 | 50.0 | 1200.4 |
+| `haveMatsPassOff` | 50 | 0.25362 | 440.0 | 33036.8 |
+| `haveMatsPassOn` | 50 | 0.27010 | 446.0 | 33047.1 |
+| `rowsOff` | 50 | 6.99702 | 3800.0 | 393654.5 |
+| `rowsOn` | 50 | 7.67410 | 3800.0 | 391276.0 |
+| `rowsHoldingsOff` | 50 | 11.41170 | 4200.0 | 505286.8 |
+| `rowsHoldingsOn` | 50 | 10.95588 | 4200.0 | 507858.7 |
+| `rowsHoldingsMissOff` | 20 | 33.77295 | 4207.0 | 326617.2 |
+| `rowsHoldingsMissOn` | 20 | 33.75480 | 4211.0 | 323451.7 |
+| `rowsFdbOff` | 50 | 14.36118 | 4400.0 | 40869.6 |
+| `rowsFdbOn` | 50 | 14.00096 | 4400.0 | 42774.8 |
+| `rowsFdbMissOff` | 20 | 32.84180 | 5992.0 | 643638.8 |
+| `rowsFdbMissOn` | 20 | 32.11915 | 5992.0 | 640673.1 |
+| `recipeIndexBuild` | 5 | 6.75380 | 0.0 | 627459.2 |
+| `bracketOff` | 100000 | 0.00006 | 0.0 | 0.0 |
+| `bracketAbsent` | 100000 | 0.00002 | 0.0 | 0.0 |
 
 **Frame budgets: 38 of 38 checks within budget** (`performance-§13`; the kit's
 `perf_budget.lua`: ms against the budget times the machine factor, the other figures against
@@ -111,51 +112,51 @@ their ceilings).
 
 | Check | Kind | Result | Figures |
 |---|---|---|---|
-| `treeFirstOpen` | open | ok | `ms=3.231/100 bytes=1248603/1259800 api=602/631 rows=11/11 fdbLoads=0/0 frames=69/70` |
-| `treeRepaint` | repaint | ok | `ms=1.084/32 bytes=135197/137900 api=164/189 rows=11/11 fdbLoads=0/0 frames=0/0` |
-| `treeHide` | frame | ok | `ms=0.434/32 bytes=11928/12200 api=0/0 fdbLoads=0/0 frames=0/0` |
-| `treeReopen` | frame | ok | `ms=1.514/32 bytes=149753/152800 api=167/194 rows=11/11 fdbLoads=0/0 frames=0/0` |
-| `treeSelect` | transition | ok | `ms=1.535/32 bytes=296162/297400 api=222/227 fdbLoads=0/0 frames=12/12` |
-| `treeUsedInTab` | transition | ok | `ms=3.058/32 bytes=921062/943200 api=163/168 rows=6/6 fdbLoads=0/0 frames=4/4` |
-| `treeSourcesTab` | transition | ok | `ms=0.448/32 bytes=23969/24500 api=22/23 rows=3/3 fdbLoads=0/0 frames=0/0` |
-| `treeNodeFold` | transition | ok | `ms=0.600/32 bytes=42850/43800 api=90/92 rows=11/11 fdbLoads=0/0 frames=0/0` |
-| `treeQty` | transition | ok | `ms=1.964/32 bytes=150452/153600 api=182/209 rows=11/11 fdbLoads=0/0 frames=0/0` |
-| `treeDetailsFold` | transition | ok | `ms=0.654/32 bytes=50604/51500 api=94/96 fdbLoads=0/0 frames=0/0` |
-| `treeFloat` | transition | ok | `ms=1.457/32 bytes=133569/136100 api=167/190 fdbLoads=0/0 frames=0/0` |
-| `treeDock` | transition | ok | `ms=1.161/32 bytes=134193/136700 api=167/190 fdbLoads=0/0 frames=0/0` |
-| `treeMinimize` | transition | ok | `ms=0.539/32 bytes=12969/16800 api=2/3 fdbLoads=0/0 frames=0/0` |
-| `treeMatView` | transition | ok | `ms=2.162/32 bytes=338839/340700 api=132/140 rows=1/1 fdbLoads=0/0 frames=0/0` |
-| `treeBagRebuild` | frame | ok | `ms=2.459/32 bytes=279020/283300 api=355/401 rows=11/11 fdbLoads=0/0 frames=0/0` |
-| `shopAddFirst` | frame | ok | `ms=0.020/32 bytes=1628/1700 api=10/10 fdbLoads=0/0 frames=0/0` |
-| `shopFirstOpen` | open | ok | `ms=1.332/100 bytes=460694/461500 api=163/164 rows=2/2 fdbLoads=0/0 frames=29/29` |
-| `shopRepaint` | repaint | ok | `ms=0.193/32 bytes=12417/12700 api=29/30 rows=2/2 fdbLoads=0/0 frames=0/0` |
-| `shopReopen` | frame | ok | `ms=0.165/32 bytes=9851/10000 api=25/26 rows=2/2 fdbLoads=0/0 frames=0/0` |
-| `trackerFirstOpen` | open | ok | `ms=2.058/100 bytes=435807/444800 api=205/207 rows=7/7 frames=27/27` |
-| `trackerAdd` | frame | ok | `ms=0.909/32 bytes=164093/167000 api=160/164 rows=37/37 frames=8/8` |
-| `trackerRecheck11` | frame | ok | `ms=0.957/32 bytes=120433/125400 api=48/49 rows=37/37 frames=0/0` |
-| `trackerRepaint` | repaint | ok | `ms=0.159/32 bytes=3979/4100 api=0/0 rows=37/37 frames=0/0` |
-| `trackerBandFold` | transition | ok | `ms=0.514/32 bytes=46296/50400 api=107/110 rows=37/37 frames=0/0` |
-| `reportDiagnostics` | frame | ok | `ms=1.840/32 bytes=385230/412300 api=147/195 frames=17/17 lines=59/112` |
-| `reportProbe` | frame | ok | `ms=0.696/32 bytes=57679/58800 api=74/76 frames=0/0 lines=74/75` |
-| `chooserFirstOpen` | open | ok | `ms=1.343/100 bytes=453459/459600 api=153/157 frames=32/32` |
-| `testModeStart` | frame | ok | `ms=12.464/32 bytes=6005304/6125500 api=1461/1497 frames=175/179` |
-| `flyoutFirstOpen` | open | ok | `ms=2.341/100 bytes=851773/856000 api=420/490 rows=15/15 frames=61/62` |
-| `flyoutReopen` | transition | ok | `ms=0.326/32 bytes=23181/26900 api=13/14 rows=15/15 frames=0/0` |
-| `barRelayout200` | repaint | ok | `ms=3.135/32 bytes=289762/340600 api=156/156 frames=0/0` |
-| `settingsItemsFirst` | open | ok | `ms=3.389/100 bytes=2041280/2057600 api=184/186 frames=35/35 widgets=149/149` |
-| `settingsOrderTab` | transition | ok | `ms=2.316/32 bytes=807118/814800 api=131/135 frames=44/45 widgets=5/5` |
-| `settingsItemsTab` | transition | ok | `ms=1.794/32 bytes=1438560/1459300 api=121/124 frames=0/0 widgets=140/140` |
-| `haveMatsPass` | step | ok | `ms=0.789/10 bytes=414856/421700 api=854/865 steps=10/10 frames=1/1` |
-| `recipeIndexWarm` | frame | ok | `ms=5.883/32 bytes=3136992/3249100 api=7/7 rows=2494/2543 frames=1/1` |
-| `recipeIndexSteps` | step | ok | `ms=5.018/10 bytes=3128144/3187300 api=2/2 steps=2/10 frames=0/0` |
-| `barAccountSwitch200` | transition | ok | `ms=4.748/32 bytes=504012/514100 api=385/392 frames=0/0` |
+| `treeFirstOpen` | open | ok | `ms=3.317/100 bytes=1248603/1259800 api=602/631 rows=11/11 fdbLoads=0/0 frames=69/70` |
+| `treeRepaint` | repaint | ok | `ms=1.344/32 bytes=135197/137900 api=164/189 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `treeHide` | frame | ok | `ms=0.584/32 bytes=11928/12200 api=0/0 fdbLoads=0/0 frames=0/0` |
+| `treeReopen` | frame | ok | `ms=1.769/32 bytes=149753/152800 api=167/194 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `treeSelect` | transition | ok | `ms=1.225/32 bytes=296162/297400 api=222/227 fdbLoads=0/0 frames=12/12` |
+| `treeUsedInTab` | transition | ok | `ms=2.830/32 bytes=921062/943200 api=163/168 rows=6/6 fdbLoads=0/0 frames=4/4` |
+| `treeSourcesTab` | transition | ok | `ms=0.278/32 bytes=23969/24500 api=22/23 rows=3/3 fdbLoads=0/0 frames=0/0` |
+| `treeNodeFold` | transition | ok | `ms=0.550/32 bytes=42850/43800 api=90/92 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `treeQty` | transition | ok | `ms=1.113/32 bytes=150452/153600 api=182/209 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `treeDetailsFold` | transition | ok | `ms=0.622/32 bytes=50604/51500 api=94/96 fdbLoads=0/0 frames=0/0` |
+| `treeFloat` | transition | ok | `ms=1.362/32 bytes=133569/136100 api=167/190 fdbLoads=0/0 frames=0/0` |
+| `treeDock` | transition | ok | `ms=2.029/32 bytes=134193/136700 api=167/190 fdbLoads=0/0 frames=0/0` |
+| `treeMinimize` | transition | ok | `ms=0.740/32 bytes=12969/16800 api=2/3 fdbLoads=0/0 frames=0/0` |
+| `treeMatView` | transition | ok | `ms=3.536/32 bytes=338839/340700 api=132/140 rows=1/1 fdbLoads=0/0 frames=0/0` |
+| `treeBagRebuild` | frame | ok | `ms=2.102/32 bytes=279020/283300 api=355/401 rows=11/11 fdbLoads=0/0 frames=0/0` |
+| `shopAddFirst` | frame | ok | `ms=0.021/32 bytes=1628/1700 api=10/10 fdbLoads=0/0 frames=0/0` |
+| `shopFirstOpen` | open | ok | `ms=1.363/100 bytes=460694/461500 api=163/164 rows=2/2 fdbLoads=0/0 frames=29/29` |
+| `shopRepaint` | repaint | ok | `ms=0.226/32 bytes=12417/12700 api=29/30 rows=2/2 fdbLoads=0/0 frames=0/0` |
+| `shopReopen` | frame | ok | `ms=0.152/32 bytes=9851/10000 api=25/26 rows=2/2 fdbLoads=0/0 frames=0/0` |
+| `trackerFirstOpen` | open | ok | `ms=1.511/100 bytes=435807/444800 api=205/207 rows=7/7 frames=27/27` |
+| `trackerAdd` | frame | ok | `ms=1.070/32 bytes=164093/167000 api=160/164 rows=37/37 frames=8/8` |
+| `trackerRecheck11` | frame | ok | `ms=0.889/32 bytes=120433/125400 api=48/49 rows=37/37 frames=0/0` |
+| `trackerRepaint` | repaint | ok | `ms=0.194/32 bytes=3979/4100 api=0/0 rows=37/37 frames=0/0` |
+| `trackerBandFold` | transition | ok | `ms=0.527/32 bytes=46296/50400 api=107/110 rows=37/37 frames=0/0` |
+| `reportDiagnostics` | frame | ok | `ms=1.943/32 bytes=385230/412300 api=147/195 frames=17/17 lines=59/112` |
+| `reportProbe` | frame | ok | `ms=0.634/32 bytes=57679/58800 api=74/76 frames=0/0 lines=74/75` |
+| `chooserFirstOpen` | open | ok | `ms=1.231/100 bytes=453459/459600 api=153/157 frames=32/32` |
+| `testModeStart` | frame | ok | `ms=12.544/32 bytes=6005304/6125500 api=1461/1497 frames=175/179` |
+| `flyoutFirstOpen` | open | ok | `ms=2.236/100 bytes=851773/856000 api=420/490 rows=15/15 frames=61/62` |
+| `flyoutReopen` | transition | ok | `ms=0.257/32 bytes=23181/26900 api=13/14 rows=15/15 frames=0/0` |
+| `barRelayout200` | repaint | ok | `ms=3.262/32 bytes=289762/340600 api=156/156 frames=0/0` |
+| `settingsItemsFirst` | open | ok | `ms=3.458/100 bytes=2041280/2057600 api=184/186 frames=35/35 widgets=149/149` |
+| `settingsOrderTab` | transition | ok | `ms=1.873/32 bytes=807118/814800 api=131/135 frames=44/45 widgets=5/5` |
+| `settingsItemsTab` | transition | ok | `ms=2.043/32 bytes=1438560/1459300 api=121/124 frames=0/0 widgets=140/140` |
+| `haveMatsPass` | step | ok | `ms=0.710/10 bytes=414856/421700 api=854/865 steps=10/10 frames=1/1` |
+| `recipeIndexWarm` | frame | ok | `ms=5.259/32 bytes=3136992/3249100 api=7/7 rows=2494/2543 frames=1/1` |
+| `recipeIndexSteps` | step | ok | `ms=5.052/10 bytes=3128144/3187300 api=2/2 steps=2/10 frames=0/0` |
+| `barAccountSwitch200` | transition | ok | `ms=4.559/32 bytes=504012/514100 api=385/392 frames=0/0` |
 
 `perf` never fails a run and never blocks a commit — it is recorded, read and compared, not
 thresholded (`performance-§9`). It does gate the **tag** (`automated-tests-§3`).
 
 ## Complexity watch list
 
-Current as of [`20270101-035944`](20270101-035944/) — **this run's measurement, not its diff.** Max CCN **15** across 5159
+Current as of [`20270101-113540`](20270101-113540/) — **this run's measurement, not its diff.** Max CCN **15** across 5159
 functions, **0** of them warned on; 4 file(s) in the 1000–1500 band and 0 over the 1500 cap
 (`layout-§1`).
 
