@@ -326,7 +326,7 @@ plan's M4, and CARD with its M5.
   readable. Dock it beside the Professions window → it starts just right of it with the same small gap as at
   1, and stands as tall. Minimize it while floating → the title bar stays at the window's top edge. Defaults
   on the page → 1. **Fail:** a window that jumps, a gap or an overlap beside the Professions window, or a cut
-  row at the bottom. Result:
+  row at the bottom. Result: pass (the owner's word, 2027-01-01)
 
 ## Mats bar
 
@@ -434,7 +434,7 @@ plan's M4, and CARD with its M5.
   Bar layout Grid → Buttons before wrap, Wrap growth direction and the whole Flyout block (its heading too) are gone,
   Sort the grid appears, and Scale is still drawn once, last on the tab; Bar layout Bar → they are back,
   Sort the grid is gone, and Scale sits right after Padding (px); under Grid, Look's Flyout
-  block shows one line saying its settings are hidden and where Bar layout is picked. Result:
+  block shows one line saying its settings are hidden and where Bar layout is picked. Result: pass (the owner's word, 2027-01-01)
 - **BAR-19. Grow and wrap.** With five or more categories held: Growth direction Left → the first category
   is at the right end; Up and Down → one column, the first at the bottom or the top. Set Buttons
   before wrap (0 = never) to 2 → the bar breaks into lines of two, the next line below (Wrap growth direction Down) or above
@@ -706,12 +706,12 @@ plan's M4, and CARD with its M5.
   flyout is still open when the pointer reaches it. Result: pass (owner-marked 2026-12-30)
 - **BAR-55. The header's tooltips sit above their icons** (TC-32). Point at the person icon, then the group icon on
   the mats bar's header → each tooltip opens centered just above its icon, not beside the bar. With the bar at the top of
-  the screen it opens below the icon instead. **Fail:** a tooltip beside the bar or over the icon. Result:
+  the screen it opens below the icon instead. **Fail:** a tooltip beside the bar or over the icon. Result: pass (the owner's word, 2027-01-01)
 - **BAR-56. The numbers and names on their own tab** (the 2026-12-30 settings review, D-8). Note a few
   settings on Mats Bar > Counts and names that you had changed before the update (a font size, a position,
   Label text) → each still shows your value, and the bar looks as it did. Change Font size under Bags count,
   then Label text under Category names → each shows on the bar at once. **Fail:** a value back at its default,
-  a heading with nothing under it, or a Lua error. Result:
+  a heading with nothing under it, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 
 ## Mats tree
 
@@ -916,7 +916,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   `Gathered` each line reads its kind and skill (`Herb node · Herbalism 50 · <zone>`), and the skill is the one
   the game's own tooltip asks for on that node in the world. A node whose skill is not known reads its kind and zone
   alone. The mat's badge in the left pane says Gathered. **Fail:** `Herbalism 0` or `Mining 0`, a skill that differs
-  from the game's, an herb or ore badged Vendor or unknown, or a Lua error. Result:
+  from the game's, an herb or ore badged Vendor or unknown, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 - **CARD-23. Taught by, a trainer** (TradeCraft#8; [the design](superpowers/specs/2026-12-30-matsbar-header-trainers-design.md)).
   With ForeverDB loaded, open a profession once, then select a recipe you have not learned that a trainer teaches →
   the card's sub-line starts `Not learned`, and its first section is `Taught by`: one row with the nearest
@@ -1134,7 +1134,7 @@ Recipe tree is the only tree and every move shows where a row's item is used in 
   go from every row at once; the pips and the colored names stay. Tick it, untick Color names by difficulty →
   every name goes back to the game's own color, the hovered and the selected row too, and the pips keep their
   colored numbers. Scroll → the same on every row. Untick Show mats pips → both checkboxes dim and the rows
-  are the game's own. **Fail:** a name left colored, or a row that brings either back when you scroll. Result:
+  are the game's own. **Fail:** a name left colored, or a row that brings either back when you scroll. Result: pass (the owner's word, 2027-01-01)
 
 ## Profession window chooser
 
@@ -1190,7 +1190,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   (reloaded, Profession Tabs off), untick **Enabled** (or `/tc disable`). In EllesmereUI's options turn
   **Profession Tabs** on and reload, then `/reload` a second time → no TradeCraft reload popup at
   either login, and Profession Tabs is still on. Tick **Enabled** → TradeCraft's reload popup shows
-  once, and Profession Tabs is off again. Result:
+  once, and Profession Tabs is off again. Result: pass (the owner's word, 2027-01-01)
 
 ## Reagent badges
 
@@ -1259,7 +1259,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Recipe List > Reagents > Show source badges → the Vendor, Gathered and Crafted lines leave every reagent at
   once; Recipe tree › and Add to shopping list stay under them and still work. Pick another recipe → still
   none. Tick it → they are back on the recipe you see. **Fail:** a badge left behind, or a button gone with
-  them. Result:
+  them. Result: pass (the owner's word, 2027-01-01)
 
 ## Panel
 
@@ -1291,7 +1291,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   Maximum items in one column, Use its own backdrop and border. Mats Bar > Layout: set Opens on to On click →
   Close delay (seconds) dims. Counts and names: untick Show category names → Category accents dims. General >
   Reset all settings → the question says configured or added; press No. **Fail:** two Default sentences in one
-  tooltip, none, a wrong value, or a tooltip off the screen. Result:
+  tooltip, none, a wrong value, or a tooltip off the screen. Result: pass (the owner's word, 2027-01-01)
 
 ## Profile
 
@@ -1423,13 +1423,13 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   in the Recipe tree click Bronze Bar, then its `Used in` tab → Bronze Tube reads `Not learned` with `-` under Can, as the
   Bronze Tube card itself reads `Not learned`. Click Weak Flux → the same. Point at the row → its tooltip says Not learned and
   gives no number you can make. Click Copper Ore → Smelt Copper still reads `Known`. `/tc test` off. **Fail:** Bronze
-  Tube reads `Known` anywhere, or a Lua error. Result:
+  Tube reads `Known` anywhere, or a Lua error. Result: pass (the owner's word, 2027-01-01)
 - **TEST-13. The toast is placed in test mode** (the 2026-12-30 settings review, D-3). `/tc test` with Say
   when a tracked craft is ready on → drag the sample toast to a corner → it follows the pointer, opens nothing
   when you let go and stays there. End test mode and make a tracked recipe ready → the live toast shows in
   that corner. `/reload` → still there. General > Reset position → it does not move; Defaults on the Shopping
   and Tracker page → back under the top of the screen. **Fail:** a toast that will not drag, one that jumps
-  when it next shows, or a click fired by the drop. Result:
+  when it next shows, or a click fired by the drop. Result: pass (the owner's word, 2027-01-01)
 
 ## Diagnostics
 
@@ -1461,7 +1461,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   docs/debug-coverage/2026-12-30/ DC-22). `/tc diagnostics` → the console opens with the whole report,
   some 60 lines, and chat says once how many were written, with no hitch. A report past 100 lines (long
   shopping and tracked lists) shows its head at once, chat adds `<m> to come`, and the rest fills over
-  the next few frames. Result:
+  the next few frames. Result: pass (the owner's word, 2027-01-01)
 - **DIAG-7. A failed ForeverDB_Full load** (IR-R-TradeCraft, LibKa0s#155). With Load the full ForeverDB
   on When the Recipe tree first opens, disable ForeverDB (leave ForeverDB_Full enabled) or otherwise
   stop Full from loading, `/reload` and open the Recipe tree → no Lua error, and `/tc diagnostics` reads
@@ -1475,23 +1475,23 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   whose tags match, and one `[Tree] recipe <id> x1: ...` line. Close the tree, close Professions and open
   it again → `[Tree] stays closed: closed by the player`. Turn Have mats on and loot or craft for a
   while → its count is written on a change alone. Open a linked profession and press Have mats →
-  `[List] Have mats refused: a linked or guild view`. Result:
+  `[List] Have mats refused: a linked or guild view`. Result: pass (the owner's word, 2027-01-01)
 - **DIAG-9. The shopping list's trace** (DC-8 to DC-11). With logging on, add a recipe to the list →
   one `[Shop] add recipe <id> x<n>: ...` line naming each mat. Visit a vendor that sells one of them,
   then one that sells none → `[Shop] vendor: ...` says so each time, once. Buy → `[Shop] buy: ...` with
-  the rows and the copper, then `[Shop] bags cover <id>: off the list`. Result:
+  the rows and the copper, then `[Shop] bags cover <id>: off the list`. Result: pass (the owner's word, 2027-01-01)
 - **DIAG-10. The tracker's and the mats bar's trace** (DC-12, DC-13). With logging on, track a recipe
   and gather its mats → `[Track] added ...`, then `[Track] <id> x<n> is craftable: message shown` as the
   message appears. Set the mats bar's Show the bar to Out of combat only and fight → `[Bar] hidden: in
-  combat`, then `[Bar] shown: ...`; loot without a new kind of mat → no `[Bar]` line. Result:
+  combat`, then `[Bar] shown: ...`; loot without a new kind of mat → no `[Bar]` line. Result: pass (the owner's word, 2027-01-01)
 - **DIAG-11. The report's lists** (DC-20, DC-22). With something on the shopping list and a tracked
   recipe, `/tc diagnostics` → `shopping:`, `tracked:` and `known:` lines with the right ids and counts,
-  `rows drawn by ...`, and one `probe:` line; `/tc probe` still lists every function. Result:
+  `rows drawn by ...`, and one `probe:` line; `/tc probe` still lists every function. Result: pass (the owner's word, 2027-01-01)
 - **DIAG-12. The tracker hidden by a fight** (docs/debug-coverage/2026-12-31/, DC-1). With logging on and a
   recipe tracked, tick Shopping and Tracker > Tracker > Hide in combat and start a fight → one
   `[Track] list hidden: in combat` line, and no second one while you loot in it. `/tc diagnostics` in the
   fight → a `tracker hidden: in combat` line; after the fight the report has none. Fight again → one new
-  line. Untick the box and fight → no such line. Result:
+  line. Untick the box and fight → no such line. Result: pass (the owner's word, 2027-01-01)
 
 ## Degraded
 
@@ -1551,7 +1551,7 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   → only "Used in ... of your recipes"; holding Shift adds nothing, and Hold Shift for detail is dim. Tick it,
   untick Show recipes that use it → only the source line, and Shift lists every source. Untick both → no
   TradeCraft line at all; other addons' lines stay. **Fail:** a line that stays until you hover another item,
-  or an empty line left in the tooltip. Result:
+  or an empty line left in the tooltip. Result: pass (the owner's word, 2027-01-01)
 
 ## Shopping list
 
@@ -1659,12 +1659,12 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
   the item's name still reads beside them. Point at a vendor mat in a bag → the TradeCraft line reads `Vendor ·` and coins; hold Shift
   → so does each vendor's line. Open the Recipe tree on a recipe that needs that mat → the Footer's `To buy` amount is in
   coins. `/tc test` → the samples are in coins too. **Fail:** a price in letters, a cut price, or a blank box
-  where an icon should be. Result:
+  where an icon should be. Result: pass (the owner's word, 2027-01-01)
 - **SHOP-20. Shopping list scale** (the 2026-12-30 settings review, D-1). `/tc shop`, then drag Shopping and
   Tracker > Shopping list > Shopping list scale to 1.5 and to 0.6 → only the shopping list changes size, from
   where you last dropped it. Drop it elsewhere, close and open it → it is there. Open it beside a merchant at
   1.5 → it stands just right of the merchant's window and Buy works. **Fail:** a window that jumps when it
-  opens, or rows cut at the bottom. Result:
+  opens, or rows cut at the bottom. Result: pass (the owner's word, 2027-01-01)
 
 ## Tracker
 
@@ -1736,22 +1736,22 @@ not answered (a fresh `TradeCraftDB`, or `profession.owner` at Ask on the Recipe
 - **TRACK-14. Tracker scale** (the 2026-12-30 settings review, D-1). Track a recipe, then drag Shopping and
   Tracker > Tracker > Tracker scale to 1.5 and to 0.6 → only the tracker changes size, from where you last
   dropped it. Drop it elsewhere and `/reload` → it is there, at the same size. Minimize it → its title band
-  stays at the top edge. **Fail:** a list that jumps, or a title under its marks. Result:
+  stays at the top edge. **Fail:** a list that jumps, or a title under its marks. Result: pass (the owner's word, 2027-01-01)
 - **TRACK-15. Tracker opacity** (the 2026-12-30 settings review, D-2). With a recipe tracked, drag Shopping
   and Tracker > Tracker > Tracker opacity to 40% → the whole tracker turns see-through at once and nothing
   else does. `/tc track` twice → it fades out and comes back at 40%. `/reload` → still 40%. Drag to the left
   end → it stops at 10%, still visible. **Fail:** a flash to full on the way in, or a tracker you cannot see.
-  Result:
+  Result: pass (the owner's word, 2027-01-01)
 - **TRACK-16. Hide in combat** (the 2026-12-30 settings review, D-2). Tick Shopping and Tracker > Tracker >
   Hide in combat, close the settings and start a fight → the tracker fades out as the fight starts, and back
   in when it ends. Loot a tracked mat in a fight → it stays away. Close the tracker with its close mark, fight
   again → it does not come back after. Untick the box → it stays up in combat, as before. No blocked-action
-  message. **Fail:** a tracker still up in the fight, or one that stays away after it. Result:
+  message. **Fail:** a tracker still up in the fight, or one that stays away after it. Result: pass (the owner's word, 2027-01-01)
 - **TRACK-17. Toast duration and place** (the 2026-12-30 settings review, D-3). Set Shopping and Tracker >
   Tracker > Toast duration (seconds) to 3 and make a tracked recipe ready → the toast goes after about 3
   seconds; at 20 it stays about 20, and holding the pointer over it still stops the countdown. Untick Say when
   a tracked craft is ready → the slider dims. Outside test mode drag the toast → it does not move. **Fail:** a
-  toast that closes at 8 seconds whatever the slider says. Result:
+  toast that closes at 8 seconds whatever the slider says. Result: pass (the owner's word, 2027-01-01)
 
 ## Waypoints
 
@@ -1841,12 +1841,12 @@ Defaults unless a check says otherwise: General > Window's fade on, 0.2 s in and
   **Tool window scale** → "Scales this addon's debug console, copy, performance and skin picker windows.
   Separate from Master scale.", then "Default: 1." Open each: `/tc debug`, the console's **Copy**, `/tc perf`
   and `/tc skin`. **Fail:** an export, simulator or icon window named, one of the four missing, or a Lua
-  error. Result:
+  error. Result: pass (the owner's word, 2027-01-01)
 - **FADE-11. The TradeCraft or EllesmereUI chooser fades (TC-30).** With EllesmereUI installed and
   Recipe list → **Profession window** at Ask, open a profession → the chooser fades in. Press a card's
   button → the choice is stored at once and the chooser fades out. Set the row back to Ask, `/reload`,
   open a profession and close the chooser with its close mark → it fades out. With **Fade windows and
-  displays** off it appears and goes at once. Result:
+  displays** off it appears and goes at once. Result: pass (the owner's word, 2027-01-01)
 
 ## Perf and loads
 
