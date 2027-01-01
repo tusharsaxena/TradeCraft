@@ -4,7 +4,7 @@
   "date": "2027-01-01",
   "moment": "check",
   "verdict": "blocked",
-  "evaluated_head": "30c7ac48ba319830bfa7824422103d1b6d2d0370",
+  "evaluated_head": "481e89b99bc1420bb163d5b84ae1eeeca9f7dd64",
   "standard_version": "2.154.0",
   "libka0s": "v1.152.0",
   "interface": {
@@ -17,11 +17,11 @@
     "B1": "pass",
     "B2": "pass",
     "B3": "pass",
-    "B4": "pass",
+    "B4": "not evaluated",
     "B5": "pass",
     "B6": "pass",
     "B7": "n/a",
-    "B8": "block",
+    "B8": "pass",
     "B9": "pass",
     "B10": "n/a",
     "B11": "block",
@@ -80,7 +80,14 @@
       "read_at": "docs/settings-panel.md:320"
     }
   ],
-  "waivers": [],
+  "waivers": [
+    {
+      "id": "B11",
+      "by": "owner",
+      "date": "2027-01-01",
+      "reason": "Owner, 2027-01-01: \"skip perf\". No further reason given."
+    }
+  ],
   "questions": [
     {
       "id": "STD:comments:client-quirks §4",
@@ -1155,14 +1162,5 @@
       "applied": true
     }
   ],
-  "steps": [
-    {
-      "id": "docs",
-      "status": "done",
-      "head": "30c7ac48ba319830bfa7824422103d1b6d2d0370",
-      "commits": [
-        "30c7ac48ba319830bfa7824422103d1b6d2d0370"
-      ]
-    }
-  ]
+  "steps": []
 }

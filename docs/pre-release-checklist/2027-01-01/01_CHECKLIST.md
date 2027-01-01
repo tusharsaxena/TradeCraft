@@ -1,22 +1,22 @@
 # TradeCraft: checklist, 2027-01-01
 
-Moment: check. Standard v2.154.0. HEAD 30c7ac4 on feat/2026-12-30-pre-release.
+Moment: check. Standard v2.154.0. HEAD 481e89b on feat/2026-12-30-pre-release.
 
 | Id | Check | State | Evidence |
 |---|---|---|---|
 | releasing-§2.B1 | Clean, current branch | pass | `git status --porcelain` empty (record left out); `git rev-list --count HEAD..origin/master` printed 0 after a fetch; on feat/2026-12-30-pre-release |
-| releasing-§2.B2 | Newest LibKa0s | pass | `CLAUDE.md:51` v1.152.0 = newest tag v1.152.0; the payload test passes in the commit gate |
+| releasing-§2.B2 | Newest LibKa0s | pass | `CLAUDE.md:51` v1.152.0 = newest tag v1.152.0; the payload test last passed in the commit gate at 30c7ac4, and nothing under libs/ or tests/ changed since |
 | releasing-§2.B3 | Standard reference | pass | TOC line, README badge and CLAUDE.md section all present; docs/forever-quirks.md stamped v2.154.0, the current version |
-| releasing-§2.B4 | Four-suite battery | pass | Commit gate at HEAD: 1155 passed, 0 failed, 1 skipped (2 shards, Forever profile); luacheck 0 warnings / 0 errors in 148 files; seed gate OK (11 tests). Battery docs/automated-tests/20270101-113540, release 2.3.0: lint, tests, perf (30 scenarios, 38 of 38 budgets) and complexity all pass, 0 warnings, blindFiles 0, crashedFiles 0; `holds --step tests --version 2.3.0`: holds |
+| releasing-§2.B4 | Four-suite battery | not evaluated | The commit gate was not run at this HEAD: this run was told to run no suite. It last passed at 30c7ac4 (1155 passed, 0 failed, 1 skipped; luacheck 0/0; seed gate OK), and docs/smoke-tests.md, which `tests/test_docs.lua` reads, changed after that. The other half is met: docs/automated-tests/20270101-113540, release 2.3.0, has lint, tests, perf and complexity at pass, 0 warnings, blindFiles 0, crashedFiles 0; `holds --step tests --version 2.3.0`: holds |
 | releasing-§2.B5 | Interface numbers | pass | `TradeCraft.toc:1` 16001 = the Forever number of clients-§1 and `forever=16001`, passed by the chain; the roster says Forever only, so there is no Retail number; README badge 1.60.1 matches |
 | releasing-§2.B6 | Quirks catalog | pass | docs/forever-quirks.md present, v2.154.0; no docs/midnight-quirks.md, as a Forever-only addon should have |
 | releasing-§2.B7 | Loads clean on each client | n/a | the roster's Clients value is Forever alone, so this dual-client check does not apply |
-| releasing-§2.B8 | Smoke rows since the last release | block | 60 checks new or reworded since 2.2.0-release: 34 cleared, 26 blank (listed below) |
+| releasing-§2.B8 | Smoke rows since the last release | pass | `smoke.blocking` is empty: 60 checks new or reworded since 2.2.0-release, all cleared. The last 26 were marked in 481e89b, "pass (the owner's word, 2027-01-01)" (listed below) |
 | releasing-§2.B9 | Critical and high bugs | pass | `gh issue list` with bug and severity:critical, then severity:high: both empty |
 | releasing-§2.B10 | Upgrade test for a changed schema | n/a | the schema did not change: 7 at the tag and at HEAD (`core/Database.lua:6`), no migration file changed |
-| releasing-§2.B11 | In-game capture for changed hot paths | block | the item tooltip's fill changed since the tag (list below), and the newest capture, docs/perf-analysis/20261210-122656 (334708c, 2026-12-10), is older. No waiver is recorded |
+| releasing-§2.B11 | In-game capture for changed hot paths | block (waived by the owner 2027-01-01: "skip perf". No further reason given.) | the item tooltip's fill changed since the tag (list below), and the newest capture, docs/perf-analysis/20261210-122656 (334708c, 2026-12-10), is older. The waiver is in attempt.json (4e338f2), so this does not stop the release |
 | releasing-§2.B12 | Version named everywhere | owed | read after the bump; TOC and README are at 2.2.0 now |
-| releasing-§2.B13 | Docs outside the README | pass | no finding. The one left by the second check, `docs/known-limitations.md:214`, was corrected in 30c7ac4 (below) |
+| releasing-§2.B13 | Docs outside the README | pass | no finding, carried from the day's earlier checks; the smoke results are the only live doc change since (below) |
 | releasing-§2.B14 | CurseForge page | owed | docs/curseforge.json exists. Owed after the bump (`/dev-copilot:wow-update-curseforge-project apply`) |
 | releasing-§2.B15 | Test and sim data | pass | docs/automated-tests/20270101-113540/ANALYSIS.md, *Preview and simulation data*: Current. docs/test-sim/2026-12-31-3/03_FIX_LIST.md: nothing to fix, so no P1 row. Only comments in two core files changed since that look |
 | releasing-§2.B16 | README check | pass | no finding: 265 lines, Usage 1444 words (counter rows below); H1, badges (1155 of 1155, as docs/test-cases.md), links, slash parity over 25 verbs, FAQ, Reporting a bug and Credits checked; no numbered list, table in Usage or angle-bracket placeholder |
@@ -30,7 +30,9 @@ Moment: check. Standard v2.154.0. HEAD 30c7ac4 on feat/2026-12-30-pre-release.
 | releasing-§2.W6 | Low MUST deviations | pass | none open: TC-41a closed by a002052 (`tests/test_disabled.lua:756`), TC-42 closed by 5825b4f (`docs/settings-panel.md:320`) |
 | releasing-§2.W7 | Debug noise and small gaps | warn | no open row in the addon; two wait for LibKa0s (below). 85 lines in a normal session, 200 in 100 unchanged passes, 65 in the report |
 
-## B8: smoke rows with no result
+## B8: smoke rows the owner passed on 2027-01-01
+
+These were blank at the third check. Each now reads `pass (the owner's word, 2027-01-01)`.
 
 - TREE-38, `docs/smoke-tests.md:322`: the Recipe tree scale (new since tag)
 - BAR-18, `docs/smoke-tests.md:416`: the Mats Bar page's six tabs (reworded, so its old result was cleared) (id line changed since tag)
@@ -69,7 +71,7 @@ runs changed code:
 - `core/Format.lua`: `Format.Percent`, and prices now go through `Format.Coins`.
 - `libs/LibKa0s/ForeverDBSources.lua`, `libs/LibKa0s/Recipes.lua` and `libs/LibKa0s/TooltipBlockRoles.lua` (vendored), which that code calls.
 
-The lines are stored per item, and nothing is built from ForeverDB in combat, which limits the cost. That does not replace the capture.
+The lines are stored per item, and nothing is built from ForeverDB in combat, which limits the cost. That does not replace the capture, which the owner waived for this release.
 
 Looked at and not counted as hot:
 
@@ -83,16 +85,19 @@ Looked at and not counted as hot:
   `treeRefreshOff` and 90 for `treeBuild4Off`, match that record's perf.txt, and docs/automated-tests/20270101-113540 reads the same.
 - A search of the live docs for a record, battery or run called the last, latest or newest found no other stale one.
 
-Since the second check (e0449aa) only that file changed (`git diff --stat e0449aa..HEAD`), so this check read that change and made that search. The
+Since the second check (e0449aa) only that file changed (`git diff --stat e0449aa..HEAD`), so the third check read that change and made that search. The
 rest stands from the day's earlier checks, which read everything else with no finding. Some exports are called only by tests, `Compat.ItemUseText`,
 `Compat.AuctionatorLoaded` and `MatsBar.MoveCategory` among them; as in the earlier records, they are not counted.
+
+Since the third check (d77a3f9) the only live doc that changed is docs/smoke-tests.md, and only its `Result:` text
+(`git diff --stat 30c7ac4..HEAD`), so no doc claim moved.
 
 ## B16: Usage words
 
 The recipe list 295, Reagent tags and item tooltips 133, The Recipe tree 177, The tree's card 221, The mats bar 272, The shopping list
 and tracker 125, Test mode, skins and the minimap button 195, configuration line 26 (`README.md:179`), total 1444. The section is over the
 1250 target and under the 1500 cap. Web links and images were not fetched.
-The README has not changed since the first check of the day, which read it in full; the word counter was run again for this one.
+The README has not changed since the first check of the day, which read it in full; the counts are the third check's.
 
 ## W1: older smoke checks not cleared
 
