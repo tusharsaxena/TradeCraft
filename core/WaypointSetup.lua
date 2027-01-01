@@ -5,8 +5,9 @@ local addonName, NS = ...
 --
 -- THE PICK reads LibKa0s-ForeverDB-1.0's Spots only while ForeverDB is already loaded (the library's
 -- scheduler loads it, see modules/Classify.lua; a Spots read is a lookup, and a lookup made before that
--- would load its 12 MB in the caller's frame), never in a way that loads it. Each spot is placed in the world through C_Map (the library's
--- MapWorldPos / PlayerWorldPos, NS.Compat's copy of the same read only for the stub): one probe per
+-- would load its 12 MB in the caller's frame), never in a way that loads it. Each spot is
+-- placed in the world through C_Map (the library's MapWorldPos / PlayerWorldPos, NS.Compat's copy of
+-- the same read only for the stub): one probe per
 -- map tells its instance, and a map on another instance is skipped whole, so a creature with
 -- hundreds of spots elsewhere costs one C_Map call per map; the nearest spot on the player's
 -- instance wins; with none there (another continent, or the
