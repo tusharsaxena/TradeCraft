@@ -1053,8 +1053,8 @@
       "recommendation": "Yes. Nothing changes in game. It touches a Lua file, so the release battery (about a minute) has to run again after it. The answer `leave` also clears it for this release.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
       "applied": false
     },
     {
@@ -1069,8 +1069,8 @@
       "recommendation": "Yes, together with DOCS:core/ForeverDBSetup.lua:first-reader, which is the same mistake. Nothing changes in game. Both touch Lua files, so one re-run of the release battery covers the two. The answer `leave` also clears it for this release.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
       "applied": false
     }
   ],
