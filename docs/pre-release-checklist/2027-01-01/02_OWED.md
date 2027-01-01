@@ -44,8 +44,6 @@ rows that wait for LibKa0s (W7).
 
 ## A command
 
-- `docs/known-limitations.md:214` (B13): `/dev-copilot:sync-docs`, then commit. `/dev-copilot:wow-pre-release` does it in its docs step. A change
-  under docs/ keeps the battery valid, so no third battery is needed. Name the record without calling it the last one, or the next battery makes the line stale again.
 - The screenshots (W3), if you want them fresh: `/dev-copilot:wow-screenshot-showcase`.
 
 ## The bump

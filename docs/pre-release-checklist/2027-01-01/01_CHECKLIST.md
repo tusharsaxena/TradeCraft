@@ -1,13 +1,13 @@
 # TradeCraft: checklist, 2027-01-01
 
-Moment: check. Standard v2.154.0. HEAD a0d4e81 on feat/2026-12-30-pre-release.
+Moment: check. Standard v2.154.0. HEAD 30c7ac4 on feat/2026-12-30-pre-release.
 
 | Id | Check | State | Evidence |
 |---|---|---|---|
 | releasing-§2.B1 | Clean, current branch | pass | `git status --porcelain` empty (record left out); `git rev-list --count HEAD..origin/master` printed 0 after a fetch; on feat/2026-12-30-pre-release |
 | releasing-§2.B2 | Newest LibKa0s | pass | `CLAUDE.md:51` v1.152.0 = newest tag v1.152.0; the payload test passes in the commit gate |
 | releasing-§2.B3 | Standard reference | pass | TOC line, README badge and CLAUDE.md section all present; docs/forever-quirks.md stamped v2.154.0, the current version |
-| releasing-§2.B4 | Four-suite battery | pass | Commit gate at HEAD: 1155 passed, 0 failed, 1 skipped (4 shards, Forever profile); luacheck 0 warnings / 0 errors in 148 files; seed gate OK (11 tests). Battery docs/automated-tests/20270101-113540, release 2.3.0: lint, tests, perf (30 scenarios, 38 of 38 budgets) and complexity all pass, 0 warnings, blindFiles 0, crashedFiles 0; `holds --step tests --version 2.3.0`: holds |
+| releasing-§2.B4 | Four-suite battery | pass | Commit gate at HEAD: 1155 passed, 0 failed, 1 skipped (2 shards, Forever profile); luacheck 0 warnings / 0 errors in 148 files; seed gate OK (11 tests). Battery docs/automated-tests/20270101-113540, release 2.3.0: lint, tests, perf (30 scenarios, 38 of 38 budgets) and complexity all pass, 0 warnings, blindFiles 0, crashedFiles 0; `holds --step tests --version 2.3.0`: holds |
 | releasing-§2.B5 | Interface numbers | pass | `TradeCraft.toc:1` 16001 = the Forever number of clients-§1 and `forever=16001`, passed by the chain; the roster says Forever only, so there is no Retail number; README badge 1.60.1 matches |
 | releasing-§2.B6 | Quirks catalog | pass | docs/forever-quirks.md present, v2.154.0; no docs/midnight-quirks.md, as a Forever-only addon should have |
 | releasing-§2.B7 | Loads clean on each client | n/a | the roster's Clients value is Forever alone, so this dual-client check does not apply |
@@ -16,7 +16,7 @@ Moment: check. Standard v2.154.0. HEAD a0d4e81 on feat/2026-12-30-pre-release.
 | releasing-§2.B10 | Upgrade test for a changed schema | n/a | the schema did not change: 7 at the tag and at HEAD (`core/Database.lua:6`), no migration file changed |
 | releasing-§2.B11 | In-game capture for changed hot paths | block | the item tooltip's fill changed since the tag (list below), and the newest capture, docs/perf-analysis/20261210-122656 (334708c, 2026-12-10), is older. No waiver is recorded |
 | releasing-§2.B12 | Version named everywhere | owed | read after the bump; TOC and README are at 2.2.0 now |
-| releasing-§2.B13 | Docs outside the README | block | one finding: `docs/known-limitations.md:214` (below) |
+| releasing-§2.B13 | Docs outside the README | pass | no finding. The one left by the second check, `docs/known-limitations.md:214`, was corrected in 30c7ac4 (below) |
 | releasing-§2.B14 | CurseForge page | owed | docs/curseforge.json exists. Owed after the bump (`/dev-copilot:wow-update-curseforge-project apply`) |
 | releasing-§2.B15 | Test and sim data | pass | docs/automated-tests/20270101-113540/ANALYSIS.md, *Preview and simulation data*: Current. docs/test-sim/2026-12-31-3/03_FIX_LIST.md: nothing to fix, so no P1 row. Only comments in two core files changed since that look |
 | releasing-§2.B16 | README check | pass | no finding: 265 lines, Usage 1444 words (counter rows below); H1, badges (1155 of 1155, as docs/test-cases.md), links, slash parity over 25 verbs, FAQ, Reporting a bug and Credits checked; no numbered list, table in Usage or angle-bracket placeholder |
@@ -77,27 +77,22 @@ Looked at and not counted as hot:
 - `modules/RecipeList.lua`: the recipe rows' `OnUpdate` poll did not change. Its new debug timer starts only while logging is on (`modules/RecipeList.lua:1149`).
 - `libs/LibKa0s/OptionsSkinPicker.lua` holds an `OnUpdate`, but its diff only scales the window.
 
-## B13: doc findings
+## B13: what was read
 
-- `docs/known-limitations.md:214` calls docs/automated-tests/20270101-035944 "the last record". Since a0d4e81 the last one is
-  docs/automated-tests/20270101-113540. The two figures it quotes, 108 and 90 calls, are the same in the new one. The docs step runs before the
-  battery, so a new battery makes this line stale each time. Without the words "the last record" it would stay true.
+- `docs/known-limitations.md:214` now names docs/automated-tests/20270101-035944 without calling it the last record. Its two figures, 108 calls for
+  `treeRefreshOff` and 90 for `treeBuild4Off`, match that record's perf.txt, and docs/automated-tests/20270101-113540 reads the same.
+- A search of the live docs for a record, battery or run called the last, latest or newest found no other stale one.
 
-Closed since the first check of the day: `DOCS:core/ForeverDBSetup.lua:first-reader` (b050d35) and `DOCS:core/WaypointSetup.lua:who-loads-ForeverDB`
-(cc56e25, e1aa82c). Both comments were read at HEAD against `modules/Classify.lua:88` (`Classify.Schedule`) and `:118`
-(`Classify:RequestSources`), which the Recipe tree, the reagent badges and the shopping list call.
-
-Since the first check's commit (7498cfc) only those two comments, this line, the attempt file, the first record and the test record changed, so this
-check read those files and searched the live docs and comments for the same two mistakes. The rest stands from the first check, which read
-everything else with no finding. Some exports are called only by tests, `Compat.ItemUseText`, `Compat.AuctionatorLoaded` and `MatsBar.MoveCategory`
-among them; as in the earlier records, they are not counted.
+Since the second check (e0449aa) only that file changed (`git diff --stat e0449aa..HEAD`), so this check read that change and made that search. The
+rest stands from the day's earlier checks, which read everything else with no finding. Some exports are called only by tests, `Compat.ItemUseText`,
+`Compat.AuctionatorLoaded` and `MatsBar.MoveCategory` among them; as in the earlier records, they are not counted.
 
 ## B16: Usage words
 
 The recipe list 295, Reagent tags and item tooltips 133, The Recipe tree 177, The tree's card 221, The mats bar 272, The shopping list
 and tracker 125, Test mode, skins and the minimap button 195, configuration line 26 (`README.md:179`), total 1444. The section is over the
 1250 target and under the 1500 cap. Web links and images were not fetched.
-The README has not changed since the first check of the day.
+The README has not changed since the first check of the day, which read it in full; the word counter was run again for this one.
 
 ## W1: older smoke checks not cleared
 
