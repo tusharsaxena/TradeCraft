@@ -1072,6 +1072,22 @@
       "answer": "yes, as recommended",
       "date": "2027-01-01",
       "applied": true
+    },
+    {
+      "id": "DOCS:comments:stale-2027-01-02",
+      "asked_by": "docs",
+      "apply_in": "docs",
+      "kind": "docs",
+      "question": "Leave the code comments that no longer match the code until after 2.3.0?",
+      "evidence": "`core/WaypointSetup.lua:8` and `core/ForeverDBSetup.lua:8` (say 12 MB, now 17.5), `modules/RecipeTree.lua:82` and `:261`, `settings/RowMakers.lua:4`, `tests/test_recipe_card.lua:5`, and comments in `defaults/Profile.lua`",
+      "before": "Comments with old counts, names or line numbers; nothing a player sees.",
+      "after": "Corrected after the release, tracked in LibKa0s#193.",
+      "recommendation": "Leave: a code edit, even in a comment, outdates the 2.3.0 battery.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": "leave",
+      "date": "2027-01-02",
+      "applied": false
     }
   ],
   "version": null,
