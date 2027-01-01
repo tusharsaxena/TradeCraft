@@ -91,22 +91,22 @@ Every surface the two designs name ships, in five layers:
   UIParent with two placements: docked beside the Professions window's right edge (past other
   addons' side tabs, following the window through a follower frame of ours) or floating. Its
   `Recipe tree ›` button opens and closes it; since round 5 it docks with every show of the
-  Professions window while `tree.open` (a drawn preference) holds, and a close hides it for that
-  visit only. The Professions window carries the tree's own side tab while it shows, made from the
+  Professions window while `tree.open` (a drawn preference) holds, unless the player left it closed
+  (`char.treeOpen`, round 5d). The Professions window carries the tree's own side tab while it shows, made from the
   client's `LargeSideTabButtonTemplate` (`Ability_Repair`, checked while the tree shows, a click
   toggles it) in the column of side tabs on the window's right edge, in the first slot no other
   addon's tab takes (`NS.TreeReopen`; its host look is an accepted deviation below); dragging the
   docked title bar floats it, the dock mark returns it, and the lock mark (`tree.locked`) holds it.
   It wears the shared Ka0s window chrome (`NS.TreeChrome`, v0.2.0's M3): the title
-  `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, fold, dock, lock,
-  settings and close; the fold mark folds the right pane away to the 342 px tree pane alone,
+  `TradeCraft - Recipe Tree` (820 px wide in both placements, its marks shop, track, fold, dock, lock,
+  minimize (only while it floats), settings and close; the fold mark folds the right pane away to the 342 px tree pane alone,
   remembered per character in `char.treeFolded`; the right pane sits on the window's own fill, as the
-  tree pane does, behind a black divider and a hairline, round 4), the column header, Character
+  tree pane does, behind a 1 px hairline, round 4), the column header, Character
   Ledger-style header bands for the recipe and its crafted reagents, striped rows with tooltips, a
   neutral hover and a gold selection with a left edge (`NS.TreeRows`, round 4; the go column went), an
   action bar and the library Footer. Its right pane follows the selected row (v0.2.0's M5,
   `NS.TreeCard` over the pure `NS.RecipeCard`, laid out as ItemTree's tooltip by the window redo's R2:
-  a gold title, gold section heads 12 px apart, right-aligned values in coins): the recipe row shows
+  a gold title, gold section heads 8 px apart, right-aligned values in coins): the recipe row shows
   the recipe card (craft counts, the four-band skill bar with its thresholds under it,
   `NS.TreeCardBar`, the skill-up chance in its band's color, where each gathered
   reagent comes from,
@@ -230,7 +230,7 @@ hook is a secure post-hook or an owned callback. The full notes, frame by frame,
 ## Known Limitations
 
 The bank and alts count only through Ka0s Loot History or Syndicator, several WoW Forever API shapes are assumed until `/tc probe`
-or a smoke row confirms them, and 199 of the 289 smoke checks have passed in the client (counted 2026-12-31; 90 are pending). The full list is in
+or a smoke row confirms them, and 225 of the 289 smoke checks have passed in the client (counted 2027-01-01; 64 are pending). The full list is in
 [known-limitations.md](known-limitations.md).
 
 ## Documentation map

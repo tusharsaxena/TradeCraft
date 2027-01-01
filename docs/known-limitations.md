@@ -219,6 +219,6 @@ page holds the hub's Known Limitations section, spilled here once it passed 60 l
 - A mining vein ForeverDB does not file as a node, and outside LibKa0s-Recipes-1.0's node list, is recognized by its name (Vein, Deposit,
   Obsidian Chunk; `Recipes.GatherKind`, LibKa0s#144), so another object with such a name would read as
   one, and its row shows no required skill.
-- Part of the client is unchecked: 199 of the 289 smoke checks have passed in game (owner, WoW
-  Forever, counted 2026-12-31) and the other 90 are pending
+- Part of the client is unchecked: 225 of the 289 smoke checks have passed in game (owner, WoW
+  Forever, counted 2027-01-01) and the other 64 are pending
   ([smoke-tests.md](smoke-tests.md)).

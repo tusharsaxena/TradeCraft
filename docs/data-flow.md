@@ -382,7 +382,7 @@ and unregistered by the stand-down.
   where it stands first (its `tree.point`), so its left edge stays; docked, the left edge is anchored
   to the host either way. The panes are laid out in the body's width (`Chrome:BodyWidth`: the folded
   pane is 328 px with PAD each side); unfolded, the column header spans the tree pane alone
-  (`Chrome:SetHeaderSpan`) and the right pane's fill, divider and hairline rise beside it to the top
+  (`Chrome:SetHeaderSpan`) and the right pane and its hairline rise beside it to the top
   of the body. Test mode's sample window is laid out unfolded and its fold mark writes nothing.
   Every `place()` reads the fold, so a `/reload` keeps it, and a profile
   switch, copy or reset (which re-place through `ApplySettings`) never touches the char store.
@@ -395,9 +395,10 @@ and unregistered by the stand-down.
   open one down.
 - **Opening with the host** (round 5). `tree.open` is a preference only the settings page and `/tc
   set` write. The window's own OnHide while the Professions window shows (the close mark, Escape,
-  `/tc hide`, the button, the side button) marks the visit closed (`closedVisit`); the follower's
-  OnHide clears it, so Escape in either order and the next show bring the tree back. A show the
-  player asks for clears it too. A hide an ancestor caused (UIParent hidden by Alt+Z or a cinematic,
+  `/tc hide`, the button, the side button) marks the visit closed (`closedVisit`) and writes
+  `char.treeOpen` false (round 5d), so the tree stays closed on later visits too, until a show the
+  player asks for undoes both. The follower's OnHide ends the visit and takes back a close made in
+  the same frame, so Escape, in either order, leaves the tree coming back. A hide an ancestor caused (UIParent hidden by Alt+Z or a cinematic,
   the window's own shown flag still set) marks nothing, nor do the follower's and the stand-down's
   hides and test mode's own show and hide. A refused open (stood down) moves neither the root nor
   the pin.
@@ -578,7 +579,7 @@ and unregistered by the stand-down.
 (`core/LifecycleSetup.lua`). Down: test mode off, every `NS.STAND_DOWN` step (the Have mats filter
 off, its pass dropped, every recipe-row decoration and the chip hidden and the row initializer
 unregistered, every reagent badge and the two schematic buttons hidden and the `AllocationsModified`
-callback unregistered, the docked tree and its tab hidden and its EventRegistry callback
+callback unregistered, the docked tree and its side button hidden and its EventRegistry callback
 unregistered, a pending tree load and the card's item waits dropped, the waypoint arrow suspended, the tooltip block's
 regions released, the shopping window closed, the tracker hidden and its toast cleared), the
 Recipe tree and the mats bar hidden, the skin picker closed, every event unregistered, every timer canceled and

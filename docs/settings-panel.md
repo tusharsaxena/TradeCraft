@@ -305,8 +305,8 @@ AceDBOptions drawn by AceConfigDialog into a canvas page, untabbed ([profiles.md
 ## The launcher
 
 The minimap button and broker object (launcher): left-click opens this panel, right-click the menu
-Enabled · Locked (the mats bar) · Test mode · Show window (the Recipe tree) · Mats bar, each entry onto
-its verb's own handler. The Show window entry, `/tc toggle` and the key binding share one handler.
+Enabled · Locked (the mats bar) · Test mode · Show window (the Recipe tree) · Mats bar · Open settings ·
+Open skin selector, each entry onto its verb's own handler. The Show window entry, `/tc toggle` and the key binding share one handler.
 
 ## Fixed by design
 
