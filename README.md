@@ -173,7 +173,7 @@ turns the addon, the mats bar, its lock, test mode and the Recipe tree on and of
 skin picker. `/tc disable` switches the whole addon off until `/tc enable`.
 
 Windows and the mats bar fade in and out; the General page's Window tab sets the fade or turns it
-off. The Recipe tree, the shopping list and the tracker each have their own scale on their pages,
+off, and its Tool window scale resizes the skin picker and the debug windows. The Recipe tree, the shopping list and the tracker each have their own scale on their pages,
 and the tracker its own opacity and Hide in combat.
 
 Everything else is on the addon's page under Settings → AddOns, which `/tc` (or `/tc config`) opens, and
