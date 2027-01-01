@@ -18,7 +18,8 @@ or renamed. facts.json lists every commit with the level its words gave it.
 
 ## Release notes
 
-The words are the version step's of this run; the owner has not edited them. The de-AI pass was done there. They go in the README's Highlights cell as written:
+The words are the version step's; the owner has not edited them. They are unchanged since the first check of the day, and so is their de-AI pass,
+because only comments changed in the addon since. They go in the README's Highlights cell as written:
 
 - Added a header to the mats bar with two icons that switch its counts between this character's bags and your whole account, in combat too; untick Show header on the Mats Bar page's Look tab to remove it<br>- The card of a recipe you haven't learned now opens with Taught by: the nearest trainer your faction can use, or the pattern that teaches it and where to get that. Click it for a waypoint<br>- Added a scale for the Recipe tree, the shopping list, the tracker and the tool windows (skin picker, debug, copy, performance); the tracker also has an opacity and Hide in combat<br>- Added switches for the source badges, the profit and name colors on recipe rows, and each of the two item tooltip lines; you can also set how long the Ready to craft toast stays, and drag it to a new place in test mode<br>- Fixed a disabled TradeCraft still changing EllesmereUI's Profession Tabs option at login
 

@@ -1,13 +1,13 @@
 # TradeCraft: checklist, 2027-01-01
 
-Moment: check. Standard v2.154.0. HEAD 7498cfc on feat/2026-12-30-pre-release.
+Moment: check. Standard v2.154.0. HEAD a0d4e81 on feat/2026-12-30-pre-release.
 
 | Id | Check | State | Evidence |
 |---|---|---|---|
 | releasing-§2.B1 | Clean, current branch | pass | `git status --porcelain` empty (record left out); `git rev-list --count HEAD..origin/master` printed 0 after a fetch; on feat/2026-12-30-pre-release |
 | releasing-§2.B2 | Newest LibKa0s | pass | `CLAUDE.md:51` v1.152.0 = newest tag v1.152.0; the payload test passes in the commit gate |
 | releasing-§2.B3 | Standard reference | pass | TOC line, README badge and CLAUDE.md section all present; docs/forever-quirks.md stamped v2.154.0, the current version |
-| releasing-§2.B4 | Four-suite battery | pass | Commit gate at HEAD: 1155 passed, 0 failed, 1 skipped (4 shards, Forever profile); luacheck 0 warnings / 0 errors in 148 files; seed gate OK (11 tests). Battery docs/automated-tests/20270101-035944, release 2.3.0: lint, tests, perf (30 scenarios, 38 of 38 budgets) and complexity all pass, 0 warnings, blindFiles 0, crashedFiles 0; `holds --step tests --version 2.3.0`: holds |
+| releasing-§2.B4 | Four-suite battery | pass | Commit gate at HEAD: 1155 passed, 0 failed, 1 skipped (4 shards, Forever profile); luacheck 0 warnings / 0 errors in 148 files; seed gate OK (11 tests). Battery docs/automated-tests/20270101-113540, release 2.3.0: lint, tests, perf (30 scenarios, 38 of 38 budgets) and complexity all pass, 0 warnings, blindFiles 0, crashedFiles 0; `holds --step tests --version 2.3.0`: holds |
 | releasing-§2.B5 | Interface numbers | pass | `TradeCraft.toc:1` 16001 = the Forever number of clients-§1 and `forever=16001`, passed by the chain; the roster says Forever only, so there is no Retail number; README badge 1.60.1 matches |
 | releasing-§2.B6 | Quirks catalog | pass | docs/forever-quirks.md present, v2.154.0; no docs/midnight-quirks.md, as a Forever-only addon should have |
 | releasing-§2.B7 | Loads clean on each client | n/a | the roster's Clients value is Forever alone, so this dual-client check does not apply |
@@ -16,15 +16,15 @@ Moment: check. Standard v2.154.0. HEAD 7498cfc on feat/2026-12-30-pre-release.
 | releasing-§2.B10 | Upgrade test for a changed schema | n/a | the schema did not change: 7 at the tag and at HEAD (`core/Database.lua:6`), no migration file changed |
 | releasing-§2.B11 | In-game capture for changed hot paths | block | the item tooltip's fill changed since the tag (list below), and the newest capture, docs/perf-analysis/20261210-122656 (334708c, 2026-12-10), is older. No waiver is recorded |
 | releasing-§2.B12 | Version named everywhere | owed | read after the bump; TOC and README are at 2.2.0 now |
-| releasing-§2.B13 | Docs outside the README | block | two findings: `docs/known-limitations.md:214` and `core/ForeverDBSetup.lua:8` (below) |
+| releasing-§2.B13 | Docs outside the README | block | one finding: `docs/known-limitations.md:214` (below) |
 | releasing-§2.B14 | CurseForge page | owed | docs/curseforge.json exists. Owed after the bump (`/dev-copilot:wow-update-curseforge-project apply`) |
-| releasing-§2.B15 | Test and sim data | pass | docs/automated-tests/20270101-035944/ANALYSIS.md, *Preview and simulation data*: Current. docs/test-sim/2026-12-31-3/03_FIX_LIST.md: nothing to fix, so no P1 row |
+| releasing-§2.B15 | Test and sim data | pass | docs/automated-tests/20270101-113540/ANALYSIS.md, *Preview and simulation data*: Current. docs/test-sim/2026-12-31-3/03_FIX_LIST.md: nothing to fix, so no P1 row. Only comments in two core files changed since that look |
 | releasing-§2.B16 | README check | pass | no finding: 265 lines, Usage 1444 words (counter rows below); H1, badges (1155 of 1155, as docs/test-cases.md), links, slash parity over 25 verbs, FAQ, Reporting a bug and Credits checked; no numbered list, table in Usage or angle-bracket placeholder |
 | releasing-§2.B17 | Audit deviations, Medium and above | pass | docs/audits/2026-12-31-4 against v2.154.0: one such row, TC-41 (Medium), closed by a002052; `modules/RecipeList.lua:1149` checks `running()` before it starts the timer |
 | releasing-§2.B18 | Debug coverage | pass | docs/debug-coverage/2026-12-31-3 covers the tree (`holds --step debug`: holds) and has no open row. Its one unsafe line is in the library and is counted under W7 |
 | releasing-§2.W1 | Older smoke debt | warn | 72 older checks not cleared: 63 blank, and 9 that say "Retired" with no Result line (listed below) |
 | releasing-§2.W2 | Lesser bugs and enhancements | warn | no medium or low bug; one enhancement: #2, port to Retail when a ForeverDB-like source exists there (severity:low) |
-| releasing-§2.W3 | Screenshots older than the look | warn | newest commit under media/screenshots/ is of 2026-12-27; later commits change what a player sees (list below). Showcase: captured at db04825 (2026-12-13), 117 UI commits since. Re-run /dev-copilot:wow-screenshot-showcase to refresh the screenshots. |
+| releasing-§2.W3 | Screenshots older than the look | warn | newest commit under media/screenshots/ is of 2026-12-27; later commits change what a player sees (list below). Showcase: captured at db04825 (2026-12-13), 120 UI commits since. Re-run /dev-copilot:wow-screenshot-showcase to refresh the screenshots. |
 | releasing-§2.W4 | Something for players changed | pass | `nothing_for_players` is false |
 | releasing-§2.W5 | Seed lists | pass | `python3 tools/seeds/matcats.py status`: CURRENT 1.60.1.71619 |
 | releasing-§2.W6 | Low MUST deviations | pass | none open: TC-41a closed by a002052 (`tests/test_disabled.lua:756`), TC-42 closed by 5825b4f (`docs/settings-panel.md:320`) |
@@ -79,23 +79,25 @@ Looked at and not counted as hot:
 
 ## B13: doc findings
 
-- `docs/known-limitations.md:214` calls docs/automated-tests/20261226-113229 "the last record". Since 7498cfc the last one is
-  docs/automated-tests/20270101-035944. The two figures it quotes, 108 and 90 calls, are the same in the new one.
-- `core/ForeverDBSetup.lua:8` (a comment) says ForeverDB loads at the library's first lookup, that the Recipe tree is the first reader
-  and that nothing loads it at login. `Classify.Schedule` (`modules/Classify.lua`) asks for a load a few seconds after the loading screen,
-  and the reagent badges and the shopping list ask too. The 2026-12-31 checklist listed this, but nobody asked the owner about it. It is now
-  `DOCS:core/ForeverDBSetup.lua:first-reader`.
+- `docs/known-limitations.md:214` calls docs/automated-tests/20270101-035944 "the last record". Since a0d4e81 the last one is
+  docs/automated-tests/20270101-113540. The two figures it quotes, 108 and 90 calls, are the same in the new one. The docs step runs before the
+  battery, so a new battery makes this line stale each time. Without the words "the last record" it would stay true.
 
-Checked with no finding: paths and symbols named in comments and live docs, relative links, the documentation map against the files, the case
-inventory against the suite, the 25 verbs, the 11 messages, the 83 compat functions and the smoke tally (199 of 289 passed). Some exports are called
-only by tests, `Compat.ItemUseText`, `Compat.AuctionatorLoaded` and `MatsBar.MoveCategory` among them; as in the last record, they are not counted.
-The docs step read the rest at 8abd944, and only the test record changed since.
+Closed since the first check of the day: `DOCS:core/ForeverDBSetup.lua:first-reader` (b050d35) and `DOCS:core/WaypointSetup.lua:who-loads-ForeverDB`
+(cc56e25, e1aa82c). Both comments were read at HEAD against `modules/Classify.lua:88` (`Classify.Schedule`) and `:118`
+(`Classify:RequestSources`), which the Recipe tree, the reagent badges and the shopping list call.
+
+Since the first check's commit (7498cfc) only those two comments, this line, the attempt file, the first record and the test record changed, so this
+check read those files and searched the live docs and comments for the same two mistakes. The rest stands from the first check, which read
+everything else with no finding. Some exports are called only by tests, `Compat.ItemUseText`, `Compat.AuctionatorLoaded` and `MatsBar.MoveCategory`
+among them; as in the earlier records, they are not counted.
 
 ## B16: Usage words
 
 The recipe list 295, Reagent tags and item tooltips 133, The Recipe tree 177, The tree's card 221, The mats bar 272, The shopping list
 and tracker 125, Test mode, skins and the minimap button 195, configuration line 26 (`README.md:179`), total 1444. The section is over the
 1250 target and under the 1500 cap. Web links and images were not fetched.
+The README has not changed since the first check of the day.
 
 ## W1: older smoke checks not cleared
 

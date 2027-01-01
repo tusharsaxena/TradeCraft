@@ -4,7 +4,7 @@
   "date": "2027-01-01",
   "moment": "check",
   "verdict": "blocked",
-  "evaluated_head": "7498cfc5c4f74d64fc8b9e7795e57072c01e3b74",
+  "evaluated_head": "a0d4e81ba0f8a884971a2a4b6efd6a5f2081148c",
   "standard_version": "2.154.0",
   "libka0s": "v1.152.0",
   "interface": {
@@ -59,8 +59,8 @@
     "perf_note": null
   },
   "battery": {
-    "bundle": "docs/automated-tests/20270101-035944",
-    "sha": "7498cfc5c4f74d64fc8b9e7795e57072c01e3b74",
+    "bundle": "docs/automated-tests/20270101-113540",
+    "sha": "e1aa82c43af2cf9e2976ae11bbdc12550def5cbb",
     "release": "2.3.0"
   },
   "closed_deviations": [
@@ -1134,24 +1134,40 @@
       "recommendation": "Yes. Nothing changes in game. It touches a Lua file, so the release battery (about a minute) has to run again after it. The answer `leave` also clears it for this release.",
       "changes_files": true,
       "blocks_release": false,
-      "answer": null,
-      "date": null,
-      "applied": false
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
+      "applied": true
+    },
+    {
+      "id": "DOCS:core/WaypointSetup.lua:who-loads-ForeverDB",
+      "asked_by": "docs",
+      "apply_in": "docs",
+      "kind": "docs",
+      "question": "May the header comment of core/WaypointSetup.lua be corrected, so that it says what loads ForeverDB (comment text only)?",
+      "evidence": "core/WaypointSetup.lua:6",
+      "before": "only while ForeverDB is already loaded (the tree or the reagent badges loaded it; a Spots read is a lookup, and the first lookup loads 12 MB)",
+      "after": "only while ForeverDB is already loaded (LibKa0s-ForeverDB-1.0's scheduler loads it, see modules/Classify.lua; a Spots read is a lookup, and a lookup made before that would load its 12 MB in the caller's frame)",
+      "recommendation": "Yes, together with DOCS:core/ForeverDBSetup.lua:first-reader, which is the same mistake. Nothing changes in game. Both touch Lua files, so one re-run of the release battery covers the two. The answer `leave` also clears it for this release.",
+      "changes_files": true,
+      "blocks_release": false,
+      "answer": "yes, as recommended",
+      "date": "2027-01-01",
+      "applied": true
     }
   ],
   "steps": [
     {
       "id": "version",
       "status": "done",
-      "head": "8abd9444d57c3d24d4a9df9c681bec6cd576b458",
+      "head": "e1aa82c43af2cf9e2976ae11bbdc12550def5cbb",
       "commits": []
     },
     {
       "id": "tests",
       "status": "done",
-      "head": "7498cfc5c4f74d64fc8b9e7795e57072c01e3b74",
+      "head": "a0d4e81ba0f8a884971a2a4b6efd6a5f2081148c",
       "commits": [
-        "7498cfc5c4f74d64fc8b9e7795e57072c01e3b74"
+        "a0d4e81ba0f8a884971a2a4b6efd6a5f2081148c"
       ]
     }
   ]

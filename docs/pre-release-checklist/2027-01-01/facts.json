@@ -1,7 +1,7 @@
 {
   "repo": "/mnt/d/Profile/Users/Tushar/Documents/GIT/TradeCraft",
   "addon": "TradeCraft",
-  "head": "7498cfc5c4f74d64fc8b9e7795e57072c01e3b74",
+  "head": "a0d4e81ba0f8a884971a2a4b6efd6a5f2081148c",
   "roster": {
     "roster": "/mnt/d/Profile/Users/Tushar/Documents/GIT/WowAddonStandards/standards/ADDONS.md",
     "clients": "forever",
@@ -24,7 +24,7 @@
     "date": "2026-12-26",
     "ancestor_of_head": true
   },
-  "commits_since_tag": 93,
+  "commits_since_tag": 101,
   "smoke": {
     "file": "docs/smoke-tests.md",
     "checks": 297,
@@ -1068,6 +1068,54 @@
       }
     ],
     "commits": [
+      {
+        "sha": "a0d4e81ba0",
+        "subject": "Record automated tests 20270101-113540 for 2.3.0",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "e1aa82c43a",
+        "subject": "DOCS:core/WaypointSetup.lua:who-loads-ForeverDB: rewrap the comment",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "cc56e25321",
+        "subject": "DOCS:core/WaypointSetup.lua:who-loads-ForeverDB: say what loads ForeverDB",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "b050d35259",
+        "subject": "DOCS:core/ForeverDBSetup.lua:first-reader: say when ForeverDB loads",
+        "level": "patch",
+        "why": "player files changed, nothing new named"
+      },
+      {
+        "sha": "bd6df56f04",
+        "subject": "Pre-release: the owner's answers to the last list, 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "9b8cc23336",
+        "subject": "docs: Ask about the ForeverDB load comment in WaypointSetup.lua",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "55b1a67d01",
+        "subject": "docs: Name the 2.3.0 battery as the last test record",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
+      {
+        "sha": "4e987f909c",
+        "subject": "Record release checklist 2027-01-01",
+        "level": "none",
+        "why": "touches only paths .pkgmeta ignores"
+      },
       {
         "sha": "7498cfc5c4",
         "subject": "Record automated tests 20270101-035944 for 2.3.0",
@@ -2278,6 +2326,21 @@
   "screenshots": {
     "last_commit_date": "2026-12-27",
     "visual_candidates": [
+      {
+        "sha": "e1aa82c43a",
+        "date": "2027-01-01",
+        "subject": "DOCS:core/WaypointSetup.lua:who-loads-ForeverDB: rewrap the comment"
+      },
+      {
+        "sha": "cc56e25321",
+        "date": "2027-01-01",
+        "subject": "DOCS:core/WaypointSetup.lua:who-loads-ForeverDB: say what loads ForeverDB"
+      },
+      {
+        "sha": "b050d35259",
+        "date": "2027-01-01",
+        "subject": "DOCS:core/ForeverDBSetup.lua:first-reader: say when ForeverDB loads"
+      },
       {
         "sha": "80930e254d",
         "date": "2026-12-31",

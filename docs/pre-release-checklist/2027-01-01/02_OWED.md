@@ -39,17 +39,13 @@ source rules), and no capture is newer. Follow the steps of `/tc perf` while you
 
 Confirm version 2.3.0 and its release notes (03_VERSION.md).
 
-One open question. It does not block by itself, but the verdict stays blocked until it is answered, and done if the answer is yes:
-
-- `DOCS:core/ForeverDBSetup.lua:first-reader` (core/ForeverDBSetup.lua:8): May the header comment of core/ForeverDBSetup.lua be corrected, so that it says when ForeverDB really loads (comment text only)? Recommended: Yes. Nothing changes in game. It touches a Lua file, so the release battery (about a minute) has to run again after it. The answer `leave` also clears it for this release.
-
 Warnings to read (01_CHECKLIST.md): 72 older smoke checks (W1), one low enhancement, #2 (W2), screenshots older than the look (W3), two debug
 rows that wait for LibKa0s (W7).
 
 ## A command
 
-- `docs/known-limitations.md:214` (B13): `/dev-copilot:sync-docs`, then commit. A change under docs/ keeps the battery valid.
-- `core/ForeverDBSetup.lua:8` (B13), if the answer is yes: `/dev-copilot:wow-apply-fixes`, then `/dev-copilot:wow-automated-tests release=2.3.0 commit`, because a Lua file changes.
+- `docs/known-limitations.md:214` (B13): `/dev-copilot:sync-docs`, then commit. `/dev-copilot:wow-pre-release` does it in its docs step. A change
+  under docs/ keeps the battery valid, so no third battery is needed. Name the record without calling it the last one, or the next battery makes the line stale again.
 - The screenshots (W3), if you want them fresh: `/dev-copilot:wow-screenshot-showcase`.
 
 ## The bump
